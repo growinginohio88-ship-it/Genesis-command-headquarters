@@ -15,7 +15,7 @@
     {
       "binding": "DB",
       "database_name": "genesis-hq",
-      "database_id": "REPLACE_WITH_DATABASE_ID"
+      "database_id": "a159fc16-dff0-494b-86cd-3d5ba4775c10"
     }
   ],
   "vars": {
