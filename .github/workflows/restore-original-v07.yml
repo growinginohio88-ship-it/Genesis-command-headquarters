@@ -1,0 +1,56 @@
+name: Restore original v0.7 source
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/.restore-original-source"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify and extract original archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          archive = Path("Genesis_Command_Headquarters_v0.7_Cloudflare_Candidate.zip")
+          if not archive.is_file():
+              raise SystemExit("Original v0.7 archive is missing")
+          with ZipFile(archive) as z:
+              names = z.namelist()
+              if not names or any(not n.startswith("cloudflare/") for n in names):
+                  raise SystemExit("Unexpected archive layout; refusing extraction")
+              if any(".." in Path(n).parts for n in names):
+                  raise SystemExit("Unsafe archive path; refusing extraction")
+              required = {
+                  "cloudflare/src/index.js",
+                  "cloudflare/public/index.html",
+                  "cloudflare/public/app.js",
+                  "cloudflare/schema.sql",
+                  "cloudflare/wrangler.jsonc",
+              }
+              missing = required.difference(names)
+              if missing:
+                  raise SystemExit("Archive missing required files: " + ", ".join(sorted(missing)))
+              z.extractall(".")
+          print(f"Verified and extracted {len(names)} archive entries")
+          PY
+      - name: Commit exact original source
+        shell: bash
+        run: |
+          rm -f cloudflare/.restore-original-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cloudflare/
+          if git diff --cached --quiet; then
+            echo "No source changes to commit"
+          else
+            git commit -m "Restore exact original v0.7 Cloudflare source"
+            git push
+          fi
