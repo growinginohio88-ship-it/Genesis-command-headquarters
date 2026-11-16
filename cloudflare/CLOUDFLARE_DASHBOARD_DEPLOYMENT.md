@@ -32,10 +32,10 @@ Do not create a second database if one named `genesis-hq` already exists in this
 
 ## C. Initialize the database schema
 
-After the first deployment configuration is ready, the schema in `cloudflare/schema.sql` must be applied to the remote D1 database exactly once for a new database. Use Cloudflare's D1 console and execute the SQL file contents, or use Wrangler:
+Apply the schema in `cloudflare/schema.sql` to the remote D1 database. The statements use `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so rerunning this exact schema is safe for existing tables and indexes; it does not erase existing rows. If you are unsure whether it ran, you may execute the same file again. Use Cloudflare's D1 console and execute the SQL file contents, or use Wrangler:
 `npx wrangler d1 execute genesis-hq --remote --file=./schema.sql`
 
-Do not repeatedly run the schema blindly; inspect whether tables already exist first. Keep the schema file in the repository as the canonical schema.
+Keep the schema file in the repository as the canonical schema. Do not replace it with destructive DROP or reset statements.
 
 ## D. Configure runtime secrets
 
