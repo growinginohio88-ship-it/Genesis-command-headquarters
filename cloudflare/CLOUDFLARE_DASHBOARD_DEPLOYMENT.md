@@ -11,10 +11,10 @@ In Cloudflare Dashboard → Workers & Pages → Create application → GitHub:
 - Worker name: `genesis-command-headquarters` (must match `name` in `wrangler.jsonc`)
 - Root directory: `cloudflare`
 - Build command: leave blank
-- Deploy command: `npx wrangler deploy`
+- Deploy command: `npm run deploy` (runs syntax and smoke tests before deploying)
 - API token: allow Cloudflare to create its default token; do not paste a personal API token.
 
-Cloudflare's Workers Builds documentation confirms these settings and that the deploy command defaults to `npx wrangler deploy`. Root directory is used to scope a monorepo project. The Worker name must match the Wrangler `name`.
+Cloudflare's Workers Builds documentation confirms these settings and that the deploy command defaults to `npx wrangler deploy`. This repository overrides that default with `npm run deploy`, which runs syntax and smoke tests before deploying. Root directory scopes the monorepo project. The Worker name must match the Wrangler `name`.
 
 ## B. Create the D1 database before the first deployment
 
