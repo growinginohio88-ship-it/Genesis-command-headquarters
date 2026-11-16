@@ -1,0 +1,15 @@
+{
+  "name": "genesis-command-headquarters",
+  "private": true,
+  "version": "0.7.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create genesis-hq",
+    "check": "node --check src/index.js",
+    "db:init": "wrangler d1 execute genesis-hq --remote --file=./schema.sql",
+    "test": "node tests/smoke.mjs"
+  },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
