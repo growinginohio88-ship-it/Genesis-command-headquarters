@@ -8,6 +8,8 @@ self.addEventListener("fetch", event => {
   const privatePrefixes = ["/commands", "/work-items", "/reviews", "/overview", "/audit", "/tasks", "/performance", "/approvals"];
   if (privatePrefixes.some(prefix => url.pathname.startsWith(prefix))) return;
   if (event.request.mode === "navigate") {
+    // Only the public app shell may be cached as the offline root.
+    // Never cache authenticated JSON or other navigation responses under "/".
     if (url.pathname !== "/") return;
     event.respondWith(fetch(event.request).then(response => {
       if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put("/", copy)); }

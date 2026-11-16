@@ -11,5 +11,7 @@
     "db:init": "wrangler d1 execute genesis-hq --remote --file=./schema.sql",
     "test": "node tests/smoke.mjs"
   },
-  "devDependencies": { "wrangler": "^4.0.0" }
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }
