@@ -189,6 +189,30 @@ async function routeApi(req,env,url){
   const command=await q("SELECT status FROM commands WHERE id=?",row.command_id).first();
   return json({id:row.id,status:input.status,command_status:command.status,grok_review_id:reviewId,message:reviewId?"Completion has been submitted for independent review.":"Work item status recorded."});
  }
+ if(path==="/agent-runs"&&method==="GET"){
+  const rows=await q("SELECT id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,started_at,finished_at,updated_at FROM agent_runs ORDER BY created_at DESC LIMIT 100").all();
+  return json(rows.results);
+ }
+ if(path==="/agent-runs"&&method==="POST"){
+  // Preparation only: this endpoint records a proposed run. It never invokes a model.
+  if(env.MODEL_EXECUTION_ENABLED==="true")return err("This deployment does not expose model execution through the preparation endpoint.",409);
+  const workId=String(input.work_item_id||"");
+  const key=String(input.idempotency_key||"");
+  if(!/^[A-Za-z0-9._:-]{12,128}$/.test(key))return err("A 12-128 character idempotency key is required.");
+  const work=await q("SELECT * FROM work_items WHERE id=?",workId).first();if(!work)return err("Work item not found",404);
+  if(!AGENT_ROLES.some(role=>role.id===work.assignee_role&&role.department===work.department))return err("Work item role is not registered for its department",409);
+  if(work.status!=="queued")return err("Only queued work items can be prepared for an agent run",409);
+  const siblings=await q("SELECT * FROM work_items WHERE command_id=? ORDER BY created_at",work.command_id).all();
+  for(const di of JSON.parse(work.dependencies||"[]"))if(!siblings.results[di]||siblings.results[di].status!=="completed")return err("Work item dependencies are not complete",409);
+  const existing=await q("SELECT id,status FROM agent_runs WHERE idempotency_key=?",key).first();
+  if(existing)return json({id:existing.id,status:existing.status,reused:true,model_execution:false},200);
+  const active=await q("SELECT id,status FROM agent_runs WHERE work_item_id=? AND status IN ('prepared','running')",workId).first();
+  if(active)return err("An active preparation or run already exists for this work item",409);
+  const stamp=now(),id=uid(),digest=await sha256(JSON.stringify({work_item_id:work.id,command_id:work.command_id,role_id:work.assignee_role,title:work.title,objective:work.objective,dependencies:work.dependencies}));
+  await q("INSERT INTO agent_runs (id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,updated_at) VALUES (?,?,?,?, 'prepared','none','none',?,'','',0,2,'{}',0,?,?,?)",id,work.id,work.command_id,work.assignee_role,digest,key,stamp,stamp).run();
+  await audit(env,"agent_run_prepared",`${id}: work_item=${work.id}; role=${work.assignee_role}; model_execution=false`);
+  return json({id,work_item_id:work.id,role_id:work.assignee_role,status:"prepared",model_execution:false,note:"Execution packet preparation record only. No provider was called and work status was not changed."},201);
+ }
  if(path==="/engine/status"&&method==="GET"){
   const c=await q("SELECT status,COUNT(*) n FROM commands GROUP BY status").all(),w=await q("SELECT status,COUNT(*) n FROM work_items GROUP BY status").all();
   return json({engine:"workflow_orchestrator",version:VERSION,commands:Object.fromEntries(c.results.map(x=>[x.status,x.n])),work_items:Object.fromEntries(w.results.map(x=>[x.status,x.n])),model_execution:false,on_device_model_execution:false,client_mode:"android_first_pwa",grok_integration:"manual_prompt_response",budget_usd:0,cloud_deployed:env.DEPLOYMENT_STAGE==="production"});
