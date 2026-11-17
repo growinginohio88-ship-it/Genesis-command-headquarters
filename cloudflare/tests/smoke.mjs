@@ -1,4 +1,11 @@
 import worker from '../src/index.js';
+import { readFile } from 'node:fs/promises';
+const wranglerConfig=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+const requiredSecrets=wranglerConfig.secrets?.required||[];
+for(const name of ['OWNER_PASSWORD_HASH','OWNER_PASSWORD_PEPPER','SESSION_SECRET']){
+  if(!requiredSecrets.includes(name))throw new Error('required Worker secret declaration missing: '+name);
+}
+console.log('PASS required production authentication secrets are declared');
 import { createHmac } from 'node:crypto';
 const password='correct horse battery staple 2026';
 const pepper='test-only-pepper-do-not-use-in-production';
