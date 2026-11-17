@@ -89,3 +89,6 @@ Before any future owner-approved inference:
 5. If the plan, quota, or billing behavior is uncertain, do not invoke the model. No automatic upgrade or fallback is permitted.
 
 The model is listed as available on Workers Free in Cloudflare's July 28, 2026 model-access notice. Recheck the official pricing and model-access pages immediately before enabling, because free-tier allocations and model eligibility can change.
+
+
+For the first-agent daily call safety ledger, apply `cloudflare/migrations/0003_ai_daily_usage.sql` after migration 0002, using `npx wrangler d1 execute genesis-hq --remote --file=./migrations/0003_ai_daily_usage.sql` from the `cloudflare` directory. This table limits the application to one attempted model call per UTC day. It is a conservative local cap, not a live Neuron counter.
