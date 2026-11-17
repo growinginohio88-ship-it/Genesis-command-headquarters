@@ -75,3 +75,17 @@ Do not store sensitive records or invite other users until the security checklis
 - Stop if Cloudflare warns that a paid service or billing activation is required.
 - Model execution and Grok API integration remain disabled; this Worker is an authenticated command/work-queue dashboard, not an always-on autonomous AI agent.
 - A successful GitHub build is not proof of security review or complete production readiness.
+
+
+## F. Workers AI binding — configured but not enabled
+
+The current Wrangler configuration declares the `AI` binding and selects the candidate model `@cf/zai-org/glm-4.7-flash`. This declaration does not itself invoke inference. No model execution endpoint is enabled, and the application currently creates preparation records only.
+
+Before any future owner-approved inference:
+1. Confirm the Cloudflare account remains on the **Workers Free** plan. Do not add a payment method or switch the Worker to a paid usage model.
+2. Confirm the Workers AI dashboard shows the free daily allocation and monitor usage. The published allowance is 10,000 Neurons/day, resetting at 00:00 UTC; exceeding it on Workers Free causes further calls to fail.
+3. Do not configure AI Gateway Unified Billing, prepaid credits, third-party providers, or paid model fallback.
+4. Keep `MODEL_EXECUTION_ENABLED=false` and `AI_FREE_PLAN_CONFIRMED=false` until the owner has verified the plan and expressly approved the first controlled task.
+5. If the plan, quota, or billing behavior is uncertain, do not invoke the model. No automatic upgrade or fallback is permitted.
+
+The model is listed as available on Workers Free in Cloudflare's July 28, 2026 model-access notice. Recheck the official pricing and model-access pages immediately before enabling, because free-tier allocations and model eligibility can change.
