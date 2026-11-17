@@ -1,4 +1,5 @@
 import worker from '../src/index.js';
+import { buildResearchAnalystMessages } from '../src/agent-provider.js';
 import { readFile } from 'node:fs/promises';
 const wranglerConfig=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
 const requiredSecrets=wranglerConfig.secrets?.required||[];
@@ -6,6 +7,13 @@ for(const name of ['OWNER_PASSWORD_HASH','OWNER_PASSWORD_PEPPER','SESSION_SECRET
   if(!requiredSecrets.includes(name))throw new Error('required Worker secret declaration missing: '+name);
 }
 console.log('PASS required production authentication secrets are declared');
+const packet={command_title:'Research test',command_objective:'Study the approved source evidence.',work_item_title:'Prepare a research brief',work_item_objective:'Summarize evidence and uncertainties.',approved_evidence:[{title:'Approved note',evidence:'A supplied evidence statement.'}]};
+const messages=buildResearchAnalystMessages(packet);
+if(messages.length!==2||!messages[0].content.includes('Research Analyst')||!messages[1].content.includes('approved_evidence'))throw new Error('Research Analyst task packet was not constrained correctly');
+let rejected=false;try{buildResearchAnalystMessages({...packet,approved_evidence:[]})}catch(e){rejected=e.message==='APPROVED_EVIDENCE_REQUIRED'}
+if(!rejected)throw new Error('Research Analyst accepted a packet without approved evidence');
+console.log('PASS Research Analyst task packet is role-scoped and requires approved evidence');
+
 if(wranglerConfig.ai?.binding!=='AI'||wranglerConfig.vars?.AI_PROVIDER!=='cloudflare_workers_ai'||wranglerConfig.vars?.AI_MODEL!=='@cf/zai-org/glm-4.7-flash'||wranglerConfig.vars?.AI_FREE_PLAN_CONFIRMED!=='false'||wranglerConfig.vars?.MODEL_EXECUTION_ENABLED!=='false')throw new Error('Workers AI must remain configured behind disabled execution and unconfirmed free-plan gates');
 console.log('PASS Workers AI binding is configured but both execution and free-plan confirmation remain disabled');
 const workerSource=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
