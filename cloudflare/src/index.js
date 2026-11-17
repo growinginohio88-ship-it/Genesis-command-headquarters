@@ -189,6 +189,37 @@ async function routeApi(req,env,url){
   const command=await q("SELECT status FROM commands WHERE id=?",row.command_id).first();
   return json({id:row.id,status:input.status,command_status:command.status,grok_review_id:reviewId,message:reviewId?"Completion has been submitted for independent review.":"Work item status recorded."});
  }
+ match=path.match(/^\/agent-runs\/([^/]+)\/execute$/);
+ if(match&&method==="POST"){
+  if(env.MODEL_EXECUTION_ENABLED!=="true"||env.AI_FREE_PLAN_CONFIRMED!=="true")return err("Agent execution is disabled until the owner verifies the Workers Free plan and explicitly enables it.",403);
+  const run=await q("SELECT * FROM agent_runs WHERE id=?",match[1]).first();if(!run)return err("Agent run not found",404);
+  if(run.status!=="prepared"||run.attempt_count>=1)return err("Only a prepared first-attempt run can execute; retries are disabled",409);
+  if(run.role_id!=="research-02")return err("Only the Research Analyst is permitted in the first-agent rollout",403);
+  const work=await q("SELECT * FROM work_items WHERE id=?",run.work_item_id).first();if(!work||work.status!=="queued")return err("Assigned work item is no longer queued",409);
+  const command=await q("SELECT * FROM commands WHERE id=?",run.command_id).first();if(!command)return err("Command not found",404);
+  const siblings=await q("SELECT * FROM work_items WHERE command_id=? ORDER BY rowid",run.command_id).all();
+  const evidence=[];for(const di of JSON.parse(work.dependencies||"[]")){const dep=siblings.results[di];if(!dep||dep.status!=="completed")return err("Research evidence dependencies are incomplete",409);evidence.push({title:dep.title,evidence:dep.deliverable||""});}
+  if(!evidence.length||evidence.every(x=>!x.evidence.trim()))return err("Approved completed evidence is required before Research Analyst execution",409);
+  const stamp=now(),claim=await q("UPDATE agent_runs SET status='running',provider='cloudflare_workers_ai',model='@cf/zai-org/glm-4.7-flash',attempt_count=1,started_at=?,updated_at=? WHERE id=? AND status='prepared' AND attempt_count=0",stamp,stamp,run.id).run();
+  if(!claim.meta||claim.meta.changes!==1)return err("Agent run could not be claimed; another request may have started it",409);
+  const day=new Date().toISOString().slice(0,10);
+  await q("INSERT OR IGNORE INTO ai_daily_usage (day_utc,calls,updated_at) VALUES (?,0,?)",day,stamp).run();
+  const reservation=await q("UPDATE ai_daily_usage SET calls=calls+1,updated_at=? WHERE day_utc=? AND calls<1",stamp,day).run();
+  if(!reservation.meta||reservation.meta.changes!==1){await q("UPDATE agent_runs SET status='blocked',error_code='DAILY_CALL_LIMIT',finished_at=?,updated_at=? WHERE id=?",stamp,stamp,run.id).run();return err("Daily one-call safety limit reached. No model request was sent.",429);}
+  const packet={command_title:command.title,command_objective:command.objective,owner_constraints:command.constraints,work_item_title:work.title,work_item_objective:work.objective,approved_evidence:evidence};
+  try{
+   const provider=await import("./agent-provider.js");const result=await provider.runResearchAnalyst(env,packet);
+   const output=result.content.slice(0,12000),usage=JSON.stringify(result.usage||{}).slice(0,2000),finished=now();
+   await q("UPDATE agent_runs SET status='succeeded',output_summary=?,usage_json=?,finished_at=?,updated_at=? WHERE id=?",output,usage,finished,finished,run.id).run();
+   await audit(env,"agent_run_succeeded",run.id+": Research Analyst draft output recorded; no tools used");
+   return json({id:run.id,status:"succeeded",provider:result.provider,model:result.model,output,usage:result.usage||{},note:"Untrusted draft research only. Owner review is required before completing the work item."});
+  }catch(e){
+   const code=String(e?.message||"PROVIDER_ERROR").replace(/[^A-Z0-9_]/gi,"_").slice(0,80),finished=now();
+   await q("UPDATE agent_runs SET status='failed',error_code=?,finished_at=?,updated_at=? WHERE id=?",code,finished,finished,run.id).run();
+   await audit(env,"agent_run_failed",run.id+": "+code);
+   return err("Research Analyst failed safely; no retry was attempted. Error code: "+code,502);
+  }
+ }
  if(path==="/agent-runs"&&method==="GET"){
   const rows=await q("SELECT id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,started_at,finished_at,updated_at FROM agent_runs ORDER BY created_at DESC LIMIT 100").all();
   return json(rows.results);
