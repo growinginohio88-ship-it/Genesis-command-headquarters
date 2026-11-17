@@ -213,6 +213,14 @@ async function routeApi(req,env,url){
   await audit(env,"agent_run_prepared",`${id}: work_item=${work.id}; role=${work.assignee_role}; model_execution=false`);
   return json({id,work_item_id:work.id,role_id:work.assignee_role,status:"prepared",model_execution:false,note:"Execution packet preparation record only. No provider was called and work status was not changed."},201);
  }
+ match=path.match(/^\/agent-runs\/([^/]+)\/cancel$/);
+ if(match&&method==="POST"){
+  const run=await q("SELECT id,status,work_item_id FROM agent_runs WHERE id=?",match[1]).first();if(!run)return err("Agent run not found",404);
+  if(run.status!=="prepared")return err("Only a prepared, non-executing run can be cancelled",409);
+  const stamp=now();await q("UPDATE agent_runs SET status='cancelled',finished_at=?,updated_at=? WHERE id=? AND status='prepared'",stamp,stamp,run.id).run();
+  await audit(env,"agent_run_cancelled",run.id+": prepared record cancelled by owner");
+  return json({id:run.id,status:"cancelled",model_execution:false});
+ }
  if(path==="/engine/status"&&method==="GET"){
   const c=await q("SELECT status,COUNT(*) n FROM commands GROUP BY status").all(),w=await q("SELECT status,COUNT(*) n FROM work_items GROUP BY status").all();
   return json({engine:"workflow_orchestrator",version:VERSION,commands:Object.fromEntries(c.results.map(x=>[x.status,x.n])),work_items:Object.fromEntries(w.results.map(x=>[x.status,x.n])),model_execution:false,on_device_model_execution:false,client_mode:"android_first_pwa",grok_integration:"manual_prompt_response",budget_usd:0,cloud_deployed:env.DEPLOYMENT_STAGE==="production"});
