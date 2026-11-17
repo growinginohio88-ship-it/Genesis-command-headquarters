@@ -256,7 +256,7 @@ async function routeApi(req,env,url){
  }
  if(path==="/engine/status"&&method==="GET"){
   const c=await q("SELECT status,COUNT(*) n FROM commands GROUP BY status").all(),w=await q("SELECT status,COUNT(*) n FROM work_items GROUP BY status").all();
-  return json({engine:"workflow_orchestrator",version:VERSION,commands:Object.fromEntries(c.results.map(x=>[x.status,x.n])),work_items:Object.fromEntries(w.results.map(x=>[x.status,x.n])),model_execution:false,on_device_model_execution:false,client_mode:"android_first_pwa",grok_integration:"manual_prompt_response",budget_usd:0,cloud_deployed:env.DEPLOYMENT_STAGE==="production"});
+  return json({engine:"workflow_orchestrator",version:VERSION,commands:Object.fromEntries(c.results.map(x=>[x.status,x.n])),work_items:Object.fromEntries(w.results.map(x=>[x.status,x.n])),model_execution:env.MODEL_EXECUTION_ENABLED==="true"&&env.AI_FREE_PLAN_CONFIRMED==="true",on_device_model_execution:false,client_mode:"android_first_pwa",grok_integration:"manual_prompt_response",budget_usd:0,cloud_deployed:env.DEPLOYMENT_STAGE==="production"});
  }
  if(path==="/tasks"&&method==="POST"){
   const id=uid(),stamp=now();if(!input.title||String(input.title).length<3||!input.objective)return err("Invalid task.");
