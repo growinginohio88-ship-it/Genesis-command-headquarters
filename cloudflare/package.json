@@ -7,7 +7,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create genesis-hq",
-    "check": "node --check src/index.js && node --check public/app.js",
+    "check": "node --check src/index.js && node --check src/agent-provider.js && node --check public/app.js",
     "db:init": "wrangler d1 execute genesis-hq --remote --file=./schema.sql",
     "test": "node tests/smoke.mjs",
     "build": "npm run check && npm test",
