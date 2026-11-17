@@ -10,7 +10,8 @@
     "check": "node --check src/index.js && node --check public/app.js",
     "db:init": "wrangler d1 execute genesis-hq --remote --file=./schema.sql",
     "test": "node tests/smoke.mjs",
-    "build": "npm run check && npm test"
+    "build": "npm run check && npm test",
+    "db:migrate:agent-runs": "wrangler d1 execute genesis-hq --remote --file=./migrations/0002_agent_runs.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
