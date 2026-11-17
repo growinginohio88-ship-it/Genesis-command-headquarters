@@ -198,8 +198,8 @@ async function routeApi(req,env,url){
   const work=await q("SELECT * FROM work_items WHERE id=?",run.work_item_id).first();if(!work||work.status!=="queued")return err("Assigned work item is no longer queued",409);
   const command=await q("SELECT * FROM commands WHERE id=?",run.command_id).first();if(!command)return err("Command not found",404);
   const siblings=await q("SELECT * FROM work_items WHERE command_id=? ORDER BY rowid",run.command_id).all();
-  const evidence=[];for(const di of JSON.parse(work.dependencies||"[]")){const dep=siblings.results[di];if(!dep||dep.status!=="completed")return err("Research evidence dependencies are incomplete",409);evidence.push({title:dep.title,evidence:dep.deliverable||""});}
-  if(!evidence.length||evidence.every(x=>!x.evidence.trim()))return err("Approved completed evidence is required before Research Analyst execution",409);
+  const evidence=JSON.parse(run.approved_evidence_json||"[]");for(const di of JSON.parse(work.dependencies||"[]")){const dep=siblings.results[di];if(!dep||dep.status!=="completed")return err("Research evidence dependencies are incomplete",409);evidence.push({title:dep.title,evidence:dep.deliverable||""});}
+  if(!evidence.length||evidence.every(x=>!x.evidence.trim()))return err("Owner-supplied approved evidence or completed evidence dependencies are required before Research Analyst execution",409);
   const stamp=now(),claim=await q("UPDATE agent_runs SET status='running',provider='cloudflare_workers_ai',model='@cf/zai-org/glm-4.7-flash',attempt_count=1,started_at=?,updated_at=? WHERE id=? AND status='prepared' AND attempt_count=0",stamp,stamp,run.id).run();
   if(!claim.meta||claim.meta.changes!==1)return err("Agent run could not be claimed; another request may have started it",409);
   const day=new Date().toISOString().slice(0,10);
@@ -221,7 +221,7 @@ async function routeApi(req,env,url){
   }
  }
  if(path==="/agent-runs"&&method==="GET"){
-  const rows=await q("SELECT id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,started_at,finished_at,updated_at FROM agent_runs ORDER BY created_at DESC LIMIT 100").all();
+  const rows=await q("SELECT id,work_item_id,command_id,role_id,status,provider,model,input_digest,approved_evidence_json,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,started_at,finished_at,updated_at FROM agent_runs ORDER BY created_at DESC LIMIT 100").all();
   return json(rows.results);
  }
  if(path==="/agent-runs"&&method==="POST"){
@@ -237,10 +237,12 @@ async function routeApi(req,env,url){
   for(const di of JSON.parse(work.dependencies||"[]"))if(!siblings.results[di]||siblings.results[di].status!=="completed")return err("Work item dependencies are not complete",409);
   const existing=await q("SELECT id,status,work_item_id FROM agent_runs WHERE idempotency_key=?",key).first();
   if(existing){if(existing.work_item_id!==workId)return err("Idempotency key is already assigned to another work item",409);return json({id:existing.id,status:existing.status,reused:true,model_execution:false},200);}
+  const supplied=Array.isArray(input.approved_evidence)?input.approved_evidence.slice(0,8).map(x=>({title:String(x?.title||"").slice(0,160),evidence:String(x?.evidence||"").slice(0,1800)})).filter(x=>x.title&&x.evidence.trim()):[];
+  if(input.approved_evidence!==undefined&&(!Array.isArray(input.approved_evidence)||input.approved_evidence.length>8||supplied.length!==input.approved_evidence.length))return err("Approved evidence must contain up to eight titled, non-empty evidence entries.");
   const active=await q("SELECT id,status FROM agent_runs WHERE work_item_id=? AND status IN ('prepared','running')",workId).first();
   if(active)return err("An active preparation or run already exists for this work item",409);
-  const stamp=now(),id=uid(),digest=await sha256(JSON.stringify({work_item_id:work.id,command_id:work.command_id,role_id:work.assignee_role,title:work.title,objective:work.objective,dependencies:work.dependencies}));
-  await q("INSERT INTO agent_runs (id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,updated_at) VALUES (?,?,?,?, 'prepared','none','none',?,'','',0,1,'{}',0,?,?,?)",id,work.id,work.command_id,work.assignee_role,digest,key,stamp,stamp).run();
+  const stamp=now(),id=uid(),digest=await sha256(JSON.stringify({work_item_id:work.id,command_id:work.command_id,role_id:work.assignee_role,title:work.title,objective:work.objective,dependencies:work.dependencies,approved_evidence:supplied}));
+  await q("INSERT INTO agent_runs (id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,updated_at) VALUES (?,?,?,?, 'prepared','none','none',?,?, '', '',0,1,'{}',0,?,?,?)",id,work.id,work.command_id,work.assignee_role,digest,JSON.stringify(supplied),key,stamp,stamp).run();
   await audit(env,"agent_run_prepared",`${id}: work_item=${work.id}; role=${work.assignee_role}; model_execution=false`);
   return json({id,work_item_id:work.id,role_id:work.assignee_role,status:"prepared",model_execution:false,note:"Execution packet preparation record only. No provider was called and work status was not changed."},201);
  }
