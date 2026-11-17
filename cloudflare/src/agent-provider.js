@@ -52,7 +52,7 @@ export async function runResearchAnalyst(env, packet) {
     temperature: 0.1,
     max_completion_tokens: MAX_OUTPUT_TOKENS
   });
-  const content = response?.choices?.[0]?.message?.content;
+  const content = response?.choices?.[0]?.message?.content ?? response?.response;
   if (typeof content !== "string" || !content.trim()) throw new Error("MODEL_RESPONSE_EMPTY");
   if (content.length > 16000) throw new Error("MODEL_OUTPUT_TOO_LARGE");
   return {
