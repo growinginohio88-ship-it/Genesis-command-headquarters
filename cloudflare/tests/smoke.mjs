@@ -34,6 +34,17 @@ if(r.status!==403)throw new Error('CSRF was not enforced');
 r=await call('/commands',{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-CSRF-Token':login.csrf_token,'Content-Type':'application/json'},body:JSON.stringify({title:'Test command',objective:'Verify secure owner command creation',priority:'normal'})});
 if(r.status!==201)throw new Error('authenticated command create failed: '+r.status+' '+await r.text());
 const command=await r.json();if(command.status!=='awaiting_executive_plan')throw new Error('command status unexpected');
+// Exercise plan validation and atomic D1 batch behavior with an isolated test double.
+let planBatchCalls=0,planBatchStatements=[];
+const planDb={prepare(sql){return {sql,args:[],bind(...args){this.args=args;return this},first:async()=>({id:'test-command-id',status:'awaiting_executive_plan'}),run:async()=>({success:true}),all:async()=>({results:[]})}},async batch(statements){planBatchCalls++;planBatchStatements=statements;return statements.map(()=>({success:true}))}};
+const planEnv={...env,DB:planDb};
+async function planCall(payload){return worker.fetch(new Request(origin+'/commands/test-command-id/plan',{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-CSRF-Token':login.csrf_token,'Content-Type':'application/json'},body:JSON.stringify(payload)}),planEnv)}
+r=await planCall({rationale:'A valid staged plan',steps:[{title:'Bad department',objective:'This objective is long enough for validation.',department:'unknown',depends_on:[]}]});
+if(r.status!==400||planBatchCalls!==0)throw new Error('invalid plan was not rejected before database writes');
+r=await planCall({rationale:'A valid staged plan',steps:[{title:'Research requirements',objective:'Identify requirements, constraints and acceptance criteria.',department:'research',priority:'high',depends_on:[]},{title:'Build solution',objective:'Implement the approved solution and record evidence.',department:'engineering',priority:'normal',depends_on:[0]}]});
+if(r.status!==201||planBatchCalls!==1||planBatchStatements.length!==4)throw new Error('valid plan was not committed as one atomic D1 batch');
+console.log('PASS invalid execution plans rejected before writes');
+console.log('PASS valid execution plan committed in one atomic batch');
 r=await call('/organization',{headers:{Cookie:cookie}});if(r.status!==200)throw new Error('protected organization route failed');
 console.log('PASS health and $0 guard');
 console.log('PASS unauthenticated API blocked');
