@@ -6,6 +6,10 @@ for(const name of ['OWNER_PASSWORD_HASH','OWNER_PASSWORD_PEPPER','SESSION_SECRET
   if(!requiredSecrets.includes(name))throw new Error('required Worker secret declaration missing: '+name);
 }
 console.log('PASS required production authentication secrets are declared');
+const workerSource=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
+if(!workerSource.includes('path==="/agent-runs"&&method==="POST"')||!workerSource.includes('Only queued work items can be prepared')||!workerSource.includes('model_execution:false'))throw new Error('agent-run preparation safety boundary missing');
+if(!workerSource.includes('startsWith("/agent-runs")'))throw new Error('agent-run API is not routed through the authenticated API handler');
+console.log('PASS agent-run ledger is owner-routed and model execution remains disabled');
 import { createHmac } from 'node:crypto';
 const password='correct horse battery staple 2026';
 const pepper='test-only-pepper-do-not-use-in-production';
