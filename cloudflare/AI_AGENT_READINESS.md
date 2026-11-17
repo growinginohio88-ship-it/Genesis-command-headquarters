@@ -58,3 +58,24 @@ The initial execution ledger is now present in source:
 - The Work Queue exposes preparation records and an explicit cancel action.
 
 **Deployment dependency:** the additive D1 migration must be applied to the existing remote database before the new API is usable. The source change alone does not apply the migration or deploy the Worker.
+
+
+## Provider evaluation — November 17, 2026
+
+**Preferred first provider candidate: Cloudflare Workers AI, direct Worker binding.**
+
+Official Cloudflare documentation currently states:
+- Workers AI includes 10,000 Neurons per day on the Workers Free plan; daily limits reset at 00:00 UTC. On the Free plan, exceeding the allowance causes further operations to fail; the paid plan can bill beyond the allowance. The project must therefore remain on the Free plan, with no billing upgrade or paid fallback.
+- Cloudflare's July 28, 2026 changelog explicitly lists `@cf/zai-org/glm-4.7-flash` among models still available on the Free plan.
+- The model page lists a 131,072-token context window, function calling, reasoning, and zero data retention. Function calling will remain disabled for the first agent; the initial Research Analyst receives no tools.
+- The direct Workers AI binding is available as `env.AI.run()`; no third-party model API key is required.
+
+Official references:
+- Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Free-plan model availability: https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/
+- Model card: https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/
+- Worker binding: https://developers.cloudflare.com/workers-ai/configuration/bindings/
+
+**Important limitation:** the binding's per-call response does not itself establish the account's current plan or remaining daily Neurons. A local token limit is not equivalent to a Neuron meter. Therefore the provider is a candidate, not yet an enabled or fully budget-certified integration. Before the first call, the owner must verify the account remains on Workers Free and that no billing/paid usage model is enabled. The application must use the direct Workers AI binding only, with no AI Gateway Unified Billing, prepaid credits, paid model fallback, or provider fallback. If plan status or quota safety is unknown, do not call the model.
+
+**First-agent configuration target:** Research Analyst (`research-02`) using `@cf/zai-org/glm-4.7-flash`; text-only, no tools, no arbitrary network access, bounded task packet, bounded output, one attempt, owner-triggered execution, and independent human/Grok review. Model execution remains disabled in the current deployment.
