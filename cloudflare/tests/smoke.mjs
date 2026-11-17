@@ -41,7 +41,11 @@ const planEnv={...env,DB:planDb};
 async function planCall(payload){return worker.fetch(new Request(origin+'/commands/test-command-id/plan',{method:'POST',headers:{Origin:origin,Cookie:cookie,'X-CSRF-Token':login.csrf_token,'Content-Type':'application/json'},body:JSON.stringify(payload)}),planEnv)}
 r=await planCall({rationale:'A valid staged plan',steps:[{title:'Bad department',objective:'This objective is long enough for validation.',department:'unknown',depends_on:[]}]});
 if(r.status!==400||planBatchCalls!==0)throw new Error('invalid plan was not rejected before database writes');
-r=await planCall({rationale:'A valid staged plan',steps:[{title:'Research requirements',objective:'Identify requirements, constraints and acceptance criteria.',department:'research',priority:'high',depends_on:[]},{title:'Build solution',objective:'Implement the approved solution and record evidence.',department:'engineering',priority:'normal',depends_on:[0]}]});
+r=await planCall({rationale:'A valid staged plan',steps:[{title:'Wrong role',objective:'This objective is long enough for validation.',department:'research',assignee_role:'engineering-01',priority:'high',depends_on:[]}]});
+if(r.status!==400||planBatchCalls!==0)throw new Error('department-role mismatch was not rejected');
+r=await planCall({rationale:'A valid staged plan',steps:[{title:'Research requirements',objective:'Identify requirements, constraints and acceptance criteria.',department:'research',assignee_role:'research-02',priority:'high',depends_on:[]},{title:'Build solution',objective:'Implement the approved solution and record evidence.',department:'engineering',assignee_role:'engineering-01',priority:'normal',depends_on:[0,0]}]});
+if(r.status!==400||planBatchCalls!==0)throw new Error('duplicate dependencies were not rejected');
+r=await planCall({rationale:'A valid staged plan',steps:[{title:'Research requirements',objective:'Identify requirements, constraints and acceptance criteria.',department:'research',assignee_role:'research-02',priority:'high',depends_on:[]},{title:'Build solution',objective:'Implement the approved solution and record evidence.',department:'engineering',assignee_role:'engineering-01',priority:'normal',depends_on:[0]}]});
 if(r.status!==201||planBatchCalls!==1||planBatchStatements.length!==4)throw new Error('valid plan was not committed as one atomic D1 batch');
 console.log('PASS invalid execution plans rejected before writes');
 console.log('PASS valid execution plan committed in one atomic batch');
