@@ -73,6 +73,11 @@ function headers(extra={}){return {"x-content-type-options":"nosniff","x-frame-o
 async function routeApi(req,env,url){
  const path=url.pathname,method=req.method;
  if(path==="/health"&&method==="GET")return json({status:"ok",version:VERSION,budget_usd:0,cloud_deployed:env.DEPLOYMENT_STAGE==="production",deployment_stage:env.DEPLOYMENT_STAGE||"candidate",model_execution_enabled:false,grok_api_enabled:false,grok_review_mode:"manual_prompt_and_response"});
+ if(path==="/diagnostics"&&method==="GET"){
+  let database=false;
+  try{await env.DB.prepare("SELECT ip_hash FROM login_attempts LIMIT 1").first();database=true;}catch{}
+  return json({secrets:{owner_password_hash:Boolean(env.OWNER_PASSWORD_HASH),owner_password_pepper:Boolean(env.OWNER_PASSWORD_PEPPER),session_secret:Boolean(env.SESSION_SECRET)},database:{login_attempts_table:database},password_values_exposed:false});
+ }
  if(path==="/auth/session"&&method==="GET"){
   const s=await sessionFrom(req,env);return json(s?{authenticated:true,csrf_token:s.csrf}:{authenticated:false});
  }
@@ -236,7 +241,7 @@ export default {
   const url=new URL(req.url);
   let response;
   try{
-   if(url.pathname.startsWith("/auth/")||url.pathname==="/health"||url.pathname.startsWith("/commands")||url.pathname.startsWith("/work-items")||url.pathname.startsWith("/reviews")||url.pathname.startsWith("/tasks")||url.pathname.startsWith("/approvals")||url.pathname.startsWith("/performance")||url.pathname.startsWith("/audit")||url.pathname.startsWith("/overview")||url.pathname.startsWith("/engine")||url.pathname.startsWith("/organization")||url.pathname.startsWith("/agents")||url.pathname.startsWith("/models")||url.pathname.startsWith("/system")){
+   if(url.pathname==="/diagnostics"||url.pathname.startsWith("/auth/")||url.pathname==="/health"||url.pathname.startsWith("/commands")||url.pathname.startsWith("/work-items")||url.pathname.startsWith("/reviews")||url.pathname.startsWith("/tasks")||url.pathname.startsWith("/approvals")||url.pathname.startsWith("/performance")||url.pathname.startsWith("/audit")||url.pathname.startsWith("/overview")||url.pathname.startsWith("/engine")||url.pathname.startsWith("/organization")||url.pathname.startsWith("/agents")||url.pathname.startsWith("/models")||url.pathname.startsWith("/system")){
     response=await routeApi(req,env,url);
    } else {
     response=await env.ASSETS.fetch(req);
