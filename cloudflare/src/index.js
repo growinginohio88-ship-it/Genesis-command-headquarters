@@ -206,7 +206,7 @@ async function routeApi(req,env,url){
   await q("INSERT OR IGNORE INTO ai_daily_usage (day_utc,calls,updated_at) VALUES (?,0,?)",day,stamp).run();
   const reservation=await q("UPDATE ai_daily_usage SET calls=calls+1,updated_at=? WHERE day_utc=? AND calls<1",stamp,day).run();
   if(!reservation.meta||reservation.meta.changes!==1){await q("UPDATE agent_runs SET status='blocked',error_code='DAILY_CALL_LIMIT',finished_at=?,updated_at=? WHERE id=?",stamp,stamp,run.id).run();return err("Daily one-call safety limit reached. No model request was sent.",429);}
-  const packet={command_title:command.title,command_objective:command.objective,owner_constraints:command.constraints,work_item_title:work.title,work_item_objective:work.objective,approved_evidence:evidence};
+  const packet={command_title:command.title,command_objective:command.objective,owner_constraints:command.owner_constraints,work_item_title:work.title,work_item_objective:work.objective,approved_evidence:evidence};
   try{
    const provider=await import("./agent-provider.js");const result=await provider.runResearchAnalyst(env,packet);
    const output=result.content.slice(0,12000),usage=JSON.stringify(result.usage||{}).slice(0,2000),finished=now();
