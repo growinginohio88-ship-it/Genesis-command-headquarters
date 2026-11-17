@@ -10,7 +10,7 @@ In Cloudflare Dashboard → Workers & Pages → Create application → GitHub:
 - Branch: `main`
 - Worker name: `genesis-command-headquarters` (must match `name` in `wrangler.jsonc`)
 - Root directory: `cloudflare`
-- Build command: `npm run build` (checks both JavaScript files and runs the 9 smoke tests)
+- Build command: `npm run build` (checks both JavaScript files and runs the smoke tests, including plan validation and atomic batch tests)
 - Deploy command: `npx wrangler deploy`
 - API token: allow Cloudflare to create its default token; do not paste a personal API token.
 
