@@ -6,6 +6,8 @@ for(const name of ['OWNER_PASSWORD_HASH','OWNER_PASSWORD_PEPPER','SESSION_SECRET
   if(!requiredSecrets.includes(name))throw new Error('required Worker secret declaration missing: '+name);
 }
 console.log('PASS required production authentication secrets are declared');
+if(wranglerConfig.ai?.binding!=='AI'||wranglerConfig.vars?.AI_PROVIDER!=='cloudflare_workers_ai'||wranglerConfig.vars?.AI_MODEL!=='@cf/zai-org/glm-4.7-flash'||wranglerConfig.vars?.AI_FREE_PLAN_CONFIRMED!=='false'||wranglerConfig.vars?.MODEL_EXECUTION_ENABLED!=='false')throw new Error('Workers AI must remain configured behind disabled execution and unconfirmed free-plan gates');
+console.log('PASS Workers AI binding is configured but both execution and free-plan confirmation remain disabled');
 const workerSource=await readFile(new URL('../src/index.js',import.meta.url),'utf8');
 if(!workerSource.includes('path==="/agent-runs"&&method==="POST"')||!workerSource.includes('Only queued work items can be prepared')||!workerSource.includes('model_execution:false'))throw new Error('agent-run preparation safety boundary missing');
 if(!workerSource.includes('startsWith("/agent-runs")'))throw new Error('agent-run API is not routed through the authenticated API handler');
