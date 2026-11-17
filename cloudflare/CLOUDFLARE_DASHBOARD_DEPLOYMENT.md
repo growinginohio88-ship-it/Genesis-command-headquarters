@@ -37,6 +37,10 @@ Apply the schema in `cloudflare/schema.sql` to the remote D1 database. The state
 
 Keep the schema file in the repository as the canonical schema. Do not replace it with destructive DROP or reset statements.
 
+For an existing deployment receiving the agent-run ledger, apply the additive migration once:
+`npx wrangler d1 execute genesis-hq --remote --file=./migrations/0002_agent_runs.sql`
+Or, from the `cloudflare` directory, run `npm run db:migrate:agent-runs`. This migration creates only the new `agent_runs` table and indexes; it does not modify or erase existing records. The new `/agent-runs` API will return a database error until this migration has been applied.
+
 ## D. Configure runtime secrets
 
 The Worker requires three runtime secrets:
