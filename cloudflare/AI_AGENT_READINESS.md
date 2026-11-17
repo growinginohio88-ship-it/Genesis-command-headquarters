@@ -59,6 +59,8 @@ The initial execution ledger is now present in source:
 
 **Deployment dependency:** the additive D1 migration must be applied to the existing remote database before the new API is usable. The source change alone does not apply the migration or deploy the Worker.
 
+The first provider adapter now exists at `cloudflare/src/agent-provider.js`. It is deliberately not imported by the Worker router. It accepts only the Research Analyst role packet, requires approved evidence, caps packet/output size, sends no tools, performs one direct Workers AI request, and fails closed unless both execution and free-plan confirmation flags are true. The adapter does not yet have a callable execution route or a reliable provider-side quota meter; it is preparation code, not an active agent.
+
 
 ## Provider evaluation — November 17, 2026
 
