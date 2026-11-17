@@ -59,7 +59,7 @@ The initial execution ledger is now present in source:
 
 **Deployment dependency:** the additive D1 migration must be applied to the existing remote database before the new API is usable. The source change alone does not apply the migration or deploy the Worker.
 
-The first provider adapter now exists at `cloudflare/src/agent-provider.js`. It is deliberately not imported by the Worker router. It accepts only the Research Analyst role packet, requires approved evidence, caps packet/output size, sends no tools, performs one direct Workers AI request, and fails closed unless both execution and free-plan confirmation flags are true. The adapter does not yet have a callable execution route or a reliable provider-side quota meter; it is preparation code, not an active agent.
+The first provider adapter now exists at `cloudflare/src/agent-provider.js`. It is deliberately not imported by the Worker router. It accepts only the Research Analyst role packet, requires approved evidence, caps packet/output size, sends no tools, performs one direct Workers AI request, and fails closed unless both execution and free-plan confirmation flags are true. A callable execution route now exists but remains unreachable while either feature flag is false. It requires completed evidence dependencies, permits only `research-02`, reserves at most one model call per UTC day, allows one attempt, performs no automatic retry, and stores the draft output in the run ledger. The daily call cap is deliberately far below Cloudflare's published 10,000-Neuron free allocation; it is a conservative local guard, not a live Neuron meter. The owner must still verify the account's Free plan and billing settings before enabling either flag.
 
 
 ## Provider evaluation — November 17, 2026
@@ -81,3 +81,7 @@ Official references:
 **Important limitation:** the binding's per-call response does not itself establish the account's current plan or remaining daily Neurons. A local token limit is not equivalent to a Neuron meter. Therefore the provider is a candidate, not yet an enabled or fully budget-certified integration. Before the first call, the owner must verify the account remains on Workers Free and that no billing/paid usage model is enabled. The application must use the direct Workers AI binding only, with no AI Gateway Unified Billing, prepaid credits, paid model fallback, or provider fallback. If plan status or quota safety is unknown, do not call the model.
 
 **First-agent configuration target:** Research Analyst (`research-02`) using `@cf/zai-org/glm-4.7-flash`; text-only, no tools, no arbitrary network access, bounded task packet, bounded output, one attempt, owner-triggered execution, and independent human/Grok review. Model execution remains disabled in the current deployment.
+
+
+## First-agent execution controls added
+The API route `POST /agent-runs/:id/execute` is implemented behind both `MODEL_EXECUTION_ENABLED=true` and `AI_FREE_PLAN_CONFIRMED=true`. It only accepts prepared Research Analyst runs with completed evidence dependencies, reserves one daily call, and has no retry or tools. The dashboard shows the execution action only when `/engine/status` reports model execution enabled. The server is authoritative and blocks execution otherwise. The `ai_daily_usage` table is added through `cloudflare/migrations/0003_ai_daily_usage.sql`.
