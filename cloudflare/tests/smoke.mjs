@@ -19,6 +19,9 @@ const env={DB,SESSION_SECRET:'test-session-secret-should-be-long-and-random-0123
 const origin='https://genesis-test.workers.dev';
 async function call(path,opts={}){return worker.fetch(new Request(origin+path,opts),env)}
 let r=await call('/health'); if(r.status!==200)throw new Error('health failed');
+r=await call('/diagnostics');if(r.status!==200)throw new Error('diagnostics endpoint failed');
+const diagnostics=await r.json();
+if(!diagnostics.secrets?.owner_password_hash||!diagnostics.secrets?.owner_password_pepper||!diagnostics.secrets?.session_secret||!diagnostics.database?.login_attempts_table||diagnostics.password_values_exposed!==false)throw new Error('safe diagnostics did not report configured test bindings');
 const health=await r.json();if(health.budget_usd!==0||health.model_execution_enabled!==false)throw new Error('policy guard failed');
 r=await call('/overview');if(r.status!==401)throw new Error('unauthenticated API was not blocked');
 r=await call('/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'127.0.0.1'},body:JSON.stringify({password})});
