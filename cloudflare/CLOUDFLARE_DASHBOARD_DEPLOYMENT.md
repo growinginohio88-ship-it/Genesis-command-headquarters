@@ -92,3 +92,6 @@ The model is listed as available on Workers Free in Cloudflare's July 28, 2026 m
 
 
 For the first-agent daily call safety ledger, apply `cloudflare/migrations/0003_ai_daily_usage.sql` after migration 0002, using `npx wrangler d1 execute genesis-hq --remote --file=./migrations/0003_ai_daily_usage.sql` from the `cloudflare` directory. This table limits the application to one attempted model call per UTC day. It is a conservative local cap, not a live Neuron counter.
+
+
+Finally, apply `cloudflare/migrations/0004_agent_run_evidence.sql` to add storage for owner-supplied, approved source evidence. This lets the Research Analyst work as the first stage without requiring a prior completed dependency. The preparation form asks for a source title and excerpt; keep it to material you are authorized to provide. Apply migration 0004 after migrations 0002 and 0003.
