@@ -10,11 +10,11 @@ import { createHmac } from 'node:crypto';
 const password='correct horse battery staple 2026';
 const pepper='test-only-pepper-do-not-use-in-production';
 const hash=createHmac('sha256',pepper).update(password).digest('base64url');
-const DB={prepare(sql){return {bind(...args){return {
+const DB={prepare(sql){const statement={
   first:async()=>null,
   run:async()=>({success:true,meta:{changes:1}}),
   all:async()=>({results:[]})
-}}}}};
+};return {...statement,bind(...args){return statement}}}};
 const env={DB,SESSION_SECRET:'test-session-secret-should-be-long-and-random-0123456789',OWNER_PASSWORD_HASH:hash,OWNER_PASSWORD_PEPPER:pepper,ASSETS:{fetch:async()=>new Response('asset')}};
 const origin='https://genesis-test.workers.dev';
 async function call(path,opts={}){return worker.fetch(new Request(origin+path,opts),env)}
