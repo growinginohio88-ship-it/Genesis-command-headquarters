@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS agent_runs (
  id TEXT PRIMARY KEY, work_item_id TEXT NOT NULL, command_id TEXT NOT NULL,
  role_id TEXT NOT NULL, status TEXT NOT NULL,
  provider TEXT NOT NULL DEFAULT 'none', model TEXT NOT NULL DEFAULT 'none',
- input_digest TEXT NOT NULL, output_summary TEXT NOT NULL DEFAULT '',
+ input_digest TEXT NOT NULL, approved_evidence_json TEXT NOT NULL DEFAULT '[]', output_summary TEXT NOT NULL DEFAULT '',
  error_code TEXT NOT NULL DEFAULT '', attempt_count INTEGER NOT NULL DEFAULT 0,
  max_attempts INTEGER NOT NULL DEFAULT 2, usage_json TEXT NOT NULL DEFAULT '{}',
  cost_usd REAL NOT NULL DEFAULT 0, idempotency_key TEXT NOT NULL UNIQUE,
