@@ -204,8 +204,8 @@ async function routeApi(req,env,url){
   if(work.status!=="queued")return err("Only queued work items can be prepared for an agent run",409);
   const siblings=await q("SELECT * FROM work_items WHERE command_id=? ORDER BY created_at",work.command_id).all();
   for(const di of JSON.parse(work.dependencies||"[]"))if(!siblings.results[di]||siblings.results[di].status!=="completed")return err("Work item dependencies are not complete",409);
-  const existing=await q("SELECT id,status FROM agent_runs WHERE idempotency_key=?",key).first();
-  if(existing)return json({id:existing.id,status:existing.status,reused:true,model_execution:false},200);
+  const existing=await q("SELECT id,status,work_item_id FROM agent_runs WHERE idempotency_key=?",key).first();
+  if(existing){if(existing.work_item_id!==workId)return err("Idempotency key is already assigned to another work item",409);return json({id:existing.id,status:existing.status,reused:true,model_execution:false},200);}
   const active=await q("SELECT id,status FROM agent_runs WHERE work_item_id=? AND status IN ('prepared','running')",workId).first();
   if(active)return err("An active preparation or run already exists for this work item",409);
   const stamp=now(),id=uid(),digest=await sha256(JSON.stringify({work_item_id:work.id,command_id:work.command_id,role_id:work.assignee_role,title:work.title,objective:work.objective,dependencies:work.dependencies}));
@@ -281,7 +281,7 @@ export default {
   const url=new URL(req.url);
   let response;
   try{
-   if(url.pathname==="/diagnostics"||url.pathname.startsWith("/auth/")||url.pathname==="/health"||url.pathname.startsWith("/commands")||url.pathname.startsWith("/work-items")||url.pathname.startsWith("/reviews")||url.pathname.startsWith("/tasks")||url.pathname.startsWith("/approvals")||url.pathname.startsWith("/performance")||url.pathname.startsWith("/audit")||url.pathname.startsWith("/overview")||url.pathname.startsWith("/engine")||url.pathname.startsWith("/organization")||url.pathname.startsWith("/agents")||url.pathname.startsWith("/models")||url.pathname.startsWith("/system")){
+   if(url.pathname==="/diagnostics"||url.pathname.startsWith("/auth/")||url.pathname==="/health"||url.pathname.startsWith("/commands")||url.pathname.startsWith("/work-items")||url.pathname.startsWith("/reviews")||url.pathname.startsWith("/tasks")||url.pathname.startsWith("/approvals")||url.pathname.startsWith("/performance")||url.pathname.startsWith("/audit")||url.pathname.startsWith("/overview")||url.pathname.startsWith("/engine")||url.pathname.startsWith("/organization")||url.pathname.startsWith("/agents")||url.pathname.startsWith("/models")||url.pathname.startsWith("/system")||url.pathname.startsWith("/agent-runs")){
     response=await routeApi(req,env,url);
    } else {
     response=await env.ASSETS.fetch(req);
