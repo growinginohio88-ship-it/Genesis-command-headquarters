@@ -128,15 +128,22 @@ async function routeApi(req,env,url){
   const command=await q("SELECT * FROM commands WHERE id=?",match[1]).first();if(!command)return err("Command not found",404);
   if(command.status!=="awaiting_executive_plan")return err("A plan has already been submitted or the command is no longer plan-ready",409);
   if(!Array.isArray(input.steps)||input.steps.length<1||input.steps.length>30||typeof input.rationale!=="string"||input.rationale.trim().length<5||input.rationale.length>4000)return err("Invalid execution plan.");
-  const departments=["research","engineering","operations","creative","business","quality"];
+  const roleDepartments={
+   "research-01":"research","research-02":"research",
+   "engineering-01":"engineering","engineering-02":"engineering",
+   "operations-01":"operations",
+   "creative-01":"creative","creative-02":"creative",
+   "business-01":"business",
+   "quality-01":"quality","quality-02":"quality"
+  };
   const priorities=["low","normal","high","critical"];
   for(let i=0;i<input.steps.length;i++){
    const s=input.steps[i],d=s?.depends_on??[];
-   if(!s||typeof s.title!=="string"||s.title.trim().length<3||s.title.length>160||typeof s.objective!=="string"||s.objective.trim().length<10||s.objective.length>4000||!departments.includes(s.department)||!priorities.includes(s.priority||"normal")||(s.assignee_role!==undefined&&(typeof s.assignee_role!=="string"||s.assignee_role.length>100)))return err(`Invalid work item fields in step ${i}`);
-   if(!Array.isArray(d)||d.some(x=>!Number.isInteger(x)||x<0||x>=input.steps.length||x===i||x>i))return err(`Invalid dependency index in step ${i}`);
+   if(!s||typeof s.title!=="string"||s.title.trim().length<3||s.title.length>160||typeof s.objective!=="string"||s.objective.trim().length<10||s.objective.length>4000||roleDepartments[s.assignee_role]!==s.department||!priorities.includes(s.priority||"normal"))return err(`Invalid work item fields or department-role mismatch in step ${i}`);
+   if(!Array.isArray(d)||new Set(d).size!==d.length||d.some(x=>!Number.isInteger(x)||x<0||x>=input.steps.length||x===i||x>i))return err(`Invalid or duplicate dependency index in step ${i}`);
   }
   const stamp=now(),statements=[];
-  for(const s of input.steps)statements.push(env.DB.prepare("INSERT INTO work_items (id,command_id,title,objective,department,assignee_role,priority,status,dependencies,deliverable,created_at,updated_at,blocker) VALUES (?,?,?,?,?,?,?,'queued',?,'',?,?, '')").bind(uid(),match[1],s.title.trim(),s.objective.trim(),s.department,s.assignee_role||"department_specialist",s.priority||"normal",JSON.stringify(s.depends_on??[]),stamp,stamp));
+  for(const s of input.steps)statements.push(env.DB.prepare("INSERT INTO work_items (id,command_id,title,objective,department,assignee_role,priority,status,dependencies,deliverable,created_at,updated_at,blocker) VALUES (?,?,?,?,?,?,?,'queued',?,'',?,?, '')").bind(uid(),match[1],s.title.trim(),s.objective.trim(),s.department,s.assignee_role,s.priority||"normal",JSON.stringify(s.depends_on??[]),stamp,stamp));
   statements.push(env.DB.prepare("UPDATE commands SET status='in_progress',updated_at=? WHERE id=?").bind(stamp,match[1]));
   statements.push(env.DB.prepare("INSERT INTO audit (id,event,detail,created_at) VALUES (?,?,?,?)").bind(uid(),"executive_plan_submitted",`${match[1]}: ${input.steps.length} work items; rationale=${input.rationale.trim()}`.slice(0,8000),stamp));
   await env.DB.batch(statements);
