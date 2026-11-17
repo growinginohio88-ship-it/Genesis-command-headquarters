@@ -64,3 +64,4 @@ CREATE TABLE IF NOT EXISTS agent_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_runs_created ON agent_runs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agent_runs_work_status ON agent_runs(work_item_id,status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_runs_one_active_per_work ON agent_runs(work_item_id) WHERE status IN ('prepared','running');
