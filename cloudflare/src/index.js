@@ -200,6 +200,7 @@ async function routeApi(req,env,url){
   const siblings=await q("SELECT * FROM work_items WHERE command_id=? ORDER BY rowid",run.command_id).all();
   const evidence=JSON.parse(run.approved_evidence_json||"[]");for(const di of JSON.parse(work.dependencies||"[]")){const dep=siblings.results[di];if(!dep||dep.status!=="completed")return err("Research evidence dependencies are incomplete",409);evidence.push({title:dep.title,evidence:dep.deliverable||""});}
   if(!evidence.length||evidence.every(x=>!x.evidence.trim()))return err("Owner-supplied approved evidence or completed evidence dependencies are required before Research Analyst execution",409);
+  const activeWork=await q("SELECT COUNT(*) n FROM work_items WHERE status='in_progress'").first();if((activeWork?.n||0)>=2)return err("Work concurrency limit reached; no agent run was started.",409);
   const stamp=now(),claim=await q("UPDATE agent_runs SET status='running',provider='cloudflare_workers_ai',model='@cf/zai-org/glm-4.7-flash',attempt_count=1,started_at=?,updated_at=? WHERE id=? AND status='prepared' AND attempt_count=0",stamp,stamp,run.id).run();
   if(!claim.meta||claim.meta.changes!==1)return err("Agent run could not be claimed; another request may have started it",409);
   const day=new Date().toISOString().slice(0,10);
@@ -211,6 +212,7 @@ async function routeApi(req,env,url){
    const provider=await import("./agent-provider.js");const result=await provider.runResearchAnalyst(env,packet);
    const output=result.content.slice(0,12000),usage=JSON.stringify(result.usage||{}).slice(0,2000),finished=now();
    await q("UPDATE agent_runs SET status='succeeded',output_summary=?,usage_json=?,finished_at=?,updated_at=? WHERE id=?",output,usage,finished,finished,run.id).run();
+   await q("UPDATE work_items SET status='in_progress',deliverable=?,updated_at=? WHERE id=? AND status='queued'",output,finished,work.id).run();
    await audit(env,"agent_run_succeeded",run.id+": Research Analyst draft output recorded; no tools used");
    return json({id:run.id,status:"succeeded",provider:result.provider,model:result.model,output,usage:result.usage||{},note:"Untrusted draft research only. Owner review is required before completing the work item."});
   }catch(e){
