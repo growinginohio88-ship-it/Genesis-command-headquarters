@@ -24,7 +24,7 @@ const providerSource=await readFile(new URL('../src/agent-provider.js',import.me
 if(!providerSource.includes('MODEL_EXECUTION_DISABLED')||!providerSource.includes('FREE_PLAN_NOT_CONFIRMED')||!providerSource.includes('APPROVED_EVIDENCE_REQUIRED')||!providerSource.includes('max_completion_tokens: MAX_OUTPUT_TOKENS'))throw new Error('Research Analyst provider safety gates missing');
 if(providerSource.includes('tools:')||providerSource.includes('gateway:'))throw new Error('first agent must not expose tools or paid gateway billing');
 console.log('PASS Research Analyst adapter fails closed and exposes no tools or gateway billing');
-if(!workerSource.includes('AI_FREE_PLAN_CONFIRMED')||!workerSource.includes('DAILY_CALL_LIMIT')||!workerSource.includes('attempt_count=1')||!workerSource.includes('approved completed evidence'))throw new Error('Research Analyst execution safety controls missing');
+if(!workerSource.includes('AI_FREE_PLAN_CONFIRMED')||!workerSource.includes('DAILY_CALL_LIMIT')||!workerSource.includes('attempt_count=1')||!workerSource.includes('owner-supplied approved evidence'))throw new Error('Research Analyst execution safety controls missing');
 console.log('PASS execution route has free-plan, daily-call, one-attempt and evidence gates');
 if(!workerSource.includes('approved_evidence_json')||!workerSource.includes('input.approved_evidence'))throw new Error('owner-approved evidence is not persisted with the agent run');
 console.log('PASS owner-approved evidence is persisted in the agent run packet');
