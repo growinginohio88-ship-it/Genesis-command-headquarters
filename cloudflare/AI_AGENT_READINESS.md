@@ -34,7 +34,7 @@ Start with a **Research Analyst** that can read the task packet and approved sou
 
 ## Rollout sequence
 1. Harden role assignment and plan dependency validation.
-2. Add execution records and idempotency without invoking a model.
+2. Add execution records and idempotency without invoking a model. **Implemented:** additive D1 `agent_runs` ledger, owner-authenticated preparation/list/cancel endpoints, idempotency, role/dependency checks, and one-active-run protection. Preparation never starts a model or changes work-item status.
 3. Add the provider adapter and budget/quota guard behind a disabled feature flag.
 4. Run one owner-approved, low-risk research task.
 5. Add independent review and recovery handling.
@@ -46,3 +46,15 @@ Start with a **Research Analyst** that can read the task packet and approved sou
 - No background agent or autonomous browser/tool execution is enabled.
 - No Grok API is connected.
 - The deployment remains a candidate, not production.
+
+
+## Implementation note — agent-run ledger
+The initial execution ledger is now present in source:
+- `cloudflare/migrations/0002_agent_runs.sql` adds the durable run table and indexes without deleting existing data.
+- `POST /agent-runs` records a prepared run for an eligible queued work item; it validates the registered role, department and completed dependencies.
+- `GET /agent-runs` lists owner-visible run metadata. `POST /agent-runs/:id/cancel` cancels a prepared record only.
+- Idempotency keys prevent duplicate submissions; a partial unique index allows at most one prepared/running record per work item.
+- Only digests and bounded metadata are stored. Provider/model are `none`, cost is zero, and no prompt or provider call occurs.
+- The Work Queue exposes preparation records and an explicit cancel action.
+
+**Deployment dependency:** the additive D1 migration must be applied to the existing remote database before the new API is usable. The source change alone does not apply the migration or deploy the Worker.
