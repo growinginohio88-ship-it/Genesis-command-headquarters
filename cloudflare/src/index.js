@@ -242,7 +242,7 @@ async function routeApi(req,env,url){
   const active=await q("SELECT id,status FROM agent_runs WHERE work_item_id=? AND status IN ('prepared','running')",workId).first();
   if(active)return err("An active preparation or run already exists for this work item",409);
   const stamp=now(),id=uid(),digest=await sha256(JSON.stringify({work_item_id:work.id,command_id:work.command_id,role_id:work.assignee_role,title:work.title,objective:work.objective,dependencies:work.dependencies,approved_evidence:supplied}));
-  await q("INSERT INTO agent_runs (id,work_item_id,command_id,role_id,status,provider,model,input_digest,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,updated_at) VALUES (?,?,?,?, 'prepared','none','none',?,?, '', '',0,1,'{}',0,?,?,?)",id,work.id,work.command_id,work.assignee_role,digest,JSON.stringify(supplied),key,stamp,stamp).run();
+  await q("INSERT INTO agent_runs (id,work_item_id,command_id,role_id,status,provider,model,input_digest,approved_evidence_json,output_summary,error_code,attempt_count,max_attempts,usage_json,cost_usd,idempotency_key,created_at,updated_at) VALUES (?,?,?,?, 'prepared','none','none',?,?, '', '',0,1,'{}',0,?,?,?)",id,work.id,work.command_id,work.assignee_role,digest,JSON.stringify(supplied),key,stamp,stamp).run();
   await audit(env,"agent_run_prepared",`${id}: work_item=${work.id}; role=${work.assignee_role}; model_execution=false`);
   return json({id,work_item_id:work.id,role_id:work.assignee_role,status:"prepared",model_execution:false,note:"Execution packet preparation record only. No provider was called and work status was not changed."},201);
  }
