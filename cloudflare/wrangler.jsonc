@@ -24,5 +24,12 @@
     "MODEL_EXECUTION_ENABLED": "false",
     "GROK_API_ENABLED": "false",
     "DEPLOYMENT_STAGE": "candidate"
+  },
+  "secrets": {
+    "required": [
+      "OWNER_PASSWORD_HASH",
+      "OWNER_PASSWORD_PEPPER",
+      "SESSION_SECRET"
+    ]
   }
 }
