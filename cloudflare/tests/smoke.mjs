@@ -12,6 +12,10 @@ const workerSource=await readFile(new URL('../src/index.js',import.meta.url),'ut
 if(!workerSource.includes('path==="/agent-runs"&&method==="POST"')||!workerSource.includes('Only queued work items can be prepared')||!workerSource.includes('model_execution:false'))throw new Error('agent-run preparation safety boundary missing');
 if(!workerSource.includes('startsWith("/agent-runs")'))throw new Error('agent-run API is not routed through the authenticated API handler');
 console.log('PASS agent-run ledger is owner-routed and model execution remains disabled');
+const providerSource=await readFile(new URL('../src/agent-provider.js',import.meta.url),'utf8');
+if(!providerSource.includes('MODEL_EXECUTION_DISABLED')||!providerSource.includes('FREE_PLAN_NOT_CONFIRMED')||!providerSource.includes('APPROVED_EVIDENCE_REQUIRED')||!providerSource.includes('max_completion_tokens: MAX_OUTPUT_TOKENS'))throw new Error('Research Analyst provider safety gates missing');
+if(providerSource.includes('tools:')||providerSource.includes('gateway:'))throw new Error('first agent must not expose tools or paid gateway billing');
+console.log('PASS Research Analyst adapter fails closed and exposes no tools or gateway billing');
 import { createHmac } from 'node:crypto';
 const password='correct horse battery staple 2026';
 const pepper='test-only-pepper-do-not-use-in-production';
