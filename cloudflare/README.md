@@ -1,6 +1,6 @@
 # Genesis Entertainment — AI Command Headquarters v0.7 Cloudflare Edition
 
-This package ports the Android-first headquarters to Cloudflare Workers + D1. It is a deployment-ready *candidate*, not a live deployment. No Cloudflare account access, secrets, database ID, or public URL has been supplied to this build process.
+This package runs the Android-first headquarters on Cloudflare Workers + D1. The owner reports that the Worker is accessible, login succeeded, and runtime secrets are configured. The deployment remains marked as a *candidate*, not production; the latest GitHub changes are not independently confirmed live.
 
 ## Included
 - Cloudflare Worker API with D1 persistence.
@@ -50,12 +50,12 @@ Run these commands from this `cloudflare/` directory:
 - Do not attach a custom domain or store confidential records until the security checklist is complete.
 - D1 backups/exports are owner-managed; keep an encrypted offline backup in a safe location.
 
-## Current limitations
+## Current operating state\n- Worker URL: `https://genesis-command-headquarters.growinginohio88.workers.dev`\n- D1 database: `genesis-hq` (database ID is configured in `wrangler.jsonc`).\n- Runtime secrets: owner reports all three required secrets are present in Worker runtime settings. Never copy their values into this repository.\n- The owner has reported successful login. This repository cannot independently verify the live Worker from the GitHub connection.\n- The dashboard includes department and agent role directories, operating status, command planning, work queue, manual Grok review, reports, and audit history.\n- Operating instructions: see [`OPERATING_GUIDE.md`](./OPERATING_GUIDE.md).\n\n## Current limitations
 - The Worker stores and coordinates work; it does not autonomously invoke AI models.
 - Grok reviews remain manual copy/paste; no xAI API is called.
 - Model execution, external app access, background agents and automatic email are disabled.
 - The local FastAPI/SQLite prototype remains in the parent project as a rollback/reference copy.
-- This build has not been deployed or penetration-tested.
+- Deployment is still labeled candidate and has not been independently verified against the latest GitHub commit or penetration-tested.
 
 ## Commands
 - `npm run check` — syntax check.
