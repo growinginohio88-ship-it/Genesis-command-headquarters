@@ -1,0 +1,259 @@
+/**
+ * Honor of Empires — Future Era Orbital & Planetary Theatre Warfare.
+ * Original grand-strategy sci-fi warfare: Orbital Supremacy, Planetary Shield Generators,
+ * 3 Galactic Military Doctrines, and 4 Direct Theatre Operations (Orbital Drop,
+ * Orbital Plasma Barrage, Ion Cannon Shield-Breaker, and Orbital Sector Blockade).
+ */
+import { UNIT_BY_ID } from '../data/rules.js';
+import { applyArmyCasualties } from './military_xp.js';
+
+export const GALACTIC_DOCTRINES = {
+  imperial_armada: {
+    id: 'imperial_armada',
+    name: 'Hegemony Fleet Doctrine',
+    icon: '❖',
+    cost: 25,
+    effects: { siegePct: 15, navalPct: 15 },
+    unitMatch: (u) => /walker|dreadnought|siege_mech|antimatter|battlestation/.test(u.id),
+    unitBonusPct: 22,
+    text: 'Star Dreadnoughts & Heavy Walkers: +22% Walkers & Void Dreadnoughts, +15% siege & fleet power.',
+  },
+  rebel_alliance: {
+    id: 'rebel_alliance',
+    name: 'Coalition Strike Doctrine',
+    icon: '✦',
+    cost: 25,
+    effects: { defensePct: 10, influence: 0.5 },
+    unitMatch: (u) => u.air || u.elite || /starfighter|commando|odst|stealth|scout/.test(u.id),
+    unitBonusPct: 25,
+    text: 'Starfighters & Strike Commandos: +25% Starfighters, Stealth Wings & SpecOps, +10% defence.',
+  },
+  grand_republic: {
+    id: 'grand_republic',
+    name: 'Vanguard Exo-Corps',
+    icon: '⛨',
+    cost: 25,
+    effects: { buildSpeed: 20, manpowerPct: 15 },
+    unitMatch: (u) => /powered_armour|exo|grav|hover_tank|mech|plasma_infantry/.test(u.id),
+    unitBonusPct: 18,
+    text: 'Combined-Arms Exo-Corps: +18% Powered Armour & Hover Armour, +20% build speed, −25% Orbital Drop cost.',
+  },
+};
+
+export const GALACTIC_OPS = [
+  {
+    id: 'orbital_drop',
+    name: 'Orbital Drop Assault',
+    icon: '🚀',
+    cost: { gold: 180, influence: 12 },
+    needsOrbit: false,
+    blockedByShield: true,
+    text: 'Drop-pod an elite Orbital Trooper & Powered Armour strike force straight behind enemy lines.',
+  },
+  {
+    id: 'turbolaser_barrage',
+    name: 'Orbital Plasma Barrage',
+    icon: '⚡',
+    cost: { gold: 160, influence: 10 },
+    needsOrbit: true,
+    blockedByShield: true,
+    text: 'Requires Orbital Supremacy. Batters fortress walls (−50% HP) and inflicts 25% casualties on defenders.',
+  },
+  {
+    id: 'ion_cannon',
+    name: 'Ion Cannon Shield-Breaker',
+    icon: '🛰',
+    cost: { gold: 150, influence: 12 },
+    needsOrbit: false,
+    blockedByShield: false,
+    text: 'Disables the target city’s Planetary Shield for 3 turns and ion-stuns enemy armour & walkers (−25% combat).',
+  },
+  {
+    id: 'orbital_blockade',
+    name: 'Orbital Sector Blockade',
+    icon: '🛡',
+    cost: { gold: 120, influence: 8 },
+    needsOrbit: false,
+    blockedByShield: false,
+    text: 'Locks down the sector from orbit for 3 turns: cuts supply (Encirclement −25%) and halts enemy reinforcement.',
+  },
+];
+
+export const GALACTIC_OP_BY_ID = Object.fromEntries(GALACTIC_OPS.map(o => [o.id, o]));
+
+const ORBITAL_IDS = new Set([
+  'starfighter_wing', 'stealth_starfighter', 'orbital_battlestation',
+  'void_dreadnought', 'carrier_dreadnought', 'aegis_orbital_ship',
+  'orbital_bomber', 'drone_swarm', 'hunter_drone_hives',
+]);
+
+const ORBITAL_CACHE = new WeakMap();
+/** Compute a nation's total Orbital / Space Fleet Power (cached per state & turn for fast Future turns). */
+export function orbitalPower(state, civId) {
+  let c = ORBITAL_CACHE.get(state);
+  if (!c || c.turn !== state.turn) {
+    const byCiv = {};
+    const addUnits = (owner, units) => {
+      if (!owner || !units) return;
+      let sum = 0;
+      for (const [u, n] of Object.entries(units)) {
+        if (n <= 0 || !ORBITAL_IDS.has(u)) continue;
+        const d = UNIT_BY_ID[u];
+        if (d) sum += (d.attack + d.defense) * n;
+      }
+      if (sum) byCiv[owner] = (byCiv[owner] || 0) + sum;
+    };
+    for (const a of Object.values(state.armies || {})) addUnits(a.owner, a.units);
+    for (const city of Object.values(state.cities || {})) {
+      const ow = state.territories?.[city.territoryId]?.owner;
+      if (ow) addUnits(ow, city.garrison);
+    }
+    for (const [id, sp] of Object.entries(state.space || {})) {
+      let b = (sp?.colonies?.length || 0) * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
+      if (b) byCiv[id] = (byCiv[id] || 0) + b;
+    }
+    c = { turn: state.turn, byCiv };
+    ORBITAL_CACHE.set(state, c);
+  }
+  return Math.round(c.byCiv[civId] || 0);
+}
+
+/** True if `civId` holds Orbital Supremacy over `enemyId` (or globally if enemyId omitted). */
+export function hasOrbitalSupremacy(state, civId, enemyId = null) {
+  const mine = orbitalPower(state, civId);
+  if (mine <= 0) return false;
+  if (!enemyId) return mine >= 80;
+  const theirs = orbitalPower(state, enemyId);
+  return mine > theirs * 1.1;
+}
+
+/** True if a territory currently has an active, un-disabled Planetary Shield Generator. */
+export function hasActivePlanetaryShield(state, tid) {
+  const c = state.cities?.[tid];
+  if (!c || c.ruins) return false;
+  if (!(c.buildings || []).includes('shield_generator')) return false;
+  return (c.shieldDisabledUntil || 0) <= (state.turn || 0);
+}
+
+export function galacticOpCost(state, civId, opId) {
+  const op = GALACTIC_OP_BY_ID[opId];
+  if (!op) return { gold: 999, influence: 999 };
+  const doc = state.civilizations?.[civId]?.galacticDoctrine;
+  const mult = (opId === 'orbital_drop' && doc === 'grand_republic') ? 0.75 : 1;
+  return {
+    gold: Math.round((op.cost.gold || 0) * mult),
+    influence: Math.round((op.cost.influence || 0) * mult),
+  };
+}
+
+/** Set a Future Era nation's Galactic Military Doctrine. */
+export function setGalacticDoctrine(state, civId, doctrineId) {
+  const doc = GALACTIC_DOCTRINES[doctrineId];
+  if (!doc) return { ok: false, reason: 'Unknown doctrine.' };
+  const civ = state.civilizations?.[civId];
+  if (!civ || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires technology: Orbital Mechanics (Future Era).' };
+  if (civ.galacticDoctrine === doctrineId) return { ok: false, reason: 'Already adopted.' };
+  const res = state.resources?.[civId];
+  if ((res?.influence || 0) < doc.cost) return { ok: false, reason: `Need ${doc.cost} Influence.` };
+  res.influence -= doc.cost;
+  civ.galacticDoctrine = doctrineId;
+  return { ok: true, summary: `Adopted ${doc.name}.` };
+}
+
+/** Execute one of the 4 Orbital Theatre Operations on target territory `tid`. */
+export function executeGalacticOp(state, civId, tid, opId, newsFn) {
+  const op = GALACTIC_OP_BY_ID[opId];
+  if (!op) return { ok: false, reason: 'Unknown orbital operation.' };
+  const civ = state.civilizations?.[civId];
+  if (!civ || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires technology: Orbital Mechanics (Future Era).' };
+  const t = state.territories?.[tid];
+  if (!t || !t.owner || t.owner === civId) return { ok: false, reason: 'Target must be a hostile territory.' };
+  const relKey = [civId, t.owner].sort().join('|');
+  if (state.diplomacy?.[relKey]?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
+
+  const cost = galacticOpCost(state, civId, opId);
+  const res = state.resources?.[civId];
+  if (!res || (res.gold || 0) < cost.gold || (res.influence || 0) < cost.influence) {
+    return { ok: false, reason: `Need ${cost.gold} Gold and ${cost.influence} Influence.` };
+  }
+
+  state.galacticOpCd ??= {};
+  const cdKey = `${civId}|${opId}`;
+  if ((state.galacticOpCd[cdKey] || -1) >= state.turn) {
+    return { ok: false, reason: `${op.name} already executed this turn.` };
+  }
+
+  if (op.needsOrbit && !hasOrbitalSupremacy(state, civId, t.owner)) {
+    return { ok: false, reason: `Requires Orbital Supremacy over ${state.civilizations[t.owner]?.displayName || 'enemy'} (build Starfighters, Battlestations, or Void Dreadnoughts).` };
+  }
+  if (op.blockedByShield && hasActivePlanetaryShield(state, tid)) {
+    return { ok: false, reason: 'Blocked by an active Planetary Shield Generator! Fire an Ion Cannon Shield-Breaker first, or assault with ground walkers.' };
+  }
+
+  res.gold -= cost.gold;
+  res.influence -= cost.influence;
+  state.galacticOpCd[cdKey] = state.turn;
+
+  const city = state.cities?.[tid];
+  const place = city?.name || tid;
+  let summary = '';
+
+  if (opId === 'orbital_drop') {
+    const id = `drop_${state.turn}_${Object.keys(state.armies || {}).length + 1}`;
+    const doc = civ.galacticDoctrine;
+    const units = doc === 'rebel_alliance'
+      ? { odst_troopers: 2, neural_commandos: 1 }
+      : { odst_troopers: 2, powered_armour: 2 };
+    state.armies[id] = {
+      id,
+      owner: civId,
+      name: `${civ.displayName} Orbital Strike Corps`,
+      territoryId: tid,
+      units,
+      hp: Object.fromEntries(Object.keys(units).map(u => [u, 1])),
+      xp: Object.fromEntries(Object.keys(units).map(u => [u, 2])),
+      equip: { w: 3, a: 3 },
+      order: { stance: 'attack', targetId: tid, fate: 'occupy' },
+    };
+    summary = `Orbital Drop Assault landed in ${place}! Elite drop-troopers deployed behind enemy lines.`;
+  } else if (opId === 'turbolaser_barrage') {
+    if (city) {
+      city.wallHp = Math.max(0, (city.wallHp ?? 100) - 50);
+      city.damage = Math.min(90, (city.damage || 0) + 22);
+    }
+    t.devastation = Math.min(85, (t.devastation || 0) + 20);
+    let hitArmies = 0;
+    for (const a of Object.values(state.armies || {})) {
+      if (a.territoryId === tid && a.owner === t.owner) {
+        applyArmyCasualties(a, 0.25);
+        hitArmies++;
+      }
+    }
+    summary = `Orbital Plasma Barrage struck ${place}: walls −50%, ${hitArmies ? `${hitArmies} enemy corps hammered (−25%)` : 'garrison & infrastructure scorched'}.`;
+  } else if (opId === 'ion_cannon') {
+    if (city) city.shieldDisabledUntil = (state.turn || 0) + 3;
+    let stunned = 0;
+    for (const a of Object.values(state.armies || {})) {
+      if (a.territoryId === tid && a.owner === t.owner) {
+        a.ionStunnedUntil = (state.turn || 0) + 2;
+        stunned++;
+      }
+    }
+    summary = `Ion Cannon hit ${place}: Planetary Shield disabled for 3 turns${stunned ? ` and ${stunned} enemy force(s) ion-stunned (−25% combat)` : ''}!`;
+  } else if (opId === 'orbital_blockade') {
+    t.orbitalBlockadeUntil = (state.turn || 0) + 3;
+    summary = `Orbital Sector Blockade established over ${place} for 3 turns (defenders encircled & cut off from supply).`;
+  }
+
+  if (newsFn) {
+    newsFn({
+      kind: 'battle',
+      text: `${op.icon} ${summary}`,
+      civIds: [civId, t.owner],
+      territoryId: tid,
+      importance: 3,
+    });
+  }
+
+  return { ok: true, summary };
+}

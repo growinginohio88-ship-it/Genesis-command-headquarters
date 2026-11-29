@@ -1,0 +1,6 @@
+node_modules/
+www/
+android/
+*.jks
+*.keystore
+UPLOAD_KEY_PASSWORD.txt

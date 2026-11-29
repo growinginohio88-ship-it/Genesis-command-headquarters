@@ -1,0 +1,107 @@
+/**
+ * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
+ * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark and
+ * land on any coast. In this build a port is a city with a Harbor.
+ *   Coastal zones: open from Sailing (Coastal People: canoes from the start).
+ *   Deep zones: open with Ocean Navigation (Renaissance, a later build); Coastal People's
+ *   wayfinders may cross deep water once they know Sailing.
+ * Zone ids start with 'Z'; territory ids are numeric strings, so the two never collide.
+ */
+import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
+import { PEOPLES } from '../data/rules.js';
+import { MAP, terr } from './world.js';
+
+export const ZONES = new Map(SEA_ZONES.map(z => [z.id, z]));
+export const isZone = (id) => typeof id === 'string' && id.charCodeAt(0) === 90; // 'Z'
+export const zonesOf = (tid) => TERRITORY_ZONES[tid] || [];
+export const hasSeaAccess = (tid) => zonesOf(tid).length > 0;
+
+const knows = (state, civId, t) => !!state.research[civId]?.known.includes(t);
+const people = (state, civId) => PEOPLES[state.civilizations[civId]?.people]?.effects || {};
+/** May this nation's troops take to the water at all? */
+export const canEmbark = (state, civId) => knows(state, civId, 'sailing') || knows(state, civId, 'sailing_coastal');
+/** May its ships enter deep (ocean) zones? */
+export const canSailDeep = (state, civId) => knows(state, civId, 'ocean_navigation') || (!!people(state, civId).seafaring && knows(state, civId, 'sailing'));
+/** Zones a troop voyage may cross in one turn. */
+export function voyageRange(state, civId) {
+  return 3 + ['trade_networks', 'shipbuilding', 'ocean_navigation', 'cartography'].filter(t => knows(state, civId, t)).length + (people(state, civId).seafaring ? 1 : 0);
+}
+export const zoneOk = (z, deep) => !!z && (z.kind === 'coastal' || deep);
+
+/** Coastal territories reachable from tid by a voyage of at most `range` zones (geography only, cached). */
+const voyageCache = new Map();
+export function voyageTargets(tid, range, deep) {
+  const key = `${tid}|${range}|${deep ? 1 : 0}`;
+  if (voyageCache.has(key)) return voyageCache.get(key);
+  const out = new Set();
+  const start = zonesOf(tid).filter(z => zoneOk(ZONES.get(z), deep));
+  const dist = new Map(start.map(z => [z, 1])); const q = [...start];
+  while (q.length) {
+    const z = q.shift(); const d = dist.get(z); const Z = ZONES.get(z);
+    for (const t of Z.land) if (t !== tid) out.add(t);
+    if (d >= range) continue;
+    for (const n of Z.nb) if (!dist.has(n) && zoneOk(ZONES.get(n), deep)) { dist.set(n, d + 1); q.push(n); }
+  }
+  const list = [...out];
+  voyageCache.set(key, list);
+  return list;
+}
+/** Zone path for a voyage from a to b avoiding blocked zones; null if none within range. */
+export function voyagePath(a, b, range, deep, blocked = () => false) {
+  const goals = new Set(zonesOf(b));
+  const start = zonesOf(a).filter(z => zoneOk(ZONES.get(z), deep) && !blocked(z));
+  const prev = new Map(start.map(z => [z, null])); let frontier = start;
+  for (let d = 1; d <= range && frontier.length; d++) {
+    const nf = [];
+    for (const z of frontier) {
+      if (goals.has(z)) { const p = [z]; let c = prev.get(z); while (c) { p.unshift(c); c = prev.get(c); } return p; }
+      for (const n of ZONES.get(z).nb) if (!prev.has(n) && zoneOk(ZONES.get(n), deep) && !blocked(n)) { prev.set(n, z); nf.push(n); }
+    }
+    frontier = nf;
+  }
+  return null;
+}
+
+/** Fleet graph neighbours: zone↔zone, zone↔port (a Harbor city of the owner or an ally). */
+export function fleetNeighbors(state, civId, id, isFriendlyPort) {
+  const deep = canSailDeep(state, civId);
+  if (!isZone(id)) return zonesOf(id).filter(z => zoneOk(ZONES.get(z), deep));
+  const Z = ZONES.get(id); if (!Z) return [];
+  const out = Z.nb.filter(n => zoneOk(ZONES.get(n), deep));
+  for (const t of Z.land) if (isFriendlyPort(t)) out.push(t);
+  return out;
+}
+export function findFleetRoute(state, civId, from, to, isFriendlyPort) {
+  if (from === to) return [from];
+  const prev = new Map([[from, null]]); const q = [from];
+  while (q.length) {
+    const x = q.shift();
+    for (const n of fleetNeighbors(state, civId, x, isFriendlyPort)) {
+      if (prev.has(n)) continue;
+      prev.set(n, x);
+      if (n === to) { const p = [n]; let c = x; while (c) { p.unshift(c); c = prev.get(c); } return p; }
+      q.push(n);
+    }
+  }
+  return null;
+}
+
+/** Display name for a zone: the waters off its largest coast, or the open sea near it. */
+const nameCache = new Map();
+export function zoneName(id) {
+  if (nameCache.has(id)) return nameCache.get(id);
+  const Z = ZONES.get(id); let n = 'Open sea';
+  if (Z?.name) n = Z.name;
+  else if (Z) {
+    const land = Z.land.map(t => terr(t)).filter(Boolean).sort((a, b) => b.area - a.area)[0];
+    if (land) n = Z.kind === 'deep' ? `Open sea off ${land.name}` : `Waters off ${land.name}`;
+    else {
+      let best = null, bd = Infinity;
+      for (const tid of MAP.ids) { const t = terr(tid); if (!t.coastal) continue; const d = Math.hypot(t.lx - Z.cx, t.ly - Z.cy); if (d < bd) { bd = d; best = t; } }
+      n = best ? `Open sea near ${best.name}` : 'Open sea';
+    }
+  }
+  nameCache.set(id, n); return n;
+}
+export const placeName = (state, id) => isZone(id) ? zoneName(id) : (state.cities[id]?.name ?? terr(id)?.name ?? id);
+export const pointOf = (id) => { if (isZone(id)) { const z = ZONES.get(id); return z ? { x: z.cx, y: z.cy } : null; } const t = terr(id); return t ? { x: t.lx, y: t.ly } : null; };

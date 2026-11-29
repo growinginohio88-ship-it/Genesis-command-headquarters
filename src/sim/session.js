@@ -1,0 +1,208 @@
+/** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
+import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
+import { ZONE_ALIASES } from '../data/sea_zones.js';
+import { TERRITORIES } from '../data/map_data.js';
+import { TERRITORY_SPLITS } from '../data/territory_splits.js';
+import { resolveUniqueUnit } from '../data/transformations.js';
+import { createSystems } from './systems.js';
+import { compareOrders, affordable } from './orders.js';
+import { generateWorld, eligibleStarts, createInitialState } from './world.js';
+
+export const SAVE_PREFIX = 'hoe_core_save_';
+export const GAME_BUILD = '1.0';
+export const SLOTS = ['auto', '1', '2', '3'];
+
+export function previewWorld(settings) {
+  const seed = settings.seed ?? Math.floor(Math.random() * 1e9);
+  const world = generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix ?? 'Balanced Mix' });
+  return { seed, world, eligible: eligibleStarts(world.owners, settings.people, settings.selectedNationId) };
+}
+
+/** Saves from before the 0.16 sea-zone cleanup name zones that were merged away: point them at the zone they joined. */
+export function migrateZones(envelope) {
+  if (!envelope || typeof envelope !== 'object') return envelope;
+  const raw = JSON.stringify(envelope); if (!Object.keys(ZONE_ALIASES).some(id => raw.includes(`"${id}"`))) return envelope;
+  return JSON.parse(raw.replace(/"(Z\d{3})"/g, (m, id) => ZONE_ALIASES[id] ? `"${ZONE_ALIASES[id]}"` : m));
+}
+
+/** Saves made before Core Build 0.17 hold one land where there are now several. Each new land starts with the owner,
+ *  people and faith of the land it was cut from, and the old land's population is shared out by the lands' sizes. */
+export function migrateTerritories(envelope) {
+  const st = envelope?.committedState; if (!st || typeof st !== 'object' || !st.territories) return envelope;
+  const pops = new Map(TERRITORIES.map(t => [t.id, t.pop]));
+  let touched = false; const out = JSON.parse(JSON.stringify(st));
+  for (const [parent, kids] of Object.entries(TERRITORY_SPLITS)) {
+    const p = out.territories[parent]; if (!p) continue;
+    const missing = kids.filter(k => !out.territories[k]); if (!missing.length) continue;
+    const all = [parent, ...kids], sum = all.reduce((a, k) => a + (pops.get(k) || 1), 0);
+    const total = p.pop;
+    for (const k of missing) {
+      out.territories[k] = { ...JSON.parse(JSON.stringify(p)), id: k, pop: Math.max(0.3, total * (pops.get(k) || 1) / sum), roads: 0, governorId: null, priorities: null, devastation: 0 };
+      if (p.owner) {
+        const tn = TERRITORIES.find(t => t.id === k)?.name ?? k;
+        out.cities ??= {}; out.production ??= {};
+        out.cities[k] = { id: k, territoryId: k, name: tn, level: 1, buildings: [], walls: 0, damage: 0, ruins: false, garrison: { militia: 1 }, foodStore: 40, siege: null };
+        out.production[k] = { queue: [] };
+      }
+    }
+    p.pop = Math.max(0.3, total * (pops.get(parent) || 1) / sum);
+    touched = true;
+  }
+  return touched ? { ...envelope, committedState: out } : envelope;
+}
+
+/** Saves made before Core Build 0.22 may hold player territories on automatic with no leader. Your own land is now automatic
+ *  only under a governor, so those return to your hand. */
+export function migrateAutomation(envelope) {
+  const st = envelope?.committedState; if (!st?.territories) return envelope;
+  const pid = st.playerCivilizationId;
+  if (!Object.values(st.territories).some(t => t.owner === pid && t.automation && !t.governorId)) return envelope;
+  const out = JSON.parse(JSON.stringify(st));
+  for (const t of Object.values(out.territories)) if (t.owner === pid && t.automation && !t.governorId) t.automation = false;
+  return { ...envelope, committedState: out };
+}
+
+import { computeIntelligence } from './intelligence.js';
+import { compressSave, decodeStoredSave } from './save_codec.js';
+
+/** Saves made before Core Build 0.35 may lack later-era nation identity fields on civilizations. Backfill safe defaults. */
+export function migrateNationIdentity(envelope) {
+  const st = envelope?.committedState; if (!st?.civilizations) return envelope;
+  let touched = false;
+  for (const c of Object.values(st.civilizations)) {
+    if (!c || typeof c !== 'object') continue;
+    if (!('rosterId' in c) || !('nationId' in c) || !('flagDescription' in c) || !('uniqueUnit' in c) || (c.uniqueUnit && !c.uniqueUnit.replaces)) { touched = true; break; }
+  }
+  if (!touched) return envelope;
+  const out = JSON.parse(JSON.stringify(st));
+  for (const c of Object.values(out.civilizations)) {
+    if (!c || typeof c !== 'object') continue;
+    if (!('rosterId' in c)) c.rosterId = null;
+    if (!('nationId' in c)) c.nationId = null;
+    if (!('flagDescription' in c)) c.flagDescription = '';
+    if (!('uniqueUnit' in c)) c.uniqueUnit = null;
+    else if (c.uniqueUnit && !c.uniqueUnit.replaces) c.uniqueUnit = resolveUniqueUnit(c.uniqueUnit);
+  }
+  return { ...envelope, committedState: out };
+}
+
+export class Session {
+  constructor(core, intelligence = null, { legacy = false } = {}) {
+    this.core = core; this.seq = 1; this.listeners = new Set();
+    this.intelligence = intelligence && typeof intelligence === 'object' ? intelligence : {};
+    this._intelTurn = null; this.updateIntelligence({ legacy });
+  }
+  /** The player's fog-of-war picture. Recomputed once per turn (orders do not change the committed world). */
+  updateIntelligence({ legacy = false, force = false } = {}) {
+    const st = this.state, pid = st.playerCivilizationId;
+    if (!force && !legacy && this._intelTurn === st.turn && this.intelligence[pid]) return this.intelligence[pid];
+    this.intelligence[pid] = computeIntelligence(st, this.intelligence[pid], pid, { legacy });
+    this._intelTurn = st.turn;
+    return this.intelligence[pid];
+  }
+  static newGame({ settings, people, playerName, homelandId, seed, world }) {
+    const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
+    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
+  }
+  static fromEnvelope(envelope) {
+    envelope = migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope))));
+    const r = validateSaveEnvelope(envelope);
+    if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
+    // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
+    const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
+    const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0 });
+    // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).
+    const queued = Array.isArray(envelope.queuedOrders) ? envelope.queuedOrders : [];
+    let restored = 0;
+    for (const q of queued) {
+      if (!q || q.expectedTurn !== r.state.turn || q.civId !== r.state.playerCivilizationId) continue;
+      const { submittedSequence, ...order } = q;
+      const res = session.core.dispatchOrder(order);
+      if (res && res.accepted === true) restored++;
+      const n = Number(String(order.orderId).split('-').pop()); if (n >= session.seq) session.seq = n + 1;
+    }
+    return { session, restoredOrders: restored };
+  }
+  get snapshot() { return this.core.getSnapshot(); }
+  get state() { return this.core.getSnapshot().state; }
+  get pending() { return this.core.getSnapshot().pendingOrders; }
+  get playerId() { return this.state.playerCivilizationId; }
+  onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  /** A listener that throws (a UI panel failing to draw) must never break the session or the turn that just committed. */
+  emit(kind, data) { for (const fn of this.listeners) { try { fn(kind, data); } catch (err) { console.error(`Session listener failed on '${kind}'`, err); } } }
+  order(o) {
+    const st = this.state;
+    const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
+    const r = this.core.dispatchOrder(order);
+    if (this._batch) { if (r.accepted) this._batchAccepted = true; } else this.emit('orders', r);
+    return r;
+  }
+  /** Queue many orders with one UI refresh at the end (templates, roads to the capital, upgrade-all). */
+  batch(fn) {
+    this._batch = (this._batch || 0) + 1;
+    try { return fn(); } finally {
+      if (--this._batch === 0 && this._batchAccepted) { this._batchAccepted = false; this.emit('orders', { accepted: true, batched: true }); }
+    }
+  }
+  cancel(orderId) { const r = this.core.cancelOrder(orderId); this.emit('orders', r); return r; }
+  /** An instant action (covert op, market purchase, peace treaty…) applied now. It may not spend what the player's
+   *  queued orders have already committed for End Turn — those orders would otherwise fail when the turn resolves. */
+  commitImmediate(mutator) {
+    const pid = this.playerId, pending = this.pending;
+    const coveredBefore = affordable(this.state, pid, {}, pending) === true;
+    const r = this.core.commitImmediate(draft => {
+      const res = mutator(draft);
+      if (res && res.ok === false) return res;
+      if (coveredBefore && pending.length && affordable(draft, pid, {}, pending) !== true) return { ok: false, reason: 'That would spend resources already set aside for your queued orders. Cancel an order first.' };
+      return res;
+    });
+    if (!r || r.ok !== false) { this.updateIntelligence(); this.emit('immediate', r); }
+    return r;
+  }
+  async endTurn() {
+    const r = await this.core.advanceTurn();
+    if (r.advanced) { this.updateIntelligence(); this.emit('turn', r); }
+    else this.emit('error', r);
+    return r;
+  }
+  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); return e; }
+  /** Saved memory only: current sight is rebuilt on load. */
+  saveIntelligence() { const out = {}; for (const [k, v] of Object.entries(this.intelligence || {})) { const { visible, ...rest } = v || {}; out[k] = rest; } return out; }
+}
+
+/* ---------- save slots (localStorage; native storage when wrapped for the app stores) ---------- */
+export function saveLabel(session) {
+  const st = session.state; const p = st.civilizations[st.playerCivilizationId];
+  return { nation: p.displayName, turn: st.turn, year: st.calendar, territories: Object.values(st.territories).filter(t => t.owner === p.id).length, build: GAME_BUILD };
+}
+/** Serialise a campaign to the stored (compressed) text. */
+export function encodeSession(session) {
+  const env = session.envelope(); env.label = saveLabel(session); env.build = GAME_BUILD;
+  return { env, text: compressSave(JSON.stringify(env)) };
+}
+/** Save a campaign. If storage is full, the slot's old copy (being replaced anyway) is dropped and the save retried once. */
+export function saveToSlot(storage, slot, session) {
+  const { env, text } = encodeSession(session);
+  const key = SAVE_PREFIX + slot;
+  try { storage.setItem(key, text); }
+  catch (err) {
+    // out of room: drop this slot's old copy (it is being replaced anyway) and try once more
+    try { storage.removeItem(key); storage.setItem(key, text); } catch { throw err; }
+  }
+  return env;
+}
+export function readSlot(storage, slot) {
+  const raw = storage?.getItem(SAVE_PREFIX + slot);
+  if (raw == null) return null;
+  try { return decodeStoredSave(raw); } catch { return { corrupt: true }; }
+}
+export function deleteSlot(storage, slot) { storage?.removeItem(SAVE_PREFIX + slot); }
+/** A save file for the player to keep outside the browser (Export / Import on the Load screen). */
+export function exportSlot(storage, slot) { return storage?.getItem(SAVE_PREFIX + slot) ?? null; }
+export function importToSlot(storage, slot, text) {
+  const env = decodeStoredSave(String(text).trim());
+  const r = Session.fromEnvelope(env);
+  if (!r.session) throw new Error(r.error || 'This file is not a readable campaign save.');
+  saveToSlot(storage, slot, r.session);
+  return r.session;
+}

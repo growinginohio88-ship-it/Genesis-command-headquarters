@@ -1,0 +1,120 @@
+import { culturalUniqueFor } from '../data/cultural_uniques.js';
+/** Nation Transformations: availability and application. */
+import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } from '../data/transformations.js';
+import { ROSTER } from '../data/roster.js';
+import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
+import { terr } from './world.js';
+
+export const currentNode = (state, civId) => state.nationTransformations[civId]?.current ?? null;
+
+/** All tree nodes for a civ's people, with availability and the reasons any are blocked. */
+export function transformOptions(state, civId) {
+  const civ = state.civilizations[civId];
+  if (!civ?.people) return [];
+  const cur = currentNode(state, civId) ?? 'root';
+  const curTier = cur === 'root' ? 0 : TRANSFORMATION_BY_ID[cur]?.tier ?? 0;
+  // an Ancient culture (tier 0, roster) is still the people's root for what follows
+  const curKey = TRANSFORMATION_BY_ID[cur]?.ancientCulture ? 'root' : cur;
+  const capital = civ.capitalId ? terr(civ.capitalId) : null;
+  const known = new Set(state.research[civId]?.known ?? []);
+  const owned = Object.values(state.territories).filter(t => t.owner === civId);
+  const buildingCount = (b) => owned.filter(t => state.cities[t.id]?.buildings.includes(b)).length;
+  const laws = state.lawsAndDecisions[civId]?.laws ?? [];
+  const adopted = civ.adoptedPeoples || [];
+  return TRANSFORMATIONS.filter(n => n.people === civ.people || adopted.includes(n.people)).map(n => {
+    const reasons = [];
+    // an adopted people's tree (Terrain Assimilation) is entered at your current tier: tier-1 nations sideways, tier-2 from any nation
+    const foreign = n.people !== civ.people;
+    const isNext = n.ancientCulture ? cur === 'root' && !foreign : foreign ? (n.tier === curTier + 1 || (n.tier === 1 && curTier === 1)) : n.from.includes(curKey);
+    if (n.locked) reasons.push('Arrives in a later era');
+    if (!isNext) reasons.push(n.ancientCulture ? (cur === 'root' ? 'Another people\'s culture' : 'Your people already took an Ancient identity') : n.offshoot ? `Splits off from ${n.from.map(f => TRANSFORMATION_BY_ID[f]?.name).filter(Boolean).slice(0, 2).join(' or ')}` : n.tier <= curTier ? 'Another path was taken' : 'Follows an earlier transformation');
+    if (n.cultures && !(capital && n.cultures.includes(capital.cultureId))) reasons.push('Your capital is outside this people\'s homeland');
+    const r = n.requires || {};
+    for (const tech of r.techs || []) if (!known.has(tech)) reasons.push(`Requires ${TECH_BY_ID[tech]?.name ?? tech}`);
+    if (r.minTerritories && owned.length < r.minTerritories) reasons.push(`Requires ${r.minTerritories} territories (you hold ${owned.length})`);
+    if (r.government && civ.government !== r.government) reasons.push(`Requires ${GOVERNMENT_BY_ID[r.government]?.name} government`);
+    for (const l of r.laws || []) if (!laws.includes(l)) reasons.push(`Requires the ${LAW_BY_ID[l]?.name} law`);
+    for (const [b, k] of Object.entries(r.buildings || {})) if (buildingCount(b) < k) reasons.push(`Requires ${k} ${BUILDING_BY_ID[b]?.name}${k > 1 ? 's' : ''}`);
+    if ((state.resources[civId]?.influence ?? 0) < n.cost.influence) reasons.push(`Costs ${n.cost.influence} influence`);
+    return { node: n, isNext, available: reasons.length === 0, reasons, adopted: foreign };
+  });
+}
+
+export function canTransform(state, civId, nodeId) {
+  if (nodeId === AI_EMPIRE.id) return aiEmpireReady(state, civId) ? true : 'Not ready to proclaim an empire';
+  const opt = transformOptions(state, civId).find(o => o.node.id === nodeId);
+  if (!opt) return 'Unknown transformation';
+  return opt.available ? true : opt.reasons[0];
+}
+
+export function aiEmpireReady(state, civId) {
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isPlayer || civ.isTribe) return false;
+  if (state.nationTransformations[civId]?.current) return false;
+  const known = state.research[civId]?.known ?? [];
+  if (!AI_EMPIRE.requires.techs.every(t => known.includes(t))) return false;
+  const n = Object.values(state.territories).filter(t => t.owner === civId).length;
+  return n >= AI_EMPIRE.requires.minTerritories && (state.resources[civId]?.influence ?? 0) >= AI_EMPIRE.cost.influence;
+}
+
+/** Apply a transformation: new name and effects; territory, population, armies and research carry through. */
+export function applyTransformation(state, civId, nodeId) {
+  const civ = state.civilizations[civId];
+  const rec = state.nationTransformations[civId] ?? (state.nationTransformations[civId] = { current: null, history: [] });
+  const oldName = civ.displayName;
+  if (nodeId === AI_EMPIRE.id) {
+    state.resources[civId].influence -= AI_EMPIRE.cost.influence;
+    // Roster nations keep their historical name; only generated names gain " Empire".
+    civ.displayName = civ.nationId ? oldName : /\b(empire|republic|kingdom|federation|commonwealth|union|directorate|hegemony|dominion|sultanate|caliphate|tsardom|principality|confederacy|state|coalition|league|consensus|dynasty|khanate|shogunate|grand duchy)\b/i.test(oldName) ? oldName : `${oldName} Empire`;
+    rec.current = AI_EMPIRE.id;
+  } else {
+    const n = TRANSFORMATION_BY_ID[nodeId];
+    state.resources[civId].influence -= n.cost.influence;
+    // A custom name the player typed is kept as a prefix-free rename only if they never renamed; simplest rule: take the new form's name.
+    civ.displayName = n.name;
+    if (n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
+    // master bundle evolution state: the nation's government becomes available, and (once a state faith exists) its faith
+    const gov = n.bundleGov && Object.values(GOVERNMENT_BY_ID).find(g => g.bundle === n.bundleGov);
+    if (gov && !(civ.unlockedGovs || []).includes(gov.id)) civ.unlockedGovs = [...(civ.unlockedGovs || []), gov.id];
+    if (n.faithId?.startsWith('REL_') && !civ.faith && state.research[civId]?.known.includes('polytheism')) { civ.faith = n.faithId; civ.faithChangedTurn = state.turn; }
+    rec.current = nodeId;
+  }
+  rec.history.push({ id: rec.current, turn: state.turn, from: oldName });
+  return { oldName, newName: civ.displayName };
+}
+
+const ROSTER_BY_ID = Object.fromEntries(ROSTER.map(r => [r.id, r]));
+const ROSTER_BY_RID = Object.fromEntries(ROSTER.map(r => [r.rosterId, r]));
+
+/** A nation's active unique unit (from its current transformation node OR its later-era roster identity). */
+export function nationUniqueUnit(state, civId) {
+  const cur = currentNode(state, civId);
+  const fromNode = cur && TRANSFORMATION_BY_ID[cur]?.uniqueUnit;
+  if (fromNode) return fromNode;
+  const civ = state.civilizations?.[civId];
+  if (!civ) return null;
+  if (civ.uniqueUnit) return civ.uniqueUnit.replaces ? civ.uniqueUnit : resolveUniqueUnit(civ.uniqueUnit);
+  const r = (civ.nationId && ROSTER_BY_ID[civ.nationId]) || (civ.rosterId && ROSTER_BY_RID[civ.rosterId]);
+  return r?.uniqueUnit ? resolveUniqueUnit(r.uniqueUnit) : null;
+}
+
+/** A nation's unique unit for a role (master bundle unique_unit: { name, replaces, attackPct, defensePct, terrain, terrainBonusPct, siegeBonusPct }). */
+export function uniqueUnitFor(state, civId, unitId) {
+  const u = nationUniqueUnit(state, civId);
+  if (u && u.replaces === unitId) return u;
+  return culturalUniqueFor(state, civId, unitId);
+}
+function hexToHsl(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return { h: Math.round((h + 360) % 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+/** Terrain Assimilation (master bundle): which starting people a territory's land belongs to. */
+export function peopleOfLand(t) { return { arctic: 'Arctic People', mountains: 'Mountain People', desert: 'Desert People', woodland: 'Woodland People' }[t.terrain] ?? (t.coastal ? 'Coastal People' : 'Plains People'); }
+export function transformationEffects(state, civId) {
+  const cur = currentNode(state, civId);
+  if (!cur) return null;
+  return cur === AI_EMPIRE.id ? AI_EMPIRE.effects : TRANSFORMATION_BY_ID[cur]?.effects ?? null;
+}

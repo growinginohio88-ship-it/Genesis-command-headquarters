@@ -1,0 +1,188 @@
+/**
+ * Honor of Empires — Build 2.2 Era-Evolving Field Fortifications,
+ * Fortified River/Bridge Bottlenecks, and 1-Tile Long-Range Artillery Barrage.
+ */
+import { UNIT_BY_ID, ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { applyArmyCasualties } from './military_xp.js';
+
+export const FIELD_WORKS = [
+  {
+    id: 'watchtower',
+    name: 'Border Watchtowers',
+    icon: '🗼',
+    minEra: 'ancient',
+    requires: 'masonry',
+    cost: { gold: 25, wood: 20 },
+    defPct: 12,
+    sightBonus: 1,
+    text: '+12% territory defence and extends border sight +1 ring.',
+  },
+  {
+    id: 'bridge_fort',
+    name: 'Fortified Bridgehead',
+    icon: '🌉',
+    minEra: 'iron',
+    requires: 'engineering',
+    cost: { gold: 45, stone: 30, wood: 15 },
+    defPct: 20,
+    riverPenalty: 25,
+    text: 'Funnels attackers into a brutal bridge fight (−25% attacker strength without Engineers; +20% defence).',
+  },
+  {
+    id: 'star_redoubt',
+    name: 'Bastion Redoubt',
+    icon: '⛫',
+    minEra: 'renaissance',
+    requires: 'bastion_forts',
+    cost: { gold: 70, stone: 50 },
+    defPct: 25,
+    text: 'Earthen-and-stone field bastion (+25% territory defence).',
+  },
+  {
+    id: 'trenches',
+    name: 'Field Trench Line & Bunkers',
+    icon: '🪖',
+    minEra: 'industrial',
+    requires: 'machine_guns',
+    maxLevel: 3,
+    cost: { gold: 80, stone: 40 },
+    defPctPerLevel: 15, // Lv1 +15%, Lv2 +30%, Lv3 +45%
+    text: 'Digs visible zigzag trenches & pillboxes on the map (+15% defence per level, up to +45% at Lv.3).',
+  },
+  {
+    id: 'aa_nest',
+    name: 'Flak & AA Emplacement',
+    icon: '⌖',
+    minEra: 'industrial',
+    requires: 'aviation',
+    cost: { gold: 90, stone: 35 },
+    defPct: 8,
+    airDefPct: 60,
+    text: 'Heavy anti-aircraft emplacements (+60% local air defence, +8% ground defence).',
+  },
+  {
+    id: 'laser_bunker',
+    name: 'Hardened Orbital Bunker',
+    icon: '🛡',
+    minEra: 'future',
+    requires: 'orbital_mechanics',
+    cost: { gold: 220, stone: 90 },
+    defPct: 40,
+    airDefPct: 80,
+    text: 'Reinforced sci-fi defense grid (+40% ground defence, +80% air/orbital defence).',
+  },
+];
+
+export const FIELD_WORK_BY_ID = Object.fromEntries(FIELD_WORKS.map(w => [w.id, w]));
+
+/** Total defensive bonus % from all built field works on territory `tid`. */
+export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
+  const t = state.territories?.[tid];
+  if (!t?.fieldWorks) return 0;
+  let pct = 0;
+  const fw = t.fieldWorks;
+  if (fw.watchtower) pct += FIELD_WORK_BY_ID.watchtower.defPct;
+  if (fw.star_redoubt) pct += FIELD_WORK_BY_ID.star_redoubt.defPct;
+  if (fw.trenches) pct += Math.min(3, fw.trenches) * FIELD_WORK_BY_ID.trenches.defPctPerLevel;
+  if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct;
+  if (fw.laser_bunker) pct += FIELD_WORK_BY_ID.laser_bunker.defPct;
+  if (fw.bridge_fort) {
+    pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
+    // Funneling bridgehead penalty unless attacker brought Engineers / Bridging / Hover / Air-Assault!
+    const hasEngineers = attackerUnits && Object.entries(attackerUnits).some(([u, n]) => n > 0 && /engineer|sapper|pioneer|grav|air_assault|odst/.test(u));
+    if (!hasEngineers) pct += FIELD_WORK_BY_ID.bridge_fort.riverPenalty;
+  }
+  return pct;
+}
+
+/** Build or upgrade a Field Fortification directly on an owned territory (via commitImmediate). */
+export function buildFieldWork(state, civId, tid, workId) {
+  const w = FIELD_WORK_BY_ID[workId];
+  if (!w) return { ok: false, reason: 'Unknown fortification.' };
+  const t = state.territories?.[tid];
+  if (!t || t.owner !== civId) return { ok: false, reason: 'You must own this territory.' };
+  const civ = state.civilizations?.[civId];
+  const curEra = ERA_BY_ID[civ?.eraId]?.index ?? 0;
+  const minEra = ERA_BY_ID[w.minEra]?.index ?? 0;
+  if (curEra < minEra) return { ok: false, reason: `Requires ${ERA_BY_ID[w.minEra]?.name || w.minEra}.` };
+  if (w.requires && !state.research?.[civId]?.known?.includes(w.requires)) {
+    return { ok: false, reason: `Requires technology: ${TECH_BY_ID[w.requires]?.name || w.requires}.` };
+  }
+
+  t.fieldWorks ??= {};
+  const curLv = t.fieldWorks[workId] || 0;
+  const maxLv = w.maxLevel || 1;
+  if (curLv >= maxLv) return { ok: false, reason: `${w.name} already at maximum level (${maxLv}).` };
+
+  const res = state.resources?.[civId];
+  for (const [k, v] of Object.entries(w.cost || {})) {
+    const need = Math.round(v * (1 + curLv * 0.45));
+    if ((res?.[k] || 0) < need) return { ok: false, reason: `Need ${need} ${k}.` };
+  }
+  for (const [k, v] of Object.entries(w.cost || {})) {
+    res[k] -= Math.round(v * (1 + curLv * 0.45));
+  }
+  t.fieldWorks[workId] = curLv + 1;
+  const place = state.cities?.[tid]?.name || tid;
+  return { ok: true, summary: `${w.name}${maxLv > 1 ? ` Lv.${curLv + 1}` : ''} constructed in ${place}!` };
+}
+
+/** True if an army contains long-range Artillery or Siege guns capable of 1-tile distant bombardment. */
+export function armyArtilleryPower(army) {
+  if (!army?.units) return 0;
+  let p = 0;
+  for (const [u, n] of Object.entries(army.units)) {
+    if (n <= 0) continue;
+    const d = UNIT_BY_ID[u];
+    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n;
+  }
+  return Math.round(p);
+}
+
+/**
+ * Fire a 1-Tile Long-Range Artillery Barrage from `armyId` onto adjacent hostile territory `targetTid`.
+ * Inflicts casualties, damages walls & trenches, without entering melee!
+ */
+export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, newsFn) {
+  const a = state.armies?.[armyId];
+  if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
+  const artP = armyArtilleryPower(a);
+  if (artP <= 0) return { ok: false, reason: 'This army has no Artillery or Siege units.' };
+  const geo = terrFn ? terrFn(a.territoryId) : null;
+  if (!geo || !(geo.adj || []).includes(targetTid)) return { ok: false, reason: 'Target must be an adjacent territory (range 1).' };
+  const t = state.territories?.[targetTid];
+  if (!t || !t.owner || t.owner === civId) return { ok: false, reason: 'Target must be a hostile territory.' };
+  const rel = state.diplomacy?.[[civId, t.owner].sort().join('|')];
+  if (rel?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
+
+  if ((a.lastBarrageTurn || -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
+  const res = state.resources?.[civId];
+  const shellCost = Math.max(15, Math.min(75, Math.round(artP * 0.35)));
+  if ((res?.gold || 0) < shellCost) return { ok: false, reason: `Need ${shellCost} Gold for munitions.` };
+
+  res.gold -= shellCost;
+  a.lastBarrageTurn = state.turn;
+
+  const dmgFrac = Math.min(0.26, Math.max(0.10, 0.08 + artP / 450));
+  let hitCount = 0;
+  for (const ea of Object.values(state.armies || {})) {
+    if (ea.territoryId === targetTid && ea.owner === t.owner) {
+      applyArmyCasualties(ea, dmgFrac);
+      hitCount++;
+    }
+  }
+  const city = state.cities?.[targetTid];
+  if (city && !city.ruins) {
+    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(18 + artP / 20));
+    city.damage = Math.min(85, (city.damage || 0) + 10);
+  }
+  if (t.fieldWorks?.trenches && artP >= 40) {
+    t.fieldWorks.trenches = Math.max(0, t.fieldWorks.trenches - 1);
+  }
+  t.devastation = Math.min(80, (t.devastation || 0) + 12);
+
+  const place = city?.name || targetTid;
+  const summary = `Artillery Barrage from ${a.name} shelled ${place} (−${Math.round(dmgFrac * 100)}% to ${hitCount || 'garrison'}, fortifications battered).`;
+  if (newsFn) newsFn({ kind: 'battle', text: `💥 ${summary}`, civIds: [civId, t.owner], territoryId: targetTid, importance: 2 });
+  return { ok: true, summary, fromTid: a.territoryId, toTid: targetTid };
+}

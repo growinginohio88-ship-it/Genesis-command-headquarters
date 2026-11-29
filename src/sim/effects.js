@@ -1,0 +1,540 @@
+import { fieldWorkDefensePct } from './field_works.js';
+import { religionEffects } from './religion.js';
+import { governanceEffects } from './governance.js';
+import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
+import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
+import { juniorCommandersBonusPct } from './command_structure.js';
+import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
+import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
+import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
+/** Modifiers, yields and strengths. Pure functions over CampaignState; shared by the
+ *  simulation and the UI so the numbers the player sees are the numbers that apply. */
+import { difficultyOf, BUILDING_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, PEOPLES, BALANCE, UNIT_BY_ID, CITY_LEVELS, TECH_BY_ID, DECISION_BY_ID, ROAD, TRADE, SIEGE, COLONY, RAIL } from '../data/rules.js';
+import { TRAIT_BY_ID } from '../data/cultures.js';
+import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
+import { terr } from './world.js';
+import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
+import { TECHS, ERAS } from '../data/rules.js';
+const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
+import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT } from '../data/combat.js';
+import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
+import { transformationEffects, uniqueUnitFor } from './transform.js';
+import { wonderEffects } from './wonders.js';
+import { eventEffects } from './events.js';
+import { councilEffects } from './council.js';
+import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
+
+const add = (acc, eff) => { for (const [k, v] of Object.entries(eff || {})) if (typeof v === 'number') acc[k] = (acc[k] || 0) + v; return acc; };
+
+/** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
+const _knownSets = new WeakMap();
+export function knownSet(known) {
+  if (!known) return null;
+  let e = _knownSets.get(known);
+  if (!e || e.n !== known.length) { e = { n: known.length, set: new Set(known) }; _knownSets.set(known, e); }
+  return e.set;
+}
+export const knows = (state, civId, techId) => !!knownSet(state.research[civId]?.known)?.has(techId);
+/** Technologies with nation-wide effects (Future Era: doomsday power, counters, Global Network…). */
+const EFFECT_TECHS = TECHS.filter(t => t.effects);
+/** Future Era: modifiers from technologies, Future Tech levels and finished megaprojects (WeakMap cached). */
+const _futureModsCache = new WeakMap();
+export function futureMods(state, civId) {
+  const R = state.research?.[civId]; if (!R) return {};
+  const done = state.space?.[civId]?.done ?? [];
+  const sig = `${R.known.length}:${R.futureLevel || 0}:${done.length}`;
+  let byCiv = _futureModsCache.get(state);
+  if (!byCiv) { byCiv = new Map(); _futureModsCache.set(state, byCiv); }
+  const cached = byCiv.get(civId);
+  if (cached && cached.sig === sig) return cached.m;
+  const m = {};
+  const knownSet = new Set(R.known);
+  for (const t of EFFECT_TECHS) if (knownSet.has(t.id)) add(m, t.effects);
+  const lv = Math.min(FUTURE_TECH.cap, R.futureLevel || 0);
+  if (lv) add(m, { researchPct: FUTURE_TECH.perLevel.researchPct * lv, goldPct: FUTURE_TECH.perLevel.goldPct * lv, stability: Math.floor(lv / FUTURE_TECH.stabilityEvery) });
+  for (const id of done) add(m, MEGAPROJECT_BY_ID[id]?.effects);
+  byCiv.set(civId, { sig, m });
+  return m;
+}
+/** Off-world colonies: per-YEAR yields shipped home. */
+export function spaceYield(state, civId, cm = civMods(state, civId)) {
+  const out = { gold: 0, research: 0, stone: 0, influence: 0, colonies: 0 };
+  const S = state.space?.[civId]; if (!S) return out;
+  const mult = 1 + ((cm.spacePct || 0) + (knows(state, civId, 'terraforming') ? 25 : 0)) / 100;
+  for (const c of S.colonies || []) {
+    const b = SPACE_BODY_BY_ID[c.body]; if (!b || c.arriveTurn > state.turn) continue;
+    for (const k of ['gold', 'research', 'stone', 'influence']) out[k] += (b.yield[k] || 0) * c.level * mult;
+    out.colonies++;
+  }
+  return out;
+}
+/** World-wide penalties from a catastrophe still under way (Nuclear Winter, Runaway Climate). */
+export function worldFoodPct(state, civId, coastal) {
+  const D = state.doomsday; if (!D) return 0;
+  let p = 0;
+  if (D.winterUntil > state.turn) p += DOOM.winter.foodPct * (knows(state, civId, 'planetary_shield') ? 0.5 : 1);
+  if (D.climateUntil > state.turn && !knows(state, civId, 'climate_restoration')) p += DOOM.climate.foodPct * (coastal ? 1.5 : 1);
+  return p;
+}
+export { canEmbark as canCrossSea } from './sea.js';
+/** Fleets are armies made only of naval units (Bronze Age seafaring). */
+export const isFleet = (army) => !!army && Object.keys(army.units || {}).length > 0 && Object.keys(army.units).every(u => UNIT_BY_ID[u]?.naval);
+export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;
+/** Cost of one land step from a to b: half a step on roads (a third once paved by Engineering). */
+export function stepCost(state, civId, a, b) {
+  if (!(state.territories[a]?.roads > 0 && state.territories[b]?.roads > 0)) return 1;
+  if (!terr(a).adj.includes(b)) return 1;
+  // railways carry armies only through their own and allied land
+  const friendly = (t) => { const o = state.territories[t].owner; return o === civId || (o && state.diplomacy[[civId, o].sort().join('|')]?.status === 'alliance'); };
+  if (state.territories[a].roads >= 2 && state.territories[b].roads >= 2 && friendly(a) && friendly(b) && knows(state, civId, 'railways')) return RAIL.stepCost;
+  const romanBonus = CULTURAL_PILLARS[state.civilizations?.[civId]?.people]?.romanRoads ? 0.85 : 1;
+  return (knows(state, civId, 'engineering') ? ROAD.pavedStepCost : ROAD.stepCost) * romanBonus;
+}
+/** Maximum number of trade agreements a nation can hold. */
+export function tradeCapacity(state, civId) {
+  if (!knows(state, civId, 'currency')) return 0;
+  let markets = 0, harbors = 0, guilds = 0;
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) { if (c.buildings.includes('market')) markets++; if (c.buildings.includes('harbor')) harbors++; if (c.buildings.includes('guild_hall')) guilds++; }
+  return TRADE.baseRoutes + guilds + (knows(state, civId, 'mercantilism') ? 1 : 0) + (Object.values(state.organisations || {}).some(o => o.kind === 'trade' && o.members.includes(civId)) ? 1 : 0) + Math.floor(markets / TRADE.perMarkets) + (harbors ? TRADE.harborBonus : 0) + (knows(state, civId, 'trade_networks') ? TRADE.networksBonus : 0);
+}
+export function tradeAgreements(state, civId) {
+  return Object.entries(state.diplomacy).filter(([k, r]) => r.trade && k.split('|').includes(civId)).map(([k]) => k.split('|').find(x => x !== civId));
+}
+/** Effective wall level of a city (walls scaled by how much of them still stands). */
+export const effectiveWalls = (city) => city?.walls ? city.walls * Math.max(0, city.wallHp ?? 100) / 100 : 0;
+export function foodStoreCap(city) {
+  return SIEGE.foodStoreBase + SIEGE.foodStorePerLevel * (city?.level || 1) + (city?.buildings?.includes('granary') ? SIEGE.granaryStore : 0);
+}
+
+/* civMods cache. Frozen states (UI snapshots, the AI's planning view) never change, so they are cached for good;
+ * the working state of a turn is cached only inside pipeline stages that cannot change a nation's modifiers. */
+const _modsFrozen = new WeakMap();
+let _modsScope = null;
+export function withModsCache(state, fn) { const prev = _modsScope; _modsScope = { state, map: new Map() }; try { return fn(); } finally { _modsScope = prev; } }
+export function invalidateMods(civId) { _modsScope?.map.delete(civId); }
+/** Nation-wide modifiers: government, laws, people, leader. */
+export function civMods(state, civId) {
+  let map = null;
+  if (_modsScope && _modsScope.state === state) map = _modsScope.map;
+  else if (Object.isFrozen(state)) { map = _modsFrozen.get(state); if (!map) { map = new Map(); _modsFrozen.set(state, map); } }
+  if (!map) return computeCivMods(state, civId);
+  let m = map.get(civId); if (!m) { m = Object.freeze(computeCivMods(state, civId)); map.set(civId, m); }
+  return m;
+}
+function computeCivMods(state, civId) {
+  const civ = state.civilizations[civId];
+  const m = {};
+  if (!civ) return m;
+  add(m, GOVERNMENT_BY_ID[civ.government]?.effects);
+  for (const l of state.lawsAndDecisions[civId]?.laws ?? []) add(m, LAW_BY_ID[l]?.effects);
+  if (civ.people) add(m, PEOPLES[civ.people]?.effects);
+  if (civ.people && CULTURAL_PILLARS[civ.people]) add(m, CULTURAL_PILLARS[civ.people].effects);
+  if ((civ.postWarBoomUntil || 0) > (state.turn || 0)) m.growthPct = (m.growthPct || 0) + 15;
+  for (const tid of civ.customTraits || []) add(m, SANDBOX_TRAIT_BY_ID[tid]?.effects);
+  if (civ.galacticDoctrine) add(m, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
+  if (civ.industrialDoctrine && ['industrial', 'modern', 'future'].includes(civ.eraId)) add(m, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  if (civ.faith) add(m, FAITH_BY_ID[civ.faith]?.effects);
+  if (civ.ideology) add(m, IDEOLOGY_BY_ID[civ.ideology]?.effects);
+  if (civ.nuclear) add(m, { stability: 5 });
+  add(m, futureMods(state, civId));
+  for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
+  if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
+  add(m, transformationEffects(state, civId));
+  add(m, wonderEffects(state, civId));
+  add(m, eventEffects(state, civId));
+  add(m, councilEffects(state, civId));
+  add(m, governanceEffects(state, civId));
+  add(m, religionEffects(state, civId));
+  if (civ.eventStability) add(m, { stability: civ.eventStability });
+  for (const d of state.lawsAndDecisions[civId]?.active ?? []) if (d.until > state.turn) add(m, DECISION_BY_ID[d.id]?.effects);
+  if (civ.leaderGpId) {
+    const gp = state.greatPeople[civ.leaderGpId];
+    if (gp) add(m, TRAIT_BY_ID[gp.trait]?.leader);
+  }
+  if (knows(state, civId, 'philosophy')) m.researchPct = (m.researchPct || 0) + 15;
+  if (knows(state, civId, 'mining')) { m.stonePct = (m.stonePct || 0) + 25; m.goldPct = (m.goldPct || 0) + 10; }
+  return m;
+}
+
+/** Territory modifiers: buildings, governor. */
+export function territoryMods(state, tid) {
+  const m = {};
+  const city = state.cities[tid];
+  const t = state.territories[tid];
+  const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
+  if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
+  if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, TRAIT_BY_ID[gp.trait]?.governor); }
+  return m;
+}
+
+export function effectiveFertility(state, tid, civId) {
+  const mt = terr(tid);
+  let f = mt.fertility;
+  const civ = state.civilizations[civId];
+  const p = civ?.people ? PEOPLES[civ.people] : null;
+  if (p?.effects?.desertFertility && mt.terrain === 'desert') f = Math.max(f, p.effects.desertFertility);
+  if (p?.effects?.arcticFertility && mt.terrain === 'arctic') f = Math.max(f, p.effects.arcticFertility);
+  return f;
+}
+
+export function capacity(state, tid) {
+  const mt = terr(tid);
+  const t = state.territories[tid];
+  const tm = territoryMods(state, tid);
+  const level = state.cities[tid]?.level ?? 0;
+  const f = effectiveFertility(state, tid, t.owner);
+  // soft cap: huge, empty territories cannot hold millions (raw capacity flattens toward ~120k at village level)
+  const raw = Math.max(3, mt.area * BALANCE.capacityPerArea * f);
+  const base = 120 * (1 - Math.exp(-raw / 120)) * (1 + 0.25 * Math.max(0, level - 1));
+  return base * (1 + (tm.capacityPct || 0) / 100) * (t.owner ? 1 : 0.6);
+}
+
+/** Per-YEAR yields of one owned territory, before nation-wide upkeep. */
+export function territoryYield(state, tid) {
+  const t = state.territories[tid];
+  const civId = t.owner;
+  const mt = terr(tid);
+  const cm = civMods(state, civId);
+  const tm = territoryMods(state, tid);
+  const civ = state.civilizations[civId];
+  const prod = (t.integration ?? 100) / 100 * (1 - (t.devastation || 0) / 100);
+  const pop = t.pop;
+  const f = effectiveFertility(state, tid, civId);
+  let food = (BALANCE.baseFoodPerYear + pop * BALANCE.foodYieldPerYear) * (0.55 + 0.65 * f);
+  let foodPct = (cm.foodPct || 0) + (tm.foodPct || 0);
+  if (mt.terrain === 'plains' && knows(state, civId, 'animal_husbandry')) foodPct += 10;
+  if (mt.coastal && cm.coastalFoodPct) foodPct += cm.coastalFoodPct;
+  if (t.blockadedBy && tm.harbor) foodPct -= BUILDING_BY_ID.harbor.effects.foodPct; // a blockaded port loses its fishing fleet
+  if (state.doomsday) foodPct += worldFoodPct(state, civId, mt.coastal);
+  food *= 1 + foodPct / 100;
+  const foodUse = pop * BALANCE.foodPerPopPerYear;
+  let wood = BALANCE.woodBasePerYear + (tm.wood || 0) + (mt.terrain === 'woodland' ? 0.35 + (tm.wood ? 0.8 : 0) : 0);
+  wood *= 1 + (cm.woodPct || 0) / 100;
+  let stone = BALANCE.stoneBasePerYear + (tm.stone || 0) + (mt.terrain === 'mountains' ? 0.3 + (tm.stone ? 0.6 : 0) : 0);
+  stone *= 1 + (cm.stonePct || 0) / 100;
+  const tax = (civ?.taxRate ?? 50) / 50; // 50% is neutral
+  const blockaded = !!t.blockadedBy;
+  const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
+  let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100);
+  const research = (tm.research || 0); // realm research adds a population term in realmYield
+  const influence = (tm.influence || 0);
+  return {
+    food: food * prod, foodUse, wood: wood * prod, stone: stone * prod, gold: gold * prod,
+    research: research * prod, influence: influence * prod,
+    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + (cm.manpowerPct || 0) / 100) * prod,
+    stability: (tm.stability || 0),
+  };
+}
+
+/** Per-YEAR realm totals including army upkeep and trade. */
+const _yieldFrozen = new WeakMap();
+/** Per-YEAR realm totals; cached for frozen states (UI snapshots, the AI's planning view). */
+export function realmYield(state, civId) {
+  if (!Object.isFrozen(state)) return computeRealmYield(state, civId);
+  let map = _yieldFrozen.get(state); if (!map) { map = new Map(); _yieldFrozen.set(state, map); }
+  let y = map.get(civId); if (!y) { y = Object.freeze(computeRealmYield(state, civId)); map.set(civId, y); }
+  return y;
+}
+function computeRealmYield(state, civId) {
+  const tot = { food: 0, foodUse: 0, wood: 0, stone: 0, gold: 0, research: 0, influence: 0, manpower: 0, upkeepGold: 0, upkeepFood: 0, trade: 0, pop: 0 };
+  for (const t of Object.values(state.territories)) {
+    if (t.owner !== civId) continue;
+    const y = territoryYield(state, t.id);
+    for (const k of Object.keys(y)) if (k in tot) tot[k] += y[k];
+    tot.pop += t.pop;
+  }
+  const cm = civMods(state, civId);
+  const _civ = state.civilizations?.[civId];
+  const eraIdx = ERA_INDEX[_civ?.eraId] ?? 0;
+  // Build 2.4 pacing: scale late-era research & industrial/future output so full campaigns run ~400-600 turns
+  const eraResScale = 1 + eraIdx * 0.25 + (eraIdx >= 5 ? (eraIdx - 4) * 0.35 : 0);
+  const _D = difficultyOf(state), diffPct = (_civ?.isPlayer ? _D.playerYieldPct : _D.aiYieldPct) || 0;
+  tot.research = (tot.research + BALANCE.researchBasePerYear + (cm.research || 0) + BALANCE.researchSqrtPop * Math.sqrt(tot.pop)) * (1 + ((cm.researchPct || 0) + diffPct) / 100) * eraResScale;
+  tot.gold *= 1 + diffPct / 100;
+  if (eraIdx >= 4) {
+    tot.gold *= 1 + (eraIdx - 3) * 0.28;
+    tot.stone *= 1 + (eraIdx - 3) * 0.35;
+  }
+  const _weGold = _civ?.warExhaustion || 0;
+  if (_weGold >= 25) tot.gold *= Math.max(0.75, 1 - Math.floor(_weGold / 10) / 100);
+  const wonderCount = Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
+  const partnerCount = Object.entries(state.diplomacy || {}).filter(([k, r]) => k.split('|').includes(civId) && (r.trade || r.status === 'alliance')).length;
+  const stabBonus = (_civ?.stability ?? 70) >= 80 ? 0.5 : 0;
+  const baseInf = BALANCE.influenceBasePerYear + eraIdx * 0.4 + wonderCount * 0.6 + Math.min(2.5, partnerCount * 0.25) + stabBonus + (cm.influence || 0);
+  tot.influence = (tot.influence + baseInf) * (1 + (cm.influencePct || 0) / 100);
+  // trade routes (Bronze Age): value is fixed when routes are traced each turn
+  for (const r of Object.values(state.trade?.routes || {})) {
+    if (r.cut || (r.a !== civId && r.b !== civId)) continue;
+    let v = r.value;
+    if (knows(state, civId, 'trade_networks')) v *= TRADE.networksMult;
+    v *= 1 + (cm.tradePct || 0) / 100;
+    tot.trade += v;
+  }
+  tot.gold += tot.trade;
+  // colonial goods (Renaissance): every colony ships goods home
+  let colonies = 0; for (const t of Object.values(state.territories)) if (t.owner === civId && t.colony) colonies++;
+  tot.colonial = colonies * COLONY.goodsPerColony * (1 + ((knows(state, civId, 'mercantilism') ? COLONY.mercantilismPct : 0) + (cm.colonialPct || 0)) / 100);
+  tot.gold += tot.colonial;
+  // off-world colonies (Future Era)
+  const sp = spaceYield(state, civId, cm);
+  tot.space = sp.gold; tot.gold += sp.gold; tot.stone += sp.stone; tot.influence += sp.influence;
+  tot.research += sp.research * (1 + (cm.researchPct || 0) / 100);
+  const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
+  for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
+  return tot;
+}
+function addUpkeep(tot, units, mult) {
+  for (const [u, n] of Object.entries(units || {})) {
+    const def = UNIT_BY_ID[u]; if (!def) continue;
+    tot.upkeepGold += (def.upkeep.gold || 0) * n * mult;
+    tot.upkeepFood += (def.upkeep.food || 0) * n * mult;
+  }
+}
+export function popOf(state, civId) { let p = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) p += t.pop; return p; }
+
+export function nationStability(state, civId) {
+  const cm = civMods(state, civId);
+  let s = 55 + (cm.stability || 0);
+  let n = 0, sum = 0;
+  for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; sum += territoryMods(state, t.id).stability || 0; if ((t.integration ?? 100) < 100) s -= (100 - t.integration) / 25; }
+  s += n ? sum / n : 0;
+  s -= Math.max(0, n - 8) * 0.8; // large realms are harder to hold
+  const wars = Object.entries(state.diplomacy).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).length;
+  s -= wars * 4;
+  const _we = state.civilizations?.[civId]?.warExhaustion || 0;
+  if (_we >= 25) s -= Math.min(12, Math.floor(_we / 8));
+  s -= faithUnrest(state, civId, cm);
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+/** The culture region a nation calls home (the player's from its capital's land). */
+export function homeRegion(state, civ) {
+  if (!civ) return null;
+  if (civ.cultureId && civ.cultureId !== 'player') return civ.cultureId;
+  const cap = civ.capitalId ?? Object.values(state.territories).find(t => t.owner === civ.id)?.id;
+  return cap ? terr(cap).cultureId : null;
+}
+/** Can this nation adopt this faith? Realism: a faith must be born in your region, grow out of your own faith,
+ *  or have reached you — in your own land, a neighbour, an ally or a trading partner. Returns true or a reason. */
+export function faithAvailable(state, civId, fid) {
+  const f = FAITH_BY_ID[fid]; const civ = state.civilizations[civId];
+  if (!f || !civ) return 'Unknown faith';
+  if (f.eraIndex > (ERA_INDEX[civ.eraId] ?? 0)) return `${f.name} has not yet arisen (a later era)`;
+  if (f.requires && !knows(state, civId, f.requires)) return `Requires ${TECH_BY_ID[f.requires]?.name}`;
+  if (f.folk || f.origin.includes('*') || f.origin.includes(homeRegion(state, civ))) return true;
+  if (f.parent && civ.faith === f.parent) return true;
+  const ours = Object.values(state.territories).filter(t => t.owner === civId);
+  if (ours.some(t => t.faith === fid)) return true;
+  const met = new Set();
+  for (const t of ours) for (const n of terr(t.id).adj) { const o = state.territories[n]?.owner; if (o && o !== civId) met.add(o); }
+  for (const [k, r] of Object.entries(state.diplomacy)) if ((r.trade || r.status === 'alliance') && k.split('|').includes(civId)) met.add(k.split('|').find(x => x !== civId));
+  for (const o of met) if (state.civilizations[o]?.faith === fid) return true;
+  return f.parent ? `Grows out of ${FAITH_BY_ID[f.parent].name}, or must reach you from a neighbour` : `${f.name} has not reached your lands or your neighbours`;
+}
+/** Lands holding another organised faith than the state's grow restless (Religious Tolerance halves it).
+ *  Folk beliefs give a third of the unrest; a kindred faith (same family) half. */
+export function faithUnrest(state, civId, cm = civMods(state, civId)) {
+  const f = state.civilizations[civId]?.faith; if (!f) return 0;
+  let n = 0, other = 0;
+  for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; if (t.faith && t.faith !== f) other += FAITH_BY_ID[t.faith]?.folk ? 0.33 : FAITH_BY_ID[t.faith]?.family === FAITH_BY_ID[f]?.family ? 0.5 : 1; }
+  return n ? FAITH_RULES.unrest * other / n * (cm.tolerance ? 0.5 : 1) : 0;
+}
+
+/** Combat strength of a set of units for a civ, attacking or defending. */
+/** Strategic resources (0.11): per-turn income from revealed deposits (doubled by their extraction building),
+ *  the Moon's helium-3, storage caps, and fuel burned by engines and buildings. */
+export function strategicIncome(state, civId) {
+  const out = {}; const deposits = {};
+  for (const r of STRATEGIC) { out[r.id] = 0; deposits[r.id] = 0; }
+  const known = (r) => knows(state, civId, r.reveal);
+  for (const t of Object.values(state.territories)) {
+    if (t.owner !== civId) continue;
+    const city = state.cities[t.id];
+    for (const id of depositsOf(terr(t.id))) {
+      const r = STRATEGIC_BY_ID[id]; if (!known(r)) continue;
+      deposits[id]++;
+      const ext = city && !city.ruins && city.buildings.includes(r.extract);
+      out[id] += RES.perDeposit * (ext ? RES.extractMult : 1) * ((t.integration ?? 100) >= 50 ? 1 : 0.5);
+    }
+  }
+  for (const r of STRATEGIC) if (r.trickle && known(r)) out[r.id] += r.trickle; // local smiths, scrap and herds
+  for (const c of state.space?.[civId]?.colonies ?? []) { const y = RES.space[c.body]; if (y && c.arriveTurn <= state.turn) for (const [k, v] of Object.entries(y)) out[k] += v * c.level; }
+  const burn = {};
+  for (const a of Object.values(state.armies)) if (a.owner === civId) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
+  const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id]]));
+  return { income: out, deposits, burn, cap, revealed: STRATEGIC.filter(known).map(r => r.id) };
+}
+/** Share of each combat role in a force (by unit count; support, ships and aircraft excluded). */
+export function roleShares(units) {
+  const out = {}; let n = 0;
+  for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.naval || d.air || d.role === 'support') continue; out[d.role] = (out[d.role] || 0) + c; n += c; }
+  if (n) for (const k of Object.keys(out)) out[k] /= n;
+  return out;
+}
+/** Support units' effects on their army, scaled by how much of the line they can cover. */
+export function supportOf(units) {
+  let line = 0; const out = { attackPct: 0, defensePct: 0, siegePct: 0, casualtyPct: 0, airDefPct: 0 };
+  for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (d && !d.naval && !d.air && d.role !== 'support' && !d.support) line += c; }
+  for (const [u, c] of Object.entries(units || {})) {
+    const d = UNIT_BY_ID[u]; if (!d?.support || c <= 0) continue;
+    const cover = Math.min(1, c * (d.cover || 6) / Math.max(1, line));
+    for (const [k, v] of Object.entries(d.support)) out[k] += v * cover;
+  }
+  return out;
+}
+/** How a unit fares against a force: its role's counters, weighted by the enemy's make-up. */
+export function counterMult(role, vsShares) {
+  const row = COUNTER[role]; if (!row || !vsShares) return 1;
+  let m = 1; for (const [r, sh] of Object.entries(vsShares)) m += (row[r] || 0) * sh;
+  return Math.max(0.35, m);
+}
+export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null } = {}) {
+  const cm = civMods(state, civId);
+  const civ = state.civilizations[civId];
+  const vsShares = vs ? roleShares(vs) : null;
+  const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
+  let s = 0;
+  for (const [u, n] of Object.entries(units || {})) {
+    const d = UNIT_BY_ID[u]; if (!d || n <= 0) continue;
+    if (!!d.naval !== naval) continue; // galleys fight at sea, soldiers on land
+    if (!!d.air !== air) continue;     // aircraft fight for the skies (air superiority), not in the line
+    const hpFrac = army?.hp?.[u] ?? 1;
+    let v = (attacking ? d.attack : d.defense) * n * Math.max(0.05, Math.min(1, hpFrac));
+    const eqTier = attacking ? (army?.equip?.w || 0) : (army?.equip?.a || 0);
+    if (eqTier > 0) v *= 1 + ((EQUIP_TIERS[eqTier]?.[attacking ? 'atkPct' : 'defPct'] || 0) / 100);
+    const rk = Math.min(9, Math.floor(army?.xp?.[u] || 0));
+    if (rk > 0) v *= 1 + (rk * RANK_BONUS_PCT) / 100;
+    const uu = uniqueUnitFor(state, civId, u);
+    if (uu) {
+      let uPct = (attacking ? uu.attackPct : uu.defensePct) || 0;
+      const bt = (battleTerrain || terrainId) && !naval ? terr(battleTerrain || terrainId)?.terrain : null;
+      if (uu.terrain && bt === uu.terrain) uPct += uu.terrainBonusPct || 0;
+      if (siege && uu.siegeBonusPct) uPct += uu.siegeBonusPct;
+      v *= 1 + uPct / 100;
+    }
+    if (siege && d.siege) v *= d.siege;
+    if (d.fuel && civ?.shortages && Object.keys(d.fuel).some(k => civ.shortages[k])) v *= RES.shortageMult; // out of fuel
+    if (!naval && !air) {
+      if (d.role === 'support') v *= SUPPORT.combatShare;
+      else if (vsShares && !siege) v *= counterMult(d.role, vsShares);
+      if (rough && ROUGH_PENALTY[d.role]) v *= 1 - ROUGH_PENALTY[d.role] * rough;
+      if (rough && d.rough) v *= 1 + 0.25 * rough;
+      if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
+    }
+    if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
+    if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct / 100;
+    if (civ?.industrialDoctrine && ['industrial', 'modern', 'future'].includes(civ.eraId)) {
+      const idoc = INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
+      if (attacking && idoc?.armorAttackPct && isArmorUnit(d, u)) v *= 1 + idoc.armorAttackPct / 100;
+      if (attacking && idoc?.artAirAttackPct && isArtilleryOrAirUnit(d, u)) v *= 1 + idoc.artAirAttackPct / 100;
+    }
+    s += v;
+  }
+  let pct = attacking ? (cm.attackPct || 0) : (cm.defensePct || 0);
+  if (naval) pct += cm.navalPct || 0; if (air) pct += cm.airPct || 0; if (siege) pct += cm.siegePct || 0;
+  if (!naval && !air) { const sp = supportOf(units); pct += attacking ? sp.attackPct : sp.defensePct; if (siege) pct += sp.siegePct; }
+  if (general) { const g = TRAIT_BY_ID[general.trait]?.general || {}; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
+  if (army?.juniorIds?.length) pct += juniorCommandersBonusPct(state, army, { attacking, siege });
+  if (!attacking && terrainId && !naval && terr(terrainId)) {
+    const mt = terr(terrainId);
+    const terrDef = { mountains: 30, woodland: 15, plains: 0, desert: 5, arctic: 10 }[mt.terrain] || 0;
+    pct += terrDef + (PEOPLES[civ?.people]?.effects?.defenseTerrain?.[mt.terrain] || 0);
+  }
+  if (!attacking && walls) pct += walls * SIEGE.wallBonusPct;
+  if (!attacking && terrainId && !naval && !air) pct += fieldWorkDefensePct(state, terrainId, { attackerUnits: vs });
+  const doc = eraWarfareBonus(state, civId, units, { attacking, vs, naval, air });
+  if (doc.pct) pct += doc.pct;
+  if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25;
+  if (army && !naval && !air && army.lowSupply) pct -= 20;
+  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
+  if (army && !naval && !air && army.battlePlan && BATTLE_PLANS[army.battlePlan]) {
+    const bp = BATTLE_PLANS[army.battlePlan];
+    pct += attacking ? bp.atkPct : bp.defPct;
+    if (siege) pct += bp.siegePct || 0;
+    if (attacking && bp.cavArmorBonus && Object.keys(units || {}).some(u => units[u] > 0 && (UNIT_BY_ID[u]?.mounted || isArmorUnit(UNIT_BY_ID[u], u)))) pct += bp.cavArmorBonus;
+  }
+  if (general?.goldSkill && GOLD_SKILLS[general.goldSkill]) {
+    const gs = GOLD_SKILLS[general.goldSkill];
+    pct += attacking ? gs.atkPct : gs.defPct;
+    if (siege) pct += gs.siegePct || 0;
+  }
+  if (army && !naval && !air && army.opStance) {
+    const btId = battleTerrain || terrainId || army.territoryId;
+    const bt = btId ? terr(btId)?.terrain : null;
+    if (army.opStance === 'ambush' && (bt === 'woodland' || bt === 'mountains')) pct += 25;
+    if (army.opStance === 'forced_march' && !attacking) pct -= 15;
+  }
+  if (army && (army.ionStunnedUntil || 0) > (state.turn || 0)) pct -= 25;
+  if (civ?.eraId === 'future' && !naval && !air) {
+    if (civ.galacticDoctrine) {
+      const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
+      if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
+    }
+    if (hasOrbitalSupremacy(state, civId)) pct += 15;
+  }
+  return s * (1 + pct / 100);
+}
+
+export const unitCount = (units) => Object.values(units || {}).reduce((a, b) => a + b, 0);
+export const isSupportUnit = (u) => UNIT_BY_ID[u]?.role === 'support';
+export const combatUnitCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (isSupportUnit(u) ? 0 : (n || 0)), 0);
+export const supportUnitCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (isSupportUnit(u) ? (n || 0) : 0), 0);
+/** Soldiers per unit: a regiment of 500 early on, ten thousand per division by the World Wars. */
+const ERA_MEN = { ancient: 500, bronze: 600, iron: 800, medieval: 1000, renaissance: 2000, industrial: 10000, modern: 12000, future: 10000 };
+export const menPerUnit = (u) => { if (isDroneUnit(u)) return 0; const d = UNIT_BY_ID[u]; return d?.men ?? (d?.levy ? 1000 : ERA_MEN[TECH_BY_ID[d?.requires]?.era] ?? 500); };
+export const menOf = (units, hp = null) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : Math.round(n * menPerUnit(u) * (hp ? Math.max(0.05, Math.min(1, hp[u] ?? 1)) : 1))), 0);
+export const landCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : n), 0);
+export const armySpeed = (state, army) => {
+  let sp = Infinity;
+  for (const [u, n] of Object.entries(army.units)) if (n > 0) sp = Math.min(sp, UNIT_BY_ID[u]?.speed ?? 1);
+  if (!isFinite(sp)) sp = 1;
+  const gp = army.generalId ? state.greatPeople[army.generalId] : null;
+  if (gp && TRAIT_BY_ID[gp.trait]?.general?.speed) sp += TRAIT_BY_ID[gp.trait].general.speed;
+  let docSpeed = 0;
+  const civ = state.civilizations?.[army.owner];
+  if (civ?.industrialDoctrine === 'blitzkrieg' && ['industrial', 'modern', 'future'].includes(civ.eraId)) {
+    if (Object.entries(army.units || {}).some(([u, n]) => n > 0 && isArmorUnit(UNIT_BY_ID[u], u))) docSpeed = 1;
+  }
+  const _sp = (sp); return Math.max(1, _sp + docSpeed + (army?.opStance === 'forced_march' ? 1 : army?.opStance === 'ambush' ? -1 : 0));
+};
+
+export function cityLevelInfo(level) { return CITY_LEVELS.find(c => c.level === level) ?? CITY_LEVELS[0]; }
+export function nextCityLevel(state, tid) {
+  const city = state.cities[tid]; if (!city) return null;
+  const nxt = CITY_LEVELS.find(c => c.level === city.level + 1);
+  if (!nxt) return null;
+  const owner = state.territories[tid].owner;
+  const techOk = !nxt.requires || knows(state, owner, nxt.requires);
+  const popOk = state.territories[tid].pop >= nxt.minPop;
+  return { ...nxt, techOk, popOk, techName: nxt.requires ? TECH_BY_ID[nxt.requires]?.name : null };
+}
+
+export function availableBuildings(state, tid) {
+  const city = state.cities[tid]; const t = state.territories[tid]; if (!city || !t?.owner) return [];
+  const queued = new Set((state.production[tid]?.queue ?? []).filter(q => q.kind === 'building').map(q => q.id));
+  const slots = cityLevelInfo(city.level).slots;
+  const used = city.buildings.filter(b => !BUILDING_BY_ID[b]?.effects?.walls && !BUILDING_BY_ID[b]?.free).length;
+  const { BUILDINGS } = BUILDINGS_REF;
+  return BUILDINGS.filter(b => {
+    if (city.buildings.includes(b.id) || queued.has(b.id)) return false;
+    if (b.requires && !knows(state, t.owner, b.requires)) return false;
+    if (b.coastal && !terr(tid).coastal) return false;
+    if (b.replaces && !city.buildings.includes(b.replaces)) return false;
+    if (!b.replaces && !b.effects.walls && !b.free && used + [...queued].filter(q => !BUILDING_BY_ID[q]?.effects?.walls && !BUILDING_BY_ID[q]?.free).length >= slots) return false;
+    if (b.effects.walls && b.id === 'palisade' && (city.buildings.includes('stone_walls') || city.buildings.includes('fortress_walls'))) return false;
+    return true;
+  });
+}
+import { BUILDINGS } from '../data/rules.js';
+const BUILDINGS_REF = { BUILDINGS };
+
+export function availableUnits(state, civId) {
+  return Object.values(UNIT_BY_ID).filter(u => !u.requires || knows(state, civId, u.requires));
+}
+export function unitCost(state, civId, unitId) {
+  const u = UNIT_BY_ID[unitId];
+  const cm = civMods(state, civId);
+  const f = u.mounted && cm.mountedCostPct ? 1 + cm.mountedCostPct / 100 : 1;
+  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f)]));
+}

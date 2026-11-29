@@ -1,0 +1,642 @@
+import { unitRankBadgeSvg, weaponArmorBadgesSvg } from './rank_badges.js';
+import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
+import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
+export { forgedPortraitFor, uniquePlateStyle };
+import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
+/**
+ * Honor of Empires — Visual Asset Resolver & Procedural Historical Flag Engine (Core Build 0.23).
+ * Provides:
+ *   - Procedural cloth-textured historical SVG flags for all 255 ROSTER nations + dynamic AI/player civs
+ *   - Great People oil portraits mapped by trait, culture, and historical identity
+ *   - Cultural unit & naval recruitment card art (RTW-style)
+ *   - Strategic map 3D miniature ship sprites (cached HTMLImageElement for MapView canvas)
+ *   - Technology square icons across all 6 tech lanes & eras (HOI-style)
+ *   - Province building & wonder card illustrations
+ *   - Nation/People selection cultural collage dossiers
+ */
+import { ROSTER } from '../data/roster.js';
+import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
+
+const A = './src/assets/';
+
+/* ── Roster lookup by id or lowercase name ── */
+const ROSTER_BY_ID = new Map();
+const ROSTER_BY_NAME = new Map();
+for (const r of ROSTER) {
+  if (r.id) ROSTER_BY_ID.set(r.id, r);
+  if (r.rosterId) ROSTER_BY_ID.set(r.rosterId, r);
+  if (r.name) ROSTER_BY_NAME.set(r.name.toLowerCase(), r);
+}
+
+function hashStr(s) {
+  let h = 2166136261;
+  const str = String(s || '');
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function colorToCss(c, fallback = '#7a2222') {
+  if (!c) return fallback;
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) return `hsl(${c[0]} ${c[1]}% ${Math.max(18, Math.min(62, c[2]))}%)`;
+  return fallback;
+}
+
+function pickPalette(flagText, baseCss, seed) {
+  const f = (flagText || '').toLowerCase();
+  let bg = baseCss;
+  let fg = '#f2d06b';
+  let acc = '#ffffff';
+
+  if (/\bcrimson\b|\bscarlet\b|\bred\b|\bmaroon\b/.test(f)) {
+    bg = /\bdark\b|\bdeep\b|\bmaroon\b/.test(f) ? '#6e161d' : '#9c1c22';
+    fg = /\bwhite\b|\bsilver\b/.test(f) ? '#f4f1e6' : '#ecc65c';
+  } else if (/\bnavy\b|\broyal blue\b|\bblue\b|\bazure\b|\bslate\b/.test(f)) {
+    bg = /\bslate\b/.test(f) ? '#2f4b63' : /\broyal\b|\bazure\b/.test(f) ? '#183c78' : '#162d54';
+    fg = /\bgold\b|\byellow\b/.test(f) ? '#f0c854' : '#f4f1e6';
+  } else if (/\bgreen\b|\bemerald\b|\bolive\b/.test(f)) {
+    bg = /\bolive\b/.test(f) ? '#4b5a2a' : '#1b5838';
+    fg = /\bgold\b|\byellow\b/.test(f) ? '#f0c854' : '#f4f1e6';
+  } else if (/\bgold\b|\byellow\b|\bochre\b|\bsaffron\b/.test(f)) {
+    bg = '#cfa028';
+    fg = /\bblack\b/.test(f) ? '#171717' : /\bred\b|\bcrimson\b/.test(f) ? '#981b1e' : '#1b3c73';
+  } else if (/\bwhite\b|\bivory\b|\bcream\b/.test(f)) {
+    bg = '#eae3d2';
+    fg = /\bred\b|\bcrimson\b/.test(f) ? '#a61c22' : /\bblue\b/.test(f) ? '#183d7a' : '#1a1a1a';
+  } else if (/\bblack\b|\bsable\b|\bcharcoal\b/.test(f)) {
+    bg = '#1c1d22';
+    fg = /\bgold\b|\byellow\b/.test(f) ? '#ebb946' : '#e8e2d5';
+  } else if (/\bpurple\b|\btyrian\b|\bviolet\b/.test(f)) {
+    bg = '#4f1e59';
+    fg = '#f2ca58';
+  }
+  if (/\bwhite\b|\bsilver\b/.test(f) && fg !== '#f4f1e6') acc = '#f4f1e6';
+  else if (/\bgold\b|\byellow\b/.test(f)) acc = '#f0c854';
+  else if (/\bred\b|\bcrimson\b/.test(f)) acc = '#a81e24';
+  else acc = seed % 2 ? '#f0c854' : '#efe9da';
+  return { bg, fg, acc };
+}
+
+/**
+ * Generates an inline historical cloth-textured SVG flag for a civ, roster entry, or transformation node.
+ */
+export function flagSvg(entity, size = 'sm') {
+  if (!entity) return '';
+  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
+  const roster =
+    ROSTER_BY_ID.get(entity.rosterId) ||
+    ROSTER_BY_ID.get(entity.id) ||
+    ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase()) ||
+    (node && ROSTER_BY_NAME.get((node.name || '').toLowerCase())) ||
+    null;
+
+  const flagText = entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
+  const name = entity.displayName || entity.name || roster?.name || 'Realm';
+  const seed = hashStr(name + '|' + flagText);
+  const baseCss = colorToCss(entity.color || node?.color || roster?.color, '#7d2024');
+  const { bg, fg, acc } = pickPalette(flagText, baseCss, seed);
+  const f = (flagText + ' ' + name).toLowerCase();
+
+  let field = `<rect width="36" height="24" fill="${bg}"/>`;
+  // Background divisions (tricolours, bicolours, bands, cantons)
+  if (/tricolou?r|three stripes|three bands/.test(f)) {
+    const c1 = /black/.test(f) ? '#1b1c20' : /blue/.test(f) ? '#183d7a' : /green/.test(f) ? '#1c633b' : bg;
+    const c2 = /white/.test(f) ? '#efeae0' : /gold|yellow/.test(f) ? '#e5b93d' : acc;
+    const c3 = /red|crimson/.test(f) ? '#a61c22' : /orange/.test(f) ? '#c9621d' : fg;
+    if (/horizontal|black-white-red|german|russia|austria|hungary|netherlands|iran|egypt/.test(f)) {
+      field = `<rect width="36" height="8" fill="${c1}"/><rect y="8" width="36" height="8" fill="${c2}"/><rect y="16" width="36" height="8" fill="${c3}"/>`;
+    } else {
+      field = `<rect width="12" height="24" fill="${c1}"/><rect x="12" width="12" height="24" fill="${c2}"/><rect x="24" width="12" height="24" fill="${c3}"/>`;
+    }
+  } else if (/stripes|bars|united states|american/.test(f)) {
+    field = `<rect width="36" height="24" fill="#a81e24"/>` +
+      [3, 9, 15, 21].map(y => `<rect y="${y}" width="36" height="3" fill="#efeae0"/>`).join('') +
+      `<rect width="15" height="12" fill="#183668"/><circle cx="7.5" cy="6" r="2.2" fill="#efeae0"/>`;
+  } else if (/saltire|burgundy|x-cross|diagonal cross|scotland/.test(f)) {
+    field = `<rect width="36" height="24" fill="${bg}"/><path d="M0,0 L36,24 M36,0 L0,24" stroke="${fg}" stroke-width="4.2"/>`;
+  } else if (/nordic|scandinav|swed|denmark|norway|finland/.test(f)) {
+    field = `<rect width="36" height="24" fill="${bg}"/><rect x="11" width="4.5" height="24" fill="${fg}"/><rect y="9.8" width="36" height="4.5" fill="${fg}"/>`;
+  } else if (/cross|england|crusad|templar|st\. george|swiss|greek|byzant/.test(f) && !/double-headed/.test(f)) {
+    field = `<rect width="36" height="24" fill="${bg}"/><rect x="15.5" width="5" height="24" fill="${fg}"/><rect y="9.5" width="36" height="5" fill="${fg}"/>`;
+  } else if (/quarter|halved|bicolou?r|two-tone/.test(f)) {
+    field = `<rect width="18" height="24" fill="${bg}"/><rect x="18" width="18" height="24" fill="${acc}"/>`;
+  } else if (/border|frame/.test(f)) {
+    field = `<rect width="36" height="24" fill="${bg}"/><rect x="2.5" y="2.5" width="31" height="19" fill="none" stroke="${fg}" stroke-width="1.4"/>`;
+  }
+
+  // Central heraldic charge
+  let charge = '';
+  if (/double-headed|byzant|habsburg|holy roman|russia|serbia|albania/.test(f)) {
+    charge = `<g fill="${fg}" stroke="rgba(0,0,0,.35)" stroke-width=".4"><path d="M18 5 L20.5 7 L19.5 10 L26 8.5 L24.5 13 L21 13.5 L23.5 18 L18 16.5 L12.5 18 L15 13.5 L11.5 13 L10 8.5 L16.5 10 L15.5 7 Z"/><circle cx="15.5" cy="7.2" r="1.5"/><circle cx="20.5" cy="7.2" r="1.5"/></g>`;
+  } else if (/eagle|aquila|roman|spqr|poland|prussia|mexic|aztec|condor|falcon|hawk/.test(f)) {
+    charge = `<g fill="${fg}" stroke="rgba(0,0,0,.3)" stroke-width=".4"><path d="M18 5.2 L19.8 7.5 L27.5 8.5 L24 12.2 L20.4 12.4 L22.2 18.2 L18 16.2 L13.8 18.2 L15.6 12.4 L12 12.2 L8.5 8.5 L16.2 7.5 Z"/></g>`;
+  } else if (/crescent|ottoman|islam|caliph|mamluk|tunis|alger|pakistan|turk/.test(f)) {
+    charge = `<g fill="${fg}"><path d="M19.5 6.5 A5.8 5.8 0 1 0 19.5 17.5 A4.4 4.4 0 1 1 19.5 6.5 Z"/><polygon points="23,9.5 23.8,11.3 25.8,11.3 24.2,12.4 24.8,14.2 23,13.1 21.2,14.2 21.8,12.4 20.2,11.3 22.2,11.3"/></g>`;
+  } else if (/dragon|qing|ming|china|chinese|han|tang|song|wales|welsh/.test(f)) {
+    charge = `<g fill="none" stroke="${fg}" stroke-width="2.1" stroke-linecap="round"><path d="M10 15 C12 8, 17 8, 18 12 C19 16, 24 15, 26 9"/><circle cx="25.5" cy="8.5" r="1.6" fill="${fg}" stroke="none"/><circle cx="13" cy="9" r="1.1" fill="${acc}" stroke="none"/></g>`;
+  } else if (/fleur|france|french|bourbon|frank/.test(f)) {
+    charge = `<g fill="${fg}"><path d="M18 5 C19.5 8,19.5 11,18 14 C16.5 11,16.5 8,18 5 Z M14 11 C12 9,11 11,13 13.5 L16 14 L15.5 11.5 Z M22 11 C24 9,25 11,23 13.5 L20 14 L20.5 11.5 Z"/><rect x="13.5" y="14" width="9" height="1.6" rx=".7"/><path d="M18 15.6 L19.6 18.8 L18 18 L16.4 18.8 Z"/></g>`;
+  } else if (/lion|venice|venetian|persia|iran|ethiopia|babylon|assyria|england|british/.test(f)) {
+    charge = `<g fill="${fg}"><path d="M11 15.5 C12 11,15 9.5,19 10 L23 9 L25 11.5 L23 14 L24.5 17.5 L22 17.5 L20.5 15 L15.5 15 L14 17.5 L11.5 17.5 Z"/><circle cx="22.8" cy="10.2" r="1.8"/></g>`;
+  } else if (/sun|chrysanthemum|japan|inca|egypt|pharaoh|solar|disc|ray/.test(f)) {
+    charge = `<g fill="${fg}"><circle cx="18" cy="12" r="4.6"/>` +
+      [0,45,90,135,180,225,270,315].map(a => `<rect x="17.3" y="4.5" width="1.4" height="2.4" rx=".5" transform="rotate(${a} 18 12)"/>`).join('') + `</g>`;
+  } else if (/crown|royal|kingdom|empire|monarch/.test(f)) {
+    charge = `<path d="M11 16 L12.5 9 L16 12.5 L18 8 L20 12.5 L23.5 9 L25 16 Z" fill="${fg}" stroke="rgba(0,0,0,.28)" stroke-width=".4"/>`;
+  } else if (/star|compass|wheel|chakra|dharma|india|maratha|maurya|gupta/.test(f)) {
+    charge = `<polygon points="18,5.5 19.8,10.2 24.8,10.2 20.8,13.2 22.3,18 18,15.1 13.7,18 15.2,13.2 11.2,10.2 16.2,10.2" fill="${fg}"/>`;
+  } else if (/ship|galley|anchor|trident|harbor|carthage|phoenic|viking|norse|sea|coastal/.test(f)) {
+    charge = `<g fill="${fg}"><path d="M11 14.5 Q18 18.5 25 14.5 L23.5 17 Q18 19.5 12.5 17 Z"/><path d="M18 6 L18 15 M13 13 Q18 8 23 13 Z"/></g>`;
+  } else if (/tree|cedar|leaf|oak|woodland|forest|laurel/.test(f)) {
+    charge = `<g fill="${fg}"><polygon points="18,5.5 12.5,14.5 23.5,14.5"/><rect x="16.8" y="14.5" width="2.4" height="3.8"/></g>`;
+  } else if (/mountain|peak|hill|fort|tower|castle/.test(f)) {
+    charge = `<path d="M9.5 17.5 L15.5 8 L19 13 L21.5 9.5 L26.5 17.5 Z" fill="${fg}"/>`;
+  } else if (!/tricolou?r|stripes|saltire|cross|nordic/.test(f)) {
+    // Deterministic clean geometric heraldry fallback (chevron, lozenge, roundel, or shield)
+    const m = seed % 4;
+    if (m === 0) charge = `<polygon points="18,6 24,12 18,18 12,12" fill="${fg}" stroke="rgba(0,0,0,.25)" stroke-width=".4"/>`;
+    else if (m === 1) charge = `<path d="M13 7 H23 V13 C23 16 20.8 18 18 19 C15.2 18 13 16 13 13 Z" fill="${fg}" stroke="rgba(0,0,0,.28)" stroke-width=".4"/>`;
+    else if (m === 2) charge = `<path d="M8 16 L18 7.5 L28 16 L25 16 L18 10.2 L11 16 Z" fill="${fg}"/>`;
+    else charge = `<circle cx="18" cy="12" r="4.5" fill="none" stroke="${fg}" stroke-width="2"/><circle cx="18" cy="12" r="1.7" fill="${fg}"/>`;
+  }
+
+  const border = `<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/>`;
+  return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${border}</svg></span>`;
+}
+
+/* ── Great People Portraits (18 oil portraits across eras & cultures) ── */
+const PORTRAIT_BY_TRAIT = {
+  administrator: 'senator',
+  scholar: 'scholar',
+  tactician: 'strategist',
+  unifier: 'queen',
+  builder: 'architect',
+  horselord: 'khan',
+  defender: 'samurai',
+  merchant: 'merchant_prince',
+  agrarian: 'ruler',
+  zealot: 'philosopher',
+};
+const ALL_PORTRAITS = [
+  'senator', 'scholar', 'strategist', 'queen', 'architect', 'khan', 'samurai', 'admiral', 'ruler',
+  'pharaoh', 'jarl', 'philosopher', 'maharaja', 'merchant_prince', 'field_marshal', 'scientist', 'statesman', 'space_commander'
+];
+
+const CULTURE_POOLS = {
+  nile: ['pharaoh', 'desert_queen', 'african_queen', 'scholar', 'african_general'],
+  african: ['african_king', 'african_queen', 'african_general', 'pharaoh', 'desert_queen'],
+  mesoamerican: ['meso_emperor', 'aztec_priestess', 'andean_noble'],
+  andean: ['andean_noble', 'meso_emperor', 'aztec_priestess'],
+  sinitic: ['chinese_emperor', 'chinese_scholar', 'east_asian_empress', 'strategist'],
+  east_asian: ['samurai', 'east_asian_empress', 'chinese_scholar', 'chinese_emperor'],
+  indic: ['maharaja', 'indian_rani', 'indian_sage'],
+  middle_east: ['persian_shah', 'arab_general', 'desert_queen', 'scholar'],
+  steppe: ['khan', 'arab_general', 'strategist'],
+  nordic: ['jarl', 'shieldmaiden', 'ruler', 'admiral'],
+  mediterranean: ['senator', 'philosopher', 'strategist', 'merchant_prince', 'architect', 'queen'],
+  european: ['ruler', 'queen', 'merchant_prince', 'architect', 'admiral', 'statesman', 'field_marshal'],
+  modern: ['statesman', 'field_marshal', 'scientist', 'admiral', 'queen'],
+  future: ['space_commander', 'scientist', 'statesman', 'admiral'],
+};
+
+function culturePoolKey(civ) {
+  const c = (civ?.cultureId || '').toLowerCase();
+  const nm = `${civ?.displayName || ''} ${civ?.people || ''} ${civ?.cultureGroup || ''}`.toLowerCase();
+  if (c === 'nile' || /egypt|nubia|kush|nile/.test(nm)) return 'nile';
+  if (/mali|songhai|ethiop|aksum|kongo|yoruba|benin|zulu|ghana|african|sahara/.test(nm)) return 'african';
+  if (c === 'mesoamerican' || /maya|aztec|mexica|olmec|mesoamerican/.test(nm)) return 'mesoamerican';
+  if (c === 'andean' || /inca|andean|quechua|tawantinsuyu|chavin/.test(nm)) return 'andean';
+  if (c === 'sinitic' || /china|chinese|han|tang|ming|qing|zhou|sino/.test(nm)) return 'sinitic';
+  if (c === 'east_asian' || /japan|yamato|edo|korea|joseon|viet/.test(nm)) return 'east_asian';
+  if (c === 'indic' || /india|maurya|gupta|mughal|vedic|bharat|bengal|hindu/.test(nm)) return 'indic';
+  if (['mesopotamian', 'levantine', 'iranian', 'berber'].includes(c) || /persia|iran|arab|ottoman|babylon|sumer|assyria|islam|caliph/.test(nm)) return 'middle_east';
+  if (c === 'steppe' || /mongol|steppe|turk|scyth|horde|kazakh/.test(nm)) return 'steppe';
+  if (c === 'germanic' || /norse|viking|nordic|swed|norway|denmark|arctic|inuit/.test(nm)) return 'nordic';
+  if (c === 'italic' || c === 'aegean' || /rome|roman|greece|athen|sparta|carthage|phoenic/.test(nm)) return 'mediterranean';
+  return 'european';
+}
+
+export function portraitArt(gp, civ) {
+  if (!gp) return `${A}portraits/woodland_01.webp`;
+  return forgedPortraitFor(gp, civ).src;
+}
+
+/* ── Cultural Unit & Ship Recruitment Card Art ── */
+export function shipCardArt(unit) {
+  const id = (unit?.id || '').toLowerCase();
+  const era = (unit?.era || '').toLowerCase();
+  if (/void|orbital|plasma|star|grav|aether|antimatter|battlecruiser_f|solar/.test(id) || era === 'future') return `${A}ships/void_cruiser.webp`;
+  if (/carrier|amphib|supercarrier/.test(id)) return `${A}ships/carrier.webp`;
+  if (/sub|u_boat|boomer|undersea/.test(id)) return `${A}ships/submarine.webp`;
+  if (/stealth|aegis|missile|modern|corvette|littoral|destroyer_m/.test(id) || era === 'modern') return `${A}ships/destroyer.webp`;
+  if (/dreadnought|battleship|battlecruiser|cruiser|destroyer/.test(id)) return `${A}ships/dreadnought.webp`;
+  if (/ironclad|monitor|steam|gunboat/.test(id) || era === 'industrial') return `${A}ships/ironclad.webp`;
+  if (/galleon|frigate|ship_of_the_line|man_of_war|line|sloop/.test(id)) return `${A}ships/man_of_war.webp`;
+  if (/caravel|carrack|explorer|xebec|junk/.test(id) || era === 'renaissance') return `${A}ships/caravel.webp`;
+  if (/cog|dhow|longship|hulk|dromon|fuste/.test(id) || era === 'medieval') return `${A}ships/cog.webp`;
+  return `${A}ships/trireme.webp`;
+}
+
+export function unitCardArt(unit, civ, uniqueUnit) {
+  if (!unit) return `${A}units/legionary.webp`;
+  if (unit.naval) return shipCardArt(unit);
+  const id = (unit.id || '').toLowerCase();
+  const era = (unit.era || '').toLowerCase();
+  const role = unit.role || 'inf';
+  const cult = (civ?.cultureId || '').toLowerCase();
+  const people = (civ?.people || '').toLowerCase();
+  const name = ((uniqueUnit?.name || '') + ' ' + (civ?.displayName || '')).toLowerCase();
+
+  // Support & specialized unit overrides (all eras)
+  if (/hospital|medic|surgeon|ambulance|healer/.test(id)) return `${A}units/field_hospital.webp`;
+  if (/nanite_medic|med_pod|repair_drone/.test(id)) return `${A}units/repair_drone.webp`;
+  if (/supply|logistics|quartermaster|ox_supply|baggage|tether/.test(id)) return `${A}units/supply_train.webp`;
+  if (/engineer|sapper|pioneer|bridg/.test(id)) return `${A}units/engineers.webp`;
+  if (/command|hq|ew_|cyber|psyops|signals|sat_uplink|awacs|neural_command/.test(id)) return `${A}units/command_hq.webp`;
+  if (/sam|anti_air|flak|counter_battery|shield_proj/.test(id)) return `${A}units/sam_battery.webp`;
+  if (/sniper|commando|special_forces|recon|ranger|scout_m/.test(id)) return `${A}units/sniper.webp`;
+  if (/mlrs|rocket|missile_art/.test(id)) return `${A}units/mlrs.webp`;
+  if (/ifv|apc|mechanized|motorised|armored_car|halftrack/.test(id)) return `${A}units/ifv.webp`;
+
+  // Future / orbital / strider / drone overrides
+  if (/drone|ucav/.test(id)) return `${A}units/drone.webp`;
+  if (/drop|orbital_troop|orbital_drop/.test(id)) return `${A}units/drop_pod.webp`;
+  if (/walker|strider|mech|titan/.test(id)) return `${A}units/siege_strider.webp`;
+  if (/hover|grav/.test(id)) return `${A}units/grav_tank.webp`;
+  if (unit.air && (era === 'future' || /starfighter|orbital|plasma|exo/.test(id))) return `${A}units/exo_fighter.webp`;
+  if (era === 'future' || /exo|powered|cyber|orbital|void|plasma|aether/.test(id + ' ' + name)) return `${A}units/exo_trooper.webp`;
+
+  // Air overrides across eras
+  if (/heli|gunship|chopper/.test(id)) return `${A}units/helicopter.webp`;
+  if (unit.bomber || /bomber/.test(id)) return `${A}units/bomber.webp`;
+  if (unit.air && (era === 'industrial' || /biplane|triplane|zeppelin|balloon/.test(id))) return `${A}units/biplane.webp`;
+  if (unit.air || /plane|fighter|jet|air|stealth/.test(id)) return `${A}units/jet_fighter.webp`;
+
+  // Ground archetypes across eras (Build 2.9: zero bloated catch-all fallbacks)
+  if (/plasma_art|antimatter_siege|mass_driver/.test(id)) return `${A}units/plasma_arty.webp`;
+  if (/railgun|laser_ciws/.test(id)) return `${A}units/railgun_team.webp`;
+  if (/cyber|neural_commando|stealth_inf/.test(id)) return `${A}units/cyber_ops.webp`;
+  if (/paratroop|airborne/.test(id)) return `${A}units/paratroopers.webp`;
+  if (/marine|amphib/.test(id)) return `${A}units/marines.webp`;
+  if (/atgm|anti_tank|bazooka|manpads/.test(id)) return `${A}units/atgm.webp`;
+  if (/machine_gun|mortar_comp|flamethrower/.test(id)) return `${A}units/mg_team.webp`;
+  if (/banner|standard|drum_fife|war_horn|shaman|priest/.test(id)) return `${A}units/bannermen.webp`;
+  if (/chariot/.test(id)) return `${A}units/chariot.webp`;
+  if (/trebuchet|catapult|onager|ballista|ram|bombard/.test(id)) return `${A}units/trebuchet.webp`;
+  if (/howitzer|field_gun|artillery_m|sp_howitzer|railway_siege|horse_art/.test(id)) return `${A}units/howitzer.webp`;
+  if (/trench|doughboy|rifle_inf|shock_troop|stormtroop|breech/.test(id) || (era === 'industrial' && role === 'inf')) return `${A}units/trench_inf.webp`;
+  if (era === 'modern' && role === 'inf') return `${A}units/modern_inf.webp`;
+  if (/cuirassier|dragoon|lancer|hussar|carabinier/.test(id)) return `${A}units/cuirassiers.webp`;
+  if (/horsemen|light_cav|scout_cav|outrider|raider_cav/.test(id) || (['ancient', 'bronze'].includes(era) && unit.mounted)) return `${A}units/horsemen.webp`;
+  if (/grenadier|line_inf|fusilier|redcoat|musket|voltigeur/.test(id)) return `${A}units/grenadiers.webp`;
+  if (/pike_and_shot|tercio|arquebus|matchlock/.test(id)) return `${A}units/pike_and_shot.webp`;
+  if (/crossbow|arbalest|pavise/.test(id)) return `${A}units/crossbowmen.webp`;
+  if (/men_at_arms|halberd|billmen|foot_knight|dismounted/.test(id) || (era === 'medieval' && role === 'inf')) return `${A}units/men_at_arms.webp`;
+  if (/clubmen|militia|levy|tribal|warriors|skirmish/.test(id) || (era === 'ancient' && role === 'inf')) return `${A}units/clubmen.webp`;
+  if (/swordsmen|gladiator|falcata|khopesh/.test(id) || (era === 'bronze' && role === 'inf')) return `${A}units/swordsmen.webp`;
+  if (/spear|phalanx|pikeman/.test(id)) return `${A}units/spearmen.webp`;
+  if (/archer|bow|sling/.test(id) && !/horse|mounted/.test(id)) return `${A}units/archer.webp`;
+  if (role === 'armor' || role === 'at' || /tank|panzer|armour|armor|anti_tank/.test(id)) {
+    return `${A}units/tank.webp`;
+  }
+  // War elephants
+  if (role === 'elephant' || /elephant|mahout|carthag|indic/.test(id + ' ' + name) || (cult === 'indic' && role === 'cav')) {
+    return `${A}units/war_elephant.webp`;
+  }
+  // Siege & artillery
+  if (role === 'siege' || role === 'art' || /catapult|trebuchet|cannon|artillery|ram|howitzer|mortar/.test(id)) {
+    return `${A}units/siege_cannon.webp`;
+  }
+  // Early gunpowder / Napoleonic line infantry
+  if (/musket|rifle|arquebus|line_inf|grenadier|fusilier|redcoat|carolean/.test(id + ' ' + name) ||
+      (['industrial', 'world_wars'].includes(era) && (role === 'inf' || role === 'spear' || role === 'ranged'))) {
+    return `${A}units/line_infantry.webp`;
+  }
+
+  // Cultural & unique unit matching (12 distinct warrior styles)
+  if (/hussar|winged|poland|polish|lithuan|cossack|dragoon/.test(name)) {
+    return `${A}units/winged_hussar.webp`;
+  }
+  if (/samurai|japan|edo|ashigaru|shogun/.test(name) || cult === 'east_asian') {
+    return `${A}units/samurai.webp`;
+  }
+  if (/ming|qing|han|tang|song|china|chinese|halberd|cho_ko_nu|palace_guard/.test(name) || cult === 'sinitic') {
+    return `${A}units/ming_guard.webp`;
+  }
+  if (/hoplite|sparta|phalanx|greek|athen|macedon|mycenae/.test(name) || cult === 'aegean' || (cult === 'anatolian' && role === 'spear')) {
+    return `${A}units/hoplite.webp`;
+  }
+  if (/viking|norse|huscarl|berserk|varangian|dane|swed|norway/.test(name) || cult === 'germanic' || people.includes('arctic')) {
+    return `${A}units/viking.webp`;
+  }
+  if (/celt|gaul|highland|pict|boudica|woad|claymore|scot|irish/.test(name) || cult === 'celtic' || (people.includes('woodland') && role === 'inf')) {
+    return `${A}units/celt.webp`;
+  }
+  if (/nubia|kush|egypt|medjay|pharaoh|nile|ethiop|aksum/.test(name) || cult === 'nile' || (role === 'ranged' && ['nile', 'mesopotamian', 'levantine', 'berber'].includes(cult))) {
+    return `${A}units/nubian_archer.webp`;
+  }
+  if (/mamluk|arab|ottoman|persia|saracen|janissary|desert|babylon|sumer|carthage/.test(name) ||
+      ['mesopotamian', 'levantine', 'iranian', 'berber'].includes(cult) || people.includes('desert')) {
+    return `${A}units/mamluk.webp`;
+  }
+  if (/mongol|hun|scyth|turk|steppe|nomad|horse_archer/.test(name) || role === 'lightcav' || cult === 'steppe') {
+    return `${A}units/horse_archer.webp`;
+  }
+  if (/aztec|maya|inca|jaguar|eagle_warrior|meso|andean|american|woodland/.test(name) ||
+      ['mesoamerican', 'andean', 'american', 'bantu', 'austronesian', 'oceanian'].includes(cult)) {
+    return `${A}units/jaguar.webp`;
+  }
+  if (role === 'cav' || /knight|cavalry|lancer|cataphract|paladin|chivalry/.test(id + ' ' + name)) {
+    return `${A}units/knight.webp`;
+  }
+  if (['italic', 'anatolian', 'iberian', 'balkan'].includes(cult) || /roman|legion|byzant/.test(name)) {
+    return `${A}units/legionary.webp`;
+  }
+  if (role === 'ranged') return `${A}units/nubian_archer.webp`;
+  return `${A}units/legionary.webp`;
+}
+
+/* ── Strategic Map 3D Ship Models (cached for Canvas2D MapView) ── */
+const MAP_SHIP_CACHE = new Map();
+
+export function mapShipSrc(army, eraId) {
+  const keys = Object.keys(army?.units || {}).join(' ').toLowerCase();
+  if (/ironclad|destroyer|battleship|cruiser|dreadnought|carrier|sub|nuclear/.test(keys) || ['industrial', 'world_wars', 'modern', 'future'].includes(eraId)) {
+    return `${A}map_ships/ironclad.png`;
+  }
+  if (/frigate|man_of_war|ship_of_the_line|galleon/.test(keys)) return `${A}map_ships/frigate.png`;
+  if (/caravel|carrack|explorer/.test(keys) || eraId === 'renaissance') return `${A}map_ships/caravel.png`;
+  if (/cog|longship|dhow/.test(keys) || eraId === 'medieval') return `${A}map_ships/cog.png`;
+  if (/trade|merchant|transport/.test(keys)) return `${A}map_ships/merchant.png`;
+  return `${A}map_ships/galley.png`;
+}
+
+export function getMapShipImage(src, onLoad) {
+  let rec = MAP_SHIP_CACHE.get(src);
+  if (!rec) {
+    const img = new Image();
+    rec = { img, ready: false };
+    img.onload = () => { rec.ready = true; onLoad?.(); };
+    img.src = src;
+    MAP_SHIP_CACHE.set(src, rec);
+  }
+  return rec.ready ? rec.img : null;
+}
+
+/* ── Technology Square Icons ── */
+export function techSquareArt(tech) {
+  if (!tech) return `${A}tech/aqueduct.webp`;
+  const s = ((tech.id || '') + ' ' + (tech.name || '')).toLowerCase();
+  if (/dyson|antimatter|vacuum|singularity|post_scarc/.test(s)) return `${A}tech/dyson.webp`;
+  if (/station|lunar|mars|terraform|ark|colony_f|cosmic|hyperspace/.test(s)) return `${A}tech/station_tech.webp`;
+  if (/shield|containment|nanite|immune|cloak|stealth/.test(s)) return `${A}tech/shield_tech.webp`;
+  if (/orbit|space|rocket|satellite|starfighter|void|fusion_drive/.test(s)) return `${A}tech/orbital.webp`;
+  if (/nuclear|atomic|fission|fusion|uranium|plasma|laser|railgun/.test(s)) return `${A}tech/nuclear.webp`;
+  if (/radar|sonar|sensor|missile|guided|ew_/.test(s)) return `${A}tech/radar.webp`;
+  if (/aviat|flight|aircraft|jet|aero|heli|drone|bombing/.test(s)) return `${A}tech/aviation.webp`;
+  if (/computer|internet|digital|neural|quantum|ai|cyber|electron|radio|media|telev/.test(s)) return `${A}tech/electricity.webp`;
+  if (/telegraph|signal|communic/.test(s)) return `${A}tech/telegraph.webp`;
+  if (/industr|factory|mass_prod|assembl|automat|machin/.test(s)) return `${A}tech/industry.webp`;
+  if (/rail|steam|locomot|combustion|motor|tank|mechan/.test(s)) return `${A}tech/railways.webp`;
+  if (/steel|bessemer|smelt|blast|coal|metallurg/.test(s)) return `${A}tech/steel.webp`;
+  if (/gunpowder|musket|cannon|rifle|artiller|explos|firearm|machine_gun/.test(s)) return `${A}tech/gunpowder.webp`;
+  if (/galleon|ocean_nav|caravel|shipbuild|dreadnought|submar|carrier/.test(s)) return `${A}tech/galleon_tech.webp`;
+  if (/compass|cartograph|map/.test(s)) return `${A}tech/compass.webp`;
+  if (/print|press|free_press|pamphlet/.test(s)) return `${A}tech/printing.webp`;
+  if (/astronom|optic|telescop|scien|mathem|calen|physics|chemist|logic|empiric|algebr/.test(s)) return `${A}tech/astronomy.webp`;
+  if (/siege|catapult|trebuchet|ballist|sapp/.test(s)) return `${A}tech/siege.webp`;
+  if (/castle|fortif|bastion|wall|citadel|trench|bunker/.test(s)) return `${A}tech/fortification.webp`;
+  if (/horse|stirrup|chariot|cavalr|saddle|feudal|chivalr|mounted|knight/.test(s)) return `${A}tech/stirrups.webp`;
+  if (/potter|kiln|ceramic/.test(s)) return `${A}tech/pottery.webp`;
+  if (/mason|quarry|stone|brick|timber|gothic|architect|construct/.test(s)) return `${A}tech/masonry.webp`;
+  if (/agricult|plough|crop|irrigat|seed|forag|farm|fertil|enclos|mill|food|husband|fishing/.test(s)) return `${A}tech/agriculture.webp`;
+  if (/archer|bow|sling|crossbow/.test(s)) return `${A}tech/archery.webp`;
+  if (/bronze|copper|tin|mining|forge|smith|anvil/.test(s)) return `${A}tech/bronze.webp`;
+  if (/wheel|road|wagon|cart/.test(s)) return `${A}tech/wheel.webp`;
+  if (/sail|navig|ship|naval|harbor|maritim|reed_boat|raft/.test(s)) return `${A}tech/navigation.webp`;
+  if (/bank|currenc|coin|trade|guild|mercanti|market|econom|tax|credit|account|stock|finance|global/.test(s)) return `${A}tech/banking.webp`;
+  if (/polythe|mystic|relig|temple|canon|church|pilgrim|totem|burial|theolog|monast/.test(s)) return `${A}tech/religion.webp`;
+  if (/writing|scribe|cuneiform|record|scroll|law|code|statecraft|philosoph|bureau|democrac|diplom|envoy|rhetoric|census|education|school|welfare|social/.test(s)) return `${A}tech/writing.webp`;
+  if (/iron|sword|weapon|armor|spear|warfare|tactic|military|drill|legion|phalanx|conscript|special_op/.test(s)) return `${A}tech/metallurgy.webp`;
+  if (/aqueduct|sanit|medicin|antibiot|hospit|water_power|engineer/.test(s)) return `${A}tech/aqueduct.webp`;
+
+  // Era- & branch-aware fallback across all 32 painted plates
+  switch (tech.branch) {
+    case 'economy': return ['ancient', 'bronze'].includes(tech.era) ? `${A}tech/agriculture.webp` : `${A}tech/banking.webp`;
+    case 'industry': return ['future'].includes(tech.era) ? `${A}tech/station_tech.webp` : ['industrial', 'modern'].includes(tech.era) ? `${A}tech/industry.webp` : `${A}tech/masonry.webp`;
+    case 'science': return ['future'].includes(tech.era) ? `${A}tech/dyson.webp` : ['modern'].includes(tech.era) ? `${A}tech/electricity.webp` : ['ancient', 'bronze'].includes(tech.era) ? `${A}tech/writing.webp` : `${A}tech/astronomy.webp`;
+    case 'military': return ['future'].includes(tech.era) ? `${A}tech/shield_tech.webp` : ['modern'].includes(tech.era) ? `${A}tech/radar.webp` : ['renaissance', 'industrial'].includes(tech.era) ? `${A}tech/gunpowder.webp` : `${A}tech/metallurgy.webp`;
+    case 'naval': return ['future'].includes(tech.era) ? `${A}tech/orbital.webp` : ['modern', 'industrial'].includes(tech.era) ? `${A}tech/aviation.webp` : ['renaissance'].includes(tech.era) ? `${A}tech/galleon_tech.webp` : `${A}tech/navigation.webp`;
+    case 'culture': return ['ancient', 'bronze', 'medieval'].includes(tech.era) ? `${A}tech/religion.webp` : `${A}tech/printing.webp`;
+    default: return `${A}tech/aqueduct.webp`;
+  }
+}
+
+/* ── Province Building Cards ── */
+export function buildingCardArt(b) {
+  const s = ((b?.id || '') + ' ' + (b?.name || '')).toLowerCase();
+  if (/arcology|dome|biosphere|vertical_farm/.test(s)) return `${A}buildings/arcology.webp`;
+  if (/shield|orbital_def/.test(s)) return `${A}buildings/shield_gen.webp`;
+  if (/launch|spaceport|orbital/.test(s)) return `${A}buildings/launch_pad.webp`;
+  if (/nuclear|reactor|fusion|antimatter/.test(s)) return `${A}buildings/nuclear_plant.webp`;
+  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid.webp`;
+  if (/radar|intel|listen/.test(s)) return `${A}buildings/radar_station.webp`;
+  if (/airfield|airport|hangar/.test(s)) return `${A}buildings/airfield.webp`;
+  if (/oil|derrick|refinery|pump/.test(s)) return `${A}buildings/oil_derrick.webp`;
+  if (/rail|depot|station/.test(s)) return `${A}buildings/rail_depot.webp`;
+  if (/hospital|sanit|clinic|sewer/.test(s)) return `${A}buildings/hospital.webp`;
+  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college.webp`;
+  if (/embassy|senate|forum|court|palace|chancer|monument|amphitheatr/.test(s)) return `${A}buildings/embassy.webp`;
+  if (/universit|academ|observat|lab/.test(s)) return `${A}buildings/university.webp`;
+  if (/librar|school|scriptorium|printing/.test(s)) return `${A}buildings/library.webp`;
+  if (/quantum/.test(s)) return `${A}buildings/power_grid.webp`;
+  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network.webp`;
+  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange.webp`;
+  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry.webp`;
+  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds.webp`;
+  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory.webp`;
+  if (/barracks|garrison/.test(s)) return `${A}buildings/barracks.webp`;
+  if (/stud_farm|stable/.test(s)) return `${A}buildings/stud_farm.webp`;
+  if (/palisade/.test(s)) return `${A}buildings/palisade.webp`;
+  if (/stone_wall|fortress_wall|wall/.test(s)) return `${A}buildings/stone_walls.webp`;
+  if (/fort|citadel|castle|bunker/.test(s)) return `${A}buildings/citadel.webp`;
+  if (/shipyard|drydock|^harbor$|harbor/.test(s) && !/fishing/.test(s)) return `${A}buildings/shipyard.webp`;
+  if (/port|dock|lighthouse|fishing/.test(s)) return `${A}buildings/harbor.webp`;
+  if (/lumber|sawmill|timber/.test(s)) return `${A}buildings/lumber_camp.webp`;
+  if (/quarry|masonry/.test(s)) return `${A}buildings/quarry.webp`;
+  if (/mine|shaft|coal|iron/.test(s)) return `${A}buildings/mine.webp`;
+  if (/aqueduct/.test(s)) return `${A}buildings/aqueduct.webp`;
+  if (/irrigat|canal/.test(s)) return `${A}buildings/irrigation.webp`;
+  if (/mill|watermill/.test(s)) return `${A}buildings/watermill.webp`;
+  if (/temple|cathedral|mosque|shrine|monast|sanctuary/.test(s)) return `${A}buildings/cathedral.webp`;
+  if (/factory|plant|steel|foundry|workshop/.test(s)) return `${A}buildings/factory.webp`;
+  if (/market|bazaar|caravan|trade|guild/.test(s)) return `${A}buildings/bazaar.webp`;
+  if (/mint|bank|treasur/.test(s)) return `${A}buildings/mint.webp`;
+  return `${A}buildings/granary.webp`;
+}
+
+/* ── Nation / People Selection Cultural Dossier Collage (RTW / HOI style) ── */
+const PEOPLE_DOSSIERS = {
+  'Woodland People': {
+    subtitle: 'Masters of Forest, Timber & Ambush',
+    imgs: [`${A}units/celt.webp`, `${A}units/jaguar.webp`, `${A}buildings/granary.webp`],
+    paths: ['Celts', 'Gauls', 'Franks', 'England', 'Maya', 'Iroquois', 'Japan'],
+    badges: ['Woodland Home', 'Fast Timber', 'Ambush Tactics'],
+  },
+  'Mountain People': {
+    subtitle: 'Fortress Builders & Highland Warriors',
+    imgs: [`${A}units/hoplite.webp`, `${A}buildings/citadel.webp`, `${A}units/legionary.webp`],
+    paths: ['Rome', 'Sparta', 'Hittites', 'Persia', 'Inca', 'Ethiopia', 'Scotland'],
+    badges: ['Highland Defense', 'Stone & Iron', 'Citadel Lore'],
+  },
+  'Plains People': {
+    subtitle: 'Horse Lords, Breadbaskets & Continental Empires',
+    imgs: [`${A}units/horse_archer.webp`, `${A}units/winged_hussar.webp`, `${A}portraits/khan.webp`],
+    paths: ['Mongols', 'Scythians', 'Poland', 'Russia', 'China', 'France', 'United States'],
+    badges: ['Rapid Growth', 'Cavalry Traditions', 'Open Fronts'],
+  },
+  'Coastal People': {
+    subtitle: 'Navigators, Sea-Traders & Maritime Republics',
+    imgs: [`${A}ships/trireme.webp`, `${A}buildings/harbor.webp`, `${A}keyart/citadel.webp`],
+    paths: ['Athens', 'Phoenicia', 'Carthage', 'Venice', 'Portugal', 'Britain', 'Netherlands'],
+    badges: ['Naval Supremacy', 'Harbor Wealth', 'Overseas Trade'],
+  },
+  'Desert People': {
+    subtitle: 'Oasis Kingdoms, Caravan Routes & Scholars',
+    imgs: [`${A}units/nubian_archer.webp`, `${A}units/mamluk.webp`, `${A}portraits/pharaoh.webp`],
+    paths: ['Egypt', 'Kush', 'Sumer', 'Babylon', 'Arabia', 'Ottomans', 'Mali'],
+    badges: ['Caravan Gold', 'Desert Endurance', 'Ancient Wisdom'],
+  },
+  'Arctic People': {
+    subtitle: 'Hardy Seafarers & Iron-Willed Northerners',
+    imgs: [`${A}units/viking.webp`, `${A}portraits/jarl.webp`, `${A}ships/caravel.webp`],
+    paths: ['Norse', 'Sweden', 'Norway', 'Novgorod', 'Inuit', 'Finland', 'Canada'],
+    badges: ['Winter Attrition', 'Coastal Raiders', 'Unbroken Will'],
+  },
+};
+
+export function peopleCollageHtml(peopleName) {
+  const d = PEOPLE_DOSSIERS[peopleName];
+  if (!d) return '';
+  return `<div class="cult-collage">
+    <div class="cc-strip">
+      <div class="cc-frame main"><img src="${d.imgs[0]}" alt=""></div>
+      <div class="cc-frame"><img src="${d.imgs[1]}" alt=""></div>
+      <div class="cc-frame"><img src="${d.imgs[2]}" alt=""></div>
+    </div>
+    <div class="cc-meta">
+      <div class="cc-sub">${d.subtitle}</div>${(() => { const pil = CULTURAL_PILLARS[peopleName]; return pil ? `<div style="font-size:11px;line-height:1.35;margin:6px 0;padding:6px 8px;background:rgba(0,0,0,0.22);border-radius:6px;border-left:2px solid #d4af37"><div><b>Strength:</b> ${pil.strength}</div><div><b>Unique Build:</b> ${pil.uniqueBuild}</div><div><b>Cultural Uniques:</b> ${pil.uniqueUnits}</div></div>` : ''; })()}
+      <div class="cc-badges">${d.badges.map(b => `<span>${b}</span>`).join('')}</div>
+      <div class="cc-paths"><b>HISTORIC PATHS:</b> ${d.paths.join(' · ')}</div>
+    </div>
+  </div>`;
+}
+
+/* ── Core Build 0.24: Era, City & Army Visual Helpers ── */
+export function eraBannerArt(eraId) {
+  switch (eraId) {
+    case 'ancient':     return `${A}eras/ancient_bronze.webp`;
+    case 'bronze':      return `${A}eras/bronze_age.webp`;
+    case 'iron':        return `${A}eras/iron_age.webp`;
+    case 'medieval':    return `${A}eras/medieval_renaissance.webp`;
+    case 'renaissance': return `${A}eras/renaissance_era.webp`;
+    case 'industrial':
+    case 'world_wars':  return `${A}eras/industrial_ww2.webp`;
+    case 'modern':      return `${A}eras/modern_era.webp`;
+    case 'future':      return `${A}eras/future_space.webp`;
+    default:
+      return `${A}eras/ancient_bronze.webp`;
+  }
+}
+
+export function cityBannerArt(city, territory) {
+  if (city?.buildings?.includes('harbor') || city?.buildings?.includes('shipyard') || territory?.coastal) {
+    return `${A}buildings/harbor.webp`;
+  }
+  if (city?.walls || city?.buildings?.includes('fortress') || city?.buildings?.includes('castle')) {
+    return `${A}buildings/citadel.webp`;
+  }
+  if (city?.buildings?.includes('cathedral') || city?.buildings?.includes('university')) {
+    return `${A}buildings/cathedral.webp`;
+  }
+  if (city?.buildings?.includes('market') || city?.buildings?.includes('bazaar')) {
+    return `${A}buildings/bazaar.webp`;
+  }
+  return `${A}buildings/granary.webp`;
+}
+
+export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, menPerUnitFn = null) {
+  const entries = Object.entries(units || {}).filter(([, n]) => n > 0);
+  if (!entries.length) return '';
+  const eqW = army?.equip?.w || 0, eqA = army?.equip?.a || 0;
+  const wMeta = EQUIP_TIERS[eqW], aMeta = EQUIP_TIERS[eqA];
+  return `<div class="army-strip">` + entries.map(([uid, cnt]) => {
+    const u = unitById[uid];
+    if (!u) return '';
+    const uu = uniqueFn ? uniqueFn(uid) : null;
+    const art = unitCardArt(u, civ, uu);
+    const label = (uu ? uu.name : u.name).replace(/</g, '&lt;');
+    const hp = Math.max(0.05, Math.min(1, army?.hp?.[uid] ?? 1));
+    const hpPct = Math.round(hp * 100);
+    const rk = rankInfo(army?.xp?.[uid] || 0);
+    const eqHtml = (eqW > 0 || eqA > 0)
+      ? `<span class="au-eq">${weaponArmorBadgesSvg(eqW, eqA)}</span>`
+      : '';
+    const xpHtml = `<span class="au-xp">${unitRankBadgeSvg(rk.rank, civ?.eraId || 'ancient', civ?.cultureId || '')}</span>`;
+    const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
+    const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
+    const menTxt = curMen != null ? `${curMen >= 1000 ? (curMen / 1000).toFixed(1) + 'k' : curMen}` : `×${cnt}`;
+    const hpCol = hpPct >= 75 ? '#3ec47c' : hpPct >= 40 ? '#e6b44c' : '#e05252';
+    return `<div class="au-card" title="${label} (×${cnt}${curMen != null ? `, ${curMen.toLocaleString()}/${maxMen.toLocaleString()} men, ${hpPct}% HP` : ''}${rk.rank ? `, ${rk.label}` : ''}${eqW ? `, ${wMeta.name} Gear` : ''})"><img src="${art}" style="${uniquePlateStyle(uid + (uu?.name || ''))}" alt="" loading="lazy">${eqHtml}${xpHtml}<span class="au-cnt">${menTxt}</span><span class="au-nm">${label}</span><span class="au-hp"><i style="width:${hpPct}%;background:${hpCol}"></i></span></div>`;
+  }).join('') + `</div>`;
+}
+
+/* ── Core Build 0.27: Era-Specific 3D Miniature Map Army Sprites ── */
+const MAP_ARMY_CACHE = new Map();
+
+export function mapArmyEraTier(eraId) {
+  switch (eraId) {
+    case 'ancient':
+    case 'bronze':
+      return 'ancient';
+    case 'iron':
+      return 'classical';
+    case 'medieval':
+      return 'medieval';
+    case 'renaissance':
+      return 'renaissance';
+    case 'industrial':
+    case 'world_wars':
+      return 'industrial';
+    case 'modern':
+    case 'future':
+      return 'future';
+    default:
+      return 'ancient';
+  }
+}
+
+export function mapArmySrc(eraId, relation) {
+  const tier = mapArmyEraTier(eraId);
+  const side = relation === 'enemy' ? 'enemy' : 'friendly';
+  return `${A}map_armies/${side}_${tier}.png`;
+}
+
+export function getMapArmyImage(src, onLoad) {
+  let rec = MAP_ARMY_CACHE.get(src);
+  if (!rec) {
+    const img = new Image();
+    rec = { img, ready: false };
+    img.onload = () => { rec.ready = true; onLoad?.(); };
+    img.src = src;
+    MAP_ARMY_CACHE.set(src, rec);
+  }
+  return rec.ready ? rec.img : null;
+}
+
+export function wonderArt(wonder) {
+  return wonder ? `${A}wonders/${wonder.id}.webp` : `${A}wonders/great_pyramid.webp`;
+}

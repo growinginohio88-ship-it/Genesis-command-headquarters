@@ -1,0 +1,140 @@
+/**
+ * Dynamic Historical Events simulation engine (Build 1.0).
+ * Evaluates era, technology, war/peace, economy, and wonder triggers each turn,
+ * queues player decisions, applies chosen outcomes & timed modifiers, and logs to Chronicle.
+ */
+import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
+import { wondersOf } from './wonders.js';
+
+export function ensureHistEvents(state) {
+  if (!state.histEvents) state.histEvents = { pending: {}, seen: [], lastTurn: {}, activeMods: {} };
+  if (!state.histEvents.pending) state.histEvents.pending = {};
+  if (!Array.isArray(state.histEvents.seen)) state.histEvents.seen = [];
+  if (!state.histEvents.lastTurn) state.histEvents.lastTurn = {};
+  if (!state.histEvents.activeMods) state.histEvents.activeMods = {};
+  return state.histEvents;
+}
+
+export function eventEffects(state, civId) {
+  const mods = state.histEvents?.activeMods?.[civId] || [];
+  const out = {};
+  for (const m of mods) {
+    if (m.until <= state.turn) continue;
+    for (const [k, v] of Object.entries(m.effects || {})) {
+      if (typeof v === 'number') out[k] = (out[k] || 0) + v;
+    }
+  }
+  return out;
+}
+
+function isAtWar(state, civId) {
+  return Object.entries(state.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
+}
+
+function isBuildingWonder(state, civId) {
+  const W = wondersOf(state);
+  return Object.values(W.inProgress || {}).some(list => list.some(x => x.civId === civId));
+}
+
+/** Check and trigger a contextual historical event for the player on End Turn. */
+export function advanceHistoricalEvents(state, rng, addNews) {
+  const mode = state.settings?.eventsMode || 'Standard';
+  if (mode === 'Off') return;
+  const E = ensureHistEvents(state);
+  const pid = state.playerCivilizationId;
+  const civ = state.civilizations[pid];
+  if (!civ?.alive) return;
+
+  // Prune expired modifiers
+  for (const [cid, list] of Object.entries(E.activeMods)) {
+    E.activeMods[cid] = (list || []).filter(m => m.until > state.turn);
+  }
+
+  // Don't stack multiple pending events for the player
+  if (E.pending[pid]) return;
+
+  const cooldown = mode === 'Rich' ? 5 : 9;
+  const last = E.lastTurn[pid] ?? -99;
+  if (state.turn < 3 || state.turn - last < cooldown) return;
+
+  const chance = mode === 'Rich' ? 0.45 : 0.28;
+  if (rng() > chance) return;
+
+  const known = state.research[pid]?.known || [];
+  const gold = state.resources[pid]?.gold || 0;
+  const war = isAtWar(state, pid);
+  const bWonder = isBuildingWonder(state, pid);
+
+  const candidates = HISTORICAL_EVENTS.filter(ev => {
+    if (E.seen.includes(ev.id)) return false;
+    if (ev.era && ev.era !== civ.eraId) return false;
+    if (ev.minTurn && state.turn < ev.minTurn) return false;
+    if (ev.reqTech && !known.includes(ev.reqTech)) return false;
+    if (ev.cultureMatch) {
+      const label = `${civ.displayName || ''} ${civ.people || ''} ${civ.cultureGroup || ''}`;
+      if (!ev.cultureMatch.test(label)) return false;
+    }
+    if (ev.condition === 'at_war' && !war) return false;
+    if (ev.condition === 'at_peace' && war) return false;
+    if (ev.condition === 'rich' && gold < 220) return false;
+    if (ev.condition === 'building_wonder' && !bWonder) return false;
+    return true;
+  });
+
+  if (!candidates.length) return;
+  const pick = candidates[Math.floor(rng() * candidates.length)];
+  E.pending[pid] = {
+    id: pick.id,
+    turn: state.turn + 1,
+    title: pick.title,
+    subtitle: pick.subtitle,
+    text: pick.text,
+    choices: pick.choices.map(c => ({ label: c.label, note: c.note })),
+  };
+  E.lastTurn[pid] = state.turn;
+  if (addNews) addNews('event', `Historical Event: ${pick.title} — ${pick.subtitle}.`, [pid], 2);
+}
+
+export function validateEventChoice(state, civId, eventId, choiceIdx) {
+  const pend = state.histEvents?.pending?.[civId];
+  if (!pend || pend.id !== eventId) return 'No matching active event';
+  const ev = EVENT_BY_ID[eventId];
+  if (!ev || !ev.choices[choiceIdx]) return 'Invalid choice';
+  return true;
+}
+
+export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
+  const E = ensureHistEvents(state);
+  const ev = EVENT_BY_ID[eventId];
+  const ch = ev?.choices?.[choiceIdx];
+  if (!ev || !ch) return false;
+  const r = state.resources[civId];
+  const civ = state.civilizations[civId];
+  const inst = ch.instant || {};
+  if (r) {
+    if (inst.gold) r.gold = Math.max(0, (r.gold || 0) + inst.gold);
+    if (inst.food) r.food = Math.max(0, (r.food || 0) + inst.food);
+    if (inst.stone) r.stone = Math.max(0, (r.stone || 0) + inst.stone);
+    if (inst.influence) r.influence = Math.max(0, (r.influence || 0) + inst.influence);
+  }
+  if (inst.stability && civ) {
+    civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
+  }
+  if (inst.wonderBoost && state.wonders?.inProgress) {
+    for (const list of Object.values(state.wonders.inProgress)) {
+      for (const x of list) {
+        if (x.civId === civId) x.turnsLeft = Math.max(1, x.turnsLeft - inst.wonderBoost);
+      }
+    }
+  }
+  if (ch.mod) {
+    if (!E.activeMods[civId]) E.activeMods[civId] = [];
+    E.activeMods[civId].push({ id: ev.id, name: ev.title, until: state.turn + (ch.mod.turns || 8), effects: { ...ch.mod.effects } });
+  }
+  if (!E.seen.includes(ev.id)) E.seen.push(ev.id);
+  delete E.pending[civId];
+  if (addNews && civ) {
+    addNews('event', `${civ.displayName} chose "${ch.label}" during ${ev.title}.`, [civId], 1);
+  }
+  return true;
+}
