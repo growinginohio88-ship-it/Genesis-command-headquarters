@@ -47,6 +47,8 @@ import { COUNCIL_SEATS, COUNCIL_NAMES, councilOf, isSeatUnlocked, seatTitleForEr
 import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled } from '../sim/military_xp.js';
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
+import { applyOrientationPref } from './orientation.js';
+import { mandatesNeedTick, tickMandates, mandateView, rewardText } from '../sim/mandates.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
 import { researchPath } from '../sim/research.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP } from '../sim/future.js';
@@ -97,10 +99,11 @@ export class GameUI {
       <div class="modes" id="modes" hidden style="top:calc(var(--hud-b, 60px) + 6px)"></div>
       <div class="vignette-host" id="vignette-host" aria-live="polite"></div>
       <nav class="hud-nav" id="nav">
-        ${[['realm', 'REALM'], ['cities', 'CITIES'], ['military', 'ARMY'], ['research', 'TECH'], ['diplomacy', 'ENVOYS'], ['news', 'NEWS'], ['menu', 'MENU']]
+        ${[['realm', 'REALM'], ['economy', 'ECONOMY'], ['military', 'ARMY'], ['research', 'TECH'], ['diplomacy', 'ENVOYS'], ['news', 'NEWS'], ['menu', 'MENU']]
           .map(([k, l]) => `<button class="nav" data-nav="${k}" aria-pressed="false"><span class="ic">${navIcon(k)}</span>${l}</button>`).join('')}
       </nav>
       <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><h3 id="sheet-title"></h3><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div></section>
+      <button class="mandate-badge" id="mandate-badge" hidden aria-label="Council mandate"></button>
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
@@ -109,8 +112,15 @@ export class GameUI {
     this.bind();
     // keep the map buttons clear of the HUD, which wraps to several rows in portrait
     const hud = root.querySelector('.hud-top');
-    const place = () => { const r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - root.getBoundingClientRect().top); root.style.setProperty('--hud-b', `${b}px`); for (const el of root.querySelectorAll('.map-ctl, .modes')) el.style.top = `${b + 8}px`; };
-    new ResizeObserver(place).observe(hud); window.addEventListener('resize', place);
+    const nav = root.querySelector('.hud-nav');
+    const place = () => {
+      const rr = root.getBoundingClientRect(), r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - rr.top);
+      root.style.setProperty('--hud-b', `${b}px`); for (const el of root.querySelectorAll('.map-ctl, .modes')) el.style.top = `${b + 8}px`;
+      // panels sit exactly on the bottom bar, whatever its height (slimmer since 1.0.1)
+      if (nav) root.style.setProperty('--nav-h', `${Math.round(rr.bottom - nav.getBoundingClientRect().top)}px`);
+    };
+    this._place = place;
+    const ro = new ResizeObserver(place); ro.observe(hud); if (nav) ro.observe(nav); window.addEventListener('resize', place);
     this.unsub = session.onChange((kind, data) => this.onSession(kind, data));
     this.refresh();
     this.lastEra = this.player().eraId; this.map.basicCounters = !!this.prefs.basicCounters; this.map.tiltOn = this.prefs.tilt !== false; this.applyAccess();
@@ -163,10 +173,11 @@ export class GameUI {
     this.$('sheet-x').addEventListener('click', () => this.closeSheet());
     this.bindSheetDrag();
     this.$('sheet-b').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.br) (this.brOpen = this.brOpen || {})[d.dataset.br] = d.open; }, true);
-    this.$('sheet-help').addEventListener('click', () => this.handbook(this.panel === 'realm' && this.tab.realm === 'ambitions' ? 'ambitions' : this.panel === 'realm' && this.tab.realm === 'chronicle' ? 'chronicle' : topicForPanel(this.panel)));
+    this.$('sheet-help').addEventListener('click', () => this.handbook(this.panel === 'realm' && this.tab.realm === 'mandate' ? 'mandates' : this.panel === 'realm' && this.tab.realm === 'chronicle' ? 'chronicle' : topicForPanel(this.panel)));
     this.$('hud-flag')?.addEventListener('click', () => { this.tab.realm = 'overview'; this.panel === 'realm' ? this.closeSheet() : this.openPanel('realm'); });
     this.$('res').addEventListener('click', e => { const c = e.target.closest('[data-help]'); if (c) this.openLedgerModal('resources'); });
     this.$('t-end').addEventListener('click', () => { this.playCue('turn'); this.reviewThenEnd(); });
+    this.$('mandate-badge').addEventListener('click', () => { this.tab.realm = 'mandate'; this.tab.realmHub = 'government'; this.panel === 'realm' && this.tab.realm === 'mandate' ? this.closeSheet() : this.openPanel('realm'); });
     this.$('t-pause').addEventListener('click', () => this.setPlay(0));
     this.$('t-play').addEventListener('click', () => this.setPlay(this.playing >= 3 ? 1 : this.playing + 1));
     this.$('f-home').addEventListener('click', () => { const c = this.player().capitalId; if (c) this.map.animateTo(c, 6); });
@@ -224,12 +235,13 @@ export class GameUI {
     if (kind === 'error') this.toast(`Turn could not be resolved: ${data.reason}`, true);
   }
   refresh() {
+    this.tickMandates();
     const snap = this.s.snapshot;
     this.map.setState(snap.state, snap.pendingOrders);
     this.map.setIntelligence(this.s.updateIntelligence());
     this.syncMusic();
     this.renderHud();
-    this.checkAmbitions();
+    this.renderMandateBadge();
     if (this.panel === 'cityview') this.rerenderCity?.(); else if (this.panel) this.renderSheet();
   }
 
@@ -309,6 +321,8 @@ export class GameUI {
       btn.disabled = false; btn.textContent = 'END TURN'; this.busy = false;
     }
     if (!r?.advanced) return;
+    // the 'turn' refresh ran while busy; settle the council's mandate now, before the turn is presented and saved
+    try { this.tickMandates(); this.renderMandateBadge(); } catch (err) { console.error('Mandate update failed', err); }
     try { this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
   }
   /** Everything shown after a turn resolves, one step at a time: turn report → new age → wonder → victory → battles → event. */
@@ -586,7 +600,7 @@ export class GameUI {
   renderSheetInner() {
     const p = this.panel; if (!p) return;
     this.$('sheet-tabs').innerHTML = '';
-    const fn = { territory: this.vTerritory, army: this.vArmy, realm: this.vRealm, cities: this.vCities, military: this.vMilitary, research: this.vResearch, diplomacy: this.vDiplomacy, news: this.vNews }[p];
+    const fn = { territory: this.vTerritory, army: this.vArmy, realm: this.vRealm, economy: this.vEconomy, cities: this.vCities, military: this.vMilitary, research: this.vResearch, diplomacy: this.vDiplomacy, news: this.vNews }[p];
     const [title, html] = fn.call(this); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
     const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? sc.scrollLeft : null; const keepTab = this.tab.research;
     this.$('sheet-title').textContent = title; this.$('sheet-b').innerHTML = html;
@@ -1345,14 +1359,14 @@ export class GameUI {
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const groups = {
-      state: [['overview', 'OVERVIEW'], ['gov', 'GOV'], ['laws', 'LAWS'], ['decisions', 'DECREES'], ['council', 'COUNCIL']],
-      society: [['people', 'LEADERS'], ['path', 'PATH'], ...(knows(st, pid, 'polytheism') || civ.faith ? [['faith', 'FAITH']] : []), ...(knows(st, pid, 'mass_media') ? [['ideology', 'IDEOLOGY']] : [])],
-      projects: [['wonders', 'WONDERS'], ['ambitions', 'GOALS'], ...(knows(st, pid, 'cartography') || Object.values(st.territories).some(t => t.owner === pid && t.colony) ? [['colonies', 'COLONIES']] : [])],
-      era: [['ages', 'AGES'], ['chronicle', 'HISTORY'], ...(knows(st, pid, 'orbital_mechanics') || st.space?.[pid] ? [['space', 'SPACE']] : []), ...(civ.eraId === 'future' || st.doomsday ? [['doomsday', 'DOOMSDAY']] : [])],
+      overview: [['overview', 'SUMMARY'], ['ages', 'AGES'], ['path', 'NATION PATH'], ['chronicle', 'HISTORY'], ...(civ.eraId === 'future' || st.doomsday ? [['doomsday', 'DOOMSDAY']] : [])],
+      government: [['mandate', 'MANDATE'], ['council', 'COUNCIL'], ['gov', 'GOVERNMENT'], ['people', 'LEADERS']],
+      laws: [['laws', 'LAWS'], ['decisions', 'DECREES'], ['taxes', 'TAXATION'], ...(knows(st, pid, 'mass_media') ? [['ideology', 'IDEOLOGY']] : [])],
+      society: [['demographics', 'PEOPLE & STABILITY'], ...(knows(st, pid, 'polytheism') || civ.faith ? [['faith', 'FAITH']] : [])],
     };
     const validSub = (id) => Object.keys(groups).find(g => groups[g].some(([x]) => x === id)) || null;
     let tab = validSub(this.tab.realm) ? this.tab.realm : 'overview';
-    let hub = validSub(tab) || 'state';
+    let hub = validSub(tab) || 'overview';
     const requestedHub = this.tab.realmHub;
     if (requestedHub && groups[requestedHub] && requestedHub !== hub && this._lastRealmSub === tab) {
       hub = requestedHub;
@@ -1361,7 +1375,7 @@ export class GameUI {
     } else {
       this.tab.realmHub = hub;
     }
-    this.setTabs([['state', 'STATE'], ['society', 'SOCIETY'], ['projects', 'PROJECTS'], ['era', 'AGES & WORLD']], 'realmHub');
+    this.setTabs([['overview', 'OVERVIEW'], ['government', 'GOVERNMENT'], ['laws', 'LAWS & POLICY'], ['society', 'DEMOGRAPHICS']], 'realmHub');
     this._lastRealmSub = tab;
     const subNav = `<div class="sub-pills">${groups[hub].map(([id, lbl]) => `<button class="rpill ${tab === id ? 'on' : ''}" data-a="realm-sub" data-sub="${id}">${lbl}</button>`).join('')}</div>`;
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
@@ -1369,12 +1383,12 @@ export class GameUI {
     if (tab === 'overview') {
       const terrs = Object.values(st.territories).filter(t => t.owner === pid);
       const node = currentNode(st, pid);
-      h = `<dl class="kv"><dt>NATION</dt><dd class="flag-inline">${flagSvg(civ, 'md')}${esc(civ.displayName)} <button class="act" data-a="rename" data-kind="civ" data-id="${pid}">RENAME</button> <button class="act" data-a="customize-banner">BANNER</button></dd><dt>PEOPLE</dt><dd>${esc(civ.people)}${node ? ` → ${esc(TRANSFORMATION_BY_ID[node]?.name)}` : ''}</dd><dt>GOVERNMENT</dt><dd>${GOVERNMENT_BY_ID[civ.government].name}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd>${(() => { const uu = nationUniqueUnit(st, pid); return uu ? `<dt>UNIQUE UNIT</dt><dd><b>${esc(uu.name)}</b>${uu.replaces && UNIT_BY_ID[uu.replaces] ? ` (replaces ${esc(UNIT_BY_ID[uu.replaces].name)})` : ''} · <span class="good">${esc(uuBonusText(uu))}</span>${uu.summary ? ` — ${esc(uu.summary)}` : ''}</dd>` : ''; })()}<dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${fmt(y.pop)}k</dd><dt>STABILITY</dt><dd>${nationStability(st, pid)}</dd>${civ.faith ? `<dt>FAITH</dt><dd>${esc(FAITH_BY_ID[civ.faith].name)}</dd>` : ''}${overlordOf(st, pid) ? `<dt>OVERLORD</dt><dd>${esc(st.civilizations[overlordOf(st, pid)].displayName)} · tribute ${fmt(civ.tributePaid || 0)} gold last turn</dd>` : ''}${vassalsOf(st, pid).length ? `<dt>VASSALS</dt><dd>${vassalsOf(st, pid).map(v => esc(st.civilizations[v].displayName)).join(', ')} · tribute ${fmt(vassalsOf(st, pid).reduce((n, v) => n + (st.civilizations[v].tributePaid || 0), 0))} gold last turn</dd>` : ''}<dt>LEGACY</dt><dd>${civ.score}${civ.scoreParts ? ` (military ${civ.scoreParts.military} · economy ${civ.scoreParts.economy} · influence ${civ.scoreParts.influence})` : ''}</dd></dl>
-        <div class="sec">PER TURN</div><dl class="kv"><dt>FOOD</dt><dd>+${fmt(y.food * pace)} produced · −${fmt((y.foodUse + y.upkeepFood) * pace)} eaten</dd><dt>GOLD</dt><dd>+${fmt((y.gold - y.trade) * pace)} taxes · +${fmt(y.trade * pace)} trade · −${fmt(y.upkeepGold * pace)} armies</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)}</dd><dt>INFLUENCE</dt><dd>+${fmt(y.influence * pace)}</dd></dl>
-        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { const price5 = (MARKET_PRICES[x.id] ?? 20) * 5; return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` <button class="act" data-a="buy-strategic" data-res="${x.id}" data-qty="5" title="Buy 5 ${esc(x.name)} on the global market">BUY +5 (${price5}g)</button>` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
-        ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b> <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
-        <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label>TAX ${civ.taxRate}%</label><input type="range" min="0" max="100" step="5" value="${civ.taxRate}" data-tax></div><p class="note">Above 50% raises gold but lowers stability.</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
-    } else if (tab === 'council') h = this.vCouncil();
+      h = `<dl class="kv"><dt>NATION</dt><dd class="flag-inline">${flagSvg(civ, 'md')}${esc(civ.displayName)} <button class="act" data-a="rename" data-kind="civ" data-id="${pid}">RENAME</button> <button class="act" data-a="customize-banner">BANNER</button></dd><dt>PEOPLE</dt><dd>${esc(civ.people)}${node ? ` → ${esc(TRANSFORMATION_BY_ID[node]?.name)}` : ''}</dd><dt>GOVERNMENT</dt><dd>${GOVERNMENT_BY_ID[civ.government].name}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd>${(() => { const uu = nationUniqueUnit(st, pid); return uu ? `<dt>UNIQUE UNIT</dt><dd><b>${esc(uu.name)}</b>${uu.replaces && UNIT_BY_ID[uu.replaces] ? ` (replaces ${esc(UNIT_BY_ID[uu.replaces].name)})` : ''} · <span class="good">${esc(uuBonusText(uu))}</span>${uu.summary ? ` — ${esc(uu.summary)}` : ''}</dd>` : ''; })()}<dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${fmt(y.pop)}k</dd><dt>STABILITY</dt><dd>${nationStability(st, pid)}</dd>${civ.faith ? `<dt>FAITH</dt><dd>${esc(FAITH_BY_ID[civ.faith].name)}</dd>` : ''}${overlordOf(st, pid) ? `<dt>OVERLORD</dt><dd>${esc(st.civilizations[overlordOf(st, pid)].displayName)} · tribute ${fmt(civ.tributePaid || 0)} gold last turn</dd>` : ''}${vassalsOf(st, pid).length ? `<dt>VASSALS</dt><dd>${vassalsOf(st, pid).map(v => esc(st.civilizations[v].displayName)).join(', ')} · tribute ${fmt(vassalsOf(st, pid).reduce((n, v) => n + (st.civilizations[v].tributePaid || 0), 0))} gold last turn</dd>` : ''}<dt>LEGACY</dt><dd>${civ.score}${civ.scoreParts ? ` (military ${civ.scoreParts.military} · economy ${civ.scoreParts.economy} · influence ${civ.scoreParts.influence})` : ''}</dd></dl>`;
+      h += this.vOverviewSummary();
+    } else if (tab === 'taxes') h = this.vTaxes();
+    else if (tab === 'mandate') h = this.vMandate();
+    else if (tab === 'demographics') h = this.vDemographics();
+    else if (tab === 'council') h = this.vCouncil();
     else if (tab === 'wonders') h = this.vWonders();
     else if (tab === 'ambitions') h = this.vAmbitions();
     else if (tab === 'chronicle') h = this.vChronicle();
@@ -1393,7 +1407,7 @@ export class GameUI {
       const gpo = { type: 'seek_great_person' }; const gv = this.probe(gpo);
       h += `<div class="sec">GREAT PEOPLE</div><div class="row"><div class="main"><b>SEEK A GREAT PERSON</b><span>Summon a governor, general or leader now. The price rises with each living Great Person.</span><span class="cost">✶${greatPersonCost(st, pid)}</span>${gv !== true ? `<span class="why">${esc(gv)}</span>` : ''}</div><button class="act primary" data-a="order" data-o='${JSON.stringify(gpo)}' ${gv !== true ? 'disabled' : ''}>SEEK</button></div>`;
     }
-    else if (tab === 'gov') h = this.vGovernancePanel() + this.vVictoryProgress() + `<div class="sec">CHANGE GOVERNMENT</div>` + GOVERNMENTS.filter(g => civ.government === g.id || !g.eras || g.eras.some(e => ERA_BY_ID[e].index >= ERA_BY_ID[civ.eraId].index)).map(g => { const ok = (!g.requires || knows(st, pid, g.requires)) && (!g.eras || g.eras.includes(civ.eraId)); const cur = civ.government === g.id; return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${g.name.toUpperCase()}${cur ? ' <span class="pill">CURRENT</span>' : ''}</b><span>${esc(g.text)}</span><span class="cost">${g.eras ? g.eras.map(e => ERA_BY_ID[e].name).join(' · ') : ''}</span>${!ok ? `<span class="why">${g.requires && !knows(st, pid, g.requires) ? `Requires ${TECH_BY_ID[g.requires].name}` : 'Adopted in a later age'}</span>` : ''}</div>${!cur ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_government', govId: g.id })}' ${ok && this.probe({ type: 'set_government', govId: g.id }) === true ? '' : 'disabled'}>ADOPT ✶${INFLUENCE_COSTS.government}</button>` : ''}</div>`; }).join('') + '<p class="note">Changing government costs influence and 10 stability for a while.</p>';
+    else if (tab === 'gov') h = this.vGovernancePanel() + `<div class="sec">CHANGE GOVERNMENT</div>` + GOVERNMENTS.filter(g => civ.government === g.id || !g.eras || g.eras.some(e => ERA_BY_ID[e].index >= ERA_BY_ID[civ.eraId].index)).map(g => { const ok = (!g.requires || knows(st, pid, g.requires)) && (!g.eras || g.eras.includes(civ.eraId)); const cur = civ.government === g.id; return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${g.name.toUpperCase()}${cur ? ' <span class="pill">CURRENT</span>' : ''}</b><span>${esc(g.text)}</span><span class="cost">${g.eras ? g.eras.map(e => ERA_BY_ID[e].name).join(' · ') : ''}</span>${!ok ? `<span class="why">${g.requires && !knows(st, pid, g.requires) ? `Requires ${TECH_BY_ID[g.requires].name}` : 'Adopted in a later age'}</span>` : ''}</div>${!cur ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_government', govId: g.id })}' ${ok && this.probe({ type: 'set_government', govId: g.id }) === true ? '' : 'disabled'}>ADOPT ✶${INFLUENCE_COSTS.government}</button>` : ''}</div>`; }).join('') + '<p class="note">Changing government costs influence and 10 stability for a while.</p>';
     else if (tab === 'laws') { const L = st.lawsAndDecisions[pid].laws; h = '<p class="note">Laws are your decisions. Several also open new branches on your Nation Path.</p>' + LAWS.map(l => { const on = L.includes(l.id); const ok = !l.requires || knows(st, pid, l.requires) || (l.alsoBy && knows(st, pid, l.alsoBy)); return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${l.name.toUpperCase()}${on ? ' <span class="pill">ENACTED</span>' : ''}</b><span>${esc(l.text)}</span>${!ok ? `<span class="why">Requires ${TECH_BY_ID[l.requires]?.name}</span>` : ''}</div>${(() => { const o = { type: 'toggle_law', lawId: l.id, on: !on }; const v = this.probe(o); return `${v !== true && (ok || on) ? `<span class="why" style="max-width:40%">${esc(v)}</span>` : ''}<button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v === true ? '' : 'disabled'}>${on ? 'REPEAL ✶' + INFLUENCE_COSTS.repealLaw : 'ENACT ✶' + INFLUENCE_COSTS.enactLaw}</button>`; })()}</div>`; }).join(''); }
     else if (tab === 'people') {
       const gps = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive);
@@ -1401,6 +1415,154 @@ export class GameUI {
       else h = gps.length ? gps.map(g => `<div class="row gp-row"><div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div><div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${TRAIT_BY_ID[g.trait].name} · ${g.role === 'none' ? 'unassigned' : g.role === 'governor' ? `governor of ${esc(st.cities[g.assignment]?.name ?? terr(g.assignment).name)}` : g.role === 'general' ? `general of ${esc(st.armies[g.assignment]?.name)}` : 'national leader'} · serves ${Math.max(0, g.lifespanTurns - g.turnsServed)} more turns</span><span class="cost">Governor: ${fx(TRAIT_BY_ID[g.trait].governor)} · General: ${fx(TRAIT_BY_ID[g.trait].general)} · Leader: ${fx(TRAIT_BY_ID[g.trait].leader)}</span></div></div><div class="acts"><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_gp', gpId: g.id, role: 'leader' })}'>LEADER</button><button class="act" data-a="gov-pick" data-gp="${g.id}">GOVERNOR…</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_gp', gpId: g.id, role: 'none' })}'>RELIEVE</button><button class="act" data-a="rename" data-kind="gp" data-id="${g.id}">RENAME</button></div>`).join('') : '<p class="note">No Great People yet. They rise over time; Philosophy makes them more frequent. Appoint generals from an army\'s panel.</p>';
     }
     return ['Realm', subNav + h];
+  }
+  /** Realm → Overview: national summary, treasury at a glance, era and victory progress (1.0.1). */
+  vOverviewSummary() {
+    const st = this.st, pid = this.s.playerId, civ = this.player();
+    const y = realmYield(st, pid), pace = civPace(st, pid), r = st.resources[pid];
+    const net = (y.gold - y.upkeepGold) * pace;
+    const era = ERA_BY_ID[civ.eraId], next = ERAS.find(e => e.index === era.index + 1);
+    return `<div class="sec">TREASURY AT A GLANCE</div><dl class="kv"><dt>GOLD</dt><dd>${ICON.gold}${fmt(r.gold)} · <span class="${net >= 0 ? 'good' : 'why'}">${net >= 0 ? '+' : ''}${fmt(net)}</span> per turn</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)} per turn</dd><dt>INFLUENCE</dt><dd>✶${fmt(r.influence)} · +${fmt(y.influence * pace)} per turn</dd></dl><div class="acts"><button class="act" data-a="goto-panel" data-panel="economy" data-tab="treasury">TREASURY &amp; TRADE →</button><button class="act" data-a="realm-sub" data-sub="mandate">COUNCIL MANDATE →</button></div>`
+      + `<div class="sec">ERA</div><p class="note"><b>${esc(era.name)}</b>${next ? ` — the ${esc(next.name)} lies ahead. AGES shows what it takes.` : ' — the last age.'}</p>`
+      + this.vVictoryProgress();
+  }
+  /** Realm → Laws & Policies → Taxation (moved from the old Overview). */
+  vTaxes() {
+    const st = this.st, pid = this.s.playerId, civ = this.player();
+    return `<div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label>TAX ${civ.taxRate}%</label><input type="range" min="0" max="100" step="5" value="${civ.taxRate}" data-tax></div><p class="note">Above 50% raises gold but lowers stability.</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
+  }
+  /** Economy → Treasury & Trade: per-turn ledger, stockpiles and market, piracy, trade routes (1.0.1). */
+  vTreasury() {
+    const st = this.st, pid = this.s.playerId, civ = this.player();
+    const y = realmYield(st, pid), pace = civPace(st, pid), r = st.resources[pid];
+    const net = (y.gold - y.upkeepGold) * pace;
+    return `<dl class="kv"><dt>TREASURY</dt><dd>${ICON.gold}${fmt(r.gold)} · <span class="${net >= 0 ? 'good' : 'why'}">${net >= 0 ? '+' : ''}${fmt(net)}</span> per turn</dd></dl><div class="acts"><button class="act" data-a="open-ledger">FULL LEDGER</button></div>
+        <div class="sec">PER TURN</div><dl class="kv"><dt>FOOD</dt><dd>+${fmt(y.food * pace)} produced · −${fmt((y.foodUse + y.upkeepFood) * pace)} eaten</dd><dt>GOLD</dt><dd>+${fmt((y.gold - y.trade) * pace)} taxes · +${fmt(y.trade * pace)} trade · −${fmt(y.upkeepGold * pace)} armies</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)}</dd><dt>INFLUENCE</dt><dd>+${fmt(y.influence * pace)}</dd></dl>
+        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { const price5 = (MARKET_PRICES[x.id] ?? 20) * 5; return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` <button class="act" data-a="buy-strategic" data-res="${x.id}" data-qty="5" title="Buy 5 ${esc(x.name)} on the global market">BUY +5 (${price5}g)</button>` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
+        ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b> <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
+        <div class="sec">TRADE ROUTES</div>${this.vTrade()}`;
+  }
+  /** Economy & Works: Treasury & Trade, Infrastructure, Wonders & Grand Works. Replaces the standalone Cities tab
+   *  and Realm → Projects so World Wonders sit beside the rest of the nation's works (1.0.1). */
+  vEconomy() {
+    const st = this.st, pid = this.s.playerId;
+    const tab = this.setTabs([['treasury', 'TREASURY'], ['infrastructure', 'INFRASTRUCTURE'], ['works', 'WONDERS & WORKS']], 'economy');
+    if (tab === 'infrastructure') {
+      const mine = Object.values(st.territories).filter(t => t.owner === pid);
+      const cities = mine.filter(t => st.cities[t.id]);
+      const blds = cities.reduce((n, t) => n + (st.cities[t.id].buildings?.length || 0), 0);
+      const roads = mine.filter(t => t.roads > 0).length, rail = mine.filter(t => t.roads >= 3).length;
+      const integ = mine.length ? Math.round(mine.reduce((n, t) => n + (t.integration ?? 100), 0) / mine.length) : 100;
+      const hasCol = knows(st, pid, 'cartography') || mine.some(t => t.colony);
+      const [, list] = this.vCities();
+      return ['Economy & Works', `<dl class="kv"><dt>CITIES</dt><dd>${cities.length} · ${blds} buildings</dd><dt>ROADS</dt><dd>${roads} of ${mine.length} territories${rail ? ` · ${rail} with rail` : ''}</dd><dt>INTEGRATION</dt><dd>${integ}% average</dd></dl><div class="sec">CITIES</div>${list || '<p class="note">No cities yet.</p>'}${hasCol ? `<div class="sec">COLONIES</div>${this.vColonies()}` : ''}`];
+    }
+    if (tab === 'works') return ['Economy & Works', this.vGrandWorks()];
+    return ['Economy & Works', this.vTreasury()];
+  }
+  /** Wonders as illustrated cards, plus the nation's megaprojects (space programme) — Wonders never sit alone. */
+  vGrandWorks() {
+    const st = this.st, pid = this.s.playerId, civ = this.player(), W = wondersOf(st);
+    let h = '';
+    const mine = WONDERS.map(w => ({ w, rec: (W.inProgress[w.id] || []).find(x => x.civId === pid) })).filter(x => x.rec);
+    const ownBuilt = WONDERS.filter(w => W.built[w.id]?.owner === pid);
+    h += `<dl class="kv"><dt>YOUR WONDERS</dt><dd>${ownBuilt.length} standing${mine.length ? ` · ${mine.length} under construction` : ''}</dd></dl>`;
+    if (mine.length) h += `<div class="sec">UNDER CONSTRUCTION</div>` + mine.map(({ w, rec }) => `<div class="row"><div class="main"><b>${w.glyph} ${esc(w.name.toUpperCase())}</b><span>${esc(st.cities[rec.territoryId]?.name ?? terr(rec.territoryId)?.name ?? '')} · ${rec.turnsLeft} turn${rec.turnsLeft === 1 ? '' : 's'} left</span><div class="bar"><i style="width:${Math.round(100 * (1 - rec.turnsLeft / Math.max(1, rec.total)))}%"></i></div></div><button class="act" data-a="goto" data-t="${rec.territoryId}">VIEW</button></div>`).join('');
+    const space = knows(st, pid, 'orbital_mechanics') || st.space?.[pid];
+    if (space) h += `<div class="sec">GRAND WORKS · SPACE PROGRAMME</div>` + this.vSpace();
+    if (st.settings?.wondersEnabled === false) return h + '<p class="note">World Wonders are disabled for this campaign.</p>';
+    const myCities = Object.values(st.territories).filter(t => t.owner === pid && st.cities[t.id]).map(t => t.id);
+    const capId = civ.capitalId;
+    const curI = ERA_BY_ID[civ.eraId]?.index ?? 0;
+    h += `<p class="note">Each World Wonder can be built only once in history and stands on the world map. Capture its city to claim its bonuses; razing destroys it forever.</p>`;
+    for (const e of ERAS) {
+      const ws = WONDERS.filter(w => w.era === e.id);
+      if (!ws.length) continue;
+      const cards = ws.map(w => {
+        const b = W.built[w.id], racing = W.inProgress[w.id] || [], owner = b ? st.civilizations[b.owner] : null;
+        let action = '', why = '';
+        if (b) action = `<button class="act" data-a="goto" data-t="${b.territoryId}">VIEW</button>`;
+        else if (racing.some(x => x.civId === pid)) action = `<button class="act" data-a="goto" data-t="${racing.find(x => x.civId === pid).territoryId}">VIEW</button>`;
+        else {
+          const ok = myCities.find(tid => validateWonderOrder(st, pid, tid, w.id, this.s.pending) === true);
+          if (ok) action = `<button class="act primary" data-a="wonder-menu" data-t="${ok}">BUILD IN ${esc((st.cities[ok]?.name ?? '').toUpperCase())}</button>`;
+          else { const v = capId ? validateWonderOrder(st, pid, capId, w.id, this.s.pending) : 'No capital'; why = v === true ? '' : String(v); }
+        }
+        const badge = b ? `<span class="ill-badge built">${esc((owner?.displayName ?? 'BUILT').toUpperCase())}</span>` : racing.length ? `<span class="ill-badge">${racing.length} RACING</span>` : '';
+        const known = !w.requires || knows(st, pid, w.requires);
+        const stats = [`<span>${costText(w.cost)}</span>`, `<span>${w.turns} turns</span>`, w.requires ? `<span class="${known ? 'good' : ''}">${known ? '✓ ' : ''}${esc(TECH_BY_ID[w.requires]?.name ?? w.requires)}</span>` : '', w.coastal ? '<span>Coastal</span>' : '', w.terrains ? `<span>${esc(w.terrains.join('/'))}</span>` : ''].join('');
+        return `<div class="ill-card ${b && b.owner !== pid ? 'dim' : ''}"><div class="ill-art"><img onerror="this.style.display='none'" src="${wonderArt(w)}" alt="" loading="lazy"><span class="ill-glyph">${w.glyph}</span>${badge}<span class="ill-title">${esc(w.name.toUpperCase())}</span></div><div class="ill-body"><p>${esc(w.text)}</p><div class="ill-stats">${stats}</div>${b ? `<p>Standing in ${esc(st.cities[b.territoryId]?.name ?? terr(b.territoryId)?.name ?? '')} since turn ${b.turn}.</p>` : ''}${why ? `<span class="why">${esc(why)}</span>` : ''}${action}</div></div>`;
+      }).join('');
+      const open = e.index <= curI + 1;
+      h += `<details class="works-era" ${open ? 'open' : ''}><summary class="sec">${esc(e.name.toUpperCase())} · ${ws.length}</summary><div class="ill-grid">${cards}</div></details>`;
+    }
+    return h;
+  }
+  /** Council mandates (1.0.1): complete / lapse / issue, committed as an immediate change so it is saved. */
+  tickMandates() {
+    const st = this.st, pid = this.s.playerId;
+    if (this.busy || !mandatesNeedTick(st, pid)) return;
+    let events = [];
+    const r = this.s.commitImmediate(d => { events = tickMandates(d, pid); return { ok: true }; });
+    if (r && r.ok === false) return;
+    const body = mandateView(this.st, pid).body;
+    for (const e of events) {
+      if (e.type === 'completed') { this.toast(`${body.name}: “${e.task.title}” fulfilled — ${rewardText(e.mandate.reward)}.`); this.playCue('decree'); this._mandateFlash = true; }
+      else if (e.type === 'lapsed') this.toast(`${body.name}: the mandate “${e.task.title}” has lapsed. No harm done; a new one follows.`);
+      else if (e.type === 'issued' && this._mandateSeen) this.showMiniVignette({ icon: body.seal, kicker: body.name.toUpperCase(), title: e.task.title, sub: e.task.obj(e.task.kind === 'reach' ? e.mandate.target : e.mandate.target - e.mandate.base), tone: 'gold' });
+    }
+    this._mandateSeen = true;
+  }
+  renderMandateBadge() {
+    const el = this.$('mandate-badge'); if (!el) return;
+    const v = mandateView(this.st, this.s.playerId);
+    if (!v.active && !v.waitTurns) { el.hidden = true; return; }
+    el.hidden = false;
+    if (v.active) {
+      const p = v.active.progress;
+      el.innerHTML = `<span class="sl">${v.body.seal}</span><span class="tx"><b>${esc(v.active.title.toUpperCase())}</b><i>${p.met ? 'Fulfilled' : `${p.pct}% · ${v.active.turnsLeft} turn${v.active.turnsLeft === 1 ? '' : 's'} left`}</i><span class="mb"><i style="width:${p.pct}%"></i></span></span>`;
+      el.title = `${v.body.name}: ${v.active.objective}`;
+    } else {
+      el.innerHTML = `<span class="sl">${v.body.seal}</span><span class="tx"><b>${esc(v.body.name.toUpperCase())}</b><i>New mandate in ${v.waitTurns} turn${v.waitTurns === 1 ? '' : 's'}</i></span>`;
+      el.title = v.body.name;
+    }
+    el.classList.toggle('done', !!this._mandateFlash); this._mandateFlash = false;
+  }
+  /** Realm → Government & Council → Mandate. */
+  vMandate() {
+    const v = mandateView(this.st, this.s.playerId), a = v.active;
+    let h = '';
+    if (a) {
+      const p = a.progress;
+      h += `<div class="mandate-card"><div class="seal" aria-hidden="true">${v.body.seal}</div><div class="m-body"><span class="m-kicker">${esc(v.body.name.toUpperCase())} · MANDATE</span><b>${esc(a.title.toUpperCase())}</b><p class="m-flavor">“${esc(a.flavor)}” — ${esc(a.speaker)}</p><p class="m-obj">${esc(a.objective)}</p><div class="bar" role="progressbar" aria-valuenow="${p.have}" aria-valuemax="${p.need}"><i style="width:${p.pct}%"></i></div><div class="m-meta"><span>${p.met ? '✓ Fulfilled — reward at the next update' : `${fmt(p.have)} / ${fmt(p.need)} · ${p.pct}%`}</span><span>⌛ ${a.turnsLeft} turn${a.turnsLeft === 1 ? '' : 's'} left</span><span class="rw">Reward: ${esc(a.rewardText)}</span></div></div></div>`;
+    } else {
+      h += `<div class="mandate-card"><div class="seal" aria-hidden="true">${v.body.seal}</div><div class="m-body"><span class="m-kicker">${esc(v.body.name.toUpperCase())}</span><b>THE COUNCIL DELIBERATES</b><p class="m-obj">${v.waitTurns ? `A new mandate will be set in ${v.waitTurns} turn${v.waitTurns === 1 ? '' : 's'}.` : 'A new mandate will be set at the next update.'}</p></div></div>`;
+    }
+    h += `<p class="note">${esc(v.body.name)} sets one task at a time. Meet it before time runs out for a small reward; if it lapses, nothing is lost and a new one follows. Its name and voice change with your government.</p>`;
+    h += `<dl class="kv"><dt>FULFILLED</dt><dd>${v.done}</dd><dt>LAPSED</dt><dd>${v.lapsed}</dd></dl>`;
+    if (v.history.length) h += `<div class="sec">RECENT MANDATES</div>` + v.history.map(x => `<div class="row"><div class="main"><b>${x.result === 'done' ? '✓ ' : '· '}${esc(x.title.toUpperCase())}</b><span>Turn ${x.turn} · ${x.result === 'done' ? `fulfilled · ${esc(rewardText(x.reward))}` : 'lapsed'}</span></div></div>`).join('');
+    return h;
+  }
+  /** Realm → Demographics & Stability (1.0.1): who lives in the realm, what they believe, and where it is restless. */
+  vDemographics() {
+    const st = this.st, pid = this.s.playerId, civ = this.player();
+    const mine = Object.values(st.territories).filter(t => t.owner === pid);
+    const pop = mine.reduce((n, t) => n + (t.pop || 0), 0) || 1;
+    const stab = nationStability(st, pid);
+    const restless = mine.filter(t => (t.integration ?? 100) < 100 || (t.devastation || 0) > 0);
+    let h = `<dl class="kv"><dt>POPULATION</dt><dd>${fmt(pop)}k in ${mine.length} territories</dd><dt>STABILITY</dt><dd>${stab}${civ.warExhaustion ? ` · war exhaustion ${fmt(civ.warExhaustion)}` : ''}</dd></dl><div class="bar" role="progressbar" aria-valuenow="${stab}" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, stab))}%"></i></div>`;
+    const groupBy = (key, label) => {
+      const m = new Map(); for (const t of mine) { const k = key(t) ?? '—'; m.set(k, (m.get(k) || 0) + (t.pop || 0)); }
+      return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<div class="db"><b>${esc(label(k))}</b><div class="bar"><i style="width:${Math.round(100 * v / pop)}%"></i></div><em>${Math.round(100 * v / pop)}%</em></div>`).join('');
+    };
+    const cultureName = id => id === 'player' || id === civ.cultureId ? (civ.people || civ.displayName) : (CULTURE_BY_ID[id]?.name ?? Object.values(st.civilizations).find(c => c.cultureId === id)?.people ?? String(id));
+    h += `<div class="sec">CULTURES</div><div class="demo-bars">${groupBy(t => t.cultureId, cultureName)}</div>`;
+    h += `<div class="sec">FAITHS</div><div class="demo-bars">${groupBy(t => t.faith, id => FAITH_BY_ID[id]?.name ?? 'None')}</div>`;
+    const rows = mine.slice().sort((a, b) => ((a.integration ?? 100) - (b.integration ?? 100)) || (b.pop - a.pop)).slice(0, 14);
+    h += `<div class="sec">REGIONS${restless.length ? ` · ${restless.length} UNSETTLED` : ''}</div><table class="demo-table"><thead><tr><th>REGION</th><th class="num">POP</th><th class="num">INTEGR.</th><th class="num">WAR DAMAGE</th></tr></thead><tbody>${rows.map(t => `<tr class="${(t.integration ?? 100) < 100 || t.devastation ? 'warn' : ''}"><td>${esc(st.cities[t.id]?.name ?? terr(t.id).name)}</td><td class="num">${fmt(t.pop)}k</td><td class="num">${Math.round(t.integration ?? 100)}%</td><td class="num">${t.devastation ? fmt(t.devastation) : '—'}</td></tr>`).join('')}</tbody></table>`;
+    if (mine.length > rows.length) h += `<p class="note">Showing the ${rows.length} least settled and most populous of ${mine.length} territories.</p>`;
+    h += `<p class="note">Newly won land takes time to integrate; until then it yields less and is quicker to revolt. Faiths that differ from your own and war damage also weigh on stability. Laws, decrees and a fitting council help.</p>`;
+    return h;
   }
   /** Build 2.0: Government-Driven Leadership Mini-System (Dynasties/Heirs, Elections, Clans, Directives). */
   vGovernancePanel() {
@@ -1930,6 +2092,7 @@ export class GameUI {
     }
     if (a === 'news-turn') { this.newsIssueTurn = Number(b.dataset.nt); this.renderSheet(); return; }
     if (a === 'realm-sub') { this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
+    if (a === 'goto-panel') { const k = b.dataset.panel; if (b.dataset.tab) this.tab[k] = b.dataset.tab; if (k === 'realm' && b.dataset.sub) this.tab.realm = b.dataset.sub; this.openPanel(k); return; }
     if (a === 'army-details') { this.openArmyDetailsModal(b.dataset.id); return; }
     if (a === 'split-quick') { this.quickSplitArmy(b.dataset.id, b.dataset.mode); return; }
     if (a === 'split-modal') { this.openSplitArmyModal(b.dataset.id); return; }
@@ -2460,9 +2623,7 @@ export class GameUI {
     } else if (k === 'orient') {
       const modes = ['auto', 'landscape', 'portrait']; const next = modes[(modes.indexOf(P.orient || 'auto') + 1) % 3];
       P.orient = next; p.textContent = next.toUpperCase();
-      document.documentElement.classList.toggle('force-portrait', next === 'portrait'); document.documentElement.classList.toggle('force-landscape', next === 'landscape');
-      if (screen.orientation?.lock && next !== 'auto') screen.orientation.lock(next).catch(() => {}); else if (screen.orientation?.unlock && next === 'auto') { try { screen.orientation.unlock(); } catch { } }
-      window.dispatchEvent(new Event('resize'));
+      applyOrientationPref(next);
     } else if (k === 'text') { P.textSize = ((P.textSize || 0) + 1) % 3; p.textContent = ['NORMAL', 'LARGE', 'LARGER'][P.textSize]; this.applyAccess(); }
     else if (k === 'cinematics') { P.cinematics = P.cinematics === false; p.textContent = onOff(P.cinematics !== false); }
     else if (k === 'motion') { P.motion = !P.motion; p.textContent = onOff(P.motion); this.applyAccess(); }

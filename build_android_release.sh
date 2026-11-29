@@ -41,6 +41,7 @@ for f in android/app/src/main/assets/public/index.html android/app/src/main/asse
   [[ -f "$f" ]] || { echo "ERROR: $f is missing after 'cap sync' — the app would open to a blank screen." >&2; exit 1; }
 done
 grep -q "@capacitor/app" android/app/src/main/assets/capacitor.plugins.json || { echo "ERROR: Capacitor plugins were not synced (run npm install, then npm run android:sync)." >&2; exit 1; }
+grep -q "@capacitor/screen-orientation" android/app/src/main/assets/capacitor.plugins.json || { echo "ERROR: the Screen Orientation plugin was not synced (run npm install, then npm run android:sync)." >&2; exit 1; }
 # Capacitor's own JavaScript bridge. Gradle copies it into the app from the @capacitor/android library; without it the
 # page cannot talk to Android (Capacitor.addListener does not exist) and, in 1.0, the menu went dead on launch.
 [[ -f node_modules/@capacitor/android/capacitor/src/main/assets/native-bridge.js ]] || { echo "ERROR: node_modules/@capacitor/android is incomplete (native-bridge.js missing). Delete node_modules and run npm install." >&2; exit 1; }

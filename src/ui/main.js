@@ -9,6 +9,7 @@ import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { peopleCollageHtml, flagSvg } from './art.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
+import { applyOrientationPref } from './orientation.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
 const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
@@ -293,14 +294,7 @@ wireSwitch('sw-music', 'music', () => applyMusicPrefs(prefs));
 }
 document.body.classList.toggle('no-motion', !!prefs.motion);
 document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.orient === prefs.orient)); b.addEventListener('click', () => { document.querySelectorAll('#orient-seg button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); prefs.orient = b.dataset.orient; prefs.save(); applyOrientation(); chime(); }); });
-function applyOrientation() {
-  document.documentElement.classList.toggle('force-portrait', prefs.orient === 'portrait');
-  document.documentElement.classList.toggle('force-landscape', prefs.orient === 'landscape');
-  const lock = screen.orientation?.lock;
-  if (lock && prefs.orient !== 'auto') screen.orientation.lock(prefs.orient).catch(() => { /* browsers allow locking only in full screen or an installed app */ });
-  else if (screen.orientation?.unlock && prefs.orient === 'auto') { try { screen.orientation.unlock(); } catch { } }
-  window.dispatchEvent(new Event('resize'));
-}
+function applyOrientation() { applyOrientationPref(prefs.orient); }
 
 /* ---------- exit ---------- */
 $('exit-btn')?.addEventListener('click', () => { closePanels(); $('farewell').classList.add('open'); });

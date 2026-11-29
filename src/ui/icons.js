@@ -195,6 +195,7 @@ export const RES_IDS = Object.keys(RES_GLYPH);
 const NAV_GLYPH = {
   realm: '<path d="M4 17 L7 7 L12 13 L16 5 L20 13 L25 7 L28 17Z"/><path d="M5 20H27V24H5z"/>',
   cities: '<path d="M4 25V13L10 9V25M12 25V6L20 6V25M22 25V12L28 15V25"/><path d="M2 25H30" />',
+  economy: '<path d="M16 4 L28 10 H4 Z"/><path d="M7 13V23M12.5 13V23M19.5 13V23M25 13V23"/><path d="M4 26H28"/><circle cx="16" cy="8.2" r="1.2"/>',
   military: '<path d="M6 5 L22 21 M26 5 L10 21"/><path d="M4 23 L9 18 M28 23 L23 18"/><path d="M13 26 L19 26"/>',
   research: '<path d="M7 5H22V25H7z"/><path d="M11 10H18M11 14H18M11 18H16"/><path d="M22 8Q27 8 27 12V22Q27 25 24 25H7"/>',
   diplomacy: '<path d="M3 15 L10 9 L16 12 L22 9 L29 15"/><path d="M10 9 L7 21 L12 26 L16 22 L20 26 L25 21 L22 9"/>',

@@ -54,7 +54,8 @@ function pickLeadStory(turnNews, turnBattles, st) {
       territoryId: big.territoryId,
     };
   }
-  const ranked = turnNews.slice().sort((a, b) => (b.importance || 0) - (a.importance || 0));
+  // some news entries carry no text (structured events); a lead story needs words, so skip those
+  const ranked = turnNews.filter(n => n && typeof n.text === 'string' && n.text.trim()).sort((a, b) => (b.importance || 0) - (a.importance || 0));
   if (ranked.length) {
     const top = ranked[0];
     const kicker = (top.kind || 'dispatch').toUpperCase() + ' BULLETIN';

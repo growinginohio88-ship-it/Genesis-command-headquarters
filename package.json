@@ -1,8 +1,8 @@
 {
   "name": "honor-of-empires",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "description": "Honor of Empires — Grand Strategy across the Ages (Android / Google Play)",
+  "description": "Honor of Empires \u2014 Grand Strategy across the Ages (Android / Google Play)",
   "scripts": {
     "verify": "node tools/verify_build.mjs",
     "pace": "node tools/pace_check.mjs Standard 450",
@@ -16,6 +16,7 @@
     "@capacitor/android": "^7.0.0",
     "@capacitor/app": "^7.0.0",
     "@capacitor/core": "^7.0.0",
+    "@capacitor/screen-orientation": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.0",
     "@capacitor/status-bar": "^7.0.0"
   },

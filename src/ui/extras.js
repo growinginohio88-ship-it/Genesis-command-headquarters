@@ -51,8 +51,10 @@ export const HANDBOOK = [
   { id: 'research', title: 'Research', text: 'Technology opens buildings, units, roads and ages. Pick one and it is learned over the coming turns. Some are needed before an age can end.', see: ['research'] },
   { id: 'diplomacy', title: 'Envoys and diplomacy', text: 'Other nations are met here. Trade, alliances, treaties and war are all arranged through envoys. Opinion matters: a nation that likes you is easier to deal with.', see: ['diplomacy'] },
   { id: 'eras', title: 'The eight ages', text: 'The game runs from the Ancient age to the Future. Each age changes how you rule, fight and trade, and each turn covers more or fewer years. See Realm → Ages for what the next age opens.' },
-  { id: 'realm', title: 'Realm', text: 'Realm shows your nation as a whole: what you make each turn, taxes, government, faith, colonies and the doomsday clock when it matters. Its tabs open with your knowledge.', see: ['realm'] },
-  { id: 'ambitions', title: 'Ambitions', text: 'Ambitions are optional goals the game suggests. They give no rewards and nothing is lost by ignoring them; they are only a thread to follow when you are unsure what to do. Find them in Realm → Ambitions.' },
+  { id: 'realm', title: 'Realm', text: 'Realm shows your nation as a whole, in four pages: Overview (summary, ages, nation path, history), Government & Council (your council’s mandate, council seats, government, leaders), Laws & Policies (laws, decrees, taxation) and Demographics & Stability (cultures, faiths, unsettled regions). Its pages open with your knowledge.', see: ['realm'] },
+  { id: 'economy', title: 'Economy & Works', text: 'Economy & Works holds the treasury and trade routes, your cities and infrastructure, and the World Wonders beside the nation’s other grand works. Tap BUILD IN on a Wonder to start it in a city that can.', see: ['economy'] },
+  { id: 'mandates', title: 'Council mandates', text: 'Your governing body — Elder Council, Senate, Privy Council, Parliament, Central Committee and so on, depending on your government — sets one task at a time. Meet it before time runs out for a small reward in gold, influence, manpower, stability or research. If it lapses, nothing is lost and a new mandate follows a couple of turns later. Its seal sits at the bottom-left of the map; tap it to open the mandate.' },
+
   { id: 'chronicle', title: 'The chronicle', text: 'Your nation’s story so far: its great moments by age, and a tally of what you have built. Find it in Realm → Chronicle.' },
   { id: 'news', title: 'News', text: 'News tells what has happened to your nation and, in the World tab, to others.', see: ['news'] },
   { id: 'modes', title: 'Map modes', text: 'The globe button changes what the map shows: political, terrain, population, culture, military, trade, faith or resources.' },
@@ -66,7 +68,7 @@ export function topicForPanel(panel) { return (HANDBOOK.find(h => h.see?.include
 export const COACH = [
   { sel: '#map-host', title: 'This is your world', text: 'Drag to look around, pinch to zoom. Tap any territory to open it. Swipe its panel up for more, down to see the map.' },
   { sel: '#res', title: 'Your resources', text: 'Food, wood, stone, gold, influence and manpower. The small number is the change each turn. Tap any of them to learn what it does.' },
-  { sel: '#nav', title: 'Run your realm', text: 'Realm, cities, army, research and envoys live down here. Realm → Ambitions suggests things to do if you are unsure.' },
+  { sel: '#nav', title: 'Run your realm', text: 'Realm, economy, army, research and envoys live down here. Your council sets one task at a time; its seal sits at the bottom-left of the map.' },
   { sel: '#map-host', title: 'The fog of war', text: 'You see only near your lands and armies. Dark land is unexplored; dimmed land is remembered as you last saw it. Horsemen see further, and neighbours can exchange maps.' },
   { sel: '#t-end', title: 'Nothing moves until you say', text: 'Give orders, then press End Turn and they happen. The game is paused until you are ready.' },
 ];
