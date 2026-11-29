@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -112,3 +112,13 @@ jobs:
           name: HonorOfEmpires-play-bundle
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+
+      - name: Publish the test APK as a GitHub Release (easy to download on a phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="test-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" HonorOfEmpires-1.0.1-TEST.apk android/app/build/outputs/bundle/release/*.aab \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Honor of Empires 1.0.1 test build ${GITHUB_RUN_NUMBER}" \
+            --notes "Tap HonorOfEmpires-1.0.1-TEST.apk below to download it on your phone. Uninstall any older copy first."
