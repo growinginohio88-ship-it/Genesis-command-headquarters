@@ -1,0 +1,26 @@
+{
+  "appId": "com.honorofempires.game",
+  "appName": "Honor of Empires",
+  "webDir": "www",
+  "backgroundColor": "#04091a",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#04091a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1400,
+      "launchAutoHide": true,
+      "backgroundColor": "#04091a",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#04091a"
+    }
+  }
+}
