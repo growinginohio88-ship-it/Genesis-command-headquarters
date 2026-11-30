@@ -57,7 +57,7 @@ jobs:
           cp -r honor-of-empires/android-shell/. build/
           mkdir -p build/base/assets/public
           cp -r honor-of-empires/web/. build/base/assets/public/
-          (cd build && zip -qr ../game.aab BundleConfig.pb base)
+          (cd build && zip -qrD ../game.aab BundleConfig.pb base)   # -D: no directory entries (bundletool rejects them)
           java -jar bundletool.jar validate --bundle=game.aab
 
       - name: Build universal APK
