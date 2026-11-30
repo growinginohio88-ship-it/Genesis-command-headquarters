@@ -70,7 +70,7 @@ jobs:
   emulator-test:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -79,22 +79,25 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Launch on Android 14 emulator
+      - name: Launch on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 30
           target: google_apis
           arch: x86_64
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 4G
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
           script: |
             adb install -r HonorOfEmpires-1.1-test.apk
             adb logcat -c
+            (adb logcat > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
-            sleep 45
+            for t in 10 20 30 40; do sleep 10; echo "t=${t}s pid=$(adb shell pidof com.honorofempires.game || echo none)"; done
             adb exec-out screencap -p > screen.png || true
-            adb logcat -d > logcat.txt || true
-            grep -E "FATAL EXCEPTION|Caused by|Capacitor/Console|chromium" logcat.txt | head -60 || true
+            grep -E "FATAL EXCEPTION|Caused by|Capacitor/Console|chromium|lowmemorykiller|Kill" logcat.txt | head -60 || true
             adb shell pidof com.honorofempires.game && echo "LAUNCH OK: app is running" || { echo "LAUNCH FAILED: app is not running"; exit 1; }
       - if: always()
         uses: actions/upload-artifact@v4
