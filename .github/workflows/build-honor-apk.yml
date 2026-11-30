@@ -1,4 +1,4 @@
-name: Build Honor of Empires test APK
+name: Build Honor of Empires (Play bundle + test APK)
 
 # Rebuilds the installable test APK whenever the merged game (honor-of-empires/web) or this workflow changes.
 # The Android shell (compiled Capacitor app from the Release 1.0 bundle) is reused as-is; only the web game inside changes.
@@ -16,6 +16,7 @@ permissions:
 env:
   RELEASE_TAG: "honor-of-empires-test"
   APK_NAME: "HonorOfEmpires-1.1-test.apk"
+  AAB_NAME: "HonorOfEmpires-1.1-play.aab"
 
 jobs:
   apk:
@@ -59,6 +60,31 @@ jobs:
           cp -r honor-of-empires/web/. build/base/assets/public/
           (cd build && zip -qrD ../game.aab BundleConfig.pb base)   # -D: no directory entries (bundletool rejects them)
           java -jar bundletool.jar validate --bundle=game.aab
+          echo "versionCode: $(java -jar bundletool.jar dump manifest --bundle=game.aab --xpath /manifest/@android:versionCode)"
+          echo "versionName: $(java -jar bundletool.jar dump manifest --bundle=game.aab --xpath /manifest/@android:versionName)"
+
+      # Google Play only accepts a bundle signed with the app's upload key (the key that signed Release 1.0:
+      # CN=Honor of Empires, SHA-1 D8:1D:18:26:...:D1:D1). Add it as repository secrets to get a Play-ready file:
+      #   HOE_UPLOAD_KEYSTORE_B64 (the .jks, base64), HOE_UPLOAD_STORE_PASS, HOE_UPLOAD_KEY_ALIAS, HOE_UPLOAD_KEY_PASS
+      - name: Sign the Play bundle with the upload key (when the secrets are set)
+        env:
+          KS_B64: ${{ secrets.HOE_UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.HOE_UPLOAD_STORE_PASS }}
+          KS_ALIAS: ${{ secrets.HOE_UPLOAD_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.HOE_UPLOAD_KEY_PASS }}
+        run: |
+          cp game.aab "$AAB_NAME"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > upload.jks
+            jarsigner -keystore upload.jks -storepass "$KS_PASS" -keypass "${KEY_PASS:-$KS_PASS}" \
+              -sigalg SHA384withRSA -digestalg SHA-256 -signedjar "$AAB_NAME" game.aab "$KS_ALIAS"
+            keytool -printcert -jarfile "$AAB_NAME" | grep -E "Owner|SHA1"
+            rm -f upload.jks
+            echo "SIGNED=yes" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Upload key secrets not set: $AAB_NAME is UNSIGNED and Google Play will reject it."
+            mv "$AAB_NAME" "HonorOfEmpires-1.1-UNSIGNED.aab"; echo "AAB_NAME=HonorOfEmpires-1.1-UNSIGNED.aab" >> "$GITHUB_ENV"
+          fi
 
       - name: Build universal APK
         run: |
@@ -66,13 +92,17 @@ jobs:
             --ks=test-signing.jks --ks-pass=pass:honortest --ks-key-alias=honortest --key-pass=pass:honortest
           unzip -o -q game.apks universal.apk
           mv universal.apk "$APK_NAME"
-          ls -l "$APK_NAME"
+          ls -l "$APK_NAME" "$AAB_NAME"
+          java -jar bundletool.jar build-apks --bundle=game.aab --output=sizes.apks --ks=test-signing.jks --ks-pass=pass:honortest --ks-key-alias=honortest --key-pass=pass:honortest
+          echo "Play download size (min, max bytes):"; java -jar bundletool.jar get-size total --apks=sizes.apks
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: honor-of-empires-test-apk
-          path: ${{ env.APK_NAME }}
+          name: honor-of-empires-build
+          path: |
+            ${{ env.APK_NAME }}
+            ${{ env.AAB_NAME }}
 
       - name: Publish to the private test release (direct phone download)
         env:
@@ -80,8 +110,8 @@ jobs:
         run: |
           NOTES="Test build from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Uninstall any Play Store copy of Honor of Empires first (different signing key)."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
+            gh release upload "$RELEASE_TAG" "$APK_NAME" "$AAB_NAME" --clobber
             gh release edit "$RELEASE_TAG" --notes "$NOTES" --target "$GITHUB_SHA"
           else
-            gh release create "$RELEASE_TAG" "$APK_NAME" --prerelease --title "Honor of Empires test APK" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create "$RELEASE_TAG" "$APK_NAME" "$AAB_NAME" --prerelease --title "Honor of Empires test APK" --notes "$NOTES" --target "$GITHUB_SHA"
           fi

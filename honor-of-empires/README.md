@@ -14,3 +14,20 @@
 
 ## Install
 Download `HonorOfEmpires-1.1-test.apk` from the **honor-of-empires-test** release. It is signed with a test key, so uninstall any Play Store copy of the game first. Android will ask you to allow installs from your browser or file manager.
+
+## Google Play (version 1.1, versionCode 2)
+The workflow also builds `HonorOfEmpires-1.1-play.aab`, the file Google Play takes. Play only accepts it signed with the
+game's upload key (the key that signed Release 1.0: `CN=Honor of Empires, O=Genesis Entertainment`,
+SHA-1 `D8:1D:18:26:2E:62:22:C1:01:80:03:D5:DD:49:FE:3B:C4:94:D1:D1`). Add these repository secrets
+(Settings → Secrets and variables → Actions) and re-run the workflow:
+
+| Secret | Value |
+|---|---|
+| `HOE_UPLOAD_KEYSTORE_B64` | the upload keystore (.jks) as base64 |
+| `HOE_UPLOAD_STORE_PASS` | keystore password |
+| `HOE_UPLOAD_KEY_ALIAS` | key alias |
+| `HOE_UPLOAD_KEY_PASS` | key password (if different) |
+
+Without them the bundle is published as `HonorOfEmpires-1.1-UNSIGNED.aab`, which Play rejects.
+To bump the version for the next upload: `python3 tools/set_version.py android-shell/base/manifest/AndroidManifest.xml --code 3 --name 1.2`.
+Music was re-encoded to ~32 kbps Opus to keep the app under 100 MB.
