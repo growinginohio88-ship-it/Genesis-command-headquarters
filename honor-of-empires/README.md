@@ -1,8 +1,29 @@
-# Honor of Empires 1.1 test build (merge)
+# Honor of Empires 1.1 (versionCode 3)
 
-- `web/` is the game: Release 1.0 (from `HonorOfEmpires-1_0-release.aab`) merged with Core Build 0.35 (the claude.ai artifact). What changed is listed below.
-- `android-shell/` is the compiled Capacitor app from the Release 1.0 bundle, with the web game removed. It is not edited.
-- `.github/workflows/build-honor-apk.yml` puts the two together on every push to an `honor-of-empires/**` branch, builds a universal APK with bundletool and attaches it to the private pre-release **honor-of-empires-test**.
+- `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
+- `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
+  `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
+- `build-workflow/build-honor-apk.yml` (in the repo: `.github/workflows/`) builds the app natively with Gradle on every
+  push to an `honor-of-empires/**` branch, launches it on an Android emulator, and fails unless it stays open.
+  It publishes `HonorOfEmpires-1.1-UNSIGNED.aab` and `HonorOfEmpires-1.1-test.apk` to the private pre-release
+  **honor-of-empires-test**.
+- `android-shell/` is the old repacked 1.0 shell. Do not use it: its compiled code is missing AndroidX classes and
+  crashes on launch. Kept only for reference.
+
+## Build it yourself
+Node 20, JDK 21 and the Android SDK (platform 36):
+```bash
+cd native && npm install
+rm -rf www && mkdir www && cp -r ../web/. www/
+npx cap add android && npx capacitor-assets generate --android
+cp android-templates/variables.gradle android/variables.gradle
+echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
+npx cap sync android
+# set versionCode / versionName in android/app/build.gradle (raise versionCode by 1 for every Play upload)
+cd android && ./gradlew bundleRelease
+jarsigner -keystore honor_of_empires_upload.jks -sigalg SHA384withRSA -digestalg SHA-256 \
+  -signedjar HonorOfEmpires-play.aab app/build/outputs/bundle/release/app-release.aab upload
+```
 
 ## What the merge contains
 - Base: Release 1.0 (all its systems: espionage, galactic war, council, religion, victory, Android back button, music 4.1…).
@@ -12,22 +33,8 @@
 - Fixed: national borders glowing along internal territory lines (unmatched shared edges).
 - Art (Gemini round 3): 47 unit and 7 ship cards by exact unit id; map art for 8 more cultures (Sub-Saharan, South Asian, Slavic, Steppe, Pacific, First Nations, Circumpolar, Andean), with three city sizes.
 
-## Install
-Download `HonorOfEmpires-1.1-test.apk` from the **honor-of-empires-test** release. It is signed with a test key, so uninstall any Play Store copy of the game first. Android will ask you to allow installs from your browser or file manager.
-
-## Google Play (version 1.1, versionCode 2)
-The workflow also builds `HonorOfEmpires-1.1-play.aab`, the file Google Play takes. Play only accepts it signed with the
-game's upload key (the key that signed Release 1.0: `CN=Honor of Empires, O=Genesis Entertainment`,
-SHA-1 `D8:1D:18:26:2E:62:22:C1:01:80:03:D5:DD:49:FE:3B:C4:94:D1:D1`). Add these repository secrets
-(Settings → Secrets and variables → Actions) and re-run the workflow:
-
-| Secret | Value |
-|---|---|
-| `HOE_UPLOAD_KEYSTORE_B64` | the upload keystore (.jks) as base64 |
-| `HOE_UPLOAD_STORE_PASS` | keystore password |
-| `HOE_UPLOAD_KEY_ALIAS` | key alias |
-| `HOE_UPLOAD_KEY_PASS` | key password (if different) |
-
-Without them the bundle is published as `HonorOfEmpires-1.1-UNSIGNED.aab`, which Play rejects.
-To bump the version for the next upload: `python3 tools/set_version.py android-shell/base/manifest/AndroidManifest.xml --code 3 --name 1.2`.
-Music was re-encoded to ~32 kbps Opus to keep the app under 100 MB.
+## Google Play
+Sign the bundle with the upload key that signed 1.0 (`honor_of_empires_upload.jks`, alias `upload`,
+SHA-256 `DD:B1:71:62:…:5F:19:4A`). To sign on GitHub automatically, add repository secrets
+`HOE_UPLOAD_KEYSTORE_B64`, `HOE_UPLOAD_STORE_PASS`, `HOE_UPLOAD_KEY_ALIAS` (a signing step can then be added to the workflow).
+Music is ~32 kbps Opus so the app stays under 100 MB (Play download about 82 MB).
