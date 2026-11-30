@@ -1,0 +1,41 @@
+/** One way for a nation to gain a technology — research, theft or any future grant — so every path applies
+ *  the same consequences: the era breakthrough, Future-era hooks, and a clean research queue. */
+import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
+import { onTechLearned } from './future.js';
+import { nextFromQueue } from './research.js';
+import { invalidateMods } from './effects.js';
+
+const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
+
+/** Can this nation learn this technology now (it exists, is not locked, is unknown, and its prerequisites are known)? */
+export function canLearn(state, civId, techId) {
+  const t = TECH_BY_ID[techId]; const R = state.research?.[civId];
+  if (!t || !R || t.locked) return false;
+  if (!t.repeatable && R.known.includes(techId)) return false;
+  return t.requires.every(x => R.known.includes(x));
+}
+
+/** Grant a technology. Returns the era the nation entered, if the tech was a breakthrough, else null. */
+export function learnTech(state, civId, techId, newsFn = null) {
+  const tech = TECH_BY_ID[techId]; const R = state.research?.[civId]; const civ = state.civilizations?.[civId];
+  if (!tech || !R || !civ) return null;
+  if (tech.repeatable) R.futureLevel = (R.futureLevel || 0) + 1;
+  else {
+    if (R.known.includes(techId)) return null;
+    R.known.push(techId);
+  }
+  // a tech gained some other way stops being researched or queued; its progress carries into the next
+  if (R.partial) delete R.partial[techId];
+  if (!tech.repeatable) {
+    if (Array.isArray(R.queue)) R.queue = R.queue.filter(id => id !== techId);
+    if (R.current === techId) { R.current = null; if (!nextFromQueue(R)) R.progress = Math.min(R.progress || 0, 50); }
+  }
+  invalidateMods(civId);
+  onTechLearned(state, civId, tech);
+  if (tech.breakthrough && tech.advancesTo && ERA_BY_ID[tech.advancesTo] && !ERA_BY_ID[tech.advancesTo].locked && eraIndex(tech.advancesTo) > eraIndex(civ.eraId)) {
+    civ.eraId = tech.advancesTo;
+    newsFn?.({ kind: 'era', text: `${civ.displayName} enters the ${ERA_BY_ID[tech.advancesTo].name}.`, civIds: [civId], importance: civ.isPlayer ? 3 : (civ.isTribe ? 0 : 1) });
+    return tech.advancesTo;
+  }
+  return null;
+}

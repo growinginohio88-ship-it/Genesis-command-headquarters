@@ -1,0 +1,87 @@
+name: Build Honor of Empires test APK
+
+# Rebuilds the installable test APK whenever the merged game (honor-of-empires/web) or this workflow changes.
+# The Android shell (compiled Capacitor app from the Release 1.0 bundle) is reused as-is; only the web game inside changes.
+on:
+  push:
+    branches: ["honor-of-empires/**"]
+    paths:
+      - "honor-of-empires/**"
+      - ".github/workflows/build-honor-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: "honor-of-empires-test"
+  APK_NAME: "HonorOfEmpires-1.1-test.apk"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download bundletool (latest release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(gh api repos/google/bundletool/releases/latest --jq '.assets[] | select(.name | test("^bundletool-all.*\\.jar$")) | .browser_download_url' | head -1)
+          echo "bundletool: $URL"
+          curl -fsSL -o bundletool.jar "$URL"
+
+      # A stable test signing key, so a newer test APK installs over an older one. It lives only in the Actions cache.
+      - name: Restore test signing key
+        uses: actions/cache@v4
+        with:
+          path: test-signing.jks
+          key: honor-test-signing-key-v1
+
+      - name: Create test signing key (first run only)
+        run: |
+          if [ ! -f test-signing.jks ]; then
+            keytool -genkeypair -keystore test-signing.jks -storepass honortest -keypass honortest \
+              -alias honortest -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Honor of Empires Test, O=Genesis Entertainment, C=US"
+          fi
+
+      - name: Assemble app bundle (Release 1.0 shell + merged web game)
+        run: |
+          rm -rf build && mkdir build
+          cp -r honor-of-empires/android-shell/. build/
+          mkdir -p build/base/assets/public
+          cp -r honor-of-empires/web/. build/base/assets/public/
+          (cd build && zip -qr ../game.aab BundleConfig.pb base)
+          java -jar bundletool.jar validate --bundle=game.aab
+
+      - name: Build universal APK
+        run: |
+          java -jar bundletool.jar build-apks --bundle=game.aab --output=game.apks --mode=universal \
+            --ks=test-signing.jks --ks-pass=pass:honortest --ks-key-alias=honortest --key-pass=pass:honortest
+          unzip -o -q game.apks universal.apk
+          mv universal.apk "$APK_NAME"
+          ls -l "$APK_NAME"
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: honor-of-empires-test-apk
+          path: ${{ env.APK_NAME }}
+
+      - name: Publish to the private test release (direct phone download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Test build from ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. Uninstall any Play Store copy of Honor of Empires first (different signing key)."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_NAME" --clobber
+            gh release edit "$RELEASE_TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$RELEASE_TAG" "$APK_NAME" --prerelease --title "Honor of Empires test APK" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
