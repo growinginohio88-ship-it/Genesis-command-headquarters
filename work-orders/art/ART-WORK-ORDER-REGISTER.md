@@ -54,3 +54,22 @@ The CEO may delegate any WO ID independently. A package owner should report only
 ## Current ART-001 production note
 
 The earlier ART-001 audit/production issue is tracked separately in GitHub Issue #8. Package 01 (Ancient Axeman) is a draft and is not approved or integration-ready. Do not treat the previous image-generation grids/collages as deliverable assets.
+
+
+## Delivery reconciliation — 2026-12-01
+
+The following status snapshot records the legacy ART-WO deliveries reviewed in recent handoffs. “Ready for Art Review” is not final Muse/CEO approval and does not authorize runtime integration.
+
+| WO ID | Current status | Delivery and remaining action |
+|---|---|---|
+| ART-WO-001 — Art Bible & Asset Inventory Control | Ready for Art Review | Inventory package delivered with 55 records and six portrait records, derivatives, and preserved originals. Framing inconsistency was flagged; reconcile that issue before final approval. |
+| ART-WO-002 — Great People & Character Portraits | Ready for Art Review | Portrait package delivered with six portraits, 768×1024 PNG/WebP derivatives, and preserved originals. Framing consistency remains a review item; no runtime integration implied. |
+| ART-WO-003 — Ancient Era Military Units | In Progress | Ancient Axeman is a draft package; it is not approved or integration-ready. Complete the package against the actual Ancient roster and art review criteria. |
+| ART-WO-004 — Later-Era Military Units | In Progress / Final QA Pending | Two-part delivery contains 24 masters (four per era across Iron–Future), 72 derivatives, and 48 originals. Manifests/directories and masters were inspected; accepted compromises are recorded, but final QA is still pending. Do not integrate yet. |
+| ART-WO-005 — Naval Units & Ships | Ready for Art Review | Delivery contains eight naval masters, 24 derivatives, originals, contact sheet, manifest, and QA. Bronze Galley WebP dimensions were corrected and the package rechecked. CEO/user sign-off was given; Muse final sign-off remains pending. Do not integrate before the required final handoff. |
+| ART-WO-006 — Buildings & City Improvements | Ready for Art Review | Eight Ancient building assets with masters, derivatives, originals, contact sheet, and manifest passed technical and visual review without further corrections. Final art approval remains the gate before integration. |
+| ART-WO-007 through ART-WO-018 | Not Started / Ready to Assign | No completed delivery evidence is recorded here. Preserve the existing asset-first audit and no-duplication rules. |
+
+### Separate 1.1 art production gate
+
+The new ART-001–ART-005 production plan and the six-sample sprint in `projects/HONOR_OF_EMPIRES/Production/` are a **separate numbering series** from this ART-WO-001–018 register. The six sample assets remain PROPOSED under the draft Art Bible v0.1. The completed legacy ART-WO-004/005/006 deliveries do not approve the Art Bible, authorize the 52-asset pilot, or permit automatic runtime integration.
