@@ -99,7 +99,13 @@ export async function openSaveRepository({
 }
 
 class LocalStorageSaveRepository {
-  constructor(storage, cause) {\n    this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';\n    for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {\n      const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);\n      if (old != null && storage.getItem(key) == null) storage.setItem(key, old);\n    }\n  }
+  constructor(storage, cause) {
+    this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
+    for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {
+      const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);
+      if (old != null && storage.getItem(key) == null) storage.setItem(key, old);
+    }
+  }
   key(id) { return SAVE_PREFIX + 'repo_' + id.replace(/[^a-z0-9:_-]/gi, '_'); }
   async getRecord(id) {
     const payloadText = this.storage.getItem(this.key(id));
