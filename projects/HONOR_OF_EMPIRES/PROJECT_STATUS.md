@@ -10,7 +10,7 @@
 - Source intake records and a checksum-verified import workflow are being prepared on `intake/honor-of-empires-1.1-baseline`.
 - Latest candidate: `HonorOfEmpires-1.1-source.zip`; complete source is not yet in GitHub.
 - The GitHub connector cannot upload a local directory or binary archive directly, and the working container cannot reach github.com. To bridge this, an import workflow downloads the archive from a designated GitHub Release asset, verifies its SHA-256, extracts the source, validates it, pushes a source branch and opens a PR.
-- One-time external action still required: upload the exact ZIP as a release asset named `HonorOfEmpires-1.1-source.zip` on release tag `honor-of-empires-source-intake`. After that, run the import workflow from Actions.
+- One-time external action still required: publish a GitHub Release tagged `honor-of-empires-source-intake` with the exact asset `HonorOfEmpires-1.1-source.zip`. Publishing automatically starts the importer workflow.
 - No game source files have been modified during intake.
 - Phase 1 save-system/performance excerpts are not verified as integrated.
 
@@ -66,8 +66,7 @@ No engineering file locks are active. Record exact paths and a single write owne
 - Do not activate development tasks against a partial source tree.
 
 ## Next steps
-1. Upload the exact ZIP to release tag `honor-of-empires-source-intake` with asset name `HonorOfEmpires-1.1-source.zip`.
-2. Run `.github/workflows/import-honor-of-empires-source.yml` from GitHub Actions.
-3. Review the generated source-import PR and verify the native CI build/emulator results.
-4. Resolve missing npm scripts and align README instructions with the actual build path.
-5. Issue Phase 1 work orders after the complete source tree is available.
+1. Publish the exact ZIP as the `HonorOfEmpires-1.1-source.zip` asset on release tag `honor-of-empires-source-intake`.
+2. Review the automatically generated source-import PR and verify native CI build/emulator results.
+3. Resolve missing npm scripts and align README instructions with the actual build path.
+4. Issue Phase 1 work orders after the complete source tree is available.
