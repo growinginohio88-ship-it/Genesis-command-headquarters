@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,7 +57,7 @@ async function verifyImports(file) {
   if (visited.has(absolute) || !absolute.startsWith(path.join(webRoot, 'src') + path.sep)) return;
   visited.add(absolute);
   const source = await readFile(absolute, 'utf8');
-  for (const match of source.matchAll(/(?:from\\s*|import\\s*)["']([^"']+)["']/g)) {
+  for (const match of source.matchAll(/(?:from\s*|import\s*)["']([^"']+)["']/g)) {
     const specifier = match[1];
     if (!specifier.startsWith('./') && !specifier.startsWith('../')) continue;
     let target = path.resolve(path.dirname(absolute), specifier);
