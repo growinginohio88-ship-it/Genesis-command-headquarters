@@ -219,6 +219,8 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     const target = state.civilizations?.[targetId];
     if (!target?.alive || targetId === civId) return { ok: false, reason: 'Invalid target.' };
     if (target.faith === civ.faith) return { ok: false, reason: 'Cannot call a Holy War against a nation of your own faith.' };
+    const key = [civId, targetId].sort().join('|');
+    if (state.diplomacy?.[key]?.status === 'war') return { ok: false, reason: 'You are already at war with this nation.' };
 
     res.influence -= 25;
     res.manpower = Number(((res.manpower || 0) + 3.0).toFixed(2));
@@ -226,8 +228,6 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     r.holyWarUntil = (state.turn || 0) + 10;
     r.fervor = Math.min(100, r.fervor + 12);
 
-    const key = [civId, targetId].sort().join('|');
-    if (state.diplomacy?.[key]?.status === 'war') return { ok: false, reason: 'You are already at war with this nation.' };
     state.diplomacy ??= {};
     state.diplomacy[key] = { ...(state.diplomacy[key] || {}), status: 'war', since: state.turn, opinion: -80, warScore: state.diplomacy[key]?.warScore || {} };
     // Diplomatic fault: nations of the target's faith lose opinion
