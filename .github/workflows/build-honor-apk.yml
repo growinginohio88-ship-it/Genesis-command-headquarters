@@ -7,9 +7,12 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches:
+    branches: ["honor-of-empires/**"]
+    paths:
       - "honor-of-empires/**"
-      - "work/reliability-wo017-019-021-016"
+      - ".github/workflows/build-honor-apk.yml"
+  pull_request:
+    branches: [main]
     paths:
       - "honor-of-empires/**"
       - ".github/workflows/build-honor-apk.yml"
