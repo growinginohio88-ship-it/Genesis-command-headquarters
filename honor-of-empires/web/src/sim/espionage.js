@@ -51,7 +51,7 @@ export const COVERT_OPS = [
     cost: { gold: 95, influence: 10 },
     baseSuccess: 0.72,
     detectRisk: 0.25,
-    desc: 'Secretly fund era-specific pirates & raiders to plunder the target nation’s trade lanes.',
+    text: 'Secretly fund era-specific pirates & raiders to plunder the target nation’s trade lanes.',
   }
 ];
 
@@ -82,6 +82,8 @@ export function covertOpCost(state, civId, opId) {
 export function executeCovertOp(state, civId, targetId, opId, newsFn) {
   const op = COVERT_OP_BY_ID[opId];
   if (!op) return { ok: false, reason: 'Unknown covert operation.' };
+  if (!state.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
+  if (targetId === civId) return { ok: false, reason: 'Covert operations must target another civilization.' };
   if (!state.research?.[civId]?.known?.includes('statecraft')) return { ok: false, reason: 'Requires technology: Statecraft.' };
   const target = state.civilizations?.[targetId];
   if (!target?.alive) return { ok: false, reason: 'Target nation is no longer active.' };
@@ -155,6 +157,9 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn) {
       } else {
         summary = `Sabotage cells disrupted ${target.displayName}'s supply lines.`;
       }
+    } else if (opId === 'sponsor_privateers') {
+      const result = sponsorPrivateersOn(state, targetId, newsFn);
+      summary = result?.summary || `Privateers funded against ${target.displayName}: piracy pressure increased.`;
     } else if (opId === 'incite_rebels') {
       target.stability = Math.max(0, (target.stability ?? 70) - 12);
       const tRes = state.resources?.[targetId];
