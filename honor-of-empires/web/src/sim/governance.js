@@ -222,8 +222,8 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
   const allowedSystems = {
     designate_heir: ['dynasty', 'clan'], royal_match: ['dynasty'], adopt_gp: ['dynasty'],
     elect_candidate: ['democracy'], clan_assembly: ['clan'], set_directive: ['regime', 'galactic'],
-    campaign_speech: ['democracy'], nominate_gp: ['democracy'], royal_tournament: ['dynasty'],
-    party_purge: ['regime'], five_year_plan: ['regime'],
+    campaign_speech: ['democracy'], public_rally: ['democracy'], nominate_gp: ['democracy'], royal_tournament: ['dynasty'],
+    party_purge: ['regime', 'galactic'], five_year_plan: ['regime', 'galactic'],
   };
   if (allowedSystems[action] && !allowedSystems[action].includes(g.system)) {
     return { ok: false, reason: 'This action is not available under your current government.' };
@@ -257,8 +257,8 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     return { ok: true, summary: `Adopted ${gp.name} into ${g.dynastyName} and named them Heir!` };
   }
   if (action === 'elect_candidate') {
-    if (!g.electionDue) return { ok: false, reason: 'An election is not currently underway.' };
-    const c = (g.candidates || []).find(x => x.id === payload.candId);
+    const candidates = (g.candidates && g.candidates.length) ? g.candidates : ELECTION_PARTIES.map(p => ({ id: 'snap_' + p.id, name: p.name + ' Nominee', partyId: p.id, traitId: 'reformer', age: 42 }));
+    const c = candidates.find(x => x.id === payload.candId);
     if (!c) return { ok: false, reason: 'Candidate not found.' };
     if ((res.influence || 0) < 8) return { ok: false, reason: 'Need 8 Influence to back a campaign.' };
     res.influence -= 8;
