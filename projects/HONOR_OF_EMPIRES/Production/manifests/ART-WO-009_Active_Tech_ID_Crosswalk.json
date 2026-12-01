@@ -1,0 +1,2707 @@
+{
+  "manifest_id": "ART-WO-009-ACTIVE-TECH-ID-CROSSWALK",
+  "generated_date": "2026-12-01",
+  "registry": "honor-of-empires/web/src/data/rules.js: TECHS / TECH_BY_ID",
+  "source_components": {
+    "base": "honor-of-empires/web/src/data/rules.js",
+    "base_blob_sha": "f3e5da5fa4a2a3371a619213a13e4ebb1ee509d6",
+    "combat": "honor-of-empires/web/src/data/combat.js",
+    "combat_blob_sha": "a9d291bd763a71c9ce2b7684f4292ac38e6c323f",
+    "bonus": "honor-of-empires/web/src/data/tech_tree.js",
+    "bonus_blob_sha": "25a5d8a46d919e80cb8059dab8050ea25a1a9caa",
+    "gates": "honor-of-empires/web/src/data/era_gates.js",
+    "gates_blob_sha": "7290cd86f3231b1cf39d2f35a545c34f6897bec0"
+  },
+  "counts": {
+    "base": 110,
+    "combat": 20,
+    "bonus": 96,
+    "gates": 108,
+    "total_unique_active_techs": 334,
+    "by_era": {
+      "ancient": 35,
+      "bronze": 34,
+      "iron": 44,
+      "medieval": 48,
+      "renaissance": 46,
+      "industrial": 43,
+      "modern": 39,
+      "future": 45
+    }
+  },
+  "naming_rule": "HOE_ICON_TECH_<TECH_ID_UPPERCASE>_01.webp",
+  "entries": [
+    {
+      "id": "agriculture",
+      "name": "Agriculture",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_AGRICULTURE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_AGRICULTURE_01.webp"
+    },
+    {
+      "id": "animal_husbandry",
+      "name": "Animal Husbandry",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ANIMAL_HUSBANDRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_ANIMAL_HUSBANDRY_01.webp"
+    },
+    {
+      "id": "archery",
+      "name": "Archery",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ARCHERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_ARCHERY_01.webp"
+    },
+    {
+      "id": "bronze_working",
+      "name": "Bronze Working",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_BRONZE_WORKING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_BRONZE_WORKING_01.webp"
+    },
+    {
+      "id": "burial_rites",
+      "name": "Burial Rites",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BURIAL_RITES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_BURIAL_RITES_01.webp"
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CALENDAR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_CALENDAR_01.webp"
+    },
+    {
+      "id": "copper_working",
+      "name": "Copper Working",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_COPPER_WORKING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_COPPER_WORKING_01.webp"
+    },
+    {
+      "id": "counting",
+      "name": "Counting",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_COUNTING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_COUNTING_01.webp"
+    },
+    {
+      "id": "dugout_canoes",
+      "name": "Dugout Canoes",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_DUGOUT_CANOES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_DUGOUT_CANOES_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "elders_council",
+      "name": "Elders Council",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ELDERS_COUNCIL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_ELDERS_COUNCIL_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "fire_hardening",
+      "name": "Fire Hardening",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FIRE_HARDENING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_FIRE_HARDENING_01.webp"
+    },
+    {
+      "id": "fishing",
+      "name": "Fishing",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FISHING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_FISHING_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "flint_knapping",
+      "name": "Flint Knapping",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FLINT_KNAPPING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_FLINT_KNAPPING_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "foraging_lore",
+      "name": "Foraging Lore",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FORAGING_LORE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_FORAGING_LORE_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "hide_shields",
+      "name": "Hide Shields",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_HIDE_SHIELDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_HIDE_SHIELDS_01.webp"
+    },
+    {
+      "id": "horseback_riding",
+      "name": "Horseback Riding",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_HORSEBACK_RIDING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_HORSEBACK_RIDING_01.webp"
+    },
+    {
+      "id": "hunting",
+      "name": "Hunting",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_HUNTING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_HUNTING_01.webp"
+    },
+    {
+      "id": "kinship",
+      "name": "Kinship Ties",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_KINSHIP_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_KINSHIP_01.webp"
+    },
+    {
+      "id": "masonry",
+      "name": "Masonry",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MASONRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_MASONRY_01.webp"
+    },
+    {
+      "id": "mining",
+      "name": "Mining",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MINING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_MINING_01.webp"
+    },
+    {
+      "id": "mysticism",
+      "name": "Mysticism",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MYSTICISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_MYSTICISM_01.webp"
+    },
+    {
+      "id": "oral_tradition",
+      "name": "Oral Tradition",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ORAL_TRADITION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_ORAL_TRADITION_01.webp"
+    },
+    {
+      "id": "pottery",
+      "name": "Pottery",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_POTTERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_POTTERY_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "raft_navigation",
+      "name": "Raft Navigation",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RAFT_NAVIGATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_RAFT_NAVIGATION_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "reed_boats",
+      "name": "Reed Boats",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_REED_BOATS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_REED_BOATS_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "seed_selection",
+      "name": "Seed Selection",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SEED_SELECTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_SEED_SELECTION_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "spear_craft",
+      "name": "Spear Craft",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SPEAR_CRAFT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_SPEAR_CRAFT_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "star_lore",
+      "name": "Star Lore",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_STAR_LORE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_STAR_LORE_01.webp"
+    },
+    {
+      "id": "stone_tools",
+      "name": "Stone Tools",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_STONE_TOOLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_STONE_TOOLS_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "tally_marks",
+      "name": "Tally Marks",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TALLY_MARKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_TALLY_MARKS_01.webp"
+    },
+    {
+      "era": "ancient",
+      "id": "totems",
+      "name": "Totems",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TOTEMS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_TOTEMS_01.webp"
+    },
+    {
+      "id": "tribal_warfare",
+      "name": "Tribal Warfare",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TRIBAL_WARFARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_TRIBAL_WARFARE_01.webp"
+    },
+    {
+      "id": "war_bands",
+      "name": "War Bands",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_WAR_BANDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_WAR_BANDS_01.webp"
+    },
+    {
+      "id": "weaving",
+      "name": "Weaving",
+      "era": "ancient",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_WEAVING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_WEAVING_01.webp"
+    },
+    {
+      "id": "writing",
+      "name": "Writing",
+      "era": "ancient",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_WRITING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/ancient/HOE_ICON_TECH_WRITING_01.webp"
+    },
+    {
+      "id": "brick_kilns",
+      "name": "Brick Kilns",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BRICK_KILNS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_BRICK_KILNS_01.webp"
+    },
+    {
+      "id": "bronze_armour",
+      "name": "Bronze Armour",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BRONZE_ARMOUR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_BRONZE_ARMOUR_01.webp"
+    },
+    {
+      "id": "bronze_casting",
+      "name": "Bronze Casting",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BRONZE_CASTING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_BRONZE_CASTING_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "bronze_shields",
+      "name": "Bronze Shields",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BRONZE_SHIELDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_BRONZE_SHIELDS_01.webp"
+    },
+    {
+      "id": "caravans",
+      "name": "Caravans",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CARAVANS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CARAVANS_01.webp"
+    },
+    {
+      "id": "celestial_navigation",
+      "name": "Celestial Navigation",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CELESTIAL_NAVIGATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CELESTIAL_NAVIGATION_01.webp"
+    },
+    {
+      "id": "census",
+      "name": "Census",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CENSUS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CENSUS_01.webp"
+    },
+    {
+      "id": "chariotry",
+      "name": "Chariotry",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CHARIOTRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CHARIOTRY_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "coastal_pilots",
+      "name": "Coastal Pilots",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_COASTAL_PILOTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_COASTAL_PILOTS_01.webp"
+    },
+    {
+      "id": "code_of_laws",
+      "name": "Code of Laws",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CODE_OF_LAWS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CODE_OF_LAWS_01.webp"
+    },
+    {
+      "id": "composite_bow",
+      "name": "Composite Bow",
+      "era": "bronze",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_COMPOSITE_BOW_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_COMPOSITE_BOW_01.webp"
+    },
+    {
+      "id": "construction",
+      "name": "Construction",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CONSTRUCTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CONSTRUCTION_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "crop_rotation_b",
+      "name": "Crop Rotation B",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CROP_ROTATION_B_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CROP_ROTATION_B_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "cuneiform",
+      "name": "Cuneiform",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CUNEIFORM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CUNEIFORM_01.webp"
+    },
+    {
+      "id": "currency",
+      "name": "Currency",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CURRENCY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_CURRENCY_01.webp"
+    },
+    {
+      "id": "divine_kingship",
+      "name": "Divine Kingship",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_DIVINE_KINGSHIP_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_DIVINE_KINGSHIP_01.webp"
+    },
+    {
+      "id": "envoys",
+      "name": "Envoys",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ENVOYS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_ENVOYS_01.webp"
+    },
+    {
+      "id": "iron_working",
+      "name": "Iron Working",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_IRON_WORKING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_IRON_WORKING_01.webp"
+    },
+    {
+      "id": "irrigation",
+      "name": "Irrigation",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_IRRIGATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_IRRIGATION_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "kiln_mastery",
+      "name": "Kiln Mastery",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_KILN_MASTERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_KILN_MASTERY_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "market_squares",
+      "name": "Market Squares",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MARKET_SQUARES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_MARKET_SQUARES_01.webp"
+    },
+    {
+      "id": "mathematics",
+      "name": "Mathematics",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MATHEMATICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_MATHEMATICS_01.webp"
+    },
+    {
+      "id": "naval_rams",
+      "name": "Naval Rams",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NAVAL_RAMS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_NAVAL_RAMS_01.webp"
+    },
+    {
+      "id": "phalanx",
+      "name": "Phalanx",
+      "era": "bronze",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_PHALANX_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_PHALANX_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "phalanx_drill",
+      "name": "Phalanx Drill",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_PHALANX_DRILL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_PHALANX_DRILL_01.webp"
+    },
+    {
+      "id": "polytheism",
+      "name": "Polytheism",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_POLYTHEISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_POLYTHEISM_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "record_keeping",
+      "name": "Record Keeping",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RECORD_KEEPING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_RECORD_KEEPING_01.webp"
+    },
+    {
+      "id": "sailing",
+      "name": "Sailing",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SAILING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_SAILING_01.webp"
+    },
+    {
+      "id": "scribes",
+      "name": "Scribes",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_SCRIBES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_SCRIBES_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "temple_rites",
+      "name": "Temple Rites",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TEMPLE_RITES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_TEMPLE_RITES_01.webp"
+    },
+    {
+      "id": "terrace_farming",
+      "name": "Terrace Farming",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TERRACE_FARMING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_TERRACE_FARMING_01.webp"
+    },
+    {
+      "id": "the_wheel",
+      "name": "The Wheel",
+      "era": "bronze",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_THE_WHEEL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_THE_WHEEL_01.webp"
+    },
+    {
+      "era": "bronze",
+      "id": "timber_framing",
+      "name": "Timber Framing",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TIMBER_FRAMING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_TIMBER_FRAMING_01.webp"
+    },
+    {
+      "id": "tin_trade",
+      "name": "Tin Trade",
+      "era": "bronze",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TIN_TRADE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/bronze/HOE_ICON_TECH_TIN_TRADE_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "bloomery",
+      "name": "Bloomery",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BLOOMERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_BLOOMERY_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "camp_discipline",
+      "name": "Camp Discipline",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CAMP_DISCIPLINE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_CAMP_DISCIPLINE_01.webp"
+    },
+    {
+      "id": "cavalry_tactics",
+      "name": "Cavalry Tactics",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CAVALRY_TACTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_CAVALRY_TACTICS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "civic_assembly",
+      "name": "Civic Assembly",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CIVIC_ASSEMBLY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_CIVIC_ASSEMBLY_01.webp"
+    },
+    {
+      "id": "civil_service",
+      "name": "Civil Service",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CIVIL_SERVICE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_CIVIL_SERVICE_01.webp"
+    },
+    {
+      "id": "coinage",
+      "name": "Coinage",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_COINAGE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_COINAGE_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "coinage_reform",
+      "name": "Coinage Reform",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_COINAGE_REFORM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_COINAGE_REFORM_01.webp"
+    },
+    {
+      "id": "crop_rotation",
+      "name": "Crop Rotation",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CROP_ROTATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_CROP_ROTATION_01.webp"
+    },
+    {
+      "id": "drama",
+      "name": "Drama & Poetry",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_DRAMA_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_DRAMA_01.webp"
+    },
+    {
+      "id": "engineering",
+      "name": "Engineering",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ENGINEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_ENGINEERING_01.webp"
+    },
+    {
+      "id": "feudalism",
+      "name": "Feudalism",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FEUDALISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_FEUDALISM_01.webp"
+    },
+    {
+      "id": "fortification",
+      "name": "Fortification",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FORTIFICATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_FORTIFICATION_01.webp"
+    },
+    {
+      "id": "herbalism",
+      "name": "Herbalism",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_HERBALISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_HERBALISM_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "historical_records",
+      "name": "Historical Records",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_HISTORICAL_RECORDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_HISTORICAL_RECORDS_01.webp"
+    },
+    {
+      "id": "horse_archery",
+      "name": "Horse Archery",
+      "era": "iron",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_HORSE_ARCHERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_HORSE_ARCHERY_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "iron_forges",
+      "name": "Iron Forges",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_IRON_FORGES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_IRON_FORGES_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "iron_ploughshare",
+      "name": "Iron Ploughshare",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_IRON_PLOUGHSHARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_IRON_PLOUGHSHARE_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "iron_swords",
+      "name": "Iron Swords",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_IRON_SWORDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_IRON_SWORDS_01.webp"
+    },
+    {
+      "id": "iron_tools",
+      "name": "Iron Tools",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_IRON_TOOLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_IRON_TOOLS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "iron_tools_g",
+      "name": "Iron Tools G",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_IRON_TOOLS_G_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_IRON_TOOLS_G_01.webp"
+    },
+    {
+      "id": "legions",
+      "name": "Legions",
+      "era": "iron",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_LEGIONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_LEGIONS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "lighthouses",
+      "name": "Lighthouses",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_LIGHTHOUSES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_LIGHTHOUSES_01.webp"
+    },
+    {
+      "id": "logic",
+      "name": "Logic",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_LOGIC_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_LOGIC_01.webp"
+    },
+    {
+      "id": "military_engineering",
+      "name": "Military Engineering",
+      "era": "iron",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_MILITARY_ENGINEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_MILITARY_ENGINEERING_01.webp"
+    },
+    {
+      "id": "military_logistics",
+      "name": "Military Logistics",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MILITARY_LOGISTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_MILITARY_LOGISTICS_01.webp"
+    },
+    {
+      "id": "mounted_shock",
+      "name": "Mounted Shock",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MOUNTED_SHOCK_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_MOUNTED_SHOCK_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "natural_inquiry",
+      "name": "Natural Inquiry",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_NATURAL_INQUIRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_NATURAL_INQUIRY_01.webp"
+    },
+    {
+      "id": "naval_tactics",
+      "name": "Naval Tactics",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NAVAL_TACTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_NAVAL_TACTICS_01.webp"
+    },
+    {
+      "id": "philosophy",
+      "name": "Philosophy",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PHILOSOPHY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_PHILOSOPHY_01.webp"
+    },
+    {
+      "id": "professional_soldiers",
+      "name": "Professional Soldiers",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PROFESSIONAL_SOLDIERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_PROFESSIONAL_SOLDIERS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "rhetoric",
+      "name": "Rhetoric",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RHETORIC_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_RHETORIC_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "road_courts",
+      "name": "Road Courts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ROAD_COURTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_ROAD_COURTS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "salt_works",
+      "name": "Salt Works",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SALT_WORKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SALT_WORKS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "scale_armour",
+      "name": "Scale Armour",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SCALE_ARMOUR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SCALE_ARMOUR_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "sea_lanes",
+      "name": "Sea Lanes",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SEA_LANES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SEA_LANES_01.webp"
+    },
+    {
+      "id": "siege_craft",
+      "name": "Siege Craft",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SIEGE_CRAFT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SIEGE_CRAFT_01.webp"
+    },
+    {
+      "id": "siege_towers",
+      "name": "Siege Towers",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_SIEGE_TOWERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SIEGE_TOWERS_01.webp"
+    },
+    {
+      "id": "statecraft",
+      "name": "Statecraft",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_STATECRAFT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_STATECRAFT_01.webp"
+    },
+    {
+      "id": "surveying",
+      "name": "Surveying",
+      "era": "iron",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_SURVEYING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_SURVEYING_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "tax_surveys",
+      "name": "Tax Surveys",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TAX_SURVEYS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_TAX_SURVEYS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "trade_leagues",
+      "name": "Trade Leagues",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_TRADE_LEAGUES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_TRADE_LEAGUES_01.webp"
+    },
+    {
+      "id": "trade_networks",
+      "name": "Trade Networks",
+      "era": "iron",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_TRADE_NETWORKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_TRADE_NETWORKS_01.webp"
+    },
+    {
+      "id": "war_elephants",
+      "name": "War Elephants",
+      "era": "iron",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_WAR_ELEPHANTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_WAR_ELEPHANTS_01.webp"
+    },
+    {
+      "era": "iron",
+      "id": "war_galleys",
+      "name": "War Galleys",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_WAR_GALLEYS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/iron/HOE_ICON_TECH_WAR_GALLEYS_01.webp"
+    },
+    {
+      "id": "alchemy",
+      "name": "Alchemy",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ALCHEMY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_ALCHEMY_01.webp"
+    },
+    {
+      "id": "algebra",
+      "name": "Algebra",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ALGEBRA_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_ALGEBRA_01.webp"
+    },
+    {
+      "id": "banking",
+      "name": "Banking",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_BANKING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_BANKING_01.webp"
+    },
+    {
+      "id": "canon_law",
+      "name": "Canon Law",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CANON_LAW_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CANON_LAW_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "castle_garrisons",
+      "name": "Castle Garrisons",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CASTLE_GARRISONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CASTLE_GARRISONS_01.webp"
+    },
+    {
+      "id": "castles",
+      "name": "Castles",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CASTLES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CASTLES_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "cathedral_schools",
+      "name": "Cathedral Schools",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CATHEDRAL_SCHOOLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CATHEDRAL_SCHOOLS_01.webp"
+    },
+    {
+      "id": "chivalry",
+      "name": "Chivalry",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CHIVALRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CHIVALRY_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "church_courts",
+      "name": "Church Courts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CHURCH_COURTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CHURCH_COURTS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "cogs_and_carracks",
+      "name": "Cogs And Carracks",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_COGS_AND_CARRACKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_COGS_AND_CARRACKS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "compass_lore",
+      "name": "Compass Lore",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_COMPASS_LORE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_COMPASS_LORE_01.webp"
+    },
+    {
+      "id": "crossbows",
+      "name": "Crossbows",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CROSSBOWS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CROSSBOWS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "crusader_orders",
+      "name": "Crusader Orders",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CRUSADER_ORDERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_CRUSADER_ORDERS_01.webp"
+    },
+    {
+      "id": "field_medicine",
+      "name": "Field Medicine",
+      "era": "medieval",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_FIELD_MEDICINE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_FIELD_MEDICINE_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "field_rotation",
+      "name": "Field Rotation",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FIELD_ROTATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_FIELD_ROTATION_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "forge_hammers",
+      "name": "Forge Hammers",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FORGE_HAMMERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_FORGE_HAMMERS_01.webp"
+    },
+    {
+      "id": "gothic_architecture",
+      "name": "Gothic Architecture",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_GOTHIC_ARCHITECTURE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_GOTHIC_ARCHITECTURE_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "guild_charters",
+      "name": "Guild Charters",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_GUILD_CHARTERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_GUILD_CHARTERS_01.webp"
+    },
+    {
+      "id": "guilds",
+      "name": "Guilds",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_GUILDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_GUILDS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "harbour_cranes",
+      "name": "Harbour Cranes",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_HARBOUR_CRANES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_HARBOUR_CRANES_01.webp"
+    },
+    {
+      "id": "heavy_plough",
+      "name": "Heavy Plough",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_HEAVY_PLOUGH_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_HEAVY_PLOUGH_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "heavy_ploughs",
+      "name": "Heavy Ploughs",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_HEAVY_PLOUGHS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_HEAVY_PLOUGHS_01.webp"
+    },
+    {
+      "id": "heraldry",
+      "name": "Heraldry",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_HERALDRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_HERALDRY_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "illuminated_scripts",
+      "name": "Illuminated Scripts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ILLUMINATED_SCRIPTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_ILLUMINATED_SCRIPTS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "iron_foundries",
+      "name": "Iron Foundries",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_IRON_FOUNDRIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_IRON_FOUNDRIES_01.webp"
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "era": "medieval",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_LONGBOW_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_LONGBOW_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "longbow_drill",
+      "name": "Longbow Drill",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_LONGBOW_DRILL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_LONGBOW_DRILL_01.webp"
+    },
+    {
+      "id": "magnetic_compass",
+      "name": "Magnetic Compass",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MAGNETIC_COMPASS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MAGNETIC_COMPASS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "manorial_courts",
+      "name": "Manorial Courts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MANORIAL_COURTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MANORIAL_COURTS_01.webp"
+    },
+    {
+      "id": "manorialism",
+      "name": "Manorialism",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MANORIALISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MANORIALISM_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "market_charters",
+      "name": "Market Charters",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MARKET_CHARTERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MARKET_CHARTERS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "masons_lodges",
+      "name": "Masons Lodges",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MASONS_LODGES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MASONS_LODGES_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "monastic_libraries",
+      "name": "Monastic Libraries",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MONASTIC_LIBRARIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_MONASTIC_LIBRARIES_01.webp"
+    },
+    {
+      "id": "pike_drill",
+      "name": "Pike Drill",
+      "era": "medieval",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_PIKE_DRILL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_PIKE_DRILL_01.webp"
+    },
+    {
+      "id": "pilgrimages",
+      "name": "Pilgrimages",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PILGRIMAGES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_PILGRIMAGES_01.webp"
+    },
+    {
+      "id": "plate_armour",
+      "name": "Plate Armour",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PLATE_ARMOUR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_PLATE_ARMOUR_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "plate_harness",
+      "name": "Plate Harness",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_PLATE_HARNESS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_PLATE_HARNESS_01.webp"
+    },
+    {
+      "id": "printing_press",
+      "name": "Printing Press",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PRINTING_PRESS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_PRINTING_PRESS_01.webp"
+    },
+    {
+      "id": "scholasticism",
+      "name": "Scholasticism",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SCHOLASTICISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_SCHOLASTICISM_01.webp"
+    },
+    {
+      "id": "shipbuilding",
+      "name": "Shipbuilding",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SHIPBUILDING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_SHIPBUILDING_01.webp"
+    },
+    {
+      "id": "siege_engines",
+      "name": "Siege Engines",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SIEGE_ENGINES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_SIEGE_ENGINES_01.webp"
+    },
+    {
+      "id": "stirrups",
+      "name": "Stirrups",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_STIRRUPS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_STIRRUPS_01.webp"
+    },
+    {
+      "id": "theology",
+      "name": "Theology",
+      "era": "medieval",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_THEOLOGY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_THEOLOGY_01.webp"
+    },
+    {
+      "id": "three_field_system",
+      "name": "Three-Field System",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_THREE_FIELD_SYSTEM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_THREE_FIELD_SYSTEM_01.webp"
+    },
+    {
+      "id": "trade_fairs",
+      "name": "Trade Fairs",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TRADE_FAIRS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_TRADE_FAIRS_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "universities_of_law",
+      "name": "Universities Of Law",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_UNIVERSITIES_OF_LAW_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_UNIVERSITIES_OF_LAW_01.webp"
+    },
+    {
+      "id": "water_power",
+      "name": "Water Power",
+      "era": "medieval",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_WATER_POWER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_WATER_POWER_01.webp"
+    },
+    {
+      "era": "medieval",
+      "id": "watermills",
+      "name": "Watermills",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_WATERMILLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/medieval/HOE_ICON_TECH_WATERMILLS_01.webp"
+    },
+    {
+      "id": "absolutism",
+      "name": "Absolutism",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ABSOLUTISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_ABSOLUTISM_01.webp"
+    },
+    {
+      "id": "accounting",
+      "name": "Double-Entry Accounting",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ACCOUNTING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_ACCOUNTING_01.webp"
+    },
+    {
+      "id": "astronomy",
+      "name": "Astronomy",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ASTRONOMY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_ASTRONOMY_01.webp"
+    },
+    {
+      "id": "ballistics",
+      "name": "Ballistics",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BALLISTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BALLISTICS_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "banking_houses",
+      "name": "Banking Houses",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BANKING_HOUSES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BANKING_HOUSES_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "bastion_forts",
+      "name": "Bastion Forts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BASTION_FORTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BASTION_FORTS_01.webp"
+    },
+    {
+      "id": "bayonets",
+      "name": "Bayonets",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BAYONETS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BAYONETS_01.webp"
+    },
+    {
+      "id": "blast_furnace",
+      "name": "Blast Furnace",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BLAST_FURNACE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BLAST_FURNACE_01.webp"
+    },
+    {
+      "id": "bureaucracy",
+      "name": "Bureaucracy",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_BUREAUCRACY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_BUREAUCRACY_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "canal_locks",
+      "name": "Canal Locks",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CANAL_LOCKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_CANAL_LOCKS_01.webp"
+    },
+    {
+      "id": "cartography",
+      "name": "Cartography",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CARTOGRAPHY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_CARTOGRAPHY_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "chartered_companies",
+      "name": "Chartered Companies",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CHARTERED_COMPANIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_CHARTERED_COMPANIES_01.webp"
+    },
+    {
+      "id": "cuirassiers",
+      "name": "Heavy Horse",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CUIRASSIERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_CUIRASSIERS_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "double_entry",
+      "name": "Double Entry",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_DOUBLE_ENTRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_DOUBLE_ENTRY_01.webp"
+    },
+    {
+      "id": "dragoons",
+      "name": "Dragoons",
+      "era": "renaissance",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_DRAGOONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_DRAGOONS_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "drilled_regiments",
+      "name": "Drilled Regiments",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_DRILLED_REGIMENTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_DRILLED_REGIMENTS_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "embassies",
+      "name": "Embassies",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_EMBASSIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_EMBASSIES_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "empirical_method",
+      "name": "Empirical Method",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_EMPIRICAL_METHOD_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_EMPIRICAL_METHOD_01.webp"
+    },
+    {
+      "id": "enclosure",
+      "name": "Enclosure",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ENCLOSURE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_ENCLOSURE_01.webp"
+    },
+    {
+      "id": "field_artillery",
+      "name": "Field Artillery",
+      "era": "renaissance",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_FIELD_ARTILLERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_FIELD_ARTILLERY_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "foundry_guns",
+      "name": "Foundry Guns",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FOUNDRY_GUNS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_FOUNDRY_GUNS_01.webp"
+    },
+    {
+      "id": "gunpowder",
+      "name": "Gunpowder",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_GUNPOWDER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_GUNPOWDER_01.webp"
+    },
+    {
+      "id": "humanism",
+      "name": "Humanism",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_HUMANISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_HUMANISM_01.webp"
+    },
+    {
+      "id": "joint_stock",
+      "name": "Joint-Stock Companies",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_JOINT_STOCK_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_JOINT_STOCK_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "joint_ventures",
+      "name": "Joint Ventures",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_JOINT_VENTURES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_JOINT_VENTURES_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "learned_societies",
+      "name": "Learned Societies",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_LEARNED_SOCIETIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_LEARNED_SOCIETIES_01.webp"
+    },
+    {
+      "id": "mercantilism",
+      "name": "Mercantilism",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MERCANTILISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_MERCANTILISM_01.webp"
+    },
+    {
+      "id": "military_drill",
+      "name": "Military Drill",
+      "era": "renaissance",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_MILITARY_DRILL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_MILITARY_DRILL_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "musket_squares",
+      "name": "Musket Squares",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MUSKET_SQUARES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_MUSKET_SQUARES_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "naval_dockyards",
+      "name": "Naval Dockyards",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_NAVAL_DOCKYARDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_NAVAL_DOCKYARDS_01.webp"
+    },
+    {
+      "id": "naval_gunnery",
+      "name": "Naval Gunnery",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NAVAL_GUNNERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_NAVAL_GUNNERY_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "observatories_g",
+      "name": "Observatories G",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_OBSERVATORIES_G_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_OBSERVATORIES_G_01.webp"
+    },
+    {
+      "id": "ocean_navigation",
+      "name": "Ocean Navigation",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_OCEAN_NAVIGATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_OCEAN_NAVIGATION_01.webp"
+    },
+    {
+      "id": "parliamentarism",
+      "name": "Parliamentarism",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PARLIAMENTARISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PARLIAMENTARISM_01.webp"
+    },
+    {
+      "id": "patronage",
+      "name": "Patronage of the Arts",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PATRONAGE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PATRONAGE_01.webp"
+    },
+    {
+      "id": "physics",
+      "name": "Physics",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PHYSICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PHYSICS_01.webp"
+    },
+    {
+      "id": "pike_and_shot",
+      "name": "Pike and Shot",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PIKE_AND_SHOT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PIKE_AND_SHOT_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "printing_workshops",
+      "name": "Printing Workshops",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_PRINTING_WORKSHOPS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PRINTING_WORKSHOPS_01.webp"
+    },
+    {
+      "id": "privateering",
+      "name": "Privateering",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PRIVATEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_PRIVATEERING_01.webp"
+    },
+    {
+      "id": "scientific_method",
+      "name": "Scientific Method",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_SCIENTIFIC_METHOD_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_SCIENTIFIC_METHOD_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "ships_of_the_line",
+      "name": "Ships Of The Line",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SHIPS_OF_THE_LINE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_SHIPS_OF_THE_LINE_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "smelting_works",
+      "name": "Smelting Works",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SMELTING_WORKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_SMELTING_WORKS_01.webp"
+    },
+    {
+      "id": "standing_armies",
+      "name": "Standing Armies",
+      "era": "renaissance",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_STANDING_ARMIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_STANDING_ARMIES_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "standing_courts",
+      "name": "Standing Courts",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_STANDING_COURTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_STANDING_COURTS_01.webp"
+    },
+    {
+      "era": "renaissance",
+      "id": "state_bureaus",
+      "name": "State Bureaus",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_STATE_BUREAUS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_STATE_BUREAUS_01.webp"
+    },
+    {
+      "id": "steam_power",
+      "name": "Steam Power",
+      "era": "renaissance",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_STEAM_POWER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/renaissance/HOE_ICON_TECH_STEAM_POWER_01.webp"
+    },
+    {
+      "id": "anti_tank_weapons",
+      "name": "Anti-Tank Weapons",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_ANTI_TANK_WEAPONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ANTI_TANK_WEAPONS_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "applied_chemistry",
+      "name": "Applied Chemistry",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_APPLIED_CHEMISTRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_APPLIED_CHEMISTRY_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "armoured_steamers",
+      "name": "Armoured Steamers",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ARMOURED_STEAMERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ARMOURED_STEAMERS_01.webp"
+    },
+    {
+      "id": "artillery",
+      "name": "Modern Artillery",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ARTILLERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ARTILLERY_01.webp"
+    },
+    {
+      "id": "aviation",
+      "name": "Aviation",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_AVIATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_AVIATION_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "breech_loaders",
+      "name": "Breech Loaders",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BREECH_LOADERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_BREECH_LOADERS_01.webp"
+    },
+    {
+      "id": "chemistry",
+      "name": "Chemistry",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CHEMISTRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_CHEMISTRY_01.webp"
+    },
+    {
+      "id": "combat_engineering",
+      "name": "Combat Engineering",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_COMBAT_ENGINEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_COMBAT_ENGINEERING_01.webp"
+    },
+    {
+      "id": "combustion",
+      "name": "Combustion",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_COMBUSTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_COMBUSTION_01.webp"
+    },
+    {
+      "id": "conscription",
+      "name": "Conscription",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_CONSCRIPTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_CONSCRIPTION_01.webp"
+    },
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_DEMOCRACY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_DEMOCRACY_01.webp"
+    },
+    {
+      "id": "dreadnoughts",
+      "name": "Dreadnoughts",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_DREADNOUGHTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_DREADNOUGHTS_01.webp"
+    },
+    {
+      "id": "economics",
+      "name": "Economics",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ECONOMICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ECONOMICS_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "electrical_science",
+      "name": "Electrical Science",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ELECTRICAL_SCIENCE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ELECTRICAL_SCIENCE_01.webp"
+    },
+    {
+      "id": "electronics",
+      "name": "Electronics",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ELECTRONICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_ELECTRONICS_01.webp"
+    },
+    {
+      "id": "fertiliser",
+      "name": "Chemical Fertiliser",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_FERTILISER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_FERTILISER_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "free_press",
+      "name": "Free Press",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_FREE_PRESS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_FREE_PRESS_01.webp"
+    },
+    {
+      "id": "industrialization",
+      "name": "Industrialization",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_INDUSTRIALIZATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_INDUSTRIALIZATION_01.webp"
+    },
+    {
+      "id": "ironclads",
+      "name": "Ironclads",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_IRONCLADS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_IRONCLADS_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "joint_enterprise",
+      "name": "Joint Enterprise",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_JOINT_ENTERPRISE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_JOINT_ENTERPRISE_01.webp"
+    },
+    {
+      "id": "machine_guns",
+      "name": "Machine Guns",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_MACHINE_GUNS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MACHINE_GUNS_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "machine_tools",
+      "name": "Machine Tools",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MACHINE_TOOLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MACHINE_TOOLS_01.webp"
+    },
+    {
+      "id": "mass_production",
+      "name": "Mass Production",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MASS_PRODUCTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MASS_PRODUCTION_01.webp"
+    },
+    {
+      "id": "mechanized_warfare",
+      "name": "Mechanised Warfare",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MECHANIZED_WARFARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MECHANIZED_WARFARE_01.webp"
+    },
+    {
+      "id": "military_medicine",
+      "name": "Military Medicine",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_MILITARY_MEDICINE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MILITARY_MEDICINE_01.webp"
+    },
+    {
+      "id": "motorisation",
+      "name": "Motorisation",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_MOTORISATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_MOTORISATION_01.webp"
+    },
+    {
+      "id": "nationalism",
+      "name": "Nationalism",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NATIONALISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_NATIONALISM_01.webp"
+    },
+    {
+      "id": "public_education",
+      "name": "Public Education",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PUBLIC_EDUCATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_PUBLIC_EDUCATION_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "public_schooling",
+      "name": "Public Schooling",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_PUBLIC_SCHOOLING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_PUBLIC_SCHOOLING_01.webp"
+    },
+    {
+      "id": "railways",
+      "name": "Railways",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_RAILWAYS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_RAILWAYS_01.webp"
+    },
+    {
+      "id": "refrigeration",
+      "name": "Refrigeration",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_REFRIGERATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_REFRIGERATION_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "rifled_artillery",
+      "name": "Rifled Artillery",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RIFLED_ARTILLERY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_RIFLED_ARTILLERY_01.webp"
+    },
+    {
+      "id": "rifling",
+      "name": "Rifling",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_RIFLING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_RIFLING_01.webp"
+    },
+    {
+      "id": "sanitation",
+      "name": "Sanitation",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_SANITATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_SANITATION_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "screw_steamers",
+      "name": "Screw Steamers",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SCREW_STEAMERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_SCREW_STEAMERS_01.webp"
+    },
+    {
+      "id": "socialism",
+      "name": "Socialism",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SOCIALISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_SOCIALISM_01.webp"
+    },
+    {
+      "id": "steel",
+      "name": "Steel",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_STEEL_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_STEEL_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "steel_mills",
+      "name": "Steel Mills",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_STEEL_MILLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_STEEL_MILLS_01.webp"
+    },
+    {
+      "era": "industrial",
+      "id": "stock_exchanges",
+      "name": "Stock Exchanges",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_STOCK_EXCHANGES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_STOCK_EXCHANGES_01.webp"
+    },
+    {
+      "id": "submarines",
+      "name": "Submarines",
+      "era": "industrial",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_SUBMARINES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_SUBMARINES_01.webp"
+    },
+    {
+      "id": "telegraph",
+      "name": "Telegraph",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_TELEGRAPH_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_TELEGRAPH_01.webp"
+    },
+    {
+      "id": "total_war",
+      "name": "Total War",
+      "era": "industrial",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_TOTAL_WAR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_TOTAL_WAR_01.webp"
+    },
+    {
+      "id": "trench_warfare",
+      "name": "Trench Warfare",
+      "era": "industrial",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TRENCH_WARFARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/industrial/HOE_ICON_TECH_TRENCH_WARFARE_01.webp"
+    },
+    {
+      "id": "antibiotics",
+      "name": "Antibiotics",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ANTIBIOTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_ANTIBIOTICS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "assembly_lines",
+      "name": "Assembly Lines",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_ASSEMBLY_LINES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_ASSEMBLY_LINES_01.webp"
+    },
+    {
+      "id": "automation",
+      "name": "Automation",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_AUTOMATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_AUTOMATION_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "automation_g",
+      "name": "Automation G",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_AUTOMATION_G_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_AUTOMATION_G_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "broadcast_media",
+      "name": "Broadcast Media",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_BROADCAST_MEDIA_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_BROADCAST_MEDIA_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "carrier_groups",
+      "name": "Carrier Groups",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CARRIER_GROUPS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_CARRIER_GROUPS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "civil_defence",
+      "name": "Civil Defence",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CIVIL_DEFENCE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_CIVIL_DEFENCE_01.webp"
+    },
+    {
+      "id": "combined_arms",
+      "name": "Combined Arms",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_COMBINED_ARMS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_COMBINED_ARMS_01.webp"
+    },
+    {
+      "id": "composite_armour",
+      "name": "Composite Armour",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_COMPOSITE_ARMOUR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_COMPOSITE_ARMOUR_01.webp"
+    },
+    {
+      "id": "computers",
+      "name": "Computers",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_COMPUTERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_COMPUTERS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "computing_labs",
+      "name": "Computing Labs",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_COMPUTING_LABS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_COMPUTING_LABS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "consumer_markets",
+      "name": "Consumer Markets",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CONSUMER_MARKETS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_CONSUMER_MARKETS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "container_shipping",
+      "name": "Container Shipping",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_CONTAINER_SHIPPING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_CONTAINER_SHIPPING_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "digital_networks",
+      "name": "Digital Networks",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_DIGITAL_NETWORKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_DIGITAL_NETWORKS_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "global_finance",
+      "name": "Global Finance",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_GLOBAL_FINANCE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_GLOBAL_FINANCE_01.webp"
+    },
+    {
+      "id": "globalisation",
+      "name": "Globalisation",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_GLOBALISATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_GLOBALISATION_01.webp"
+    },
+    {
+      "id": "green_revolution",
+      "name": "Green Revolution",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_GREEN_REVOLUTION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_GREEN_REVOLUTION_01.webp"
+    },
+    {
+      "id": "guided_missiles",
+      "name": "Guided Missiles",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_GUIDED_MISSILES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_GUIDED_MISSILES_01.webp"
+    },
+    {
+      "id": "helicopters",
+      "name": "Helicopters",
+      "era": "modern",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_HELICOPTERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_HELICOPTERS_01.webp"
+    },
+    {
+      "id": "international_law",
+      "name": "International Law",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_INTERNATIONAL_LAW_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_INTERNATIONAL_LAW_01.webp"
+    },
+    {
+      "id": "internet",
+      "name": "The Internet",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_INTERNET_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_INTERNET_01.webp"
+    },
+    {
+      "id": "jet_engines",
+      "name": "Jet Engines",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_JET_ENGINES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_JET_ENGINES_01.webp"
+    },
+    {
+      "id": "mass_media",
+      "name": "Mass Media",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MASS_MEDIA_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_MASS_MEDIA_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "mobile_warfare",
+      "name": "Mobile Warfare",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_MOBILE_WARFARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_MOBILE_WARFARE_01.webp"
+    },
+    {
+      "id": "modern_logistics",
+      "name": "Modern Logistics",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_MODERN_LOGISTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_MODERN_LOGISTICS_01.webp"
+    },
+    {
+      "id": "nuclear_fission",
+      "name": "Nuclear Fission",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_NUCLEAR_FISSION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_NUCLEAR_FISSION_01.webp"
+    },
+    {
+      "id": "nuclear_navy",
+      "name": "Nuclear Navy",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NUCLEAR_NAVY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_NUCLEAR_NAVY_01.webp"
+    },
+    {
+      "id": "precision_munitions",
+      "name": "Precision Munitions",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_PRECISION_MUNITIONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_PRECISION_MUNITIONS_01.webp"
+    },
+    {
+      "id": "radar",
+      "name": "Radar",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_RADAR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_RADAR_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "rapid_deployment",
+      "name": "Rapid Deployment",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RAPID_DEPLOYMENT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_RAPID_DEPLOYMENT_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "research_universities",
+      "name": "Research Universities",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_RESEARCH_UNIVERSITIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_RESEARCH_UNIVERSITIES_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "satellite_recon",
+      "name": "Satellite Recon",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SATELLITE_RECON_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_SATELLITE_RECON_01.webp"
+    },
+    {
+      "era": "modern",
+      "id": "smart_munitions",
+      "name": "Smart Munitions",
+      "source": "gate",
+      "asset_id": "HOE_ICON_TECH_SMART_MUNITIONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_SMART_MUNITIONS_01.webp"
+    },
+    {
+      "id": "space_flight",
+      "name": "Space Flight",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SPACE_FLIGHT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_SPACE_FLIGHT_01.webp"
+    },
+    {
+      "id": "special_operations",
+      "name": "Special Operations",
+      "era": "modern",
+      "source": "combat",
+      "asset_id": "HOE_ICON_TECH_SPECIAL_OPERATIONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_SPECIAL_OPERATIONS_01.webp"
+    },
+    {
+      "id": "stealth",
+      "name": "Stealth Aircraft",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_STEALTH_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_STEALTH_01.webp"
+    },
+    {
+      "id": "strategic_bombing",
+      "name": "Strategic Bombing",
+      "era": "modern",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_STRATEGIC_BOMBING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_STRATEGIC_BOMBING_01.webp"
+    },
+    {
+      "id": "television",
+      "name": "Television",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_TELEVISION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_TELEVISION_01.webp"
+    },
+    {
+      "id": "welfare_state",
+      "name": "Welfare State",
+      "era": "modern",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_WELFARE_STATE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/modern/HOE_ICON_TECH_WELFARE_STATE_01.webp"
+    },
+    {
+      "id": "alignment_protocols",
+      "name": "Alignment Protocols",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ALIGNMENT_PROTOCOLS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ALIGNMENT_PROTOCOLS_01.webp"
+    },
+    {
+      "id": "antimatter_power",
+      "name": "Antimatter Power",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ANTIMATTER_POWER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ANTIMATTER_POWER_01.webp"
+    },
+    {
+      "id": "arcologies",
+      "name": "Arcologies",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ARCOLOGIES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ARCOLOGIES_01.webp"
+    },
+    {
+      "id": "artificial_consciousness",
+      "name": "Artificial Consciousness",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ARTIFICIAL_CONSCIOUSNESS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ARTIFICIAL_CONSCIOUSNESS_01.webp"
+    },
+    {
+      "id": "climate_engineering",
+      "name": "Climate Engineering",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CLIMATE_ENGINEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_CLIMATE_ENGINEERING_01.webp"
+    },
+    {
+      "id": "climate_restoration",
+      "name": "Climate Restoration",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CLIMATE_RESTORATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_CLIMATE_RESTORATION_01.webp"
+    },
+    {
+      "id": "containment_fields",
+      "name": "Containment Fields",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_CONTAINMENT_FIELDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_CONTAINMENT_FIELDS_01.webp"
+    },
+    {
+      "id": "cosmic_expansionism",
+      "name": "Cosmic Expansionism",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_COSMIC_EXPANSIONISM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_COSMIC_EXPANSIONISM_01.webp"
+    },
+    {
+      "id": "drone_warfare",
+      "name": "Drone Warfare",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_DRONE_WARFARE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_DRONE_WARFARE_01.webp"
+    },
+    {
+      "id": "dyson_swarm",
+      "name": "Dyson Swarm",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_DYSON_SWARM_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_DYSON_SWARM_01.webp"
+    },
+    {
+      "id": "energy_shields",
+      "name": "Personal Energy Shields",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ENERGY_SHIELDS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ENERGY_SHIELDS_01.webp"
+    },
+    {
+      "id": "engineered_pathogens",
+      "name": "Engineered Pathogens",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ENGINEERED_PATHOGENS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ENGINEERED_PATHOGENS_01.webp"
+    },
+    {
+      "id": "fusion_drive",
+      "name": "Fusion Drive",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FUSION_DRIVE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_FUSION_DRIVE_01.webp"
+    },
+    {
+      "id": "fusion_power",
+      "name": "Fusion Power",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FUSION_POWER_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_FUSION_POWER_01.webp"
+    },
+    {
+      "id": "fusion_warheads",
+      "name": "Fusion Warheads",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FUSION_WARHEADS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_FUSION_WARHEADS_01.webp"
+    },
+    {
+      "id": "future_tech",
+      "name": "Future Tech",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_FUTURE_TECH_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_FUTURE_TECH_01.webp"
+    },
+    {
+      "id": "genetic_engineering",
+      "name": "Genetic Engineering",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_GENETIC_ENGINEERING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_GENETIC_ENGINEERING_01.webp"
+    },
+    {
+      "id": "global_network",
+      "name": "Global Network",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_GLOBAL_NETWORK_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_GLOBAL_NETWORK_01.webp"
+    },
+    {
+      "id": "hover_vehicles",
+      "name": "Hover Vehicles",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_HOVER_VEHICLES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_HOVER_VEHICLES_01.webp"
+    },
+    {
+      "id": "hyperspace_navigation",
+      "name": "Hyperspace Navigation",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_HYPERSPACE_NAVIGATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_HYPERSPACE_NAVIGATION_01.webp"
+    },
+    {
+      "id": "laser_weapons",
+      "name": "Laser Weapons",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_LASER_WEAPONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_LASER_WEAPONS_01.webp"
+    },
+    {
+      "id": "lunar_industry",
+      "name": "Lunar Industry",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_LUNAR_INDUSTRY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_LUNAR_INDUSTRY_01.webp"
+    },
+    {
+      "id": "mind_uploading",
+      "name": "Mind Uploading",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_MIND_UPLOADING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_MIND_UPLOADING_01.webp"
+    },
+    {
+      "id": "nanite_immune_lattice",
+      "name": "Nanite Immune Lattice",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_NANITE_IMMUNE_LATTICE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_NANITE_IMMUNE_LATTICE_01.webp"
+    },
+    {
+      "id": "nanofabrication",
+      "name": "Nanofabrication",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_NANOFABRICATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_NANOFABRICATION_01.webp"
+    },
+    {
+      "id": "neural_command",
+      "name": "Neural Command",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_NEURAL_COMMAND_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_NEURAL_COMMAND_01.webp"
+    },
+    {
+      "id": "neural_networks",
+      "name": "Neural Networks",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_NEURAL_NETWORKS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_NEURAL_NETWORKS_01.webp"
+    },
+    {
+      "id": "orbital_battlestations",
+      "name": "Orbital Battlestations",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ORBITAL_BATTLESTATIONS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ORBITAL_BATTLESTATIONS_01.webp"
+    },
+    {
+      "id": "orbital_bombardment",
+      "name": "Orbital Bombardment",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ORBITAL_BOMBARDMENT_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ORBITAL_BOMBARDMENT_01.webp"
+    },
+    {
+      "id": "orbital_logistics",
+      "name": "Orbital Logistics",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_ORBITAL_LOGISTICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ORBITAL_LOGISTICS_01.webp"
+    },
+    {
+      "id": "orbital_mechanics",
+      "name": "Orbital Mechanics",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_ORBITAL_MECHANICS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_ORBITAL_MECHANICS_01.webp"
+    },
+    {
+      "id": "planetary_governance",
+      "name": "Planetary Governance",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PLANETARY_GOVERNANCE_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_PLANETARY_GOVERNANCE_01.webp"
+    },
+    {
+      "id": "planetary_shield",
+      "name": "Planetary Shield",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_PLANETARY_SHIELD_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_PLANETARY_SHIELD_01.webp"
+    },
+    {
+      "id": "post_scarcity",
+      "name": "Post-Scarcity Economy",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_POST_SCARCITY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_POST_SCARCITY_01.webp"
+    },
+    {
+      "id": "powered_armour",
+      "name": "Powered Armour",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_POWERED_ARMOUR_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_POWERED_ARMOUR_01.webp"
+    },
+    {
+      "id": "quantum_computing",
+      "name": "Quantum Computing",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_QUANTUM_COMPUTING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_QUANTUM_COMPUTING_01.webp"
+    },
+    {
+      "id": "railguns",
+      "name": "Railguns",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_RAILGUNS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_RAILGUNS_01.webp"
+    },
+    {
+      "id": "self_replicating_nanites",
+      "name": "Self-Replicating Nanites",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_SELF_REPLICATING_NANITES_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_SELF_REPLICATING_NANITES_01.webp"
+    },
+    {
+      "id": "starfighters",
+      "name": "Starfighters",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_STARFIGHTERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_STARFIGHTERS_01.webp"
+    },
+    {
+      "id": "terraforming",
+      "name": "Terraforming",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_TERRAFORMING_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_TERRAFORMING_01.webp"
+    },
+    {
+      "id": "universal_immunisation",
+      "name": "Universal Immunisation",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_UNIVERSAL_IMMUNISATION_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_UNIVERSAL_IMMUNISATION_01.webp"
+    },
+    {
+      "id": "vacuum_energy",
+      "name": "Vacuum Energy",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_VACUUM_ENERGY_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_VACUUM_ENERGY_01.webp"
+    },
+    {
+      "id": "vertical_farms",
+      "name": "Vertical Farms",
+      "era": "future",
+      "source": "bonus",
+      "asset_id": "HOE_ICON_TECH_VERTICAL_FARMS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_VERTICAL_FARMS_01.webp"
+    },
+    {
+      "id": "void_dreadnoughts",
+      "name": "Void Dreadnoughts",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_VOID_DREADNOUGHTS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_VOID_DREADNOUGHTS_01.webp"
+    },
+    {
+      "id": "war_walkers",
+      "name": "War Walkers",
+      "era": "future",
+      "source": "base",
+      "asset_id": "HOE_ICON_TECH_WAR_WALKERS_01",
+      "expected_runtime_path": "web/src/assets/tech/icons/future/HOE_ICON_TECH_WAR_WALKERS_01.webp"
+    }
+  ]
+}

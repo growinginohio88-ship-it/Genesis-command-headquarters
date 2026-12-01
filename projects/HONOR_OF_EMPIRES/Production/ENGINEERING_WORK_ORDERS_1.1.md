@@ -384,6 +384,35 @@ session.js, save_codec.js, save_store.js, orders.js, systems.js, map_data.js, ar
 - Keep map_data.js frozen.
 - Run full regression, build, and emulator tests after each integrated milestone.
 
+### ART-WO-009 / ART-WO-010 integration subtask — approved art delivery
+
+**Priority:** P1; execute after binary assets are staged from the CEO-approved delivery archives.  
+**Owner:** ChatGPT only under ENG-011.  
+**Source of truth:** `work-orders/art/ART-WORK-ORDER-REGISTER.md`, `ART_IMPLEMENTATION_READINESS_2026-12-01.md`, `manifests/ART-WO-010_Ancient_Roster_Mapping.json`, and `manifests/ART-WO-009_Active_Tech_ID_Crosswalk.json`. The optimized 394-image staging archive `ART_WO_009_010_RUNTIME_ASSETS_READY.zip` has been prepared in the current handoff and includes the per-file SHA-256 manifest and destination paths; it is not yet committed to the runtime tree.
+
+#### ART-WO-009 — 334 technology icons
+- Active registry source: `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base techs plus `combat.js`, `tech_tree.js`, and `era_gates.js`.
+- The active registry contains 334 unique IDs; the delivered icon archives contain 334 unique masters. The committed crosswalk maps all active IDs and the per-era counts match the art packages exactly. Run exact file presence/SHA-256 checks after staging.
+- Runtime target folder: `honor-of-empires/web/src/assets/tech/icons/<era>/`.
+- Use the 256px WebP derivative for runtime. Keep 1024px masters, contact sheets, and review-only 48/64/128px exports out of the Android runtime bundle.
+- Update `techSquareArt(tech)` in `honor-of-empires/web/src/ui/art.js` to resolve by exact `tech.id` to the matching `HOE_ICON_TECH_<ID>_01.webp` asset. Keep the existing 32-image heuristic resolver as fallback for missing/unknown IDs.
+- Test every active technology ID for a resolvable asset; test missing-ID fallback and actual asset existence.
+
+#### ART-WO-010 — 30 Ancient flags and 30 Ancient emblems
+- Runtime mapping: `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-010_Ancient_Roster_Mapping.json`.
+- Runtime target folders: `honor-of-empires/web/src/assets/flags/ancient/` and `honor-of-empires/web/src/assets/emblems/ancient/`.
+- Use 256px derivatives for normal UI display; use the transparent emblem cutouts where the UI needs a free-standing shield rather than the square field export.
+- Add an explicit Ancient-roster asset resolver keyed by `rosterId`. Preserve the current procedural `flagSvg()` behavior as fallback for every other nation and era.
+- Audit the actual flag/emblem UI call sites before changing their markup. Do not assume an emblem display exists merely because the assets are supplied; wire the shield artwork only into a real, approved UI location.
+- Test all 30 roster mappings and verify fallback for non-Ancient nations.
+
+#### Shared acceptance
+- Consolidated WO-009 manifest includes all 334 IDs, era, runtime derivative path, dimensions, byte size, and SHA-256.
+- No source master or contact sheet enters the runtime build.
+- No changes to map data, territory IDs, political boundaries, or adjacency.
+- Existing art fallbacks remain available until the new assets pass build and Android smoke tests.
+- Record the exact integrated commit, changed-file list, asset-size delta, and rollback instructions in WO-018.
+
 ### Acceptance
 Every merged batch has a tested integration point, no unresolved file conflicts, and a recorded baseline/commit.
 
@@ -409,6 +438,36 @@ None. Grok is read-only for this assignment.
 - Performance table: startup, median/P95 turn time, memory, save size, and map interaction.
 - Explicit pass/fail for every release criterion.
 - No code changes. ChatGPT owns fixes and integration.
+
+## Parallel execution plan
+
+Start immediately:
+- ENG-001 build/test harness.
+- ENG-002 save engine.
+- ENG-003 era-start tests.
+- ART-001 art inventory/visual audit.
+
+After ENG-001 is merged:
+- ENG-004 AI.
+- ENG-005 military.
+- ENG-006 diplomacy/intelligence.
+- ENG-007 economy/research/governance.
+- ENG-008 future/endgame.
+- ENG-009 map performance.
+- ENG-010 UI and save-screen integration after ENG-002's API contract is stable.
+
+ChatGPT integrates ENG-011 throughout. Grok performs ENG-012 read-only QA at each milestone and again before release.
+
+## Required handoff format
+
+Every agent returns:
+1. Branch name and PR URL.
+2. Exact changed-file manifest.
+3. Summary of changes and why.
+4. Tests added and exact commands/results.
+5. Manual test instructions.
+6. Known limitations and unresolved issues.
+7. Confirmation that map_data.js, compareOrders, and files outside the work order were not changed.
 
 ## Current delivery status — 2026-12-01
 

@@ -1,60 +1,112 @@
 # Honor of Empires — Art Work Order Package Register
 
 **Register ID:** ART-REGISTER-001  
-**Owner:** ChatGPT, Art Production  
-**Creative oversight:** Muse  
+**Art Department / integration owner:** ChatGPT  
+**Creative Lead:** Muse  
+**Independent visual QA:** Grok  
+**Engineering execution:** Gemini and/or Claude as available, under ChatGPT's ENG-011 integration control  
 **Final approval:** CEO  
-**Engineering integration:** Gemini  
-**Purpose:** A single delegation register covering the complete game-art production pipeline. Each package can be assigned independently.
+**Last reconciled:** 2026-12-01
+
+## Authority and approval update
+
+This register is the canonical tracker for ART-WO-001 through ART-WO-018. The CEO has conditionally approved submitted work that conforms to the established Honor of Empires direction. This approval applies to the submitted packages identified below; it does not automatically approve unsubmitted work, unresolved corrections, or runtime integration.
+
+The CEO's approval supersedes the old six-sample-only production hold for the delivered packages. It does not silently approve or replace the missing canonical Art Bible v0.2 document. Muse must use the approved visual language and raise any proposed art-direction change separately.
+
+**Integration ownership is ChatGPT under ENG-011.** Gemini/Claude may execute explicitly assigned engineering tasks, but must not independently integrate or overwrite art assets. This supersedes the older line assigning engineering integration to Gemini.
 
 ## Production rules applying to every package
 
-- Follow the existing approved Art Bible and approved in-game references. Do not invent a new art direction.
-- Produce individual usable game assets, never collages, contact sheets, posters, or promotional boards as substitutes.
+- Follow the latest CEO-approved visual direction and approved in-game references. Do not invent a new art direction.
 - Audit existing assets first. Classify each as KEEP, OPTIMIZE, REWORK, or CREATE.
 - Do not duplicate good existing artwork. Preserve originals and stable asset/entity IDs.
-- Deliver source masters, optimized game derivatives, transparent backgrounds where appropriate, a manifest, and QA notes.
-- Keep game integration separate. Nothing is integrated or overwritten without the required approval.
-- Package statuses: **Not Started / In Progress / Ready for Art Review / Approved / Ready for Integration / Integrated**.
+- Deliver source masters, optimized game derivatives, transparent backgrounds where appropriate, a complete manifest, and QA notes.
+- Keep art production separate from runtime integration. Only ChatGPT integrates under ENG-011.
+- Runtime builds should use optimized derivatives, not production masters or contact sheets. Preserve source masters in the production/archive location.
+- No map geometry, canonical territory IDs, political borders, adjacency, or frozen map data may be changed by art work.
+- Statuses: **Not Started / In Progress / Needs Audit / Needs Correction / Ready for Art Review / Approved / Ready for Integration / Integrated / Blocked**.
+- A CEO-approved art package is not considered integrated until the manifest, runtime paths, resolver, build packaging, and rollback mapping are complete.
 
 ## Package register
 
-| WO ID | Package | Scope / deliverables | Initial status | Delegation |
+| WO ID | Package | Scope / deliverables | Current status | Owner / next action |
 |---|---|---|---|---|
-| ART-WO-001 | Art Bible & Asset Inventory Control | Maintain approved visual standards, canonical asset inventory, stable IDs, naming, dimensions, and source-of-truth references. Reconcile the existing audit and coverage register. | In Progress | Open |
-| ART-WO-002 | Great People & Character Portraits | Complete portrait library across eras and cultures; audit existing portraits, upgrade only deficient masters, fill verified gaps, ensure consistent framing and distinct identities. | Not Started | Open |
-| ART-WO-003 | Ancient Era Military Units | Ancient-era unit illustrations and any required unit portraits/sprites: spearman, slinger, chariot, militia, scout, archer, axeman, plus only other units confirmed by game data. | In Progress | Open |
-| ART-WO-004 | Later-Era Military Units | Bronze, Iron, Medieval, Renaissance, Industrial, Modern, and Space-era unit artwork, aligned to the actual playable roster and historical start-date content. | Not Started | Open |
-| ART-WO-005 | Naval Units & Ships | Era-appropriate ships and naval unit artwork; verify roster coverage, silhouettes, naming, and game display requirements. | Not Started | Open |
-| ART-WO-006 | Buildings & City Improvements | Ancient through later-era buildings and city improvements; include verified missing Ancient buildings and era-specific upgrades. | Not Started | Open |
-| ART-WO-007 | Wonders & Landmark Artwork | World/national wonders and landmark illustrations; preserve existing good assets and map each to the correct game content ID. | Not Started | Open |
-| ART-WO-008 | Resources, Goods & Strategic Materials | Resource icon library (food, wood, stone, gold, bronze and all resources actually used by the simulation); consistent icon family and required sizes. | Not Started | Open |
-| ART-WO-009 | Technology & Research Icons | Complete technology-tree icon coverage by branch and era; audit existing icons, fill missing entries, maintain consistent visual language and IDs. | Not Started | Open |
-| ART-WO-010 | Cultures, Nations, Flags & Emblems | Six starting-culture identity assets plus later-era nation flags/COAs and any required faction emblems; respect nation data and avoid generic duplicate insignia. | Not Started | Open |
-| ART-WO-011 | Government, Diplomacy & Trade UI Assets | Government symbols, diplomatic status markers, treaty/trade iconography, map agreement indicators, and other verified interface assets. | Not Started | Open |
-| ART-WO-012 | Event, Newspaper & Notification Artwork | Event illustrations, newspaper masthead/panel assets, notification icons, and reusable event-category artwork; match the established newspaper presentation. | Not Started | Open |
-| ART-WO-013 | Great People, Advisors & Leaders UI | Supporting character cutouts, advisor portraits, leader presentation assets, and any required character-specific UI treatments not covered by portrait masters. | Not Started | Open |
-| ART-WO-014 | Map Army, Fleet & Strategic Markers | Individual map-scale army/naval sprites, selection/ownership markers, and strategic map symbols; ensure legibility at actual zoom levels and Android performance constraints. | Not Started | Open |
-| ART-WO-015 | Era Artwork & Loading/Background Scenes | Era-specific illustrations and any approved menu/loading/background scenes required by the game; no new interface redesign. | Not Started | Open |
-| ART-WO-016 | UI Frames, Buttons & Decorative Components | Missing or defective UI art components only: frames, banners, buttons, separators, badges, and ornamentation consistent with existing UI. | Not Started | Open |
-| ART-WO-017 | Terrain & Environment Illustrations | Any required terrain/building/environment texture or illustration assets not already supplied by the map renderer; coordinate with engineering before creating duplicates of procedural rendering. | Not Started | Open |
-| ART-WO-018 | Final Art QA & Integration Handoff | Validate every approved asset against game references, filenames, IDs, dimensions, alpha, formats, file sizes, licensing/source notes, and manifest; prepare integration-ready package and rollback-safe mapping. | Not Started | Open |
+| ART-WO-001 | Art Bible & Asset Inventory Control | Maintain approved visual standards, canonical asset inventory, stable IDs, naming, dimensions, and source-of-truth references. Reconcile the existing audit and coverage register. | Ready for Art Review | Muse delivered inventory/audit/manifest material. Reconcile the deliverables into one canonical inventory and add the Art Bible v0.2 source file to GitHub. |
+| ART-WO-002 | Great People & Character Portraits | Complete portrait library across eras and cultures; upgrade only deficient masters and fill verified gaps. Preserve distinct identities, framing, and the approved gender/pose distribution. | Needs Correction / In Progress | Six initial portrait masters delivered; framing review remains. This is a pilot set, not the full portrait library. Correct framing and continue against the approved brief (no names; mostly forward-facing, varied angles; approximately 80% male). |
+| ART-WO-003 | Ancient Era Military Units | Ancient-era unit illustrations and required unit portraits/sprites aligned to actual game data. | In Progress | Muse to complete the remaining Ancient roster coverage; ChatGPT/Grok review against actual unit IDs and mobile-scale use. |
+| ART-WO-004 | Later-Era Military Units | Bronze, Iron, Medieval, Renaissance, Industrial, Modern, and Future-era unit artwork aligned to the playable roster. | Ready for Art Review | 24/24 reported delivered across two packages with 72 derivatives. Complete final roster/era coverage QA, including explicit Bronze coverage, before integration. |
+| ART-WO-005 | Naval Units & Ships | Era-appropriate ships and naval unit artwork; verify roster coverage, silhouettes, naming, and game display requirements. | Approved | Eight naval assets delivered; Bronze Galley WebP correction verified. CEO previously signed off. Muse's final sign-off and integration mapping remain administrative/technical follow-ups. |
+| ART-WO-006 | Buildings & City Improvements | Buildings and city improvements, starting with verified Ancient gaps and extending only where needed. | Approved | Eight Ancient building assets passed technical/visual review and are covered by the CEO's current conditional approval. Preserve existing good building art; do not expand without an inventory-backed gap. |
+| ART-WO-007 | Wonders & Landmark Artwork | World/national wonders and landmark illustrations mapped to game content IDs. | Needs Audit | Existing inventory reports 24 wonder images with matching direct IDs. Audit quality, actual runtime references, and gaps before commissioning replacements. |
+| ART-WO-008 | Resources, Goods & Strategic Materials | Resource icon library for resources actually used by the simulation. | Needs Audit | Inventory and current resolver audit required. Do not commission a new full resource set until missing/defective items are identified. |
+| ART-WO-009 | Technology & Research Icons | Complete technology-tree icon coverage by branch and era with stable IDs and optimized derivatives. | Approved | CEO approves the eight delivered era packages: 334 unique masters (35/34/44/48/46/43/39/45 by era) and five derivatives per master. Muse QA notes and set sheets supplied. The 334-ID active technology crosswalk is committed at `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-009_Active_Tech_ID_Crosswalk.json`; per-era counts match the eight art packages exactly. Stage 256px WebP derivatives, verify exact file presence/SHA-256, and integrate the resolver under ENG-011. |
+| ART-WO-010 | Cultures, Nations, Flags & Emblems | Starting-culture and nation identity assets mapped to roster IDs, with procedural fallback retained for uncovered nations/eras. | Approved | CEO approves the delivered Ancient set: 30 flags and 30 shield emblems. Create a manifest mapping 001–030 to runtime roster IDs/names/colors/flag descriptions. Integrate as an Ancient-era override only; preserve procedural fallback for all other entries. |
+| ART-WO-011 | Government, Diplomacy & Trade UI Assets | Government symbols, diplomatic status markers, treaty/trade iconography, and verified interface assets. | Not Started | Audit existing UI and resolver first; commission only proven gaps. |
+| ART-WO-012 | Event, Newspaper & Notification Artwork | Event illustrations, newspaper panels, notification icons, and reusable category artwork matching the established newspaper presentation. | Not Started | Audit existing seven cinematics, era banners, and event UI. Define only the missing high-value stills. |
+| ART-WO-013 | Great People, Advisors & Leaders UI | Supporting character cutouts, advisor portraits, leader presentation assets, and UI treatments not covered by portrait masters. | Not Started | Coordinate with WO-002; do not duplicate portrait masters or create named portraits unless game data requires them. |
+| ART-WO-014 | Map Army, Fleet & Strategic Markers | Map-scale army/naval sprites, selection/ownership markers, and strategic symbols. | Not Started | Audit current map sprite pipeline and Android zoom-scale requirements before creating anything. |
+| ART-WO-015 | Era Artwork & Loading/Background Scenes | Era-specific illustrations and approved menu/loading/background scenes required by the game. | Needs Audit | Existing eight era banners and seven cinematics are recorded. Check actual use and quality before expanding. |
+| ART-WO-016 | UI Frames, Buttons & Decorative Components | Missing or defective UI frames, banners, buttons, separators, badges, and ornamentation. | Not Started | Audit the frozen UI first; no broad redesign. |
+| ART-WO-017 | Terrain & Environment Illustrations | Required terrain/building/environment illustrations not already supplied by the map renderer. | Needs Audit | Coordinate with map engineering. Do not duplicate procedural terrain, shaded relief, or frozen map rendering. |
+| ART-WO-018 | Final Art QA & Integration Handoff | Validate approved assets, manifests, IDs, dimensions, alpha, formats, file sizes, licensing/source notes, runtime resolver mapping, and rollback-safe integration. | In Progress | ChatGPT owns the integration gate. Start with WO-009 and WO-010; accept WO-005/006 after their final manifests are reconciled. |
 
-## Known immediate Ancient Era gaps to reconcile
+## WO-009 delivery audit — 2026-12-01
 
-The previous ART-001 audit identified the following candidates for verification against the live build and Art Bible before creation: Scout; Spearman background isolation/rework; Ancient Temple; Workshop; Council Hall; Farmstead; and other missing/rework entries in the existing pilot coverage register. Do not assume an item is missing until checked against the current asset inventory and game resolver.
+The eight uploaded archives contain the following master counts:
 
-## Delegation instructions
+| Era | Masters | 256/128/64/48 PNG + 256 WebP |
+|---|---:|---:|
+| Ancient | 35 | 175 |
+| Bronze | 34 | 170 |
+| Iron | 44 | 220 |
+| Medieval | 48 | 240 |
+| Renaissance | 46 | 230 |
+| Industrial | 43 | 215 |
+| Modern | 39 | 195 |
+| Future | 45 | 225 |
+| **Total** | **334** | **1,670** |
 
-The CEO may delegate any WO ID independently. A package owner should report only against that package, update its status, and deliver its files and manifest. Dependencies:
-- WO-001 provides canonical inventory and standards to all packages.
-- WO-002 through WO-017 may proceed in parallel once the relevant existing assets and game roster are checked.
-- WO-018 is the final quality gate and does not replace CEO approval.
+Audit observations:
+- 334 distinct master filenames; no duplicate master IDs across the eight archives.
+- All 334 masters are 1024×1024 PNG.
+- Every master has the five expected derivatives: 256, 128, 64, and 48px PNG plus 256px WebP.
+- The 334 runtime WebP derivatives total approximately 6.55 MiB. Use these optimized WebPs in the Android runtime; retain masters and review exports outside the runtime bundle.
+- The eight contact sheets show a coherent dark bronze/umber and embossed-gold medallion family. Muse's era QA notes report all icons passing set-sheet and 48px-strip review, with minor notes and corrected regenerations recorded.
+- Individual era manifests retain stale intermediate progress statuses and do not collectively provide a reliable consolidated 334-ID manifest. The Future completion note claims 334/334, but its archive itself contains the 45 Future masters. The eight era archives together are the evidence for the full set.
+- Existing `honor-of-empires/web/src/ui/art.js` still uses a 32-image keyword-based `techSquareArt()` resolver. WO-009 is not integrated yet.
+- The live runtime registry is `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base, combat, bonus, and era-gate sources. The committed crosswalk `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-009_Active_Tech_ID_Crosswalk.json` contains 334 unique active technology IDs and expected asset paths; per-era counts match the delivered masters exactly. Run an exact staged-file presence/SHA-256 check before integration. Use explicit technology-ID mapping and retain the current heuristic resolver as a safe fallback for unmatched IDs.
 
-## Current ART-001 production note
+## WO-010 delivery audit — 2026-12-01
 
-The earlier ART-001 audit/production issue is tracked separately in GitHub Issue #8. Package 01 (Ancient Axeman) is a draft and is not approved or integration-ready. Do not treat the previous image-generation grids/collages as deliverable assets.
+- Ancient flags archive: 30 numbered 1024×1024 masters, each with 256/128/64/48px PNG derivatives and a set sheet.
+- Ancient emblems archive: 30 numbered 1024×1024 masters, 30 transparent cutouts, 256/128/64/48px PNG derivatives, and a set sheet.
+- Asset IDs are contiguous from 001 through 030.
+- Muse's QA notes say the 30 flags and 30 emblems were checked against the Ancient roster and that the shield designs correspond to the flags.
+- The QA notes cite `Source/HonorOfEmpires-nations_1.1.csv`, but that CSV path is not present in the current GitHub repository. The runtime source `honor-of-empires/web/src/data/roster.js` contains the 30 Ancient roster entries, their roster IDs, names, colors, and flag descriptions. A 30-entry mapping manifest has been committed at `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-010_Ancient_Roster_Mapping.json` using the runtime roster as source.
+- Integrate these as explicit Ancient roster overrides only. Do not replace the procedural flag/heraldry engine for the remaining 225 roster entries or later transformations.
 
+## Source-of-truth corrections and blockers
+
+1. **Art Bible v0.2:** WO-009 QA cites Art Bible v0.2 §5/§5.2, but the canonical v0.2 file was not found in the current main branch. Add the actual approved source document; do not reconstruct it from QA notes. This is a source-of-truth follow-up for future art production and audit completeness, not a blocker to integrating the already CEO-approved WO-009/010 packages once their own manifests, staging, and runtime mapping are complete.
+2. **Work-order numbering:** ART-WO-001 through ART-WO-018 in this register are the canonical art-package IDs. Older short-form ART-001…ART-005 tasks and the separate GitHub Issue #8 audit/axeman work must be cross-referenced, not treated as the same package IDs.
+3. **Integration owner:** ChatGPT owns all art resolver/runtime integration under ENG-011. Gemini/Claude execute only explicitly delegated engineering subtasks.
+4. **No binary runtime integration yet:** The uploaded archives are delivery evidence, not proof that their assets are in the repository's runtime asset folders. Staging, manifest generation, resolver mapping, build packaging, and rollback-safe verification remain.
+5. **Do not overproduce:** Audit existing art and actual game-data coverage before commissioning WO-007/008/011–017 or expanding portraits, units, flags, and event art.
+
+## Immediate execution sequence
+
+1. Consolidate WO-009's 334 IDs and derivatives into one manifest; check all IDs against the active tech registry.
+2. Build WO-010's 30-entry roster mapping from the runtime Ancient roster.
+3. Stage only runtime-sized derivatives in the game asset tree; retain masters/source files in production storage.
+4. Implement the WO-009 exact-ID resolver and WO-010 Ancient roster override under ENG-011, preserving existing fallbacks.
+5. Add source-asset existence, resolver coverage, and mobile build-size checks to the existing test/build process.
+6. Complete final QA and rollback mapping under WO-018; then mark packages Ready for Integration / Integrated as appropriate.
+7. Reconcile remaining packages from WO-001 through WO-018 against the actual repository before commissioning additional art.
+
+## Known Ancient Era gaps to reconcile
+
+The earlier ART-001 audit identified candidate gaps including Scout; Spearman background isolation/rework; Ancient Temple; Workshop; Council Hall; Farmstead; and other entries in the pilot coverage register. Do not assume an item is missing until checked against the current asset inventory and game resolver.
 
 ## Delivery reconciliation — 2026-12-01
 

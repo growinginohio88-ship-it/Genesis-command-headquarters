@@ -1,0 +1,310 @@
+{
+  "manifest_id": "ART-WO-010-ANCIENT-ROSTER-MAP",
+  "source": "honor-of-empires/web/src/data/roster.js (ROSTER export)",
+  "source_sha": "4597100cc66e9d07a925dd3087a060a3e2c63051",
+  "generated_date": "2026-12-01",
+  "count": 30,
+  "note": "Mapping based on the live runtime roster because the CSV cited in Muse QA notes was not found at its stated repository path. Confirm the source CSV if it is later restored.",
+  "entries": [
+    {
+      "roster_id": "NAT_ANCIENT_001",
+      "runtime_id": "nat_ancient_001",
+      "nation_name": "Paleoeskimo (Saqqaq)",
+      "people": "Arctic People",
+      "color_hex": "#A3D5E0",
+      "flag_description": "White harpoon head on slate blue",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_001",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_001"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_002",
+      "runtime_id": "nat_ancient_002",
+      "nation_name": "Proto-Uralic (Kunda)",
+      "people": "Arctic People",
+      "color_hex": "#4A777A",
+      "flag_description": "Silver elk antler on deep teal",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_002",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_002"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_003",
+      "runtime_id": "nat_ancient_003",
+      "nation_name": "Proto-Siberian (Mal'ta-Buret')",
+      "people": "Arctic People",
+      "color_hex": "#6C8EAD",
+      "flag_description": "Mammoth tusk spiral on grey-blue",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_003",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_003"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_004",
+      "runtime_id": "nat_ancient_004",
+      "nation_name": "Proto-Norse (Fosna-Hensbacka)",
+      "people": "Arctic People",
+      "color_hex": "#2B4C7E",
+      "flag_description": "Longboat silhouette on ice white",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_004",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_004"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_005",
+      "runtime_id": "nat_ancient_005",
+      "nation_name": "Pre-Dorset (Independence I)",
+      "people": "Arctic People",
+      "color_hex": "#D8E6EB",
+      "flag_description": "Polar bear paw on pale grey",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_005",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_005"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_006",
+      "runtime_id": "nat_ancient_006",
+      "nation_name": "Proto-Caucasian (Shulaveri)",
+      "people": "Mountain People",
+      "color_hex": "#7A5C58",
+      "flag_description": "Obsidian peak on rust red",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_006",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_006"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_007",
+      "runtime_id": "nat_ancient_007",
+      "nation_name": "Zagros Highlanders (Jarmo)",
+      "people": "Mountain People",
+      "color_hex": "#8E6C4F",
+      "flag_description": "Ibex horns on terracotta",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_007",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_007"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_008",
+      "runtime_id": "nat_ancient_008",
+      "nation_name": "Proto-Andean (Chinchorro)",
+      "people": "Mountain People",
+      "color_hex": "#9E473B",
+      "flag_description": "Condor wings on ochre gold",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_008",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_008"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_009",
+      "runtime_id": "nat_ancient_009",
+      "nation_name": "Proto-Tibetan (Karuo)",
+      "people": "Mountain People",
+      "color_hex": "#B85D43",
+      "flag_description": "Snow lion & sun on crimson",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_009",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_009"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_010",
+      "runtime_id": "nat_ancient_010",
+      "nation_name": "Anatolian Highlanders (Çatalhöyük)",
+      "people": "Mountain People",
+      "color_hex": "#A64B2A",
+      "flag_description": "Twin leopards on mudbrick tan",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_010",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_010"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_011",
+      "runtime_id": "nat_ancient_011",
+      "nation_name": "Botai Horse-Tamers",
+      "people": "Plains People",
+      "color_hex": "#C9A659",
+      "flag_description": "Horse skull & sun on ochre",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_011",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_011"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_012",
+      "runtime_id": "nat_ancient_012",
+      "nation_name": "Yamnaya Ancestors (Sredny Stog)",
+      "people": "Plains People",
+      "color_hex": "#B5651D",
+      "flag_description": "Solar wheel on dark bronze",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_012",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_012"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_013",
+      "runtime_id": "nat_ancient_013",
+      "nation_name": "Proto-Mongolic (Hongshan)",
+      "people": "Plains People",
+      "color_hex": "#4E8068",
+      "flag_description": "Jade pig-dragon on emerald",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_013",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_013"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_014",
+      "runtime_id": "nat_ancient_014",
+      "nation_name": "Cucuteni-Trypillia",
+      "people": "Plains People",
+      "color_hex": "#D97B48",
+      "flag_description": "Spiral pottery motif on cream",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_014",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_014"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_015",
+      "runtime_id": "nat_ancient_015",
+      "nation_name": "Great Plains Clovis",
+      "people": "Plains People",
+      "color_hex": "#8C6239",
+      "flag_description": "Fluted spearpoint on tan",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_015",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_015"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_016",
+      "runtime_id": "nat_ancient_016",
+      "nation_name": "Badarian Nile Folk",
+      "people": "Desert People",
+      "color_hex": "#E0B44C",
+      "flag_description": "Lotus & crook on sandstone",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_016",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_016"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_017",
+      "runtime_id": "nat_ancient_017",
+      "nation_name": "Natufian Oasis Clans",
+      "people": "Desert People",
+      "color_hex": "#C29B61",
+      "flag_description": "Gazelle & crescent on beige",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_017",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_017"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_018",
+      "runtime_id": "nat_ancient_018",
+      "nation_name": "Tassili Saharan Pastoralists",
+      "people": "Desert People",
+      "color_hex": "#B87333",
+      "flag_description": "Painted archer on burnt orange",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_018",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_018"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_019",
+      "runtime_id": "nat_ancient_019",
+      "nation_name": "Proto-Sumerian (Ubaid)",
+      "people": "Desert People",
+      "color_hex": "#3B6E8C",
+      "flag_description": "Reed temple & waves on gold",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_019",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_019"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_020",
+      "runtime_id": "nat_ancient_020",
+      "nation_name": "Mehrgarh Indus Pioneers",
+      "people": "Desert People",
+      "color_hex": "#9C523B",
+      "flag_description": "Zebu bull on terracotta",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_020",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_020"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_021",
+      "runtime_id": "nat_ancient_021",
+      "nation_name": "Jōmon Sea-Foragers",
+      "people": "Coastal People",
+      "color_hex": "#2E6B62",
+      "flag_description": "Flame-pottery spiral on sea green",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_021",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_021"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_022",
+      "runtime_id": "nat_ancient_022",
+      "nation_name": "Proto-Austronesian (Dapenkeng)",
+      "people": "Coastal People",
+      "color_hex": "#008080",
+      "flag_description": "Outrigger canoe on turquoise",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_022",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_022"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_023",
+      "runtime_id": "nat_ancient_023",
+      "nation_name": "Ertebølle Baltic Fishers",
+      "people": "Coastal People",
+      "color_hex": "#3A5F7D",
+      "flag_description": "Amber pendant & fish on blue",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_023",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_023"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_024",
+      "runtime_id": "nat_ancient_024",
+      "nation_name": "Norte Chico (Caral-Supe)",
+      "people": "Coastal People",
+      "color_hex": "#D4A359",
+      "flag_description": "Step-pyramid & wave on yellow",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_024",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_024"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_025",
+      "runtime_id": "nat_ancient_025",
+      "nation_name": "Cycladic Island Clans",
+      "people": "Coastal People",
+      "color_hex": "#4682B4",
+      "flag_description": "Marble idol & waves on white",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_025",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_025"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_026",
+      "runtime_id": "nat_ancient_026",
+      "nation_name": "Linearbandkeramik (LBK)",
+      "people": "Woodland People",
+      "color_hex": "#3B5E2B",
+      "flag_description": "Carved timber longhouse on green",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_026",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_026"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_027",
+      "runtime_id": "nat_ancient_027",
+      "nation_name": "Eastern Woodland (Poverty Point)",
+      "people": "Woodland People",
+      "color_hex": "#556B2F",
+      "flag_description": "Bird-effigy earthwork on brown",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_027",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_027"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_028",
+      "runtime_id": "nat_ancient_028",
+      "nation_name": "Proto-Celtic (Urnfield Ancestors)",
+      "people": "Woodland People",
+      "color_hex": "#225533",
+      "flag_description": "Oak leaf & spiral on forest green",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_028",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_028"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_029",
+      "runtime_id": "nat_ancient_029",
+      "nation_name": "Yangshao Forest-Farmers",
+      "people": "Woodland People",
+      "color_hex": "#6B8E23",
+      "flag_description": "Painted fish & millet on jade",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_029",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_029"
+    },
+    {
+      "roster_id": "NAT_ANCIENT_030",
+      "runtime_id": "nat_ancient_030",
+      "nation_name": "Proto-Bantu (Nok Ancestors)",
+      "people": "Woodland People",
+      "color_hex": "#4B5320",
+      "flag_description": "Terracotta mask on dark olive",
+      "flag_asset_id": "HOE_FLAG_NAT_ANCIENT_030",
+      "emblem_asset_id": "HOE_EMBLEM_NAT_ANCIENT_030"
+    }
+  ]
+}

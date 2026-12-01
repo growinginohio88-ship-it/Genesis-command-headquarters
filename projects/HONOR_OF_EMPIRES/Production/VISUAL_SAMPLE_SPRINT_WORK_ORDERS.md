@@ -137,3 +137,14 @@ Do not rename existing runtime files, modify art.js, alter game code, or place d
 - [ ] No game code or existing runtime art changed.
 
 **Important:** The 52-asset pilot and all larger art orders remain blocked until the CEO approves the six visual samples and Art Bible direction.
+
+
+---
+
+## CEO production-gate update — 2026-12-01
+
+This document records the original six-sample sprint and its original no-mass-production gate. The CEO has since conditionally approved submitted art packages that fit the established game direction. That approval supersedes the six-sample-only hold **only for the delivered packages listed as Approved in `work-orders/art/ART-WORK-ORDER-REGISTER.md`**, including ART-WO-009 and ART-WO-010.
+
+This does not automatically approve other unsubmitted batches, authorize a redesign, or certify the contents of an Art Bible v0.2 file that is not present in the current repository. All future status, scope, and approval decisions must follow the canonical ART-WO register and the current Art Implementation Readiness document.
+
+ChatGPT remains the sole art runtime integration owner under ENG-011. Muse remains Creative Lead; Grok remains independent QA; Gemini/Claude execute only delegated engineering tasks.
