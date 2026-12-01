@@ -13,6 +13,7 @@ node --experimental-default-type=module tests/saveload_acceptance.test.mjs
 - **WO-019:** imports the local map and sea-zone modules. No HTTP fetches or regex scraping. The 807 territory IDs and geometry are pinned with SHA-256 digests; topology and SVG path geometry are checked.
 - **WO-016:** exercises the production Session, save codec, migration functions, queued-order restoration, intelligence persistence, storage slots, and five-turn save/load continuity.
 - **WO-021:** imports the production comparator and GameCore. It verifies existing phase behavior, deterministic repeatability, and end-turn integration, and prints fairness measurements for 6/8/12/20 nations.
+- **P0-C campaign lifecycle:** creates a real campaign for every supported starting era and verifies order dispatch, duplicate/stale rejection, cancellation, diagnostics isolation, and end-turn invariants.
 
 ## CEO sequencing decision remains required
 
