@@ -2,7 +2,6 @@ import { strict as assert } from 'node:assert';
 import { ERAS } from '../../src/data/rules.js';
 import { AI_ARCHETYPES, AI_MIX_MODES } from '../../src/data/ai_profiles.js';
 import { planAI } from '../../src/sim/ai.js';
-import { strict as assert } from 'node:assert';
 import { Session, previewWorld } from '../../src/sim/session.js';
 function settings(era,seed,extra={}) {
  return {difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:era,selectedNationId:null,people:'Woodland People',seed,...extra};
