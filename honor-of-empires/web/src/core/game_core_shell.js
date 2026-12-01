@@ -1,0 +1,275 @@
+/**
+ * Honor of Empires 0.1 — Vanilla Game Core Shell
+ * Status: isolated prototype; not integrated or promoted.
+ * Built against the CEO-approved 2026-11-24 architecture baseline and Grok's
+ * lifecycle hardening contracts. No gameplay mechanics are implemented here.
+ *
+ * IMPORTANT: compareOrders is required. The deterministic order tie-breaker
+ * has not been CEO-approved and is deliberately not chosen in this shell.
+ */
+
+export const CORE_SCHEMA_VERSION = 1;
+
+export function createCampaignState({ campaignId, rngState = "seed-pending", playerCivilizationId = null } = {}) {
+  if (!campaignId || typeof campaignId !== "string") throw new TypeError("campaignId is required");
+  return {
+    meta: { schemaVersion: CORE_SCHEMA_VERSION, lastCommittedTurn: 0, createdAt: null, lastSavedAt: null },
+    campaignId,
+    turn: 0,
+    calendar: { year: 4500, yearEra: "BC", eraId: "ancient_era" },
+    rngState,
+    playerCivilizationId,
+    civilizations: {}, territories: {}, cities: {}, armies: {}, resources: {},
+    research: {}, production: {}, diplomacy: {}, lawsAndDecisions: {},
+    nationTransformations: {}, greatPeople: {},
+    victoryStatus: { outcome: "undetermined" },
+    lastTurnReport: null
+  };
+}
+
+const clone = value => structuredClone(value);
+
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
+export function validateCampaignState(state) {
+  const errors = [];
+  if (!state || typeof state !== "object") return ["CampaignState must be an object"];
+  if (state.meta?.schemaVersion !== CORE_SCHEMA_VERSION) errors.push("Unsupported CampaignState schemaVersion");
+  if (!Number.isInteger(state.turn) || state.turn < 0) errors.push("turn must be a non-negative integer");
+  if (state.meta?.lastCommittedTurn !== state.turn) errors.push("meta.lastCommittedTurn must equal turn");
+  if (!state.campaignId || typeof state.campaignId !== "string") errors.push("campaignId is required");
+  if (!state.calendar || typeof state.calendar.year !== "number" || !["BC", "AD"].includes(state.calendar.yearEra) || !state.calendar.eraId) errors.push("calendar is invalid");
+  if (!state.victoryStatus || typeof state.victoryStatus !== "object" || Array.isArray(state.victoryStatus) || typeof state.victoryStatus.outcome !== "string") errors.push("victoryStatus is invalid");
+  if (state.rngState === undefined || state.rngState === null) errors.push("rngState is required");
+  if (!Object.prototype.hasOwnProperty.call(state, "lastTurnReport")) errors.push("lastTurnReport is required");
+  for (const key of ["civilizations", "territories", "cities", "armies", "resources", "research", "production", "diplomacy", "lawsAndDecisions", "nationTransformations", "greatPeople"]) {
+    if (!state[key] || typeof state[key] !== "object" || Array.isArray(state[key])) errors.push(`${key} must be an entity map`);
+  }
+  return errors;
+}
+
+export class GameCore {
+  #committed;
+  #pendingOrders = [];
+  #nextSequence = 1;
+  #inFlight = false;
+  #diagnostics = [];
+  #systems;
+  #compareOrders;
+  #onCommitted;
+
+  constructor({ initialState, systems = {}, compareOrders, onCommitted = () => {} }) {
+    if (typeof compareOrders !== "function") {
+      throw new TypeError("compareOrders is required; order tie-breaker awaits CEO approval");
+    }
+    const errors = validateCampaignState(initialState);
+    if (errors.length) throw new Error(`Invalid initial CampaignState: ${errors.join("; ")}`);
+    // The committed state is never mutated in place (turns and immediate changes work on a clone and swap it in),
+    // so it is kept deep-frozen and handed out directly: snapshots cost nothing instead of a full copy per click.
+    this.#committed = deepFreeze(clone(initialState));
+    this.#systems = systems;
+    this.#compareOrders = compareOrders;
+    this.#onCommitted = onCommitted;
+  }
+
+  #snapshotCache = null;
+  /** Read-only snapshot. The state is the frozen committed state itself; only the (small) order queue is copied. */
+  getSnapshot() {
+    if (!this.#snapshotCache) this.#snapshotCache = Object.freeze({ state: this.#committed, pendingOrders: deepFreeze(clone(this.#pendingOrders)) });
+    return this.#snapshotCache;
+  }
+  #frozenState() { return this.#committed; }
+
+  getDiagnostics() { return deepFreeze(clone(this.#diagnostics)); }
+
+  dispatchOrder(order) {
+    const diagnostic = (reason) => {
+      this.#diagnostics.push({ type: "order-rejected", reason, orderId: order?.orderId ?? null, timestamp: new Date().toISOString() });
+      return { accepted: false, reason };
+    };
+    if (this.#inFlight) return diagnostic("Orders cannot be changed while a turn is in progress");
+    if (!order || typeof order !== "object") return diagnostic("Order must be an object");
+    if (!order.orderId || typeof order.orderId !== "string") return diagnostic("orderId is required");
+    if (!Number.isInteger(order.expectedTurn) || order.expectedTurn !== this.#committed.turn) return diagnostic("expectedTurn does not match current turn");
+    if (this.#pendingOrders.some(item => item.orderId === order.orderId)) return diagnostic("Duplicate orderId");
+    const validate = this.#systems.validateOrder;
+    if (validate) {
+      // Validators are pure readers, so they receive frozen views instead of fresh clones.
+      const result = validate(deepFreeze(clone(order)), this.#frozenState(), deepFreeze(clone(this.#pendingOrders)));
+      if (result !== true) return diagnostic(typeof result === "string" ? result : "Initial order validation failed");
+    }
+    this.#pendingOrders.push({ ...clone(order), submittedSequence: this.#nextSequence++ });
+    this.#snapshotCache = null;
+    return { accepted: true, orderId: order.orderId };
+  }
+
+  cancelOrder(orderId) {
+    if (this.#inFlight) {
+      this.#diagnostics.push({ type: "order-cancel-rejected", reason: "Orders cannot be changed while a turn is in progress", orderId: orderId ?? null, timestamp: new Date().toISOString() });
+      return { cancelled: false, reason: "Orders cannot be changed while a turn is in progress" };
+    }
+    const index = this.#pendingOrders.findIndex(order => order.orderId === orderId);
+    if (index < 0) return { cancelled: false, reason: "Order not found or no longer cancellable" };
+    this.#pendingOrders.splice(index, 1);
+    this.#snapshotCache = null;
+    return { cancelled: true, orderId };
+  }
+
+
+  commitImmediate(mutator) {
+    if (this.#inFlight) return { ok: false, reason: "Turn advancement in progress" };
+    const draft = clone(this.#committed);
+    const result = mutator(draft);
+    if (result && result.ok === false) return result;
+    this.#committed = deepFreeze(draft);
+    this.#snapshotCache = null;
+    return result ?? { ok: true };
+  }
+
+  async advanceTurn() {
+    if (this.#inFlight) {
+      this.#diagnostics.push({ type: "single-flight-rejection", reason: "Turn advancement already in progress", timestamp: new Date().toISOString() });
+      return { advanced: false, reason: "Turn advancement already in progress" };
+    }
+    this.#inFlight = true;
+    const startingState = { turn: this.#committed.turn }; // only the turn number is needed (a full clone cost ~5% of every turn)
+    const working = clone(this.#committed);
+    const preResolutionSnapshot = this.#frozenState();
+    const queuedPlayerOrders = clone(this.#pendingOrders);
+    try {
+      await this.#run("revalidatePlayerOrders", working, queuedPlayerOrders, preResolutionSnapshot);
+      const aiOrders = this.#systems.planAI
+        ? await this.#systems.planAI(preResolutionSnapshot, { expectedTurn: this.#committed.turn })
+        : [];
+      const validatedAIOrders = [];
+      const seenOrderIds = new Set(queuedPlayerOrders.map(order => order.orderId));
+      const playerOrderIds = new Set(queuedPlayerOrders.map(order => order.orderId));
+      for (const order of aiOrders ?? []) {
+        if (!order || typeof order.orderId !== "string" || !order.orderId) {
+          this.#diagnostics.push({ type: "ai-order-dropped", reason: "AI order requires orderId", timestamp: new Date().toISOString(), turn: startingState.turn });
+          continue;
+        }
+        if (order.expectedTurn !== this.#committed.turn) {
+          this.#diagnostics.push({ type: "ai-order-dropped", reason: "AI order expectedTurn mismatch", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          continue;
+        }
+        if (seenOrderIds.has(order.orderId)) {
+          this.#diagnostics.push({ type: "ai-order-dropped", reason: `Duplicate orderId: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          continue;
+        }
+        // Frozen snapshot shared across AI validations (pure readers); avoids one full clone per order.
+        const result = this.#systems.validateOrder
+          ? this.#systems.validateOrder(order, preResolutionSnapshot, [...queuedPlayerOrders, ...validatedAIOrders])
+          : true;
+        if (result !== true) {
+          this.#diagnostics.push({ type: "ai-order-dropped", reason: typeof result === "string" ? result : "AI order validation failed", orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+          continue;
+        }
+        seenOrderIds.add(order.orderId);
+        validatedAIOrders.push(clone(order));
+      }
+      const combined = [];
+      for (const order of [...queuedPlayerOrders, ...validatedAIOrders]) {
+        const result = this.#systems.revalidateOrder
+          ? await this.#systems.revalidateOrder(order, working, [...queuedPlayerOrders, ...validatedAIOrders])
+          : true;
+        if (result !== true) {
+          if (!playerOrderIds.has(order.orderId)) {
+            this.#diagnostics.push({ type: "ai-order-dropped", reason: typeof result === "string" ? result : `Order revalidation failed: ${order.orderId}`, orderId: order.orderId, timestamp: new Date().toISOString(), turn: startingState.turn });
+            continue;
+          }
+          throw new Error(typeof result === "string" ? result : `Order revalidation failed: ${order.orderId}`);
+        }
+        combined.push(order);
+      }
+      // This comparator is an explicit dependency; its policy is not frozen here.
+      combined.sort(this.#compareOrders);
+      await this.#run("resolveOrders", working, combined, preResolutionSnapshot);
+      await this.#run("civilizationAndCityUpdates", working);
+      await this.#run("economyAndUpkeep", working);
+      await this.#run("productionAndConstruction", working);
+      await this.#run("researchAndEraChecks", working);
+      await this.#run("militaryUpdates", working);
+      await this.#run("diplomacyUpdates", working);
+      await this.#run("calendarAdvances", working);
+
+      working.turn = startingState.turn + 1;
+      working.meta.lastCommittedTurn = working.turn;
+      const errors = validateCampaignState(working);
+      if (errors.length) throw new Error(`CampaignState validation failed: ${errors.join("; ")}`);
+      // the report builder is a pure reader of the working state: no copy needed
+      working.lastTurnReport = this.#systems.createTurnReport
+        ? await this.#systems.createTurnReport(working)
+        : { turn: working.turn, status: "placeholder-report" };
+      if (!working.lastTurnReport || typeof working.lastTurnReport !== "object" || Array.isArray(working.lastTurnReport)) {
+        throw new Error("lastTurnReport must be a non-array object before commit");
+      }
+      const finalErrors = validateCampaignState(working);
+      if (finalErrors.length) throw new Error(`Final CampaignState validation failed: ${finalErrors.join("; ")}`);
+
+      // Atomic in-memory commit: replace the committed reference only here.
+      this.#committed = deepFreeze(working);
+      this.#pendingOrders = [];
+      this.#snapshotCache = null;
+      try {
+        await this.#onCommitted(this.#committed);
+      } catch (error) {
+        // Persistence notification is post-commit; it cannot roll back a committed turn.
+        this.#diagnostics.push({ type: "save-notification-failed", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: this.#committed.turn });
+      }
+      return { advanced: true, turn: this.#committed.turn, report: this.#committed.lastTurnReport };
+    } catch (error) {
+      this.#diagnostics.push({ type: "turn-aborted", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: startingState.turn });
+      return { advanced: false, reason: String(error?.message ?? error), turn: this.#committed.turn };
+    } finally {
+      this.#inFlight = false;
+      if (this.#diagnostics.length > 400) this.#diagnostics.splice(0, this.#diagnostics.length - 400); // bounded log
+    }
+  }
+
+  async #run(name, working, ...args) {
+    const system = this.#systems[name];
+    if (!system) return;
+    const result = await system(working, ...args);
+    if (result !== undefined && result !== true) throw new Error(typeof result === "string" ? result : `${name} failed`);
+  }
+}
+
+/** Minimal save envelope helper: committed state only; pending queue remains separate. */
+export function createSaveEnvelope(committedState, { savedAt = new Date().toISOString(), checksum = null } = {}) {
+  const errors = validateCampaignState(committedState);
+  if (errors.length) throw new Error(`Cannot save invalid committed state: ${errors.join("; ")}`);
+  return {
+    envelopeVersion: 1,
+    schemaVersion: committedState.meta.schemaVersion,
+    savedAt,
+    campaignId: committedState.campaignId,
+    committedState: Object.isFrozen(committedState) ? committedState : clone(committedState), // frozen states are safe to share
+    pendingOrders: null,
+    checksum
+  };
+}
+
+export function validateSaveEnvelope(envelope) {
+  if (envelope === null || envelope === undefined) {
+    return { valid: false, kind: "no-save", reason: "No campaign save exists" };
+  }
+  if (typeof envelope !== "object") {
+    return { valid: false, kind: "invalid-save", reason: "Save envelope is unreadable" };
+  }
+  if (envelope.envelopeVersion !== 1 || envelope.schemaVersion !== CORE_SCHEMA_VERSION) {
+    return { valid: false, kind: "unsupported-schema", reason: "Unsupported save envelope or CampaignState schema" };
+  }
+  const errors = validateCampaignState(envelope.committedState);
+  if (errors.length) return { valid: false, kind: "invalid-save", reason: errors.join("; ") };
+  if (envelope.campaignId !== envelope.committedState.campaignId || envelope.schemaVersion !== envelope.committedState.meta.schemaVersion) {
+    return { valid: false, kind: "invalid-save", reason: "Save envelope and committed state do not match" };
+  }
+  return { valid: true, state: clone(envelope.committedState), pendingOrders: envelope.pendingOrders ?? null };
+}

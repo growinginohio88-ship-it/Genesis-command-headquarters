@@ -1,0 +1,425 @@
+/** Future Era systems (Chief Engineer, Core Build 0.9).
+ *  - The Doomsday Clock: doomsday technologies push the world toward midnight; counters, treaties and time pull it back.
+ *  - Six catastrophes, one per doomsday track; the Extinction Event at midnight (off-world colonies survive: the Exodus).
+ *  - The space programme: launches to orbit, the planets and the stars; colonies grow and ship goods home.
+ *  - Megaprojects, WMD strikes and disarmament treaties.
+ *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
+import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
+import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { knows, civMods } from './effects.js';
+import { terr, makeCiv } from './world.js';
+import { pairKey, clamp } from './util.js';
+
+const EMPTY_DOOM = { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
+/** Read-only view (validation and UI must not mutate state). */
+export const doomOf = (s) => s.doomsday ?? EMPTY_DOOM;
+const doomW = (s) => (s.doomsday ??= structuredClone(EMPTY_DOOM));
+export const spaceOf = (s, civId) => s.space?.[civId] ?? { colonies: [], project: null, done: [] };
+const spaceW = (s, civId) => { s.space ??= {}; return (s.space[civId] ??= { colonies: [], project: null, done: [] }); };
+const alive = (s) => Object.values(s.civilizations).filter(c => c.alive);
+const owned = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
+const atWar = (s, a, b) => s.diplomacy[pairKey(a, b)]?.status === 'war';
+const rel = (s, a, b) => (s.diplomacy[pairKey(a, b)] ??= { status: 'peace', opinion: 0, trade: false, since: s.turn });
+
+/** Nations holding a track's technology, and those of them without its counter. */
+export function trackHolders(s, track) {
+  const T = DOOM_TRACKS[track]; const holders = [], unprotected = [];
+  for (const c of alive(s)) {
+    if (!T.techs.some(t => knows(s, c.id, t))) continue;
+    holders.push(c.id); if (!knows(s, c.id, T.counter) && !(track === 'ai' && c.isMachine)) unprotected.push(c.id);
+  }
+  return { holders, unprotected };
+}
+/** Per-turn pressure on the clock (positive pushes toward midnight). */
+export function clockDrift(s) {
+  const D = doomOf(s); let rise = 0; const parts = {};
+  const nations = Math.max(1, alive(s).filter(c => !c.isTribe).length);
+  for (const k of Object.keys(DOOM_TRACKS)) {
+    const { unprotected } = trackHolders(s, k);
+    // a lone holder already matters; the whole world holding it unguarded is the maximum
+    const share = unprotected.length ? Math.max(Math.min(1, unprotected.length / nations), Math.min(0.35, 0.12 * unprotected.length)) : 0;
+    const v = DOOM.trackMax * Math.sqrt(share) * (D.treaties[k] ? DOOM.treatyMult : 1);
+    parts[k] = v; rise += v;
+  }
+  const counters = alive(s).filter(c => !c.isTribe && Object.values(DOOM_TRACKS).some(T => knows(s, c.id, T.counter))).length;
+  const assembly = Object.values(s.organisations || {}).some(g => g.kind === 'world');
+  const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0);
+  return { rise, fall, net: rise - fall, parts };
+}
+export const hasLaunchComplex = (s, civId) => Object.values(s.cities).some(c => !c.ruins && c.buildings.includes('launch_complex') && s.territories[c.territoryId]?.owner === civId);
+const hasBody = (s, civId, body) => spaceOf(s, civId).colonies.some(c => c.body === body);
+const arrived = (s, civId, body) => spaceOf(s, civId).colonies.some(c => c.body === body && c.arriveTurn <= s.turn);
+/** Which strike a nation would use: orbital (no fallout) if it can, else fusion warheads. */
+export function strikeWeapon(s, civId) {
+  if (knows(s, civId, 'orbital_bombardment') && arrived(s, civId, 'orbit')) return 'orbital_bombardment';
+  if (knows(s, civId, 'fusion_warheads')) return 'fusion_warheads';
+  return null;
+}
+export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.arriveTurn <= s.turn && SPACE.survivesExtinction(c.body));
+
+/* ---------- orders ---------- */
+export const FUTURE_ORDERS = { launch_colony: 2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
+export function futureCost(s, o) {
+  switch (o.type) {
+    case 'launch_colony': {
+      const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return {};
+      const pct = civMods(s, o.civId).launchPct || 0; const m = Math.max(0.25, 1 + pct / 100);
+      const out = {}; for (const [k, v] of Object.entries(b.cost)) out[k] = k === 'manpower' ? v : Math.round(v * m); return out;
+    }
+    case 'build_megaproject': return { ...(MEGAPROJECT_BY_ID[o.projectId]?.cost || {}) };
+    case 'sponsor_treaty': return { ...DOOM.treaty.cost };
+    case 'wmd_strike': return { ...DOOM.strike.cost };
+    case 'cyber_strike': return { ...DOOM.cyber.cost };
+    case 'proxy_arms': return { ...DOOM.proxy.cost };
+    case 'kinetic_strike': return { ...DOOM.kinetic.cost };
+    default: return {};
+  }
+}
+export function validateFuture(s, o, civ, dup) {
+  switch (o.type) {
+    case 'launch_colony': {
+      const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return 'Unknown destination';
+      if (!knows(s, o.civId, b.requires)) return `Requires ${TECH_BY_ID[b.requires].name}`;
+      if (!hasLaunchComplex(s, o.civId)) return 'Build a Launch Complex in one of your cities first';
+      if (!b.station && !arrived(s, o.civId, 'orbit')) return 'Put a Low Orbit Station in orbit first';
+      if (hasBody(s, o.civId, b.id)) return 'You already have an outpost there';
+      return dup(p => p.bodyId === b.id) ? 'Already ordered' : true;
+    }
+    case 'build_megaproject': {
+      const p = MEGAPROJECT_BY_ID[o.projectId]; if (!p) return 'Unknown megaproject';
+      const miss = p.requires.find(t => !knows(s, o.civId, t)); if (miss) return `Requires ${TECH_BY_ID[miss].name}`;
+      const S = spaceOf(s, o.civId);
+      if (S.done.includes(p.id)) return 'Already built';
+      if (S.project) return `Already building the ${MEGAPROJECT_BY_ID[S.project.id].name}`;
+      if (!hasLaunchComplex(s, o.civId) && p.id !== 'global_mind') return 'Needs a Launch Complex';
+      if (p.ark && !SPACE_BODIES.some(b => b.interstellar && !hasBody(s, o.civId, b.id))) return 'Your people already settle every known star';
+      return dup(() => true) ? 'One megaproject at a time' : true;
+    }
+    case 'sponsor_treaty': {
+      const T = DOOM_TRACKS[o.track]; if (!T) return 'Unknown treaty';
+      if (!knows(s, o.civId, T.counter)) return `Requires ${TECH_BY_ID[T.counter].name}`;
+      if (!Object.values(s.organisations || {}).some(g => g.kind === 'world' && g.members.includes(o.civId))) return 'Only a member of the World Assembly can sponsor a treaty';
+      if (doomOf(s).treaties[o.track]) return 'That treaty is already in force';
+      return dup(p => p.track === o.track) ? 'Already ordered' : true;
+    }
+    case 'wmd_strike': {
+      const w = strikeWeapon(s, o.civId); if (!w) return 'Requires Fusion Warheads or Orbital Bombardment';
+      const t = s.territories[o.territoryId]; if (!t?.owner) return 'Choose enemy land';
+      if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
+      const last = doomOf(s).lastStrike[o.civId];
+      if (last != null && s.turn - last < DOOM.strike.cooldown) return `Your arsenal is ready again on turn ${last + DOOM.strike.cooldown}`;
+      return dup(() => true) ? 'One strike a turn' : true;
+    }
+    case 'cyber_strike': {
+      if (!knows(s, o.civId, 'computers')) return 'Requires Computers';
+      const target = s.civilizations[o.targetCivId];
+      if (!target || !target.alive || target.id === o.civId) return 'Unknown target nation';
+      const last = doomOf(s).lastCyber?.[o.civId];
+      if (last != null && s.turn - last < DOOM.cyber.cooldown) return `Cyber ops ready on turn ${last + DOOM.cyber.cooldown}`;
+      return dup(p => p.type === 'cyber_strike') ? 'One cyber operation per turn' : true;
+    }
+    case 'proxy_arms': {
+      if (!knows(s, o.civId, 'mass_media')) return 'Requires Mass Media';
+      const target = s.civilizations[o.targetCivId];
+      if (!target || !target.alive || target.id === o.civId) return 'Unknown recipient nation';
+      if (atWar(s, o.civId, target.id)) return 'Cannot ship proxy arms to an active enemy';
+      const last = doomOf(s).lastProxy?.[o.civId];
+      if (last != null && s.turn - last < DOOM.proxy.cooldown) return `Next proxy shipment ready on turn ${last + DOOM.proxy.cooldown}`;
+      return dup(p => p.type === 'proxy_arms') ? 'One proxy arms transfer per turn' : true;
+    }
+    case 'kinetic_strike': {
+      if (!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
+      const t = s.territories[o.territoryId]; if (!t?.owner) return 'Choose enemy land';
+      if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
+      const last = doomOf(s).lastKinetic?.[o.civId];
+      if (last != null && s.turn - last < DOOM.kinetic.cooldown) return `Orbital rods reload on turn ${last + DOOM.kinetic.cooldown}`;
+      return dup(p => p.type === 'kinetic_strike') ? 'One orbital strike per turn' : true;
+    }
+  }
+  return 'Unknown order';
+}
+export function applyFuture(s, o, ctx) {
+  const civ = s.civilizations[o.civId];
+  switch (o.type) {
+    case 'launch_colony': {
+      const b = SPACE_BODY_BY_ID[o.bodyId];
+      spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
+      ctx.news({ kind: 'space', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
+      break;
+    }
+    case 'build_megaproject': {
+      const p = MEGAPROJECT_BY_ID[o.projectId];
+      spaceW(s, o.civId).project = { id: p.id, turnsLeft: p.turns, total: p.turns };
+      ctx.news({ kind: 'space', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 });
+      break;
+    }
+    case 'sponsor_treaty': {
+      const D = doomW(s); D.treaties[o.track] = s.turn; D.clock = clamp(D.clock + DOOM.treaty.clock, 0, DOOM.midnight);
+      ctx.news({ kind: 'doom', text: `The World Assembly signs the ${DOOM_TRACKS[o.track].name} Treaty, sponsored by ${civ.displayName}. The Doomsday Clock steps back.`, civIds: alive(s).map(c => c.id), importance: 2 });
+      break;
+    }
+    case 'wmd_strike': {
+      const w = strikeWeapon(s, o.civId); const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
+      strike(s, t.id, w, ctx.news, o.civId);
+      const D = doomW(s); D.lastStrike[o.civId] = s.turn; D.clock = clamp(D.clock + DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1), 0, DOOM.midnight);
+      D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
+      for (const c of alive(s)) if (c.id !== o.civId) { const r = rel(s, o.civId, c.id); r.opinion = clamp((r.opinion || 0) + DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1), -100, 100); }
+      const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
+      if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2 }); }
+      break;
+    }
+    case 'cyber_strike': {
+      const target = s.civilizations[o.targetCivId];
+      const D = doomW(s);
+      D.lastCyber = { ...(D.lastCyber || {}), [o.civId]: s.turn };
+      D.clock = clamp(D.clock + DOOM.cyber.clock, 0, DOOM.midnight);
+      if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
+      target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
+      const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.cyber.opinion, -100, 100);
+      ctx.news({ kind: 'war', text: `Cyber & electronic warfare disrupts ${target.displayName}'s networks and research (${DOOM.cyber.turns} turns).`, civIds: [o.civId, target.id], importance: 1 });
+      break;
+    }
+    case 'proxy_arms': {
+      const target = s.civilizations[o.targetCivId];
+      const D = doomW(s);
+      D.lastProxy = { ...(D.lastProxy || {}), [o.civId]: s.turn };
+      D.clock = clamp(D.clock + DOOM.proxy.clock, 0, DOOM.midnight);
+      if (s.resources[target.id]) {
+        s.resources[target.id].gold = (s.resources[target.id].gold || 0) + DOOM.proxy.grantGold;
+        s.resources[target.id].manpower = (s.resources[target.id].manpower || 0) + DOOM.proxy.grantManpower;
+      }
+      const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.proxy.opinion, -100, 100);
+      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} sends covert proxy arms and funding to ${target.displayName}.`, civIds: [o.civId, target.id], importance: 1 });
+      break;
+    }
+    case 'kinetic_strike': {
+      const t = s.territories[o.territoryId]; const victim = s.civilizations[t.owner];
+      const city = s.cities[t.id];
+      const hasSam = (city?.garrison?.sam_battery || 0) > 0 || Object.values(s.armies).some(a => a.territoryId === t.id && a.owner === t.owner && (a.units?.sam_battery || 0) > 0);
+      const mult = (knows(s, t.owner, 'planetary_shield') ? 0.35 : 1) * (hasSam ? 0.7 : 1);
+      t.pop = Math.max(0.3, t.pop * (1 - DOOM.kinetic.popLoss * mult));
+      t.devastation = Math.min(100, (t.devastation || 0) + DOOM.kinetic.devastation * mult);
+      if (city && !city.ruins) { city.walls = Math.max(0, (city.walls || 0) - 2); city.damage = Math.min(100, (city.damage || 0) + 45 * mult); }
+      for (const a of Object.values(s.armies)) if (a.territoryId === t.id && a.owner === t.owner) {
+        for (const [u, n] of Object.entries(a.units)) { const left = Math.floor(n * (1 - DOOM.kinetic.armyLoss * mult)); if (left > 0) a.units[u] = left; else delete a.units[u]; }
+      }
+      const D = doomW(s);
+      D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
+      D.clock = clamp(D.clock + DOOM.kinetic.clock, 0, DOOM.midnight);
+      const r = rel(s, o.civId, victim.id); r.opinion = clamp((r.opinion || 0) + DOOM.kinetic.opinion, -100, 100);
+      ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
+      break;
+    }
+  }
+}
+/** A WMD strike (or a catastrophe's warhead) on one territory. */
+function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
+  const t = s.territories[tid]; const owner = t.owner; const mt = terr(tid);
+  const hasSam = owner && (((s.cities[tid]?.garrison?.sam_battery || 0) + (s.cities[tid]?.garrison?.aa_battery || 0)) > 0 || Object.values(s.armies).some(a => a.territoryId === tid && a.owner === owner && ((a.units?.sam_battery || 0) + (a.units?.aa_battery || 0)) > 0));
+  const m = (owner && knows(s, owner, 'planetary_shield') ? DOOM.strike.shieldMult : 1) * (hasSam ? 0.65 : 1);
+  t.pop = Math.max(0.3, t.pop * (1 - DOOM.strike.popLoss * m));
+  t.devastation = Math.min(100, (t.devastation || 0) + DOOM.strike.devastation * m * (weapon === 'orbital_bombardment' ? 0.4 : 1));
+  const city = s.cities[tid];
+  if (city && !city.ruins) {
+    city.damage = Math.min(100, (city.damage || 0) + 80 * m);
+    const lose = Math.round(city.buildings.length * 0.5 * m); city.buildings.splice(0, lose);
+    if (city.garrison) for (const u of Object.keys(city.garrison)) { city.garrison[u] = Math.floor(city.garrison[u] * (1 - DOOM.strike.armyLoss * m)); if (city.garrison[u] <= 0) delete city.garrison[u]; }
+    if (city.damage >= 100 && m === 1) { city.ruins = true; city.buildings = []; city.walls = 0; }
+  }
+  for (const a of Object.values(s.armies)) if (a.territoryId === tid) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - DOOM.strike.armyLoss * m)); if (a.units[u] <= 0) delete a.units[u]; }
+  for (const a of Object.values(s.armies)) if (a.territoryId === tid && !Object.keys(a.units).length) { if (a.generalId && s.greatPeople[a.generalId]) { const g = s.greatPeople[a.generalId]; g.role = 'none'; g.assignment = null; } delete s.armies[a.id]; }
+  const who = by ? s.civilizations[by] : null;
+  const what = weapon === 'orbital_bombardment' ? 'Kinetic rods fall from orbit on' : 'A fusion warhead strikes';
+  news({ kind: 'doom', text: `${who ? `${who.displayName}: ` : ''}${what} ${city?.name ?? mt.name}${owner ? ` (${s.civilizations[owner].displayName})` : ''}.${m < 1 ? ' The planetary shield takes most of the blow.' : ''}`, civIds: [by, owner].filter(Boolean), territoryId: tid, importance: s.civilizations[owner]?.isPlayer || who?.isPlayer ? 3 : 2 });
+}
+
+/* ---------- research hook: Future Tech is repeatable ---------- */
+/** Research needed for a tech (0.15): its listed cost, rising KNOWN_STEP for every tech of the same era already
+ *  known — so collecting an era's bonuses makes the rest of it dearer, and racing to the breakthrough stays cheap. */
+export const KNOWN_STEP = 0.015;
+const ERA_OF = {}; for (const t of TECHS) ERA_OF[t.id] = t.era;
+const _eraCounts = new WeakMap(); // known array -> { n, counts by era }
+function knownPerEra(known) {
+  let e = _eraCounts.get(known);
+  if (!e || e.n !== known.length) { const counts = {}; for (const k of known) { const era = ERA_OF[k]; if (era) counts[era] = (counts[era] || 0) + 1; } e = { n: known.length, counts }; _eraCounts.set(known, e); }
+  return e.counts;
+}
+export const techCost = (s, civId, tech) => {
+  if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
+  if (!tech.cost) return 0;
+  const known = s.research[civId]?.known; const n = known ? (knownPerEra(known)[tech.era] || 0) : 0;
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n));
+};
+export function onTechLearned(s, civId, tech) {
+  if (tech.id === 'fusion_warheads') s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb
+}
+
+/* ---------- per-turn ---------- */
+export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
+  const anyFuture = alive(s).some(c => c.eraId === 'future') || s.doomsday || s.space;
+  if (!anyFuture) return;
+  const D = doomW(s);
+  for (const c of alive(s)) if (!c.nuclear && knows(s, c.id, 'fusion_warheads')) c.nuclear = true; // the bomb is its own deterrent
+  spaceProgramme(s, news);
+  // new holders of a doomsday technology make the world jump
+  D.unprot ??= {};
+  for (const k of Object.keys(DOOM_TRACKS)) {
+    const { holders, unprotected } = trackHolders(s, k);
+    // proliferation: the first holder shocks the world; every unguarded copy adds to the fear
+    const jump = (!(D.holders[k] > 0) && holders.length ? DOOM.researchJump : 0) + DOOM.spreadJump * Math.max(0, unprotected.length - (D.unprot[k] || 0));
+    if (jump) D.clock = clamp(D.clock + jump * Math.max(0.2, 1 - D.clock / 120), 0, DOOM.midnight);
+    D.unprot[k] = unprotected.length;
+    if (holders.length > (D.holders[k] || 0)) {
+      if ((D.holders[k] || 0) === 0) news({ kind: 'doom', text: `${DOOM_TRACKS[k].icon} ${s.civilizations[holders[0]].displayName} master${s.civilizations[holders[0]].isPlayer ? '' : 's'} ${DOOM_TRACKS[k].name}. The Doomsday Clock moves forward.`, civIds: alive(s).map(c => c.id), importance: 2 });
+    }
+    D.holders[k] = holders.length;
+  }
+  ongoingCatastrophes(s, r, news, D);
+  // the clock
+  const drift = clockDrift(s);
+  D.clock = clamp(D.clock + drift.net, 0, DOOM.midnight);
+  const level = DOOM.warnAt.filter(x => D.clock >= x).length;
+  if (level > D.warned) news({ kind: 'doom', text: `THE DOOMSDAY CLOCK: ${minutesToMidnight(D.clock)} minutes to midnight. ${level >= 3 ? 'The end is near. Only colonies beyond Earth will survive midnight.' : level === 2 ? 'Catastrophe is now likely. Research the counter-technologies, sponsor treaties, or reach for the stars.' : 'The world grows dangerous.'}`, civIds: alive(s).map(c => c.id), importance: 3 });
+  if (level > D.warned) D.warned = level;
+  if (D.clock < DOOM.warnAt[0] - 10) D.warned = 0;
+  // catastrophes
+  for (const k of Object.keys(DOOM_TRACKS)) {
+    const { unprotected } = trackHolders(s, k); if (!unprotected.length) continue;
+    const p = DOOM.chanceBase * Math.sqrt(unprotected.length) * (0.25 + Math.pow(D.clock / 50, 2)) * (D.treaties[k] ? 0.5 : 1);
+    if (!r.chance(p)) continue;
+    catastrophe(s, k, r.pick(unprotected.slice().sort()), r, news, { destroyCiv, spawnArmy });
+    D.clock = clamp(D.clock + DOOM.afterCatastrophe, 0, DOOM.midnight);
+    D.events.push({ turn: s.turn + 1, track: k });
+  }
+  if (D.clock >= DOOM.midnight) extinction(s, news, destroyCiv);
+}
+
+function spaceProgramme(s, news) {
+  for (const [civId, S] of Object.entries(s.space || {})) {
+    const c = s.civilizations[civId]; if (!c?.alive) continue;
+    for (const col of S.colonies) {
+      const b = SPACE_BODY_BY_ID[col.body];
+      if (col.arriveTurn === s.turn + 1) news({ kind: 'space', text: `${b.name}: ${c.displayName}${b.station ? '’s station reaches orbit' : '’s colonists land'}.`, civIds: [civId], importance: c.isPlayer ? 3 : (b.interstellar ? 1 : 0) });
+      if (col.arriveTurn <= s.turn && col.level < SPACE.maxLevel && s.turn - col.arriveTurn >= SPACE.growTurns * col.level) {
+        col.level++;
+        if (c.isPlayer) news({ kind: 'space', text: `${b.name} grows (level ${col.level}).`, civIds: [civId], importance: 2 });
+      }
+    }
+    if (S.project && --S.project.turnsLeft <= 0) {
+      const p = MEGAPROJECT_BY_ID[S.project.id]; S.done.push(p.id); S.project = null;
+      news({ kind: 'space', text: `${c.displayName} complete${c.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civId], importance: c.isPlayer ? 3 : 1 });
+      if (p.ark) {
+        const star = SPACE_BODIES.find(b => b.interstellar && !S.colonies.some(x => x.body === b.id));
+        if (star) { S.colonies.push({ body: star.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + 1, ark: true }); news({ kind: 'space', text: `The Generation Ark of ${c.displayName} reaches ${star.name}.`, civIds: [civId], importance: c.isPlayer ? 3 : 1 }); }
+      }
+    }
+  }
+}
+
+function capitalOf(s, civId) { const c = s.civilizations[civId]; return c.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : owned(s, civId)[0]?.id; }
+function catastrophe(s, k, origin, r, news, helpers) {
+  const c = s.civilizations[origin]; const T = DOOM_TRACKS[k]; const D = doomW(s); const cap = capitalOf(s, origin);
+  news({ kind: 'doom', text: `${T.icon} CATASTROPHE — ${T.catastrophe.toUpperCase()} in ${c.displayName}. ${T.text}`, civIds: alive(s).map(x => x.id), territoryId: cap, importance: 3 });
+  if (k === 'wmd') {
+    const rival = alive(s).filter(x => x.id !== origin && capitalOf(s, x.id)).sort((a, b) => (atWar(s, origin, b.id) - atWar(s, origin, a.id)) || ((s.diplomacy[pairKey(origin, a.id)]?.opinion ?? 0) - (s.diplomacy[pairKey(origin, b.id)]?.opinion ?? 0)) || a.id.localeCompare(b.id))[0];
+    if (cap) strike(s, cap, 'fusion_warheads', news);
+    if (rival) strike(s, capitalOf(s, rival.id), 'fusion_warheads', news);
+    D.winterUntil = s.turn + 1 + DOOM.winter.turns;
+  } else if (k === 'plague') {
+    D.plague = { tids: cap ? [cap] : [], until: s.turn + 1 + DOOM.plague.turns };
+  } else if (k === 'climate') {
+    D.climateUntil = s.turn + 1 + DOOM.climate.turns;
+  } else if (k === 'nanites') {
+    const seed = owned(s, origin).find(t => s.cities[t.id]?.buildings.includes('nanoforge'))?.id ?? cap;
+    D.tide = { tids: seed ? [seed] : [], until: s.turn + 1 + DOOM.tide.turns };
+    if (seed) waste(s, seed);
+  } else if (k === 'vacuum') {
+    if (cap) {
+      const t = s.territories[cap]; t.pop = Math.max(0.3, t.pop * 0.1); t.devastation = 100;
+      const city = s.cities[cap]; if (city) { city.ruins = true; city.buildings = []; city.walls = 0; city.level = 1; }
+      for (const n of terr(cap).adj) {
+        const nt = s.territories[n];
+        const shielded = nt.owner && knows(s, nt.owner, 'containment_fields');
+        const loss = shielded ? DOOM.cascade.neighbourLoss * 0.4 : DOOM.cascade.neighbourLoss;
+        nt.pop = Math.max(0.3, nt.pop * (1 - loss));
+        if (s.cities[n]) s.cities[n].damage = Math.min(100, (s.cities[n].damage || 0) + (shielded ? 15 : 50));
+      }
+    }
+  } else if (k === 'ai') uprising(s, origin, r, news, helpers);
+}
+function waste(s, tid) {
+  const t = s.territories[tid]; t.wasteUntil = s.turn + 1 + DOOM.tide.recover; t.pop = Math.max(0.3, t.pop * 0.3); t.devastation = 100;
+  const city = s.cities[tid]; if (city && !city.ruins) { city.ruins = true; city.buildings = []; city.walls = 0; }
+}
+function ongoingCatastrophes(s, r, news, D) {
+  const turn = s.turn + 1;
+  for (const t of Object.values(s.territories)) if (t.wasteUntil > turn) t.devastation = 100;
+  if (D.plague && D.plague.until > turn) {
+    const next = new Set();
+    for (const tid of D.plague.tids) {
+      const t = s.territories[tid]; if (t.owner && knows(s, t.owner, 'universal_immunisation')) continue;
+      t.pop = Math.max(0.3, t.pop * (1 - DOOM.plague.loss)); next.add(tid);
+      for (const n of terr(tid).adj) { const o = s.territories[n].owner; if (o && !knows(s, o, 'universal_immunisation') && r.chance(DOOM.plague.spread)) next.add(n); }
+    }
+    D.plague.tids = [...next].sort();
+  } else if (D.plague) { news({ kind: 'doom', text: 'The pandemic burns out.', civIds: alive(s).map(c => c.id), importance: 1 }); D.plague = null; }
+  if (D.tide && D.tide.until > turn) {
+    const add = [];
+    for (const tid of D.tide.tids) for (const n of terr(tid).adj) {
+      const nt = s.territories[n]; if (nt.wasteUntil > turn || (nt.owner && knows(s, nt.owner, 'nanite_immune_lattice'))) continue;
+      if (r.chance(DOOM.tide.spread)) { waste(s, n); add.push(n); if (nt.owner && s.civilizations[nt.owner].isPlayer) news({ kind: 'doom', text: `The Grey Tide consumes ${terr(n).name}.`, civIds: [nt.owner], territoryId: n, importance: 2 }); break; }
+    }
+    D.tide.tids = [...new Set([...D.tide.tids, ...add])].sort();
+  } else if (D.tide) { news({ kind: 'doom', text: 'The nanite swarm burns itself out. The grey lands will slowly heal.', civIds: alive(s).map(c => c.id), importance: 1 }); D.tide = null; }
+  if (D.climateUntil > turn) for (const t of Object.values(s.territories)) if (t.owner && terr(t.id).coastal && !knows(s, t.owner, 'climate_restoration')) t.pop = Math.max(0.3, t.pop * (1 - DOOM.climate.coastLoss));
+}
+function uprising(s, origin, r, news, { spawnArmy }) {
+  const o = s.civilizations[origin]; const lands = owned(s, origin); if (lands.length < 2) return;
+  const cap = capitalOf(s, origin);
+  const seed = lands.find(t => t.id !== cap && (s.cities[t.id]?.buildings.includes('quantum_vault') || s.cities[t.id]?.buildings.includes('research_lab')))?.id ?? lands.filter(t => t.id !== cap).sort((a, b) => b.pop - a.pop)[0].id;
+  const want = Math.max(1, Math.round(lands.length * DOOM.uprising.share));
+  const take = [seed]; const seen = new Set(take);
+  for (let i = 0; i < take.length && take.length < want; i++) for (const n of terr(take[i]).adj) if (take.length < want && !seen.has(n) && n !== cap && s.territories[n].owner === origin) { seen.add(n); take.push(n); }
+  const used = new Set(alive(s).map(c => c.displayName));
+  const name = DOOM.machineNames.find(n => !used.has(n)) ?? `Machine Collective ${s.meta.nextIds.civ}`;
+  const id = `civ-ai-${String(s.meta.nextIds.civ++).padStart(3, '0')}`;
+  const c = makeCiv({ id, displayName: name, cultureId: terr(seed).cultureId, hue: 190, sat: 8, light: 72, rng: r });
+  Object.assign(c, { capitalId: seed, foundedTurn: s.turn + 1, eraId: 'future', government: 'synth_collective', isMachine: true, machineUntil: s.turn + 1 + DOOM.uprising.peaceAfter, ideology: 'IDEO_TECHNOCRACY' });
+  c.ai.aggression = 1; c.ai.expansion = 1;
+  s.civilizations[id] = c;
+  s.resources[id] = { food: 600, wood: 400, stone: 800, gold: 2000, influence: 100, manpower: 40 };
+  s.research[id] = { known: s.research[origin].known.filter(t => t !== 'alignment_protocols'), current: null, progress: 0, futureLevel: s.research[origin].futureLevel || 0 };
+  s.lawsAndDecisions[id] = { laws: [] };
+  for (const tid of take) {
+    const t = s.territories[tid];
+    if (t.governorId && s.greatPeople[t.governorId]) { s.greatPeople[t.governorId].role = 'none'; s.greatPeople[t.governorId].assignment = null; }
+    t.owner = id; t.integration = 100; t.governorId = null; t.automation = true; t.colony = undefined;
+    const city = s.cities[tid]; if (city) { city.siege = null; city.garrison = { hover_tank: 1, drone_swarm: 1 }; s.production[tid] = { queue: [] }; }
+  }
+  for (const a of Object.values(s.armies)) if (a.owner === origin && take.includes(a.territoryId)) a.order = null;
+  const best = (ids) => ids.find(u => UNIT_BY_ID[u] && s.research[id].known.includes(UNIT_BY_ID[u].requires)) ?? ids[ids.length - 1];
+  spawnArmy(s, id, seed, { [best(['assault_walker', 'hover_tank', 'main_battle_tank'])]: 4, [best(['powered_armour', 'mech_infantry'])]: 4 }, 'Awakened Legion');
+  const enemies = new Set([origin]);
+  for (const tid of take) for (const n of terr(tid).adj) { const ow = s.territories[n].owner; if (ow && ow !== id) enemies.add(ow); }
+  for (const e of enemies) { const R = rel(s, id, e); R.status = 'war'; R.opinion = -100; R.since = s.turn + 1; }
+  news({ kind: 'war', text: `${name} rises from the machines of ${o.displayName}, seizes ${take.length} territories, and makes war on ${enemies.size} nation${enemies.size > 1 ? 's' : ''}. It will not make peace for ${DOOM.uprising.peaceAfter} turns.`, civIds: [id, ...enemies], territoryId: seed, importance: 3 });
+}
+function extinction(s, news, destroyCiv) {
+  const D = doomW(s); const ex = DOOM.extinction;
+  const survivors = alive(s).filter(c => offWorld(s, c.id).length).map(c => c.id);
+  const player = s.playerCivilizationId; const playerSurvives = survivors.includes(player);
+  news({ kind: 'doom', text: `MIDNIGHT. The Extinction Event. Earth's nations fall in a single season of fire. ${survivors.length ? `${survivors.length} nation${survivors.length > 1 ? 's' : ''} endure${survivors.length > 1 ? '' : 's'} through colonies beyond Earth.` : 'None had reached the stars.'}`, civIds: alive(s).map(c => c.id), importance: 3 });
+  for (const c of alive(s)) {
+    const lands = owned(s, c.id);
+    if (survivors.includes(c.id)) {
+      for (const t of lands) { t.pop = Math.max(0.3, t.pop * ex.survivorPop); t.devastation = Math.max(t.devastation || 0, ex.survivorDevastation); if (s.cities[t.id]) s.cities[t.id].damage = Math.max(s.cities[t.id].damage || 0, 60); }
+      for (const a of Object.values(s.armies)) if (a.owner === c.id) for (const u of Object.keys(a.units)) a.units[u] = Math.max(1, Math.floor(a.units[u] / 2));
+    } else {
+      for (const t of lands) { t.owner = null; t.pop = Math.max(0.3, t.pop * 0.1); t.devastation = 100; t.governorId = null; const city = s.cities[t.id]; if (city) { city.ruins = true; city.buildings = []; city.walls = 0; city.garrison = {}; city.siege = null; } }
+      destroyCiv(s, c.id, null);
+    }
+  }
+  D.extinct = s.turn + 1; D.clock = ex.resetClock; D.warned = 0; D.plague = null; D.tide = null;
+  if (playerSurvives) { D.exodus = s.turn + 1; s.victoryStatus = { outcome: 'undetermined' }; }
+  else s.victoryStatus = { outcome: 'extinction', turn: s.turn + 1 };
+}
