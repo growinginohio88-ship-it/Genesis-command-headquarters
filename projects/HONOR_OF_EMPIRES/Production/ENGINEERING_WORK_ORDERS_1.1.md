@@ -384,6 +384,35 @@ session.js, save_codec.js, save_store.js, orders.js, systems.js, map_data.js, ar
 - Keep map_data.js frozen.
 - Run full regression, build, and emulator tests after each integrated milestone.
 
+### ART-WO-009 / ART-WO-010 integration subtask — approved art delivery
+
+**Priority:** P1; execute after binary assets are staged from the CEO-approved delivery archives.  
+**Owner:** ChatGPT only under ENG-011.  
+**Source of truth:** `work-orders/art/ART-WORK-ORDER-REGISTER.md`, `ART_IMPLEMENTATION_READINESS_2026-12-01.md`, and `manifests/ART-WO-010_Ancient_Roster_Mapping.json`.
+
+#### ART-WO-009 — 334 technology icons
+- Active registry source: `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base techs plus `combat.js`, `tech_tree.js`, and `era_gates.js`.
+- The active registry contains 334 unique IDs; the delivered icon archives contain 334 unique masters. Run an exact set comparison after staging, not just a count comparison.
+- Runtime target folder: `honor-of-empires/web/src/assets/tech/icons/<era>/`.
+- Use the 256px WebP derivative for runtime. Keep 1024px masters, contact sheets, and review-only 48/64/128px exports out of the Android runtime bundle.
+- Update `techSquareArt(tech)` in `honor-of-empires/web/src/ui/art.js` to resolve by exact `tech.id` to the matching `HOE_ICON_TECH_<ID>_01.webp` asset. Keep the existing 32-image heuristic resolver as fallback for missing/unknown IDs.
+- Test every active technology ID for a resolvable asset; test missing-ID fallback and actual asset existence.
+
+#### ART-WO-010 — 30 Ancient flags and 30 Ancient emblems
+- Runtime mapping: `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-010_Ancient_Roster_Mapping.json`.
+- Runtime target folders: `honor-of-empires/web/src/assets/flags/ancient/` and `honor-of-empires/web/src/assets/emblems/ancient/`.
+- Use 256px derivatives for normal UI display; use the transparent emblem cutouts where the UI needs a free-standing shield rather than the square field export.
+- Add an explicit Ancient-roster asset resolver keyed by `rosterId`. Preserve the current procedural `flagSvg()` behavior as fallback for every other nation and era.
+- Audit the actual flag/emblem UI call sites before changing their markup. Do not assume an emblem display exists merely because the assets are supplied; wire the shield artwork only into a real, approved UI location.
+- Test all 30 roster mappings and verify fallback for non-Ancient nations.
+
+#### Shared acceptance
+- Consolidated WO-009 manifest includes all 334 IDs, era, runtime derivative path, dimensions, byte size, and SHA-256.
+- No source master or contact sheet enters the runtime build.
+- No changes to map data, territory IDs, political boundaries, or adjacency.
+- Existing art fallbacks remain available until the new assets pass build and Android smoke tests.
+- Record the exact integrated commit, changed-file list, asset-size delta, and rollback instructions in WO-018.
+
 ### Acceptance
 Every merged batch has a tested integration point, no unresolved file conflicts, and a recorded baseline/commit.
 
