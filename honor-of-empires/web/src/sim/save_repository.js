@@ -92,20 +92,29 @@ export async function openSaveRepository({
   indexedDB: factory = globalThis.indexedDB,
   legacyStorage = globalThis.localStorage,
 } = {}) {
+  let db;
   try {
     if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
-    const db = await openDatabase(factory);
-    const repo = new SaveRepository(db);
-    // Non-critical maintenance runs after opening so the game UI is not held behind
-    // storage-estimate/persistence prompts or cleanup transactions during first paint.
-    repo.removeAbandonedStaging().catch(error => console.warn('Save staging cleanup failed', error));
-    repo.initializeStorageHints().catch(error => console.warn('Save storage diagnostics failed', error));
-    if (legacyStorage) await repo.importLegacy(legacyStorage);
-    return repo;
+    db = await openDatabase(factory);
   } catch (error) {
     if (!legacyStorage) throw error;
     return new LocalStorageSaveRepository(legacyStorage, error);
   }
+  const repo = new SaveRepository(db);
+  // Non-critical maintenance runs after opening so the game UI is not held behind
+  // storage-estimate/persistence prompts or cleanup transactions during first paint.
+  repo.removeAbandonedStaging().catch(error => console.warn('Save staging cleanup failed', error));
+  repo.initializeStorageHints().catch(error => console.warn('Save storage diagnostics failed', error));
+  if (legacyStorage) {
+    try { await repo.importLegacy(legacyStorage); }
+    catch (error) {
+      // Keep using the already-open durable database. A failed legacy migration must
+      // never switch the user to a different storage backend and hide existing IDB saves.
+      repo.migrationError = error?.message || 'Legacy save migration failed';
+      console.warn('Legacy save migration will retry next launch', error);
+    }
+  }
+  return repo;
 }
 
 class LocalStorageSaveRepository {
