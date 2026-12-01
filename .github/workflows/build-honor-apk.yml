@@ -7,7 +7,9 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["honor-of-empires/**"]
+    branches:
+      - "honor-of-empires/**"
+      - "work/reliability-wo017-019-021-016"
     paths:
       - "honor-of-empires/**"
       - ".github/workflows/build-honor-apk.yml"
@@ -145,6 +147,8 @@ jobs:
             logcat-final.txt
 
   publish:
+    # Candidate PR builds are validated and retained as artifacts, never auto-published.
+    if: startsWith(github.ref, 'refs/heads/honor-of-empires/')
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
