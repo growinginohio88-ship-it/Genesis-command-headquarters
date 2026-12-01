@@ -219,11 +219,11 @@ await test('IndexedDB startup probe detects data retained across repository reop
   const indexedDB=new FakeIndexedDB(), storage=memoryStorage();
   const first=await openSaveRepository({indexedDB,legacyStorage:storage});
   assert.equal(first.durable,true);
-  assert.equal(first.persistenceRetained,false);
+  assert.equal(await first.verifyStorage(),false);
   first.close();
   const second=await openSaveRepository({indexedDB,legacyStorage:storage});
   assert.equal(second.durable,true);
-  assert.equal(second.persistenceRetained,true);
+  assert.equal(await second.verifyStorage(),true);
 });
 
 console.log('\n'+passed+' passed, '+failed+' failed');
