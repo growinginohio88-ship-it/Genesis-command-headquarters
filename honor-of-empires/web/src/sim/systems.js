@@ -1094,7 +1094,7 @@ function resolveDiplomacy(s, o) {
     case 'denounce': {
       rel.opinion = clamp((rel.opinion || 0) - 25, -100, 100);
       rel.denouncedTurn = s.turn;
-      say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0 });
+      say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0, public: true });
       break;
     }
     case 'declare_war': {
@@ -1118,7 +1118,7 @@ function resolveDiplomacy(s, o) {
     case 'propose_peace': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'peace', fromCivId: me.id }); break; }
       if (aiAcceptsPeace(s, them.id, me.id)) { if (!me.isPlayer) cedeBorderLands(s, me.id, them.id); makePeace(s, me.id, them.id); }
-      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2 });
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2, public: true });
       break;
     }
     case 'propose_trade': {
