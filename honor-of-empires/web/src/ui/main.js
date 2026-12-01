@@ -205,6 +205,12 @@ function startGame(pv, settings, tid) {
 }
 function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Mountain People': 'The Hill Clans', 'Plains People': 'The Plains Folk', 'Coastal People': 'The Shore Folk', 'Desert People': 'The Sand Tribes', 'Arctic People': 'The Northern Folk' })[p] || 'Your Nation'; }
 function launch(session, fresh) {
+  if (fresh) {
+    const initialEra = session.state.civilizations[session.playerId]?.eraId;
+    saveRepository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
+    saveRepository.saveRecovery(session).catch(error => console.warn('Initial recovery save failed', error));
+    if (initialEra) saveRepository.saveMilestone(session, initialEra).catch(error => console.warn('Initial era milestone failed', error));
+  }
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
@@ -280,11 +286,16 @@ async function renderSlots() {
 async function renderContinue() {
   const record = await saveRepository.latestAutosave();
   const env = record ? await saveRepository.getEnvelope(record.id) : null;
+  const recovery = await saveRepository.recoveryIfNewer();
   $('continue-lede').textContent = env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
   $('continue-body').textContent = env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
+  if (recovery && !recovery.corrupt) {
+    $('continue-body').innerHTML += `<div style="margin-top:10px"><button class="act" id="recover-session">RECOVER LAST SESSION · TURN ${Number(recovery.metadata?.turn || 0)}</button></div>`;
+    $('recover-session').addEventListener('click', () => loadSlot('recovery:active'));
+  }
   const btn = $('continue-action');
-  btn.textContent = env && !env.corrupt ? 'RESUME CAMPAIGN' : 'NEW CAMPAIGN';
-  btn.onclick = e => { e.stopImmediatePropagation(); if (env && !env.corrupt) loadSlot(record.id); else openPanel('panel-new'); };
+  btn.textContent = env && !env.corrupt ? 'RESUME CAMPAIGN' : recovery ? 'RECOVER CAMPAIGN' : 'NEW CAMPAIGN';
+  btn.onclick = e => { e.stopImmediatePropagation(); if (env && !env.corrupt) loadSlot(record.id); else if (recovery) loadSlot('recovery:active'); else openPanel('panel-new'); };
   btn.removeAttribute('data-open');
 }
 async function refreshMenu() {
