@@ -136,7 +136,7 @@ This implementation does not change map data, game rules, turn sequencing, the e
 - Added campaign-and-era milestone records and a latest recovery candidate. Recovery is captured on app hide and offered only when its validated committed state, intelligence, or queued orders differ from the latest valid autosave.
 - Added first-launch migration of the four legacy localStorage slots. Original keys remain intact until a later explicit cleanup decision.
 - Added a guarded localStorage fallback with a visible non-durable-storage warning if IndexedDB cannot be opened.
-- Added best-effort persistent-storage request, storage usage/quota diagnostics, and a startup IndexedDB write/read/delete probe before selecting the durable backend.
+- Added best-effort persistent-storage request, storage usage/quota diagnostics, and a startup IndexedDB write/read probe whose retained marker verifies data survives application relaunch.
 - Added cumulative playtime to optional envelope metadata without changing CampaignState or the compressed codec.
 - Wired main-menu loading, saving, import/export, and in-game saving to the repository; the in-game menu now exposes ten manual slots.
 - Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, and fallback behavior.
@@ -144,5 +144,5 @@ This implementation does not change map data, game rules, turn sequencing, the e
 ## 10. Remaining validation
 
 - GitHub Actions Node regression suite passes; it does not emulate Android WebView IndexedDB eviction, app force-stop, or storage quota conditions on physical devices.
-- A clean native Android build and emulator launch are the next validation gate.
+- A clean native Android build and API 36 emulator force-stop/relaunch test are being run on an isolated validation branch; the emulator workflow also checks that the IndexedDB marker is retained after relaunch.
 - Physical Android background/force-stop/relaunch and low-storage tests remain required before release promotion.
