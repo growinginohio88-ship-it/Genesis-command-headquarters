@@ -91,7 +91,13 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
   const canShowNewsItem = (n) => {
     if (!n) return false;
     if ((n.civIds || []).includes(pid)) return true;
-    if (!n.territoryId) return n.public === true;
+    if (!n.territoryId) {
+      // Older saves predate the explicit public flag. Preserve legacy peace and
+      // diplomatic announcements, while excluding known covert/secret operation text.
+      const legacyPublic = n.public == null && (n.kind === 'peace' ||
+        (n.kind === 'diplomacy' && !/(covert|proxy arms|secret|cyber|espionage)/i.test(n.text || '')));
+      return n.public === true || legacyPublic;
+    }
     const isHistorical = Number.isInteger(n.turn) && n.turn < maxTurn;
     return isHistorical ? isExplored(n.territoryId) : isVisible(n.territoryId);
   };
