@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01  
 **Current source:** Honor of Empires 1.1  
 **Repository root:** honor-of-empires/  
-**Status:** Production hardening candidate PR #9 open; reliability CI and API 36 Android build/emulator persistence passed; extended campaign QA remains pending.
+**Status:** PR #9 and domain work-order PR #10 are open as drafts; domain regression and three 450-turn modern campaigns passed; final Android candidate validation and Grok review remain pending.
 
 ## Current baseline
 
@@ -56,11 +56,10 @@ The existing reliability suite passed after the ownership restoration on candida
 
 ## Immediate priority
 
-1. CEO review of draft PR #9 (ENG-001, ENG-002, ENG-010, ENG-011); do not merge until approved.
-2. Reconcile ENG-003 against the existing P0-C all-era campaign test and CODE-WO-013; do not duplicate the whole assignment. Only the unverified historical roster/anchor/starting-content checks remain.
-3. Continue remaining domain work orders ENG-004 through ENG-009 under one-file ownership locks, after sequencing against current PR #9 ownership.
+1. CEO review of draft PR #9 (ENG-001, ENG-002, ENG-010, ENG-011) and draft PR #10 (ENG-003 through ENG-009, ENG-012); do not merge either until reviewed.
+2. Grok performs the ENG-012 read-only review; the 1,350-turn hosted campaign evidence is ready, but Android final-candidate and physical-device checks remain.
+3. Close the explicitly listed acceptance gaps in ENG-003 through ENG-009 only where review finds them necessary; preserve their separate file ownership boundaries.
 4. Complete ART-001 visual quality and asset-manifest review; keep the six sample assets PROPOSED until CEO approval.
-5. Schedule Grok's read-only release QA at the next meaningful milestone; avoid a broad test campaign until required.
 
 ## Work-order reconciliation — 2026-12-01
 
@@ -69,3 +68,15 @@ The separate legacy CODE-WO and ART-WO registers have been audited and their evi
 ## Integration ownership
 
 ChatGPT is the central integration lead and owns cross-system order/turn pipeline files, art resolver integration, source control sequencing, regression review, changelog, and release readiness. Routine compliant PRs may be merged under the CEO's standing delegation. Material product or scope changes remain CEO decisions.
+
+
+## ENG-003–009 and ENG-012 review milestone — 2026-12-01
+
+Draft PR #10 adds seven domain acceptance suites, three narrow correctness fixes, a dedicated CI workflow, and the ENG-012 evidence pack. GitHub Actions run 46693525618 passed the domain suite and the three 450-turn modern campaigns. The domain suite also reran campaign lifecycle (2/2), save/load (9/9), and IndexedDB repository acceptance (18/18). Exact scope and remaining acceptance gaps are recorded in ENGINEERING_WORK_ORDERS_1.1.md and ENG-012_QA_EVIDENCE_PACK.md.
+
+The three production fixes are limited to:
+- world.js: reject invalid start eras and selected nations from a different era.
+- peace.js: reject peace conferences unless two living nations are at war; validate and deduplicate annex targets; require explicit boolean clause flags.
+- events.js: reject event-choice mutation unless a matching pending event/choice exists.
+
+The 807-territory map, map_data.js, orders.js, systems.js, compareOrders, and main remain unchanged. PR #10 targets the PR #9 candidate branch and remains draft/unmerged. ENG-012 is ready for Grok review, not release approval.
