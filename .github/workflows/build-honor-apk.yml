@@ -11,17 +11,7 @@ on:
     paths:
       - "honor-of-empires/**"
       - ".github/workflows/build-honor-apk.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "honor-of-empires/**"
-      - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:
-
-# New commits on the same PR supersede older native builds; avoid wasting emulator minutes.
-concurrency:
-  group: native-android-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -155,8 +145,6 @@ jobs:
             logcat-final.txt
 
   publish:
-    # Candidate PR builds are validated and retained as artifacts, never auto-published.
-    if: startsWith(github.ref, 'refs/heads/honor-of-empires/')
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
