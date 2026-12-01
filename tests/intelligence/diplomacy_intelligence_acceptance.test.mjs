@@ -5,7 +5,9 @@ import { COVERT_OPS, executeCovertOp } from '../../honor-of-empires/web/src/sim/
 import { activeSpyTargets, computeIntelligence, visibleSetForCiv, REPORT_TTL } from '../../honor-of-empires/web/src/sim/intelligence.js';
 import { evaluatePeaceDeal, executePeaceDeal, territoryPeaceCost } from '../../honor-of-empires/web/src/sim/peace.js';
 import { advancePiracy, enactAntiPiracyCharter, sponsorPrivateersOn } from '../../honor-of-empires/web/src/sim/piracy.js';
-import { MAP } from '../../honor-of-empires/web/src/sim/world.js';
+import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
+import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
+import { isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
 
 function covertState(rngState = 'eng006-seed') {
   return {
@@ -123,6 +125,32 @@ test('spy reveals expose target territory for six turns and then expire', () => 
   const expired = makeState(16);
   assert.deepEqual(activeSpyTargets(expired, 'player'), []);
   assert.equal(visibleSetForCiv(expired, 'player').has(targetId), false);
+});
+
+
+test('hidden enemy armies stay out of reports until current sight reveals them', () => {
+  const home = MAP.ids[0];
+  const base = {
+    turn: 5,
+    civilizations: { player: { id: 'player', alive: true }, enemy: { id: 'enemy', alive: true } },
+    territories: Object.fromEntries(MAP.ids.map(id => [id, { id, owner: id === home ? 'player' : null, pop: 1 }])),
+    cities: {}, armies: {}, diplomacy: {}, research: {},
+  };
+  const hiddenId = MAP.ids.find(id => id !== home && !isVisibleToCiv(base, 'player', id));
+  assert.ok(hiddenId, 'test needs a territory outside current player sight');
+  base.territories[hiddenId].owner = 'enemy';
+  base.armies.enemyArmy = { id: 'enemyArmy', owner: 'enemy', territoryId: hiddenId, units: { spearmen: 8 } };
+  const hiddenIntel = computeIntelligence(base, null, 'player');
+  assert.equal(hiddenIntel.lastKnownArmies.enemyArmy, undefined,
+    'unseen enemy army must not enter current intelligence');
+
+  const revealed = structuredClone(base);
+  const scoutUnit = Object.keys(UNIT_BY_ID).find(id => UNIT_BY_ID[id]?.mounted || UNIT_BY_ID[id]?.role === 'cav');
+  assert.ok(scoutUnit, 'unit registry needs a reconnaissance-capable unit');
+  revealed.armies.playerScout = { id: 'playerScout', owner: 'player', territoryId: hiddenId, units: { [scoutUnit]: 1 } };
+  const visibleIntel = computeIntelligence(revealed, null, 'player');
+  assert.ok(visibleIntel.lastKnownArmies.enemyArmy,
+    'enemy army should be reported once current sight reveals its territory');
 });
 
 test('last-known enemy army reports expire after the established 12-turn retention', () => {
