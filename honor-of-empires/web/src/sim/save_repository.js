@@ -133,14 +133,17 @@ class LocalStorageSaveRepository {
     const id = 'manual:' + index, key = this.key(id), old = this.storage.getItem(key);
     if (old != null && !overwrite) throw new Error('That save slot is already occupied');
     const { env, text } = encodeSession(session);
-    const previous = old;
-    this.storage.setItem(key, text);
-    if (this.storage.getItem(key) !== text) {
+    const previous = old, timeKey = key + ':savedAt', previousTime = this.storage.getItem(timeKey), savedAt = new Date().toISOString();
+    try {
+      this.storage.setItem(timeKey, savedAt);
+      this.storage.setItem(key, text);
+      if (this.storage.getItem(key) !== text) throw new Error('Save verification failed');
+      validatePayload(this.storage.getItem(key));
+    } catch (error) {
       try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
-      throw new Error('Save verification failed');
+      try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
+      throw error;
     }
-    validatePayload(this.storage.getItem(key));
-    this.storage.setItem(key + ':savedAt', new Date().toISOString());
     return this.getRecord(id);
   }
   async saveAutosave(session) {
@@ -148,33 +151,51 @@ class LocalStorageSaveRepository {
     const cursorKey = this.key('autosave-cursor');
     const index = Number(this.storage.getItem(cursorKey) || 0) % AUTOSAVE_IDS.length;
     const id = AUTOSAVE_IDS[index], key = this.key(id), previous = this.storage.getItem(key);
-    this.storage.setItem(key, text);
-    if (this.storage.getItem(key) !== text) {
+    const timeKey = key + ':savedAt', previousTime = this.storage.getItem(timeKey), previousCursor = this.storage.getItem(cursorKey);
+    try {
+      this.storage.setItem(timeKey, new Date().toISOString());
+      this.storage.setItem(cursorKey, String((index + 1) % AUTOSAVE_IDS.length));
+      this.storage.setItem(key, text);
+      if (this.storage.getItem(key) !== text) throw new Error('Autosave verification failed');
+      validatePayload(text);
+    } catch (error) {
       try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
-      throw new Error('Autosave verification failed');
+      try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
+      try { if (previousCursor == null) this.storage.removeItem(cursorKey); else this.storage.setItem(cursorKey, previousCursor); } catch {}
+      throw error;
     }
-    validatePayload(text);
-    this.storage.setItem(key + ':savedAt', new Date().toISOString());
-    this.storage.setItem(cursorKey, String((index + 1) % AUTOSAVE_IDS.length));
     return this.getRecord(id);
   }
   async saveMilestone(session, eraId) {
     const { env, text } = encodeSession(session);
     const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
     if (this.storage.getItem(this.key(id)) != null) return this.getRecord(id);
-    this.storage.setItem(this.key(id), text);
-    if (this.storage.getItem(this.key(id)) !== text) throw new Error('Milestone verification failed');
-    validatePayload(text);
-    this.storage.setItem(this.key(id) + ':savedAt', new Date().toISOString());
+    const key = this.key(id), timeKey = this.key(id) + ':savedAt';
+    try {
+      this.storage.setItem(timeKey, new Date().toISOString());
+      this.storage.setItem(key, text);
+      if (this.storage.getItem(key) !== text) throw new Error('Milestone verification failed');
+      validatePayload(text);
+    } catch (error) {
+      try { this.storage.removeItem(key); this.storage.removeItem(timeKey); } catch {}
+      throw error;
+    }
     return this.getRecord(id);
   }
   async saveRecovery(session) {
     const { text } = encodeSession(session);
-    const key = this.key('recovery:active');
-    this.storage.setItem(key, text);
-    if (this.storage.getItem(key) !== text) throw new Error('Recovery save verification failed');
-    validatePayload(text);
-    this.storage.setItem(key + ':savedAt', new Date().toISOString());
+    const key = this.key('recovery:active'), timeKey = this.key('recovery:active') + ':savedAt';
+    const previous = this.storage.getItem(key), previousTime = this.storage.getItem(timeKey);
+    try {
+      this.storage.setItem(timeKey, new Date().toISOString());
+      this.storage.setItem(key, text);
+      if (this.storage.getItem(key) !== text) throw new Error('Recovery save verification failed');
+      validatePayload(text);
+    } catch (error) {
+      try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
+      try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
+      throw error;
+    }
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
@@ -193,8 +214,17 @@ class LocalStorageSaveRepository {
     if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
     const id = 'manual:' + index;
     if (this.storage.getItem(this.key(id)) != null && !overwrite) throw new Error('That save slot is already occupied');
-    this.storage.setItem(this.key(id), String(payloadText).trim());
-    this.storage.setItem(this.key(id) + ':savedAt', new Date().toISOString());
+    const key = this.key(id), timeKey = this.key(id) + ':savedAt', previous = this.storage.getItem(key), previousTime = this.storage.getItem(timeKey);
+    try {
+      this.storage.setItem(timeKey, new Date().toISOString());
+      this.storage.setItem(key, String(payloadText).trim());
+      if (this.storage.getItem(key) !== String(payloadText).trim()) throw new Error('Imported save verification failed');
+      validatePayload(this.storage.getItem(key));
+    } catch (error) {
+      try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
+      try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
+      throw error;
+    }
     return this.getRecord(id);
   }
   async latestAutosave() {
