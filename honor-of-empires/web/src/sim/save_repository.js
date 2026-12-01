@@ -113,7 +113,9 @@ class LocalStorageSaveRepository {
     if (payloadText == null) return null;
     let env;
     try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
-    const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));\n    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;\n    return record;
+    const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
+    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;
+    return record;
   }
   async getEnvelope(id) {
     const record = await this.getRecord(id);
