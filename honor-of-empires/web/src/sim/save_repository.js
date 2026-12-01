@@ -293,7 +293,13 @@ export class SaveRepository {
     tx.objectStore('staging').delete('candidate:recovery');
     await transactionDone(tx);
   }
-  async deleteRecord(id) {\n    if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');\n    const tx = this.db.transaction('saves', 'readwrite');\n    tx.objectStore('saves').delete(id);\n    await transactionDone(tx);\n  }\n  async deleteManual(slot) {
+  async deleteRecord(id) {
+    if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
+    const tx = this.db.transaction('saves', 'readwrite');
+    tx.objectStore('saves').delete(id);
+    await transactionDone(tx);
+  }
+  async deleteManual(slot) {
     const index = Number(slot);
     if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
     const tx = this.db.transaction('saves', 'readwrite');
@@ -343,7 +349,12 @@ export class SaveRepository {
     // Legacy values are deliberately retained as a recoverable fallback after migration.
     return { imported, invalid };
   }
-  async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }\n  async latestAutosave() {\n    const records = (await this.getAutosaves()).filter(Boolean);\n    records.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));\n    return records[0] || null;\n  }
+  async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }
+  async latestAutosave() {
+    const records = (await this.getAutosaves()).filter(Boolean);
+    records.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+    return records[0] || null;
+  }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
 
