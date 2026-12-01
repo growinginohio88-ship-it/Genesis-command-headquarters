@@ -156,7 +156,21 @@ export function historicalNationAnchor(nation) {
  * Generate AI nations for the chosen density. Returns { civilizations, owners } without the player.
  * Deterministic for a given seed and settings.
  */
+/** Reject stale or mismatched nation selections before building a world. */
+function validateStartingSelection(startEra, selectedNationId = null) {
+  const era = ERAS.find(item => item.id === startEra);
+  if (!era) throw new Error(`Unknown starting era: ${startEra}`);
+  if (selectedNationId) {
+    const nation = ROSTER.find(item => item.id === selectedNationId);
+    if (!nation) throw new Error(`Unknown selected nation: ${selectedNationId}`);
+    if (nation.era !== era.id) throw new Error(`Selected nation ${nation.name} belongs to ${nation.era}, not ${era.id}`);
+  }
+  if (era.id !== 'ancient' && !ROSTER.some(item => item.era === era.id)) throw new Error(`No playable nation roster is configured for ${era.id}`);
+  return era;
+}
+
 export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random' }) {
+  validateStartingSelection(startEra, selectedNationId);
   const rng = createRng(hashString(`world:${seed}`));
   const share = AI_DENSITY[aiDensity] ?? AI_DENSITY.Medium;
   const avgSize = aiDensity === 'Low' ? 2.5 : aiDensity === 'Full' ? 8 : 5;
@@ -336,6 +350,7 @@ function eraStartConfig(startEra) {
 }
 
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
+  validateStartingSelection(settings.startEra ?? 'ancient', settings.selectedNationId ?? null);
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
   const start = eraStartConfig(settings.startEra ?? 'ancient');
   const startYear = start.era.startYear ?? START_YEAR;
