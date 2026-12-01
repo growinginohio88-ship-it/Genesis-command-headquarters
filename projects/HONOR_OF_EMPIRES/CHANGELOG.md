@@ -2,6 +2,16 @@
 
 All meaningful project-control and source changes are recorded here. Newest entries first.
 
+## 2026-12-01 — ENG-011 central integration hardening
+- Added CampaignState validation to immediate core commits so invalid mutations cannot replace the last committed snapshot.
+- Corrected the core architecture header and clarified that the existing production order comparator remains unchanged pending CEO-SEQ-001.
+- Added focused core integration regression coverage for immediate commit invariants, in-flight turn behavior, and save-queue continuity.
+- Verified reliability CI and an API 36 Gradle/AAB + debug APK build with Android emulator launch and IndexedDB persistence on candidate source commit 4727ebc2. The PR publishing job was skipped; build and emulator artifacts remain attached to the Actions run.
+- Completed a file-ownership audit. ENG-011 retained changes only in its reserved core/order and project-control paths; cross-work-order findings in Session and GameUI are handed back to ENG-010 rather than silently changing its file lock.
+- The 807-territory map and map_data.js remain unchanged; compareOrders implementation and main remain untouched. PR #9 remains draft and unmerged.
+
+## 2026-11-30 — 1.1 source intake review
+
 ## 2026-11-30 — 1.1 source intake review
 - Recorded the SHA-256 and inventory of `HonorOfEmpires-1.1-source.zip`.
 - Compared it with the earlier 1.1 test-source archive; no JavaScript source files differed.
