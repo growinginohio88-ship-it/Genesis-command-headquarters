@@ -117,17 +117,9 @@ export class GameUI {
     this.lastEra = this.player().eraId; this.map.basicCounters = !!this.prefs.basicCounters; this.map.tiltOn = this.prefs.tilt !== false; this.applyAccess();
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
-    this._recoverySavePending = false;
     this._saveOnHide = (e) => {
-      // GameCore keeps the last committed state immutable while a turn resolves.
-      // Saving during that window safely captures that state plus its queued orders;
-      // a later committed autosave supersedes this recovery candidate.
-      // visibilitychange and pagehide can fire for the same transition, so coalesce them.
-      if ((e?.type === 'pagehide' || document.hidden) && this.saveRepository && !this._recoverySavePending) {
-        this._recoverySavePending = true;
-        this.saveRepository.saveRecovery(this.s)
-          .catch(error => console.warn('Recovery save on hide failed', error))
-          .finally(() => { this._recoverySavePending = false; });
+      if ((e?.type === 'pagehide' || document.hidden) && !this.busy) {
+        this.saveRepository?.saveRecovery(this.s).catch(error => console.warn('Recovery save on hide failed', error));
       }
     };
     document.addEventListener('visibilitychange', this._saveOnHide);
@@ -839,12 +831,6 @@ export class GameUI {
     const rep = (st.battleReports || []).find(b => b.id === battleId);
     if (!rep) { onNext?.(); return; }
     if (!this.canViewBattleReport(rep)) {
-      // Do not leave an inaccessible report in the pending queue to be retried every turn.
-      if (Array.isArray(st.pendingBattleReports) && st.pendingBattleReports.includes(battleId)) {
-        this.s.commitImmediate(draft => {
-          draft.pendingBattleReports = (draft.pendingBattleReports || []).filter(id => id !== battleId);
-        });
-      }
       this.toast('That battle report is outside your current intelligence.', true);
       onNext?.();
       return;
