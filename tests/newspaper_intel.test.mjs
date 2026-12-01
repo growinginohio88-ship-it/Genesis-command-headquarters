@@ -105,7 +105,7 @@ test('Global battle-report entry point independently blocks hidden and locationl
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible', turn: 5 }), false);
 });
 
-console.log('\n' + passed + ' passed, ' + failed + ' failed');
+
 test('New diplomacy and peace news default public while explicit private flags remain private', () => {
   const st = state();
   st.meta = { nextIds: { news: 100 } };
@@ -122,4 +122,5 @@ test('New diplomacy and peace news default public while explicit private flags r
   assert.equal(html.includes('NEW_PRIVATE_COVERT_OPERATION'), false);
 });
 
+console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
