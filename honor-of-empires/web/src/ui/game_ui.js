@@ -122,8 +122,11 @@ export class GameUI {
         // During turn resolution GameCore still exposes the last committed snapshot and its
         // unchanged player queue. Saving that pair is safe and is preferable to skipping
         // recovery when Android backgrounds the app mid-turn.
-        this._recoverySavePromise = this.saveRepository?.saveRecovery(this.s)
-          .catch(error => console.warn('Recovery save on hide failed', error));
+        if (!this._recoverySavePromise) {
+          this._recoverySavePromise = Promise.resolve(this.saveRepository?.saveRecovery(this.s))
+            .catch(error => console.warn('Recovery save on hide failed', error))
+            .finally(() => { this._recoverySavePromise = null; });
+        }
       }
     };
     document.addEventListener('visibilitychange', this._saveOnHide);
