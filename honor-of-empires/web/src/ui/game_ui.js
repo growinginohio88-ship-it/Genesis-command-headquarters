@@ -118,7 +118,10 @@ export class GameUI {
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
     this._saveOnHide = (e) => {
-      if ((e?.type === 'pagehide' || document.hidden) && !this.busy) {
+      // GameCore keeps the last committed state immutable while a turn resolves.
+      // Saving during that window safely captures that state plus its queued orders;
+      // a later committed autosave supersedes this recovery candidate.
+      if (e?.type === 'pagehide' || document.hidden) {
         this.saveRepository?.saveRecovery(this.s).catch(error => console.warn('Recovery save on hide failed', error));
       }
     };
