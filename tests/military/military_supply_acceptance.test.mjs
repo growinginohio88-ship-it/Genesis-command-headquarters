@@ -58,6 +58,8 @@ test('land supply cannot pass through enemy-controlled territory', () => {
   const army = { owner: 'observer', territoryId: armyTid, units: { spearmen: 2 } };
   assert.equal(isArmyInSupply(state, army), false,
     'a hostile-controlled intermediate territory must block the supply corridor');
+  assert.equal(isArmyInSupply(state, { owner: 'observer', territoryId: null, units: { spearmen: 1 } }), false,
+    'an army without a valid location cannot be treated as supplied');
 
   state.territories[hostileMid].owner = null;
   assert.equal(isArmyInSupply(state, army), true,
@@ -86,6 +88,9 @@ test('a remote or empty fleet cannot prevent coastal encirclement', () => {
   state.armies.emptyFleet = { id: 'emptyFleet', owner: 'observer', territoryId: near[0], units: {} };
   assert.equal(isEncircled(state, army, terr), true,
     'an empty army must not count as a naval supply fleet');
+  const zeroFleet = { owner: 'observer', territoryId: near[0], units: { [navalUnitId]: 0 } };
+  assert.equal(isEncircled(state, army, terr), true,
+    'a zero-strength naval stack must not count as a supply fleet');
 
   state.armies.nearbyFleet = { id: 'nearbyFleet', owner: 'observer', territoryId: near[0], units: { [navalUnitId]: 2 } };
   assert.equal(isEncircled(state, army, terr), false,
