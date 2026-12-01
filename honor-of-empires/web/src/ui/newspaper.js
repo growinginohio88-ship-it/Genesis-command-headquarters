@@ -50,6 +50,7 @@ function pickLeadStory(turnNews, turnBattles, st) {
       kicker: 'FRONTLINE EXTRA',
       headline,
       deck: `${st.civilizations[big.winnerId]?.displayName || 'Victor'} prevail in ${big.year || yearLabel(st.calendar)} — ${totalKia.toLocaleString()} total casualties${big.captives ? ` and ${big.captives.toLocaleString()} captives taken` : ''}.`,
+      battle: big,
       battleId: big.id,
       territoryId: big.territoryId,
     };
@@ -69,14 +70,43 @@ function pickLeadStory(turnNews, turnBattles, st) {
 }
 
 /** Render the full Living Era Newspaper HTML for the active tab & turn issue. */
-export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
+export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, intel = null) {
   const era = st.calendar?.eraId || 'ancient';
   const mast = MASTHEADS[era] || MASTHEADS.ancient;
   const maxTurn = st.turn || 0;
   const curTurn = issueTurn == null ? maxTurn : Math.max(0, Math.min(maxTurn, issueTurn));
 
-  const allNews = (st.newsLog || []).slice().reverse();
-  const allBattles = (st.battleReports || []).slice();
+  // Intelligence is deliberately fail-closed. An explored map, remembered army, or
+  // missing visibility array must never be treated as current sight.
+  const visible = Array.isArray(intel?.visible) ? new Set(intel.visible) : null;
+  const explored = Array.isArray(intel?.explored) ? new Set(intel.explored) : null;
+  const isOwned = (tid) => !!tid && st.territories?.[tid]?.owner === pid;
+  const isVisible = (tid) => !!tid && (isOwned(tid) || !!visible?.has(tid));
+  const isExplored = (tid) => !!tid && (isVisible(tid) || !!explored?.has(tid));
+  const isPlayerInvolved = (b) => !!b && (b.attackerId === pid || b.defenderId === pid || b.winnerId === pid);
+
+  // Player-involved news is known to the player. Foreign territorial events require
+  // current sight on the current turn, or prior exploration for a historical event.
+  // Location-free foreign news is shown only when the producer explicitly marks it public.
+  const canShowNewsItem = (n) => {
+    if (!n) return false;
+    if ((n.civIds || []).includes(pid)) return true;
+    if (!n.territoryId) return n.public === true;
+    const isHistorical = Number.isInteger(n.turn) && n.turn < maxTurn;
+    return isHistorical ? isExplored(n.territoryId) : isVisible(n.territoryId);
+  };
+
+  // Full battle details are stricter than ordinary historical news: the player must
+  // have participated or currently see the battleground. A missing territory is not sight.
+  const canShowBattleDetails = (b) => isPlayerInvolved(b) || isVisible(b?.territoryId);
+  const canJump = (tid, turn = curTurn) => {
+    if (!tid) return false;
+    const isHistorical = Number.isInteger(turn) && turn < maxTurn;
+    return isHistorical ? isExplored(tid) : isVisible(tid);
+  };
+
+  const allNews = (st.newsLog || []).slice().reverse().filter(canShowNewsItem);
+  const allBattles = (st.battleReports || []).slice().filter(canShowBattleDetails);
   const turnNews = allNews.filter(n => n.turn === curTurn);
   const turnBattles = allBattles.filter(b => b.turn === curTurn);
 
@@ -93,7 +123,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
   let body = '';
   if (tab === 'front') {
     const lead = pickLeadStory(turnNews, turnBattles, st);
-    const leadBtns = `${lead.territoryId ? `<button class="act" data-a="goto" data-t="${lead.territoryId}">MAP</button>` : ''}${lead.battleId ? `<button class="act primary" data-a="battle-report" data-id="${lead.battleId}">FULL REPORT</button>` : ''}`;
+    const leadBtns = `${lead.territoryId && canJump(lead.territoryId, curTurn) ? `<button class="act" data-a="goto" data-t="${lead.territoryId}">MAP</button>` : ''}${lead.battle && canShowBattleDetails(lead.battle) ? `<button class="act primary" data-a="battle-report" data-id="${lead.battleId}">FULL REPORT</button>` : ''}`;
     body += `<div style="border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:10px;margin-bottom:10px;background:rgba(0,0,0,0.22)">
       <div style="font-size:10px;letter-spacing:.12em;opacity:.8;margin-bottom:4px">${esc(lead.kicker)}</div>
       <div style="display:flex;gap:10px;align-items:center">
@@ -111,7 +141,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
       body += `<h4>⚔ WAR CORRESPONDENT · THIS TURN’S BATTLES (${turnBattles.length})</h4>`;
       body += turnBattles.slice(0, 6).map(b => {
         const kia = (b.attKia || 0) + (b.defKia || 0);
-        return `<div class="item"><span class="t">⚔ BATTLE</span><p><b>${esc(b.name)}</b> — ${esc(st.civilizations[b.winnerId]?.displayName || '')} (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA <button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> <button class="act" data-a="battle-report" data-id="${b.id}">REPORT</button></p></div>`;
+        return `<div class="item"><span class="t">⚔ BATTLE</span><p><b>${esc(b.name)}</b> — ${esc(st.civilizations[b.winnerId]?.displayName || '')} (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA ${canJump(b.territoryId, b.turn) ? `<button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> ` : ''}${canShowBattleDetails(b) ? `<button class="act" data-a="battle-report" data-id="${b.id}">REPORT</button>` : ''}</p></div>`;
       }).join('');
     }
 
@@ -119,7 +149,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
     const myBriefs = turnNews.filter(n => (n.civIds || []).includes(pid));
     const worldBriefs = turnNews.filter(n => !(n.civIds || []).includes(pid) && (n.importance || 0) >= 1);
     body += `<h4>🏛 DOMESTIC DISPATCHES (${myBriefs.length})</h4>` + (myBriefs.length
-      ? myBriefs.slice(0, 10).map(n => `<div class="item"><span class="t">${KIND_ICON[n.kind] || '•'} ${esc((n.kind || 'news').toUpperCase())}</span><p>${esc(n.text)}${n.territoryId ? ` <button class="act" data-a="goto" data-t="${n.territoryId}">MAP</button>` : ''}</p></div>`).join('')
+      ? myBriefs.slice(0, 10).map(n => `<div class="item"><span class="t">${KIND_ICON[n.kind] || '•'} ${esc((n.kind || 'news').toUpperCase())}</span><p>${esc(n.text)}${n.territoryId && canJump(n.territoryId, n.turn) ? ` <button class="act" data-a="goto" data-t="${n.territoryId}">MAP</button>` : ''}</p></div>`).join('')
       : `<p class="note">Quiet on the home front during Turn ${curTurn}.</p>`);
 
     if (worldBriefs.length) {
@@ -138,7 +168,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
     body = allBattles.length
       ? allBattles.slice(0, 30).map(b => {
           const kia = (b.attKia || 0) + (b.defKia || 0);
-          return `<div class="item"><span class="t">T${b.turn ?? '?'} · ${b.isLegendary ? '★ LEGEND' : '⚔ CLASH'}</span><p><b>${esc(b.name)}</b> (${esc(b.year || '')}) · Winner: <b>${esc(st.civilizations[b.winnerId]?.displayName || '')}</b> (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA${b.captives ? ` · ${b.captives.toLocaleString()} POW` : ''} <button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> <button class="act primary" data-a="battle-report" data-id="${b.id}">REPORT</button></p></div>`;
+          return `<div class="item"><span class="t">T${b.turn ?? '?'} · ${b.isLegendary ? '★ LEGEND' : '⚔ CLASH'}</span><p><b>${esc(b.name)}</b> (${esc(b.year || '')}) · Winner: <b>${esc(st.civilizations[b.winnerId]?.displayName || '')}</b> (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA${b.captives ? ` · ${b.captives.toLocaleString()} POW` : ''} ${canJump(b.territoryId, b.turn) ? `<button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> ` : ''}${canShowBattleDetails(b) ? `<button class="act primary" data-a="battle-report" data-id="${b.id}">REPORT</button>` : ''}</p></div>`;
         }).join('')
       : '<p class="note">No battles fought yet in this campaign.</p>';
   } else {
@@ -147,7 +177,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null) {
     body = items.map(n => {
       const hdr = n.turn !== lastT ? `<h4>Turn ${n.turn}</h4>` : '';
       lastT = n.turn;
-      return `${hdr}<div class="item"><span class="t">${KIND_ICON[n.kind] || '•'} ${esc((n.kind || 'news').toUpperCase())}</span><p>${esc(n.text)}${n.territoryId ? ` <button class="act" data-a="goto" data-t="${n.territoryId}">MAP</button>` : ''}</p></div>`;
+      return `${hdr}<div class="item"><span class="t">${KIND_ICON[n.kind] || '•'} ${esc((n.kind || 'news').toUpperCase())}</span><p>${esc(n.text)}${n.territoryId && canJump(n.territoryId, n.turn) ? ` <button class="act" data-a="goto" data-t="${n.territoryId}">MAP</button>` : ''}</p></div>`;
     }).join('') || '<p class="note">No news yet.</p>';
   }
 
