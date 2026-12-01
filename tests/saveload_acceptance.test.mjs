@@ -1,5 +1,5 @@
 /**
- * CODE-WO-016 — Save/load acceptance suite using the production Session and codec path.
+ * P0 save/load acceptance suite using the production Session and codec path.
  * Deterministic campaign fixtures are created through the real world generator.
  */
 import { strict as assert } from 'node:assert';
