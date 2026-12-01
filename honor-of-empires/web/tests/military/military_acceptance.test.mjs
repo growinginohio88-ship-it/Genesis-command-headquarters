@@ -1,0 +1,15 @@
+import { strict as assert } from 'node:assert';
+import { UNIT_BY_ID } from '../../src/data/rules.js';
+import { rankInfo, armyHealthPct, applyArmyCasualties, grantArmyExperience, reinforceArmiesFromManpower } from '../../src/sim/military_xp.js';
+import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from '../../src/sim/command_structure.js';
+import { FIELD_WORKS, buildFieldWork, fieldWorkDefensePct } from '../../src/sim/field_works.js';
+assert.equal(rankInfo(-5).rank,0);assert.equal(rankInfo(4).metal,'silver');assert.equal(rankInfo(100).rank,9);assert.equal(armyHealthPct({units:{}}),100);
+const army={units:{infantry:10},hp:{infantry:1},xp:{infantry:8.5}};
+applyArmyCasualties(army,.5);assert.ok(army.units.infantry>=1&&army.hp.infantry>=.12&&army.hp.infantry<=1);
+grantArmyExperience(army,true,9);assert.ok(army.xp.infantry<=9);
+const unit=Object.keys(UNIT_BY_ID).find(id=>!UNIT_BY_ID[id].naval&&!UNIT_BY_ID[id].air&&UNIT_BY_ID[id].role!=='support');assert.ok(unit);
+const s={territories:{T:{id:'T',owner:'P'}},cities:{T:{buildings:[],siege:null}},resources:{P:{manpower:1,gold:100,wood:100,stone:100}},research:{P:{known:['masonry','iron_working','military_drill','telegraph','combined_arms','orbital_mechanics']}},civilizations:{P:{eraId:'ancient'}},armies:{A:{owner:'P',territoryId:'T',units:{[unit]:2},hp:{[unit]:.5},xp:{[unit]:5}}}};
+const before=s.resources.P.manpower;reinforceArmiesFromManpower(s,()=>1000);assert.ok(s.armies.A.hp[unit]>=.5&&s.armies.A.hp[unit]<=1);assert.ok(s.resources.P.manpower>=0&&s.resources.P.manpower<=before);
+assert.equal(maxArmyUnits({research:{P:{known:[]}}},'P').cap,6);assert.ok(maxArmyUnits(s,'P').cap>=36);assert.ok(maxSupportUnits(s,'P')>=4);assert.equal(maxJuniorCommanders(s,'P'),4);
+assert.ok(FIELD_WORKS.some(w=>w.id==='watchtower'));assert.equal(buildFieldWork(s,'P','T','watchtower').ok,true);assert.equal(fieldWorkDefensePct(s,'T'),12);assert.equal(buildFieldWork(s,'P','T','watchtower').ok,false);
+console.log('ENG-005: casualties, veterancy, manpower, command capacity and fortification behavior passed.');
