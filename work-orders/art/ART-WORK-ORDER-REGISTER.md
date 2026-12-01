@@ -83,7 +83,7 @@ Audit observations:
 - Ancient emblems archive: 30 numbered 1024×1024 masters, 30 transparent cutouts, 256/128/64/48px PNG derivatives, and a set sheet.
 - Asset IDs are contiguous from 001 through 030.
 - Muse's QA notes say the 30 flags and 30 emblems were checked against the Ancient roster and that the shield designs correspond to the flags.
-- The QA notes cite `Source/HonorOfEmpires-nations_1.1.csv`, but that CSV path is not present in the current GitHub repository. The runtime source `honor-of-empires/web/src/data/roster.js` contains the 30 Ancient roster entries, their roster IDs, names, colors, and flag descriptions. Use the runtime roster as the integration mapping authority unless the cited CSV is added.
+- The QA notes cite `Source/HonorOfEmpires-nations_1.1.csv`, but that CSV path is not present in the current GitHub repository. The runtime source `honor-of-empires/web/src/data/roster.js` contains the 30 Ancient roster entries, their roster IDs, names, colors, and flag descriptions. A 30-entry mapping manifest has been committed at `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-010_Ancient_Roster_Mapping.json` using the runtime roster as source.
 - Integrate these as explicit Ancient roster overrides only. Do not replace the procedural flag/heraldry engine for the remaining 225 roster entries or later transformations.
 
 ## Source-of-truth corrections and blockers
