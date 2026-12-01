@@ -45,7 +45,8 @@ const HEAVY_BOMBARD_RE = /dreadnought|battleship|aegis_cruiser|carrier|bomb_ketc
 
 /** Check if a land army is within supply lines (2 tiles base, 4 with Logistics, coastal fleet, or Orbital Tether). */
 export function isArmyInSupply(state, army) {
-  if (!army || !army.territoryId || isZone(army.territoryId)) return true;
+  if (!army || !army.territoryId) return false;
+  if (isZone(army.territoryId)) return true;
   const units = army.units || {};
   if ((units.orbital_logistics_u || 0) > 0) return true; // Global orbital supply tether
   const cid = army.owner;
@@ -61,7 +62,11 @@ export function isArmyInSupply(state, army) {
   // Coastal fleet supply check
   const zs = zonesOf(army.territoryId) || [];
   if (zs.length) {
-    const hasFleet = Object.values(state.armies || {}).some(f => f.owner === cid && zs.includes(f.territoryId));
+    const hasFleet = Object.values(state.armies || {}).some(f => {
+      if (f.owner !== cid || !zs.includes(f.territoryId)) return false;
+      const active = Object.entries(f.units || {}).filter(([, n]) => n > 0);
+      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
+    });
     if (hasFleet) return true;
   }
 
@@ -78,6 +83,10 @@ export function isArmyInSupply(state, army) {
         if (visited.has(nb)) continue;
         visited.add(nb);
         if (isFriendly(nb)) return true;
+        // Neutral land may be crossed within logistics reach; hostile/foreign land
+        // cannot be used as a supply corridor.
+        const owner = state.territories?.[nb]?.owner;
+        if (owner) continue;
         next.push(nb);
       }
     }

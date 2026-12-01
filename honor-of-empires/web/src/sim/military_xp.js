@@ -9,6 +9,7 @@
  */
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill } from './war_depth.js';
+import { zonesOf } from './sea.js';
 
 export const EQUIP_TIERS = [
   { tier: 0, name: 'Standard', metal: null, atkPct: 0, defPct: 0, costGold: 0 },
@@ -120,9 +121,9 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
  * instead of vanishing or rounding awkwardly.
  */
 export function applyArmyCasualties(army, share) {
-  if (!army?.units) return;
+  if (!army?.units || !Number.isFinite(share) || share <= 0) return;
   if (!army.hp) army.hp = {};
-  const lossFrac = Math.max(0.02, Math.min(0.95, share || 0));
+  const lossFrac = Math.max(0.02, Math.min(0.95, share));
   for (const u of Object.keys(army.units)) {
     const count = army.units[u];
     if (count <= 0) { delete army.units[u]; delete army.hp[u]; continue; }
@@ -175,10 +176,12 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn) {
       if (curHp >= 0.999) { army.hp[u] = 1; continue; }
       const d = UNIT_BY_ID[u];
       if (!d) continue; if (d.naval && !city?.buildings?.includes('harbor')) continue;
+      const menPerUnit = Number(typeof menPerUnitFn === 'function' ? menPerUnitFn(u) : 0);
+      if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
       const missingFrac = 1 - curHp;
       const wantFrac = Math.min(missingFrac, healRate);
-      const maxMen = n * menPerUnitFn(u);
+      const maxMen = n * menPerUnit;
       const wantMen = maxMen * wantFrac;
       const wantManpower = wantMen / 1000; // 1 manpower = 1,000 soldiers
       const avail = Math.max(0, res.manpower || 0);
@@ -208,7 +211,8 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn) {
 export function isEncircled(state, army, terrFn) {
   if (!army || !army.territoryId || !terrFn) return false;
   const units = army.units || {};
-  const isFleet = Object.keys(units).length > 0 && Object.keys(units).every(u => UNIT_BY_ID[u]?.naval);
+  const activeUnits = Object.entries(units).filter(([, n]) => n > 0);
+  const isFleet = activeUnits.length > 0 && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval);
   if (isFleet) return false;
   const tid = army.territoryId;
   const t = state.territories?.[tid];
@@ -225,8 +229,17 @@ export function isEncircled(state, army, terrFn) {
   if (!geo) return false;
   // Adjacent friendly/allied territory maintains supply line
   if ((geo.adj || []).some(nid => friendlyOwner(state.territories?.[nid]?.owner))) return false;
-  // Coastal territory with a friendly fleet in a nearby zone stays supplied by sea
-  if (geo.coastal && Object.values(state.armies || {}).some(x => x.owner === army.owner && Object.keys(x.units || {}).every(u => UNIT_BY_ID[u]?.naval))) return false;
+  // Coastal territory stays supplied only by an actual friendly fleet in one of
+  // this territory's adjacent sea zones. A remote or empty army is not a supply line.
+  if (geo.coastal) {
+    const nearbyZones = new Set(zonesOf(tid));
+    const hasNearbyFleet = Object.values(state.armies || {}).some(x => {
+      if (x.owner !== army.owner || !nearbyZones.has(x.territoryId)) return false;
+      const active = Object.entries(x.units || {}).filter(([, n]) => n > 0);
+      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
+    });
+    if (hasNearbyFleet) return false;
+  }
   return true;
 }
 
