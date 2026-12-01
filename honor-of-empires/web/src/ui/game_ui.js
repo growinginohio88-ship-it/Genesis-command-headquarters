@@ -119,7 +119,6 @@ export class GameUI {
     // not even orders queued this turn.
     this._saveOnHide = (e) => {
       if ((e?.type === 'pagehide' || document.hidden) && !this.busy) {
-        this.saveRepository?.saveAutosave(this.s).catch(error => console.warn('Autosave on hide failed', error));
         this.saveRepository?.saveRecovery(this.s).catch(error => console.warn('Recovery save on hide failed', error));
       }
     };
@@ -325,7 +324,6 @@ export class GameUI {
     try {
       await this.saveRepository.saveAutosave(this.s);
       if (newAge) await this.saveRepository.saveMilestone(this.s, newAge);
-      await this.saveRepository.saveRecovery(this.s);
     } catch (e) { this.toast('Autosave failed — your previous saves are preserved. Check available device storage.', true); }
     const rep = r.report || {};
     for (const x of rep.rejected || []) this.toast(`Order not carried out: ${x.reason}`, true);
@@ -2543,7 +2541,7 @@ export class GameUI {
       const x = e.target.closest('[data-x]'); if (!x) return; m.remove();
       if (x.dataset.x === 'handbook') { this.handbook(); return; }
       if (x.dataset.x === 'menu') {
-        try { await this.saveRepository.saveAutosave(this.s); await this.saveRepository.saveRecovery(this.s); }
+        try { await this.saveRepository.saveAutosave(this.s); }
         catch (error) { this.toast(`Autosave failed: ${error.message}`, true); return; }
         this.onExitToMenu();
       }
