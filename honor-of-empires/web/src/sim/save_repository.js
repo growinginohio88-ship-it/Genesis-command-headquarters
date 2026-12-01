@@ -240,33 +240,37 @@ export class SaveRepository {
   }
   async stage(id, kind, payloadText, env) {
     const digest = await checksum(payloadText);
-    const candidate = makeRecord(id, kind, payloadText, env, digest);
+    const stageId = 'stage:' + Date.now().toString(36) + ':' + Math.random().toString(36).slice(2);
+    const candidate = { ...makeRecord(id, kind, payloadText, env, digest), stageId, targetId: id };
+    const staged = { ...candidate, id: stageId };
     const tx = this.db.transaction('staging', 'readwrite');
-    tx.objectStore('staging').put(candidate);
+    tx.objectStore('staging').put(staged);
     await transactionDone(tx);
     const verifyTx = this.db.transaction('staging', 'readonly');
-    const verified = await requestResult(verifyTx.objectStore('staging').get(id));
+    const verified = await requestResult(verifyTx.objectStore('staging').get(stageId));
     await transactionDone(verifyTx);
     if (!verified || verified.payloadText !== payloadText || verified.checksum !== await checksum(verified.payloadText)) {
       throw new Error('Staged save verification failed');
     }
     validatePayload(verified.payloadText);
-    return verified;
+    return { ...verified, id, targetId: id, stageId };
   }
   async commitCandidate(candidate, { overwrite = false, preserveCreatedAt = true } = {}) {
     const tx = this.db.transaction(['saves', 'staging'], 'readwrite');
     const saves = tx.objectStore('saves');
-    const old = await requestResult(saves.get(candidate.id));
+    const old = await requestResult(saves.get(candidate.targetId || candidate.id));
     if (old && !overwrite) {
       tx.abort();
       throw new Error('That save slot is already occupied');
     }
-    candidate.revision = (old?.revision || 0) + 1;
-    if (old && preserveCreatedAt) candidate.createdAt = old.createdAt;
-    saves.put(candidate);
-    tx.objectStore('staging').delete(candidate.id);
+    const { stageId, targetId, ...record } = candidate;
+    record.id = targetId || candidate.id;
+    record.revision = (old?.revision || 0) + 1;
+    if (old && preserveCreatedAt) record.createdAt = old.createdAt;
+    saves.put(record);
+    tx.objectStore('staging').delete(candidate.stageId);
     await transactionDone(tx);
-    return candidate;
+    return record;
   }
   async saveManual(slot, session, { overwrite = false } = {}) {
     const index = Number(slot);
@@ -278,9 +282,8 @@ export class SaveRepository {
   }
   async saveAutosave(session) {
     const { env, text } = encodeSession(session);
-    const digest = await checksum(text);
-    const stageId = 'candidate:autosave';
-    const candidate = await this.stage(stageId, 'autosave-candidate', text, env);
+    const candidate = await this.stage('autosave:pending', 'autosave-candidate', text, env);
+    const digest = candidate.checksum;
     const tx = this.db.transaction(['saves', 'meta', 'staging'], 'readwrite');
     const meta = tx.objectStore('meta');
     const saves = tx.objectStore('saves');
@@ -310,9 +313,10 @@ export class SaveRepository {
     const tx = this.db.transaction(['saves', 'staging'], 'readwrite');
     const saves = tx.objectStore('saves');
     const old = await requestResult(saves.get('recovery:active'));
-    saves.put({ ...candidate, id: 'recovery:active', kind: 'recovery',
+    const { stageId, targetId, ...record } = candidate;
+    saves.put({ ...record, id: 'recovery:active', kind: 'recovery',
       revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || candidate.createdAt });
-    tx.objectStore('staging').delete('candidate:recovery');
+    tx.objectStore('staging').delete(stageId);
     await transactionDone(tx);
   }
   async deleteRecord(id) {
