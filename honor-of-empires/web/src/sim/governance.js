@@ -214,10 +214,20 @@ export function advanceGovernance(state, newsFn) {
 
 /** 1-Tap Governance Actions (executed via session.commitImmediate). */
 export function runGovernanceAction(state, civId, action, payload = {}) {
-  const g = ensureGovernance(state, civId);
   const civ = state.civilizations?.[civId];
+  if (!civ?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
+  const g = ensureGovernance(state, civId);
   const res = state.resources?.[civId];
-  if (!g || !civ || !res) return { ok: false, reason: 'Governance unavailable.' };
+  if (!g || !res) return { ok: false, reason: 'Governance unavailable.' };
+  const allowedSystems = {
+    designate_heir: ['dynasty', 'clan'], royal_match: ['dynasty'], adopt_gp: ['dynasty'],
+    elect_candidate: ['democracy'], clan_assembly: ['clan'], set_directive: ['regime', 'galactic'],
+    campaign_speech: ['democracy'], nominate_gp: ['democracy'], royal_tournament: ['dynasty'],
+    party_purge: ['regime'], five_year_plan: ['regime'],
+  };
+  if (allowedSystems[action] && !allowedSystems[action].includes(g.system)) {
+    return { ok: false, reason: 'This action is not available under your current government.' };
+  }
 
   if (action === 'designate_heir') {
     const h = (g.heirs || []).find(x => x.id === payload.heirId);
@@ -236,6 +246,7 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     return { ok: true, summary: `Royal Match strengthened ${g.dynastyName}: ${child.name} (${LEADER_TRAIT_BY_ID[child.traitId]?.name}) joins the line of succession.` };
   }
   if (action === 'adopt_gp') {
+    if ((g.heirs || []).length >= 4) return { ok: false, reason: 'Royal household already has 4 heirs.' };
     if ((res.influence || 0) < 15) return { ok: false, reason: 'Need 15 Influence.' };
     const gp = Object.values(state.greatPeople || {}).find(x => x.civId === civId && x.alive);
     if (!gp) return { ok: false, reason: 'No living Great Person available to adopt.' };
@@ -246,7 +257,9 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     return { ok: true, summary: `Adopted ${gp.name} into ${g.dynastyName} and named them Heir!` };
   }
   if (action === 'elect_candidate') {
-    const c = (g.candidates || []).find(x => x.id === payload.candId) || buildCandidates(civ, (state.turn || 1) * 61)[0];
+    if (!g.electionDue) return { ok: false, reason: 'An election is not currently underway.' };
+    const c = (g.candidates || []).find(x => x.id === payload.candId);
+    if (!c) return { ok: false, reason: 'Candidate not found.' };
     if ((res.influence || 0) < 8) return { ok: false, reason: 'Need 8 Influence to back a campaign.' };
     res.influence -= 8;
     g.ruler = { id: c.id, name: c.name, age: c.age, traitId: c.traitId, role: 'ruler' };
@@ -289,14 +302,15 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     return { ok: true, summary: `Public Works Rally boosted Approval to ${g.approval}% and Stability +5.` };
   }
   if (action === 'nominate_gp') {
-    const gp = Object.values(state.greatPeople || {}).find(x => x.civId === civId && x.alive && x.id === payload.gpId)
-      || Object.values(state.greatPeople || {}).find(x => x.civId === civId && x.alive);
+    const livingGreatPeople = Object.values(state.greatPeople || {}).filter(x => x.civId === civId && x.alive);
+    const gp = payload.gpId ? livingGreatPeople.find(x => x.id === payload.gpId) : livingGreatPeople[0];
+    if (payload.gpId && !gp) return { ok: false, reason: 'Selected Great Person is unavailable.' };
     if (!gp) return { ok: false, reason: 'No living Great Person available to nominate.' };
     const res = state.resources?.[civId];
     if (!res || (res.influence || 0) < 8) return { ok: false, reason: 'Need 8 Influence.' };
     res.influence -= 8;
     g.candidates = g.candidates || [];
-    const cand = { id: 'gp_cand_' + gp.id, name: gp.name, partyId: g.partyId || 'reform', traitId: 'reformer', age: 38 + (gp.turnsServed || 0), fromGpId: gp.id };
+    const cand = { id: 'gp_cand_' + gp.id, name: gp.name, partyId: g.partyId || 'reformers', traitId: 'reformer', age: 38 + (gp.turnsServed || 0), fromGpId: gp.id };
     g.candidates = [cand, ...g.candidates.filter(c => c.id !== cand.id)].slice(0, 4);
     return { ok: true, summary: `${gp.name} nominated from your Great People pool to run in the election!` };
   }
@@ -321,10 +335,12 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     return { ok: true, summary: 'Party Purge executed: +14 Stability, −10% War Exhaustion (−10% research for 4 turns).' };
   }
   if (action === 'five_year_plan') {
+    const plan = payload.plan || 'industry';
+    if (!['industry', 'harvest', 'mobilisation'].includes(plan)) return { ok: false, reason: 'Unknown Five-Year Plan.' };
     const res = state.resources?.[civId];
     if (!res || (res.influence || 0) < 10) return { ok: false, reason: 'Need 10 Influence.' };
     res.influence -= 10;
-    g.fiveYearPlan = payload.plan || 'industry';
+    g.fiveYearPlan = plan;
     g.fiveYearUntil = (state.turn || 0) + 5;
     const names = { industry: 'Heavy Industry Quota (+30% Stone & Build Speed)', harvest: 'Collectivised Harvest (+25% Food)', mobilisation: 'Red Mobilisation (+30% Manpower)' };
     return { ok: true, summary: `Five-Year Plan launched: ${names[g.fiveYearPlan] || g.fiveYearPlan} for 5 turns.` };
