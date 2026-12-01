@@ -1,8 +1,8 @@
 # Honor of Empires — Phase 1 Save Architecture Design
 
-**Status:** Design proposal only — no save implementation changed  
+**Status:** Implemented in the isolated Phase 1 reliability candidate; emulator/device validation remains pending  
 **Source baseline:** current `main` save/session implementation and CEO-approved Phase 1 kickoff  
-**Decision gate:** Review this design before implementing storage migration or changing the save UI
+**Decision gate:** CEO review is required before merging to the release branch; no save format or sequencing policy change is made
 
 ## 1. Current implementation findings
 
@@ -18,7 +18,7 @@ The current game uses synchronous localStorage-style functions in `web/src/sim/s
 
 The current save label has nation, turn, calendar year, territory count and build. The envelope already carries campaign ID, schema version and saved timestamp. Current code does not provide the requested ten manual slots, three-save rotation, protected era milestones, or a durable recovery candidate.
 
-The reliability candidate also removes the destructive quota fallback from `saveToSlot`: a failed write now leaves the existing key untouched and is surfaced to the caller. This is an immediate localStorage safeguard, not a substitute for the staged IndexedDB architecture below.
+The reliability candidate also removes the destructive quota fallback from `saveToSlot`: a failed write now leaves the existing key untouched and is surfaced to the caller. The IndexedDB repository implementation described below has since been added and wired into the main menu and in-game save UI.
 
 ## 2. Target storage model
 
@@ -126,4 +126,23 @@ Required displayed metadata: nation, campaign, era, turn, calendar date, playtim
 
 ## 8. Explicit non-changes
 
-This design does not change map data, game rules, turn sequencing, save compression, upload signing keys, or the approved app baseline. No save implementation is included in this document.
+This implementation does not change map data, game rules, turn sequencing, the existing compressed payload codec, upload signing keys, or the approved app baseline. The existing `HOE1Z` payload remains the import/export format. Legacy localStorage keys are retained after migration as a recoverable fallback; they are not deleted automatically.
+
+## 9. Implemented in the Phase 1 candidate
+
+- Added `web/src/sim/save_repository.js` with IndexedDB stores for saves, metadata, and staging records.
+- Added stage → readback → checksum/decode validation → atomic commit for manual saves, autosaves, milestones, and recovery records.
+- Added three rotating autosave IDs and ten independent manual slots. Manual overwrite requires confirmation; autosave rotation cannot replace manual or milestone records.
+- Added campaign-and-era milestone records and a latest recovery candidate. The Continue screen offers recovery only when its validated record is newer than the latest valid autosave.
+- Added first-launch migration of the four legacy localStorage slots. Original keys remain intact until a later explicit cleanup decision.
+- Added a guarded localStorage fallback with a visible non-durable-storage warning if IndexedDB cannot be opened.
+- Added best-effort persistent-storage request and storage usage/quota diagnostics.
+- Added cumulative playtime to optional envelope metadata without changing CampaignState or the compressed codec.
+- Wired main-menu loading, saving, import/export, and in-game saving to the repository; the in-game menu now exposes ten manual slots.
+- Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, and fallback behavior.
+
+## 10. Remaining validation
+
+- GitHub Actions Node regression suite passes; it does not emulate Android WebView IndexedDB eviction, app force-stop, or storage quota conditions on physical devices.
+- A clean native Android build and emulator launch are the next validation gate.
+- Physical Android background/force-stop/relaunch and low-storage tests remain required before release promotion.
