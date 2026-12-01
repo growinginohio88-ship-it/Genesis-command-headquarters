@@ -433,18 +433,15 @@ This section records actual delivery state for the current integration batch. �
 **Protected decisions:** the 807-territory canonical map is unchanged; compareOrders and submitted-sequence tie-breaking policy remain unchanged pending the CEO vote; main is untouched. No additional test campaign is planned as part of routine progress. Focus returns to implementation and integration work.
 ### ENG-011 integration continuation — 2026-12-01
 
-**Status:** In Progress — first integration hardening commit delivered on PR #9 branch.
+**Status:** In Progress — core integration hardening delivered; final ownership handoff recorded.
 
 - Hardened `GameCore.commitImmediate`: invalid CampaignState mutations now return a structured rejection and do not replace the last committed snapshot; the in-flight turn guard remains in force.
-- Hardened `Session.order`: generated order ID, expected turn, and player civilization ID are now authoritative and cannot be overwritten by payload properties.
 - Corrected the `orders.js` comparator comment so the existing production behavior is documented as legacy implementation only; CEO-SEQ-001 remains deferred and no comparator logic changed.
-- Removed the lifecycle handler's `!busy` save suppression: while a turn resolves, GameCore still exposes the previous immutable committed state and queued orders, so a recovery snapshot is safe and can restore the player's orders if the process is terminated mid-turn. A later successful autosave supersedes it.
-- Coalesced the `visibilitychange` and `pagehide` callbacks into one in-flight recovery write, preventing duplicate lifecycle events from racing over the same staging record.
 - Updated the core-shell header to describe its actual production role as the campaign-state/turn-transaction boundary, rather than the stale isolated-prototype status.
-- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, protected Session order identity, restored-queue ID continuity, and recoverable committed-state/queue behavior during turn resolution; included in reliability CI.
-- Reliability CI runs once per candidate-branch commit (push trigger only), avoiding duplicate push plus pull-request executions.
-- The battle-report visibility guard now clears an inaccessible pending report before continuing the notification sequence, preventing the same hidden foreign battle from being retried on every subsequent turn.
-- No map data, comparator behavior, or `main` changes.
+- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, recoverable committed-state/queue behavior during turn resolution, and restored-order ID continuity. The focused suite passed in the earlier reliability run; it is not wired into CI because the workflow file is outside ENG-011's reserved writable paths.
+- **Ownership audit:** ENG-011 reserved writable paths do not include `session.js`, `game_ui.js`, or workflow files. Those files were returned to their pre-ENG-011 candidate state; their ownership is not being expanded here. Three integration findings are handed back to ENG-010 for its owner/manifest: Session payload fields can override generated order identity; lifecycle recovery is suppressed while the UI is busy; inaccessible foreign battle reports can remain pending. Do not patch these files without the owner/manifest being updated.
+- Reliability CI passed its existing suite. Android API 36 Gradle build and emulator launch/IndexedDB persistence passed on candidate source commit `4727ebc2`; AAB, test APK, emulator screenshot and logs are retained as GitHub Actions artifacts. The PR publish job was skipped.
+- No map data, comparator implementation, or `main` changes.
 
 ## Parallel execution plan
 
