@@ -64,7 +64,7 @@ await test('GameCore.advanceTurn resolves orders through the production comparat
     initialState, compareOrders,
     systems:{
       planAI:()=>[{orderId:'ai-move',expectedTurn:0,civId:'A',type:'army_move'}],
-      resolveOrders:(_working,combined)=>{ resolved.push(...combined.map(o=>o.orderId)); },
+      resolveOrders:(_working,combined)=>{ resolved.push(...combined.map(o=>o.orderId)); return undefined; },
     },
   });
   assert.equal(core.dispatchOrder({orderId:'p-move',expectedTurn:0,civId:'P',type:'army_move'}).accepted,true);
