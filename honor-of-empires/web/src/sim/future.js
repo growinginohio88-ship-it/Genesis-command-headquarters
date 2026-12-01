@@ -76,6 +76,7 @@ export function futureCost(s, o) {
   }
 }
 export function validateFuture(s, o, civ, dup) {
+  if (!civ?.alive) return 'Your civilization is no longer active';
   switch (o.type) {
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return 'Unknown destination';
