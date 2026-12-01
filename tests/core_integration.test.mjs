@@ -104,3 +104,30 @@ test('the last committed snapshot and queued orders remain recoverable during tu
   assert.equal(game.getSnapshot().state.turn, 1);
   assert.equal(game.getSnapshot().pendingOrders.length, 0);
 });
+
+test('restored queued orders do not collide with newly submitted Session order IDs', () => {
+  const settings = {
+    difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true,
+    wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard',
+    customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [],
+    startEra: 'ancient', selectedNationId: null, people: 'Woodland People', seed: 20261202,
+  };
+  const preview = previewWorld(settings);
+  const original = Session.newGame({
+    settings, people: settings.people, playerName: 'Save Queue Test',
+    homelandId: preview.eligible[0], seed: preview.seed, world: preview.world,
+  });
+  const first = original.order({
+    type: 'rename', kind: 'civ', id: original.playerId, name: 'Before Save',
+  });
+  assert.equal(first.accepted, true, first.reason);
+  const restored = Session.fromEnvelope(original.envelope());
+  assert.ok(restored.session, restored.error);
+  assert.equal(restored.restoredOrders, 1);
+  const second = restored.session.order({
+    type: 'rename', kind: 'civ', id: restored.session.playerId, name: 'After Load',
+  });
+  assert.equal(second.accepted, true, second.reason);
+  assert.notEqual(second.orderId, first.orderId);
+  assert.equal(restored.session.pending.length, 2);
+});
