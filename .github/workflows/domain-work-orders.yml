@@ -1,8 +1,6 @@
 name: Honor of Empires Domain Work Orders and Long-Campaign QA
 
 on:
-  push:
-    branches: [work/eng003-009-012-review]
   pull_request:
     branches: [work/reliability-wo017-019-021-016]
   workflow_dispatch:
