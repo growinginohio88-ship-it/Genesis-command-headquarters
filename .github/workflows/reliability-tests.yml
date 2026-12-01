@@ -1,9 +1,9 @@
 name: Honor of Empires Reliability Tests
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
+      - work/reliability-wo017-019-021-016
 
 jobs:
   reliability:
