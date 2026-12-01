@@ -207,5 +207,13 @@ await test('Non-durable fallback preserves prior manual save and timestamp on qu
   assert.equal(storage.getItem(timeKey),'2026-01-01T00:00:00.000Z');
 });
 
+await test('Identical recovery snapshot is not offered as newer work',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const session=makeSession(20261340);
+  await repo.saveAutosave(session);
+  await repo.saveRecovery(session);
+  assert.equal(await repo.recoveryIfNewer(),null);
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
