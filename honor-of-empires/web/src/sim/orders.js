@@ -578,10 +578,10 @@ export function applyOrder(state, o, ctx) {
       state.organisations ??= {}; state.meta.nextIds.org = (state.meta.nextIds.org || 0) + 1;
       const id = `org-${state.meta.nextIds.org}`;
       state.organisations[id] = { id, kind: o.kind, name: o.name || (o.kind === 'world' ? 'World Assembly' : `${civ.displayName} ${ORG.kinds[o.kind].name}`), founder: o.civId, members: [o.civId], founded: state.turn };
-      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${state.organisations[id].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 2 });
+      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${state.organisations[id].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 2, public: true });
       break;
     }
-    case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0 }); break; }
+    case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
     case 'set_tax': civ.taxRate = Math.round(o.rate); break;
     case 'set_government': civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
@@ -596,7 +596,7 @@ export function applyOrder(state, o, ctx) {
       if (d.adoptWays && civ.assimilation?.people) { civ.adoptedPeoples = [...(civ.adoptedPeoples || []), civ.assimilation.people];
         ctx.news({ kind: 'transformation', text: `${civ.displayName} adopt the ways of the ${civ.assimilation.people}. A new Nation Path opens.`, civIds: [civ.id], importance: 3 }); }
       if (d.levies) ctx.raiseLevies(o.civId, d.turns);
-      if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3 }); }
+      if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
       if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * d.instant.manpowerPct / 100; }
       if (civ.isPlayer) ctx.news({ kind: 'decision', text: `${civ.displayName} proclaims: ${d.name}.`, civIds: [civ.id], importance: 2 });
       break;
