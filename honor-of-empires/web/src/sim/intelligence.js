@@ -119,7 +119,8 @@ export function computeIntelligence(state, previous = null, playerId = state.pla
     if (a.owner === playerId) { delete reports[a.id]; continue; }
     if (!visible.has(a.territoryId)) continue;
     seen.add(a.id);
-    reports[a.id] = { id: a.id, owner: a.owner, territoryId: a.territoryId, strength: strengthBand(unitTotal(a)), fleet: Object.keys(a.units || {}).length > 0 && Object.keys(a.units).every(u => UNIT_BY_ID[u]?.naval), turn: state.turn };
+    const activeUnits = Object.entries(a.units || {}).filter(([, n]) => n > 0);
+    reports[a.id] = { id: a.id, owner: a.owner, territoryId: a.territoryId, strength: strengthBand(unitTotal(a)), fleet: activeUnits.length > 0 && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval), turn: state.turn };
   }
   for (const [id, r] of Object.entries(reports)) {
     if (seen.has(id)) continue;
