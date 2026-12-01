@@ -461,3 +461,8 @@ Every agent returns:
 5. Manual test instructions.
 6. Known limitations and unresolved issues.
 7. Confirmation that map_data.js, compareOrders, and files outside the work order were not changed.
+
+
+### Work-order crosswalk note — 2026-12-01
+
+ENG-003 is a newly created 1.1 package and is not the same identifier as CODE-WO-003 (World Map & Territory Data). Its historical-start scope overlaps CODE-WO-013 (Historical Eras & Scenario Starts). The current P0-C campaign lifecycle test already creates a real campaign for each supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and map count. Therefore **do not issue a duplicate full assignment**. The remaining gap is narrower: verify era-specific nation rosters, historical anchor/capital plausibility, starting forces/resources/technology, and nation-by-nation placement. ENG-003 remains partially complete until those specific acceptance checks are evidenced.
