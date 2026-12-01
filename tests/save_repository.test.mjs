@@ -197,7 +197,7 @@ await test('Startup cleanup removes abandoned staging but preserves another acti
 });
 
 await test('Non-durable fallback preserves prior manual save and timestamp on quota failure',async()=>{
-  const key=SAVE_PREFIX+'repo_manual_1', timeKey=key+':savedAt';
+  const key=SAVE_PREFIX+'repo_manual:1', timeKey=key+':savedAt';
   const storage=memoryStorage({[key]:'PREVIOUS_SAVE',[timeKey]:'2026-01-01T00:00:00.000Z'});
   const repo=await openSaveRepository({indexedDB:null,legacyStorage:storage});
   const originalSet=storage.setItem;
