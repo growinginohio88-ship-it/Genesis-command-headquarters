@@ -84,31 +84,44 @@ Each delegate must:
 - ART-001 production tracking issue: GitHub Issue #8
 
 
-## Evidence-backed status reconciliation — 2026-12-01
+## Evidence-backed status reconciliation — 2026-12-01 (post-integration)
 
-This snapshot replaces assumptions based on the original “Initial status” column. Statuses below are limited to evidence present in the current candidate branch and prior reviewed deliveries. “Ready for Review” is not “Approved” or “Integrated”; PR #9 remains draft and unmerged.
+This snapshot reflects merged source on `main` after PR #9 and PRs #12–17. “Integrated” means merged with focused acceptance evidence; it does not mean the entire game is release-certified or CEO-approved.
 
 | WO ID | Current status | Evidence and remaining boundary |
 |---|---|---|
-| CODE-WO-001 — Repository & Build Baseline | Ready for Review | 1.1 source baseline imported and verified through PR #4; ENG-001 build/test harness and API 36 Android evidence are in draft PR #9. CEO review/merge still pending. |
-| CODE-WO-002 — Architecture & Module Boundaries | Partially Complete | Project architecture, ownership rules, and integration contracts are documented. A complete runtime/data-flow architecture audit is not evidenced. |
-| CODE-WO-003 — World Map & Territory Data | Ready for Review | The 807-territory map is frozen; the full integrity test pins IDs and geometry and checks land/sea adjacency and references. Test is in PR #9; do not change map data. |
-| CODE-WO-006 — Game State & Turn Engine | Partially Complete / CEO Decision Pending | Lifecycle and core regression tests exist; comparator behavior is preserved. CEO-SEQ-001 remains deferred, and no sequencing policy change is authorized. |
-| CODE-WO-013 — Historical Eras & Scenario Starts | Partially Complete / Historical Placement Review Required | P0-C campaign lifecycle coverage creates a real campaign for every supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and 807 territories. This does **not** yet prove era-specific roster correctness, historically plausible capital placement, starting forces/resources/technology, or all nation-anchor cases. Do not reassign the whole package; close only the unverified acceptance items. |
-| CODE-WO-016 — User Interface & Navigation | Partially Complete / Ready for Review on Save UI Scope | ENG-010 delivers save/continue/recovery and import/export integration in PR #9. Full navigation, accessibility, and every-screen acceptance are not evidenced. |
-| CODE-WO-017 — Events, Newspaper & Notifications | Partially Complete / Ready for Review on Newspaper Scope | Newspaper visibility, historical exploration, public/private diplomacy, and battle-report access have focused regression coverage. Full event-trigger, notification-queue, and 12-turn retention acceptance remains open. |
-| CODE-WO-019 — Save/Load & Local Persistence | Ready for Review | ENG-002 delivers IndexedDB repository, three rotating autosaves, ten manual slots, protected milestones, recovery, migration, import/export, and quota-safe behavior with focused acceptance tests in PR #9. |
-| CODE-WO-021 — Audio & Music Runtime | Not Started | No audio-runtime acceptance evidence is recorded in this register. The sequencing regression test is unrelated to audio and must not be counted here. |
-| CODE-WO-023 — Automated Testing & QA Harness | Ready for Review | Node-based regression tests and reliability CI are present in PR #9. Broad release QA remains deferred; this does not imply all gameplay domains are covered. |
-| CODE-WO-027 — Integration & Release Management | Partially Complete / Ready for Review | Branch/PR governance, ownership manifests, integration status, and rollback/hand-off notes are documented. PR #9 still requires CEO review and approval before merge. |
-| CODE-WO-029 — Documentation & Developer Handoff | Partially Complete / Ready for Review | Production plan, engineering/art work orders, project status, and test instructions are documented. Final system-wide documentation remains open. |
+| CODE-WO-001 — Repository & Build Baseline | Integrated / integrated-main Android rebuild pending | 1.1 source baseline imported through PR #4; ENG-001 build helpers, lockfile, API 36 workflow and emulator persistence checks merged through PR #9. Fresh post-ENG-009 main build is running as Actions run `46708118179`. |
+| CODE-WO-002 — Architecture & Module Boundaries | Partially Complete | Project architecture, one-file ownership rules, integration contracts and GameCore boundary are documented. A complete system-wide runtime/data-flow architecture audit remains open. |
+| CODE-WO-003 — World Map & Territory Data | Integrated / Frozen | The 807-territory map is frozen. Full integrity tests pin IDs/geometry and validate land/sea adjacency. ENG-009 spatial renderer tests preserve canonical geometry and draw order. No map data changes are authorized. |
+| CODE-WO-006 — Game State & Turn Engine | Partially Complete / CEO Decision Pending | ENG-011 immediate commit validation, single-flight turn behavior and player queue ownership are integrated. Existing comparator behavior remains unchanged; CEO-SEQ-001 is still open and no sequencing policy change is authorized. |
+| CODE-WO-013 — Historical Eras & Scenario Starts | Integrated | ENG-003/PR #9 validates selected nation/start-era consistency, 335-nation roster identity/anchor integrity and all eight start eras for AI roster, homeland, capital, starting forces, resources, research and era systems. The suite tests representative starts per era plus all roster anchors; it is not an exhaustive campaign launch for every roster entry. |
+| CODE-WO-016 — User Interface & Navigation | Partially Complete | ENG-010 save/continue/recovery/import/export and lifecycle recovery are integrated. Full every-screen navigation, accessibility, orientation and screen-reader acceptance still belongs in the independent release QA pass. |
+| CODE-WO-017 — Events, Newspaper & Notifications | Partially Complete | Newspaper public/private visibility, hidden intelligence, battle-report access, pending event choice integrity and inaccessible-report cleanup have focused coverage in PR #9, #14 and #16. Full event trigger/cooldown, notification retention and all 12-turn lifecycle cases still need broad campaign QA. |
+| CODE-WO-019 — Save/Load & Local Persistence | Integrated / physical-device QA pending | ENG-002 IndexedDB repository, three autosaves, ten manual slots, protected milestones, recovery, migration, import/export and quota-safe behavior are merged with focused acceptance. Physical-device retention/lifecycle validation remains outstanding. |
+| CODE-WO-021 — Audio & Music Runtime | Not Started | The sequencing regression is unrelated. No dedicated audio-runtime acceptance evidence is included in ENG-001–011. |
+| CODE-WO-023 — Automated Testing & QA Harness | Integrated / independent QA pending | Reliability CI and foundation/domain acceptance suites are merged and passing. ENG-012 long-campaign and physical-device QA remain outstanding; unit/regression coverage does not imply release certification. |
+| CODE-WO-027 — Integration & Release Management | Partially Complete / release gate pending | PR #9 and PRs #12–17 are merged. Integration governance and changelog/status records are current. ENG-012, integrated-main Android validation, signing verification and final release readiness remain open. |
+| CODE-WO-029 — Documentation & Developer Handoff | Partially Complete | Project status, engineering work orders, master plan, changelog, test catalog and ENG-012 handoff are updated. Final system-wide documentation and release notes remain open. |
+| CODE-WO-030 — Final System Audit & Integration Readiness | Not Started / awaiting ENG-012 | Start after Grok completes the independent read-only QA report and the integrated-main Android/physical-device evidence is available. |
 
-All other CODE-WO packages remain **Not Started / Ready to Assign** unless a later evidence-backed update is recorded. No package is marked Approved or Integrated solely because its source code or a partial test exists.
+All other CODE-WO packages remain **Not Started / Ready to Assign** unless separate evidence is recorded. Do not infer completion by matching CODE-WO numbers to ENG-WO numbers. No package is marked CEO-approved solely because its source code or tests are integrated.
 
-### Numbering and test crosswalk
+## Numbering and test crosswalk
 
-The CODE-WO-001–030 register is a separate package series from the 1.1 ENG-001–012 register and from earlier P0/reliability task labels. Do not infer completion by matching numbers across series. In particular:
-- The eight-era smoke test is evidence relevant to CODE-WO-013, but is not the full historical-placement acceptance package.
-- The map-integrity test is evidence relevant to CODE-WO-003, not CODE-WO-019.
-- The save/load acceptance suite is evidence relevant to CODE-WO-019, not CODE-WO-016.
-- The comparator regression test is evidence for the CEO-SEQ-001 decision record / turn-engine review, not the Audio & Music package CODE-WO-021.
+The CODE-WO-001–030 register is a separate package series from the 1.1 ENG-001–012 register and from earlier P0/reliability task labels.
+
+- ENG-003 historical-start evidence supports CODE-WO-013; it is not CODE-WO-003.
+- The frozen map integrity and spatial renderer suites support CODE-WO-003.
+- Save/load and IndexedDB acceptance support CODE-WO-019.
+- Newspaper/intelligence and event-choice tests support CODE-WO-017 but do not complete its full event/notification lifecycle scope.
+- Comparator regression supports CEO-SEQ-001 / CODE-WO-006 turn-engine review; it is not evidence for CODE-WO-021 Audio & Music Runtime.
+- ENG-012 is Grok's read-only release QA assignment. CODE-WO-030 is the final cross-system audit after ENG-012 findings are resolved.
+
+## Protected decisions
+
+1. Protect the 807-territory map baseline and stable IDs.
+2. Keep deterministic order sequencing deferred until the CEO vote.
+3. Keep fog-of-war intelligence boundaries and save/load correctness in the architecture and test plans.
+4. Preserve the 335-nation roster and eight-era starts.
+5. Maintain single-player, local-save, offline-first assumptions unless approved otherwise.
+6. Keep the official Play upload key isolated from CI and test signing.
