@@ -39,3 +39,5 @@ Sign the bundle with the upload key that signed 1.0 (`honor_of_empires_upload.jk
 SHA-256 `DD:B1:71:62:…:5F:19:4A`). To sign on GitHub automatically, add repository secrets
 `HOE_UPLOAD_KEYSTORE_B64`, `HOE_UPLOAD_STORE_PASS`, `HOE_UPLOAD_KEY_ALIAS` (a signing step can then be added to the workflow).
 Music is ~32 kbps Opus so the app stays under 100 MB (Play download about 82 MB).
+
+<!-- Integrated main API 36 validation: 2026-12-01 -->
