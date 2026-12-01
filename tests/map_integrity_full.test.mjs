@@ -1,4 +1,4 @@
-/** CODE-WO-019 — Local, pinned 807-territory map integrity suite. No network access. */
+/** P0 map-integrity regression — Local, pinned 807-territory map suite. No network access. */
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../honor-of-empires/web/src/data/map_data.js';
