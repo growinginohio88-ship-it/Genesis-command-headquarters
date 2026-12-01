@@ -294,26 +294,28 @@ async function renderContinue() {
   const record = await saveRepository.latestAutosave();
   const env = record ? await saveRepository.getEnvelope(record.id) : null;
   const recovery = await saveRepository.recoveryIfNewer();
-  $('continue-lede').textContent = env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
-  $('continue-body').textContent = env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
-  if (recovery && !recovery.corrupt) {
-    $('continue-body').innerHTML += `<div style="margin-top:10px"><button class="act" id="recover-session">RECOVER LAST SESSION · TURN ${Number(recovery.metadata?.turn || 0)}</button></div>`;
-    $('recover-session').addEventListener('click', () => loadSlot('recovery:active'));
-  }
+  $('continue-lede').textContent = recovery ? 'A newer recovery point is available.' : env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
+  $('continue-body').textContent = recovery ? slotLabel(recovery) : env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
   const btn = $('continue-action');
-  btn.textContent = env && !env.corrupt ? 'RESUME CAMPAIGN' : recovery ? 'RECOVER CAMPAIGN' : 'NEW CAMPAIGN';
-  btn.onclick = e => { e.stopImmediatePropagation(); if (env && !env.corrupt) loadSlot(record.id); else if (recovery) loadSlot('recovery:active'); else openPanel('panel-new'); };
+  btn.textContent = recovery ? 'RECOVER LAST SESSION' : env && !env.corrupt ? 'RESUME CAMPAIGN' : 'NEW CAMPAIGN';
+  btn.onclick = e => { e.stopImmediatePropagation(); if (recovery) loadSlot('recovery:active'); else if (env && !env.corrupt) loadSlot(record.id); else openPanel('panel-new'); };
   btn.removeAttribute('data-open');
 }
 async function refreshMenu() {
+  const recovery = await saveRepository.recoveryIfNewer();
   const record = await saveRepository.latestAutosave();
   const sub = $('continue-sub');
-  if (record) { sub.hidden = false; sub.textContent = slotLabel(record); } else sub.hidden = true;
+  if (recovery) { sub.hidden = false; sub.textContent = 'Recovery available · ' + slotLabel(recovery); }
+  else if (record) { sub.hidden = false; sub.textContent = slotLabel(record); }
+  else sub.hidden = true;
 }
 $('btn-continue').addEventListener('click', async e => {
   e.stopImmediatePropagation(); chime();
+  const recovery = await saveRepository.recoveryIfNewer();
   const record = await saveRepository.latestAutosave();
-  if (record) loadSlot(record.id); else openPanel('panel-continue');
+  if (recovery) openPanel('panel-continue');
+  else if (record) loadSlot(record.id);
+  else openPanel('panel-continue');
 }, true);
 
 /* ---------- settings ---------- */
