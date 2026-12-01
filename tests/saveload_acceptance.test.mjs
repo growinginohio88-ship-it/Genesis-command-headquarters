@@ -137,6 +137,19 @@ await test('Slot storage supports save, read, export, import, and delete',()=>{
   deleteSlot(storage,'1'); assert.equal(readSlot(storage,'1'),null);
 });
 
+await test('Cumulative playtime survives save/load and is included in metadata',()=>{
+  const s=newSession(20261208);
+  s.playtimeMs=60000;
+  s._playStartedAt=Date.now()-15000;
+  const env=s.envelope();
+  assert.ok(env.playtimeMs>=75000);
+  const loaded=Session.fromEnvelope(env);
+  assert.ok(loaded.session,loaded.error);
+  assert.equal(loaded.session.playtimeMs,env.playtimeMs);
+  const roundTrip=encodeSession(loaded.session).env;
+  assert.ok(roundTrip.playtimeMs>=env.playtimeMs);
+});
+
 await test('Storage quota failure never deletes or overwrites the last valid save',()=>{
   const storage=memoryStorage(),s=newSession(20261207),key=SAVE_PREFIX+'1';
   const previous='PREVIOUS_VALID_SAVE';
