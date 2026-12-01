@@ -201,12 +201,18 @@ class LocalStorageSaveRepository {
   async latestAutosave() {
     const records = (await Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id)))).filter(Boolean);
     records.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
-    return records[0] || null;
+    for (const record of records) {
+      const env = await this.getEnvelope(record.id);
+      if (env && !env.corrupt) return record;
+    }
+    return null;
   }
   async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }
   async recoveryIfNewer() {
     const recovery = await this.getRecord('recovery:active');
     if (!recovery) return null;
+    const env = await this.getEnvelope('recovery:active');
+    if (!env || env.corrupt) return null;
     const latest = await this.latestAutosave();
     if (!latest || String(recovery.savedAt) > String(latest.savedAt)) return recovery;
     return null;
@@ -403,11 +409,17 @@ export class SaveRepository {
   async latestAutosave() {
     const records = (await this.getAutosaves()).filter(Boolean);
     records.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
-    return records[0] || null;
+    for (const record of records) {
+      const env = await this.getEnvelope(record.id);
+      if (env && !env.corrupt) return record;
+    }
+    return null;
   }
   async recoveryIfNewer() {
     const recovery = await this.getRecord('recovery:active');
     if (!recovery) return null;
+    const env = await this.getEnvelope('recovery:active');
+    if (!env || env.corrupt) return null;
     const latest = await this.latestAutosave();
     return !latest || String(recovery.savedAt) > String(latest.savedAt) ? recovery : null;
   }
