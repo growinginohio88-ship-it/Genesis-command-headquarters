@@ -109,9 +109,9 @@ console.log('\n' + passed + ' passed, ' + failed + ' failed');
 test('New diplomacy and peace news default public while explicit private flags remain private', () => {
   const st = state();
   st.meta = { nextIds: { news: 100 } };
-  pushNews(st, { kind: 'diplomacy', civIds: ['E'], text: 'NEW_PUBLIC_TREATY_FROM_PRODUCER' });
-  pushNews(st, { kind: 'peace', civIds: ['E'], text: 'NEW_PUBLIC_PEACE_FROM_PRODUCER' });
-  pushNews(st, { kind: 'diplomacy', civIds: ['E'], public: false, text: 'NEW_PRIVATE_COVERT_OPERATION' });
+  pushNews(st, { kind: 'diplomacy', civIds: ['E'], importance: 2, text: 'NEW_PUBLIC_TREATY_FROM_PRODUCER' });
+  pushNews(st, { kind: 'peace', civIds: ['E'], importance: 2, text: 'NEW_PUBLIC_PEACE_FROM_PRODUCER' });
+  pushNews(st, { kind: 'diplomacy', civIds: ['E'], importance: 2, public: false, text: 'NEW_PRIVATE_COVERT_OPERATION' });
   const [treaty, peace, covert] = st.newsLog.slice(-3);
   assert.equal(treaty.public, true);
   assert.equal(peace.public, true);
