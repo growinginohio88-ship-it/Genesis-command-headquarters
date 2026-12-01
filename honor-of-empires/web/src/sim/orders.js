@@ -4,10 +4,9 @@
  * validateOrder() is pure (reads state + pending orders, accounts for resources already
  * committed by pending orders). applyOrder() runs at End Turn after revalidation.
  *
- * Deterministic tie-breaker (Chief Engineer decision, documented per baseline §3):
- *   1. phase: diplomacy → realm/research → economy (settle, build, recruit, upgrades) → armies
- *   2. civilization order rotated each turn by a hash of (civId, turn), so no nation always acts first
- *   3. orderId (string compare)
+ * Existing production comparator is retained unchanged pending CEO-SEQ-001.
+ * The current legacy ordering is phase, civilization hash for the turn, submitted sequence,
+ * then orderId. This comment documents implementation only; it is not a policy approval.
  */
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, TACTICS, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
