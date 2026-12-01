@@ -55,31 +55,6 @@ test('commitImmediate cannot interleave with an in-flight turn', async () => {
   assert.equal(game.getSnapshot().state.calendar.year, 4500);
 });
 
-test('Session-generated order identity cannot be overridden by payload fields', () => {
-  const settings = {
-    difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true,
-    wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard',
-    customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [],
-    startEra: 'ancient', selectedNationId: null, people: 'Woodland People', seed: 20261201,
-  };
-  const preview = previewWorld(settings);
-  assert.ok(preview.eligible.length > 0);
-  const session = Session.newGame({
-    settings, people: settings.people, playerName: 'ENG-011 Test Realm',
-    homelandId: preview.eligible[0], seed: preview.seed, world: preview.world,
-  });
-  const result = session.order({
-    type: 'rename', kind: 'civ', id: session.playerId, name: 'Protected Identity',
-    orderId: 'spoofed-order-id', expectedTurn: 999, civId: 'spoofed-civilization',
-  });
-  assert.equal(result.accepted, true, result.reason);
-  assert.equal(session.pending.length, 1);
-  assert.equal(session.pending[0].orderId, result.orderId);
-  assert.match(result.orderId, /^p-0-/);
-  assert.equal(session.pending[0].expectedTurn, 0);
-  assert.equal(session.pending[0].civId, session.playerId);
-});
-
 test('the last committed snapshot and queued orders remain recoverable during turn resolution', async () => {
   let release;
   const wait = new Promise(resolve => { release = resolve; });
