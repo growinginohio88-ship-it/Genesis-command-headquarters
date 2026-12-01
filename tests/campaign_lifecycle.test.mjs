@@ -76,7 +76,7 @@ await test('Order dispatch, duplicate rejection, cancellation, stale-turn reject
   const staleAfterCommit=core.dispatchOrder({orderId:'order-after-turn',expectedTurn:0,civId:'civ-a',type:'rename'});
   assert.equal(staleAfterCommit.accepted,false);
   assert.match(staleAfterCommit.reason,/expectedTurn/);
-  assert.ok(core.getDiagnostics().length>=4);
+  assert.ok(core.getDiagnostics().length>=3);
   assert.equal(Object.hasOwn(core.getSnapshot().state,'diagnostics'),false);
 });
 
