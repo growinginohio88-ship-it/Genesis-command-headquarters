@@ -1828,7 +1828,7 @@ export class GameUI {
   vNews() {
     const st = this.st, pid = this.s.playerId;
     const tab = this.setTabs([['front', 'FRONT PAGE'], ['battles', 'BATTLES'], ['mine', 'YOUR NATION'], ['world', 'THE WORLD']], 'news');
-    return ['World News', renderNewspaperHtml(st, pid, tab, this.newsIssueTurn ?? null)];
+    return ['World News', renderNewspaperHtml(st, pid, tab, this.newsIssueTurn ?? null, this.s.intelligence?.[pid] || null)];
   }
 
   /* ---------- sheet events ---------- */
