@@ -113,7 +113,7 @@ class LocalStorageSaveRepository {
     if (payloadText == null) return null;
     let env;
     try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
-    return makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
+    const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));\n    record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;\n    return record;
   }
   async getEnvelope(id) {
     const record = await this.getRecord(id);
@@ -141,13 +141,18 @@ class LocalStorageSaveRepository {
     return this.getRecord(id);
   }
   async saveAutosave(session) {
-    const { env, text } = encodeSession(session);
-    const records = (await Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id)))).filter(Boolean);
-    records.sort((a,b)=>String(a.savedAt).localeCompare(String(b.savedAt)));
-    const id = AUTOSAVE_IDS[records.length ? (AUTOSAVE_IDS.indexOf(records[0].id) + 1) % 3 : 0];
-    this.storage.setItem(this.key(id), text);
-    if (this.storage.getItem(this.key(id)) !== text) throw new Error('Autosave verification failed');
+    const { text } = encodeSession(session);
+    const cursorKey = this.key('autosave-cursor');
+    const index = Number(this.storage.getItem(cursorKey) || 0) % AUTOSAVE_IDS.length;
+    const id = AUTOSAVE_IDS[index], key = this.key(id), previous = this.storage.getItem(key);
+    this.storage.setItem(key, text);
+    if (this.storage.getItem(key) !== text) {
+      try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
+      throw new Error('Autosave verification failed');
+    }
     validatePayload(text);
+    this.storage.setItem(key + ':savedAt', new Date().toISOString());
+    this.storage.setItem(cursorKey, String((index + 1) % AUTOSAVE_IDS.length));
     return this.getRecord(id);
   }
   async saveMilestone(session, eraId) {
