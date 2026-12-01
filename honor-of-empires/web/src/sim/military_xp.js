@@ -227,8 +227,17 @@ export function isEncircled(state, army, terrFn) {
   if (!geo) return false;
   // Adjacent friendly/allied territory maintains supply line
   if ((geo.adj || []).some(nid => friendlyOwner(state.territories?.[nid]?.owner))) return false;
-  // Coastal territory with a friendly fleet in a nearby zone stays supplied by sea
-  if (geo.coastal && Object.values(state.armies || {}).some(x => x.owner === army.owner && Object.keys(x.units || {}).every(u => UNIT_BY_ID[u]?.naval))) return false;
+  // Coastal territory stays supplied only by an actual friendly fleet in one of
+  // this territory's adjacent sea zones. A remote or empty army is not a supply line.
+  if (geo.coastal) {
+    const nearbyZones = new Set(zonesOf(tid));
+    const hasNearbyFleet = Object.values(state.armies || {}).some(x => {
+      if (x.owner !== army.owner || !nearbyZones.has(x.territoryId)) return false;
+      const active = Object.entries(x.units || {}).filter(([, n]) => n > 0);
+      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
+    });
+    if (hasNearbyFleet) return false;
+  }
   return true;
 }
 
