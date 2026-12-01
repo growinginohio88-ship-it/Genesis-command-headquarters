@@ -88,7 +88,7 @@ test('AI archetype profiles have distinct strategic priorities in production pla
 });
 
 test('AI knownPower ignores hidden enemy field armies and recognizes them when revealed', () => {
-  const state = newCampaign('ancient', 20261261, 'Low').state;
+  const state = structuredClone(newCampaign('ancient', 20261261, 'Low').state);
   const observer = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer);
   const enemy = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer && c.id !== observer.id);
   assert.ok(observer && enemy, 'test campaign needs at least two AI civilizations');
