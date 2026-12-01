@@ -146,7 +146,7 @@ This implementation does not change map data, game rules, turn sequencing, the e
 
 ## 10. Remaining validation
 
-- GitHub Actions Node regression suite passes: 48 assertions across six suites, 0 failures. It does not emulate Android WebView IndexedDB eviction or physical-device storage quota conditions.
+- GitHub Actions Node regression suite passes: 49 assertions across six suites, 0 failures. It does not emulate Android WebView IndexedDB eviction or physical-device storage quota conditions.
 - A native Android API 36 build produced the Play AAB and installable test APK. The API 36 emulator installed and launched the app, backgrounded and force-stopped it, relaunched successfully, and confirmed the IndexedDB persistence marker was retained; no game ANR was detected.
-- A separate clean-checkout build using the committed npm lockfile is underway to verify reproducibility after the lockfile was added to the source branch.
+- A separate clean-checkout build using the committed npm lockfile passed: `npm ci`, offline asset preparation, and verification of 83 reachable JavaScript modules all succeeded; the build manifest records toolchain versions, lockfile/AAB/APK SHA-256 hashes, and the debug APK certificate fingerprint.
 - Physical Android background/force-stop/relaunch and low-storage tests remain required before release promotion.
