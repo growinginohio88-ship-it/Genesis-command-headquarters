@@ -164,6 +164,10 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
   let nNations = Math.max(6, Math.round(targetTerr / avgSize));
   const laterEra = startEra !== 'ancient';
   const selectedNation = selectedNationId ? ROSTER.find(n => n.id === selectedNationId) : null;
+  if (selectedNationId && !selectedNation) throw new Error(`Unknown selected nation: ${selectedNationId}`);
+  if (selectedNation && selectedNation.era !== startEra) {
+    throw new Error(`Selected nation ${selectedNation.name} does not belong to the selected start era (${startEra}).`);
+  }
   const selectedAnchor = laterEra && selectedNation ? historicalNationAnchor(selectedNation) : null;
   const playerHomelandZone = new Set();
   if (selectedAnchor) { const [plon, plat] = selectedAnchor; for (const id of MAP.ids) { const t = terr(id); if (geoDistanceDegrees(t.lon, t.lat, plon, plat) <= 18) playerHomelandZone.add(id); } }
@@ -352,6 +356,10 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   if (!pTerr) throw new Error(`Unknown homeland ${homelandId}`);
   if (owners.has(homelandId)) throw new Error('That territory is already settled.');
   const selectedRosterNation = settings.selectedNationId ? ROSTER.find(n => n.id === settings.selectedNationId) : null;
+  if (settings.selectedNationId && !selectedRosterNation) throw new Error(`Unknown selected nation: ${settings.selectedNationId}`);
+  if (selectedRosterNation && selectedRosterNation.era !== start.era.id) {
+    throw new Error(`Selected nation ${selectedRosterNation.name} does not belong to the selected start era (${start.era.id}).`);
+  }
   const playerColor = selectedRosterNation ? rgbHexToHsl(selectedRosterNation.color) : null;
   const player = makeCiv({ id: 'civ-player', displayName: (playerName || 'Your Nation').slice(0, 48), cultureId: `player`, hue: playerColor?.h ?? 214, sat: playerColor?.s ?? 70, light: playerColor?.l ?? 48, isPlayer: true, people, rng });
   if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
@@ -472,7 +480,7 @@ export function createCity(state, territoryId, level = 1) {
 export function pushNews(state, item) {
   const id = state.meta.nextIds ? state.meta.nextIds.news++ : (state.newsLog?.length ?? 0) + 1;
   state.newsLog = state.newsLog || [];
-  state.newsLog.push({ id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item, public: item.public === true || (item.public == null && ['diplomacy', 'peace'].includes(item.kind)) });
+  state.newsLog.push({ id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item });
   if (state.newsLog.length > 400) {
     // keep the player's own story (up to 300 items) and only the most recent world news, so the chronicle and the
     // newspaper archive reach back far further than ten turns
