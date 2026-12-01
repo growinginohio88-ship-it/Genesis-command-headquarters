@@ -255,11 +255,16 @@ export class SaveRepository {
     validatePayload(verified.payloadText);
     return { ...verified, id, targetId: id, stageId };
   }
-  async commitCandidate(candidate, { overwrite = false, preserveCreatedAt = true } = {}) {
+  async commitCandidate(candidate, { overwrite = false, preserveCreatedAt = true, preserveExisting = false } = {}) {
     const tx = this.db.transaction(['saves', 'staging'], 'readwrite');
     const saves = tx.objectStore('saves');
     const old = await requestResult(saves.get(candidate.targetId || candidate.id));
     if (old && !overwrite) {
+      if (preserveExisting) {
+        tx.objectStore('staging').delete(candidate.stageId);
+        await transactionDone(tx);
+        return old;
+      }
       tx.abort();
       throw new Error('That save slot is already occupied');
     }
@@ -306,7 +311,7 @@ export class SaveRepository {
     const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
     if (await this.getRecord(id)) return this.getRecord(id);
     const candidate = await this.stage(id, 'milestone', text, env);
-    return this.commitCandidate(candidate, { overwrite: false });
+    return this.commitCandidate(candidate, { overwrite: false, preserveExisting: true });
   }
   async saveRecovery(session) {
     const { env, text } = encodeSession(session);
