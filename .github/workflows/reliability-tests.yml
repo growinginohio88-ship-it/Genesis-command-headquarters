@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Newspaper intelligence regression
         run: node --experimental-default-type=module tests/newspaper_intel.test.mjs
+      - name: Campaign and order lifecycle regression
+        run: node --experimental-default-type=module tests/campaign_lifecycle.test.mjs
       - name: Sequencing production regression
         run: node --experimental-default-type=module tests/sequencing_compliance.test.mjs
       - name: Frozen map integrity
