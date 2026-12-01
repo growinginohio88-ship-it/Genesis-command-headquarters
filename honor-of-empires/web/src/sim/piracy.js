@@ -4,6 +4,7 @@
  * Low Stability, War Exhaustion, and Espionage (Sponsor Privateers), and can be
  * suppressed by naval patrols or an Anti-Piracy Charter (re-emerging if order collapses).
  */
+import { UNIT_BY_ID } from '../data/rules.js';
 
 const PIRATE_ERAS = {
   ancient:     { name: 'Coastal Sea Raiders',    icon: '🏴‍☠️' },
