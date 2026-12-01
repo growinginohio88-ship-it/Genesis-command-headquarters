@@ -66,6 +66,7 @@ export function councilEffects(state, civId) {
 
 /** Assign or relieve a Great Person from a State Council seat. */
 export function assignCouncilSeat(state, civId, seatId, gpId) {
+  if (!state.civilizations?.[civId]?.alive || !COUNCIL_SEAT_BY_ID[seatId]) return false;
   const c = ensureCouncil(state, civId);
   if (!gpId) {
     const oldId = c[seatId];
@@ -76,6 +77,7 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
     delete c[seatId];
     return true;
   }
+  if (!isSeatUnlocked(state, civId, COUNCIL_SEAT_BY_ID[seatId])) return false;
   const gp = state.greatPeople?.[gpId];
   if (!gp || !gp.alive || gp.civId !== civId) return false;
   // Clear previous seat if this GP held one
@@ -104,9 +106,13 @@ const OFFICER_TITLE = ['the Steadfast', 'Ironhand', 'of the Vanguard', 'Stormbre
 export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   const army = state.armies?.[armyId];
   const civ = state.civilizations?.[civId];
-  if (!army || !civ || army.owner !== civId) return null;
+  if (!army || !civ?.alive || army.owner !== civId) return null;
+  state.greatPeople ??= {};
   const rk = armyAvgRank(army);
-  const nextId = state.meta?.nextIds ? state.meta.nextIds.gp++ : (Object.keys(state.greatPeople || {}).length + 1);
+  let nextId = Number(state.meta?.nextIds?.gp);
+  if (!Number.isSafeInteger(nextId) || nextId < 1) nextId = Object.keys(state.greatPeople).length + 1;
+  while (state.greatPeople[`gp-${String(nextId).padStart(4, '0')}`]) nextId++;
+  if (state.meta?.nextIds) state.meta.nextIds.gp = nextId + 1;
   const id = `gp-${String(nextId).padStart(4, '0')}`;
   const seed = (nextId * 37 + state.turn * 13) % 997;
   const name = `${OFFICER_FIRST[seed % OFFICER_FIRST.length]} ${OFFICER_TITLE[(seed >> 2) % OFFICER_TITLE.length]}`;
