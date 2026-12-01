@@ -1,0 +1,158 @@
+/**
+ * CODE-WO-024 — IndexedDB save repository acceptance.
+ * The fake IndexedDB adapter preserves request/transaction event ordering so the production
+ * repository API is exercised without requiring a browser or external test dependency.
+ */
+import { strict as assert } from 'node:assert';
+import { Session, previewWorld, SAVE_PREFIX } from '../honor-of-empires/web/src/sim/session.js';
+import { openSaveRepository } from '../honor-of-empires/web/src/sim/save_repository.js';
+
+function clone(value) { return value == null ? value : structuredClone(value); }
+class FakeRequest { constructor() { this.result = undefined; this.error = null; this.onsuccess = null; this.onerror = null; } }
+class FakeTransaction {
+  constructor(db, names, mode) {
+    this.db=db; this.names=Array.isArray(names)?names:[names]; this.mode=mode;
+    this.oncomplete=null; this.onabort=null; this.onerror=null; this.pending=0; this.timer=null; this.aborted=false;
+  }
+  objectStore(name) {
+    if (!this.names.includes(name)) throw new Error('Store not in transaction: '+name);
+    return new FakeObjectStore(this,this.db.stores.get(name));
+  }
+  request(fn) {
+    const req=new FakeRequest(); this.pending++; clearTimeout(this.timer);
+    setTimeout(()=>{
+      if(this.aborted)return;
+      try { req.result=fn(); req.onsuccess?.({target:req}); }
+      catch(error){req.error=error;req.onerror?.({target:req});this.onerror?.({target:this});}
+      this.pending--;
+      this.scheduleComplete();
+    },0);
+    return req;
+  }
+  scheduleComplete() {
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{if(!this.aborted&&this.pending===0)this.oncomplete?.({target:this});},5);
+  }
+  abort() { this.aborted=true; clearTimeout(this.timer); setTimeout(()=>this.onabort?.({target:this}),0); }
+}
+class FakeObjectStore {
+  constructor(tx,map){this.tx=tx;this.map=map;}
+  get(key){return this.tx.request(()=>clone(this.map.get(key)));}
+  getAll(){return this.tx.request(()=>[...this.map.values()].map(clone));}
+  put(value){return this.tx.request(()=>{this.map.set(value.id ?? value.key,clone(value));return value.id ?? value.key;});}
+  delete(key){return this.tx.request(()=>this.map.delete(key));}
+  clear(){return this.tx.request(()=>this.map.clear());}
+}
+class FakeDatabase {
+  constructor(){this.stores=new Map();this.objectStoreNames={contains:name=>this.stores.has(name)};}
+  createObjectStore(name){const map=new Map();this.stores.set(name,map);return new FakeObjectStore(new FakeTransaction(this,[name],'readwrite'),map);}
+  transaction(names,mode){return new FakeTransaction(this,names,mode);}
+  close(){}
+}
+class FakeIndexedDB {
+  constructor(){this.db=null;}
+  open(){
+    const req=new FakeRequest();
+    setTimeout(()=>{
+      const fresh=!this.db;
+      if(fresh)this.db=new FakeDatabase();
+      req.result=this.db;
+      if(fresh)req.onupgradeneeded?.({target:req});
+      req.onsuccess?.({target:req});
+    },0);
+    return req;
+  }
+}
+function memoryStorage(initial={}) {
+  const values=new Map(Object.entries(initial));
+  return {getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),_values:values};
+}
+function makeSession(seed=20261224) {
+  const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:'ancient',selectedNationId:null,people:'Woodland People',seed};
+  const preview=previewWorld(settings);
+  assert.ok(preview.eligible.length);
+  return Session.newGame({settings,people:settings.people,playerName:'Repository Test Realm',homelandId:preview.eligible[0],seed:preview.seed,world:preview.world});
+}
+let passed=0,failed=0;
+async function test(name,fn){try{await fn();console.log('  PASS  '+name);passed++;}catch(e){console.error('  FAIL  '+name+'\n         '+(e.stack||e.message));failed++;}}
+console.log('=== CODE-WO-024 IndexedDB Save Repository ===\n');
+
+await test('Legacy localStorage saves migrate to IndexedDB without deleting originals',async()=>{
+  const s=makeSession(20261224),env=s.envelope();
+  const legacy=memoryStorage({[SAVE_PREFIX+'auto':JSON.stringify(env),[SAVE_PREFIX+'2']:JSON.stringify(env)});
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:legacy});
+  assert.ok(await repo.getEnvelope('autosave:1'));
+  assert.ok(await repo.getEnvelope('manual:2'));
+  assert.equal(legacy.getItem(SAVE_PREFIX+'auto'),JSON.stringify(env));
+  assert.equal(legacy.getItem(SAVE_PREFIX+'2'),JSON.stringify(env));
+});
+
+await test('Autosave ring rotates through three independent records',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  for(let i=0;i<4;i++){const s=makeSession(20261230+i);await repo.saveAutosave(s);}
+  const records=await repo.getAutosaves();
+  assert.equal(records.filter(Boolean).length,3);
+  assert.ok(await repo.latestAutosave());
+  assert.equal((await repo.getEnvelope((await repo.latestAutosave()).id)).committedState.turn,0);
+});
+
+await test('Ten manual slots reject accidental overwrite and allow explicit replacement',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const first=makeSession(20261240),second=makeSession(20261241);
+  await repo.saveManual(10,first);
+  await assert.rejects(()=>repo.saveManual(10,second),/already occupied/);
+  await repo.saveManual(10,second,{overwrite:true});
+  const env=await repo.getEnvelope('manual:10');
+  assert.equal(env.committedState.campaignId,second.state.campaignId);
+  assert.equal((await repo.getManualSlots()).length,10);
+});
+
+await test('Manual saves are isolated from autosave rotation',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const manual=makeSession(20261250);
+  await repo.saveManual(1,manual);
+  for(let i=0;i<5;i++)await repo.saveAutosave(makeSession(20261251+i));
+  assert.equal((await repo.getEnvelope('manual:1')).committedState.campaignId,manual.state.campaignId);
+});
+
+await test('Export and import preserve the existing compressed save payload',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const s=makeSession(20261260);
+  await repo.saveManual(1,s);
+  const exported=await repo.exportRecord('manual:1');
+  assert.ok(exported.startsWith('HOE1Z'));
+  await repo.importManual(2,exported);
+  assert.equal((await repo.getEnvelope('manual:2')).committedState.campaignId,s.state.campaignId);
+});
+
+await test('Era milestones are campaign-and-era scoped and cannot be overwritten by autosaves',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const s=makeSession(20261270);
+  await repo.saveMilestone(s,'bronze');
+  const id='milestone:'+encodeURIComponent(s.state.campaignId)+':bronze';
+  const original=await repo.getRecord(id);
+  await repo.saveAutosave(makeSession(20261271));
+  assert.equal((await repo.getRecord(id)).payloadText,original.payloadText);
+});
+
+await test('Corrupt or tampered repository payloads fail closed',async()=>{
+  const indexedDB=new FakeIndexedDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+  await repo.saveManual(1,makeSession(20261280));
+  const tx=indexedDB.db.transaction('saves','readwrite');
+  tx.objectStore('saves').put({...(await repo.getRecord('manual:1')),payloadText:'tampered'});
+  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=reject;});
+  const env=await repo.getEnvelope('manual:1');
+  assert.equal(env.corrupt,true);
+});
+
+await test('Unavailable IndexedDB uses a visibly non-durable safe fallback',async()=>{
+  const storage=memoryStorage();
+  const repo=await openSaveRepository({indexedDB:null,legacyStorage:storage});
+  assert.equal(repo.durable,false);
+  await repo.saveAutosave(makeSession(20261290));
+  assert.ok(await repo.latestAutosave());
+});
+
+console.log('\n'+passed+' passed, '+failed+' failed');
+process.exit(failed?1:0);
