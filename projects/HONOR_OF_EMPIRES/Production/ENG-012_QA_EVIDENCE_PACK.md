@@ -17,7 +17,7 @@
 
 ## Known release-gate limitations
 1. Grok's independent read-only review remains required; this pack is prepared for that review and does not claim Grok sign-off.
-2. CI has not yet run on this branch at the time this draft was created; attach workflow results and benchmark outputs after completion.
+2. Domain regression and all three 450-turn jobs passed in GitHub Actions run 46693525618. The seven ENG-specific acceptance scripts passed, as did the existing campaign lifecycle (2/2), save/load (9/9), and IndexedDB repository (18/18) suites.
 3. Hosted Linux long-campaign timing is not Android performance evidence.
 4. API 36 emulator launch and IndexedDB restart-persistence evidence exists on parent candidate source commit `4727ebc2`; rerun against the final integrated candidate before release.
 5. A physical low-end Android device was not available.
@@ -27,4 +27,14 @@
 ## Finding policy
 Report every defect with severity, affected commit, exact reproduction, expected/actual behavior, and owning ENG package. This report is read-only. Route fixes to the package owner and ENG-011.
 
-**Status:** Ready for independent review after CI evidence is attached. Not release-approved.
+## Hosted long-campaign results
+
+| Seed | Completed turns | Civilizations | Mean ms/turn | Median ms/turn | P95 ms/turn | Max ms/turn |
+|---|---:|---:|---:|---:|---:|---:|
+| 20261201 | 450 | 15 | 133.27 | 131.62 | 231.77 | 454.36 |
+| 20261202 | 450 | 11 | 119.86 | 112.28 | 218.67 | 446.50 |
+| 20261203 | 450 | 18 | 127.18 | 127.65 | 217.23 | 293.02 |
+
+All three campaigns completed all requested turns without a failed turn. These measurements are hosted Linux results, not Android performance claims.
+
+**Status:** Ready for Grok's independent read-only review. Not release-approved.
