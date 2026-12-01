@@ -93,7 +93,7 @@ test('Historical issue navigation cannot bypass exploration filtering', () => {
 });
 test('Global battle-report entry point independently blocks hidden and locationless reports', () => {
   const ui = Object.create(GameUI.prototype);
-  ui.s = { playerId: 'P', state: { territories: { owned: { owner: 'P' } } }, intelligence: { P: { visible: ['visible'] } } };
+  ui.s = { playerId: 'P', state: { turn: 5, territories: { owned: { owner: 'P' } } }, intelligence: { P: { visible: ['visible'], explored: ['visible', 'explored'] } } };
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'hidden' }), false);
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E' }), false);
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible', turn: 5 }), true);
