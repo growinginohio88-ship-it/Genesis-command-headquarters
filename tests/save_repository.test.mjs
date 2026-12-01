@@ -316,5 +316,18 @@ await test('IndexedDB staging quota failure preserves latest autosave',async()=>
   assert.equal((await repo.getEnvelope(latest.id)).committedState.campaignId,original.state.campaignId);
 });
 
+await test('Rejected manual overwrite removes its uncommitted staging candidate',async()=>{
+  const indexedDB=new FakeIndexedDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+  await repo.saveManual(1,makeSession(20261370));
+  await assert.rejects(()=>repo.saveManual(1,makeSession(20261371)),/already occupied/);
+  const tx=indexedDB.db.transaction('staging','readonly');
+  const staged=await new Promise((resolve,reject)=>{
+    const q=tx.objectStore('staging').getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+  });
+  assert.equal(staged.length,0);
+  assert.ok(await repo.getEnvelope('manual:1'));
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
