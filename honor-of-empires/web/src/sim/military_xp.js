@@ -120,9 +120,9 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
  * instead of vanishing or rounding awkwardly.
  */
 export function applyArmyCasualties(army, share) {
-  if (!army?.units) return;
+  if (!army?.units || !Number.isFinite(share) || share <= 0) return;
   if (!army.hp) army.hp = {};
-  const lossFrac = Math.max(0.02, Math.min(0.95, share || 0));
+  const lossFrac = Math.max(0.02, Math.min(0.95, share));
   for (const u of Object.keys(army.units)) {
     const count = army.units[u];
     if (count <= 0) { delete army.units[u]; delete army.hp[u]; continue; }
@@ -175,10 +175,12 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn) {
       if (curHp >= 0.999) { army.hp[u] = 1; continue; }
       const d = UNIT_BY_ID[u];
       if (!d) continue; if (d.naval && !city?.buildings?.includes('harbor')) continue;
+      const menPerUnit = Number(typeof menPerUnitFn === 'function' ? menPerUnitFn(u) : 0);
+      if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
       const missingFrac = 1 - curHp;
       const wantFrac = Math.min(missingFrac, healRate);
-      const maxMen = n * menPerUnitFn(u);
+      const maxMen = n * menPerUnit;
       const wantMen = maxMen * wantFrac;
       const wantManpower = wantMen / 1000; // 1 manpower = 1,000 soldiers
       const avail = Math.max(0, res.manpower || 0);
