@@ -73,7 +73,7 @@ function bridgesOf(key, pts) {
 }
 /* sea zones (Gemini Order 3): drawn faintly, picked when a fleet is being ordered */
 const ZGEO = SEA_ZONES.map(z => { const n = z.d.match(/-?\d+(?:\.\d+)?/g).map(Number); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); } return { id: z.id, kind: z.kind, d: z.d, path: null, x0, y0, x1, y1 }; });
-const isFleetA = (a) => Object.keys(a.units || {}).length > 0 && Object.keys(a.units).every(u => UNIT_BY_ID[u]?.naval);
+const isFleetA = (a) => { const active = Object.entries(a.units || {}).filter(([, n]) => n > 0); return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval); };
 
 const SEA = '#16304a', SEA_DEEP = '#0f2438', UNOWNED = '#8f8a7c', DARK = '#39414e';
 // terrain-mode tile colours when zoomed out (the painted terrain takes over as you zoom in)
@@ -141,16 +141,34 @@ const GEO = (() => {
   for (const g of list) for (let cx = Math.floor(g.x0 / CELL); cx <= Math.floor(g.x1 / CELL); cx++) for (let cy = Math.floor(g.y0 / CELL); cy <= Math.floor(g.y1 / CELL); cy++) {
     const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(g);
   }
-  return { list, byId, grid, CELL };
+  const rank = new Map(list.map((g, i) => [g.id, i]));
+  return { list, byId, grid, CELL, rank };
 })();
 export const geometry = GEO;
+
+/** Viewport query over the shared geometry grid; preserves canonical draw order. */
+export function visibleGeometry(x0, x1, y0, y1) {
+  const { grid, CELL, list, rank } = GEO;
+  const cx0 = Math.floor(x0 / CELL), cx1 = Math.floor(x1 / CELL);
+  const cy0 = Math.floor(y0 / CELL), cy1 = Math.floor(y1 / CELL);
+  const cellCount = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+  // At world scale a direct 807-item scan is cheaper than walking a mostly empty grid.
+  if (cellCount > list.length * 0.5) return list.filter(g => g.x1 >= x0 && g.x0 <= x1 && g.y1 >= y0 && g.y0 <= y1);
+  const candidates = new Set();
+  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+    for (const g of grid.get(cx * 1000 + cy) || []) candidates.add(g);
+  }
+  return [...candidates]
+    .filter(g => g.x1 >= x0 && g.x0 <= x1 && g.y1 >= y0 && g.y0 <= y1)
+    .sort((a, b) => rank.get(a.id) - rank.get(b.id));
+}
 
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; cancelAnimationFrame(this.raf); this.ro?.disconnect();
+    this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
-    this.envHandlers = []; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
+    this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
   constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange } = {}) {
     this.host = host;
@@ -168,8 +186,8 @@ export class MapView {
     for (const g of GEO.list) g.path = new Path2D(g.d);
     for (const z of ZGEO) z.path = new Path2D(z.d);
     this.zonePick = false;
-    this.onTerrain = () => { this.dirty = true; }; terrainListeners.add(this.onTerrain); terrain();
-    onSpriteLoad(() => { this.dirty = true; });
+    this.onTerrain = () => this.invalidate(); terrainListeners.add(this.onTerrain); terrain();
+    this.offSpriteLoad = onSpriteLoad(() => this.invalidate());
     this.cam = { x: 1000, y: 260, z: 1.2 };
     this.mode = 'political';
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
@@ -177,7 +195,7 @@ export class MapView {
     this.preview = null; // {from, path, color}
     this.onTap = onTap; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
-    this.dirty = true; this.badges = []; this.hits = [];
+    this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
     this.tiltOn = true;
@@ -186,22 +204,31 @@ export class MapView {
     this.envHandlers = [];
     for (const ev of ['pageshow', 'visibilitychange', 'orientationchange']) { const tgt = ev === 'visibilitychange' ? document : window; const fn = () => requestAnimationFrame(() => requestAnimationFrame(() => this.resize())); tgt.addEventListener(ev, fn); this.envHandlers.push([tgt, ev, fn]); }
     this.bindInput();
-    let lastFx = 0;
-    const loop = (t) => {
+    this.scheduleFrame();
+  }
+  scheduleFrame() {
+    if (this.dead || this.raf !== null) return;
+    this.raf = requestAnimationFrame(t => {
+      this.raf = null;
       if (this.dead) return;
       if (this.dirty) { this.dirty = false; this.draw(); this.fxDirty = true; }
-      // effects: about 30 frames a second while something moves, once after each repaint otherwise
-      if (this.fxDirty || (this.animating(t) && t - lastFx > 32)) { const dt = lastFx ? Math.min(0.1, (t - lastFx) / 1000) : 0.016; lastFx = t; this.fxDirty = false; this.drawFx(dt, t); }
-      this.raf = requestAnimationFrame(loop);
-    };
-    this.raf = requestAnimationFrame(loop);
+      // Keep the main map asleep when static; only moving effects request another frame.
+      const moving = this.animating(t);
+      if (this.fxDirty || (moving && t - this.lastFx > 32)) {
+        const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
+        this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
+      }
+      if (this.dirty || this.fxDirty || this.animating(t)) this.scheduleFrame();
+    });
   }
+  invalidate() { this.dirty = true; this.scheduleFrame(); }
+  invalidateFx() { this.fxDirty = true; this.scheduleFrame(); }
   resize() {
     const r = this.host.getBoundingClientRect();
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.ox = 0; this.oy = 0; this.sizeCanvas(true);
-    this.clamp(); this.dirty = true;
+    this.clamp(); this.invalidate();
   }
   /** Tilted, the far part of the flat canvas shrinks toward the middle, so the canvas is drawn larger than the screen
    *  (extra above and to each side). The tilted picture then covers the whole screen and the far edge sits under the haze. */
@@ -231,11 +258,11 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
-    this.state = state; this.pending = pending; this.borderCache = null; this.dirty = true; this.statusCache = new Map();
+    this.state = state; this.pending = pending; this.borderCache = null; this.statusCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
-  setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.fxDirty = true; }
+  setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
   fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion'); }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
   era() { const st = this.state; return st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
@@ -296,16 +323,16 @@ export class MapView {
     ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
     this.hit(x, y, Math.max(8, size * 0.5), { kind: 'status', tid, img, status: stt });
   }
-  setMode(m) { this.mode = m; this.dirty = true; }
+  setMode(m) { this.mode = m; this.invalidate(); }
   fitTo(ids) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) { const g = GEO.byId.get(id); if (!g) continue; x0 = Math.min(x0, g.lx); y0 = Math.min(y0, g.ly); x1 = Math.max(x1, g.lx); y1 = Math.max(y1, g.ly); }
     if (!isFinite(x0)) return;
     this.cam.x = (x0 + x1) / 2; this.cam.y = (y0 + y1) / 2;
     this.cam.z = Math.max(1, Math.min(4, Math.min(this.W / (x1 - x0 + 80), this.H / (y1 - y0 + 60)) / this.baseScale()));
-    this.clamp(); this.dirty = true;
+    this.clamp(); this.invalidate();
   }
-  flyTo(id, z) { const g = GEO.byId.get(id); if (!g) return; this.cam.x = g.lx; this.cam.y = g.ly; if (z) this.cam.z = z; this.clamp(); this.dirty = true; }
+  flyTo(id, z) { const g = GEO.byId.get(id); if (!g) return; this.cam.x = g.lx; this.cam.y = g.ly; if (z) this.cam.z = z; this.clamp(); this.invalidate(); }
   /** Slide the map just enough that a territory is not under a panel (bottom sheet or side panel). */
   reveal(id, { top = 0, bottom = 0, right = 0 } = {}) {
     const g = pointOf(id); if (!g) return; const s = this.scale();
@@ -315,14 +342,14 @@ export class MapView {
     if (sx < 40 || sx > this.W - right - 40) dx = sx - (this.W - right) / 2;
     if (!dx && !dy) return;
     const from = { ...this.cam }, to = { x: from.x + dx / s, y: from.y + dy / s }; const t0 = performance.now();
-    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.dirty = true; if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   animateTo(id, z, ms = 900) {
     if (document.body.classList.contains('no-motion')) ms = 1;
     const g = pointOf(id); if (!g) return;
     const from = { ...this.cam }, to = { x: g.x, y: g.y, z }; const t0 = performance.now();
-    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.dirty = true; if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -382,7 +409,7 @@ export class MapView {
       if (ptr.size === 1 && start) {
         const dx = e.clientX - start.x, dy = e.clientY - start.y;
         if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.dirty = true; }
+        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.invalidate(); }
       } else if (ptr.size === 2 && pinch) {
         const [a, b] = [...ptr.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const r = this.host.getBoundingClientRect(); const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
@@ -403,7 +430,7 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
     this.clamp();
     const after = this.toMap(sx, sy);
-    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y; this.clamp(); this.dirty = true;
+    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y; this.clamp(); this.invalidate();
     this.onZoomChange?.(this.cam.z);
   }
   setZoom(z) { this.zoomAround(this.W / 2, this.H / 2, z); }
@@ -441,7 +468,7 @@ export class MapView {
     this.intel = intel || null;
     this.visSet = intel ? new Set(intel.visible || []) : null;
     this.expSet = intel ? new Set(intel.explored || []) : null;
-    this.dirty = true;
+    this.invalidate();
   }
   isVisible(id) { return !this.visSet || this.visSet.has(id) || this.state?.territories[id]?.owner === this.state?.playerCivilizationId; }
   isExplored(id) { return !this.expSet || this.expSet.has(id) || this.isVisible(id); }
@@ -492,7 +519,7 @@ export class MapView {
     const tx = W / 2 - this.cam.x * s + this.ox, ty = H / 2 - this.cam.y * s + this.oy;
     const pad = 30 / s;
     const vx0 = -tx / s - pad, vx1 = (CW - tx) / s + pad, vy0 = -ty / s - pad, vy1 = (CH - ty) / s + pad;
-    const vis = GEO.list.filter(g => g.x1 >= vx0 && g.x0 <= vx1 && g.y1 >= vy0 && g.y0 <= vy1);
+    const vis = visibleGeometry(vx0, vx1, vy0, vy1);
     const tz = sm(2.5, 5.5, z), relief = sm(6, 11, z);
     // painted terrain fades in with zoom (0 = flat map colours, 1 = the full painting)
     const T = terrain(), gl = T?.ready, td = (gl || shadeReady) ? sm(2.3, 5.2, z) : 0;
@@ -981,9 +1008,9 @@ export class MapView {
   /** A Hearts of Iron division counter: nation colour, NATO symbol of the army's main arm, divisions, strength bar. */
   drawCounter(ctx, a, civ, x, y, n, label = String(n)) {
     const W = civ.isPlayer ? 40 : 34, H = civ.isPlayer ? 22 : 19, x0 = x - W / 2 + 6, y0 = y - H / 2;
-    const roles = {}; for (const [u, c] of Object.entries(a.units)) { const r = UNIT_BY_ID[u]?.role; if (r && r !== 'support') roles[r] = (roles[r] || 0) + c; }
+    const roles = {}; for (const [u, c] of Object.entries(a.units)) { if (c <= 0) continue; const r = UNIT_BY_ID[u]?.role; if (r && r !== 'support') roles[r] = (roles[r] || 0) + c; }
     const main = Object.entries(roles).sort((p, q) => q[1] - p[1])[0]?.[0] ?? 'inf';
-    const mech = main === 'inf' && Object.keys(a.units).some(u => /mech|motor|powered/.test(u));
+    const mech = main === 'inf' && Object.entries(a.units).some(([u, count]) => count > 0 && /mech|motor|powered/.test(u));
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x0 + 1.5, y0 + 2, W, H);
     ctx.fillStyle = hsl(civ.color, civ.isPlayer ? 22 : 12); ctx.fillRect(x0, y0, W, H);
     const sel = a.id === this.selectedArmy; ctx.lineWidth = sel ? 2.8 : civ.isPlayer ? 2 : 1.2; ctx.strokeStyle = sel ? '#fff3c4' : civ.isPlayer ? '#f0c75a' : '#1b1712'; ctx.strokeRect(x0, y0, W, H);
@@ -1229,7 +1256,7 @@ export class MapView {
       const f = fromTid && pointOf(fromTid), q = f ? this.toScreenFlat(f.x, f.y) : { x: p.x - 16, y: p.y - 6 };
       this.vfx.spawnCombatBurst(q.x, q.y, p.x, p.y, era, vp, lod);
     }
-    this.fxDirty = true;
+    this.invalidateFx();
   }
   /* merged from Release 1.0 */
   drawHistoricBattles(ctx) {

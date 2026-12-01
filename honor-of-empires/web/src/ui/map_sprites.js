@@ -71,15 +71,16 @@ export function artCulture(civ, territoryId) {
 /* ---------- loading ---------- */
 /* One atlas per sheet (17 files); each sprite is cut out once into its own canvas and cached. */
 const SHEETS = new Map(), CUTS = new Map();
-let onAnyLoad = null;
-/** One callback for every sprite and emblem that finishes loading (the map redraws). */
-export function onSpriteLoad(fn) { onAnyLoad = fn; }
+const onAnyLoad = new Set();
+/** Subscribe to sprite/emblem completion; returns an unsubscribe function for view teardown. */
+export function onSpriteLoad(fn) { onAnyLoad.add(fn); return () => onAnyLoad.delete(fn); }
+function notifySpriteLoad() { for (const fn of onAnyLoad) { try { fn(); } catch (e) { console.warn('sprite load listener', e); } } }
 function sheetImage(sheet) {
   let rec = SHEETS.get(sheet);
   if (!rec) {
     const img = new Image();
     rec = { img, ready: false };
-    img.onload = () => { rec.ready = true; onAnyLoad?.(); };
+    img.onload = () => { rec.ready = true; notifySpriteLoad(); };
     img.onerror = () => { rec.failed = true; };
     img.src = `${DIR}${sheet}.webp`;
     SHEETS.set(sheet, rec);
@@ -91,7 +92,7 @@ function fileSprite(path) {
   let rec = FILES.get(path);
   if (!rec) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
-    img.onload = () => { rec.ready = true; onAnyLoad?.(); };
+    img.onload = () => { rec.ready = true; notifySpriteLoad(); };
     img.onerror = () => { rec.failed = true; };
     img.src = path; FILES.set(path, rec);
   }
@@ -120,7 +121,7 @@ export function sprite(sheet, culture, type, opts) {
   return c;
 }
 export function emblem(type, palette) {
-  const img = getMapEmblemImage(type, palette, () => onAnyLoad?.());
+  const img = getMapEmblemImage(type, palette, notifySpriteLoad);
   return img?.complete && img.naturalWidth ? img : null;
 }
 
