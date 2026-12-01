@@ -1,0 +1,106 @@
+name: Import Honor of Empires 1.1 source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out project control
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download the exact source archive from the intake release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hoe-intake"
+          gh release download honor-of-empires-source-intake \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "HonorOfEmpires-1.1-source.zip" \
+            --dir "$RUNNER_TEMP/hoe-intake"
+
+      - name: Verify archive checksum and safe archive paths
+        env:
+          EXPECTED_SHA256: "80f486836c34886046bd8bc135f3588a02923af2aee7197931b828e516dff06d"
+        run: |
+          cd "$RUNNER_TEMP/hoe-intake"
+          echo "$EXPECTED_SHA256  HonorOfEmpires-1.1-source.zip" | sha256sum -c -
+          python - <<'PY'
+          import zipfile
+          p = "HonorOfEmpires-1.1-source.zip"
+          with zipfile.ZipFile(p) as z:
+              names = z.namelist()
+              if not names:
+                  raise SystemExit("Archive is empty")
+              for name in names:
+                  normalized = name.replace("\\", "/")
+                  if normalized.startswith("/") or any(part == ".." for part in normalized.split("/")):
+                      raise SystemExit(f"Unsafe archive path: {name}")
+              roots = {n.split("/", 1)[0] for n in names if "/" in n}
+              if roots != {"HonorOfEmpires-1.1"}:
+                  raise SystemExit(f"Unexpected archive root(s): {sorted(roots)}")
+          PY
+
+      - name: Extract and normalize the source tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/hoe-extract"
+          unzip -q "$RUNNER_TEMP/hoe-intake/HonorOfEmpires-1.1-source.zip" -d "$RUNNER_TEMP/hoe-extract"
+          test -d "$RUNNER_TEMP/hoe-extract/HonorOfEmpires-1.1/web"
+          test -d "$RUNNER_TEMP/hoe-extract/HonorOfEmpires-1.1/native"
+          rm -rf honor-of-empires
+          mv "$RUNNER_TEMP/hoe-extract/HonorOfEmpires-1.1" honor-of-empires
+          mkdir -p .github/workflows
+          cp honor-of-empires/build-workflow/build-honor-apk.yml .github/workflows/build-honor-apk.yml
+
+      - name: Verify source syntax and frozen map topology
+        working-directory: honor-of-empires
+        run: |
+          count=0
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+            count=$((count + 1))
+          done < <(find web native tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          echo "JavaScript syntax checks passed: $count"
+          node --input-type=module <<'JS'
+          import { TERRITORIES } from './web/src/data/map_data.js';
+          const ids = new Set(TERRITORIES.map(t => String(t.id)));
+          if (TERRITORIES.length !== 807 || ids.size !== 807) {
+            throw new Error(`Frozen map count/ID check failed: ${TERRITORIES.length}/${ids.size}`);
+          }
+          let dangling = 0, asymmetric = 0;
+          const byId = new Map(TERRITORIES.map(t => [String(t.id), t]));
+          for (const t of TERRITORIES) for (const n of (t.adj || [])) {
+            const other = byId.get(String(n));
+            if (!other) dangling++;
+            else if (!(other.adj || []).some(x => String(x) === String(t.id))) asymmetric++;
+          }
+          if (dangling || asymmetric) throw new Error(`Map adjacency check failed: dangling=${dangling}, asymmetric=${asymmetric}`);
+          console.log("Map baseline verified: 807 territories, 807 unique IDs, zero dangling/asymmetric adjacency references.");
+          JS
+
+      - name: Create source-import branch and pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="honor-of-empires/source-1.1-${GITHUB_RUN_NUMBER}"
+          git checkout -B "$branch"
+          git add honor-of-empires .github/workflows/build-honor-apk.yml
+          git commit -m "Import Honor of Empires 1.1 source baseline"
+          git push origin "$branch"
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$branch" \
+            --title "Import Honor of Empires 1.1 source baseline" \
+            --body "Imports the exact CEO-supplied 1.1 source archive after SHA-256 verification. Normalizes the source root to honor-of-empires/, installs the native Android build workflow, and verifies JavaScript syntax plus the frozen 807-territory map topology. No signing keys or passwords are included."
