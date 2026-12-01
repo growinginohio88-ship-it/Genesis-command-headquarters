@@ -88,7 +88,7 @@ test('a remote or empty fleet cannot prevent coastal encirclement', () => {
   state.armies.emptyFleet = { id: 'emptyFleet', owner: 'observer', territoryId: near[0], units: {} };
   assert.equal(isEncircled(state, army, terr), true,
     'an empty army must not count as a naval supply fleet');
-  const zeroFleet = { owner: 'observer', territoryId: near[0], units: { [navalUnitId]: 0 } };
+  state.armies.zeroFleet = { id: 'zeroFleet', owner: 'observer', territoryId: near[0], units: { [navalUnitId]: 0 } };
   assert.equal(isEncircled(state, army, terr), true,
     'a zero-strength naval stack must not count as a supply fleet');
 
