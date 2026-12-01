@@ -93,11 +93,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          branch="honor-of-empires/source-1.1"
+          branch="honor-of-empires/source-1.1-${GITHUB_RUN_NUMBER}"
           git checkout -B "$branch"
           git add honor-of-empires .github/workflows/build-honor-apk.yml
           git commit -m "Import Honor of Empires 1.1 source baseline"
-          git push --force-with-lease origin "$branch"
+          git push origin "$branch"
           gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --base main \
