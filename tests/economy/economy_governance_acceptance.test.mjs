@@ -149,10 +149,10 @@ test('council assignments respect era unlocks and veteran promotions allocate st
     armies: { army1: { id: 'army1', owner: 'c', name: 'First Army', units: { spearmen: 10 }, xp: { spearmen: 4 } } },
     meta: { nextIds: {} },
   };
-  assert.equal(assignCouncilSeat(state, 'c', 'space', 'gp1'), false,
-    'future council seats must not be staffed in the Ancient Era');
-  assert.equal(assignCouncilSeat(state, 'c', 'steward', 'gp1'), true);
-  assert.equal(toggleCouncilAuto(state, 'c', 'steward').ok, false,
+  assert.equal(assignCouncilSeat(state, 'c', 'science', 'gp1'), false,
+    'the Science seat must remain locked until its era/technology unlock');
+  assert.equal(assignCouncilSeat(state, 'c', 'war', 'gp1'), true);
+  assert.equal(toggleCouncilAuto(state, 'c', 'war').ok, false,
     'Council automation still requires Code of Laws');
 
   const promoted = promoteVeteranFromArmy(state, 'c', 'army1');
