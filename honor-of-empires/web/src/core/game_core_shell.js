@@ -124,9 +124,12 @@ export class GameCore {
 
   commitImmediate(mutator) {
     if (this.#inFlight) return { ok: false, reason: "Turn advancement in progress" };
+    if (typeof mutator !== "function") return { ok: false, reason: "Immediate action requires a mutator" };
     const draft = clone(this.#committed);
     const result = mutator(draft);
     if (result && result.ok === false) return result;
+    const errors = validateCampaignState(draft);
+    if (errors.length) return { ok: false, reason: `CampaignState validation failed: ${errors.join("; ")}` };
     this.#committed = deepFreeze(draft);
     this.#snapshotCache = null;
     return result ?? { ok: true };
