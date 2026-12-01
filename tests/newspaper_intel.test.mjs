@@ -2,6 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { renderNewspaperHtml } from '../honor-of-empires/web/src/ui/newspaper.js';
 import { GameUI } from '../honor-of-empires/web/src/ui/game_ui.js';
+import { pushNews } from '../honor-of-empires/web/src/sim/world.js';
 
 const state = () => ({
   turn: 5,
@@ -105,4 +106,20 @@ test('Global battle-report entry point independently blocks hidden and locationl
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
+test('New diplomacy and peace news default public while explicit private flags remain private', () => {
+  const st = state();
+  st.meta = { nextIds: { news: 100 } };
+  pushNews(st, { kind: 'diplomacy', civIds: ['E'], text: 'NEW_PUBLIC_TREATY_FROM_PRODUCER' });
+  pushNews(st, { kind: 'peace', civIds: ['E'], text: 'NEW_PUBLIC_PEACE_FROM_PRODUCER' });
+  pushNews(st, { kind: 'diplomacy', civIds: ['E'], public: false, text: 'NEW_PRIVATE_COVERT_OPERATION' });
+  const [treaty, peace, covert] = st.newsLog.slice(-3);
+  assert.equal(treaty.public, true);
+  assert.equal(peace.public, true);
+  assert.equal(covert.public, false);
+  const html = renderNewspaperHtml(st, 'P', 'world', null, fullIntel);
+  assert.equal(html.includes('NEW_PUBLIC_TREATY_FROM_PRODUCER'), true);
+  assert.equal(html.includes('NEW_PUBLIC_PEACE_FROM_PRODUCER'), true);
+  assert.equal(html.includes('NEW_PRIVATE_COVERT_OPERATION'), false);
+});
+
 process.exit(failed ? 1 : 0);
