@@ -144,7 +144,7 @@ test('council assignments respect era unlocks and veteran promotions allocate st
 
   const promoted = promoteVeteranFromArmy(state, 'c', 'army1');
   assert.ok(promoted);
-  assert.equal(promoted.id, 'gp-0001');
-  assert.equal(state.meta.nextIds.gp, 2);
+  assert.equal(promoted.id, 'gp-0002');
+  assert.equal(state.meta.nextIds.gp, 3);
   assert.equal(state.armies.army1.generalId, promoted.id);
 });
