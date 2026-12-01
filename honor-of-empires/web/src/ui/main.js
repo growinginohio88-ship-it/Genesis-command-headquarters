@@ -230,7 +230,11 @@ function slotLabel(record) {
   if (!record) return 'Empty';
   if (record.corrupt) return 'Unreadable save';
   const m = record.metadata || {};
-  return m.nation ? `${m.nation} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories` : 'Saved campaign';
+  if (!m.nation) return 'Saved campaign';
+  const ms = Math.max(0, Number(m.playtimeMs) || 0);
+  const playtime = ms >= 3600000 ? `${Math.floor(ms/3600000)}h ${Math.floor(ms%3600000/60000)}m` : `${Math.floor(ms/60000)}m`;
+  const saved = m.savedAt ? new Date(m.savedAt).toLocaleString() : 'Unknown save time';
+  return `${m.nation} · ${m.era || 'Era'} · ${yearLabel(m.calendar)} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
 }
 async function loadSlot(id) {
   const env = await saveRepository.getEnvelope(id);
