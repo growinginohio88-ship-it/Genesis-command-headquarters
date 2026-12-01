@@ -1,66 +1,47 @@
 # Honor of Empires — Working Rules
 
-Keep this process simple. The CEO assigns work and chooses the agent. Agents complete bounded assignments independently. ChatGPT keeps the project organized and integrates approved work.
+## Authority and ownership
+- CEO owns product vision, priorities, and approval for material design/scope changes.
+- ChatGPT is the central architect, integration lead, and repository coordinator. The CEO has delegated routine repository operations and compliant merges to ChatGPT.
+- Claude/Gemini execute engineering work orders as assigned and return complete PRs.
+- Muse owns creative direction and art production.
+- Grok performs independent review and quality assurance.
 
-## 1. One-file lock
+## Source of truth
+- GitHub main is the permanent source of truth for approved work.
+- Every source change must be traceable to a branch, PR, and merge commit.
+- Do not treat temporary chat attachments or agent workspaces as the permanent source.
+- Keep project status, changelog, version register, and manifests current.
 
-- Every code assignment lists exact repository paths it may modify.
-- A path may have only one active write owner at a time.
-- Gemini and Claude may work independently or one after another, but never edit the same path concurrently.
-- Read-only review does not create a write lock.
-- If an assignment needs another file, stop and request a scope/manifest update before editing it.
-- ChatGPT records active locks in `PROJECT_STATUS.md` and clears them only after delivery or cancellation.
+## One-file lock
+- One active write owner per exact file path.
+- Parallel agents may read shared files but may not write the same path simultaneously.
+- Shared integration hotspots are reserved to ChatGPT unless a specific subtask is explicitly assigned: sim/orders.js, sim/systems.js, core/game_core_shell.js, and ui/art.js.
+- UI files, save files, map renderer files, and simulation-domain files must be assigned to one owner per batch.
 
-## 2. File manifest on every work order
+## Protected decisions
+- The 807-territory map is frozen. No changes to map geometry, IDs, borders, adjacency, coordinates, or canonical map data.
+- compareOrders and deterministic order tie-break policy remain deferred for CEO decision. Do not implement a policy change.
+- The approved save design is 3 rotating autosaves, 10 manual slots, protected era milestone saves, and crash recovery.
+- Do not commit Play upload keys, passwords, signing secrets, or private credentials.
+- Tactical battles are not a blocker for core campaign completion.
 
-Every work order must list:
+## Agent delivery standard
+Every engineering delivery must include:
+1. Branch and PR URL.
+2. Exact file manifest.
+3. Complete implementation, not snippets.
+4. Tests and exact results.
+5. Manual verification steps.
+6. Known limitations and unresolved defects.
+7. Confirmation that protected map and order-comparison decisions were not changed.
 
-**Inputs**
-- Exact repository path or uploaded filename.
-- Version, branch or commit used.
-- Whether the file is read-only or may be modified.
+Art deliveries must include editable source files, optimized final assets, exact filenames, a manifest, and a contact sheet.
 
-**Expected outputs**
-- Exact file paths expected back.
-- New files versus replacements.
-- Any required tests, documentation or package files.
-
-No unspecified file may be silently changed. If additional changes become necessary, request approval to amend the manifest first.
-
-## 3. Branch and integration rules
-
-- Use one task branch per assignment, based on the current approved source branch.
-- Keep unrelated tasks on separate branches.
-- Never push unfinished work directly to the approved baseline.
-- Integrate only after the delivery manifest is checked and the diff is inspected.
-- Preserve the previous approved version and use Git history for rollback.
-- Merge to the approved branch only after the CEO's approval.
-
-## 4. Delivery standard
-
-A completed delivery includes:
-- Work order ID.
-- Agent and task branch.
-- Exact input manifest.
-- Exact output manifest.
-- Summary of modifications.
-- Tests actually run and results.
-- Known defects, limitations and unverified checks.
-
-A code excerpt, proposal or partial ZIP is not a completed delivery.
-
-## 5. Art-package assignments
-
-Art work is independent of code work unless the CEO explicitly requests integration. Art work orders must identify output formats, dimensions/aspect ratios, naming conventions, transparent-background requirements where applicable, and exact expected asset filenames. Deliver the complete requested package with a manifest.
-
-## 6. Review and approval
-
-Gemini and Claude may review code when the CEO requests. Grok supports independent review and testing. Muse handles creative and usability review when requested. Reviews are advisory; the CEO approves product changes and integration.
-
-## 7. Protected project decisions
-
-- Do not modify the frozen 807-territory map without explicit CEO authorization.
-- Do not modify `compareOrders` or deterministic tie-breaking while the decision is pending.
-- Do not alter, expose or combine the verified Play upload key with private test credentials.
-- Do not delete or overwrite approved source, manual saves or protected milestones.
-- Do not report tests, builds or device checks as passed unless actually executed.
+## Integration and merge policy
+- Agents do not commit directly to main.
+- ChatGPT reviews architecture, tests, compatibility, file ownership, map freeze, and scope.
+- ChatGPT may merge routine, compliant work under the CEO's standing delegation.
+- Major feature, balance, map, or product-scope decisions go to the CEO.
+- Never silently overwrite approved assets or source. Preserve versions and archive superseded artifacts.
+- If a PR fails tests, fix the cause or return it to the owner; do not waive tests to accelerate delivery.
