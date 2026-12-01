@@ -410,6 +410,27 @@ None. Grok is read-only for this assignment.
 - Explicit pass/fail for every release criterion.
 - No code changes. ChatGPT owns fixes and integration.
 
+## Current delivery status — 2026-12-01
+
+This section records actual delivery state for the current integration batch. “Ready for Review” means the work is committed to the open draft PR but is not merged or CEO-approved.
+
+| Order | Current status | Delivery |
+|---|---|---|
+| ENG-001 — Build/test harness/Android | Ready for Review | PR #9: deterministic web asset preparation, packaged asset/module verification, committed native npm lockfile, npm ci, API 36 Android build, unsigned AAB + debug test APK, build manifest and emulator launch/persistence evidence. |
+| ENG-002 — Save reliability/recovery | Ready for Review | PR #9: IndexedDB save repository; 3 rotating autosaves; 10 manual slots; protected era milestones; staged verified commits; recovery candidate; legacy migration/retry; import/export compatibility; quota-safe preservation; lifecycle persistence. |
+| ENG-010 — Mobile UI/save integration | Ready for Review | PR #9: lazy repository initialization, continue/recovery priority, manual slot display, corrupt-save handling, import/export and save repository wiring. |
+| ENG-011 — Central integration/architecture | In Progress | ChatGPT-owned. Cross-system review, save envelope/state invariants, sequencing-policy protection, source/version reconciliation, PR integration and status documentation continue here. |
+| ENG-012 — Independent release QA | Deferred for this integration pass | Do not extend the test campaign unless a concrete release-blocking defect requires it. Existing CI/emulator evidence is retained. |
+
+**Current integration PR:** https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/9
+
+**Candidate branch:** work/reliability-wo017-019-021-016
+
+**Candidate head at last review:** 500776cede3e12c99a507d58c7af58081940bce6
+
+**Changed-file manifest:** .github/workflows/build-honor-apk.yml; .github/workflows/reliability-tests.yml; honor-of-empires/docs/PHASE1_SAVE_ARCHITECTURE_DESIGN.md; honor-of-empires/native/package-lock.json; honor-of-empires/native/package.json; honor-of-empires/native/tools/prepare_www.mjs; honor-of-empires/native/tools/verify_build.mjs; honor-of-empires/web/src/sim/future.js; honor-of-empires/web/src/sim/orders.js; honor-of-empires/web/src/sim/peace.js; honor-of-empires/web/src/sim/piracy.js; honor-of-empires/web/src/sim/religion.js; honor-of-empires/web/src/sim/save_repository.js; honor-of-empires/web/src/sim/session.js; honor-of-empires/web/src/sim/systems.js; honor-of-empires/web/src/sim/world.js; honor-of-empires/web/src/ui/game_ui.js; honor-of-empires/web/src/ui/main.js; honor-of-empires/web/src/ui/newspaper.js; tests/README.md; tests/campaign_lifecycle.test.mjs; tests/map_integrity_full.test.mjs; tests/newspaper_intel.test.mjs; tests/save_repository.test.mjs; tests/saveload_acceptance.test.mjs; tests/sequencing_compliance.test.mjs.
+
+**Protected decisions:** the 807-territory canonical map is unchanged; compareOrders and submitted-sequence tie-breaking policy remain unchanged pending the CEO vote; main is untouched. No additional test campaign is planned as part of routine progress. Focus returns to implementation and integration work.
 ## Parallel execution plan
 
 Start immediately:
