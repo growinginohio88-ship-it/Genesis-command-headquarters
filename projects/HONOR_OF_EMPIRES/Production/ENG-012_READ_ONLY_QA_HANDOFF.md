@@ -3,8 +3,8 @@
 **Owner:** Grok — Chief Quality & Review Officer  
 **Coordinator / fix owner:** ChatGPT — ENG-011 integration lead  
 **Mode:** Read-only review. Do not edit source, commit code, change work orders, or alter game balance.  
-**Integrated source baseline:** `main` at `afdd767f3bb1d462a7192ed43da57116c2e642b5` before this documentation-only handoff PR.  
-**Build verification:** API 36 integrated-main build is running as Actions run `46708118179` on branch `honor-of-empires/verify-integrated-main-2026-12-01`. Confirm its final conclusion and artifacts before selecting the QA APK/AAB.
+**Integrated source baseline:** `c0b2f0914cec0517a322f51bb55a2b12443f23c0` (integrated `main` snapshot used for API 36 validation; documentation-only updates are separate).  
+**Build verification:** Actions run `46708118179` completed successfully on 2026-12-01. API 36 build, emulator launch/persistence job, and private test-release artifact publishing all passed. Build artifacts are attached to the run's private test release; use the latest API 36 APK/AAB from that run.
 
 ## 1. Purpose
 
@@ -101,7 +101,7 @@ Exact commands and coverage are in `tests/README.md`.
 
 ## 7. Known limitations before QA
 
-- Physical-device frame-time/memory measurements have not yet been recorded.
+- Physical-device frame-time/memory measurements have not yet been recorded. The API 36 emulator launch/persistence workflow completed successfully; this is emulator evidence only.
 - The 450-turn multi-seed campaign has not yet been completed.
 - Audio runtime acceptance (CODE-WO-021) is not part of the completed ENG-004–009 batch.
 - Final Muse visual/art sign-offs remain separate.
