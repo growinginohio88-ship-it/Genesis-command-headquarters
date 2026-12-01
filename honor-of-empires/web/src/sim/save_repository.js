@@ -162,11 +162,18 @@ class LocalStorageSaveRepository {
     const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
     if (this.storage.getItem(this.key(id)) != null) return this.getRecord(id);
     this.storage.setItem(this.key(id), text);
+    if (this.storage.getItem(this.key(id)) !== text) throw new Error('Milestone verification failed');
+    validatePayload(text);
+    this.storage.setItem(this.key(id) + ':savedAt', new Date().toISOString());
     return this.getRecord(id);
   }
   async saveRecovery(session) {
     const { text } = encodeSession(session);
-    this.storage.setItem(this.key('recovery:active'), text);
+    const key = this.key('recovery:active');
+    this.storage.setItem(key, text);
+    if (this.storage.getItem(key) !== text) throw new Error('Recovery save verification failed');
+    validatePayload(text);
+    this.storage.setItem(key + ':savedAt', new Date().toISOString());
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
