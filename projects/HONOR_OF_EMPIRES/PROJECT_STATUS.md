@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-01  
 **Current source:** Honor of Empires 1.1  
 **Repository root:** `honor-of-empires/`  
-**Integrated main baseline before this status update:** `afdd767f3bb1d462a7192ed43da57116c2e642b5`  
-**Status:** ENG-001 through ENG-011 implementation batches are merged. ENG-012 independent release QA is the next gate. Integrated-main API 36 Android build/emulator validation is running separately; physical-device and 450-turn long-campaign evidence remain outstanding.
+**Integrated source snapshot validated:** `c0b2f0914cec0517a322f51bb55a2b12443f23c0`  
+**Status:** ENG-001 through ENG-011 implementation batches are merged. ENG-012 independent release QA is the next gate. Fresh API 36 Android build, emulator launch/persistence, and private test-release artifact publishing passed in Actions run `46708118179`; physical-device and 450-turn long-campaign evidence remain outstanding.
 
 ## Current baseline
 
@@ -47,7 +47,7 @@ Earlier failed CI runs were corrected on their respective branches; the final su
 
 ## Current verification gaps and release gates
 
-1. **Integrated-main Android build:** API 36 build/emulator persistence passed on the earlier foundation candidate. A fresh build is running against the post-ENG-009 integrated source using branch `honor-of-empires/verify-integrated-main-2026-12-01`, Actions run `46708118179`. Record its final result and artifacts before release sign-off.
+1. **Integrated-main Android build:** API 36 Gradle Play bundle and test APK build passed; emulator launch/persistence job passed; private test-release artifact publishing passed. Actions run `46708118179`, validated source snapshot `c0b2f0914cec0517a322f51bb55a2b12443f23c0`.
 2. **Physical Android validation:** Galaxy S21 FE and a representative lower-end Android device still need real-device startup, resume, rotation, touch, map interaction, save/load and memory checks. Emulator success is not physical-device evidence.
 3. **Long campaign:** ENG-012 still needs at least one 450-turn (or longest supported pace) campaign across multiple seeds, with save/load at early, middle, late and era-transition points.
 4. **Map performance:** renderer code and spatial acceptance are integrated, but physical-device frame-time, memory and pan/zoom/hit-test measurements are not yet recorded.
@@ -67,7 +67,7 @@ Earlier failed CI runs were corrected on their respective branches; the final su
 
 ## Immediate next actions
 
-1. Finish and inspect integrated-main API 36 Android build/emulator run `46708118179`.
+1. Hand off the successful integrated-main API 36 build and emulator validation artifacts from run `46708118179` to Grok for independent review.
 2. Hand the read-only ENG-012 package to Grok for the long-campaign and release QA pass.
 3. Complete physical-device map/lifecycle performance measurements and record real results.
 4. Continue Muse's outstanding art review/sign-off work without regenerating approved assets.
