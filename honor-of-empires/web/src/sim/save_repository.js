@@ -405,6 +405,12 @@ export class SaveRepository {
     records.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
     return records[0] || null;
   }
+  async recoveryIfNewer() {
+    const recovery = await this.getRecord('recovery:active');
+    if (!recovery) return null;
+    const latest = await this.latestAutosave();
+    return !latest || String(recovery.savedAt) > String(latest.savedAt) ? recovery : null;
+  }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
 
