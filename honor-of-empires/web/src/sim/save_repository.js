@@ -400,7 +400,7 @@ export class SaveRepository {
       } catch (error) { invalid.push({ slot, error: error.message }); }
     }
     const tx = this.db.transaction('meta', 'readwrite');
-    tx.objectStore('meta').put({ key: 'legacyLocalStorageImported', value: true, importedAt: new Date().toISOString(), invalid });
+    tx.objectStore('meta').put({ key: 'legacyLocalStorageImported', value: invalid.length === 0, importedAt: new Date().toISOString(), imported, invalid });
     await transactionDone(tx);
     // Legacy values are deliberately retained as a recoverable fallback after migration.
     return { imported, invalid };
