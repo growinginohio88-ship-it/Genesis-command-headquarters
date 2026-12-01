@@ -96,9 +96,10 @@ export async function openSaveRepository({
     if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
     const db = await openDatabase(factory);
     const repo = new SaveRepository(db);
-    await repo.removeAbandonedStaging();
-    await repo.initializeStorageHints();
-    repo.persistenceRetained = await repo.verifyStorage();
+    // Non-critical maintenance runs after opening so the game UI is not held behind
+    // storage-estimate/persistence prompts or cleanup transactions during first paint.
+    repo.removeAbandonedStaging().catch(error => console.warn('Save staging cleanup failed', error));
+    repo.initializeStorageHints().catch(error => console.warn('Save storage diagnostics failed', error));
     if (legacyStorage) await repo.importLegacy(legacyStorage);
     return repo;
   } catch (error) {
@@ -109,7 +110,7 @@ export async function openSaveRepository({
 
 class LocalStorageSaveRepository {
   constructor(storage, cause) {
-    this.storage = storage; this.durable = false; this.persistenceRetained = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
+    this.storage = storage; this.durable = false; this.persistenceRetained = false; this.storageVerified = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
     for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {
       const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);
       if (old != null && storage.getItem(key) == null) storage.setItem(key, old);
@@ -261,7 +262,7 @@ class LocalStorageSaveRepository {
 }
 
 export class SaveRepository {
-  constructor(db) { this.db = db; this.durable = true; this.persistenceRetained = false; }
+  constructor(db) { this.db = db; this.durable = true; this.persistenceRetained = false; this.storageVerified = false; }
   close() { this.db.close(); }
   async verifyStorage() {
     const tx = this.db.transaction('meta', 'readwrite');
