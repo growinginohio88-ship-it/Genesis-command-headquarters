@@ -23,6 +23,8 @@ const state = () => ({
     { id: 5, turn: 5, territoryId: 'visible', civIds: ['E'], kind: 'economy', importance: 2, text: 'VISIBLE_CURRENT_EVENT' },
     { id: 6, turn: 5, kind: 'diplomacy', public: true, civIds: ['E'], importance: 2, text: 'PUBLIC_TREATY_ANNOUNCEMENT' },
     { id: 7, turn: 5, kind: 'diplomacy', public: false, civIds: ['E'], importance: 2, text: 'PRIVATE_COVERT_ANNOUNCEMENT' },
+    { id: 10, turn: 4, kind: 'diplomacy', civIds: ['E'], importance: 2, text: 'LEGACY_PUBLIC_TRADE_ANNOUNCEMENT' },
+    { id: 11, turn: 4, kind: 'diplomacy', civIds: ['E'], importance: 2, text: 'Legacy covert proxy arms operation' },
     { id: 8, territoryId: 'missingTurn', civIds: ['E'], kind: 'war', importance: 3, text: 'SECRET_MISSING_TURN_EVENT' },
     { id: 9, turn: 5, territoryId: 'hidden', civIds: ['P'], kind: 'event', importance: 2, text: 'PLAYER_INVOLVED_EVENT' },
   ],
@@ -60,6 +62,8 @@ test('Explicitly public diplomacy survives; unclassified location-free foreign n
   const html = renderNewspaperHtml(state(), 'P', 'world', null, fullIntel);
   assert.equal(html.includes('PUBLIC_TREATY_ANNOUNCEMENT'), true);
   assert.equal(html.includes('PRIVATE_COVERT_ANNOUNCEMENT'), false);
+  assert.equal(html.includes('LEGACY_PUBLIC_TRADE_ANNOUNCEMENT'), true);
+  assert.equal(html.includes('Legacy covert proxy arms operation'), false);
 });
 test('Missing visible intelligence fails closed even when explored data exists', () => {
   const incomplete = { explored: ['explored', 'visible'], lastKnownArmies: {} };
