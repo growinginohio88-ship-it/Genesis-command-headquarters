@@ -197,7 +197,7 @@ class LocalStorageSaveRepository {
 }
 
 export class SaveRepository {
-  constructor(db) { this.db = db; }
+  constructor(db) { this.db = db; this.durable = true; }
   close() { this.db.close(); }
   async initializeStorageHints() {
     const storage = globalThis.navigator?.storage;
