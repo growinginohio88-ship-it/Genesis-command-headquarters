@@ -88,7 +88,7 @@ Audit observations:
 
 ## Source-of-truth corrections and blockers
 
-1. **Art Bible v0.2:** WO-009 QA cites Art Bible v0.2 §5/§5.2, but the canonical v0.2 file was not found in the current main branch. Add the actual approved source document; do not reconstruct it from QA notes. The CEO's package approval applies to the submitted assets, not to an unseen document.
+1. **Art Bible v0.2:** WO-009 QA cites Art Bible v0.2 §5/§5.2, but the canonical v0.2 file was not found in the current main branch. Add the actual approved source document; do not reconstruct it from QA notes. This is a source-of-truth follow-up for future art production and audit completeness, not a blocker to integrating the already CEO-approved WO-009/010 packages once their own manifests, staging, and runtime mapping are complete.
 2. **Work-order numbering:** ART-WO-001 through ART-WO-018 in this register are the canonical art-package IDs. Older short-form ART-001…ART-005 tasks and the separate GitHub Issue #8 audit/axeman work must be cross-referenced, not treated as the same package IDs.
 3. **Integration owner:** ChatGPT owns all art resolver/runtime integration under ENG-011. Gemini/Claude execute only explicitly delegated engineering subtasks.
 4. **No binary runtime integration yet:** The uploaded archives are delivery evidence, not proof that their assets are in the repository's runtime asset folders. Staging, manifest generation, resolver mapping, build packaging, and rollback-safe verification remain.
