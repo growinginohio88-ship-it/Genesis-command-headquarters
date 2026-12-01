@@ -57,7 +57,7 @@ async function verifyImports(file) {
   if (visited.has(absolute) || !absolute.startsWith(path.join(webRoot, 'src') + path.sep)) return;
   visited.add(absolute);
   const source = await readFile(absolute, 'utf8');
-  for (const match of source.matchAll(/(?:from\s*|import\s*)["']([^"']+)["']/g)) {
+  for (const match of source.matchAll(/(?:from\s*|import\s*(?:\(\s*)?)["']([^"']+)["']/g)) {
     const specifier = match[1];
     if (!specifier.startsWith('./') && !specifier.startsWith('../')) continue;
     let target = path.resolve(path.dirname(absolute), specifier);
