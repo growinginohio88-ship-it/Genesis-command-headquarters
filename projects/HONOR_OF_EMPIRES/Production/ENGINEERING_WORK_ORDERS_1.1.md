@@ -447,7 +447,7 @@ This section records actual delivery state for the current integration batch. â€
 
 - ENG-001, ENG-002, and ENG-010 are delivered in draft PR #9 and remain pending CEO review/approval; they are not marked merged.
 - ENG-011 is ready for CEO review on draft PR #9. Do not merge without the required CEO approval.
-- ENG-003 through ENG-009 remain separate engineering packages and must be assigned with exact file manifests and one-file ownership locks before implementation.
+- ENG-003 is partially covered by existing P0-C all-era campaign tests and CODE-WO-013; do not reassign the full package. Complete only the unverified historical roster/anchor/starting-content checks. ENG-004 through ENG-009 remain separate packages and require exact file manifests and one-file ownership locks.
 - ENG-012 remains deferred for this integration pass; use existing CI/emulator evidence and request Grok's read-only review at the next meaningful milestone rather than starting a broad test campaign.
 - The 807-territory map remains frozen, compareOrders remains unchanged pending CEO-SEQ-001, and main remains untouched.
 
