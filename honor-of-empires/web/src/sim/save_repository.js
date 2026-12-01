@@ -58,6 +58,13 @@ function validatePayload(payloadText) {
   if (!loaded.session) throw new Error(loaded.error || 'Save validation failed');
   return env;
 }
+function snapshotText(env) {
+  return JSON.stringify({
+    committedState: env?.committedState ?? null,
+    intelligence: env?.intelligence ?? null,
+    queuedOrders: env?.queuedOrders ?? [],
+  });
+}
 function makeRecord(id, kind, payloadText, env, digest, revision = 1) {
   const now = new Date().toISOString();
   return {
@@ -244,8 +251,11 @@ class LocalStorageSaveRepository {
     const env = await this.getEnvelope('recovery:active');
     if (!env || env.corrupt) return null;
     const latest = await this.latestAutosave();
-    if (!latest || String(recovery.savedAt) > String(latest.savedAt)) return recovery;
-    return null;
+    if (!latest) return recovery;
+    if (String(recovery.savedAt) <= String(latest.savedAt)) return null;
+    const latestEnv = await this.getEnvelope(latest.id);
+    if (latestEnv && await checksum(snapshotText(env)) === await checksum(snapshotText(latestEnv))) return null;
+    return recovery;
   }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
@@ -471,7 +481,11 @@ export class SaveRepository {
     const env = await this.getEnvelope('recovery:active');
     if (!env || env.corrupt) return null;
     const latest = await this.latestAutosave();
-    return !latest || String(recovery.savedAt) > String(latest.savedAt) ? recovery : null;
+    if (!latest) return recovery;
+    if (String(recovery.savedAt) <= String(latest.savedAt)) return null;
+    const latestEnv = await this.getEnvelope(latest.id);
+    if (latestEnv && await checksum(snapshotText(env)) === await checksum(snapshotText(latestEnv))) return null;
+    return recovery;
   }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
