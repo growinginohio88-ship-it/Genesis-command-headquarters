@@ -99,7 +99,7 @@ export function enactAntiPiracyCharter(state, civId, newsFn) {
   state.piracy.charteredUntil[civId] = (state.turn || 0) + 15;
   state.piracy.byCiv[civId] = Math.max(0, (state.piracy.byCiv[civId] || 0) - 45);
   const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId));
-  newsFn?.({ kind: 'diplomacy', text: `${state.civilizations[civId]?.displayName} enacted an Anti-Piracy Charter, sweeping ${info.name} from their waters for 15 turns.`, civIds: [civId], importance: 2 });
+  newsFn?.({ kind: 'diplomacy', text: `${state.civilizations[civId]?.displayName} enacted an Anti-Piracy Charter, sweeping ${info.name} from their waters for 15 turns.`, civIds: [civId], importance: 2, public: true });
   return { ok: true, summary: `Anti-Piracy Charter enacted: ${info.name} suppressed for 15 turns.` };
 }
 

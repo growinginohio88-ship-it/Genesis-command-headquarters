@@ -2,15 +2,15 @@
   "name": "honor-of-empires",
   "version": "1.1.0",
   "private": true,
-  "description": "Honor of Empires \u2014 Grand Strategy across the Ages (Android / Google Play Wrapper)",
+  "description": "Honor of Empires — Grand Strategy across the Ages (Android / Google Play Wrapper)",
   "scripts": {
     "verify": "node tools/verify_build.mjs",
-    "pace": "node tools/pace_check.mjs Standard 450",
     "build:web": "node tools/prepare_www.mjs",
     "android:init": "npm run build:web && npx cap add android && npx capacitor-assets generate --android",
     "android:sync": "npm run build:web && npx cap sync android",
     "android:assets": "npx capacitor-assets generate --android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "pace": "node tools/pace_check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

@@ -11,8 +11,11 @@
 ## Build it yourself
 Node 20, JDK 21 and the Android SDK (platform 36):
 ```bash
-cd native && npm install
-rm -rf www && mkdir www && cp -r ../web/. www/
+cd native && npm ci
+npm run build:web
+npm run verify
+# Optional repeatable seeded turn benchmark:
+npm run pace -- --seed=20261201 --era=ancient --density=Medium --turns=50
 npx cap add android && npx capacitor-assets generate --android
 cp android-templates/variables.gradle android/variables.gradle
 echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties

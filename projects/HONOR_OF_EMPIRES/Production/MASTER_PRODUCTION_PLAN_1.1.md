@@ -68,7 +68,7 @@ The existing art manifest is broad and its checked references are present. The n
 ### Phase A — foundation (parallel)
 - ENG-001: automated test harness, native build scripts, exact-baseline build and emulator workflow.
 - ENG-002: save reliability and migration engine.
-- ENG-003: later-era start and historical placement validation.
+- ENG-003: reconcile existing P0-C all-era campaign coverage first; complete only the remaining era-specific roster, historical-anchor/capital, starting-force/resource/technology validation. Do not duplicate work already covered by CODE-WO-013 evidence.
 - ART-001: visual asset audit and asset manifest.
 
 ### Phase B — domain hardening (parallel after ENG-001 establishes the test harness)

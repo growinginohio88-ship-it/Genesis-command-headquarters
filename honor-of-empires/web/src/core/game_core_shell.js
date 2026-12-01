@@ -1,11 +1,11 @@
 /**
- * Honor of Empires 0.1 — Vanilla Game Core Shell
- * Status: isolated prototype; not integrated or promoted.
- * Built against the CEO-approved 2026-11-24 architecture baseline and Grok's
- * lifecycle hardening contracts. No gameplay mechanics are implemented here.
+ * Honor of Empires — Campaign Core
+ * Production campaign-state and turn-transaction boundary used by Session.
+ * Owns immutable committed snapshots, validated order queues, single-flight
+ * turn resolution, and atomic in-memory commits. Gameplay rules remain in sim systems.
  *
- * IMPORTANT: compareOrders is required. The deterministic order tie-breaker
- * has not been CEO-approved and is deliberately not chosen in this shell.
+ * IMPORTANT: compareOrders is an injected dependency. The production comparator
+ * remains unchanged; its future sequencing policy is pending the CEO decision.
  */
 
 export const CORE_SCHEMA_VERSION = 1;
@@ -97,6 +97,9 @@ export class GameCore {
     if (!order || typeof order !== "object") return diagnostic("Order must be an object");
     if (!order.orderId || typeof order.orderId !== "string") return diagnostic("orderId is required");
     if (!Number.isInteger(order.expectedTurn) || order.expectedTurn !== this.#committed.turn) return diagnostic("expectedTurn does not match current turn");
+    // dispatchOrder is the player-facing queue boundary; AI orders are planned separately at turn resolution.
+    const playerId = this.#committed.playerCivilizationId;
+    if (playerId && order.civId !== playerId) return diagnostic("Only the player civilization may submit queued orders");
     if (this.#pendingOrders.some(item => item.orderId === order.orderId)) return diagnostic("Duplicate orderId");
     const validate = this.#systems.validateOrder;
     if (validate) {
@@ -124,9 +127,12 @@ export class GameCore {
 
   commitImmediate(mutator) {
     if (this.#inFlight) return { ok: false, reason: "Turn advancement in progress" };
+    if (typeof mutator !== "function") return { ok: false, reason: "Immediate action requires a mutator" };
     const draft = clone(this.#committed);
     const result = mutator(draft);
     if (result && result.ok === false) return result;
+    const errors = validateCampaignState(draft);
+    if (errors.length) return { ok: false, reason: `CampaignState validation failed: ${errors.join("; ")}` };
     this.#committed = deepFreeze(draft);
     this.#snapshotCache = null;
     return result ?? { ok: true };

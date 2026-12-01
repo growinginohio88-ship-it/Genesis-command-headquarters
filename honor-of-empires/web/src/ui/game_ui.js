@@ -38,7 +38,6 @@ import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder
 import { isZone, zonesOf, fleetNeighbors, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
-import { saveToSlot, readSlot, SLOTS } from '../sim/session.js';
 import { ROLES, COUNTER } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForPanel, COACH } from './extras.js';
 import { unitIcon, buildingIcon, resIcon, roleIcon, navIcon, RES_IDS } from './icons.js';
@@ -70,8 +69,8 @@ const FLEET_STANCE = { move: 'Sail', attack: 'Blockade' };
 const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle'];
 
 export class GameUI {
-  constructor(root, session, { storage, onExitToMenu, prefs }) {
-    this.root = root; this.s = session; this.storage = storage; this.onExitToMenu = onExitToMenu; this.prefs = prefs || {};
+  constructor(root, session, { storage, saveRepository, onExitToMenu, prefs }) {
+    this.root = root; this.s = session; this.storage = storage; this.saveRepository = saveRepository; this.onExitToMenu = onExitToMenu; this.prefs = prefs || {};
     this.panel = null; this.tab = {}; this.targeting = null; this.playing = 0; this.busy = false;
     root.innerHTML = `
       <div class="map-host" id="map-host"></div>
@@ -118,7 +117,18 @@ export class GameUI {
     this.lastEra = this.player().eraId; this.map.basicCounters = !!this.prefs.basicCounters; this.map.tiltOn = this.prefs.tilt !== false; this.applyAccess();
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
-    this._saveOnHide = (e) => { if ((e?.type === 'pagehide' || document.hidden) && !this.busy) { try { saveToSlot(this.storage, 'auto', this.s); } catch { } } };
+    this._saveOnHide = (e) => {
+      if (e?.type === 'pagehide' || document.hidden) {
+        // During turn resolution GameCore still exposes the last committed snapshot and its
+        // unchanged player queue. Saving that pair is safe and is preferable to skipping
+        // recovery when Android backgrounds the app mid-turn.
+        if (!this._recoverySavePromise) {
+          this._recoverySavePromise = Promise.resolve(this.saveRepository?.saveRecovery(this.s))
+            .catch(error => console.warn('Recovery save on hide failed', error))
+            .finally(() => { this._recoverySavePromise = null; });
+        }
+      }
+    };
     document.addEventListener('visibilitychange', this._saveOnHide);
     window.addEventListener('pagehide', this._saveOnHide);
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
@@ -311,14 +321,17 @@ export class GameUI {
       btn.disabled = false; btn.textContent = 'END TURN'; this.busy = false;
     }
     if (!r?.advanced) return;
-    try { this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
+    try { await this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
   }
   /** Everything shown after a turn resolves, one step at a time: turn report → new age → wonder → victory → battles → event. */
-  afterTurn(r, auto) {
+  async afterTurn(r, auto) {
     const era = this.player().eraId;
     const newAge = this.lastEra && era !== this.lastEra ? era : null;
     this.lastEra = era;
-    try { saveToSlot(this.storage, 'auto', this.s); } catch (e) { this.toast('Autosave failed — storage may be full. Free a save slot from the menu.', true); }
+    try {
+      await this.saveRepository.saveAutosave(this.s);
+      if (newAge) await this.saveRepository.saveMilestone(this.s, newAge);
+    } catch (e) { this.toast('Autosave failed — your previous saves are preserved. Check available device storage.', true); }
     const rep = r.report || {};
     for (const x of rep.rejected || []) this.toast(`Order not carried out: ${x.reason}`, true);
     const heads = rep.headlines || [];
@@ -327,8 +340,14 @@ export class GameUI {
     const pendEv = this.st.histEvents?.pending?.[pid] || null;
     const reports = this.st.battleReports || [];
     const allPending = [...(this.st.pendingBattleReports || [])];
-    const pendBats = allPending.filter(id => reports.some(x => x.id === id));
-    // Reports that were trimmed away, and every report in auto-play, are cleared at once so they never pile up.
+    const reportById = new Map(reports.map(report => [report.id, report]));
+    // Only queue reports the player is currently allowed to inspect. An inaccessible
+    // foreign report must not remain pending forever after the modal correctly denies it.
+    const pendBats = allPending.filter(id => {
+      const report = reportById.get(id);
+      return !!report && this.canViewBattleReport(report);
+    });
+    // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
     if (clearIds.length) this.s.commitImmediate(d => { d.pendingBattleReports = (d.pendingBattleReports || []).filter(x => !clearIds.includes(x)); });
     const showBattles = (idx = 0) => {
@@ -806,11 +825,29 @@ export class GameUI {
     if (queued.length) { this.toast(`${tpl.name}: queued ${queued.length} regiments (${queued.slice(0, 3).join(', ')}${queued.length > 3 ? '…' : ''}).`); this.refresh(); }
     else this.toast(`Not enough gold, manpower, or unlocked units for ${tpl.name}.`, true);
   }
+  /** A battle report is known only through player participation or current sight of its battlefield. */
+  canViewBattleReport(rep) {
+    if (!rep) return false;
+    const pid = this.s.playerId;
+    if (rep.attackerId === pid || rep.defenderId === pid || rep.winnerId === pid) return true;
+    const tid = rep.territoryId;
+    if (!tid) return false;
+    if (this.st.territories?.[tid]?.owner === pid) return true;
+    const intel = this.s.intelligence?.[pid];
+    const historical = Number.isInteger(rep.turn) && rep.turn < (this.st.turn ?? 0);
+    const known = historical ? intel?.explored : intel?.visible;
+    return Array.isArray(known) && known.includes(tid);
+  }
   /** Rome: Total War style Battle Report modal with casualty/wounded/POW ledger and prisoner disposition. */
   showBattleReport(battleId, onNext) {
     const st = this.st, pid = this.s.playerId;
     const rep = (st.battleReports || []).find(b => b.id === battleId);
     if (!rep) { onNext?.(); return; }
+    if (!this.canViewBattleReport(rep)) {
+      this.toast('That battle report is outside your current intelligence.', true);
+      onNext?.();
+      return;
+    }
     // Remove from pending once opened (via commitImmediate so frozen GameCore state stays valid)
     if (Array.isArray(st.pendingBattleReports) && st.pendingBattleReports.includes(battleId)) {
       this.s.commitImmediate(draft => { draft.pendingBattleReports = (draft.pendingBattleReports || []).filter(x => x !== battleId); });
@@ -1676,7 +1713,7 @@ export class GameUI {
     h += `<div class="sec">ARMIES</div>` + (armies.filter(a => !isFleet(a)).map(a => armyRow(st, a, pid, true, this)).join('') || '<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     if (knows(st, pid, 'sailing') || armies.some(isFleet)) h += `<div class="sec">FLEETS</div>` + (armies.filter(isFleet).map(a => armyRow(st, a, pid, true)).join('') || '<p class="note">No fleets. Build galleys in a city with a Harbor, then Raise Fleet.</p>');
     h += `<div class="sec">GARRISONS</div>` + Object.values(st.territories).filter(t => t.owner === pid).map(t => { const c = st.cities[t.id]; const hasShip = Object.entries(c?.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval); return unitCount(c?.garrison) ? `<div class="row"><div class="main"><b>${esc(c.name.toUpperCase())}</b><span>${unitList(c.garrison)}${c.walls ? ` · walls ${c.walls}` : ''}</span></div><button class="act" data-a="recruit-menu" data-t="${t.id}">RECRUIT</button><button class="act" data-a="form-menu" data-t="${t.id}">RAISE ARMY</button>${hasShip ? `<button class="act" data-a="fleet-menu" data-t="${t.id}">RAISE FLEET</button>` : ''}</div>` : ''; }).join('');
-    const recentBats = (st.battleReports || []).slice(0, 8);
+    const recentBats = (st.battleReports || []).filter(br => this.canViewBattleReport(br)).slice(0, 8);
     h += `<div class="sec">WORLD HISTORY TIMELAPSE</div><div class="acts"><button class="act primary" data-a="timelapse">🎬 WATCH CAMPAIGN TIMELAPSE (${(st.historyLog || []).length} turns)</button></div>`;
     if (recentBats.length) {
       h += `<div class="sec">BATTLE CHRONICLE</div>` + recentBats.map(br => {
@@ -1828,7 +1865,7 @@ export class GameUI {
   vNews() {
     const st = this.st, pid = this.s.playerId;
     const tab = this.setTabs([['front', 'FRONT PAGE'], ['battles', 'BATTLES'], ['mine', 'YOUR NATION'], ['world', 'THE WORLD']], 'news');
-    return ['World News', renderNewspaperHtml(st, pid, tab, this.newsIssueTurn ?? null)];
+    return ['World News', renderNewspaperHtml(st, pid, tab, this.newsIssueTurn ?? null, this.s.intelligence?.[pid] || null)];
   }
 
   /* ---------- sheet events ---------- */
@@ -2477,12 +2514,17 @@ export class GameUI {
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
     P.save?.();
   }
-  gameMenu() {
+  async gameMenu() {
     this.setPlay(0);
-    const slotInfo = (k) => { const e = readSlot(this.storage, k); return e?.label ? `${e.label.nation} · turn ${e.label.turn}` : 'empty'; };
+    const storedSlots = await this.saveRepository.getManualSlots();
+    const manualSlots = await Promise.all(storedSlots.map(async record => record && (await this.saveRepository.getEnvelope(record.id))?.corrupt ? { ...record, corrupt: true } : record));
+    const slotRows = manualSlots.map((record, i) => {
+      const md = record?.metadata || {}; const mins = Math.floor(Math.max(0, Number(md.playtimeMs) || 0) / 60000); const label = record?.corrupt ? 'Unreadable save' : md.nation ? `${md.nation} · ${md.era || 'Era'} · turn ${md.turn} · ${mins}m played · ${md.savedAt ? new Date(md.savedAt).toLocaleDateString() : 'date unknown'}` : record ? 'Unreadable save' : 'empty';
+      return `<div class="row"><div class="main"><b>SLOT ${i+1}</b><span>${esc(label)}</span></div><button class="act" data-save="${i+1}">SAVE</button></div>`;
+    }).join('');
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="card"><h2>${esc(this.player().displayName.toUpperCase())}</h2><div class="yr">${yearLabel(this.st.calendar)}</div>
-      <div class="sec">SAVE</div>${['1', '2', '3'].map(k => `<div class="row"><div class="main"><b>SLOT ${k}</b><span>${esc(slotInfo(k))}</span></div><button class="act" data-save="${k}">SAVE</button></div>`).join('')}
+      <div class="sec">SAVE CAMPAIGN · 10 MANUAL SLOTS</div>${slotRows}
       <div class="sec">OPTIONS</div>
       <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
@@ -2496,10 +2538,26 @@ export class GameUI {
       <div class="row"><div class="main"><b>MAP EFFECTS</b><span>Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery</span></div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button></div>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="menu">SAVE &amp; MAIN MENU</button><button class="act primary" data-x="close">RETURN</button></div></div>`;
-    m.addEventListener('click', e => {
-      const s = e.target.closest('[data-save]'); if (s) { const used = readSlot(this.storage, s.dataset.save); if (used && s.dataset.confirm !== '1') { s.dataset.confirm = '1'; s.textContent = 'OVERWRITE?'; return; } try { saveToSlot(this.storage, s.dataset.save, this.s); this.toast(`Saved to slot ${s.dataset.save}.`); m.remove(); } catch { this.toast('Could not save — storage is full. Delete or export an old save from Load Game.', true); } return; }
+    m.addEventListener('click', async e => {
+      const saveButton = e.target.closest('[data-save]');
+      if (saveButton) {
+        const slot = Number(saveButton.dataset.save);
+        const existing = await this.saveRepository.getRecord('manual:' + slot);
+        if (existing && saveButton.dataset.confirm !== '1') { saveButton.dataset.confirm = '1'; saveButton.textContent = 'OVERWRITE?'; return; }
+        try {
+          await this.saveRepository.saveManual(slot, this.s, { overwrite: !!existing });
+          this.toast(`Saved to slot ${slot}.`); m.remove();
+        } catch (error) { this.toast(`Could not save: ${error.message}`, true); }
+        return;
+      }
       const p = e.target.closest('[data-pref]'); if (p) { this.togglePref(p); return; }
-      const x = e.target.closest('[data-x]'); if (!x) return; m.remove(); if (x.dataset.x === 'handbook') { this.handbook(); return; } if (x.dataset.x === 'menu') { try { saveToSlot(this.storage, 'auto', this.s); } catch { } this.onExitToMenu(); }
+      const x = e.target.closest('[data-x]'); if (!x) return; m.remove();
+      if (x.dataset.x === 'handbook') { this.handbook(); return; }
+      if (x.dataset.x === 'menu') {
+        try { await this.saveRepository.saveAutosave(this.s); }
+        catch (error) { this.toast(`Autosave failed: ${error.message}`, true); return; }
+        this.onExitToMenu();
+      }
     });
     this.root.append(m);
   }

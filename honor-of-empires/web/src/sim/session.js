@@ -9,7 +9,7 @@ import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
-export const GAME_BUILD = '1.0';
+export const GAME_BUILD = '1.1';
 export const SLOTS = ['auto', '1', '2', '3'];
 
 export function previewWorld(settings) {
@@ -87,8 +87,9 @@ export function migrateNationIdentity(envelope) {
 }
 
 export class Session {
-  constructor(core, intelligence = null, { legacy = false } = {}) {
+  constructor(core, intelligence = null, { legacy = false, playtimeMs = 0 } = {}) {
     this.core = core; this.seq = 1; this.listeners = new Set();
+    this.playtimeMs = Math.max(0, Number(playtimeMs) || 0); this._playStartedAt = Date.now();
     this.intelligence = intelligence && typeof intelligence === 'object' ? intelligence : {};
     this._intelTurn = null; this.updateIntelligence({ legacy });
   }
@@ -110,12 +111,17 @@ export class Session {
     if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
-    const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0 });
+    const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).
     const queued = Array.isArray(envelope.queuedOrders) ? envelope.queuedOrders : [];
     let restored = 0;
     for (const q of queued) {
       if (!q || q.expectedTurn !== r.state.turn || q.civId !== r.state.playerCivilizationId) continue;
+      // Persisted player orders must use the same canonical ID shape Session.order creates.
+      // This prevents imported/tampered envelopes from injecting arbitrary identifiers or
+      // moving the restored sequence cursor to an unrelated value.
+      const idMatch = /^p-(\d+)-(\d+)$/.exec(q.orderId || '');
+      if (!idMatch || Number(idMatch[1]) !== r.state.turn || Number(idMatch[2]) < 1) continue;
       const { submittedSequence, ...order } = q;
       const res = session.core.dispatchOrder(order);
       if (res && res.accepted === true) restored++;
@@ -165,7 +171,7 @@ export class Session {
     else this.emit('error', r);
     return r;
   }
-  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); return e; }
+  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); e.playtimeMs = this.playtimeMs + Math.max(0, Date.now() - this._playStartedAt); return e; }
   /** Saved memory only: current sight is rebuilt on load. */
   saveIntelligence() { const out = {}; for (const [k, v] of Object.entries(this.intelligence || {})) { const { visible, ...rest } = v || {}; out[k] = rest; } return out; }
 }
@@ -180,14 +186,26 @@ export function encodeSession(session) {
   const env = session.envelope(); env.label = saveLabel(session); env.build = GAME_BUILD;
   return { env, text: compressSave(JSON.stringify(env)) };
 }
-/** Save a campaign. If storage is full, the slot's old copy (being replaced anyway) is dropped and the save retried once. */
+/** Save a campaign without ever deleting the previous valid copy to make room. */
 export function saveToSlot(storage, slot, session) {
   const { env, text } = encodeSession(session);
   const key = SAVE_PREFIX + slot;
-  try { storage.setItem(key, text); }
-  catch (err) {
-    // out of room: drop this slot's old copy (it is being replaced anyway) and try once more
-    try { storage.removeItem(key); storage.setItem(key, text); } catch { throw err; }
+  let previous = null;
+  try {
+    previous = storage.getItem(key);
+    storage.setItem(key, text);
+    if (storage.getItem(key) !== text) throw new Error('Save verification failed');
+  } catch (err) {
+    // Web Storage writes are atomic: quota errors leave the old value intact. If a
+    // backend did write a different value but failed verification, make a best-effort
+    // rollback. Never remove the old save as a quota-recovery strategy.
+    try {
+      if (storage.getItem(key) !== previous) {
+        if (previous == null) storage.removeItem(key);
+        else storage.setItem(key, previous);
+      }
+    } catch { /* keep the original write/verification error */ }
+    throw err;
   }
   return env;
 }

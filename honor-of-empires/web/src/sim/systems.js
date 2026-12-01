@@ -328,7 +328,7 @@ export function charterColony(s, founderId, tid) {
   for (const a of Object.values(s.armies)) if (a.owner === founderId && cluster.includes(a.territoryId)) { releaseGeneral(s, a); a.owner = id; a.order = null; }
   const rel = relation(s, founderId, id); rel.status = 'alliance'; rel.overlord = founderId; rel.opinion = 50; rel.since = s.turn;
   saveRng(s, r);
-  news(s)({ kind: 'diplomacy', text: `${f.displayName} charter${f.isPlayer ? '' : 's'} ${c.displayName}, a colonial nation of ${cluster.length} territories, as ${f.isPlayer ? 'your' : 'their'} vassal.`, civIds: [founderId, id], territoryId: capital, importance: f.isPlayer ? 3 : 1 });
+  news(s)({ kind: 'diplomacy', text: `${f.displayName} charter${f.isPlayer ? '' : 's'} ${c.displayName}, a colonial nation of ${cluster.length} territories, as ${f.isPlayer ? 'your' : 'their'} vassal.`, civIds: [founderId, id], territoryId: capital, importance: f.isPlayer ? 3 : 1, public: true });
   return id;
 }
 /* ---------- Medieval: religion ---------- */
@@ -1094,17 +1094,17 @@ function resolveDiplomacy(s, o) {
     case 'denounce': {
       rel.opinion = clamp((rel.opinion || 0) - 25, -100, 100);
       rel.denouncedTurn = s.turn;
-      say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0 });
+      say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0, public: true });
       break;
     }
     case 'declare_war': {
       rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; rel.opinion = Math.min(rel.opinion, -50);
-      say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1) });
+      say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1), public: true });
       // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
       for (const g of Object.values(s.organisations || {})) {
         if (!g.members.includes(them.id) || g.members.includes(me.id)) continue;
-        if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honour the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1 }); } }
-        if (g.kind === 'world') { s.resources[me.id].influence = Math.max(0, s.resources[me.id].influence - 30); for (const m of g.members) relation(s, m, me.id).opinion -= 10; say({ kind: 'diplomacy', text: `The ${g.name} condemns ${me.displayName}'s attack on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1 }); }
+        if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honour the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1, public: true }); } }
+        if (g.kind === 'world') { s.resources[me.id].influence = Math.max(0, s.resources[me.id].influence - 30); for (const m of g.members) relation(s, m, me.id).opinion -= 10; say({ kind: 'diplomacy', text: `The ${g.name} condemns ${me.displayName}'s attack on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1, public: true }); }
       }
       // vassals follow their overlord into war
       for (const v of vassalsOf(s, me.id)) { if (v === them.id) continue; const r3 = relation(s, v, them.id); if (r3.status === 'peace') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; } }
@@ -1118,12 +1118,12 @@ function resolveDiplomacy(s, o) {
     case 'propose_peace': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'peace', fromCivId: me.id }); break; }
       if (aiAcceptsPeace(s, them.id, me.id)) { if (!me.isPlayer) cedeBorderLands(s, me.id, them.id); makePeace(s, me.id, them.id); }
-      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2 });
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2, public: true });
       break;
     }
     case 'propose_trade': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'trade', fromCivId: me.id }); break; }
-      if (rel.opinion >= -10 && !them.isTribe && tradeAgreements(s, them.id).length < tradeCapacity(s, them.id)) { rel.trade = true; rel.opinion += 10; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} sign a trade agreement.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0 }); }
+      if (rel.opinion >= -10 && !them.isTribe && tradeAgreements(s, them.id).length < tradeCapacity(s, them.id)) { rel.trade = true; rel.opinion += 10; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} sign a trade agreement.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0, public: true }); }
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline a trade agreement.`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
@@ -1143,7 +1143,7 @@ function resolveDiplomacy(s, o) {
     case 'end_intelligence_sharing': rel.intelligenceSharing = false; rel.opinion -= 10; break;
     case 'propose_alliance': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'alliance', fromCivId: me.id }); break; }
-      if (rel.opinion >= (rel.marriage ? 20 : 35) || (them.isTribe && popOf(s, me.id) > popOf(s, them.id) * 3)) { rel.status = 'alliance'; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} form an alliance.`, civIds: [me.id, them.id], importance: me.isPlayer ? 3 : 1 }); }
+      if (rel.opinion >= (rel.marriage ? 20 : 35) || (them.isTribe && popOf(s, me.id) > popOf(s, them.id) * 3)) { rel.status = 'alliance'; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} form an alliance.`, civIds: [me.id, them.id], importance: me.isPlayer ? 3 : 1, public: true }); }
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline an alliance (opinion ${Math.round(rel.opinion)}; 35 needed).`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
@@ -1151,18 +1151,18 @@ function resolveDiplomacy(s, o) {
       rel.intelligenceSharing = false;
       const independence = rel.overlord === them.id;
       rel.status = 'peace'; rel.opinion -= 30; delete rel.overlord;
-      if (independence) say({ kind: 'diplomacy', text: `${me.displayName} throw${me.isPlayer ? '' : 's'} off the rule of ${them.displayName} and declare independence.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1 });
+      if (independence) say({ kind: 'diplomacy', text: `${me.displayName} throw${me.isPlayer ? '' : 's'} off the rule of ${them.displayName} and declare independence.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1, public: true });
       break;
     }
     case 'invite_org': {
       const g = s.organisations?.[o.orgId]; if (!g) break;
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'org', fromCivId: me.id, orgId: g.id }); break; }
       const need = g.kind === 'defence' ? 30 : 15;
-      if (rel.opinion >= need && !g.members.some(m => atWar(s, them.id, m)) && !Object.values(s.organisations).some(x => x.kind === g.kind && x.members.includes(them.id))) { g.members.push(them.id); say({ kind: 'diplomacy', text: `${them.displayName} join the ${g.name}.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0 }); }
+      if (rel.opinion >= need && !g.members.some(m => atWar(s, them.id, m)) && !Object.values(s.organisations).some(x => x.kind === g.kind && x.members.includes(them.id))) { g.members.push(them.id); say({ kind: 'diplomacy', text: `${them.displayName} join the ${g.name}.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0, public: true }); }
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline to join the ${g.name}.`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
-    case 'release_vassal': rel.status = 'peace'; delete rel.overlord; rel.opinion += 20; say({ kind: 'diplomacy', text: `${me.displayName} release ${them.displayName} from vassalage.`, civIds: [me.id, them.id], importance: 2 }); break;
+    case 'release_vassal': rel.status = 'peace'; delete rel.overlord; rel.opinion += 20; say({ kind: 'diplomacy', text: `${me.displayName} release ${them.displayName} from vassalage.`, civIds: [me.id, them.id], importance: 2, public: true }); break;
     case 'demand_vassal': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'vassal', fromCivId: me.id }); break; }
       const ws = (rel.warScore?.[me.id] || 0) - (rel.warScore?.[them.id] || 0);
@@ -1191,11 +1191,11 @@ function resolveDiplomacy(s, o) {
 function makeVassal(s, overlord, vassal) {
   makePeace(s, overlord, vassal);
   const rel = relation(s, overlord, vassal); rel.status = 'alliance'; rel.overlord = overlord;
-  news(s)({ kind: 'diplomacy', text: `${s.civilizations[vassal].displayName} bend the knee and become vassals of ${s.civilizations[overlord].displayName}.`, civIds: [overlord, vassal], importance: (s.civilizations[overlord].isPlayer || s.civilizations[vassal].isPlayer) ? 3 : 1 });
+  news(s)({ kind: 'diplomacy', text: `${s.civilizations[vassal].displayName} bend the knee and become vassals of ${s.civilizations[overlord].displayName}.`, civIds: [overlord, vassal], importance: (s.civilizations[overlord].isPlayer || s.civilizations[vassal].isPlayer) ? 3 : 1, public: true });
 }
 function marry(s, a, b) {
   const rel = relation(s, a, b); rel.marriage = true; rel.opinion = clamp((rel.opinion || 0) + FEUDAL.marriageOpinion, -100, 100);
-  news(s)({ kind: 'diplomacy', text: `A royal wedding joins the houses of ${s.civilizations[a].displayName} and ${s.civilizations[b].displayName}.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 2 : 0 });
+  news(s)({ kind: 'diplomacy', text: `A royal wedding joins the houses of ${s.civilizations[a].displayName} and ${s.civilizations[b].displayName}.`, civIds: [a, b], importance: (s.civilizations[a].isPlayer || s.civilizations[b].isPlayer) ? 2 : 0, public: true });
 }
 function pushOffer(s, toCivId, offer) {
   const c = s.civilizations[toCivId];
@@ -1218,10 +1218,10 @@ function resolveOffer(s, o) {
   }
   if (offer.kind === 'map_exchange' && rel.status !== 'war') { exchangeMaps(s, o.civId, offer.fromCivId); rel.opinion += 3; news(s)({ kind: 'intelligence', text: `You exchange maps with ${s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId], importance: 2 }); return; }
   if (offer.kind === 'intelligence' && rel.status !== 'war') { rel.intelligenceSharing = true; news(s)({ kind: 'intelligence', text: `You begin sharing military intelligence with ${s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId], importance: 2 }); return; }
-  if (offer.kind === 'org') { const g = s.organisations?.[offer.orgId]; if (g && !g.members.includes(o.civId)) { g.members.push(o.civId); news(s)({ kind: 'diplomacy', text: `You join the ${g.name}.`, civIds: [o.civId], importance: 2 }); } return; }
+  if (offer.kind === 'org') { const g = s.organisations?.[offer.orgId]; if (g && !g.members.includes(o.civId)) { g.members.push(o.civId); news(s)({ kind: 'diplomacy', text: `You join the ${g.name}.`, civIds: [o.civId], importance: 2, public: true }); } return; }
   if (offer.kind === 'vassal' && rel.status === 'war') { makeVassal(s, offer.fromCivId, o.civId); return; }
   if (offer.kind === 'marriage' && rel.status !== 'war') { marry(s, o.civId, offer.fromCivId); return; }
-  if ((offer.kind === 'alliance' || offer.kind === 'protection') && rel.status === 'peace') { rel.status = 'alliance'; rel.opinion += 15; news(s)({ kind: 'diplomacy', text: `${civ.displayName} ${offer.kind === 'protection' ? 'take the ' + s.civilizations[offer.fromCivId].displayName + ' under protection' : 'ally with ' + s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId, offer.fromCivId], importance: 2 }); }
+  if ((offer.kind === 'alliance' || offer.kind === 'protection') && rel.status === 'peace') { rel.status = 'alliance'; rel.opinion += 15; news(s)({ kind: 'diplomacy', text: `${civ.displayName} ${offer.kind === 'protection' ? 'take the ' + s.civilizations[offer.fromCivId].displayName + ' under protection' : 'ally with ' + s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId, offer.fromCivId], importance: 2, public: true }); }
 }
 /** Between AI nations a clear winner keeps some of what it fought for: the loser cedes border provinces
  *  (never its capital) in proportion to the war score, so borders move and empires can form. */

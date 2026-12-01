@@ -4,10 +4,9 @@
  * validateOrder() is pure (reads state + pending orders, accounts for resources already
  * committed by pending orders). applyOrder() runs at End Turn after revalidation.
  *
- * Deterministic tie-breaker (Chief Engineer decision, documented per baseline §3):
- *   1. phase: diplomacy → realm/research → economy (settle, build, recruit, upgrades) → armies
- *   2. civilization order rotated each turn by a hash of (civId, turn), so no nation always acts first
- *   3. orderId (string compare)
+ * Existing production comparator is retained unchanged pending CEO-SEQ-001.
+ * The current legacy ordering is phase, civilization hash for the turn, submitted sequence,
+ * then orderId. This comment documents implementation only; it is not a policy approval.
  */
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, TACTICS, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
@@ -578,10 +577,10 @@ export function applyOrder(state, o, ctx) {
       state.organisations ??= {}; state.meta.nextIds.org = (state.meta.nextIds.org || 0) + 1;
       const id = `org-${state.meta.nextIds.org}`;
       state.organisations[id] = { id, kind: o.kind, name: o.name || (o.kind === 'world' ? 'World Assembly' : `${civ.displayName} ${ORG.kinds[o.kind].name}`), founder: o.civId, members: [o.civId], founded: state.turn };
-      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${state.organisations[id].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 2 });
+      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} found${civ.isPlayer ? '' : 's'} the ${state.organisations[id].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 2, public: true });
       break;
     }
-    case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0 }); break; }
+    case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
     case 'set_tax': civ.taxRate = Math.round(o.rate); break;
     case 'set_government': civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
@@ -596,7 +595,7 @@ export function applyOrder(state, o, ctx) {
       if (d.adoptWays && civ.assimilation?.people) { civ.adoptedPeoples = [...(civ.adoptedPeoples || []), civ.assimilation.people];
         ctx.news({ kind: 'transformation', text: `${civ.displayName} adopt the ways of the ${civ.assimilation.people}. A new Nation Path opens.`, civIds: [civ.id], importance: 3 }); }
       if (d.levies) ctx.raiseLevies(o.civId, d.turns);
-      if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3 }); }
+      if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
       if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * d.instant.manpowerPct / 100; }
       if (civ.isPlayer) ctx.news({ kind: 'decision', text: `${civ.displayName} proclaims: ${d.name}.`, civIds: [civ.id], importance: 2 });
       break;

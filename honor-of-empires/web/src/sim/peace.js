@@ -141,6 +141,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   if (newsFn) {
     newsFn({
       kind: 'peace',
+      public: true,
       text: `Peace Conference: ${pCiv?.displayName || proposerId} & ${tCiv?.displayName || targetId} — ${clauses.length ? clauses.join(', ') : 'White Peace'}.`,
       civIds: [proposerId, targetId],
       importance: 3,
