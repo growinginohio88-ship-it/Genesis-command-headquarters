@@ -148,7 +148,7 @@ export const geometry = GEO;
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
   destroy() {
-    this.dead = true; cancelAnimationFrame(this.raf); this.ro?.disconnect();
+    this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     this.envHandlers = []; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
@@ -168,8 +168,8 @@ export class MapView {
     for (const g of GEO.list) g.path = new Path2D(g.d);
     for (const z of ZGEO) z.path = new Path2D(z.d);
     this.zonePick = false;
-    this.onTerrain = () => { this.dirty = true; }; terrainListeners.add(this.onTerrain); terrain();
-    onSpriteLoad(() => { this.dirty = true; });
+    this.onTerrain = () => this.invalidate(); terrainListeners.add(this.onTerrain); terrain();
+    onSpriteLoad(() => this.invalidate());
     this.cam = { x: 1000, y: 260, z: 1.2 };
     this.mode = 'political';
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
@@ -177,7 +177,7 @@ export class MapView {
     this.preview = null; // {from, path, color}
     this.onTap = onTap; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
-    this.dirty = true; this.badges = []; this.hits = [];
+    this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
     this.tiltOn = true;
@@ -186,22 +186,31 @@ export class MapView {
     this.envHandlers = [];
     for (const ev of ['pageshow', 'visibilitychange', 'orientationchange']) { const tgt = ev === 'visibilitychange' ? document : window; const fn = () => requestAnimationFrame(() => requestAnimationFrame(() => this.resize())); tgt.addEventListener(ev, fn); this.envHandlers.push([tgt, ev, fn]); }
     this.bindInput();
-    let lastFx = 0;
-    const loop = (t) => {
+    this.scheduleFrame();
+  }
+  scheduleFrame() {
+    if (this.dead || this.raf !== null) return;
+    this.raf = requestAnimationFrame(t => {
+      this.raf = null;
       if (this.dead) return;
       if (this.dirty) { this.dirty = false; this.draw(); this.fxDirty = true; }
-      // effects: about 30 frames a second while something moves, once after each repaint otherwise
-      if (this.fxDirty || (this.animating(t) && t - lastFx > 32)) { const dt = lastFx ? Math.min(0.1, (t - lastFx) / 1000) : 0.016; lastFx = t; this.fxDirty = false; this.drawFx(dt, t); }
-      this.raf = requestAnimationFrame(loop);
-    };
-    this.raf = requestAnimationFrame(loop);
+      // Keep the main map asleep when static; only moving effects request another frame.
+      const moving = this.animating(t);
+      if (this.fxDirty || (moving && t - this.lastFx > 32)) {
+        const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
+        this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
+      }
+      if (this.dirty || this.fxDirty || this.animating(t)) this.scheduleFrame();
+    });
   }
+  invalidate() { this.dirty = true; this.scheduleFrame(); }
+  invalidateFx() { this.fxDirty = true; this.scheduleFrame(); }
   resize() {
     const r = this.host.getBoundingClientRect();
     this.W = Math.max(1, r.width); this.H = Math.max(1, r.height);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.ox = 0; this.oy = 0; this.sizeCanvas(true);
-    this.clamp(); this.dirty = true;
+    this.clamp(); this.invalidate();
   }
   /** Tilted, the far part of the flat canvas shrinks toward the middle, so the canvas is drawn larger than the screen
    *  (extra above and to each side). The tilted picture then covers the whole screen and the far edge sits under the haze. */
@@ -231,11 +240,11 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
-    this.state = state; this.pending = pending; this.borderCache = null; this.dirty = true; this.statusCache = new Map();
+    this.state = state; this.pending = pending; this.borderCache = null; this.statusCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
-  setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.fxDirty = true; }
+  setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
   fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion'); }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
   era() { const st = this.state; return st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
@@ -296,16 +305,16 @@ export class MapView {
     ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
     this.hit(x, y, Math.max(8, size * 0.5), { kind: 'status', tid, img, status: stt });
   }
-  setMode(m) { this.mode = m; this.dirty = true; }
+  setMode(m) { this.mode = m; this.invalidate(); }
   fitTo(ids) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) { const g = GEO.byId.get(id); if (!g) continue; x0 = Math.min(x0, g.lx); y0 = Math.min(y0, g.ly); x1 = Math.max(x1, g.lx); y1 = Math.max(y1, g.ly); }
     if (!isFinite(x0)) return;
     this.cam.x = (x0 + x1) / 2; this.cam.y = (y0 + y1) / 2;
     this.cam.z = Math.max(1, Math.min(4, Math.min(this.W / (x1 - x0 + 80), this.H / (y1 - y0 + 60)) / this.baseScale()));
-    this.clamp(); this.dirty = true;
+    this.clamp(); this.invalidate();
   }
-  flyTo(id, z) { const g = GEO.byId.get(id); if (!g) return; this.cam.x = g.lx; this.cam.y = g.ly; if (z) this.cam.z = z; this.clamp(); this.dirty = true; }
+  flyTo(id, z) { const g = GEO.byId.get(id); if (!g) return; this.cam.x = g.lx; this.cam.y = g.ly; if (z) this.cam.z = z; this.clamp(); this.invalidate(); }
   /** Slide the map just enough that a territory is not under a panel (bottom sheet or side panel). */
   reveal(id, { top = 0, bottom = 0, right = 0 } = {}) {
     const g = pointOf(id); if (!g) return; const s = this.scale();
@@ -315,14 +324,14 @@ export class MapView {
     if (sx < 40 || sx > this.W - right - 40) dx = sx - (this.W - right) / 2;
     if (!dx && !dy) return;
     const from = { ...this.cam }, to = { x: from.x + dx / s, y: from.y + dy / s }; const t0 = performance.now();
-    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.dirty = true; if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const calm = document.body.classList.contains('no-motion'); const step = (t) => { const k = calm ? 1 : sm(0, 1, (t - t0) / 280); this.cam = { ...this.cam, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   animateTo(id, z, ms = 900) {
     if (document.body.classList.contains('no-motion')) ms = 1;
     const g = pointOf(id); if (!g) return;
     const from = { ...this.cam }, to = { x: g.x, y: g.y, z }; const t0 = performance.now();
-    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.dirty = true; if (k < 1 && !this.dead) requestAnimationFrame(step); };
+    const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 
@@ -382,7 +391,7 @@ export class MapView {
       if (ptr.size === 1 && start) {
         const dx = e.clientX - start.x, dy = e.clientY - start.y;
         if (Math.abs(dx) + Math.abs(dy) > 7) moved = true;
-        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.dirty = true; }
+        if (moved) { const s = this.scale(); const k = 1 / Math.cos(this.tilt() * Math.PI / 180); this.cam.x = start.cam.x - dx / s; this.cam.y = start.cam.y - dy / s * k; this.clamp(); this.invalidate(); }
       } else if (ptr.size === 2 && pinch) {
         const [a, b] = [...ptr.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
         const r = this.host.getBoundingClientRect(); const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
@@ -403,7 +412,7 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
     this.clamp();
     const after = this.toMap(sx, sy);
-    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y; this.clamp(); this.dirty = true;
+    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y; this.clamp(); this.invalidate();
     this.onZoomChange?.(this.cam.z);
   }
   setZoom(z) { this.zoomAround(this.W / 2, this.H / 2, z); }
@@ -441,7 +450,7 @@ export class MapView {
     this.intel = intel || null;
     this.visSet = intel ? new Set(intel.visible || []) : null;
     this.expSet = intel ? new Set(intel.explored || []) : null;
-    this.dirty = true;
+    this.invalidate();
   }
   isVisible(id) { return !this.visSet || this.visSet.has(id) || this.state?.territories[id]?.owner === this.state?.playerCivilizationId; }
   isExplored(id) { return !this.expSet || this.expSet.has(id) || this.isVisible(id); }
@@ -1229,7 +1238,7 @@ export class MapView {
       const f = fromTid && pointOf(fromTid), q = f ? this.toScreenFlat(f.x, f.y) : { x: p.x - 16, y: p.y - 6 };
       this.vfx.spawnCombatBurst(q.x, q.y, p.x, p.y, era, vp, lod);
     }
-    this.fxDirty = true;
+    this.invalidateFx();
   }
   /* merged from Release 1.0 */
   drawHistoricBattles(ctx) {
