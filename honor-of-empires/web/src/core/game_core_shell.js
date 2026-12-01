@@ -97,6 +97,9 @@ export class GameCore {
     if (!order || typeof order !== "object") return diagnostic("Order must be an object");
     if (!order.orderId || typeof order.orderId !== "string") return diagnostic("orderId is required");
     if (!Number.isInteger(order.expectedTurn) || order.expectedTurn !== this.#committed.turn) return diagnostic("expectedTurn does not match current turn");
+    // dispatchOrder is the player-facing queue boundary; AI orders are planned separately at turn resolution.
+    const playerId = this.#committed.playerCivilizationId;
+    if (playerId && order.civId !== playerId) return diagnostic("Only the player civilization may submit queued orders");
     if (this.#pendingOrders.some(item => item.orderId === order.orderId)) return diagnostic("Duplicate orderId");
     const validate = this.#systems.validateOrder;
     if (validate) {
