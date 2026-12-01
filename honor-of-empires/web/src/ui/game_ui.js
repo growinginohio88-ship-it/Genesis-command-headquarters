@@ -118,8 +118,12 @@ export class GameUI {
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
     this._saveOnHide = (e) => {
-      if ((e?.type === 'pagehide' || document.hidden) && !this.busy) {
-        this.saveRepository?.saveRecovery(this.s).catch(error => console.warn('Recovery save on hide failed', error));
+      if (e?.type === 'pagehide' || document.hidden) {
+        // During turn resolution GameCore still exposes the last committed snapshot and its
+        // unchanged player queue. Saving that pair is safe and is preferable to skipping
+        // recovery when Android backgrounds the app mid-turn.
+        this._recoverySavePromise = this.saveRepository?.saveRecovery(this.s)
+          .catch(error => console.warn('Recovery save on hide failed', error));
       }
     };
     document.addEventListener('visibilitychange', this._saveOnHide);
@@ -333,8 +337,14 @@ export class GameUI {
     const pendEv = this.st.histEvents?.pending?.[pid] || null;
     const reports = this.st.battleReports || [];
     const allPending = [...(this.st.pendingBattleReports || [])];
-    const pendBats = allPending.filter(id => reports.some(x => x.id === id));
-    // Reports that were trimmed away, and every report in auto-play, are cleared at once so they never pile up.
+    const reportById = new Map(reports.map(report => [report.id, report]));
+    // Only queue reports the player is currently allowed to inspect. An inaccessible
+    // foreign report must not remain pending forever after the modal correctly denies it.
+    const pendBats = allPending.filter(id => {
+      const report = reportById.get(id);
+      return !!report && this.canViewBattleReport(report);
+    });
+    // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
     if (clearIds.length) this.s.commitImmediate(d => { d.pendingBattleReports = (d.pendingBattleReports || []).filter(x => !clearIds.includes(x)); });
     const showBattles = (idx = 0) => {
