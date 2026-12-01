@@ -164,3 +164,30 @@ The immediate assignment is the six-sample sprint documented in VISUAL_SAMPLE_SP
 - Gemini: Ancient Spearman, Food resource icon, Bronze Working technology icon, plus sourced Ancient-era equipment references.
 
 All six assets must remain PROPOSED. No runtime integration, asset replacement, or 52-asset pilot begins until the CEO approves the visual direction. This clarification supersedes any earlier wording in this document that could be read as authorizing immediate mass production.
+
+
+---
+
+## CEO approval and canonical work-order update — 2026-12-01
+
+The CEO has conditionally approved submitted art that fits the established Honor of Empires direction. This approval supersedes the earlier six-sample-only production hold **for the delivered packages specifically approved in the canonical ART-WO register**. It does not authorize unsubmitted mass-production batches or silently approve an unseen Art Bible revision.
+
+The canonical package IDs are now **ART-WO-001 through ART-WO-018**, tracked in `work-orders/art/ART-WORK-ORDER-REGISTER.md`. The short-form ART-001…ART-005 labels in this historical requirements document are legacy task labels, not canonical package IDs. The separate Ancient Axeman prototype tracked in GitHub Issue #8 is also not the same thing as ART-WO-001 or the audit task.
+
+Current source of truth for status and scope:
+- `work-orders/art/ART-WORK-ORDER-REGISTER.md`
+- `projects/HONOR_OF_EMPIRES/Production/ART_IMPLEMENTATION_READINESS_2026-12-01.md`
+
+### Approved deliveries now moving toward integration
+
+- **ART-WO-009:** 334 technology icons across Ancient, Bronze, Iron, Medieval, Renaissance, Industrial, Modern, and Future. CEO-approved for integration preparation. The current `art.js` technology resolver still uses the legacy 32-image keyword family; exact-ID mapping and a consolidated 334-ID manifest remain required.
+- **ART-WO-010:** 30 Ancient flags and 30 Ancient shield emblems. CEO-approved for integration preparation. Map IDs to the 30 Ancient entries in the live runtime roster and preserve procedural fallback for all other nations/eras.
+- **ART-WO-005 and ART-WO-006:** approval and status are recorded in the canonical work-order register based on the CEO's prior sign-off and current approval direction.
+
+### Integration ownership
+
+Muse owns creative production. Grok performs independent QA. ChatGPT owns all art resolver changes, runtime asset registration, integration, and final art handoff under ENG-011. Gemini/Claude may execute only explicitly delegated engineering subtasks. This supersedes any older integration-owner wording in this document.
+
+### Canonical Art Bible source
+
+WO-009 QA notes cite Art Bible v0.2, but the actual canonical v0.2 source file was not found in the current GitHub main branch during reconciliation. Add the real approved document to the repository; do not reconstruct it from QA notes. The CEO's approval of the submitted packages is not a substitute for storing the source document.
