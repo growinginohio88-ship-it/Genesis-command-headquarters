@@ -163,5 +163,24 @@ await test('Recovery candidate is offered only when newer than the latest autosa
   assert.equal(await repo.recoveryIfNewer(),null);
 });
 
+await test('Incomplete legacy migration retains invalid source and retries it later',async()=>{
+  const valid=makeSession(20261320).envelope();
+  const storage=memoryStorage({[SAVE_PREFIX+'auto']:'not-a-save',[SAVE_PREFIX+'1']:JSON.stringify(valid)});
+  const indexedDB=new FakeIndexedDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:storage});
+  assert.ok(await repo.getEnvelope('manual:1'));
+  const metaTx=indexedDB.db.transaction('meta','readonly');
+  const marker=await new Promise((resolve,reject)=>{
+    const request=metaTx.objectStore('meta').get('legacyLocalStorageImported');
+    request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error);
+  });
+  assert.equal(marker.value,false);
+  assert.equal(storage.getItem(SAVE_PREFIX+'auto'),'not-a-save');
+  storage.setItem(SAVE_PREFIX+'auto',JSON.stringify(valid));
+  const retry=await repo.importLegacy(storage);
+  assert.equal(retry.imported,1);
+  assert.ok(await repo.getEnvelope('autosave:1'));
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
