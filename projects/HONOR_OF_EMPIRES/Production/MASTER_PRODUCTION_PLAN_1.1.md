@@ -63,33 +63,42 @@ Map geometry is frozen, but rendering, sprite loading, hit-testing, WebGL fallba
 ### P2 — presentation and art
 The existing art manifest is broad and its checked references are present. The next art work should focus on visual quality, Great Person identity, event illustration, and final store marketing—not regenerating completed assets.
 
-## Production sequence
+## Production sequence and current status — 2026-12-01
 
-### Phase A — foundation (parallel)
-- ENG-001: automated test harness, native build scripts, exact-baseline build and emulator workflow.
-- ENG-002: save reliability and migration engine.
-- ENG-003: reconcile existing P0-C all-era campaign coverage first; complete only the remaining era-specific roster, historical-anchor/capital, starting-force/resource/technology validation. Do not duplicate work already covered by CODE-WO-013 evidence.
-- ART-001: visual asset audit and asset manifest.
+### Phase A — foundation
+**Status: Integrated.**
+- ENG-001 build/test harness and API 36 Android workflow — merged in PR #9.
+- ENG-002 IndexedDB save/recovery engine — merged in PR #9.
+- ENG-003 eight-era roster, anchor and starting-content validation — merged in PR #9.
+- Foundation regression coverage and the frozen 807-territory map integrity suite are integrated.
+- ART-001 visual asset inventory and sign-off remain a separate art-review track.
 
-### Phase B — domain hardening (parallel after ENG-001 establishes the test harness)
-- ENG-004: AI planner and strategic behaviour.
-- ENG-005: military, naval, command, supply, siege, and battle systems.
-- ENG-006: diplomacy, espionage, peace, piracy, and fog-of-war intelligence.
-- ENG-007: economy, population, research, government, religion, and Great People/council systems.
-- ENG-008: future era, endgame, wonders, events, and victory conditions.
-- ENG-009: map renderer and Android performance.
-- ENG-010: mobile UI, usability, accessibility, and save-screen integration.
+### Phase B — domain hardening
+**Status: ENG-004 through ENG-009 integrated.**
+- ENG-004 AI strategy and fog-of-war threat estimates — PR #12.
+- ENG-005 military, naval, casualty and supply integrity — PR #13.
+- ENG-006 diplomacy, espionage, peace, piracy and intelligence — PR #14.
+- ENG-007 economy, research, government, religion and council — PR #15.
+- ENG-008 future era, WMD counters, events, wonders and victory — PR #16.
+- ENG-009 map renderer, spatial viewport selection, sprite lifecycle and idle rendering — PR #17.
+- ENG-010 mobile save UI, lifecycle recovery and navigation integration — merged in PR #9.
+- All domain acceptance suites are wired into the reliability workflow. The latest successful candidate runs are recorded in `ENGINEERING_WORK_ORDERS_1.1.md`.
 
 ### Phase C — central integration
-- ENG-011 is reserved to ChatGPT. Integrate cross-system contracts in orders.js, systems.js, and game_core_shell.js; resolve conflicts; update art.js for approved asset packs; run regression tests; maintain the changelog and version register.
-- Do not let independent agents edit the central orchestration files.
+**Status: Integrated.**
+- ENG-011 central ownership remains with ChatGPT.
+- CampaignState commit invariants, player queue ownership, integration contracts, comparator-policy hold and cross-work-order reconciliation are merged.
+- Cross-system work was integrated in PR #9 and PRs #12–17.
+- The 807-territory map and production comparator remain unchanged.
 
 ### Phase D — independent QA and release readiness
-- ENG-012: Grok performs independent, read-only quality review and long-campaign test.
-- ChatGPT verifies findings, fixes integration defects, and prepares a release candidate.
-- Verify all eight start eras, save/reload, crash recovery, AI turns, fog-of-war secrecy, diplomacy, combat, economy, research, victory/defeat, audio, map interaction, and Android lifecycle.
-- Verify the official upload-key signing flow without exposing the key or secrets.
-- Only then prepare store listing graphics and release candidate.
+**Status: Next gate; not yet complete.**
+- ENG-012 Grok read-only release QA handoff is prepared in `Production/ENG-012_READ_ONLY_QA_HANDOFF.md`.
+- Required next evidence: three fixed-seed setup checks per era, at least one 450-turn multi-seed campaign, save/load at early/middle/late/era-transition points, Android lifecycle, WMD/space/victory paths and severity-ranked defect report.
+- A fresh integrated-main API 36 build/emulator run is running as Actions run `46708118179`; use its final result and artifacts for QA.
+- Physical Galaxy S21 FE and lower-end Android frame-time/memory checks remain outstanding. Emulator results are not physical-device evidence.
+- Audio runtime acceptance (CODE-WO-021), final art sign-offs and the CEO-SEQ-001 sequencing decision remain separate gates.
+- ChatGPT owns defect fixes and integration after Grok reports findings.
 
 ## Integration rules
 
