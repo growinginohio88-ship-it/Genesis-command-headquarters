@@ -165,7 +165,7 @@ export function applyFuture(s, o, ctx) {
       D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
       for (const c of alive(s)) if (c.id !== o.civId) { const r = rel(s, o.civId, c.id); r.opinion = clamp((r.opinion || 0) + DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1), -100, 100); }
       const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
-      if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2 }); }
+      if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
       break;
     }
     case 'cyber_strike': {
@@ -189,7 +189,7 @@ export function applyFuture(s, o, ctx) {
         s.resources[target.id].manpower = (s.resources[target.id].manpower || 0) + DOOM.proxy.grantManpower;
       }
       const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.proxy.opinion, -100, 100);
-      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} sends covert proxy arms and funding to ${target.displayName}.`, civIds: [o.civId, target.id], importance: 1 });
+      ctx.news({ kind: 'diplomacy', text: `${civ.displayName} sends covert proxy arms and funding to ${target.displayName}.`, civIds: [o.civId, target.id], importance: 1, public: false });
       break;
     }
     case 'kinetic_strike': {
