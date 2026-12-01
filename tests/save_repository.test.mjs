@@ -93,6 +93,34 @@ class MigrationMarkerFailureIDB {
     return req;
   }
 }
+class QuotaFailingDatabase extends FakeDatabase {
+  constructor(){super();this.failStagingWrites=false;}
+  transaction(names,mode) {
+    const tx=super.transaction(names,mode), original=tx.objectStore.bind(tx);
+    tx.objectStore=name=>{
+      const store=original(name);
+      if(name==='staging' && this.failStagingWrites) {
+        store.put=()=>{throw new Error('QuotaExceededError: staging write refused');};
+      }
+      return store;
+    };
+    return tx;
+  }
+}
+class QuotaFailingIDB {
+  constructor(){this.db=null;}
+  open(){
+    const req=new FakeRequest();
+    setTimeout(()=>{
+      const fresh=!this.db;
+      if(fresh)this.db=new QuotaFailingDatabase();
+      req.result=this.db;
+      if(fresh)req.onupgradeneeded?.({target:req});
+      req.onsuccess?.({target:req});
+    },0);
+    return req;
+  }
+}
 function memoryStorage(initial={}) {
   const values=new Map(Object.entries(initial));
   return {getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),_values:values};
@@ -264,6 +292,28 @@ await test('Legacy migration marker failure keeps IndexedDB active and source sa
   assert.match(repo.migrationError,/Migration marker quota failure/);
   assert.ok(await repo.getEnvelope('autosave:1'));
   assert.equal(storage.getItem(SAVE_PREFIX+'auto'),JSON.stringify(valid));
+});
+
+await test('IndexedDB staging quota failure preserves existing manual save',async()=>{
+  const indexedDB=new QuotaFailingIDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+  const original=makeSession(20261360);
+  await repo.saveManual(1,original);
+  indexedDB.db.failStagingWrites=true;
+  await assert.rejects(()=>repo.saveManual(1,makeSession(20261361),{overwrite:true}),/QuotaExceededError/);
+  const retained=await repo.getEnvelope('manual:1');
+  assert.equal(retained.committedState.campaignId,original.state.campaignId);
+});
+
+await test('IndexedDB staging quota failure preserves latest autosave',async()=>{
+  const indexedDB=new QuotaFailingIDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+  const original=makeSession(20261362);
+  await repo.saveAutosave(original);
+  indexedDB.db.failStagingWrites=true;
+  await assert.rejects(()=>repo.saveAutosave(makeSession(20261363)),/QuotaExceededError/);
+  const latest=await repo.latestAutosave();
+  assert.equal((await repo.getEnvelope(latest.id)).committedState.campaignId,original.state.campaignId);
 });
 
 console.log('\n'+passed+' passed, '+failed+' failed');
