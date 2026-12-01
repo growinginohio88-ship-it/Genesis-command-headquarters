@@ -5,7 +5,7 @@ import { TECHS, TECH_BY_ID, ERA_BY_ID } from '../../honor-of-empires/web/src/dat
 import { FAITH_BY_ID } from '../../honor-of-empires/web/src/data/faiths.js';
 import { COUNCIL_SEAT_BY_ID } from '../../honor-of-empires/web/src/data/council.js';
 import { canLearn } from '../../honor-of-empires/web/src/sim/tech.js';
-import { researchPath } from '../../honor-of-empires/web/src/sim/research.js';
+import { researchPath, nextFromQueue } from '../../honor-of-empires/web/src/sim/research.js';
 import { runGovernanceAction } from '../../honor-of-empires/web/src/sim/governance.js';
 import { runReligiousAction } from '../../honor-of-empires/web/src/sim/religion.js';
 import { assignCouncilSeat, promoteVeteranFromArmy } from '../../honor-of-empires/web/src/sim/council.js';
@@ -29,6 +29,22 @@ test('technology prerequisites are complete and acyclic', () => {
     visited.add(id);
   };
   for (const tech of TECHS) visit(tech.id);
+});
+
+
+test('future-era research remains queued until the civilization reaches that era', () => {
+  const futureTech = TECHS.find(t => !t.locked && !t.repeatable && (ERA_BY_ID[t.era]?.index ?? 0) >= 4);
+  assert.ok(futureTech);
+  const state = {
+    civilizations: { c: { id: 'c', alive: true, eraId: 'ancient' } },
+  };
+  const research = { known: [...futureTech.requires], current: null, progress: 35, queue: [futureTech.id], partial: {} };
+  assert.equal(nextFromQueue(research, state, 'c'), null);
+  assert.deepEqual(research.queue, [futureTech.id], 'future research should remain in the queue');
+  assert.equal(research.current, null);
+  state.civilizations.c.eraId = futureTech.era;
+  assert.equal(nextFromQueue(research, state, 'c'), futureTech.id);
+  assert.equal(research.current, futureTech.id);
 });
 
 test('research paths list prerequisites before the requested technology', () => {
