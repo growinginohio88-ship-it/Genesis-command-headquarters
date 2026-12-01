@@ -48,6 +48,8 @@ The central integration lead has begun the reserved ENG-011 implementation on th
 - Sequencing documentation now explicitly records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
 - The campaign-core source header now matches its actual production role; the core integration suite also verifies that restored queued orders do not collide with newly generated Session order IDs.
 - The app lifecycle handler now records a recovery snapshot even if Android backgrounds the app during turn resolution; GameCore exposes the last committed state and queued orders until the turn commits, so the recovery snapshot remains coherent.
+- Inaccessible foreign battle reports are removed from the pending-notification queue after the intelligence guard rejects them, preventing repeated notifications each turn.
+- The Android API 36 Gradle build and emulator persistence workflow now runs against PR #9; PR builds retain artifacts and do not auto-publish a test release.
 - A focused core integration regression suite covers this in-flight recovery window and is included in CI.
 
 ## Immediate priority
