@@ -50,7 +50,7 @@ The central integration lead has completed the first core-hardening pass on the 
 - Android API 36 Gradle build and emulator launch/IndexedDB persistence passed on candidate source commit 4727ebc2; AAB, test APK, emulator screenshot and logs are retained as GitHub Actions artifacts. The PR publish job was skipped.
 - Ownership audit returned `session.js`, `game_ui.js`, and workflow files to their pre-ENG-011 candidate state. Follow-up findings in Session order identity, busy-state lifecycle recovery, and inaccessible battle notification cleanup are handed back to ENG-010 rather than changing its locked files.
 
-The reliability suite passed on the latest candidate before the ownership restoration. The 807-territory map, `map_data.js`, comparator implementation, and `main` remain unchanged.
+The existing reliability suite passed after the ownership restoration on candidate commit cd2b5ec7. The focused core integration suite had passed in an earlier CI run before its workflow step was removed to respect the workflow file lock. The Android API 36 build and emulator persistence check passed on candidate source commit 4727ebc2; later retained code changes are limited to the ENG-011 core/order files, while Session and GameUI were restored to their prior PR versions. The 807-territory map, `map_data.js`, comparator implementation, and `main` remain unchanged.
 
 ## Immediate priority
 
