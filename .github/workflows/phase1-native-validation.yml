@@ -85,17 +85,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
-            (
-              while true; do
-                echo "===== HOST $(date -Is) ====="
-                free -h
-                ps -eo pid,ppid,comm,rss,%mem,args | grep -E '[e]mulator|[q]emu-system' | head -20 || true
-                sleep 5
-              done
-            ) > host-emulator-watch.txt 2>&1 &
-            WATCH_PID=$!
-            finish_watch() { kill "$WATCH_PID" 2>/dev/null || true; }
-            trap finish_watch EXIT
+            nohup timeout 180 sh -c 'while true; do echo "===== HOST $(date -Is) ====="; free -h; ps -eo pid,ppid,comm,rss,%mem,args | grep -E "[e]mulator|[q]emu-system" | head -20 || true; sleep 5; done' > host-emulator-watch.txt 2>&1 &
             adb wait-for-device
             adb shell getprop sys.boot_completed
             adb devices -l
@@ -104,16 +94,8 @@ jobs:
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
             sleep 12
-            if ! adb get-state >/dev/null 2>&1; then
-              echo "EMULATOR_DISCONNECTED_DURING_INITIAL_LAUNCH"
-              exit 1
-            fi
-            if ! adb shell pidof com.honorofempires.game; then
-              adb shell dumpsys activity activities > activity-state.txt || true
-              adb logcat -d -v threadtime > logcat-failure.txt || true
-              echo "Application process did not survive initial launch"
-              exit 1
-            fi
+            adb get-state >/dev/null 2>&1 || { echo "EMULATOR_DISCONNECTED_DURING_INITIAL_LAUNCH"; exit 1; }
+            adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { adb shell dumpsys activity activities > activity-state.txt || true; adb logcat -d -v threadtime > logcat-failure.txt || true; echo "Application process did not survive initial launch"; exit 1; }
             grep -F "[SaveRepository] backend=IndexedDB" logcat.txt || { echo "WebView did not confirm durable IndexedDB initialization"; exit 1; }
             adb shell input keyevent 3
             sleep 2
