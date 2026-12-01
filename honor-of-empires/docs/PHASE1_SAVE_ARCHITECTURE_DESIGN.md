@@ -18,6 +18,8 @@ The current game uses synchronous localStorage-style functions in `web/src/sim/s
 
 The current save label has nation, turn, calendar year, territory count and build. The envelope already carries campaign ID, schema version and saved timestamp. Current code does not provide the requested ten manual slots, three-save rotation, protected era milestones, or a durable recovery candidate.
 
+The reliability candidate also removes the destructive quota fallback from `saveToSlot`: a failed write now leaves the existing key untouched and is surfaced to the caller. This is an immediate localStorage safeguard, not a substitute for the staged IndexedDB architecture below.
+
 ## 2. Target storage model
 
 Use IndexedDB as the primary persistent store. Capacitor Android runs the game under a stable WebView application origin; IndexedDB is the appropriate browser-native store for larger structured records. Keep the existing compressed save text as the payload format for backward compatibility.
