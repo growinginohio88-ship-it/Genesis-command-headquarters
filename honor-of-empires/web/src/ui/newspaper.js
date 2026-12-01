@@ -102,9 +102,13 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
     return isHistorical ? isExplored(n.territoryId) : isVisible(n.territoryId);
   };
 
-  // Full battle details are stricter than ordinary historical news: the player must
-  // have participated or currently see the battleground. A missing territory is not sight.
-  const canShowBattleDetails = (b) => isPlayerInvolved(b) || isVisible(b?.territoryId);
+  // Current foreign battle details require current sight. Historical reports remain
+  // available only where the player has explored; missing locations fail closed.
+  const canShowBattleDetails = (b) => {
+    if (isPlayerInvolved(b)) return true;
+    const historical = Number.isInteger(b?.turn) && b.turn < maxTurn;
+    return historical ? isExplored(b?.territoryId) : isVisible(b?.territoryId);
+  };
   const canJump = (tid, turn = curTurn) => {
     if (!tid) return false;
     const isHistorical = Number.isInteger(turn) && turn < maxTurn;
