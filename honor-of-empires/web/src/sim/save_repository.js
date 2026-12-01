@@ -98,7 +98,7 @@ export async function openSaveRepository({
     const repo = new SaveRepository(db);
     await repo.removeAbandonedStaging();
     await repo.initializeStorageHints();
-    await repo.verifyStorage();
+    repo.persistenceRetained = await repo.verifyStorage();
     if (legacyStorage) await repo.importLegacy(legacyStorage);
     return repo;
   } catch (error) {
@@ -109,7 +109,7 @@ export async function openSaveRepository({
 
 class LocalStorageSaveRepository {
   constructor(storage, cause) {
-    this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
+    this.storage = storage; this.durable = false; this.persistenceRetained = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';
     for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {
       const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);
       if (old != null && storage.getItem(key) == null) storage.setItem(key, old);
@@ -261,21 +261,17 @@ class LocalStorageSaveRepository {
 }
 
 export class SaveRepository {
-  constructor(db) { this.db = db; this.durable = true; }
+  constructor(db) { this.db = db; this.durable = true; this.persistenceRetained = false; }
   close() { this.db.close(); }
   async verifyStorage() {
     const tx = this.db.transaction('meta', 'readwrite');
     const store = tx.objectStore('meta');
     const key = '__saveRepositoryProbe';
-    store.put({ key, value: 'indexeddb-write-read-ok' });
-    const probe = await requestResult(store.get(key));
-    if (probe?.value !== 'indexeddb-write-read-ok') {
-      tx.abort();
-      throw new Error('IndexedDB write/read verification failed');
-    }
-    store.delete(key);
+    const previous = await requestResult(store.get(key));
+    const retained = previous?.value === 'indexeddb-write-read-ok';
+    store.put({ key, value: 'indexeddb-write-read-ok', firstVerifiedAt: previous?.firstVerifiedAt || new Date().toISOString(), lastVerifiedAt: new Date().toISOString() });
     await transactionDone(tx);
-    return true;
+    return retained;
   }
   async initializeStorageHints() {
     const storage = globalThis.navigator?.storage;
