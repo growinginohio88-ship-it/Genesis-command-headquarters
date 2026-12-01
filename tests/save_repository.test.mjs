@@ -182,5 +182,19 @@ await test('Incomplete legacy migration retains invalid source and retries it la
   assert.ok(await repo.getEnvelope('autosave:1'));
 });
 
+await test('Startup cleanup removes abandoned staging but preserves another active save',async()=>{
+  const indexedDB=new FakeIndexedDB();
+  const repo=await openSaveRepository({indexedDB,legacyStorage:memoryStorage()});
+  const tx=indexedDB.db.transaction('staging','readwrite');
+  const store=tx.objectStore('staging');
+  store.put({id:'stage:active',savedAt:new Date().toISOString()});
+  store.put({id:'stage:stale',savedAt:new Date(Date.now()-10*60*1000).toISOString()});
+  await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=reject;});
+  await repo.removeAbandonedStaging();
+  const read=indexedDB.db.transaction('staging','readonly');
+  const remaining=await new Promise((resolve,reject)=>{const q=read.objectStore('staging').getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+  assert.deepEqual(remaining.map(x=>x.id),['stage:active']);
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
