@@ -141,9 +141,27 @@ const GEO = (() => {
   for (const g of list) for (let cx = Math.floor(g.x0 / CELL); cx <= Math.floor(g.x1 / CELL); cx++) for (let cy = Math.floor(g.y0 / CELL); cy <= Math.floor(g.y1 / CELL); cy++) {
     const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(g);
   }
-  return { list, byId, grid, CELL };
+  const rank = new Map(list.map((g, i) => [g.id, i]));
+  return { list, byId, grid, CELL, rank };
 })();
 export const geometry = GEO;
+
+/** Viewport query over the shared geometry grid; preserves canonical draw order. */
+export function visibleGeometry(x0, x1, y0, y1) {
+  const { grid, CELL, list, rank } = GEO;
+  const cx0 = Math.floor(x0 / CELL), cx1 = Math.floor(x1 / CELL);
+  const cy0 = Math.floor(y0 / CELL), cy1 = Math.floor(y1 / CELL);
+  const cellCount = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
+  // At world scale a direct 807-item scan is cheaper than walking a mostly empty grid.
+  if (cellCount > list.length * 0.5) return list.filter(g => g.x1 >= x0 && g.x0 <= x1 && g.y1 >= y0 && g.y0 <= y1);
+  const candidates = new Set();
+  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+    for (const g of grid.get(cx * 1000 + cy) || []) candidates.add(g);
+  }
+  return [...candidates]
+    .filter(g => g.x1 >= x0 && g.x0 <= x1 && g.y1 >= y0 && g.y0 <= y1)
+    .sort((a, b) => rank.get(a.id) - rank.get(b.id));
+}
 
 export class MapView {
   /** Stop the render loop and release observers/listeners (call when leaving a campaign). */
@@ -501,7 +519,7 @@ export class MapView {
     const tx = W / 2 - this.cam.x * s + this.ox, ty = H / 2 - this.cam.y * s + this.oy;
     const pad = 30 / s;
     const vx0 = -tx / s - pad, vx1 = (CW - tx) / s + pad, vy0 = -ty / s - pad, vy1 = (CH - ty) / s + pad;
-    const vis = GEO.list.filter(g => g.x1 >= vx0 && g.x0 <= vx1 && g.y1 >= vy0 && g.y0 <= vy1);
+    const vis = visibleGeometry(vx0, vx1, vy0, vy1);
     const tz = sm(2.5, 5.5, z), relief = sm(6, 11, z);
     // painted terrain fades in with zoom (0 = flat map colours, 1 = the full painting)
     const T = terrain(), gl = T?.ready, td = (gl || shadeReady) ? sm(2.3, 5.2, z) : 0;
