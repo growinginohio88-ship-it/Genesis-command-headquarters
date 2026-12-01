@@ -154,5 +154,14 @@ await test('Unavailable IndexedDB uses a visibly non-durable safe fallback',asyn
   assert.ok(await repo.latestAutosave());
 });
 
+await test('Recovery candidate is offered only when newer than the latest autosave',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  await repo.saveAutosave(makeSession(20261295));
+  await repo.saveRecovery(makeSession(20261296));
+  assert.ok(await repo.recoveryIfNewer());
+  await repo.saveAutosave(makeSession(20261297));
+  assert.equal(await repo.recoveryIfNewer(),null);
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
