@@ -417,8 +417,8 @@ This section records actual delivery state for the current integration batch. �
 | Order | Current status | Delivery |
 |---|---|---|
 | ENG-001 — Build/test harness/Android | Ready for Review | PR #9: deterministic web asset preparation, packaged asset/module verification, committed native npm lockfile, npm ci, API 36 Android build, unsigned AAB + debug test APK, build manifest and emulator launch/persistence evidence. |
-| ENG-002 — Save reliability/recovery | Ready for Review | PR #9: IndexedDB save repository; 3 rotating autosaves; 10 manual slots; protected era milestones; staged verified commits; recovery candidate; legacy migration/retry; import/export compatibility; quota-safe preservation; lifecycle persistence. |
-| ENG-010 — Mobile UI/save integration | Ready for Review | PR #9: lazy repository initialization, continue/recovery priority, manual slot display, corrupt-save handling, import/export and save repository wiring. |
+| ENG-002 — Save reliability/recovery | Ready for Review | PR #9: IndexedDB save repository; 3 rotating autosaves; 10 manual slots with user-defined names; protected era milestones; staged verified commits; recovery candidate; legacy migration/retry; import/export with explicit destination and overwrite confirmation; quota-safe preservation; lifecycle persistence. |
+| ENG-010 — Mobile UI/save integration | Ready for Review | PR #9: lazy repository initialization, continue/recovery priority, manual slot display and renaming, corrupt-save handling, explicit import destination and overwrite confirmation, import/export and save repository wiring. |
 | ENG-011 — Central integration/architecture | In Progress | ChatGPT-owned. Cross-system review, save envelope/state invariants, sequencing-policy protection, source/version reconciliation, PR integration and status documentation continue here. |
 | ENG-012 — Independent release QA | Deferred for this integration pass | Do not extend the test campaign unless a concrete release-blocking defect requires it. Existing CI/emulator evidence is retained. |
 
