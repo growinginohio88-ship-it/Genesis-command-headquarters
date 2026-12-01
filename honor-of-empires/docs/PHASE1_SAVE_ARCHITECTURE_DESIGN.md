@@ -1,6 +1,6 @@
 # Honor of Empires — Phase 1 Save Architecture Design
 
-**Status:** Implemented in the isolated Phase 1 reliability candidate; emulator/device validation remains pending  
+**Status:** Implemented in the isolated Phase 1 reliability candidate; API 36 emulator persistence validation passed; physical-device validation remains pending  
 **Source baseline:** current `main` save/session implementation and CEO-approved Phase 1 kickoff  
 **Decision gate:** CEO review is required before merging to the release branch; no save format or sequencing policy change is made
 
@@ -140,10 +140,13 @@ This implementation does not change map data, game rules, turn sequencing, the e
 - Added cumulative playtime to optional envelope metadata without changing CampaignState or the compressed codec.
 - Wired main-menu loading, saving, import/export, and in-game saving to the repository; the in-game menu now exposes ten manual slots.
 - Deferred the simulation, map renderer, game UI, and save repository imports until after the main menu's first paint or the player requests a campaign/save screen, reducing cold-start work.
-- Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, and fallback behavior.
+- Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, fallback behavior, failed-migration backend retention, stale staging cleanup, and IndexedDB/localStorage quota preservation.
+- Confirmed a failed legacy-migration marker write leaves the durable IndexedDB backend active and retains the original legacy payload for retry.
+- Committed the generated native npm lockfile (`native/package-lock.json`) from the exact API 36 build that used it; native build scripts now use `npm ci`, deterministic web asset preparation, and offline module/reference verification.
 
 ## 10. Remaining validation
 
-- GitHub Actions Node regression suite passes; it does not emulate Android WebView IndexedDB eviction, app force-stop, or storage quota conditions on physical devices.
-- A clean native Android build and API 36 emulator force-stop/relaunch test are being run on an isolated validation branch; the emulator workflow also checks that the IndexedDB marker is retained after relaunch.
+- GitHub Actions Node regression suite passes: 48 assertions across six suites, 0 failures. It does not emulate Android WebView IndexedDB eviction or physical-device storage quota conditions.
+- A native Android API 36 build produced the Play AAB and installable test APK. The API 36 emulator installed and launched the app, backgrounded and force-stopped it, relaunched successfully, and confirmed the IndexedDB persistence marker was retained; no game ANR was detected.
+- A separate clean-checkout build using the committed npm lockfile is underway to verify reproducibility after the lockfile was added to the source branch.
 - Physical Android background/force-stop/relaunch and low-storage tests remain required before release promotion.
