@@ -54,7 +54,7 @@ test('land supply cannot pass through enemy-controlled territory', () => {
   assert.ok(path, 'frozen map needs a two-edge land path for the supply test');
   const [armyTid, hostileMid, friendlyEnd] = path;
   const state = emptyState('enemy');
-  state.territories[friendlyEnd].owner = 'friendly';
+  state.territories[friendlyEnd].owner = 'observer';
   const army = { owner: 'observer', territoryId: armyTid, units: { spearmen: 2 } };
   assert.equal(isArmyInSupply(state, army), false,
     'a hostile-controlled intermediate territory must block the supply corridor');
@@ -64,7 +64,7 @@ test('land supply cannot pass through enemy-controlled territory', () => {
     'a neutral corridor within logistics reach may connect the army to friendly land');
 
   state.territories[hostileMid].owner = 'enemy';
-  state.territories[hostileMid].owner = 'friendly';
+  state.territories[hostileMid].owner = 'observer';
   assert.equal(isArmyInSupply(state, army), true, 'adjacent friendly land supplies the army');
 });
 
