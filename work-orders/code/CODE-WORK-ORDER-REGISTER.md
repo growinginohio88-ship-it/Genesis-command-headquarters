@@ -82,3 +82,33 @@ Each delegate must:
 
 - Art production register: `work-orders/art/ART-WORK-ORDER-REGISTER.md`
 - ART-001 production tracking issue: GitHub Issue #8
+
+
+## Evidence-backed status reconciliation — 2026-12-01
+
+This snapshot replaces assumptions based on the original “Initial status” column. Statuses below are limited to evidence present in the current candidate branch and prior reviewed deliveries. “Ready for Review” is not “Approved” or “Integrated”; PR #9 remains draft and unmerged.
+
+| WO ID | Current status | Evidence and remaining boundary |
+|---|---|---|
+| CODE-WO-001 — Repository & Build Baseline | Ready for Review | 1.1 source baseline imported and verified through PR #4; ENG-001 build/test harness and API 36 Android evidence are in draft PR #9. CEO review/merge still pending. |
+| CODE-WO-002 — Architecture & Module Boundaries | Partially Complete | Project architecture, ownership rules, and integration contracts are documented. A complete runtime/data-flow architecture audit is not evidenced. |
+| CODE-WO-003 — World Map & Territory Data | Ready for Review | The 807-territory map is frozen; the full integrity test pins IDs and geometry and checks land/sea adjacency and references. Test is in PR #9; do not change map data. |
+| CODE-WO-006 — Game State & Turn Engine | Partially Complete / CEO Decision Pending | Lifecycle and core regression tests exist; comparator behavior is preserved. CEO-SEQ-001 remains deferred, and no sequencing policy change is authorized. |
+| CODE-WO-013 — Historical Eras & Scenario Starts | Partially Complete / Historical Placement Review Required | P0-C campaign lifecycle coverage creates a real campaign for every supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and 807 territories. This does **not** yet prove era-specific roster correctness, historically plausible capital placement, starting forces/resources/technology, or all nation-anchor cases. Do not reassign the whole package; close only the unverified acceptance items. |
+| CODE-WO-016 — User Interface & Navigation | Partially Complete / Ready for Review on Save UI Scope | ENG-010 delivers save/continue/recovery and import/export integration in PR #9. Full navigation, accessibility, and every-screen acceptance are not evidenced. |
+| CODE-WO-017 — Events, Newspaper & Notifications | Partially Complete / Ready for Review on Newspaper Scope | Newspaper visibility, historical exploration, public/private diplomacy, and battle-report access have focused regression coverage. Full event-trigger, notification-queue, and 12-turn retention acceptance remains open. |
+| CODE-WO-019 — Save/Load & Local Persistence | Ready for Review | ENG-002 delivers IndexedDB repository, three rotating autosaves, ten manual slots, protected milestones, recovery, migration, import/export, and quota-safe behavior with focused acceptance tests in PR #9. |
+| CODE-WO-021 — Audio & Music Runtime | Not Started | No audio-runtime acceptance evidence is recorded in this register. The sequencing regression test is unrelated to audio and must not be counted here. |
+| CODE-WO-023 — Automated Testing & QA Harness | Ready for Review | Node-based regression tests and reliability CI are present in PR #9. Broad release QA remains deferred; this does not imply all gameplay domains are covered. |
+| CODE-WO-027 — Integration & Release Management | Partially Complete / Ready for Review | Branch/PR governance, ownership manifests, integration status, and rollback/hand-off notes are documented. PR #9 still requires CEO review and approval before merge. |
+| CODE-WO-029 — Documentation & Developer Handoff | Partially Complete / Ready for Review | Production plan, engineering/art work orders, project status, and test instructions are documented. Final system-wide documentation remains open. |
+
+All other CODE-WO packages remain **Not Started / Ready to Assign** unless a later evidence-backed update is recorded. No package is marked Approved or Integrated solely because its source code or a partial test exists.
+
+### Numbering and test crosswalk
+
+The CODE-WO-001–030 register is a separate package series from the 1.1 ENG-001–012 register and from earlier P0/reliability task labels. Do not infer completion by matching numbers across series. In particular:
+- The eight-era smoke test is evidence relevant to CODE-WO-013, but is not the full historical-placement acceptance package.
+- The map-integrity test is evidence relevant to CODE-WO-003, not CODE-WO-019.
+- The save/load acceptance suite is evidence relevant to CODE-WO-019, not CODE-WO-016.
+- The comparator regression test is evidence for the CEO-SEQ-001 decision record / turn-engine review, not the Audio & Music package CODE-WO-021.
