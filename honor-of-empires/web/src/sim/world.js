@@ -480,7 +480,14 @@ export function createCity(state, territoryId, level = 1) {
 export function pushNews(state, item) {
   const id = state.meta.nextIds ? state.meta.nextIds.news++ : (state.newsLog?.length ?? 0) + 1;
   state.newsLog = state.newsLog || [];
-  state.newsLog.push({ id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item });
+  const newsItem = { id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item };
+  // Location-free peace and ordinary diplomatic announcements are public by default.
+  // Producers can explicitly mark covert/secret operations private, and an explicit
+  // public:false is never overridden by this default.
+  if (newsItem.public == null && (newsItem.kind === 'peace' || newsItem.kind === 'diplomacy')) {
+    newsItem.public = !/(covert|proxy arms|secret|cyber|espionage)/i.test(newsItem.text || '');
+  }
+  state.newsLog.push(newsItem);
   if (state.newsLog.length > 400) {
     // keep the player's own story (up to 300 items) and only the most recent world news, so the chronicle and the
     // newspaper archive reach back far further than ten turns
