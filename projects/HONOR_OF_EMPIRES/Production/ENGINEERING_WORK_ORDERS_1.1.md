@@ -443,6 +443,7 @@ This section records actual delivery state for the current integration batch. â€
 - Updated the core-shell header to describe its actual production role as the campaign-state/turn-transaction boundary, rather than the stale isolated-prototype status.
 - Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, protected Session order identity, restored-queue ID continuity, and recoverable committed-state/queue behavior during turn resolution; included in reliability CI.
 - Reliability CI runs once per candidate-branch commit (push trigger only), avoiding duplicate push plus pull-request executions.
+- The battle-report visibility guard now clears an inaccessible pending report before continuing the notification sequence, preventing the same hidden foreign battle from being retried on every subsequent turn.
 - No map data, comparator behavior, or `main` changes.
 
 ## Parallel execution plan
