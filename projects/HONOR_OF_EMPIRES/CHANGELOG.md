@@ -25,3 +25,15 @@ All meaningful project-control and source changes are recorded here. Newest entr
 - Added one-file lock and exact file-manifest rules.
 - Recorded current CEO guardrails: 807-territory map freeze, deterministic order decision pending, and Play upload-key isolation.
 - No game source files were modified.
+
+
+## 2026-12-01 — ENG-003 historical starts and ENG-010 recovery hardening
+
+- Added selected-nation/start-era validation in both world generation and campaign initialization; unknown or cross-era roster selections are rejected.
+- Added eight-era historical-start acceptance coverage for roster identity, capitals, starting units, resources, research, and era-system unlocks while preserving the Ancient founding-culture model and frozen 807-territory map.
+- Recovery saves now remain eligible while the UI is busy resolving a turn because GameCore retains the previous committed snapshot and player queue until atomic commit; duplicate lifecycle writes are coalesced.
+- Inaccessible or trimmed battle reports are removed from the pending notification queue instead of being retried indefinitely.
+- Save restoration now accepts only Session's canonical `p-<turn>-<sequence>` queued-order IDs.
+- Ordinary peace and diplomacy news now defaults to public; explicit private flags and covert/secret/cyber/espionage classifications remain private.
+- Reliability workflow now includes ENG-003 historical starts and ENG-011 core integration tests. The latest run's newspaper regression is corrected in the candidate; follow-up workflow evidence is pending.
+- Candidate branch synchronized with the latest `main`; no production main changes, map edits, or comparator policy changes were made.
