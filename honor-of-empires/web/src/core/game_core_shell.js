@@ -1,11 +1,11 @@
 /**
- * Honor of Empires 0.1 — Vanilla Game Core Shell
- * Status: isolated prototype; not integrated or promoted.
- * Built against the CEO-approved 2026-11-24 architecture baseline and Grok's
- * lifecycle hardening contracts. No gameplay mechanics are implemented here.
+ * Honor of Empires — Campaign Core
+ * Production campaign-state and turn-transaction boundary used by Session.
+ * Owns immutable committed snapshots, validated order queues, single-flight
+ * turn resolution, and atomic in-memory commits. Gameplay rules remain in sim systems.
  *
- * IMPORTANT: compareOrders is required. The deterministic order tie-breaker
- * has not been CEO-approved and is deliberately not chosen in this shell.
+ * IMPORTANT: compareOrders is an injected dependency. The production comparator
+ * remains unchanged; its future sequencing policy is pending the CEO decision.
  */
 
 export const CORE_SCHEMA_VERSION = 1;
