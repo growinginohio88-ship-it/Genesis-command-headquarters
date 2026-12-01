@@ -9,8 +9,11 @@ const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
 
 /** Can this nation learn this technology now (it exists, is not locked, is unknown, and its prerequisites are known)? */
 export function canLearn(state, civId, techId) {
-  const t = TECH_BY_ID[techId]; const R = state.research?.[civId];
-  if (!t || !R || t.locked) return false;
+  const t = TECH_BY_ID[techId]; const R = state.research?.[civId]; const civ = state.civilizations?.[civId];
+  if (!t || !R || !civ?.alive || t.locked || !Array.isArray(R.known)) return false;
+  const techEra = ERA_BY_ID[t.era];
+  const civEra = ERA_BY_ID[civ.eraId];
+  if (!techEra || !civEra || techEra.index > civEra.index) return false;
   if (!t.repeatable && R.known.includes(techId)) return false;
   return t.requires.every(x => R.known.includes(x));
 }
