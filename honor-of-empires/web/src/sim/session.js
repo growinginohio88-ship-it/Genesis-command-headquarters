@@ -180,14 +180,26 @@ export function encodeSession(session) {
   const env = session.envelope(); env.label = saveLabel(session); env.build = GAME_BUILD;
   return { env, text: compressSave(JSON.stringify(env)) };
 }
-/** Save a campaign. If storage is full, the slot's old copy (being replaced anyway) is dropped and the save retried once. */
+/** Save a campaign without ever deleting the previous valid copy to make room. */
 export function saveToSlot(storage, slot, session) {
   const { env, text } = encodeSession(session);
   const key = SAVE_PREFIX + slot;
-  try { storage.setItem(key, text); }
-  catch (err) {
-    // out of room: drop this slot's old copy (it is being replaced anyway) and try once more
-    try { storage.removeItem(key); storage.setItem(key, text); } catch { throw err; }
+  let previous = null;
+  try {
+    previous = storage.getItem(key);
+    storage.setItem(key, text);
+    if (storage.getItem(key) !== text) throw new Error('Save verification failed');
+  } catch (err) {
+    // Web Storage writes are atomic: quota errors leave the old value intact. If a
+    // backend did write a different value but failed verification, make a best-effort
+    // rollback. Never remove the old save as a quota-recovery strategy.
+    try {
+      if (storage.getItem(key) !== previous) {
+        if (previous == null) storage.removeItem(key);
+        else storage.setItem(key, previous);
+      }
+    } catch { /* keep the original write/verification error */ }
+    throw err;
   }
   return env;
 }
