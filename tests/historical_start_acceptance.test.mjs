@@ -30,7 +30,7 @@ function distanceDegrees(a, b) {
 }
 
 test('the complete historical roster has unique identities and valid homeland anchors', () => {
-  assert.equal(ROSTER.length, 255, 'the approved 255-nation roster must remain intact');
+  assert.equal(ROSTER.length, 335, 'the combined roster must retain 255 source nations plus 80 approved additions');
   const ids = ROSTER.map(n => n.id);
   assert.equal(new Set(ids).size, ids.length, 'roster nation IDs must be unique');
 
