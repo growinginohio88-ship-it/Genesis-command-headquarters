@@ -36,7 +36,8 @@ export function advancePiracy(state, newsFn) {
 
   const fleetsByCiv = new Map();
   for (const a of Object.values(state.armies || {})) {
-    if (a.territoryId?.startsWith('z') && Object.keys(a.units || {}).length > 0) {
+    const active = Object.entries(a.units || {}).filter(([, n]) => n > 0);
+    if (a.territoryId?.startsWith('z') && active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval)) {
       fleetsByCiv.set(a.owner, (fleetsByCiv.get(a.owner) || 0) + 1);
     }
   }
@@ -90,6 +91,7 @@ export function advancePiracy(state, newsFn) {
 /** 1-tap Anti-Piracy Charter (suppresses piracy for 15 turns via commitImmediate). */
 export function enactAntiPiracyCharter(state, civId, newsFn) {
   const res = state.resources?.[civId];
+  if (!state.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
   if (!res || (res.gold || 0) < 90 || (res.influence || 0) < 12) {
     return { ok: false, reason: 'Need 90 Gold and 12 Influence to enact an Anti-Piracy Charter.' };
   }
@@ -105,9 +107,13 @@ export function enactAntiPiracyCharter(state, civId, newsFn) {
 
 /** Covert Op hook: Sponsor Privateers against a rival nation. */
 export function sponsorPrivateersOn(state, targetCivId, newsFn) {
+  const target = state.civilizations?.[targetCivId];
+  if (!target?.alive) return { ok: false, reason: 'Target nation is no longer active.' };
   state.piracy ??= { active: true, globalLevel: 0, byCiv: {}, charteredUntil: {} };
   state.piracy.active = true;
   state.piracy.byCiv[targetCivId] = Math.min(100, (state.piracy.byCiv[targetCivId] || 0) + 38);
   const info = pirateEraInfo((state.calendar?.worldEra ?? state.calendar?.eraId));
-  newsFn?.({ kind: 'event', text: `${info.icon} Covertly funded ${info.name} have surged along ${state.civilizations[targetCivId]?.displayName}'s trade routes!`, civIds: [targetCivId], importance: 2 });
+  const summary = `${info.name} have surged along ${target.displayName}'s trade routes.`;
+  newsFn?.({ kind: 'event', text: `${info.icon} Covertly funded ${summary}`, civIds: [targetCivId], importance: 2 });
+  return { ok: true, summary };
 }
