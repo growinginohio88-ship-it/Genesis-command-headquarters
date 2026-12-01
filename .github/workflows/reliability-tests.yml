@@ -34,8 +34,6 @@ jobs:
         run: node --experimental-default-type=module tests/intelligence/diplomacy_intelligence_acceptance.test.mjs
       - name: Economy and governance acceptance
         run: node --experimental-default-type=module tests/economy/economy_governance_acceptance.test.mjs
-      - name: Economy and governance acceptance
-        run: node --experimental-default-type=module tests/economy/economy_governance_acceptance.test.mjs
       - name: Campaign core integration regression
         run: node --experimental-default-type=module tests/core_integration.test.mjs
       - name: Sequencing production regression
