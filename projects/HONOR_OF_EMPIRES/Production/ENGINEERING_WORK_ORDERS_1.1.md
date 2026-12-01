@@ -447,8 +447,8 @@ This section records actual delivery state for the current integration batch. â€
 
 - ENG-001, ENG-002, and ENG-010 are delivered in draft PR #9 and remain pending CEO review/approval; they are not marked merged.
 - ENG-011 is ready for CEO review on draft PR #9. Do not merge without the required CEO approval.
-- ENG-003 is partially covered by existing P0-C all-era campaign tests and CODE-WO-013; do not reassign the full package. Complete only the unverified historical roster/anchor/starting-content checks. ENG-004 through ENG-009 remain separate packages and require exact file manifests and one-file ownership locks.
-- ENG-012 remains deferred for this integration pass; use existing CI/emulator evidence and request Grok's read-only review at the next meaningful milestone rather than starting a broad test campaign.
+- ENG-003 through ENG-009 are delivered as reviewable, separately scoped packages in PR #10, with exact manifests and domain-specific tests. The review-readiness matrix below records each package's evidence and remaining acceptance gaps; do not reassign or duplicate the packages.
+- ENG-012's read-only evidence pack and three-seed 450-turn campaign results are delivered in PR #10. Grok's independent review and final Android/device release gates remain pending.
 - The 807-territory map remains frozen, compareOrders remains unchanged pending CEO-SEQ-001, and main remains untouched.
 
 ## Required handoff format
