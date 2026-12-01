@@ -139,6 +139,7 @@ This implementation does not change map data, game rules, turn sequencing, the e
 - Added best-effort persistent-storage request, storage usage/quota diagnostics, and a startup IndexedDB write/read probe whose retained marker verifies data survives application relaunch.
 - Added cumulative playtime to optional envelope metadata without changing CampaignState or the compressed codec.
 - Wired main-menu loading, saving, import/export, and in-game saving to the repository; the in-game menu now exposes ten manual slots.
+- Deferred the simulation, map renderer, game UI, and save repository imports until after the main menu's first paint or the player requests a campaign/save screen, reducing cold-start work.
 - Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, and fallback behavior.
 
 ## 10. Remaining validation
