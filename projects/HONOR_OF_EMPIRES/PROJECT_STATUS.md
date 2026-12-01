@@ -2,72 +2,77 @@
 
 **Last updated:** 2026-12-01  
 **Current source:** Honor of Empires 1.1  
-**Repository root:** honor-of-empires/  
-**Status:** Production hardening candidate PR #9 open and synchronized with latest main; ENG-003 and ENG-010 follow-up fixes included. Latest reliability run exposed one newspaper visibility regression; producer-side fix is committed and awaiting the next workflow result. API 36 Android build/emulator persistence evidence is retained; physical-device and extended campaign QA remain pending.
+**Repository root:** `honor-of-empires/`  
+**Integrated main baseline before this status update:** `afdd767f3bb1d462a7192ed43da57116c2e642b5`  
+**Status:** ENG-001 through ENG-011 implementation batches are merged. ENG-012 independent release QA is the next gate. Integrated-main API 36 Android build/emulator validation is running separately; physical-device and 450-turn long-campaign evidence remain outstanding.
 
 ## Current baseline
 
-- PR #4 imported the exact HonorOfEmpires-1.1-source.zip archive into main.
-- Merge commit: 580e28706f0fda4be4a62f477bee5a1484dad5e2.
-- Source import checksum and safe archive checks passed.
-- JavaScript/MJS syntax checks passed.
-- Frozen map validation passed: 807 unique territories; no dangling or asymmetric adjacency references.
-- Main art resolver static paths, wonder images, playlist references, and all eight new culture map sprite sets passed file-presence checks.
+- PR #4 imported the approved Honor of Empires 1.1 source archive; original source baseline: `580e28706f0fda4be4a62f477bee5a1484dad5e2`.
+- Canonical map: 807 territories, stable IDs, frozen geometry, no authorized edits.
+- Main now includes the foundation/save/core integration batch (PR #9) and all domain-hardening batches (PR #12–17).
+- The 335-nation combined roster and eight-era historical starts are preserved.
+- The production comparator and submitted-sequence behavior remain unchanged pending CEO-SEQ-001.
+- Single-player offline campaign and local persistence remain the release target.
 
-## Current verified gaps
+## Integrated engineering work orders
 
-The following items were baseline findings at source intake. Candidate fixes are consolidated in PR #9; none is release-complete until the PR is merged and its remaining acceptance gates are closed.
+| Work order | Status | Integrated delivery |
+|---|---|---|
+| ENG-001 — Build, test harness and Android | **Merged** | PR #9: reproducible native scripts, npm lockfile, API 36 build workflow, unsigned AAB/debug APK, build manifest, emulator launch/persistence checks and seeded pace benchmark |
+| ENG-002 — Save reliability and recovery | **Merged** | PR #9: IndexedDB, three rotating autosaves, ten manual slots, protected milestones, staged verified writes, crash recovery, migration, import/export and quota-safe behavior |
+| ENG-003 — Eight-era starts and historical placement | **Merged** | PR #9: selected nation/start-era validation, 335-nation roster/anchor integrity and eight-era acceptance for AI roster identity, homeland, capitals, starting forces, resources, research and era systems |
+| ENG-004 — AI planner and strategic behaviour | **Merged** | PR #12: observer-visible threat estimates, archetype strategic modifiers and fixed-seed eight-era/multi-nation AI acceptance |
+| ENG-005 — Military, naval, command and supply | **Merged** | PR #13: casualty edge cases, reinforcement validation, neutral-territory supply, enemy supply denial and real adjacent-fleet coastal supply |
+| ENG-006 — Diplomacy, espionage, peace and intelligence | **Merged** | PR #14: covert-operation validation and privateer effect, live-war peace validation, annex deduplication, active-fleet piracy pressure, spy reveal expiry and hidden-army secrecy |
+| ENG-007 — Economy, research, government and council | **Merged** | PR #15: era-gated research and queue progression, government action validation, council seat unlocks, stable Great Person promotion IDs and religious action safeguards |
+| ENG-008 — Future era, endgame, events and victory | **Merged** | PR #16: pending-event validation, WMD/kinetic target safeguards, galactic operation validation, wonder construction safeguards, counter-tech clock behavior and all five victory paths |
+| ENG-009 — Map renderer and mobile performance | **Merged** | PR #17: idle RAF suspension, viewport spatial-grid rendering, disposable sprite listeners, active-unit fleet/counter classification and renderer spatial acceptance |
+| ENG-010 — Mobile UI and save integration | **Merged** | PR #9: save/continue/recovery/import/export UI; lifecycle recovery during turn resolution; coalesced background writes; inaccessible battle-report cleanup; canonical restored order IDs |
+| ENG-011 — Central integration and architecture | **Merged** | PR #9 plus PR #12–17 integration: CampaignState validation, player queue ownership, integration gates, sequencing hold, map freeze and central release coordination |
+| ENG-012 — Independent release QA | **Ready for Grok handoff; not yet executed** | Read-only QA package prepared in `Production/ENG-012_READ_ONLY_QA_HANDOFF.md`; 450-turn multi-seed campaign, physical-device checks and severity-ranked release report remain outstanding |
 
-1. **Android build and persistence:** API 36 Gradle build, unsigned AAB/test APK generation, emulator launch, and IndexedDB persistence passed on candidate source commit 4727ebc2. Physical Galaxy S21 FE validation remains outstanding.
-2. **Automated tests:** Node regression harness covers map integrity, newspaper intelligence, campaign lifecycle, sequencing preservation, save/load and repository behavior. The latest CI run on 2026-12-01 found a public-news default regression (7 newspaper assertions passed, 1 failed); the fix is committed in `8658af1` and a follow-up run is pending.
-3. **Native build scripts:** ENG-001 supplies deterministic web asset preparation, build verification, pace benchmark, lockfile and API 36 workflow.
-4. **Save reliability:** ENG-002 supplies IndexedDB, three rotating autosaves, ten manual slots, protected milestones, recovery, legacy migration, import/export and quota-safe writes.
-5. **Save retry safety:** staged/verified writes preserve the previous valid save on failure.
-6. **Build metadata and UI:** ENG-010 aligns metadata to release 1.1 and integrates save/continue/recovery/import/export. Follow-up fixes now cover recovery while a turn is resolving, duplicate lifecycle events, inaccessible battle-report queue cleanup and canonical restored order IDs.
-7. **Historical starts:** ENG-003 now validates selected nation/era consistency and adds eight-era start coverage for roster identity, capitals, starting units, resources and technologies.
-8. **Visual art quality:** Pixel-level QA and final art approval remain incomplete. Legacy ART-WO-004 awaits final QA; ART-WO-005 Muse sign-off and ART-WO-006 final art approval remain pending. Six new Art Bible samples remain PROPOSED.
+## Pull request and verification record
+
+- **PR #9** — Foundation, save system, ENG-003, ENG-010 and ENG-011. Merged 2026-12-01. Reliability workflow passed on `ea2d2bafc6f059b32a5deeb0a937531cf601cfce`.
+- **PR #11** — ENG-003 duplicate focused branch. Closed unmerged because the same implementation and historical-start acceptance suite were already integrated through PR #9. Do not reopen or merge it.
+- **PR #12** — ENG-004. Merged; reliability workflow passed on `c7c847023709c758f0d0168ca8a56ae9c0438334`.
+- **PR #13** — ENG-005. Merged; reliability workflow passed on `6ed57ba10a85500a55e0716955603bde074968d5` (the military acceptance batch also passed on its earlier synchronized candidate).
+- **PR #14** — ENG-006. Merged; reliability workflow passed on `69c2d394d00066666de5e51680986f9d031d3248`.
+- **PR #15** — ENG-007. Merged; reliability workflow passed on `76c340371c4d4b1556409321f605a3b6d772e022`.
+- **PR #16** — ENG-008. Merged; all 17 verification steps passed on `362eb591bcae36db64961860a41e6bda7d17f420`.
+- **PR #17** — ENG-009. Merged; all 18 verification steps passed on `2ec7fca6df39981f17ff3931bbf41fca03e585d9`.
+
+Earlier failed CI runs were corrected on their respective branches; the final successful candidate runs listed above are the acceptance evidence. Do not count intermediate failed runs as current defects.
+
+## Current verification gaps and release gates
+
+1. **Integrated-main Android build:** API 36 build/emulator persistence passed on the earlier foundation candidate. A fresh build is running against the post-ENG-009 integrated source using branch `honor-of-empires/verify-integrated-main-2026-12-01`, Actions run `46708118179`. Record its final result and artifacts before release sign-off.
+2. **Physical Android validation:** Galaxy S21 FE and a representative lower-end Android device still need real-device startup, resume, rotation, touch, map interaction, save/load and memory checks. Emulator success is not physical-device evidence.
+3. **Long campaign:** ENG-012 still needs at least one 450-turn (or longest supported pace) campaign across multiple seeds, with save/load at early, middle, late and era-transition points.
+4. **Map performance:** renderer code and spatial acceptance are integrated, but physical-device frame-time, memory and pan/zoom/hit-test measurements are not yet recorded.
+5. **Audio runtime:** the ENG-021 / CODE-WO-021 audio-runtime scope has not been completed by the engineering orders in this batch.
+6. **Art approval:** visual/pixel QA and final Muse sign-off remain separate gates. ART-WO-004 final QA, ART-WO-005 Muse sign-off, ART-WO-006 final approval and the six proposed Art Bible samples remain subject to their existing review gates.
+7. **Sequencing:** compareOrders and submitted-sequence tie-breaking remain legacy behavior pending CEO-SEQ-001. No implementation change is authorized.
+8. **Release signing:** unsigned AABs must be signed through the verified official Play upload-key process. Never commit or expose the keystore or credentials.
 
 ## Locked decisions
 
-- 807-territory map remains frozen.
-- compareOrders deterministic tie-break remains deferred for CEO decision.
-- Official Play upload key remains isolated and must never be committed.
-- Approved save target: 3 rotating autosaves, 10 manual slots, separate protected era milestones, crash recovery.
-- Single-player offline gameplay remains the release target.
+- 807-territory canonical map is frozen.
+- Do not change compareOrders or submitted-sequence policy before the CEO vote.
+- Preserve existing saves and the approved 3 autosave / 10 manual / protected milestone / recovery model.
+- Preserve offline single-player gameplay.
 - Tactical battles remain post-core priority.
+- Keep official Play upload signing material isolated from CI and test signing.
 
-## Production plan
+## Immediate next actions
 
-See:
-- projects/HONOR_OF_EMPIRES/Production/MASTER_PRODUCTION_PLAN_1.1.md
-- projects/HONOR_OF_EMPIRES/Production/ART_REQUIREMENTS_AND_WORK_ORDERS_1.1.md
-- projects/HONOR_OF_EMPIRES/Production/ENGINEERING_WORK_ORDERS_1.1.md
-
-## ENG-011 integration progress — 2026-12-01
-
-The central integration lead has completed the first core-hardening pass on the PR #9 branch:
-- Immediate state commits validate CampaignState before replacing the committed snapshot.
-- Sequencing documentation now records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
-- The campaign-core source header now matches its production role.
-- Focused core integration tests cover state-commit invariants, in-flight turn behavior, recovery snapshot semantics, and restored queue continuity.
-- Android API 36 Gradle build and emulator launch/IndexedDB persistence passed on candidate source commit 4727ebc2; AAB, test APK, emulator screenshot and logs are retained as GitHub Actions artifacts. The PR publish job was skipped.
-- Ownership was respected: Session and GameUI follow-up fixes were completed under ENG-010, while core/order changes remain under ENG-011. The core queue rejects non-player civilization orders. Session now rejects noncanonical restored order IDs. GameUI now saves the last committed state plus queued orders when hidden during turn resolution, coalesces lifecycle recovery writes, and clears inaccessible battle reports from the pending queue.
-- The branch was synchronized with the latest main through a two-parent merge commit; the current candidate is 207 commits ahead and zero behind main. No production `main` changes have been made by this candidate.
-- Reliability CI previously passed its baseline suite; the latest run on the updated candidate exposed the newspaper public-default issue. `pushNews` now defaults ordinary peace/diplomacy items to public while preserving explicit private flags and classifying covert/secret/cyber/espionage items as private by default. The fix awaits the next CI result.
-- API 36 Android build and emulator IndexedDB persistence passed on candidate source commit 4727ebc2. The 807-territory map and production comparator remain unchanged.
-
-## Immediate priority
-
-1. Complete the current PR #9 reliability run and merge the foundation batch once its acceptance workflow is green.
-2. Execute ENG-004 through ENG-009 in order of practical dependencies, preserving each work order's exact writable paths and the frozen map.
-3. Resolve domain defects in the implementation pass; avoid repeating already-passed foundation tests.
-4. Continue the art integration readiness work under ENG-011 only after the approved source archives and manifests are staged; keep unapproved Art Bible samples out of runtime.
-5. Request Grok's ENG-012 read-only release QA after the domain-hardening batch reaches an integrated milestone.
-
-## Work-order reconciliation — 2026-12-01
-
-The separate legacy CODE-WO and ART-WO registers have been audited and their evidence-backed status snapshots appended. CODE-WO-013 is partially covered by the existing all-era campaign lifecycle regression test; ENG-003 now addresses the remaining historical-placement acceptance gap in the PR #9 candidate. Legacy ART-WO-001/002/004/005/006 deliveries are recorded with their actual review gates; ART-WO-003 remains in progress. The new 1.1 ENG and ART identifiers are separate series and must not be cross-assigned by matching numbers.
+1. Finish and inspect integrated-main API 36 Android build/emulator run `46708118179`.
+2. Hand the read-only ENG-012 package to Grok for the long-campaign and release QA pass.
+3. Complete physical-device map/lifecycle performance measurements and record real results.
+4. Continue Muse's outstanding art review/sign-off work without regenerating approved assets.
+5. Hold CEO-SEQ-001 vote only when the CEO is ready; do not block unrelated implementation on it.
 
 ## Integration ownership
 
-ChatGPT is the central integration lead and owns cross-system order/turn pipeline files, art resolver integration, source control sequencing, regression review, changelog, and release readiness. Routine compliant PRs may be merged under the CEO's standing delegation. Material product or scope changes remain CEO decisions.
+ChatGPT is the central integration lead and owns cross-system order/turn pipeline files, art resolver integration, source control sequencing, regression review, changelog, version register and release readiness. Routine compliant fixes may be integrated under the CEO's standing delegation. Material product, balance or scope changes remain CEO decisions.
