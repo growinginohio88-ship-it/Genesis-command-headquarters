@@ -388,11 +388,11 @@ session.js, save_codec.js, save_store.js, orders.js, systems.js, map_data.js, ar
 
 **Priority:** P1; execute after binary assets are staged from the CEO-approved delivery archives.  
 **Owner:** ChatGPT only under ENG-011.  
-**Source of truth:** `work-orders/art/ART-WORK-ORDER-REGISTER.md`, `ART_IMPLEMENTATION_READINESS_2026-12-01.md`, and `manifests/ART-WO-010_Ancient_Roster_Mapping.json`. The optimized 394-image staging archive `ART_WO_009_010_RUNTIME_ASSETS_READY.zip` has been prepared in the current handoff and includes the per-file SHA-256 manifest and destination paths; it is not yet committed to the runtime tree.
+**Source of truth:** `work-orders/art/ART-WORK-ORDER-REGISTER.md`, `ART_IMPLEMENTATION_READINESS_2026-12-01.md`, `manifests/ART-WO-010_Ancient_Roster_Mapping.json`, and `manifests/ART-WO-009_Active_Tech_ID_Crosswalk.json`. The optimized 394-image staging archive `ART_WO_009_010_RUNTIME_ASSETS_READY.zip` has been prepared in the current handoff and includes the per-file SHA-256 manifest and destination paths; it is not yet committed to the runtime tree.
 
 #### ART-WO-009 — 334 technology icons
 - Active registry source: `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base techs plus `combat.js`, `tech_tree.js`, and `era_gates.js`.
-- The active registry contains 334 unique IDs; the delivered icon archives contain 334 unique masters. Run an exact set comparison after staging, not just a count comparison.
+- The active registry contains 334 unique IDs; the delivered icon archives contain 334 unique masters. The committed crosswalk maps all active IDs and the per-era counts match the art packages exactly. Run exact file presence/SHA-256 checks after staging.
 - Runtime target folder: `honor-of-empires/web/src/assets/tech/icons/<era>/`.
 - Use the 256px WebP derivative for runtime. Keep 1024px masters, contact sheets, and review-only 48/64/128px exports out of the Android runtime bundle.
 - Update `techSquareArt(tech)` in `honor-of-empires/web/src/ui/art.js` to resolve by exact `tech.id` to the matching `HOE_ICON_TECH_<ID>_01.webp` asset. Keep the existing 32-image heuristic resolver as fallback for missing/unknown IDs.
