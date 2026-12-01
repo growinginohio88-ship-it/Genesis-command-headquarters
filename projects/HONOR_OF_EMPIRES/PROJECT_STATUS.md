@@ -16,13 +16,15 @@
 
 ## Current verified gaps
 
-1. The exact imported main baseline has not yet completed its own Android build/emulator run.
-2. No automated game test suite was found in the imported source.
-3. Native package scripts reference missing prepare_www.mjs, verify_build.mjs, and pace_check.mjs.
-4. Save system currently has one autosave and three manual slots; it does not yet meet the approved 3 autosave / 10 manual / protected milestone design.
-5. Save retry can delete the existing slot before retrying a failed write.
-6. Native package version is 1.1.0; GAME_BUILD is 1.0.
-7. Pixel-level visual art QA has not yet been completed.
+The following items were baseline findings at source intake; the first six have candidate fixes/evidence in draft PR #9 and must not be treated as release-complete until that PR is reviewed and merged.
+
+1. **Android build and persistence:** API 36 Gradle build, test APK/unsigned AAB generation, emulator launch, and IndexedDB persistence passed on candidate source commit 4727ebc2. The later reliability CI passed on candidate commit 5ff3d04b. The current PR head has newer documentation/test-label commits; its reliability workflows are running.
+2. **Automated tests:** Node regression harness and focused map, newspaper/intelligence, save/load, campaign-lifecycle, and sequencing tests are present on PR #9. Extended campaign QA remains pending.
+3. **Native build scripts:** ENG-001 supplies the missing preparation, verification, and pace-check helpers plus npm lockfile/CI integration on PR #9.
+4. **Save reliability:** ENG-002 supplies IndexedDB, three rotating autosaves, ten manual slots, protected milestones, recovery, migration, import/export, and quota-safe writes on PR #9.
+5. **Save retry safety:** staged/verified writes preserve the previous valid save on failure in the candidate implementation.
+6. **Build metadata:** ENG-010 aligns save metadata to release 1.1 in the candidate.
+7. **Visual art quality:** Pixel-level QA and final art approval remain incomplete. Legacy ART-WO-004 still awaits final QA; ART-WO-005 Muse sign-off and ART-WO-006 final art approval remain pending. The six new Art Bible samples remain PROPOSED.
 
 ## Locked decisions
 
