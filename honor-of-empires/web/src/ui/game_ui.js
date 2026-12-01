@@ -806,11 +806,27 @@ export class GameUI {
     if (queued.length) { this.toast(`${tpl.name}: queued ${queued.length} regiments (${queued.slice(0, 3).join(', ')}${queued.length > 3 ? '…' : ''}).`); this.refresh(); }
     else this.toast(`Not enough gold, manpower, or unlocked units for ${tpl.name}.`, true);
   }
+  /** A battle report is known only through player participation or current sight of its battlefield. */
+  canViewBattleReport(rep) {
+    if (!rep) return false;
+    const pid = this.s.playerId;
+    if (rep.attackerId === pid || rep.defenderId === pid || rep.winnerId === pid) return true;
+    const tid = rep.territoryId;
+    if (!tid) return false;
+    if (this.st.territories?.[tid]?.owner === pid) return true;
+    const visible = this.s.intelligence?.[pid]?.visible;
+    return Array.isArray(visible) && visible.includes(tid);
+  }
   /** Rome: Total War style Battle Report modal with casualty/wounded/POW ledger and prisoner disposition. */
   showBattleReport(battleId, onNext) {
     const st = this.st, pid = this.s.playerId;
     const rep = (st.battleReports || []).find(b => b.id === battleId);
     if (!rep) { onNext?.(); return; }
+    if (!this.canViewBattleReport(rep)) {
+      this.toast('That battle report is outside your current intelligence.', true);
+      onNext?.();
+      return;
+    }
     // Remove from pending once opened (via commitImmediate so frozen GameCore state stays valid)
     if (Array.isArray(st.pendingBattleReports) && st.pendingBattleReports.includes(battleId)) {
       this.s.commitImmediate(draft => { draft.pendingBattleReports = (draft.pendingBattleReports || []).filter(x => x !== battleId); });
@@ -1676,7 +1692,7 @@ export class GameUI {
     h += `<div class="sec">ARMIES</div>` + (armies.filter(a => !isFleet(a)).map(a => armyRow(st, a, pid, true, this)).join('') || '<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     if (knows(st, pid, 'sailing') || armies.some(isFleet)) h += `<div class="sec">FLEETS</div>` + (armies.filter(isFleet).map(a => armyRow(st, a, pid, true)).join('') || '<p class="note">No fleets. Build galleys in a city with a Harbor, then Raise Fleet.</p>');
     h += `<div class="sec">GARRISONS</div>` + Object.values(st.territories).filter(t => t.owner === pid).map(t => { const c = st.cities[t.id]; const hasShip = Object.entries(c?.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval); return unitCount(c?.garrison) ? `<div class="row"><div class="main"><b>${esc(c.name.toUpperCase())}</b><span>${unitList(c.garrison)}${c.walls ? ` · walls ${c.walls}` : ''}</span></div><button class="act" data-a="recruit-menu" data-t="${t.id}">RECRUIT</button><button class="act" data-a="form-menu" data-t="${t.id}">RAISE ARMY</button>${hasShip ? `<button class="act" data-a="fleet-menu" data-t="${t.id}">RAISE FLEET</button>` : ''}</div>` : ''; }).join('');
-    const recentBats = (st.battleReports || []).slice(0, 8);
+    const recentBats = (st.battleReports || []).filter(br => this.canViewBattleReport(br)).slice(0, 8);
     h += `<div class="sec">WORLD HISTORY TIMELAPSE</div><div class="acts"><button class="act primary" data-a="timelapse">🎬 WATCH CAMPAIGN TIMELAPSE (${(st.historyLog || []).length} turns)</button></div>`;
     if (recentBats.length) {
       h += `<div class="sec">BATTLE CHRONICLE</div>` + recentBats.map(br => {
