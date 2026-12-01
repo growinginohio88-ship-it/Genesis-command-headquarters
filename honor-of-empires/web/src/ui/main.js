@@ -209,7 +209,6 @@ function launch(session, fresh) {
   if (fresh) {
     const initialEra = session.state.civilizations[session.playerId]?.eraId;
     saveRepository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
-    saveRepository.saveRecovery(session).catch(error => console.warn('Initial recovery save failed', error));
     if (initialEra) saveRepository.saveMilestone(session, initialEra).catch(error => console.warn('Initial era milestone failed', error));
   }
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
