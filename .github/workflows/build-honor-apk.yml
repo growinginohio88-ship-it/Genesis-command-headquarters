@@ -64,6 +64,29 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
           ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
 
+      - name: Record reproducible build manifest
+        working-directory: honor-of-empires/native/android
+        run: |
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "UTC build time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Node: $(node --version)"
+            echo "npm: $(npm --version)"
+            echo "Android SDK: platform 36 / build-tools 36.0.0"
+            echo "Java:"
+            java -version 2>&1
+            echo "Gradle:"
+            ./gradlew --version
+            echo "Package lock SHA256:"
+            sha256sum ../package-lock.json
+            echo "Play AAB SHA256:"
+            sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
+            echo "Test APK SHA256:"
+            sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
+            echo "Test APK signing certificate:"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
+          } > "$GITHUB_WORKSPACE/HonorOfEmpires-build-manifest.txt"
+
       - uses: actions/upload-artifact@v4
         with:
           name: honor-of-empires-build
