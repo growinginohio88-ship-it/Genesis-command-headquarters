@@ -814,8 +814,10 @@ export class GameUI {
     const tid = rep.territoryId;
     if (!tid) return false;
     if (this.st.territories?.[tid]?.owner === pid) return true;
-    const visible = this.s.intelligence?.[pid]?.visible;
-    return Array.isArray(visible) && visible.includes(tid);
+    const intel = this.s.intelligence?.[pid];
+    const historical = Number.isInteger(rep.turn) && rep.turn < (this.st.turn ?? 0);
+    const known = historical ? intel?.explored : intel?.visible;
+    return Array.isArray(known) && known.includes(tid);
   }
   /** Rome: Total War style Battle Report modal with casualty/wounded/POW ledger and prisoner disposition. */
   showBattleReport(battleId, onNext) {
