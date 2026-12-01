@@ -30,6 +30,8 @@ jobs:
         run: node --experimental-default-type=module tests/ai/ai_strategy_acceptance.test.mjs
       - name: Military supply and casualty acceptance
         run: node --experimental-default-type=module tests/military/military_supply_acceptance.test.mjs
+      - name: Diplomacy and intelligence acceptance
+        run: node --experimental-default-type=module tests/intelligence/diplomacy_intelligence_acceptance.test.mjs
       - name: Campaign core integration regression
         run: node --experimental-default-type=module tests/core_integration.test.mjs
       - name: Sequencing production regression
