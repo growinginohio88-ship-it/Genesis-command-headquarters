@@ -86,11 +86,100 @@ export async function openSaveRepository({
   legacyStorage = globalThis.localStorage,
 } = {}) {
   if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
-  const db = await openDatabase(factory);
-  const repo = new SaveRepository(db);
-  await repo.removeAbandonedStaging();
-  if (legacyStorage) await repo.importLegacy(legacyStorage);
-  return repo;
+  try {
+    const db = await openDatabase(factory);
+    const repo = new SaveRepository(db);
+    await repo.removeAbandonedStaging();
+    if (legacyStorage) await repo.importLegacy(legacyStorage);
+    return repo;
+  } catch (error) {
+    if (!legacyStorage) throw error;
+    return new LocalStorageSaveRepository(legacyStorage, error);
+  }
+}
+
+class LocalStorageSaveRepository {
+  constructor(storage, cause) { this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable'; }
+  key(id) { return SAVE_PREFIX + 'repo_' + id.replace(/[^a-z0-9:_-]/gi, '_'); }
+  async getRecord(id) {
+    const payloadText = this.storage.getItem(this.key(id));
+    if (payloadText == null) return null;
+    let env;
+    try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
+    return makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
+  }
+  async getEnvelope(id) {
+    const record = await this.getRecord(id);
+    if (!record) return null;
+    if (record.corrupt) return { corrupt: true, reason: 'Save validation failed' };
+    return validatePayload(record.payloadText);
+  }
+  async list() {
+    const ids = [...AUTOSAVE_IDS, ...MANUAL_IDS];
+    return (await Promise.all(ids.map(id => this.getRecord(id)))).filter(Boolean);
+  }
+  async saveManual(slot, session, { overwrite = false } = {}) {
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const id = 'manual:' + index, key = this.key(id), old = this.storage.getItem(key);
+    if (old != null && !overwrite) throw new Error('That save slot is already occupied');
+    const { env, text } = encodeSession(session);
+    const previous = old;
+    this.storage.setItem(key, text);
+    if (this.storage.getItem(key) !== text) {
+      try { if (previous == null) this.storage.removeItem(key); else this.storage.setItem(key, previous); } catch {}
+      throw new Error('Save verification failed');
+    }
+    validatePayload(this.storage.getItem(key));
+    return this.getRecord(id);
+  }
+  async saveAutosave(session) {
+    const { env, text } = encodeSession(session);
+    const records = (await Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id)))).filter(Boolean);
+    records.sort((a,b)=>String(a.savedAt).localeCompare(String(b.savedAt)));
+    const id = AUTOSAVE_IDS[records.length ? (AUTOSAVE_IDS.indexOf(records[0].id) + 1) % 3 : 0];
+    this.storage.setItem(this.key(id), text);
+    if (this.storage.getItem(this.key(id)) !== text) throw new Error('Autosave verification failed');
+    validatePayload(text);
+    return this.getRecord(id);
+  }
+  async saveMilestone(session, eraId) {
+    const { env, text } = encodeSession(session);
+    const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
+    if (this.storage.getItem(this.key(id)) != null) return this.getRecord(id);
+    this.storage.setItem(this.key(id), text);
+    return this.getRecord(id);
+  }
+  async saveRecovery(session) {
+    const { text } = encodeSession(session);
+    this.storage.setItem(this.key('recovery:active'), text);
+  }
+  async deleteRecord(id) {
+    if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
+    this.storage.removeItem(this.key(id));
+  }
+  async exportRecord(id) {
+    const record = await this.getRecord(id);
+    if (!record || record.corrupt) return null;
+    validatePayload(record.payloadText);
+    return record.payloadText;
+  }
+  async importManual(slot, payloadText, { overwrite = false } = {}) {
+    const env = validatePayload(String(payloadText).trim());
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const id = 'manual:' + index;
+    if (this.storage.getItem(this.key(id)) != null && !overwrite) throw new Error('That save slot is already occupied');
+    this.storage.setItem(this.key(id), String(payloadText).trim());
+    return this.getRecord(id);
+  }
+  async latestAutosave() {
+    const records = (await Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id)))).filter(Boolean);
+    records.sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
+    return records[0] || null;
+  }
+  async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }
+  async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
 
 export class SaveRepository {
