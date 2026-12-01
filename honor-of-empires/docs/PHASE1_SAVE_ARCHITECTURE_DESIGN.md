@@ -133,7 +133,7 @@ This implementation does not change map data, game rules, turn sequencing, the e
 - Added `web/src/sim/save_repository.js` with IndexedDB stores for saves, metadata, and staging records.
 - Added stage → readback → checksum/decode validation → atomic commit for manual saves, autosaves, milestones, and recovery records.
 - Added three rotating autosave IDs and ten independent manual slots. Manual overwrite requires confirmation; autosave rotation cannot replace manual or milestone records.
-- Added campaign-and-era milestone records and a latest recovery candidate. The Continue screen offers recovery only when its validated record is newer than the latest valid autosave.
+- Added campaign-and-era milestone records and a latest recovery candidate. Recovery is captured on app hide and offered only when its validated committed state, intelligence, or queued orders differ from the latest valid autosave.
 - Added first-launch migration of the four legacy localStorage slots. Original keys remain intact until a later explicit cleanup decision.
 - Added a guarded localStorage fallback with a visible non-durable-storage warning if IndexedDB cannot be opened.
 - Added best-effort persistent-storage request, storage usage/quota diagnostics, and a startup IndexedDB write/read/delete probe before selecting the durable backend.
