@@ -291,7 +291,8 @@ export class SaveRepository {
     const nextIndex = ((Number(pointer?.value) || 0) % AUTOSAVE_IDS.length);
     const id = AUTOSAVE_IDS[nextIndex];
     const old = await requestResult(saves.get(id));
-    const record = { ...candidate, id, kind: 'autosave', checksum: digest,
+    const { stageId, targetId, ...candidateRecord } = candidate;
+    const record = { ...candidateRecord, id, kind: 'autosave', checksum: digest,
       revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || candidate.createdAt };
     saves.put(record);
     meta.put({ key: 'autosaveCursor', value: (nextIndex + 1) % AUTOSAVE_IDS.length });
