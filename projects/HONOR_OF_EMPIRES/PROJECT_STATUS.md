@@ -46,7 +46,8 @@ The central integration lead has begun the reserved ENG-011 implementation on th
 - Immediate state commits now validate CampaignState before swapping the committed snapshot; invalid mutations are rejected without corrupting the live campaign.
 - Session-generated order identity fields are protected from payload overrides.
 - Sequencing documentation now explicitly records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
-- A focused core integration regression suite is included in CI.
+- The app lifecycle handler now records a recovery snapshot even if Android backgrounds the app during turn resolution; GameCore exposes the last committed state and queued orders until the turn commits, so the recovery snapshot remains coherent.
+- A focused core integration regression suite covers this in-flight recovery window and is included in CI.
 
 ## Immediate priority
 
