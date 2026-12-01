@@ -260,7 +260,7 @@ function slotLabel(record) {
   const playtime = ms >= 3600000 ? `${Math.floor(ms/3600000)}h ${Math.floor(ms%3600000/60000)}m` : `${Math.floor(ms/60000)}m`;
   const saved = m.savedAt ? new Date(m.savedAt).toLocaleString() : 'Unknown save time';
   const dateLabel = m.calendar ? yearLabel(m.calendar) : 'Date unknown';
-  return `${m.nation} · ${m.era || 'Era'} · ${dateLabel} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
+  return `${m.displayName ? m.displayName + ' · ' : ''}${m.nation} · ${m.era || 'Era'} · ${dateLabel} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
 }
 async function loadSlot(id) {
   const repository = await getSaveRepository();
@@ -286,9 +286,18 @@ async function renderSlots() {
   ];
   $('slots').innerHTML = rows.map(row => {
     const r = row.record, l = slotLabel(r);
-    return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${r ? '' : 'empty'}" data-slot="${row.id}" style="flex:1"><span class="num">${row.kind === 'AUTO' ? 'A' + (rows.indexOf(row)+1) : String(rows.indexOf(row)-2).padStart(2,'0')}</span><span><b>${row.label}</b><span>${esc(l)}</span></span></button>${r && !r.corrupt ? `<button ${slotTool} data-export="${row.id}">EXPORT</button>` : ''}${r ? `<button ${slotTool} data-del="${row.id}">DELETE</button>` : ''}</div>`;
+    return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${r ? '' : 'empty'}" data-slot="${row.id}" style="flex:1"><span class="num">${row.kind === 'AUTO' ? 'A' + (rows.indexOf(row)+1) : String(rows.indexOf(row)-2).padStart(2,'0')}</span><span><b>${row.label}</b><span>${esc(l)}</span></span></button>${r && row.kind === 'MANUAL' && !r.corrupt ? `<button ${slotTool} data-rename="${row.id}">RENAME</button>` : ''}${r && !r.corrupt ? `<button ${slotTool} data-export="${row.id}">EXPORT</button>` : ''}${r ? `<button ${slotTool} data-del="${row.id}">DELETE</button>` : ''}</div>`;
   }).join('') + `<div style="margin-top:10px;text-align:center"><button ${slotTool} id="import-save">IMPORT A SAVE FILE…</button><input type="file" id="import-file" accept=".hoe,.txt,.json" hidden></div>`;
   $('slots').querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => loadSlot(b.dataset.slot)));
+  $('slots').querySelectorAll('[data-rename]').forEach(b => b.addEventListener('click', async () => {
+    const slot = Number(b.dataset.rename.split(':')[1]);
+    const record = await repository.getRecord(b.dataset.rename);
+    const current = record?.metadata?.displayName || record?.metadata?.nation || '';
+    const name = window.prompt('Name this saved campaign (32 characters maximum):', current);
+    if (name === null) return;
+    try { await repository.renameManual(slot, name); $('load-note').textContent = 'Save renamed.'; await renderSlots(); }
+    catch (error) { $('load-note').textContent = 'Could not rename save: ' + error.message; }
+  }));
   $('slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
     const k = b.dataset.del;
     if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'CONFIRM'; setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = 'DELETE'; } }, 3000); return; }
@@ -308,10 +317,14 @@ async function renderSlots() {
   $('import-file').addEventListener('change', async ev => {
     const file = ev.target.files?.[0]; if (!file) return;
     try {
-      const occupied = await repository.getManualSlots();
-      const slot = occupied.findIndex(x => !x);
-      if (slot < 0) throw new Error('All ten manual slots are occupied. Export or delete a save first.');
-      await repository.importManual(slot+1, await file.text());
+      const slotText = window.prompt('Choose an import destination: manual slot 1–10.', '1');
+      if (slotText === null) return;
+      const slot = Number(slotText);
+      if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw new Error('Choose a manual slot from 1 through 10.');
+      const existing = await repository.getRecord('manual:' + slot);
+      if (existing && !window.confirm('Manual slot ' + slot + ' is occupied. Replace that save?')) return;
+      await repository.importManual(slot, await file.text(), { overwrite: !!existing });
+      $('load-note').textContent = `Imported into manual slot ${slot}.`; chime(720);
       $('load-note').textContent = `Imported into manual slot ${slot+1}.`; chime(720);
     } catch (error) { $('load-note').textContent = `Could not import: ${error.message}`; chime(330); }
     await renderSlots();
