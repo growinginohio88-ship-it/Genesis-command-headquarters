@@ -431,6 +431,16 @@ This section records actual delivery state for the current integration batch. �
 **Changed-file manifest:** .github/workflows/build-honor-apk.yml; .github/workflows/reliability-tests.yml; honor-of-empires/docs/PHASE1_SAVE_ARCHITECTURE_DESIGN.md; honor-of-empires/native/package-lock.json; honor-of-empires/native/package.json; honor-of-empires/README.md; honor-of-empires/native/tools/prepare_www.mjs; honor-of-empires/native/tools/verify_build.mjs; honor-of-empires/native/tools/pace_check.mjs; honor-of-empires/web/src/sim/future.js; honor-of-empires/web/src/sim/orders.js; honor-of-empires/web/src/sim/peace.js; honor-of-empires/web/src/sim/piracy.js; honor-of-empires/web/src/sim/religion.js; honor-of-empires/web/src/sim/save_repository.js; honor-of-empires/web/src/sim/session.js; honor-of-empires/web/src/sim/systems.js; honor-of-empires/web/src/sim/world.js; honor-of-empires/web/src/ui/game_ui.js; honor-of-empires/web/src/ui/main.js; honor-of-empires/web/src/ui/newspaper.js; tests/README.md; tests/campaign_lifecycle.test.mjs; tests/map_integrity_full.test.mjs; tests/newspaper_intel.test.mjs; tests/save_repository.test.mjs; tests/saveload_acceptance.test.mjs; tests/sequencing_compliance.test.mjs.
 
 **Protected decisions:** the 807-territory canonical map is unchanged; compareOrders and submitted-sequence tie-breaking policy remain unchanged pending the CEO vote; main is untouched. No additional test campaign is planned as part of routine progress. Focus returns to implementation and integration work.
+### ENG-011 integration continuation — 2026-12-01
+
+**Status:** In Progress — first integration hardening commit delivered on PR #9 branch.
+
+- Hardened `GameCore.commitImmediate`: invalid CampaignState mutations now return a structured rejection and do not replace the last committed snapshot; the in-flight turn guard remains in force.
+- Hardened `Session.order`: generated order ID, expected turn, and player civilization ID are now authoritative and cannot be overwritten by payload properties.
+- Corrected the `orders.js` comparator comment so the existing production behavior is documented as legacy implementation only; CEO-SEQ-001 remains deferred and no comparator logic changed.
+- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, and turn single-flight protection; added it to the reliability CI workflow.
+- No map data, comparator behavior, or `main` changes.
+
 ## Parallel execution plan
 
 Start immediately:
