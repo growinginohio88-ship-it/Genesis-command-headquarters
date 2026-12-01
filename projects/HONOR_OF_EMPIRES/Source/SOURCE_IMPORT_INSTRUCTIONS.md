@@ -12,7 +12,7 @@ The source archive has already been inspected and its exact SHA-256 is recorded 
 6. Save/publish the release. It is an internal source-transfer release, not a public game release.
 
 Use this exact archive:
-- [Download HonorOfEmpires-1.1-source.zip](sandbox:/mnt/data/HonorOfEmpires-1.1-source.zip)
+- Use the attached `HonorOfEmpires-1.1-source.zip` file supplied in the ChatGPT conversation.
 - SHA-256: `80f486836c34886046bd8bc135f3588a02923af2aee7197931b828e516dff06d`
 
 ## Then run the importer
