@@ -438,7 +438,8 @@ This section records actual delivery state for the current integration batch. â€
 - Hardened `GameCore.commitImmediate`: invalid CampaignState mutations now return a structured rejection and do not replace the last committed snapshot; the in-flight turn guard remains in force.
 - Hardened `Session.order`: generated order ID, expected turn, and player civilization ID are now authoritative and cannot be overwritten by payload properties.
 - Corrected the `orders.js` comparator comment so the existing production behavior is documented as legacy implementation only; CEO-SEQ-001 remains deferred and no comparator logic changed.
-- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, and protection of Session-generated order identity; added it to the reliability CI workflow.
+- Removed the lifecycle handler's `!busy` save suppression: while a turn resolves, GameCore still exposes the previous immutable committed state and queued orders, so a recovery snapshot is safe and can restore the player's orders if the process is terminated mid-turn. A later successful autosave supersedes it.
+- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, protected Session order identity, and recoverable committed-state/queue behavior during turn resolution; included in reliability CI.
 - No map data, comparator behavior, or `main` changes.
 
 ## Parallel execution plan
