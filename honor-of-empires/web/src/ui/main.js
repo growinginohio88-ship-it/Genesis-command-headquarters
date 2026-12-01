@@ -248,7 +248,7 @@ async function renderSlots() {
   if (!saveRepository.durable) $('load-note').textContent = 'Warning: this WebView cannot provide durable IndexedDB storage. Saves use the available browser storage and may be lost if app data is cleared. ' + saveRepository.fallbackReason;
   const records = await saveRepository.list();
   const byId = new Map(records.map(r => [r.id, r]));
-  const autos = SAVE_RECORD_IDS.autosaves.map(id => byId.get(id)).sort((a,b) => String(b?.savedAt || '').localeCompare(String(a?.savedAt || '')));
+  const autos = SAVE_RECORD_IDS.autosaves.map(id => byId.get(id));
   const manuals = SAVE_RECORD_IDS.manuals.map(id => byId.get(id));
   const rows = [
     ...autos.map((r,i) => ({ id: r?.id || SAVE_RECORD_IDS.autosaves[i], label: 'AUTOSAVE ' + (i+1), record: r, kind: 'AUTO' })),
