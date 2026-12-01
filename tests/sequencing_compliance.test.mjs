@@ -12,7 +12,7 @@ function test(name, fn) {
   try { const r = fn(); if (r?.then) return r.then(() => { console.log('  PASS  ' + name); passed++; }).catch(e => { console.error('  FAIL  ' + name + '\n         ' + (e.stack || e.message)); failed++; }); console.log('  PASS  ' + name); passed++; }
   catch (e) { console.error('  FAIL  ' + name + '\n         ' + (e.stack || e.message)); failed++; }
 }
-console.log('=== CODE-WO-021 Production Sequencing Regression ===\n');
+console.log('=== CEO-SEQ-001 Production Sequencing Regression ===\n');
 
 await test('Production comparator preserves phase precedence', () => {
   const orders = [
