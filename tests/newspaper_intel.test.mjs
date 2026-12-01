@@ -1,6 +1,7 @@
 /** CODE-WO-017 — Newspaper fog-of-war regression tests against production renderer. */
 import { strict as assert } from 'node:assert';
 import { renderNewspaperHtml } from '../honor-of-empires/web/src/ui/newspaper.js';
+import { GameUI } from '../honor-of-empires/web/src/ui/game_ui.js';
 
 const state = () => ({
   turn: 5,
@@ -82,5 +83,16 @@ test('Historical issue navigation cannot bypass exploration filtering', () => {
   assert.equal(html.includes('SECRET_UNEXPLORED_HISTORY'), false);
   assert.equal(html.includes('KNOWN_HISTORICAL_EVENT'), true);
 });
+test('Global battle-report entry point independently blocks hidden and locationless reports', () => {
+  const ui = Object.create(GameUI.prototype);
+  ui.s = { playerId: 'P', state: { territories: { owned: { owner: 'P' } } }, intelligence: { P: { visible: ['visible'] } } };
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'hidden' }), false);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E' }), false);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible' }), true);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'P', defenderId: 'E', winnerId: 'P' }), true);
+  ui.s.intelligence.P = { explored: ['visible'] };
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible' }), false);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
