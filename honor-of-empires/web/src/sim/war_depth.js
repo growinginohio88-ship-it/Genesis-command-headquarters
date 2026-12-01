@@ -45,7 +45,8 @@ const HEAVY_BOMBARD_RE = /dreadnought|battleship|aegis_cruiser|carrier|bomb_ketc
 
 /** Check if a land army is within supply lines (2 tiles base, 4 with Logistics, coastal fleet, or Orbital Tether). */
 export function isArmyInSupply(state, army) {
-  if (!army || !army.territoryId || isZone(army.territoryId)) return true;
+  if (!army || !army.territoryId) return false;
+  if (isZone(army.territoryId)) return true;
   const units = army.units || {};
   if ((units.orbital_logistics_u || 0) > 0) return true; // Global orbital supply tether
   const cid = army.owner;
