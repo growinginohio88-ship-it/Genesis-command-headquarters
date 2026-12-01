@@ -2505,9 +2505,10 @@ export class GameUI {
   }
   async gameMenu() {
     this.setPlay(0);
-    const manualSlots = await this.saveRepository.getManualSlots();
+    const storedSlots = await this.saveRepository.getManualSlots();
+    const manualSlots = await Promise.all(storedSlots.map(async record => record && (await this.saveRepository.getEnvelope(record.id))?.corrupt ? { ...record, corrupt: true } : record));
     const slotRows = manualSlots.map((record, i) => {
-      const md = record?.metadata || {}; const mins = Math.floor(Math.max(0, Number(md.playtimeMs) || 0) / 60000); const label = md.nation ? `${md.nation} · ${md.era || 'Era'} · turn ${md.turn} · ${mins}m played · ${md.savedAt ? new Date(md.savedAt).toLocaleDateString() : 'date unknown'}` : record ? 'Unreadable save' : 'empty';
+      const md = record?.metadata || {}; const mins = Math.floor(Math.max(0, Number(md.playtimeMs) || 0) / 60000); const label = record?.corrupt ? 'Unreadable save' : md.nation ? `${md.nation} · ${md.era || 'Era'} · turn ${md.turn} · ${mins}m played · ${md.savedAt ? new Date(md.savedAt).toLocaleDateString() : 'date unknown'}` : record ? 'Unreadable save' : 'empty';
       return `<div class="row"><div class="main"><b>SLOT ${i+1}</b><span>${esc(label)}</span></div><button class="act" data-save="${i+1}">SAVE</button></div>`;
     }).join('');
     const m = document.createElement('div'); m.className = 'modal';
