@@ -1,0 +1,255 @@
+/**
+ * Durable IndexedDB save repository.
+ * Existing compressed Session payloads remain byte-for-byte compatible; metadata and
+ * rotation policy live in the repository wrapper, not CampaignState or the save envelope.
+ */
+import { Session, encodeSession, SAVE_PREFIX } from './session.js';
+import { decodeStoredSave } from './save_codec.js';
+
+const DB_NAME = 'hoe-save-store';
+const DB_VERSION = 1;
+const AUTOSAVE_IDS = ['autosave:1', 'autosave:2', 'autosave:3'];
+const MANUAL_IDS = Array.from({ length: 10 }, (_, i) => 'manual:' + (i + 1));
+const LEGACY_MANUAL = ['1', '2', '3'];
+
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB request failed'));
+  });
+}
+function transactionDone(tx) {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+  });
+}
+function bytesToHex(bytes) {
+  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+}
+async function checksum(text) {
+  if (globalThis.crypto?.subtle && typeof TextEncoder !== 'undefined') {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return 'sha256:' + bytesToHex(digest);
+  }
+  // Integrity fallback for older embedded WebViews; payload equality is also checked.
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'fnv1a:' + (h >>> 0).toString(16).padStart(8, '0');
+}
+function metadataFor(env) {
+  const l = env?.label || {};
+  return {
+    nation: l.nation || 'Unknown nation',
+    campaignId: env?.campaignId || env?.committedState?.campaignId || null,
+    era: env?.committedState?.calendar?.eraId || env?.committedState?.civilizations?.[env?.committedState?.playerCivilizationId]?.eraId || null,
+    turn: Number.isFinite(l.turn) ? l.turn : Number(env?.committedState?.turn || 0),
+    calendar: l.year ?? env?.committedState?.calendar ?? null,
+    playtimeMs: Number.isFinite(env?.playtimeMs) ? env.playtimeMs : null,
+    territories: Number.isFinite(l.territories) ? l.territories : null,
+    build: env?.build || l.build || null,
+    schemaVersion: env?.schemaVersion ?? null,
+    savedAt: env?.savedAt || new Date().toISOString(),
+  };
+}
+function validatePayload(payloadText) {
+  const env = decodeStoredSave(payloadText);
+  const loaded = Session.fromEnvelope(env);
+  if (!loaded.session) throw new Error(loaded.error || 'Save validation failed');
+  return env;
+}
+function makeRecord(id, kind, payloadText, env, digest, revision = 1) {
+  const now = new Date().toISOString();
+  return {
+    id, kind, campaignId: metadataFor(env).campaignId, payloadText,
+    checksum: digest, metadata: metadataFor(env), createdAt: now, savedAt: now,
+    revision, recordFormatVersion: 1,
+  };
+}
+function openDatabase(factory) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('saves')) db.createObjectStore('saves', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('staging')) db.createObjectStore('staging', { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open save database'));
+    request.onblocked = () => reject(new Error('Save database upgrade is blocked by another open game window'));
+  });
+}
+
+export async function openSaveRepository({
+  indexedDB: factory = globalThis.indexedDB,
+  legacyStorage = globalThis.localStorage,
+} = {}) {
+  if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
+  const db = await openDatabase(factory);
+  const repo = new SaveRepository(db);
+  await repo.removeAbandonedStaging();
+  if (legacyStorage) await repo.importLegacy(legacyStorage);
+  return repo;
+}
+
+export class SaveRepository {
+  constructor(db) { this.db = db; }
+  close() { this.db.close(); }
+  async removeAbandonedStaging() {
+    const tx = this.db.transaction('staging', 'readwrite');
+    tx.objectStore('staging').clear();
+    await transactionDone(tx);
+  }
+  async getRecord(id) {
+    const tx = this.db.transaction('saves', 'readonly');
+    const record = await requestResult(tx.objectStore('saves').get(id));
+    await transactionDone(tx);
+    return record || null;
+  }
+  async getEnvelope(id) {
+    const record = await this.getRecord(id);
+    if (!record) return null;
+    try {
+      if (await checksum(record.payloadText) !== record.checksum) return { corrupt: true, reason: 'Save integrity check failed' };
+      return validatePayload(record.payloadText);
+    } catch (error) { return { corrupt: true, reason: error.message }; }
+  }
+  async list() {
+    const tx = this.db.transaction('saves', 'readonly');
+    const records = await requestResult(tx.objectStore('saves').getAll());
+    await transactionDone(tx);
+    return records;
+  }
+  async stage(id, kind, payloadText, env) {
+    const digest = await checksum(payloadText);
+    const candidate = makeRecord(id, kind, payloadText, env, digest);
+    const tx = this.db.transaction('staging', 'readwrite');
+    tx.objectStore('staging').put(candidate);
+    await transactionDone(tx);
+    const verifyTx = this.db.transaction('staging', 'readonly');
+    const verified = await requestResult(verifyTx.objectStore('staging').get(id));
+    await transactionDone(verifyTx);
+    if (!verified || verified.payloadText !== payloadText || verified.checksum !== await checksum(verified.payloadText)) {
+      throw new Error('Staged save verification failed');
+    }
+    validatePayload(verified.payloadText);
+    return verified;
+  }
+  async commitCandidate(candidate, { overwrite = false, preserveCreatedAt = true } = {}) {
+    const tx = this.db.transaction(['saves', 'staging'], 'readwrite');
+    const saves = tx.objectStore('saves');
+    const old = await requestResult(saves.get(candidate.id));
+    if (old && !overwrite) {
+      tx.abort();
+      throw new Error('That save slot is already occupied');
+    }
+    candidate.revision = (old?.revision || 0) + 1;
+    if (old && preserveCreatedAt) candidate.createdAt = old.createdAt;
+    saves.put(candidate);
+    tx.objectStore('staging').delete(candidate.id);
+    await transactionDone(tx);
+    return candidate;
+  }
+  async saveManual(slot, session, { overwrite = false } = {}) {
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const id = 'manual:' + index;
+    const { env, text } = encodeSession(session);
+    const candidate = await this.stage(id, 'manual', text, env);
+    return this.commitCandidate(candidate, { overwrite });
+  }
+  async saveAutosave(session) {
+    const { env, text } = encodeSession(session);
+    const digest = await checksum(text);
+    const stageId = 'candidate:autosave';
+    const candidate = await this.stage(stageId, 'autosave-candidate', text, env);
+    const tx = this.db.transaction(['saves', 'meta', 'staging'], 'readwrite');
+    const meta = tx.objectStore('meta');
+    const saves = tx.objectStore('saves');
+    const pointer = await requestResult(meta.get('autosaveCursor'));
+    const nextIndex = ((Number(pointer?.value) || 0) % AUTOSAVE_IDS.length);
+    const id = AUTOSAVE_IDS[nextIndex];
+    const old = await requestResult(saves.get(id));
+    const record = { ...candidate, id, kind: 'autosave', checksum: digest,
+      revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || candidate.createdAt };
+    saves.put(record);
+    meta.put({ key: 'autosaveCursor', value: (nextIndex + 1) % AUTOSAVE_IDS.length });
+    tx.objectStore('staging').delete(stageId);
+    await transactionDone(tx);
+    return record;
+  }
+  async saveMilestone(session, eraId) {
+    if (!eraId) throw new Error('Era milestone requires an era ID');
+    const { env, text } = encodeSession(session);
+    const id = 'milestone:' + encodeURIComponent(env.committedState.campaignId) + ':' + encodeURIComponent(eraId);
+    if (await this.getRecord(id)) return this.getRecord(id);
+    const candidate = await this.stage(id, 'milestone', text, env);
+    return this.commitCandidate(candidate, { overwrite: false });
+  }
+  async saveRecovery(session) {
+    const { env, text } = encodeSession(session);
+    const candidate = await this.stage('candidate:recovery', 'recovery-candidate', text, env);
+    const tx = this.db.transaction(['saves', 'staging'], 'readwrite');
+    const saves = tx.objectStore('saves');
+    const old = await requestResult(saves.get('recovery:active'));
+    saves.put({ ...candidate, id: 'recovery:active', kind: 'recovery',
+      revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || candidate.createdAt });
+    tx.objectStore('staging').delete('candidate:recovery');
+    await transactionDone(tx);
+  }
+  async deleteManual(slot) {
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const tx = this.db.transaction('saves', 'readwrite');
+    tx.objectStore('saves').delete('manual:' + index);
+    await transactionDone(tx);
+  }
+  async exportRecord(id) {
+    const record = await this.getRecord(id);
+    if (!record) return null;
+    if (await checksum(record.payloadText) !== record.checksum) throw new Error('Save integrity check failed');
+    validatePayload(record.payloadText);
+    return record.payloadText;
+  }
+  async importManual(slot, payloadText, { overwrite = false } = {}) {
+    const env = validatePayload(String(payloadText).trim());
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const candidate = await this.stage('manual:' + index, 'manual', String(payloadText).trim(), env);
+    return this.commitCandidate(candidate, { overwrite });
+  }
+  async importLegacy(storage) {
+    const markerTx = this.db.transaction('meta', 'readonly');
+    const marker = await requestResult(markerTx.objectStore('meta').get('legacyLocalStorageImported'));
+    await transactionDone(markerTx);
+    if (marker?.value === true) return { imported: 0, invalid: [] };
+    let imported = 0;
+    const invalid = [];
+    for (const slot of ['auto', ...LEGACY_MANUAL]) {
+      const key = SAVE_PREFIX + slot;
+      let raw;
+      try { raw = storage.getItem(key); } catch (error) { invalid.push({ slot, error: error.message }); continue; }
+      if (raw == null) continue;
+      try {
+        const env = validatePayload(raw);
+        const id = slot === 'auto' ? 'autosave:1' : 'manual:' + LEGACY_MANUAL.indexOf(slot + '') .toString();
+        const existing = await this.getRecord(id);
+        if (!existing) {
+          const candidate = await this.stage(id, slot === 'auto' ? 'autosave' : 'manual', raw, env);
+          await this.commitCandidate(candidate, { overwrite: false });
+          imported++;
+        }
+      } catch (error) { invalid.push({ slot, error: error.message }); }
+    }
+    const tx = this.db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({ key: 'legacyLocalStorageImported', value: true, importedAt: new Date().toISOString(), invalid });
+    await transactionDone(tx);
+    // Legacy values are deliberately retained as a recoverable fallback after migration.
+    return { imported, invalid };
+  }
+  async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }
+  async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
+}
+
+export const SAVE_RECORD_IDS = Object.freeze({ autosaves: AUTOSAVE_IDS, manuals: MANUAL_IDS });
