@@ -175,7 +175,6 @@ class LocalStorageSaveRepository {
     if (this.storage.getItem(key) !== text) throw new Error('Recovery save verification failed');
     validatePayload(text);
     this.storage.setItem(key + ':savedAt', new Date().toISOString());
-    this.storage.setItem(key + ':savedAt', new Date().toISOString());
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
@@ -239,7 +238,13 @@ export class SaveRepository {
   }
   async removeAbandonedStaging() {
     const tx = this.db.transaction('staging', 'readwrite');
-    tx.objectStore('staging').clear();
+    const store = tx.objectStore('staging');
+    const staged = await requestResult(store.getAll());
+    const cutoff = Date.now() - 5 * 60 * 1000;
+    for (const record of staged) {
+      const created = Date.parse(record.savedAt || '');
+      if (!Number.isFinite(created) || created < cutoff) store.delete(record.id);
+    }
     await transactionDone(tx);
   }
   async getRecord(id) {
