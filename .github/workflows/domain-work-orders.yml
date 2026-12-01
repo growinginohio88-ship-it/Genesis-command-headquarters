@@ -1,0 +1,49 @@
+name: Honor of Empires Domain Work Orders and Long-Campaign QA
+
+on:
+  push:
+    branches: [work/eng003-009-012-review]
+  pull_request:
+    branches: [work/reliability-wo017-019-021-016]
+  workflow_dispatch:
+
+jobs:
+  domain-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ENG-003 eight-era scenario acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/scenarios/era_start_acceptance.test.mjs
+      - name: ENG-004 AI planner acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/ai/ai_planner_acceptance.test.mjs
+      - name: ENG-005 military acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/military/military_acceptance.test.mjs
+      - name: ENG-006 intelligence and diplomacy acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/intelligence/intelligence_acceptance.test.mjs
+      - name: ENG-007 economy and research acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/economy/economy_acceptance.test.mjs
+      - name: ENG-008 endgame acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/endgame/endgame_acceptance.test.mjs
+      - name: ENG-009 map rendering acceptance
+        run: node --experimental-default-type=module honor-of-empires/web/tests/map/map_render_acceptance.test.mjs
+      - name: Existing campaign and save regression
+        run: |
+          node --experimental-default-type=module tests/campaign_lifecycle.test.mjs
+          node --experimental-default-type=module tests/saveload_acceptance.test.mjs
+          node --experimental-default-type=module tests/save_repository.test.mjs
+  long-campaign:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [20261201, 20261202, 20261203]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ENG-012 450-turn modern campaign benchmark
+        run: node --experimental-default-type=module honor-of-empires/native/tools/pace_check.mjs --seed=${{ matrix.seed }} --era=modern --density=Low --turns=450
