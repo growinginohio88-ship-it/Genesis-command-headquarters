@@ -206,8 +206,7 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
 
   if (opId === 'orbital_drop') {
     const id = `drop_${state.turn}_${Object.keys(state.armies || {}).length + 1}`;
-    const doc = civ.galacticDoctrine;
-    const units = doc === 'rebel_alliance' ? dropUnits : dropUnits;
+    const units = dropUnits;
     state.armies ??= {};
     state.armies[id] = {
       id,
