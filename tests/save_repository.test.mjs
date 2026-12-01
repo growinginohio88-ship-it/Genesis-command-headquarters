@@ -196,5 +196,16 @@ await test('Startup cleanup removes abandoned staging but preserves another acti
   assert.deepEqual(remaining.map(x=>x.id),['stage:active']);
 });
 
+await test('Non-durable fallback preserves prior manual save and timestamp on quota failure',async()=>{
+  const key=SAVE_PREFIX+'repo_manual_1', timeKey=key+':savedAt';
+  const storage=memoryStorage({[key]:'PREVIOUS_SAVE',[timeKey]:'2026-01-01T00:00:00.000Z'});
+  const repo=await openSaveRepository({indexedDB:null,legacyStorage:storage});
+  const originalSet=storage.setItem;
+  storage.setItem=(k,v)=>{if(k===key)throw new Error('QuotaExceededError');originalSet(k,v);};
+  await assert.rejects(()=>repo.saveManual(1,makeSession(20261330),{overwrite:true}),/QuotaExceededError/);
+  assert.equal(storage.getItem(key),'PREVIOUS_SAVE');
+  assert.equal(storage.getItem(timeKey),'2026-01-01T00:00:00.000Z');
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
