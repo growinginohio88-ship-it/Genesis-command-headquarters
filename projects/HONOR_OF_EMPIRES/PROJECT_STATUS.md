@@ -55,10 +55,14 @@ The existing reliability suite passed after the ownership restoration on candida
 ## Immediate priority
 
 1. CEO review of draft PR #9 (ENG-001, ENG-002, ENG-010, ENG-011); do not merge until approved.
-2. Assign ENG-003 era-start and historical-placement validation with an exact file manifest.
-3. Continue remaining domain work orders ENG-004 through ENG-009 under one-file ownership locks.
-4. Complete ART-001 visual quality and asset-manifest review.
+2. Reconcile ENG-003 against the existing P0-C all-era campaign test and CODE-WO-013; do not duplicate the whole assignment. Only the unverified historical roster/anchor/starting-content checks remain.
+3. Continue remaining domain work orders ENG-004 through ENG-009 under one-file ownership locks, after sequencing against current PR #9 ownership.
+4. Complete ART-001 visual quality and asset-manifest review; keep the six sample assets PROPOSED until CEO approval.
 5. Schedule Grok's read-only release QA at the next meaningful milestone; avoid a broad test campaign until required.
+
+## Work-order reconciliation — 2026-12-01
+
+The separate legacy CODE-WO and ART-WO registers have been audited and their evidence-backed status snapshots appended. CODE-WO-013 is partially covered by the existing all-era campaign lifecycle regression test; it is not a fresh unstarted package, but full historical-placement acceptance remains open. Legacy ART-WO-001/002/004/005/006 deliveries are recorded with their actual review gates; ART-WO-003 remains in progress. The new 1.1 ENG and ART identifiers are separate series and must not be cross-assigned by matching numbers.
 
 ## Integration ownership
 
