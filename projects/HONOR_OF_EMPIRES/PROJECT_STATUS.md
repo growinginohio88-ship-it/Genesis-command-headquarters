@@ -40,6 +40,14 @@ See:
 - projects/HONOR_OF_EMPIRES/Production/ART_REQUIREMENTS_AND_WORK_ORDERS_1.1.md
 - projects/HONOR_OF_EMPIRES/Production/ENGINEERING_WORK_ORDERS_1.1.md
 
+## ENG-011 integration progress — 2026-12-01
+
+The central integration lead has begun the reserved ENG-011 implementation on the reliability PR branch:
+- Immediate state commits now validate CampaignState before swapping the committed snapshot; invalid mutations are rejected without corrupting the live campaign.
+- Session-generated order identity fields are protected from payload overrides.
+- Sequencing documentation now explicitly records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
+- A focused core integration regression suite is included in CI.
+
 ## Immediate priority
 
 1. ENG-001: test harness, native scripts, exact-baseline Android build/emulator verification.
