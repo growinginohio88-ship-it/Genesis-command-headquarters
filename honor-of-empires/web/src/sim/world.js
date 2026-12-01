@@ -472,7 +472,7 @@ export function createCity(state, territoryId, level = 1) {
 export function pushNews(state, item) {
   const id = state.meta.nextIds ? state.meta.nextIds.news++ : (state.newsLog?.length ?? 0) + 1;
   state.newsLog = state.newsLog || [];
-  state.newsLog.push({ id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item, public: item.public === true });
+  state.newsLog.push({ id, turn: state.turn + (item.nextTurn ? 1 : 0), ...item, public: item.public === true || (item.public == null && ['diplomacy', 'peace'].includes(item.kind)) });
   if (state.newsLog.length > 400) {
     // keep the player's own story (up to 300 items) and only the most recent world news, so the chronicle and the
     // newspaper archive reach back far further than ten turns
