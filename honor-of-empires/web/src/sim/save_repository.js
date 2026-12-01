@@ -85,8 +85,8 @@ export async function openSaveRepository({
   indexedDB: factory = globalThis.indexedDB,
   legacyStorage = globalThis.localStorage,
 } = {}) {
-  if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
   try {
+    if (!factory?.open) throw new Error('Durable save storage is unavailable in this WebView');
     const db = await openDatabase(factory);
     const repo = new SaveRepository(db);
     await repo.removeAbandonedStaging();
@@ -99,7 +99,7 @@ export async function openSaveRepository({
 }
 
 class LocalStorageSaveRepository {
-  constructor(storage, cause) { this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable'; }
+  constructor(storage, cause) {\n    this.storage = storage; this.durable = false; this.fallbackReason = cause?.message || 'IndexedDB unavailable';\n    for (const [legacy, id] of [['auto','autosave:1'],['1','manual:1'],['2','manual:2'],['3','manual:3']]) {\n      const old = storage.getItem(SAVE_PREFIX + legacy), key = this.key(id);\n      if (old != null && storage.getItem(key) == null) storage.setItem(key, old);\n    }\n  }
   key(id) { return SAVE_PREFIX + 'repo_' + id.replace(/[^a-z0-9:_-]/gi, '_'); }
   async getRecord(id) {
     const payloadText = this.storage.getItem(this.key(id));
