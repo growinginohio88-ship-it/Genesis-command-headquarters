@@ -1,0 +1,164 @@
+/**
+ * Honor of Empires — Build 2.0 Multi-Path Victory Conditions & Campaign Legacy Hall.
+ * Review fixes: victory is checked in the turn pipeline for every nation (applyVictoryCheck), a rival's win ends
+ * the player's campaign, Wonder & Legacy needs the Industrial era, and surviving the Extinction Event is Ascension.
+ */
+import { ERA_BY_ID } from '../data/rules.js';
+import { SPACE } from '../data/future.js';
+
+/** Wonder & Legacy cannot be won before this era (index 5 = Industrial). */
+export const LEGACY_MIN_ERA = 5;
+
+export const VICTORY_PATHS = [
+  { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
+  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
+  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject.' },
+  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 750+ Legacy score, in the Industrial era or later.' },
+  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence.' },
+];
+
+export function evaluateVictoryProgress(state, civId, _cache = null) {
+  const civ = state.civilizations?.[civId];
+  if (!civ || !civ.alive) return { paths: [], achieved: null };
+
+  let owned, inhabited, rivalsAlive;
+  if (_cache) {
+    owned = _cache.ownedByCiv.get(civId) || 0;
+    inhabited = _cache.inhabited;
+    rivalsAlive = _cache.livingNonTribeCount - (civ.isTribe ? 0 : 1);
+  } else {
+    const allTerrs = Object.values(state.territories || {});
+    owned = allTerrs.filter(t => t.owner === civId).length;
+    inhabited = Math.max(1, allTerrs.filter(t => t.owner).length);
+    rivalsAlive = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId).length;
+  }
+  const domPct = Math.round((owned / inhabited) * 100);
+
+  const sp = state.space?.[civId] || { colonies: [], done: [] };
+  const activeColonies = (sp.colonies || []).filter(c => (c.arriveTurn || 0) <= (state.turn || 0)).length;
+  const megas = (sp.done || []).length;
+
+  const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
+  const histWins = _cache ? (_cache.histWinsByCiv.get(civId) || 0) : (state.historicBattles || []).filter(b => b.winnerId === civId).length;
+  const legacy = (civ.legacy || 0) + builtWonders * 80 + owned * 4 + histWins * 40;
+
+  const living = _cache ? _cache.livingNonTribe.filter(c => c.id !== civId) : Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId);
+  let partners = 0;
+  for (const o of living) {
+    const rel = state.diplomacy?.[[civId, o.id].sort().join('|')];
+    if (rel && (rel.status === 'alliance' || rel.overlord === civId)) partners++;
+  }
+  const dipPct = living.length ? Math.round((partners / living.length) * 100) : 100;
+  const inf = Math.round(state.resources?.[civId]?.influence || 0);
+
+  const eraIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
+  const legacyEraOk = eraIdx >= LEGACY_MIN_ERA;
+  const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
+
+  const paths = [
+    {
+      id: 'ascension',
+      name: 'Ascension',
+      icon: '✦',
+      pct: survivedExtinction ? 100 : 0,
+      detail: survivedExtinction ? 'Survived the Extinction Event among the stars' : 'Survive the Extinction Event with a colony beyond Earth',
+      won: survivedExtinction,
+    },
+    {
+      id: 'domination',
+      name: 'Imperial Domination',
+      icon: '⚔',
+      pct: rivalsAlive === 0 && state.turn > 5 ? 100 : Math.min(100, Math.round((domPct / 30) * 100)),
+      detail: `${owned} provinces (${domPct}% / 30% goal)`,
+      won: (state.turn > 5 && (domPct >= 30 || rivalsAlive === 0)),
+    },
+    {
+      id: 'exodus',
+      name: 'Galactic Hegemony',
+      icon: '🚀',
+      pct: Math.min(100, Math.round(((Math.min(3, activeColonies) / 3) * 60) + (Math.min(1, megas) * 40))),
+      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject`,
+      won: activeColonies >= 3 && megas >= 1,
+    },
+    {
+      id: 'cultural',
+      name: 'Wonder & Legacy',
+      icon: '★',
+      pct: Math.min(legacyEraOk ? 100 : 99, Math.round(((Math.min(5, builtWonders) / 5) * 50) + ((Math.min(750, legacy) / 750) * 50))),
+      detail: `${builtWonders}/5 World Wonders · ${legacy}/750 Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}`,
+      won: legacyEraOk && builtWonders >= 5 && legacy >= 750,
+    },
+    {
+      id: 'diplomatic',
+      name: 'World Hegemony',
+      icon: '🕊',
+      pct: Math.min(100, Math.round(((Math.min(45, dipPct) / 45) * 70) + ((Math.min(120, inf) / 120) * 30))),
+      detail: `${dipPct}%/45% allies & vassals · ${inf}/120 Influence`,
+      won: state.turn > 10 && dipPct >= 45 && inf >= 120,
+    },
+  ];
+
+  const achieved = paths.find(p => p.won) || null;
+  const grade = legacy >= 900 ? 'S' : legacy >= 550 ? 'A' : legacy >= 250 ? 'B' : 'C';
+  return { paths, achieved, legacy, grade, owned, builtWonders };
+}
+
+/** The first nation to meet a victory condition this turn: the player is checked first, then rivals in id order. */
+export function findVictor(state) {
+  const pid = state.playerCivilizationId;
+  const ids = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe).map(c => c.id)
+    .sort((a, b) => (a === pid ? -1 : b === pid ? 1 : a.localeCompare(b)));
+  const _cache = victoryCache(state);
+  for (const id of ids) {
+    const v = evaluateVictoryProgress(state, id, _cache);
+    if (v.achieved) return { civId: id, pathId: v.achieved.id, pathName: v.achieved.name };
+  }
+  return null;
+}
+
+/** Single-pass lookups shared by every nation's victory evaluation this turn. */
+export function victoryCache(state) {
+  const ownedByCiv = new Map();
+  let inhabited = 0;
+  for (const t of Object.values(state.territories || {})) {
+    if (t.owner) { inhabited++; ownedByCiv.set(t.owner, (ownedByCiv.get(t.owner) || 0) + 1); }
+  }
+  const livingNonTribe = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe);
+  const wondersByCiv = new Map();
+  for (const w of Object.values(state.wonders?.built || {})) {
+    if (w?.owner) wondersByCiv.set(w.owner, (wondersByCiv.get(w.owner) || 0) + 1);
+  }
+  const histWinsByCiv = new Map();
+  for (const b of (state.historicBattles || [])) {
+    if (b?.winnerId) histWinsByCiv.set(b.winnerId, (histWinsByCiv.get(b.winnerId) || 0) + 1);
+  }
+  return { ownedByCiv, inhabited: Math.max(1, inhabited), livingNonTribe, livingNonTribeCount: livingNonTribe.length, wondersByCiv, histWinsByCiv };
+}
+
+/** How close every nation is to winning: its best path (ascension aside, which is not a race) and that path's %. */
+const _raceFrozen = new WeakMap();
+export function victoryRace(state) {
+  if (Object.isFrozen(state) && _raceFrozen.has(state)) return _raceFrozen.get(state);
+  const cache = victoryCache(state); const out = new Map();
+  for (const c of cache.livingNonTribe) {
+    const v = evaluateVictoryProgress(state, c.id, cache);
+    const best = v.paths.filter(p => p.id !== 'ascension').sort((a, b) => b.pct - a.pct)[0];
+    out.set(c.id, { pct: best?.pct ?? 0, path: best?.id ?? null, paths: v.paths });
+  }
+  if (Object.isFrozen(state)) _raceFrozen.set(state, out);
+  return out;
+}
+
+/** Turn pipeline hook: record the first victory once. The player's own win is 'victory'; a rival's win is a loss. */
+export function applyVictoryCheck(state, newsFn) {
+  if (state.victoryRecord || state.victoryStatus?.outcome !== 'undetermined') return null;
+  const w = findVictor(state);
+  if (!w) return null;
+  const turn = (state.turn || 0) + 1;
+  const pid = state.playerCivilizationId;
+  state.victoryRecord = { ...w, turn };
+  state.victoryStatus = { outcome: w.civId === pid ? 'victory' : 'rival_victory', path: w.pathId, civId: w.civId, turn };
+  const civ = state.civilizations[w.civId];
+  newsFn?.({ kind: 'victory', text: `${civ.displayName} achieve${w.civId === pid ? '' : 's'} victory: ${w.pathName}.`, civIds: [w.civId], importance: 3 });
+  return state.victoryRecord;
+}

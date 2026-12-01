@@ -1,0 +1,204 @@
+/**
+ * Icon system (Core Build 0.14): every unit, building and resource gets a drawn emblem instead of an emoji.
+ *  - Units: a heater-shield badge. The silhouette follows the unit's role (and kind: oared ship, tank, jet...). The enamel colour
+ *    and a row of pips on the chief band show the era that unlocks it, so a Hoplite and a Starfighter read differently at a glance.
+ *  - Buildings: an arched doorway tablet, with a glyph per building and the same era enamel.
+ *  - Resources: round coin medallions.
+ * All art is SVG built in code (no files), so Muse's painted art can later replace any single icon by id.
+ */
+import { UNIT_BY_ID, BUILDING_BY_ID, TECH_BY_ID, ERAS } from '../data/rules.js';
+
+const ERA_ORDER = ERAS.map(e => e.id);
+// [centre, edge, band] per era: earth, bronze, iron-grey, crimson, royal blue, soot, teal, violet
+const ERA_COL = {
+  ancient: ['#7f8f4e', '#2f3a1a', '#9fb15f'], bronze: ['#a9733a', '#41270f', '#d29a52'], iron: ['#7a8593', '#262d38', '#a9b4c2'],
+  medieval: ['#a64444', '#3b1212', '#d46a6a'], renaissance: ['#4a74b8', '#13254a', '#78a2e0'], industrial: ['#76767f', '#1d1d24', '#a8a8b3'],
+  modern: ['#2f9a85', '#0c3029', '#5fcdb7'], future: ['#9a62d8', '#2a1250', '#c394f2'],
+};
+const eraOfReq = (req) => { const t = TECH_BY_ID[Array.isArray(req) ? req[0] : req]; return t?.era || 'ancient'; };
+
+let defsDone = false;
+function defs() {
+  if (defsDone || typeof document === 'undefined') return; defsDone = true;
+  const grads = Object.entries(ERA_COL).map(([id, [c, e]]) => `<radialGradient id="gi-en-${id}" cx=".5" cy=".38" r=".8"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${e}"/></radialGradient>`).join('');
+  const el = document.createElement('div'); el.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<svg width="0" height="0"><defs>
+    <linearGradient id="gi-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#e2bd58"/><stop offset=".7" stop-color="#a9801f"/><stop offset="1" stop-color="#f0d27a"/></linearGradient>
+    <linearGradient id="gi-parch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3da"/><stop offset="1" stop-color="#d9c690"/></linearGradient>
+    <radialGradient id="gi-navy" cx=".5" cy=".35" r=".85"><stop offset="0" stop-color="#27427f"/><stop offset="1" stop-color="#0a1330"/></radialGradient>${grads}
+  </defs></svg>`;
+  document.body.appendChild(el);
+}
+
+/* ---------- glyph helpers (drawn in a 0..40 box) ---------- */
+const g = (inner) => inner;
+const horse = (rider) => `<ellipse class="ink" cx="17" cy="24" rx="11" ry="6.5"/><path class="ink" d="M24 21 L28 9 L35 11 L36 15 L31 17 L28 27Z"/><path class="line" d="M9 29V38M14 30V38M21 30V38M26 29V38M6 22Q2 26 4 32"/>${rider}`;
+const WALL = (extra = '') => `<path class="ink" d="M2 18H38V36H2z"/><path class="ink" d="M2 10h6v8H2zM12 10h6v8h-6zM22 10h6v8h-6zM32 10h6v8h-6z"/><path class="cut" d="M2 27H38M12 18V27M24 27V36M30 18V27"/>${extra}`;
+const ANVIL = `<path class="ink" d="M3 14H31Q39 14 39 19Q33 20 28 22V28H33V34H9V28H15V22Q9 21 3 14z"/>`;
+const CROSS = `<circle class="ink" cx="20" cy="20" r="15"/><path class="cut" d="M17 9H23V17H31V23H23V31H17V23H9V17H17z"/>`;
+
+const UNIT_GLYPH = {
+  inf: () => `<circle class="ink" cx="17" cy="7" r="4.6"/><path class="ink" d="M9 16Q17 12 25 16L27 36H7z"/><circle class="acc" cx="9" cy="25" r="8.5"/><circle class="cut" cx="9" cy="25" r="3"/><path class="line" d="M29 8V34M26 14H32"/>`,
+  spear: () => `<path class="ink" d="M9 11a5 5 0 0 1 10 0v3H9z"/><path class="line thin" d="M14 5Q19 1 22 6"/><path class="ink" d="M10 17H24L25 36H9z"/><circle class="acc" cx="13" cy="26" r="10"/><circle class="cut" cx="13" cy="26" r="3.4"/><path class="line" d="M31 6V39"/><path class="ink" d="M31 0L28 8H34z"/>`,
+  ranged: () => `<circle class="ink" cx="13" cy="8" r="4.2"/><path class="ink" d="M6 16Q13 13 20 16L21 36H5z"/><path class="line" d="M28 3Q39 20 28 37M18 20H37M34 17L38 20L34 23"/><path class="line thin" d="M28 3V37"/>`,
+  cav: () => g(horse(`<circle class="ink" cx="15" cy="9" r="3.6"/><path class="ink" d="M11 13H19L18 21H12z"/><path class="line" d="M18 14L38 2"/>`)),
+  lightcav: () => g(horse(`<circle class="ink" cx="15" cy="9" r="3.6"/><path class="ink" d="M11 13H19L18 21H12z"/><path class="line" d="M22 5Q31 14 22 23"/><path class="line thin" d="M22 5V23"/>`)),
+  elephant: () => `<ellipse class="ink" cx="17" cy="22" rx="13" ry="9"/><circle class="ink" cx="31" cy="20" r="6"/><path class="line" d="M35 24Q40 30 35 37"/><path class="acc" d="M30 25Q36 26 38 21 L36 20Q34 23 30 23z"/><path class="ink" d="M7 28h5v10H7zM15 29h5v9h-5zM23 28h5v10h-5z"/><path class="acc" d="M9 5h14v8H9z"/><path class="line thin" d="M8 5H24"/>`,
+  siege: () => `<circle class="ink" cx="9" cy="34" r="4"/><circle class="ink" cx="27" cy="34" r="4"/><path class="line" d="M4 30H32M8 30L18 14L28 30M6 8L24 26"/><circle class="acc" cx="6" cy="7" r="3.6"/>`,
+  art: () => `<rect class="ink" x="3" y="11" width="27" height="8" rx="2.5" transform="rotate(16 16 15)"/><circle class="ink" cx="24" cy="30" r="8"/><circle class="cut" cx="24" cy="30" r="2.4"/><path class="line thin" d="M24 22V38M16 30H32"/><path class="line" d="M24 30L4 37"/><circle class="acc" cx="35" cy="14" r="2.4"/>`,
+  sp_artillery: () => `<path class="ink" d="M3 28H35Q39 28 39 32Q39 36 35 36H5Q1 36 1 32Q1 28 3 28z"/><path class="ink" d="M8 19H24L26 28H6z"/><path class="line" d="M24 22L40 15"/><path class="line thin" d="M6 32H34"/>`,
+  plasma_artillery: () => `<path class="ink" d="M3 28H33L35 36H5z"/><path class="ink" d="M8 19H22L24 28H6z"/><path class="line" d="M22 22L36 14"/><circle class="acc" cx="37" cy="13" r="3.4"/><path class="line thin" d="M6 32H34"/>`,
+  armor: () => `<path class="ink" d="M3 28H37Q39 28 39 31V32Q39 36 35 36H5Q1 36 1 32V31Q1 28 3 28z"/><path class="ink" d="M6 22H34L37 28H3z"/><path class="ink" d="M12 14H26L29 22H10z"/><path class="line" d="M28 18H40"/><path class="line thin" d="M6 32H34"/>`,
+  hover_tank: () => `<path class="ink" d="M3 22H34L38 29H2z"/><path class="ink" d="M12 14H26L29 22H10z"/><path class="line" d="M28 18H40"/><path class="acc" d="M5 33H35L33 36H7z"/><path class="line thin" d="M9 38H31"/>`,
+  assault_walker: () => `<path class="ink" d="M10 8H30V20H10z"/><rect class="acc" x="15" y="11" width="10" height="4" rx="1"/><path class="line" d="M14 20L9 37M26 20L31 37M30 13H40"/><path class="line" d="M5 38H14M26 38H35"/>`,
+  gunship: () => `<ellipse class="ink" cx="17" cy="22" rx="11" ry="5.5"/><ellipse class="acc" cx="24" cy="21" rx="4" ry="3"/><path class="ink" d="M1 20H9V23H1z"/><path class="line" d="M3 12H33M17 12V17M8 31H26M10 28V31M24 28V31"/><path class="ink" d="M12 26h6v3h-6z"/>`,
+  support: () => CROSS,
+  at: () => `<path class="ink" d="M13 11L22 9L25 28L12 31z"/><path class="line" d="M23 18H40"/><circle class="ink" cx="11" cy="32" r="7"/><circle class="cut" cx="11" cy="32" r="2.2"/><path class="line" d="M8 35L1 39"/>`,
+  aa: () => `<path class="ink" d="M8 36H28L25 28H11z"/><path class="line" d="M14 27L8 6M18 27L15 3M22 27L22 3M26 27L31 6"/>`,
+};
+const UNIT_BY_KIND = {
+  galley: () => `<path class="ink" d="M2 26Q20 34 38 24L36 30Q20 38 4 31z"/><path class="line thin" d="M10 30L6 37M16 31L13 38M22 31L20 38M28 30L27 37"/><path class="line" d="M20 25V8"/><path class="ink" d="M20 8L32 22H20z"/>`,
+  cog: () => `<path class="ink" d="M3 28H37L32 36H8z"/><path class="line" d="M13 28V6M27 28V9"/><path class="ink" d="M7 8H19V20H7zM21 11H33V22H21z"/><path class="acc" d="M13 6L19 4V8z"/>`,
+  steel: () => `<path class="ink" d="M1 26H39L35 33H6z"/><path class="ink" d="M14 18H26V26H14zM18 11H22V18H18z"/><path class="ink" d="M5 22H12V26H5zM28 22H35V26H28z"/><path class="line" d="M5 23H0M35 23H40"/>`,
+  submarine: () => `<ellipse class="ink" cx="20" cy="26" rx="18" ry="6"/><path class="ink" d="M16 16H24V22H16z"/><path class="line" d="M21 16V10H27M0 34Q10 31 20 34T40 34"/>`,
+  scifi: () => `<path class="ink" d="M1 26L12 20H30L39 26L30 33H10z"/><path class="ink" d="M15 14H25L27 20H13z"/><path class="acc" d="M9 27H31"/><circle class="acc" cx="37" cy="26" r="1.8"/>`,
+  void: () => `<path class="ink" d="M0 27L11 21H31L40 27L31 35H9z"/><path class="ink" d="M14 13H26L29 21H11z"/><path class="line" d="M11 21L7 8M29 21L33 8"/><path class="acc" d="M8 28H32"/><circle class="acc" cx="20" cy="17" r="2.2"/>`,
+  fighter: () => `<ellipse class="ink" cx="20" cy="20" rx="17" ry="3.4"/><path class="ink" d="M15 20L7 5H12L25 20L12 35H7z"/><path class="ink" d="M5 20L1 13H5L10 20L5 27H1z"/><path class="line" d="M36 14V26"/>`,
+  jet: () => `<path class="ink" d="M20 1L24 13L38 25V29L24 25L23 33L28 37V39L20 37L12 39V37L17 33L16 25L2 29V25L16 13z"/><ellipse class="acc" cx="20" cy="12" rx="2" ry="4"/>`,
+  bomber: () => `<path class="ink" d="M20 2L23 11L39 21V26L23 23L22 32L28 36V38L20 36L12 38V36L18 32L17 23L1 26V21L17 11z"/><circle class="cut" cx="9" cy="23" r="1.6"/><circle class="cut" cx="31" cy="23" r="1.6"/>`,
+  drone: () => [[11, 12], [29, 14], [20, 29]].map(([x, y]) => `<circle class="ink" cx="${x}" cy="${y}" r="2.8"/><path class="line thin" d="M${x - 5} ${y - 5}L${x + 5} ${y + 5}M${x + 5} ${y - 5}L${x - 5} ${y + 5}"/><circle class="line thin" cx="${x - 5}" cy="${y - 5}" r="2.2"/><circle class="line thin" cx="${x + 5}" cy="${y - 5}" r="2.2"/><circle class="line thin" cx="${x - 5}" cy="${y + 5}" r="2.2"/><circle class="line thin" cx="${x + 5}" cy="${y + 5}" r="2.2"/>`).join(''),
+  star: () => `<path class="ink" d="M20 0L26 17L39 30H30L26 26L24 37L20 32L16 37L14 26L10 30H1L14 17z"/><path class="acc" d="M17 36V40M23 36V40"/>`,
+  station: () => `<ellipse class="line" cx="20" cy="20" rx="18" ry="7" transform="rotate(-22 20 20)"/><circle class="ink" cx="20" cy="20" r="7"/><circle class="acc" cx="20" cy="20" r="3"/><path class="ink" d="M2 8h8v5H2zM30 27h8v5h-8z"/>`,
+  at_tube: () => `<path class="ink" d="M3 24L30 10L34 17L7 30z"/><path class="acc" d="M30 10L38 6L36 14z"/><path class="line thin" d="M8 33H24"/>`,
+  at_rail: () => `<path class="ink" d="M4 24H30V30H4z"/><path class="acc" d="M4 22H38M4 32H38"/><circle class="ink" cx="10" cy="34" r="4"/>`,
+  sam: () => `<path class="ink" d="M8 36H32V30H8z"/><rect class="ink" x="15" y="9" width="7" height="22" rx="2" transform="rotate(-18 18 20)"/><path class="acc" d="M24 5L27 -1L29 6z"/>`,
+  dome: () => `<path class="ink" d="M4 30Q4 6 20 6Q36 6 36 30z"/><path class="acc" d="M10 28Q10 14 20 12M30 28Q30 14 20 12" /><path class="line thin" d="M4 34H36"/>`,
+  gear: () => `<circle class="ink" cx="20" cy="20" r="11"/>${[0, 45, 90, 135].map(a => `<rect class="ink" x="17" y="3" width="6" height="34" rx="1.5" transform="rotate(${a} 20 20)"/>`).join('')}<circle class="cut" cx="20" cy="20" r="4.5"/>`,
+  mg: () => `<path class="line" d="M4 17H31"/><path class="ink" d="M12 13H23V22H12z"/><path class="line" d="M17 22L10 36M17 22L24 36M17 22V37"/><path class="acc" d="M24 22H31V28H24z"/>`,
+  nanite: () => `${CROSS}<circle class="acc" cx="3" cy="6" r="2"/><circle class="acc" cx="37" cy="9" r="2"/><circle class="acc" cx="35" cy="34" r="2"/>`,
+  compass: () => `<path class="ink" d="M20 1L25 15L39 20L25 25L20 39L15 25L1 20L15 15z"/><circle class="cut" cx="20" cy="20" r="3"/>`,
+};
+function unitGlyph(u) {
+  const id = u.id, r = u.role;
+  if (u.naval) return id === 'galley' || id === 'trireme' ? UNIT_BY_KIND.galley() : id === 'cog' || id === 'galleon' ? UNIT_BY_KIND.cog() : id === 'submarine' ? UNIT_BY_KIND.submarine() : id === 'void_dreadnought' ? UNIT_BY_KIND.void() : id === 'railgun_cruiser' || id === 'laser_frigate' ? UNIT_BY_KIND.scifi() : UNIT_BY_KIND.steel();
+  if (u.air) return id === 'jet_fighter' ? UNIT_BY_KIND.jet() : id === 'strategic_bomber' ? UNIT_BY_KIND.bomber() : id === 'drone_swarm' ? UNIT_BY_KIND.drone() : id === 'starfighter_wing' ? UNIT_BY_KIND.star() : id === 'orbital_battlestation' ? UNIT_BY_KIND.station() : UNIT_BY_KIND.fighter();
+  if (r === 'armor') return id === 'hover_tank' ? UNIT_GLYPH.hover_tank() : id === 'assault_walker' ? UNIT_GLYPH.assault_walker() : UNIT_GLYPH.armor();
+  if (r === 'art') return id === 'sp_artillery' ? UNIT_GLYPH.sp_artillery() : id === 'plasma_artillery' ? UNIT_GLYPH.plasma_artillery() : UNIT_GLYPH.art();
+  if (r === 'at') return id === 'atgm_team' ? UNIT_BY_KIND.at_tube() : id === 'railgun_at' ? UNIT_BY_KIND.at_rail() : UNIT_GLYPH.at();
+  if (r === 'aa') return id === 'sam_battery' ? UNIT_BY_KIND.sam() : id === 'point_defense' ? UNIT_BY_KIND.dome() : UNIT_GLYPH.aa();
+  if (r === 'support') return /engineer/.test(id) ? UNIT_BY_KIND.gear() : /machine_gun/.test(id) ? UNIT_BY_KIND.mg() : /nanite/.test(id) ? UNIT_BY_KIND.nanite() : /shield/.test(id) ? UNIT_BY_KIND.dome() : /recon/.test(id) ? UNIT_BY_KIND.compass() : UNIT_GLYPH.support();
+  return (UNIT_GLYPH[r] || UNIT_GLYPH.inf)();
+}
+
+const BUILD_GLYPH = {
+  granary: `<path class="ink" d="M5 36V18Q20 -2 35 18V36z"/><path class="cut" d="M16 36V26H24V36z"/><path class="acc" d="M20 7V14"/>`,
+  lumber_camp: [[10, 30], [20, 30], [30, 30], [15, 21], [25, 21], [20, 12]].map(([x, y]) => `<circle class="ink" cx="${x}" cy="${y}" r="5"/><circle class="cut" cx="${x}" cy="${y}" r="2.2"/>`).join(''),
+  quarry: `<path class="ink" d="M4 26h16v9H4zM22 26h14v9H22zM10 16h16v9H10z"/><path class="acc" d="M24 12Q32 4 38 10M30 6L36 14"/>`,
+  palisade: [3, 10, 17, 24, 31].map(x => `<path class="ink" d="M${x} 36V14L${x + 3} 8L${x + 6} 14V36z"/>`).join('') + `<path class="cut" d="M2 24H38"/>`,
+  fishing_huts: `<ellipse class="ink" cx="18" cy="20" rx="13" ry="7"/><path class="ink" d="M31 20L38 12V28z"/><circle class="cut" cx="10" cy="18" r="1.6"/><path class="line" d="M2 35Q8 31 14 35T26 35T38 35"/>`,
+  barracks: `<path class="line" d="M6 6L32 34M34 6L8 34"/><path class="acc" d="M3 29L11 37M37 29L29 37"/><circle class="acc" cx="6" cy="6" r="2.4"/><circle class="acc" cx="34" cy="6" r="2.4"/>`,
+  shrine: `<path class="ink" d="M10 36V24H30V36z"/><path class="acc" d="M20 3Q28 13 20 22Q12 13 20 3z"/>`,
+  temple: `<path class="ink" d="M1 14L20 3L39 14z"/><path class="ink" d="M5 17h5v17H5zM13 17h5v17h-5zM22 17h5v17h-5zM30 17h5v17h-5zM2 35h36v4H2z"/>`,
+  stone_walls: WALL(),
+  fortress_walls: `${WALL()}<path class="ink" d="M0 6h9v30H0zM31 6h9v30h-9z"/><path class="cut" d="M3 20h3v6H3zM34 20h3v6h-3z"/>`,
+  fortified_line: `${WALL()}<path class="acc" d="M0 6Q5 2 10 6T20 6T30 6T40 6"/>`,
+  workshop: `${ANVIL}<path class="line" d="M10 3L22 14"/><rect class="acc" x="6" y="2" width="9" height="5" rx="1" transform="rotate(42 10 4)"/>`,
+  smithy: `${ANVIL}<path class="acc" d="M30 3L32 9L38 8L33 12L36 18L30 14L26 18L27 11L22 8L28 8z"/>`,
+  library: `<path class="ink" d="M3 12Q12 8 20 13Q28 8 37 12V32Q28 28 20 33Q12 28 3 32z"/><path class="cut" d="M20 13V33M7 17Q13 15 17 18M7 22Q13 20 17 23M23 18Q27 15 33 17M23 23Q27 20 33 22"/>`,
+  university: `<path class="ink" d="M20 6L38 14L20 22L2 14z"/><path class="ink" d="M9 19V27Q20 33 31 27V19L20 25z"/><path class="acc" d="M36 15V27"/><circle class="acc" cx="36" cy="28" r="1.8"/>`,
+  market: `<path class="ink" d="M3 14H37L34 22H6z"/><path class="acc" d="M9 14L8 22M16 14L15 22M24 14L25 22M31 14L32 22"/><path class="line" d="M6 22V36M34 22V36"/><circle class="acc" cx="20" cy="30" r="5"/>`,
+  guild_hall: `<path class="ink" d="M3 18L20 5L37 18z"/><path class="ink" d="M7 18H33V36H7z"/><circle class="acc" cx="20" cy="25" r="4.2"/><path class="cut" d="M10 36V28H15V36zM25 36V28H30V36z"/>`,
+  harbor: `<path class="line" d="M20 9V35M12 15H28M6 26Q8 34 20 35Q32 34 34 26"/><circle class="line" cx="20" cy="6" r="3"/>`,
+  irrigation_works: `<circle class="line" cx="20" cy="17" r="11"/><path class="line thin" d="M20 6V28M9 17H31M12 9L28 25M28 9L12 25"/><circle class="ink" cx="20" cy="17" r="3"/><path class="acc" d="M2 34Q8 30 14 34T26 34T38 34"/>`,
+  aqueduct: `<path class="ink" d="M2 8H38V15H2z"/><path class="ink" d="M2 15H38V37H2z"/><path class="cut" d="M6 37V28Q10 21 14 28V37zM16 37V28Q20 21 24 28V37zM26 37V28Q30 21 34 28V37z"/><path class="acc" d="M2 11.5H38"/>`,
+  mill: `<path class="ink" d="M15 37L17 18H23L25 37z"/><path class="line" d="M20 14L8 2M20 14L32 2M20 14L8 26M20 14L32 26"/><circle class="acc" cx="20" cy="14" r="2.8"/>`,
+  castle: `<path class="ink" d="M4 37V12h7v6h4v-6h10v6h4v-6h7v25z"/><path class="cut" d="M16 37V27Q20 20 24 27V37z"/><path class="acc" d="M20 12V3L27 6L20 8"/>`,
+  star_fort: `<path class="ink" d="M20 1L26 12L39 14L30 22L33 36L20 29L7 36L10 22L1 14L14 12z"/><circle class="cut" cx="20" cy="21" r="5"/><circle class="acc" cx="20" cy="21" r="2"/>`,
+  monastery: `<path class="ink" d="M3 37V23H17V37z"/><path class="ink" d="M19 37V13H29V37z"/><path class="ink" d="M17 13L24 4L31 13z"/><path class="acc" d="M24 4V-1M22 1H26"/><path class="cut" d="M7 37V30Q10 26 13 30V37z"/>`,
+  cathedral: `<path class="ink" d="M3 37V21L7 9L11 21V37zM13 37V17L20 2L27 17V37zM29 37V21L33 9L37 21V37z"/><circle class="acc" cx="20" cy="21" r="4"/><path class="cut" d="M17 37V30Q20 26 23 30V37z"/>`,
+  observatory: `<path class="ink" d="M5 37V25Q5 10 20 10Q35 10 35 25V37z"/><path class="cut" d="M17 10L23 10L25 25H15z"/><path class="acc" d="M22 20L38 6"/>`,
+  factory: `<path class="ink" d="M3 36V20L13 26V20L23 26V20L33 26V36z"/><path class="ink" d="M7 8H13V22H7zM20 3H26V22H20z"/><circle class="acc" cx="10" cy="4" r="2.4"/><circle class="acc" cx="23" cy="0" r="2.4"/>`,
+  refinery: `<path class="ink" d="M3 22h12v14H3zM17 16h10v20H17z"/><path class="line" d="M27 30H36V8"/><path class="acc" d="M34 10Q36 2 38 10Q36 12 34 10z"/>`,
+  radar_station: `<path class="line" d="M20 37V22"/><path class="ink" d="M5 16Q20 34 35 16Q20 24 5 16z"/><path class="line thin" d="M20 24L28 7"/><circle class="acc" cx="28" cy="6" r="2.6"/><path class="acc" d="M31 1Q39 7 37 15"/>`,
+  research_lab: `<path class="ink" d="M16 3H24V14L34 33Q35.5 38 31 38H9Q4.5 38 6 33L16 14z"/><path class="acc" d="M9 29H31L33 34Q34 37 31 37H9Q6 37 7 34z"/><circle class="cut" cx="17" cy="22" r="1.6"/><circle class="cut" cx="22" cy="18" r="1.1"/>`,
+  nuclear_plant: `<path class="ink" d="M10 37Q14 22 12 6H28Q26 22 30 37z"/><path class="acc" d="M13 15H27"/><path class="line thin" d="M16 3Q18 -1 20 3T24 3"/>`,
+  launch_complex: `<path class="ink" d="M20 1Q27 9 27 22V30H13V22Q13 9 20 1z"/><path class="ink" d="M13 24L6 34V36L13 32zM27 24L34 34V36L27 32z"/><circle class="cut" cx="20" cy="14" r="3"/><path class="acc" d="M16 32L20 40L24 32z"/>`,
+  fusion_reactor: `<ellipse class="line" cx="20" cy="20" rx="16" ry="9"/><ellipse class="line thin" cx="20" cy="20" rx="10" ry="5"/><circle class="acc" cx="20" cy="20" r="4.4"/><path class="line thin" d="M4 20V30M36 20V30M20 29V38"/>`,
+  quantum_vault: `<path class="ink" d="M6 6H34V37H6z"/><path class="cut" d="M6 15H34M6 24H34M6 33H34"/><circle class="acc" cx="11" cy="10" r="1.6"/><circle class="acc" cx="11" cy="19" r="1.6"/><circle class="acc" cx="11" cy="28" r="1.6"/><path class="acc" d="M17 10H29M17 19H25M17 28H29"/>`,
+  gene_clinic: `<path class="line" d="M10 2C30 10 10 18 30 26S10 34 30 38M30 2C10 10 30 18 10 26S30 34 10 38"/><path class="acc" d="M14 6H26M13 14H27M14 22H26M13 30H27"/>`,
+  arcology: `<path class="ink" d="M20 1L38 37H2z"/><path class="cut" d="M12 24H28M8 31H32"/><path class="acc" d="M17 14h2v3h-2zM21 14h2v3h-2zM13 27h2v2h-2zM19 27h2v2h-2zM25 27h2v2h-2z"/>`,
+  shield_generator: `<path class="ink" d="M14 36H26L24 29H16z"/><path class="line" d="M4 30Q4 6 20 6Q36 6 36 30"/><path class="acc" d="M10 28Q10 14 20 12Q30 14 30 28"/>`,
+  nanoforge: `<path class="ink" d="M20 3L34 11V29L20 37L6 29V11z"/><path class="cut" d="M20 11L27 15V25L20 29L13 25V15z"/><circle class="acc" cx="3" cy="6" r="2"/><circle class="acc" cx="38" cy="10" r="2"/><circle class="acc" cx="36" cy="35" r="2"/><circle class="acc" cx="20" cy="20" r="2.4"/>`,
+  antimatter_reactor: `<ellipse class="line" cx="20" cy="20" rx="17" ry="6.5"/><ellipse class="line" cx="20" cy="20" rx="17" ry="6.5" transform="rotate(60 20 20)"/><ellipse class="line" cx="20" cy="20" rx="17" ry="6.5" transform="rotate(120 20 20)"/><circle class="acc" cx="20" cy="20" r="4"/>`,
+  mine: `<path class="ink" d="M2 37L12 11H28L38 37z"/><path class="cut" d="M14 37V27Q20 18 26 27V37z"/><path class="acc" d="M12 37V27M28 37V27M12 27H28"/>`,
+  stud_farm: `<path class="ink" d="M10 37L12 21Q9 11 18 7L20 2L24 7Q32 9 34 17L30 19L26 17L24 23L22 37z"/><circle class="cut" cx="24" cy="12" r="1.6"/><path class="acc" d="M14 14Q10 22 14 30"/>`,
+};
+Object.assign(BUILD_GLYPH, {
+  monument: `<path class="ink" d="M16 37L18 8L20 3L22 8L24 37z"/><path class="ink" d="M10 34H30V38H10z"/><path class="acc" d="M19 14H21V30H19z"/>`,
+  caravanserai: `<path class="ink" d="M3 37V18H37V37z"/><path class="ink" d="M8 18Q20 2 32 18z"/><path class="cut" d="M15 37V28Q20 21 25 28V37z"/><path class="acc" d="M3 22H37"/>`,
+  amphitheatre: `<path class="ink" d="M2 30Q20 2 38 30z"/><path class="cut" d="M8 27Q20 9 32 27M13 28Q20 16 27 28"/><path class="ink" d="M2 31H38V36H2z"/><circle class="acc" cx="20" cy="28" r="2.4"/>`,
+  printing_house: BUILD_GLYPH.library.replace('<path class="cut"', '<path class="acc" d="M28 4L36 4L36 10L28 10z"/><path class="cut"'),
+  bank: `${BUILD_GLYPH.temple}<circle class="acc" cx="20" cy="10" r="3.6"/>`,
+  hospital: `<path class="ink" d="M4 37V12H36V37z"/><path class="acc" d="M17 15H23V21H29V27H23V33H17V27H11V21H17z"/>`,
+});
+const bGlyphFor = (b) => BUILD_GLYPH[b.id] || `<path class="ink" d="M5 36V16L20 4L35 16V36z"/><path class="cut" d="M16 36V26H24V36z"/>`;
+
+const RES_GLYPH = { // 0..20 box
+  food: [`<path class="line" d="M10 19V4"/>` + [[6, 7, -35], [14, 7, 35], [6, 11, -35], [14, 11, 35], [6, 15, -35], [14, 15, 35]].map(([x, y, a]) => `<ellipse class="ink" cx="${x}" cy="${y}" rx="1.8" ry="3.2" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<ellipse class="ink" cx="10" cy="3" rx="1.6" ry="3"/>`, '#f2d77a'],
+  wood: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="line thin" cx="10" cy="10" r="5"/><circle class="cut" cx="10" cy="10" r="1.8"/>`, '#d9a066'],
+  stone: [`<path class="ink" d="M1 16L4 6L11 2L18 8L17 17z"/><path class="cut" d="M4 6L11 9L18 8M11 9L9 17"/>`, '#c6ccd4'],
+  gold: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="cut" cx="10" cy="10" r="5.2"/><path class="ink" d="M10 6.4L11.2 9L14 9.2L11.9 11L12.6 13.8L10 12.3L7.4 13.8L8.1 11L6 9.2L8.8 9z"/>`, '#f5cf5a'],
+  influence: [`<path class="ink" d="M10 0.5L12.6 7.4L19.8 7.8L14.2 12.4L16 19.4L10 15.4L4 19.4L5.8 12.4L0.2 7.8L7.4 7.4z"/>`, '#cfe0ff'],
+  manpower: [`<path class="ink" d="M2 12Q2 2 10 2Q18 2 18 12V15H2z"/><path class="cut" d="M2 12H18M10 12V15"/><path class="acc" d="M10 2Q14 -1 17 1"/>`, '#e8e2d2'],
+  bronze: [`<path class="ink" d="M1 16L4 7H16L19 16z"/><path class="cut" d="M4 7L6 11H14L16 7"/>`, '#d38a4a'],
+  iron: [`<ellipse class="line" cx="7" cy="10" rx="6" ry="3.4" transform="rotate(-35 7 10)"/><ellipse class="line" cx="13" cy="10" rx="6" ry="3.4" transform="rotate(35 13 10)"/>`, '#b7c2cf'],
+  horses: [`<path class="ink" d="M4 19L5 10Q3 5 8 3L9 0L11 3Q16 4 17 8L15 9L13 8L12 11L11 19z"/><circle class="cut" cx="12" cy="6" r=".9"/>`, '#e6c9a0'],
+  saltpetre: [`<path class="ink" d="M2 18L6 6L10 18zM8 18L13 3L18 18z"/><path class="cut" d="M6 6V18M13 3V18"/>`, '#dff0ff'],
+  coal: [`<path class="ink" d="M2 16L4 8L9 5L12 9L11 17zM10 17L12 10L17 8L19 14L17 18z"/><path class="cut" d="M4 8L9 11M12 10L15 14"/>`, '#a3a9b4'],
+  oil: [`<path class="ink" d="M10 1Q18 10 16 14Q14 19 10 19Q6 19 4 14Q2 10 10 1z"/><path class="cut" d="M7 13Q7 16 10 16"/>`, '#f0b24a'],
+  uranium: [[0, 120, 240].map(a => `<path class="ink" d="M10 10L3 6A8 8 0 0 1 17 6z" transform="rotate(${a} 10 10)"/>`).join('') + `<circle class="cut" cx="10" cy="10" r="2.2"/>`, '#c9e64a'],
+  helium3: [`<ellipse class="line" cx="10" cy="10" rx="9" ry="3.4"/><ellipse class="line" cx="10" cy="10" rx="9" ry="3.4" transform="rotate(60 10 10)"/><ellipse class="line" cx="10" cy="10" rx="9" ry="3.4" transform="rotate(120 10 10)"/><circle class="ink" cx="10" cy="10" r="2.4"/>`, '#9fd8ff'],
+};
+
+/* ---------- renderers ---------- */
+const NS = (cls, vb, body, label) => `<svg class="gi ${cls}" viewBox="${vb}" role="img" aria-label="${label}" focusable="false">${body}</svg>`;
+const SHIELD = 'M6 6H58V40C58 58 44 66 32 70C20 66 6 58 6 40z';
+const SHIELD_IN = 'M10 10H54V39C54 55 42 62 32 66C22 62 10 55 10 39z';
+const ARCH = 'M6 70V30C6 14 18 4 32 4C46 4 58 14 58 30V70z';
+const ARCH_IN = 'M10 66V30C10 16 20 8 32 8C44 8 54 16 54 30V66z';
+const pips = (n, cx, y, col) => Array.from({ length: n }, (_, i) => `<circle cx="${(cx + (i - (n - 1) / 2) * 4.2).toFixed(1)}" cy="${y}" r="1.35" fill="${col}"/>`).join('');
+const glyphBox = (glyph, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></g>`;
+
+export function unitIcon(uOrId) {
+  defs();
+  const u = typeof uOrId === 'string' ? UNIT_BY_ID[uOrId] : uOrId; if (!u) return '';
+  const era = eraOfReq(u.requires), ei = Math.max(0, ERA_ORDER.indexOf(era)), band = ERA_COL[era][2];
+  return NS('gi-unit', '0 0 64 72', `<path d="${SHIELD}" fill="url(#gi-gold)"/><path d="${SHIELD_IN}" fill="url(#gi-en-${era})"/><clipPath id="gic-${u.id}"><path d="${SHIELD_IN}"/></clipPath><g clip-path="url(#gic-${u.id})"><path d="M10 10H54V20H10z" fill="${band}" opacity=".92"/><path d="M10 20H54" stroke="url(#gi-gold)" stroke-width="1.2"/>${pips(ei + 1, 32, 15, '#1b1303')}</g><path d="${SHIELD_IN}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>${glyphBox(unitGlyph(u), 9.5, 22.5, 1.1)}`, esc(u.name));
+}
+export function buildingIcon(bOrId) {
+  defs();
+  const b = typeof bOrId === 'string' ? BUILDING_BY_ID[bOrId] : bOrId; if (!b) return '';
+  const era = eraOfReq(b.requires), ei = Math.max(0, ERA_ORDER.indexOf(era)), band = ERA_COL[era][2];
+  return NS('gi-bld', '0 0 64 72', `<path d="${ARCH}" fill="url(#gi-gold)"/><path d="${ARCH_IN}" fill="url(#gi-en-${era})"/><clipPath id="gib-${b.id}"><path d="${ARCH_IN}"/></clipPath><g clip-path="url(#gib-${b.id})"><path d="M10 56H54V66H10z" fill="${band}" opacity=".92"/><path d="M10 56H54" stroke="url(#gi-gold)" stroke-width="1.2"/>${pips(ei + 1, 32, 61, '#1b1303')}</g><path d="${ARCH_IN}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>${glyphBox(bGlyphFor(b), 9, 11, 1.1)}`, esc(b.name));
+}
+export function resIcon(id) {
+  defs();
+  const r = RES_GLYPH[id]; if (!r) return '';
+  return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="12.4" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.4" fill="none" stroke="rgba(0,0,0,.5)"/><g style="--ink:${r[1]}">${glyphBox(r[0], 6, 6, 1)}</g>`, id);
+}
+export const ROLE_PROBE = { inf: 'militia', spear: 'spearmen', ranged: 'archers', cav: 'horsemen', lightcav: 'horse_archers', elephant: 'war_elephants', siege: 'catapult', art: 'artillery_corps', armor: 'armored_division', gunship: 'attack_helicopter', support: 'medical_corps', at: 'anti_tank_battalion', aa: 'aa_battery', air: 'fighter_wing', naval: 'battleship' };
+export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_BY_ID[id] || (role === 'art' ? UNIT_BY_ID.field_artillery : null); return u ? unitIcon(u) : ''; };
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const RES_IDS = Object.keys(RES_GLYPH);
+
+/* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
+const NAV_GLYPH = {
+  realm: '<path d="M4 17 L7 7 L12 13 L16 5 L20 13 L25 7 L28 17Z"/><path d="M5 20H27V24H5z"/>',
+  cities: '<path d="M4 25V13L10 9V25M12 25V6L20 6V25M22 25V12L28 15V25"/><path d="M2 25H30" />',
+  military: '<path d="M6 5 L22 21 M26 5 L10 21"/><path d="M4 23 L9 18 M28 23 L23 18"/><path d="M13 26 L19 26"/>',
+  research: '<path d="M7 5H22V25H7z"/><path d="M11 10H18M11 14H18M11 18H16"/><path d="M22 8Q27 8 27 12V22Q27 25 24 25H7"/>',
+  diplomacy: '<path d="M3 15 L10 9 L16 12 L22 9 L29 15"/><path d="M10 9 L7 21 L12 26 L16 22 L20 26 L25 21 L22 9"/>',
+  news: '<path d="M5 6H25V26H8Q5 26 5 23z"/><path d="M25 11H28V23Q28 26 25 26"/><path d="M9 11H21M9 15H21M9 19H16"/>',
+  menu: '<path d="M5 9H27M5 16H27M5 23H27"/>',
+};
+export const navIcon = (k) => `<svg class="navi" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NAV_GLYPH[k] || ''}</svg>`;

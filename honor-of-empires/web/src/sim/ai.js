@@ -1,0 +1,571 @@
+/**
+ * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
+ * returns ORDERS only — it never mutates CampaignState. Every order is pre-checked with the same
+ * validateOrder() the player uses, so an AI order can never abort a turn.
+ * Economy and construction come from the governor logic in production (the AI's territories are
+ * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
+ */
+import { LANDMARK_BY_TID } from '../data/landmarks.js';
+import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
+import { AI_ARCHETYPES } from '../data/ai_profiles.js';
+import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
+import { terr } from './world.js';
+import { validateOrder, findPath, atWar, orderCost } from './orders.js';
+import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls } from './effects.js';
+import { findFleetPath, frontOf } from './orders.js';
+import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep } from './sea.js';
+import { COLONY } from '../data/rules.js';
+import { pairKey, hashString } from './util.js';
+import { aiEmpireReady } from './transform.js';
+import { DOOM_TRACKS, SPACE_BODIES, MEGAPROJECTS } from '../data/future.js';
+import { WONDERS } from '../data/wonders.js';
+import { COUNTER } from '../data/combat.js';
+import { STRATEGIC, depositsOf } from '../data/resources.js';
+import { techCost, hasLaunchComplex, strikeWeapon, futureCost } from './future.js';
+import { isVisibleToCiv } from './intelligence.js';
+import { victoryRace } from './victory.js';
+import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
+const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
+
+const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
+/** A balanced army that answers the enemy's: fill the role furthest below its share, leaning toward counters. */
+const ROLE_WEIGHT = { inf: 0.34, ranged: 0.18, spear: 0.14, cav: 0.14, lightcav: 0.06, elephant: 0.04, art: 0.1, armor: 0.22, at: 0.08, gunship: 0.05, aa: 0.04 };
+function chooseUnit(s, id, units, enemies, jitter, idx = null) {
+  if (!units.length) return null;
+  const byRole = {}; for (const u of units) if (u.role !== 'siege') { const cur = byRole[u.role]; if (!cur || u.attack + u.defense > cur.attack + cur.defense) byRole[u.role] = u; }
+  const mine = {}, theirs = {}; let line = 0, sup = 0;
+  const myArmyList = idx ? (idx.armiesByOwner.get(id) || []) : Object.values(s.armies).filter(a => a.owner === id);
+  for (const a of myArmyList) {
+    for (const [u, n] of Object.entries(a.units)) { const d = UNIT_BY_ID[u]; if (!d || d.naval || d.air) continue; mine[d.role] = (mine[d.role] || 0) + n; d.role === 'support' ? sup += n : line += n; }
+  }
+  for (const e of enemies) {
+    const eArmies = idx ? (idx.armiesByOwner.get(e) || []) : Object.values(s.armies).filter(a => a.owner === e);
+    for (const a of eArmies) {
+      if (!isVisibleToCiv(s, id, a.territoryId)) continue;
+      for (const [u, n] of Object.entries(a.units)) { const d = UNIT_BY_ID[u]; if (!d || d.naval || d.air) continue; theirs[d.role] = (theirs[d.role] || 0) + n; }
+    }
+  }
+  const myCities = idx ? (idx.citiesByOwner.get(id) || []) : Object.values(s.cities).filter(c => s.territories[c.territoryId]?.owner === id);
+  for (const c of myCities) for (const [u, n] of Object.entries(c.garrison || {})) { const d = UNIT_BY_ID[u]; if (d && !d.naval && !d.air && u !== 'militia') { mine[d.role] = (mine[d.role] || 0) + n; d.role === 'support' ? sup += n : line += n; } }
+  const supCap = maxSupportUnits(s, id);
+  if (byRole.support && supCap > 0 && line >= 6 && sup < Math.max(1, myArmyList.length) * supCap && sup * 6 < line && jitter('support') < 0.5) return byRole.support;
+  const roles = Object.keys(byRole).filter(r => ROLE_WEIGHT[r]); if (!roles.length) return units[0];
+  const wsum = roles.reduce((n, r) => n + ROLE_WEIGHT[r], 0); const total = Math.max(1, roles.reduce((n, r) => n + (mine[r] || 0), 0));
+  const tot = Object.values(theirs).reduce((a, b) => a + b, 0);
+  const score = (r) => ROLE_WEIGHT[r] / wsum - (mine[r] || 0) / total + (tot ? Object.entries(theirs).reduce((n, [e, k]) => n + (COUNTER[r]?.[e] || 0) * k / tot, 0) * 0.5 : 0) + jitter('role' + r) * 0.05;
+  return byRole[roles.sort((a, b) => score(b) - score(a))[0]];
+}
+function power(s, civId, idx = null) {
+  let p = 0;
+  const armies = idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies).filter(a => a.owner === civId);
+  const cities = idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities).filter(c => s.territories[c.territoryId]?.owner === civId);
+  for (const a of armies) if (!isFleet(a)) p += unitsStrength(s, civId, a.units, { attacking: true });
+  for (const c of cities) p += unitsStrength(s, civId, c.garrison, { attacking: false }) * 0.5;
+  return p;
+}
+/** What an observer can know of a nation's strength: sighted armies and garrisons in full, hidden garrisons
+ *  guessed from population as militia, hidden field armies not at all. */
+function knownPower(s, civId, observerId) {
+  if (civId === observerId) return power(s, civId);
+  let p = 0;
+  for (const a of Object.values(s.armies)) if (a.owner === civId && !isFleet(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true });
+  for (const c of Object.values(s.cities)) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false }) * 0.5;
+  return p;
+}
+const guessGarrison = (s, tid) => ({ militia: Math.max(1, Math.round((s.territories[tid]?.pop || 1) / 8)) });
+/** Defence of a target as the attacker sees it. Walls are visible from afar; troops only within sight. */
+function seenDefence(s, observerId, t, armiesByTerr = null) {
+  const city = s.cities[t.id], seen = isVisibleToCiv(s, observerId, t.id);
+  let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) });
+  if (seen) {
+    const here = armiesByTerr ? (armiesByTerr.get(t.id) || []) : Object.values(s.armies).filter(x => x.territoryId === t.id);
+    for (const x of here) if (x.owner === t.owner) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id });
+  }
+  return d;
+}
+function acceptsPeace(s, civId, otherId) {
+  for (const x of [civId, otherId]) { const m = s.civilizations[x]; if (m?.isMachine && s.turn < (m.machineUntil || 0)) return false; }
+  const r = rel(s, civId, otherId);
+  const mine = r.warScore?.[civId] || 0, theirs = r.warScore?.[otherId] || 0;
+  const turns = s.turn - (r.since || 0);
+  // war weariness: long wars end; a decisive winner is satisfied
+  return theirs > mine + 3 || turns > 12 || power(s, civId) < knownPower(s, otherId, civId) * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+}
+
+export function planAI(s, expectedTurn) {
+  const orders = [];
+  let seq = 0;
+  const owned = new Map();
+  const armiesByOwner = new Map();
+  const armiesByTerr = new Map();
+  const citiesByOwner = new Map();
+  for (const t of Object.values(s.territories)) if (t.owner) {
+    if (!owned.has(t.owner)) owned.set(t.owner, []);
+    owned.get(t.owner).push(t);
+    const c = s.cities[t.id];
+    if (c) { if (!citiesByOwner.has(t.owner)) citiesByOwner.set(t.owner, []); citiesByOwner.get(t.owner).push(c); }
+  }
+  for (const a of Object.values(s.armies)) {
+    if (!armiesByOwner.has(a.owner)) armiesByOwner.set(a.owner, []);
+    armiesByOwner.get(a.owner).push(a);
+    if (!armiesByTerr.has(a.territoryId)) armiesByTerr.set(a.territoryId, []);
+    armiesByTerr.get(a.territoryId).push(a);
+  }
+  const turnIdx = { owned, armiesByOwner, armiesByTerr, citiesByOwner };
+  const powers = new Map();
+  const P = (id) => { if (!powers.has(id)) powers.set(id, power(s, id, turnIdx)); return powers.get(id); };
+  const pathCache = new Map();
+  const cachedPath = (cid, from, to, stance) => {
+    const k = `${cid}|${from}|${to}|${stance}`;
+    if (!pathCache.has(k)) pathCache.set(k, findPath(s, cid, from, to, stance));
+    return pathCache.get(k);
+  };
+  const fleetPathCache = new Map();
+  const cachedFleetPath = (cid, from, to) => {
+    const k = `${cid}|${from}|${to}`;
+    if (!fleetPathCache.has(k)) fleetPathCache.set(k, findFleetPath(s, cid, from, to));
+    return fleetPathCache.get(k);
+  };
+  const civs = Object.values(s.civilizations).filter(c => c.alive && !c.isPlayer).sort((a, b) => a.id.localeCompare(b.id));
+  const D = difficultyOf(s), story = D === DIFFICULTY.Story;
+  // The race for victory: every nation's best path. A nation close to winning becomes everyone's problem —
+  // the AI gangs up on it (the player above all), harder at higher difficulty.
+  const race = victoryRace(s);
+  let leaderId = null, leaderPct = 0; for (const [cid, v] of race) if (v.pct > leaderPct) { leaderPct = v.pct; leaderId = cid; }
+  const alarmAt = Math.max(40, Math.min(90, 70 / D.rivalry));
+  const frontRunner = leaderPct >= alarmAt && s.turn > D.grace ? leaderId : null;
+  const ownerOfT = (tid) => s.territories[tid]?.owner;
+  /** The victory each AI nation pursues: its temperament, else whichever path it is already closest to. */
+  const goalOf = (c) => {
+    const a = c.aiArchetype, late = (ERA_BY_ID[c.eraId]?.index ?? 0) >= 5;
+    if (a === 'militaristic') return 'domination';
+    if (a === 'scientific') return late ? 'exodus' : 'cultural';
+    if (a === 'economic') return late ? 'exodus' : 'cultural';
+    if (a === 'religious') return 'cultural';
+    if (a === 'diplomatic') return 'diplomatic';
+    const best = race.get(c.id)?.path; return best === 'ascension' || !best ? 'domination' : best;
+  };
+
+  for (const civ of civs) {
+    const id = civ.id;
+    const mine = owned.get(id) || [];
+    if (!mine.length) continue;
+    const st = s.resources[id];
+    const goal = goalOf(civ);
+    const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
+    const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
+    const emit = (o) => {
+      const order = { orderId: `ai-${expectedTurn}-${id}-${String(seq++).padStart(4, '0')}`, expectedTurn, civId: id, ...o };
+      if (validateOrder(order, s, orders) === true) { orders.push(order); return true; }
+      return false;
+    };
+    const jitter = (k) => (hashString(`${id}:${expectedTurn}:${k}`) % 1000) / 1000;
+
+    // research
+    const R = s.research[id];
+    if (!R.current) {
+      const avail = TECHS.filter(t => !t.locked && !R.known.includes(t.id) && t.requires.every(x => R.known.includes(x)));
+      if (avail.length) {
+        // Future Era: doomsday technology grows less tempting as the Clock nears midnight; counters more urgent once others hold the threat
+        const clock = s.doomsday?.clock || 0;
+        const threat = (track) => Object.keys(s.civilizations).some(o => o !== id && s.civilizations[o].alive && DOOM_TRACKS[track].techs.some(t => s.research[o]?.known.includes(t)));
+        const fw = (t) => t.doomsday ? (1.1 + clock / 30) * (civ.isMachine ? 0.5 : 1.3 - civ.ai.aggression * 0.6) : t.counter ? (threat(t.counter) ? 0.6 + Math.max(0, civ.ai.aggression - 0.5) * 1.6 : 1.1) : t.repeatable ? 1.6 : 1;
+        const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
+        const archW = (t) => (arch.techBranches.includes(t.branch) ? 0.65 : 1.05) * (arch.victoryGoal === 'exodus' && (t.era === 'modern' || t.era === 'future') && (t.branch === 'science' || t.branch === 'naval') ? 0.72 : 1);
+        const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * (0.8 + jitter(t.id) * 0.4);
+        const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
+        avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
+        emit({ type: 'research', techId: avail[0].id });
+      }
+    }
+    // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
+    if (!civ.isTribe) {
+      const govRoll = jitter('gov-pref');
+      const futurePool = govRoll < 0.34 ? ['synth_collective', 'planetary_hegemony', 'corporate_directorate'] : govRoll < 0.67 ? ['planetary_hegemony', 'democratic_republic', 'synth_collective'] : ['corporate_directorate', 'democratic_republic', 'vanguard_state'];
+      const modernPool = govRoll < 0.40 ? ['democratic_republic', 'corporate_directorate', 'constitutional_monarchy'] : govRoll < 0.72 ? ['corporate_directorate', 'vanguard_state', 'democratic_republic'] : ['vanguard_state', 'military_junta', 'constitutional_monarchy'];
+      const indPool = govRoll < 0.38 ? ['democratic_republic', 'constitutional_monarchy', 'absolute_monarchy'] : govRoll < 0.70 ? ['constitutional_monarchy', 'vanguard_state', 'military_junta'] : ['vanguard_state', 'military_junta', 'absolute_monarchy'];
+      const renPool = govRoll < 0.35 ? ['constitutional_monarchy', 'republic', 'absolute_monarchy'] : ['absolute_monarchy', 'feudal_monarchy', 'republic'];
+      const priority = [
+        ...(civ.eraId === 'future' ? futurePool : []),
+        ...(civ.eraId === 'modern' ? modernPool : []),
+        ...(civ.eraId === 'industrial' ? indPool : []),
+        ...(civ.eraId === 'renaissance' ? renPool : []),
+        'feudal_monarchy', 'republic', 'monarchy', 'despotic_empire', 'city_state', 'chiefdom',
+      ];
+      const ownedCount = mine.length;
+      const best = priority.find(g => {
+        const G = GOVERNMENT_BY_ID[g];
+        if (!G) return false;
+        if (G.requires && !knows(s, id, G.requires)) return false;
+        if (!G.eras.includes(civ.eraId)) return false;
+        if (G.minTerritories && ownedCount < G.minTerritories) return false;
+        return true;
+      });
+      if (best && civ.government !== best && !(civ.government === 'republic' && ['feudal_monarchy', 'monarchy', 'chiefdom'].includes(best))) {
+        emit({ type: 'set_government', govId: best });
+      }
+    }
+    // Medieval: a state faith — the neighbours' faith if they share one, else the region's tradition
+    // Faith (Core Build 0.10): the state follows its people — the organised faith most of its land holds —
+    // else the best of its own region's traditions; faiths divide along regional lines; newer faiths win converts.
+    if (!civ.isTribe && knows(s, id, 'polytheism') && (!civ.faith || jitter('faith') < 0.06)) {
+      const home = homeRegion(s, civ);
+      const avail = FAITHS.filter(f => faithAvailable(s, id, f.id) === true);
+      const share = {}; for (const t of mine) if (t.faith) share[t.faith] = (share[t.faith] || 0) + 1 / mine.length;
+      const era = ERA_BY_ID[civ.eraId]?.index ?? 0;
+      const zeal = (f) => (f.missionary || f.effects?.conversion) && era >= 3 ? 1.5 : 0; // the appeal of the universal faiths from the Middle Ages
+      const score = (f) => f.pref + (f.origin.includes(home) ? 1 : 0) + (share[f.id] || 0) * (f.folk ? 1 : 3) + (f.folk ? -1 : 0) + zeal(f) - (f.family === 'pagan' && era >= 3 ? 1 : 0);
+      const kids = avail.filter(f => f.parent && f.parent === civ.faith);
+      if (!civ.faith) { const best = avail.sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0]; if (best) emit({ type: 'set_faith', faithId: best.id }); }
+      else if (kids.length && st.influence > 80) {
+        // a schism or reformation: the region's branch, else the neighbours', else the first
+        const pick = kids.find(f => BRANCH_REGIONS[f.id]?.includes(home)) ?? kids.find(f => share[f.id] > 0.3) ?? (kids.some(f => f.id === 'REL_PROTESTANT') && jitter('reformation') > 0.35 ? null : kids.sort((a, b) => b.pref - a.pref || a.id.localeCompare(b.id))[0]);
+        if (pick && jitter('schism') < 0.5) emit({ type: 'set_faith', faithId: pick.id });
+      } else if (st.influence > 120) {
+        const cur = FAITH_BY_ID[civ.faith]; const best = avail.filter(f => f.id !== civ.faith && !f.parent).sort((a, b) => score(b) - score(a))[0];
+        // kings of the old ways are won over by an organised faith that has reached them; others convert only for a clearly better fit
+        // …and any ruler follows once most of the people have converted
+        const peoples = avail.find(f => f.id !== civ.faith && !f.folk && (share[f.id] || 0) >= 0.55);
+        if (peoples && jitter('follow') < 0.4) emit({ type: 'set_faith', faithId: peoples.id });
+        else if (best && (cur?.folk ? score(best) >= 2 : score(best) >= score(cur) + 1.5) && jitter('convert') < (cur?.folk ? 0.35 : 0.2)) emit({ type: 'set_faith', faithId: best.id });
+      }
+    }
+    if (aiEmpireReady(s, id)) emit({ type: 'transform', nodeId: 'ai_empire' });
+    // influence: integrate conquests, then statecraft when rich
+    for (const t of mine) if ((t.integration ?? 100) < 70 && st.influence > 40) { emit({ type: 'integrate', territoryId: t.id }); break; }
+    if (!civ.isTribe && st.influence > 120) {
+      if (enemiesNow(s, id).length) emit({ type: 'decision', decisionId: 'war_council' }) || emit({ type: 'decision', decisionId: 'call_levies' });
+      else emit({ type: 'decision', decisionId: jitter('dec') < 0.5 ? 'patronage' : 'public_works' }) || emit({ type: 'decision', decisionId: 'festival' });
+    }
+    const livingGP = Object.values(s.greatPeople).filter(g => g.civId === id && g.alive).length;
+    if (!civ.isTribe && livingGP < 3 && st.influence > 160 + 20 * livingGP) emit({ type: 'seek_great_person' });
+
+    // expansion into empty land
+    const settles = 1;
+    const sc = settleCost(mine.length);
+    if (st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < 0.35 + civ.ai.expansion * 0.4) {
+      const cands = new Map();
+      for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
+      const ranked = [...cands].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      let k = 0;
+      for (const [tid] of ranked) { if (k >= settles) break; if (emit({ type: 'settle', territoryId: tid })) k++; }
+    }
+
+    // recruitment: keep an army proportional to population, threat and temperament
+    const pop = mine.reduce((n, t) => n + t.pop, 0);
+    const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
+    const threat = enemies.reduce((n, e) => n + P(e), 0);
+    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
+    if (P(id) < desired && st.gold > 35 && st.manpower >= 1) {
+      const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air);
+      let pick = chooseUnit(s, id, units.filter(u => !u.levy), enemies, jitter, turnIdx);
+      // facing walls: bring siege engines
+      if (enemies.length && knows(s, id, 'siege_craft') && jitter('engines') < 0.5) {
+        const walledFoes = enemies.some(e => (citiesByOwner.get(e) || []).some(c => c.walls));
+        const engines = (armiesByOwner.get(id) || []).reduce((n, a) => n + Object.entries(a.units).reduce((k, [u, c]) => k + (UNIT_BY_ID[u]?.siege ? c : 0), 0), 0);
+        const engine = units.filter(u => u.siege && u.role !== 'inf').sort((a, b) => b.siege * b.attack - a.siege * a.attack)[0];
+        if (walledFoes && engines < 4 && engine) pick = engine;
+      }
+      const where = mine.filter(t => !s.cities[t.id]?.ruins && !s.cities[t.id]?.siege).sort((a, b) => (s.cities[b.id]?.buildings.includes('barracks') ? 1 : 0) - (s.cities[a.id]?.buildings.includes('barracks') ? 1 : 0) || b.pop - a.pop)[0];
+      // size the order by every resource it needs (sizing by gold alone silently failed every unit that costs stone)
+      const afford = (u) => { const c = unitCost(s, id, u.id); let n = Math.min(rich ? 8 : 4, Math.floor(st.manpower / (u.manpower || 0.5))); for (const [k, v] of Object.entries(c)) if (v > 0) n = Math.min(n, Math.floor((st[k] || 0) * (k === 'gold' ? 0.5 : 0.8) / v)); return n; };
+      if (pick && afford(pick) < 1) pick = chooseUnit(s, id, units.filter(u => !u.levy && afford(u) >= 1), enemies, jitter, turnIdx);
+      if (where && pick && afford(pick) >= 1) emit({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: afford(pick) });
+      if (rich && pick) { const second = mine.find(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege); if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
+    }
+    // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
+    const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a));
+    const armyCap = maxArmyUnits(s, id).cap;
+    const supCap = maxSupportUnits(s, id);
+    const maxArmies = Math.max(1, Math.ceil(mine.length / 4)) + (rich ? 1 : 0);
+    for (const t of mine) {
+      const g = s.cities[t.id]?.garrison || {};
+      const field = {};
+      let room = armyCap, supRoom = supCap;
+      for (const [u, n] of Object.entries(g)) {
+        if (u === 'militia' || UNIT_BY_ID[u]?.naval) continue;
+        if (isSupportUnit(u)) {
+          if (n > 0 && supRoom > 0) { const take = Math.min(n, supRoom); field[u] = take; supRoom -= take; }
+        } else if (n > 1 && room > 0) {
+          const take = Math.min(n - 1, room); field[u] = take; room -= take;
+        }
+      }
+      if (combatUnitCount(field) < 2) continue;
+      const here = myArmiesNow.find(a => a.territoryId === t.id);
+      if (!here && myArmiesNow.length < maxArmies) { if (emit({ type: 'form_army', territoryId: t.id, units: field })) break; }
+    }
+    // armies sharing a territory join up when combined combat & support stay within tech caps
+    const seenAt = new Map();
+    for (const a of [...myArmiesNow].sort((x, y) => x.id.localeCompare(y.id))) {
+      if (a.order) continue;
+      const into = seenAt.get(a.territoryId);
+      if (into && !a.levyUntil && !s.armies[into].levyUntil && combatUnitCount(a.units) + combatUnitCount(s.armies[into].units) <= armyCap && supportUnitCount(a.units) + supportUnitCount(s.armies[into].units) <= supCap) emit({ type: 'merge_armies', armyId: a.id, intoArmyId: into }); else if (!into) seenAt.set(a.territoryId, a.id);
+    }
+
+    // war and peace
+    // Industrial: one front (army group) per enemy; advance when stronger, hold when not
+    if (knows(s, id, 'telegraph')) {
+      for (const e of enemies) {
+        const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
+        const want = P(id) > P(e) * 1.2 ? 'advance' : 'hold';
+        if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
+        const free = Object.values(s.armies).filter(a => a.owner === id && !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
+        const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
+        if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
+      }
+      for (const f of Object.values(s.fronts || {})) if (f.owner === id && !enemies.includes(f.enemy)) emit({ type: 'disband_front', frontId: f.id });
+    }
+    // resource hunger (0.11): revealed strategic resources we hold no deposit of and are running low on — fight or trade for them
+    const held = new Set(mine.flatMap(t => depositsOf(terr(t.id))));
+    const hunger = civ.isTribe ? [] : STRATEGIC.filter(x => !x.space && knows(s, id, x.reveal) && !held.has(x.id) && (st[x.id] || 0) < 15).map(x => x.id);
+    const prize = (tid) => hunger.filter(k => depositsOf(terr(tid)).includes(k)).length;
+    const myArmies = myArmiesNow.filter(a => !frontOf(s, a.id));
+    const recentlyAtWar = Object.entries(s.diplomacy).some(([k, r]) => k.split('|').includes(id) && (r.status === 'war' || (r.truceUntil || -1) > expectedTurn - 6));
+    const temper = civ.ai.aggression + D.aggression + (goal === 'domination' ? 0.12 : 0);
+    const warlike = civ.ai.aggression >= 0.72 || goal === 'domination' || civ.aiArchetype === 'militaristic';
+    const neigh = new Set();
+    for (const t of mine) for (const n of terr(t.id).adj) { const o = ownerOfT(n); if (o && o !== id) neigh.add(o); }
+    // Build 3.9: AI acts within diplomatic reason — wars require genuine diplomatic breakdown (or warlike personality + soured relations),
+    // and nations denounce rivals to telegraph hostility before attacking.
+    const frRel = frontRunner ? rel(s, id, frontRunner) : null;
+    const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
+      && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
+      && P(frontRunner) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
+    if (canContestLeader) {
+      const stopThresh = warlike ? -5 : -20;
+      if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
+      else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
+    } else if (!enemies.length && !recentlyAtWar && expectedTurn > 4 && temper > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
+      const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
+      const warOpLimit = warlike ? 0 : -25;
+      const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
+        .map(o => [o, P(o)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
+          ? p < P(id) * (0.5 + D.aggression + (goal === 'domination' ? 0.1 : 0)) && temper > 0.52 && (rel(s, id, o).opinion || 0) < (warlike ? 10 : -5)
+          : p < P(id) * (0.55 + temper * 0.3 + (coveted(o) ? 0.15 : 0))))
+        .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
+      if (targets.length && (!s.civilizations[targets[0][0]].isPlayer || expectedTurn > D.grace)) {
+        const tgt = targets[0][0];
+        const tr = rel(s, id, tgt);
+        const diplomaticBreakdown = (tr.opinion || 0) <= warOpLimit && (tr.opinion <= -25 || (warlike && (tr.opinion < 0 || tr.denouncedTurn != null)));
+        if (diplomaticBreakdown) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: tgt });
+        else if ((tr.denouncedTurn == null || expectedTurn - tr.denouncedTurn >= 10) && (warlike || coveted(tgt))) emit({ type: 'diplomacy', action: 'denounce', targetCivId: tgt });
+      }
+    }
+    // allies against the front-runner, and alliances for nations chasing World Hegemony
+    if (!civ.isTribe && (goal === 'diplomatic' || (frontRunner && frontRunner !== id)) && jitter('ally') < (goal === 'diplomatic' ? 0.25 : 0.1)) {
+      const friend = [...neigh].filter(o => o !== frontRunner && !s.civilizations[o]?.isTribe && !s.civilizations[o]?.isPlayer && rel(s, id, o).status === 'peace' && rel(s, id, o).opinion >= 30)
+        .sort((a, b) => rel(s, id, b).opinion - rel(s, id, a).opinion)[0];
+      if (friend) emit({ type: 'diplomacy', action: 'propose_alliance', targetCivId: friend });
+    }
+    if (enemies.length && knows(s, id, 'feudalism') && st.influence > 40) emit({ type: 'decision', decisionId: 'call_banners' });
+    for (const e of enemies) {
+      const r = rel(s, id, e);
+      if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
+      const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > P(e) * 0.5;
+      if (!stubborn && expectedTurn - (r.since || 0) > 4 && (acceptsPeace(s, id, e) || expectedTurn - (r.since || 0) > 15)) emit({ type: 'diplomacy', action: 'propose_peace', targetCivId: e });
+    }
+    // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
+    if (enemies.length) {
+      const enemyTerr = enemies.flatMap(e => owned.get(e) || []);
+      for (const a of myArmies) {
+        if (a.order) continue;
+        const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
+        let best = null, bestScore = -Infinity;
+        for (const t of enemyTerr) {
+          const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
+          if (d > 120) continue;
+          const def = seenDefence(s, id, t, armiesByTerr);
+          const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5; // seize the deposits we lack
+          if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; }
+        }
+        if (best && cachedPath(id, a.territoryId, best.id, 'attack')) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
+        else if (a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
+      }
+    }
+    // sieges: storm the walls once breached or when overwhelmingly strong
+    for (const a of myArmies) {
+      const city = s.cities[a.territoryId];
+      if (!city?.siege || city.siege.by !== id || a.order?.assault || a.order?.targetId !== a.territoryId) continue;
+      const t = s.territories[a.territoryId];
+      const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
+      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) }) + 1 + city.level + t.pop / 12;
+      if ((city.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
+    }
+    // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
+    if (knows(s, id, 'sailing')) {
+      const ports = mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege);
+      const coastal = mine.filter(t => terr(t.id).coastal).length;
+      const navalAvail = availableUnits(s, id).filter(u => u.naval && !u.levy).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const bestShip = navalAvail[0];
+      const shipCountIn = (gar) => Object.entries(gar || {}).reduce((n, [u, c]) => n + (UNIT_BY_ID[u]?.naval ? c : 0), 0);
+      const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
+      const shipsTotal = fleets.reduce((n, a) => n + unitCount(a.units), 0) + ports.reduce((n, t) => n + shipCountIn(s.cities[t.id]?.garrison), 0);
+      const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
+      if (ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
+      for (const t of ports) { const ships = {}; let sc = 0; for (const [u, c] of Object.entries(s.cities[t.id]?.garrison || {})) if (UNIT_BY_ID[u]?.naval && c > 0) { ships[u] = c; sc += c; } if (sc >= 2 && fleets.length < 3) { emit({ type: 'form_army', territoryId: t.id, units: ships }); break; } }
+      const home = ports[0]?.id;
+      const enemyHarbors = enemies.length ? enemies.flatMap(e => (owned.get(e) || []).filter(t => hasHarbor(s, t.id))) : [];
+      for (const f of fleets) {
+        if (f.order) continue;
+        const me = pointOf(f.territoryId);
+        let target = null, bestD = Infinity;
+        for (const t of enemyHarbors) {
+          const d = Math.hypot(terr(t.id).lx - me.x, terr(t.id).ly - me.y);
+          if (d < bestD && d < 200) { const z = zonesOf(t.id).find(z => cachedFleetPath(id, f.territoryId, z)); if (z) { bestD = d; target = z; } }
+        }
+        if (target && target !== f.territoryId) emit({ type: 'army_move', armyId: f.id, targetId: target, stance: 'attack' });
+        else if (!target && home && f.territoryId !== home && cachedFleetPath(id, f.territoryId, home)) emit({ type: 'army_move', armyId: f.id, targetId: home, stance: 'move' });
+      }
+    }
+    // Modern: ideology, organisations, deterrence, air power
+    if (!civ.isTribe && knows(s, id, 'mass_media') && !civ.ideology) {
+      const byGov = { democratic_republic: 'IDEO_LIBERALISM', constitutional_monarchy: 'IDEO_LIBERALISM', vanguard_state: 'IDEO_SOCIALISM', military_junta: 'IDEO_NATIONALISM', corporate_directorate: 'IDEO_TECHNOCRACY' };
+      const pool = ['IDEO_NATIONALISM', 'IDEO_LIBERALISM', 'IDEO_SOCIALISM', 'IDEO_TECHNOCRACY', 'IDEO_ECOCENTRISM'];
+      emit({ type: 'set_ideology', ideologyId: byGov[civ.government] ?? pool[Math.floor(jitter('ideo') * pool.length) % pool.length] });
+    }
+    if (!civ.isTribe && knows(s, id, 'international_law')) {
+      const orgs = Object.values(s.organisations || {});
+      const world = orgs.find(g => g.kind === 'world');
+      if (world && !world.members.includes(id) && !world.members.some(m => atWar(s, id, m))) emit({ type: 'join_org', orgId: world.id });
+      else if (!world && jitter('found-world') < 0.08) emit({ type: 'found_org', kind: 'world' });
+      const mineOrgs = orgs.filter(g => g.members.includes(id) && g.kind !== 'world');
+      const opOf = o => s.diplomacy[[id, o].sort().join('|')]?.opinion ?? 0;
+      for (const kind of ['trade', 'defence']) {
+        if (kind === 'defence' && !enemies.length) continue;
+        const mine = orgs.find(g => g.kind === kind && g.members.includes(id));
+        // Prefer a friendly bloc that will take us over standing alone
+        const open = orgs.filter(g => g.kind === kind && g !== mine && opOf(g.founder) >= 20 && !g.members.some(m => atWar(s, id, m))).sort((a, b) => b.members.length - a.members.length)[0];
+        if (mine && mine.members.length === 1 && open && jitter('quit-' + kind) < 0.5) emit({ type: 'leave_org', orgId: mine.id });
+        else if (!mine && open) emit({ type: 'join_org', orgId: open.id });
+        else if (!mine && jitter('found-' + kind) < (kind === 'trade' ? 0.03 : 0.06)) emit({ type: 'found_org', kind });
+      }
+      for (const g of mineOrgs) {
+        const friends = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && r.opinion >= (g.kind === 'defence' ? 30 : 15)).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !g.members.includes(o) && knows(s, o, 'international_law') && !s.civilizations[o]?.isPlayer);
+        if (friends.length && jitter('invite' + g.id) < 0.3) emit({ type: 'diplomacy', action: 'invite_org', orgId: g.id, targetCivId: friends[0] });
+      }
+    }
+    if (knows(s, id, 'nuclear_fission') && !civ.nuclear && st.gold > 900 && st.influence > 90) emit({ type: 'decision', decisionId: 'nuclear_deterrent' });
+    if (enemies.length && civ.capitalId && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
+      const cap = s.cities[civ.capitalId]; const air = Object.entries(cap.garrison).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.air ? k : 0), 0);
+      const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
+      if (bombAvail[0] && air < 6 && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
+    }
+    // Modernise (Core Build 0.10): retrain old troops into their successors, armies at the front first
+    if (!civ.isTribe && (rich || jitter('modernise') < 0.4)) {
+      const stacks = [...(armiesByOwner.get(id) || []).map(a => ({ armyId: a.id, units: a.units, w: enemies.length ? 2 : 1 })),
+        ...mine.filter(t => s.cities[t.id]?.garrison).map(t => ({ territoryId: t.id, units: s.cities[t.id].garrison, w: 0.5 }))].sort((a, b) => b.w - a.w);
+      let done = 0; const spent = {};
+      for (const sk of stacks) {
+        for (const u of Object.keys(sk.units)) {
+          const d = UNIT_BY_ID[u]; if (!d?.upgradesTo || d.levy) continue;
+          const o = { type: 'upgrade_units', unitId: u, ...(sk.armyId ? { armyId: sk.armyId } : { territoryId: sk.territoryId }) };
+          if (validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) !== true) continue;
+          // retrain as many as the treasury allows
+          const one = orderCost(s, { ...o, count: 1, civId: id }); let n = sk.units[u];
+          for (const [k, v] of Object.entries(one)) if (v > 0) n = Math.min(n, Math.floor(((st[k] || 0) - (spent[k] || 0) - (k === 'gold' ? 120 : 0)) / v));
+          if (n < 1) continue; if (n < sk.units[u]) o.count = n;
+          const c = orderCost(s, { ...o, civId: id });
+          if (!Object.entries(c).every(([k, n]) => (st[k] || 0) - (spent[k] || 0) - n >= (k === 'gold' ? 120 : 0))) continue;
+          emit(o); for (const [k, n] of Object.entries(c)) spent[k] = (spent[k] || 0) + n; if (++done >= 2) break;
+        }
+        if (done >= 2) break;
+      }
+    }
+    // World Wonders race (Civ 6 style): established AI nations occasionally start an eligible Wonder
+    if (!civ.isTribe && s.settings?.wondersEnabled !== false && civ.capitalId && jitter('wonder') < (goal === 'cultural' ? 0.4 : 0.1) * (rich ? 2 : 1)) {
+      const w = WONDERS.find(w => (st.gold || 0) >= (w.cost.gold || 0) + 120 && (st.stone || 0) >= (w.cost.stone || 0) + 25 && validateOrder({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true);
+      if (w) emit({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id });
+    }
+    // Future Era: space programme, megaprojects, treaties and — when desperate or struck — weapons of mass destruction
+    if (!civ.isTribe && civ.eraId === 'future') {
+      const v = (o) => validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true;
+      if (knows(s, id, 'orbital_mechanics') && !hasLaunchComplex(s, id) && civ.capitalId && s.cities[civ.capitalId] && !s.production[civ.capitalId]?.queue.some(q => q.id === 'launch_complex')) { const o = { type: 'build', territoryId: civ.capitalId, buildingId: 'launch_complex' }; if (v(o)) emit(o); }
+      if (jitter('launch') < (goal === 'exodus' ? 0.85 : 0.3)) { const b = SPACE_BODIES.find(b => v({ type: 'launch_colony', bodyId: b.id }) && Object.entries(futureCost(s, { type: 'launch_colony', bodyId: b.id, civId: id })).every(([k, n]) => st[k] - n >= (k === 'gold' ? 400 : 0))); if (b) emit({ type: 'launch_colony', bodyId: b.id }); }
+      if (jitter('mega') < (goal === 'exodus' ? 0.7 : 0.2)) { const p = MEGAPROJECTS.find(p => v({ type: 'build_megaproject', projectId: p.id }) && st.gold - p.cost.gold > 150 && st.stone >= p.cost.stone); if (p) emit({ type: 'build_megaproject', projectId: p.id }); }
+      if ((s.doomsday?.clock || 0) > 35 && jitter('treaty') < 0.3) { const k = Object.keys(DOOM_TRACKS).find(k => (s.doomsday?.holders?.[k] || 0) > 0 && v({ type: 'sponsor_treaty', track: k })); if (k) emit({ type: 'sponsor_treaty', track: k }); }
+      if (enemies.length && strikeWeapon(s, id) && (s.doomsday?.clock || 0) < 85) {
+        // retaliate once for a fresh strike; a first strike only when losing badly (enemy armies on our soil) and the Clock is not yet high
+        const hit = s.doomsday?.struckBy?.[id]; const fresh = hit && expectedTurn - hit.turn <= 2 && enemies.includes(hit.by) && !(s.doomsday?.lastStrike?.[id] > hit.turn) ? hit.by : null;
+        const invaded = (e) => Object.values(s.armies).some(a => a.owner === e && s.territories[a.territoryId]?.owner === id);
+        const desperate = (s.doomsday?.clock || 0) < 70 && enemies.find(e => P(e) > P(id) * 1.6 && invaded(e) && (civ.isMachine || civ.ai.aggression > 0.6));
+        const target = fresh ?? desperate;
+        if (target && jitter('wmd' + target) < (fresh ? 0.7 : 0.08)) {
+          const tid = capitalOfAI(s, target);
+          if (tid && v({ type: 'wmd_strike', territoryId: tid })) emit({ type: 'wmd_strike', territoryId: tid });
+        }
+      }
+    }
+    // Renaissance colonies: send colonists from a port to the best unclaimed coast in reach
+    if (!civ.isTribe && knows(s, id, 'cartography') && st.gold > 260 && st.food > 120 && st.influence > 25 && st.manpower > 2 && jitter('colony') < 0.3) {
+      const deep = canSailDeep(s, id); let best = null, bv = -1;
+      for (const t of mine) {
+        if (!hasHarbor(s, t.id) || s.territories[t.id].blockadedBy) continue;
+        for (const c of voyageTargets(t.id, COLONY.range, deep)) {
+          const T = s.territories[c]; if (T.owner) continue;
+          const v = terr(c).fertility * 2 + T.pop;
+          if (v > bv) { bv = v; best = c; }
+        }
+      }
+      if (best) emit({ type: 'colonize', territoryId: best });
+    }
+    // feudal diplomacy: royal marriages with friendly houses; strong vassals seek independence
+    if (!civ.isTribe && knows(s, id, 'feudalism') && jitter('marriage') < 0.05) {
+      const cand = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && !r.marriage && r.opinion >= 10).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !s.civilizations[o]?.isPlayer);
+      if (cand.length) emit({ type: 'diplomacy', action: 'royal_marriage', targetCivId: cand[0] });
+    }
+    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > P(r.overlord) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
+    if (civ.faith && st.influence > 150 && jitter('preach') < 0.2) emit({ type: 'decision', decisionId: 'crusade_preaching' });
+    // trade and friendship
+    if (!civ.isTribe && knows(s, id, 'currency') && jitter('trade') < 0.3) {
+      const neigh = new Set();
+      for (const t of mine) for (const n of [...terr(t.id).adj, ...terr(t.id).sea]) { const o = s.territories[n].owner; if (o && o !== id) neigh.add(o); }
+      // partners holding resources we lack come first (strategic imports, 0.11)
+      const lack = STRATEGIC.filter(x => knows(s, id, x.reveal) && !((st[x.id] || 0) > 10)).map(x => x.id);
+      const order = [...neigh].sort((a, b) => lack.filter(k => (s.resources[b]?.[k] || 0) > 5).length - lack.filter(k => (s.resources[a]?.[k] || 0) > 5).length || a.localeCompare(b));
+      for (const o of order) { const r = rel(s, id, o); if (r.status !== 'war' && !r.trade && r.opinion >= -5 && !s.civilizations[o].isTribe && knows(s, o, 'currency')) { if (emit({ type: 'diplomacy', action: 'propose_trade', targetCivId: o })) break; } }
+    }
+    // friendly neighbours of the player now and then offer to swap maps or share what their scouts see (0.30)
+    const pid = s.playerCivilizationId, pr = s.civilizations[pid]?.alive ? rel(s, id, pid) : null;
+    if (pr && !civ.isTribe && pr.status !== 'war' && !(s.civilizations[pid].offers || []).some(x => x.fromCivId === id)) {
+      if (!pr.mapExchange && pr.opinion >= 15 && jitter('mapx') < 0.04) emit({ type: 'diplomacy', action: 'propose_map_exchange', targetCivId: pid });
+      else if (!pr.intelligenceSharing && pr.status !== 'alliance' && pr.opinion >= 35 && jitter('intel') < 0.03) emit({ type: 'diplomacy', action: 'propose_intelligence_sharing', targetCivId: pid });
+    }
+  }
+  // the player's automated armies (0.22): a general commands them. They fight a war you have declared, never start one,
+  // strike only where they clearly outmatch the defenders, and fall back to your own land otherwise.
+  for (const civ of Object.values(s.civilizations).filter(c => c.alive && c.isPlayer)) {
+    const id = civ.id, enemies = enemiesNow(s, id).map(([k]) => k.split('|').find(x => x !== id)); let n = 0;
+    if (!enemies.length) continue;
+    const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
+    const enemyTerr = enemies.flatMap(e => owned.get(e) || []), mineT = owned.get(id) || [];
+    for (const a of (armiesByOwner.get(id) || [])) {
+      if (a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
+      const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
+      // storm a breached city we are besieging
+      if (here?.siege && here.siege.by === id) {
+        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here) }) + 1 + here.level + ht.pop / 12;
+        if ((here.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
+        continue;
+      }
+      let best = null, bestScore = -Infinity;
+      for (const t of enemyTerr) {
+        const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly); if (d > 90) continue;
+        const city = s.cities[t.id];
+        const def = seenDefence(s, id, t, armiesByTerr);
+        const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40;
+        if (myStr > def * 1.25 && score > bestScore) { bestScore = score; best = t; }
+      }
+      if (best && cachedPath(id, a.territoryId, best.id, 'attack')) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: 'attack', fate: 'occupy' });
+      else if (ht?.owner !== id && mineT.length) {
+        const home = mineT.map(t => [t, Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly)]).sort((x, y) => x[1] - y[1])[0][0];
+        emit({ type: 'army_move', armyId: a.id, targetId: home.id, stance: 'defend' });
+      }
+    }
+  }
+  return orders;
+}
+
+function enemiesNow(s, id) { return Object.entries(s.diplomacy).filter(([k, r]) => r.status === 'war' && k.split('|').includes(id)); }

@@ -1,0 +1,24 @@
+{
+  "name": "Honor of Empires",
+  "short_name": "Honor of Empires",
+  "description": "Grand strategy from the Ancient World to the Galactic Future.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#04091a",
+  "theme_color": "#04091a",
+  "icons": [
+    {
+      "src": "./src/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./src/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

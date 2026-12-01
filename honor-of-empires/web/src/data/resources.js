@@ -1,0 +1,72 @@
+/** Strategic resources (Chief Engineer, Core Build 0.11).
+ *  CEO directive: the Ancient Era is wood, stone and gold; each age a new system or technology brings the need
+ *  for a new resource (iron in the Iron Age, oil in the World War era…). Simple, but slowly evolving.
+ *  - A territory may hold deposits; they are hidden until the revealing technology is known.
+ *  - Each held deposit yields per TURN (not per year: the same value in every age); an extraction building doubles it.
+ *  - Units and buildings of the age cost the resource; engines burn fuel each turn (oil, coal, uranium).
+ *    Short of fuel: machines fight at 60%, buildings that burn it stop working.
+ *  - No deposit, no resource: a nation must fight or trade for what it lacks (CEO, 0.11.1).
+ *  - Nations without deposits import from trading partners at a fixed price in gold. */
+export const STRATEGIC = [
+  { id: 'bronze', name: 'Bronze', icon: '🟤', era: 'bronze', reveal: 'bronze_working', extract: 'mine', odds: { mountains: 0.35, desert: 0.12, woodland: 0.1, jungle: 0.05, plains: 0.07, arctic: 0.05 }, text: 'Copper and tin, smelted together: spears, shields and chariots.' },
+  { id: 'iron', name: 'Iron', icon: '⛓', era: 'iron', reveal: 'iron_working', extract: 'mine', odds: { mountains: 0.45, woodland: 0.2, jungle: 0.1, arctic: 0.12, desert: 0.12, plains: 0.12 }, text: 'Swords, armour, siege engines and every army after.' },
+  { id: 'horses', name: 'Horses', icon: '🐎', era: 'medieval', reveal: 'feudalism', extract: 'stud_farm', odds: { plains: 0.24, desert: 0.12, woodland: 0.05, jungle: 0, mountains: 0.03, arctic: 0 }, text: 'Great warhorses bred for knights and, later, every cavalry regiment.' },
+  { id: 'saltpetre', name: 'Saltpetre', icon: '❄', era: 'renaissance', reveal: 'gunpowder', extract: 'mine', odds: { desert: 0.32, mountains: 0.12, plains: 0.09, woodland: 0.05, jungle: 0.05, arctic: 0.02 }, text: 'The salt of gunpowder: muskets and cannon.' },
+  { id: 'coal', name: 'Coal', icon: '⚫', era: 'industrial', reveal: 'steam_power', extract: 'mine', odds: { mountains: 0.3, woodland: 0.25, jungle: 0.1, plains: 0.09, arctic: 0.08, desert: 0.03 }, text: 'Fuel of the factories, the railways and the first steel navies.' },
+  { id: 'oil', name: 'Oil', icon: '🛢', era: 'industrial', reveal: 'combustion', extract: 'refinery', odds: { desert: 0.35, arctic: 0.25, plains: 0.07, woodland: 0.05, jungle: 0.12, mountains: 0.03 }, text: 'Fuel for tanks, trucks, aircraft and modern fleets. Without it, machines stand still.' },
+  { id: 'uranium', name: 'Uranium', icon: '☢', era: 'modern', reveal: 'nuclear_fission', extract: 'mine', odds: { mountains: 0.15, desert: 0.12, arctic: 0.1, woodland: 0.03, jungle: 0.03, plains: 0.02 }, text: 'Reactors and the bomb.' },
+  { id: 'helium3', name: 'Helium-3', icon: '✦', era: 'future', reveal: 'fusion_power', space: true, odds: {}, text: 'Fusion fuel, mined on the Moon and the outer moons — the space programme supplies it.' },
+];
+export const STRATEGIC_BY_ID = Object.fromEntries(STRATEGIC.map(r => [r.id, r]));
+export const STRATEGIC_IDS = STRATEGIC.map(r => r.id);
+export const RES = {
+  perDeposit: 2,          // per turn
+  extractMult: 2,         // with its extraction building in that territory
+  capBase: 40, capPerDeposit: 20,
+  importPerPartner: 1,    // per turn, from each trading partner that holds the resource
+  importPrice: 4,         // gold per unit, paid to the exporter
+  shortageMult: 0.6,      // machines without fuel fight at 60%
+  space: { moon: { helium3: 1.5 }, outer_moons: { helium3: 2.5 } }, // per colony level, per turn
+};
+
+/** Deterministic deposits: the same map always has the same deposits (no save migration needed). */
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
+const cache = new Map();
+export function depositsOf(mt) {
+  if (!mt) return [];
+  if (!cache.has(mt.id)) cache.set(mt.id, STRATEGIC.filter(r => !r.space && hash(`${r.id}:${mt.id}`) < (r.odds[mt.terrain] ?? 0) * (r.id === 'horses' ? Math.min(1.4, mt.fertility || 1) : 1)).map(r => r.id));
+  return cache.get(mt.id);
+}
+
+/** What each unit and building of the ages costs in strategic resources (merged into their costs in rules.mjs). */
+export const UNIT_RES = {
+  spearmen: { bronze: 1 }, hoplites: { bronze: 2 }, chariots: { bronze: 2 }, composite_archers: { bronze: 1 },
+  swordsmen: { iron: 2 }, legionaries: { iron: 2 }, cavalry: { iron: 1 }, catapult: { iron: 2 }, horse_archers: { iron: 1 }, war_elephants: { iron: 1 }, siege_engineers: { iron: 1 },
+  men_at_arms: { iron: 2 }, knights: { iron: 2, horses: 2 }, crossbowmen: { iron: 1 }, pikemen: { iron: 1 }, longbowmen: {}, trebuchet: { iron: 2 }, cog: { iron: 1 },
+  pike_and_shot: { iron: 1, saltpetre: 1 }, musketeers: { saltpetre: 1 }, grenadiers: { saltpetre: 2 }, cuirassiers: { iron: 2, horses: 2 }, dragoons: { horses: 2, saltpetre: 1 },
+  cannon: { iron: 3, saltpetre: 3 }, field_artillery: { iron: 2, saltpetre: 2 }, galleon: { iron: 2, saltpetre: 1 },
+  rifle_division: { iron: 2 }, cavalry_division: { horses: 3 }, artillery_corps: { iron: 4, coal: 1 }, machine_gun_company: { iron: 2 }, engineer_battalion: { iron: 2 },
+  motorised_infantry: { iron: 2, oil: 2 }, armored_division: { iron: 5, oil: 3 }, anti_tank_battalion: { iron: 3 }, aa_battery: { iron: 2 },
+  battleship: { iron: 10, coal: 4 }, submarine: { iron: 4, oil: 2 }, fighter_wing: { iron: 2, oil: 3 }, ironclad: { iron: 6, coal: 3 },
+  mech_infantry: { iron: 3, oil: 2 }, main_battle_tank: { iron: 6, oil: 4 }, jet_fighter: { iron: 3, oil: 4 }, strategic_bomber: { iron: 4, oil: 6 }, missile_cruiser: { iron: 8, oil: 4 },
+  attack_helicopter: { iron: 2, oil: 4 }, sp_artillery: { iron: 4, oil: 2 }, sam_battery: { iron: 3 }, atgm_team: { iron: 2 },
+  powered_armour: { helium3: 1 }, hover_tank: { iron: 4, helium3: 2 }, assault_walker: { iron: 6, helium3: 3 }, drone_swarm: { iron: 2, oil: 1 }, starfighter_wing: { helium3: 3 },
+  railgun_cruiser: { iron: 6, helium3: 2 }, laser_frigate: { iron: 6, helium3: 3 }, void_dreadnought: { iron: 12, helium3: 8 }, orbital_battlestation: { iron: 10, helium3: 6 },
+  plasma_artillery: { helium3: 3 }, shield_projector: { helium3: 2 }, railgun_at: { iron: 3, helium3: 1 },
+};
+/** Fuel burned per unit per turn. */
+export const UNIT_FUEL = {
+  motorised_infantry: { oil: 0.1 }, armored_division: { oil: 0.25 }, fighter_wing: { oil: 0.2 }, submarine: { oil: 0.15 }, battleship: { coal: 0.3 },
+  mech_infantry: { oil: 0.15 }, main_battle_tank: { oil: 0.3 }, jet_fighter: { oil: 0.3 }, strategic_bomber: { oil: 0.4 }, missile_cruiser: { oil: 0.3 }, attack_helicopter: { oil: 0.25 }, sp_artillery: { oil: 0.15 }, drone_swarm: { oil: 0.1 },
+  hover_tank: { helium3: 0.15 }, assault_walker: { helium3: 0.2 }, starfighter_wing: { helium3: 0.2 }, void_dreadnought: { helium3: 0.5 }, orbital_battlestation: { helium3: 0.3 },
+};
+export const BUILDING_RES = {
+  smithy: { bronze: 2 }, castle: { iron: 4 }, star_fort: { iron: 4, saltpetre: 2 }, factory: { iron: 6, coal: 4 }, fortified_line: { iron: 8 },
+  nuclear_plant: { uranium: 6 }, fusion_reactor: { helium3: 4 }, antimatter_reactor: { helium3: 6 },
+};
+export const BUILDING_FUEL = { factory: { coal: 0.4 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 } };
+/** Extraction buildings (new in 0.11; the Refinery already exists). */
+export const EXTRACTION_BUILDINGS = [
+  { id: 'mine', name: 'Mine', requires: 'bronze_working', free: true, cost: { wood: 40, stone: 20, gold: 30 }, years: 10, effects: { stone: 0.2 }, text: 'Doubles the bronze, iron, saltpetre, coal or uranium of this land. Takes no building slot.' },
+  { id: 'stud_farm', name: 'Stud Farm', requires: 'feudalism', free: true, cost: { wood: 40, gold: 40 }, years: 4, effects: {}, text: 'Doubles the horses bred in this land. Takes no building slot.' },
+];

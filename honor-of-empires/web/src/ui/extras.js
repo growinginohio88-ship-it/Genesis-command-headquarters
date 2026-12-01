@@ -1,0 +1,72 @@
+/* Ambitions, the chronicle, the Empire Handbook and coach marks (0.20). Pure data and small helpers; game_ui.mjs draws them.
+   Ambitions are soft goals read live from the game state: no rewards, no saved state, nothing the player must do. */
+import { TECHS } from '../data/rules.js';
+import { knows } from '../sim/effects.js';
+import { pairKey } from '../sim/util.js';
+
+const mine = (st, pid) => Object.values(st.territories).filter(t => t.owner === pid);
+const techCount = (st, pid) => TECHS.filter(t => knows(st, pid, t.id)).length;
+
+/** Each ambition: id, name, hint, and progress(st, pid) → [have, need]. Done when have >= need. */
+export const AMBITIONS = [
+  { id: 'roots', name: 'Put down roots', hint: 'Settle land next to your own. Gold-starred sites are the best.', progress: (st, p) => [mine(st, p).length, 5] },
+  { id: 'cities', name: 'A land of cities', hint: 'Cities grow where you build and rule well. Manage a city to see what it can build.', progress: (st, p) => [mine(st, p).filter(t => st.cities[t.id] && !st.cities[t.id].ruins).length, 3] },
+  { id: 'scholars', name: 'Scholars of the realm', hint: 'Research a few technologies. Each opens a new way to build or rule.', progress: (st, p) => [techCount(st, p), 8] },
+  { id: 'roads', name: 'Roads between cities', hint: 'Roads move armies faster and carry trade. Build them in your territories.', progress: (st, p) => [mine(st, p).filter(t => t.roads > 0).length, 4] },
+  { id: 'friends', name: 'A friend abroad', hint: 'Open Envoys and make an alliance with a neighbour.', progress: (st, p) => [Object.keys(st.civilizations).some(c => c !== p && st.diplomacy[pairKey(p, c)]?.status === 'alliance') ? 1 : 0, 1] },
+  { id: 'faith', name: 'A people of faith', hint: 'Faith binds your people. Realm → Faith when it opens.', progress: (st, p) => [st.civilizations[p].faith ? 1 : 0, 1] },
+  { id: 'host', name: 'Raise a host', hint: 'Recruit troops in a city, then raise an army from them.', progress: (st, p) => [Object.values(st.armies).filter(a => a.owner === p).length, 2] },
+  { id: 'people', name: 'A growing people', hint: 'Food and peace make people. Grow beyond two hundred thousand.', progress: (st, p) => [Math.round(mine(st, p).reduce((n, t) => n + (t.pop || 0), 0)), 200] },
+  { id: 'age', name: 'Enter a new age', hint: 'Research the technology that opens the next age.', progress: (st, p) => [st.calendar.eraId !== 'ancient' ? 1 : 0, 1] },
+  { id: 'realm', name: 'A realm of twelve', hint: 'Twelve territories under one banner.', progress: (st, p) => [mine(st, p).length, 12] },
+  { id: 'destiny_hegemon', name: 'Destiny: Global Hegemon', hint: 'Hold 30 territories or build the Orbital Ring / Global Mind.', progress: (st, p) => [Math.min(30, mine(st, p).length + ((st.space?.[p]?.done?.length || 0) * 10)), 30] },
+  { id: 'destiny_steward', name: 'Destiny: Steward of Earth', hint: 'Lead disarmament treaties and keep the Doomsday Clock safe.', progress: (st, p) => [Object.keys(st.doomsday?.treaties || {}).length, 3] },
+  { id: 'destiny_exodus', name: 'Destiny: Starfaring Exodus', hint: 'Establish 3 off-world colonies across the Moon, Mars, and the stars.', progress: (st, p) => [(st.space?.[p]?.colonies || []).filter(c => c.body !== 'orbit' && c.arriveTurn <= st.turn).length, 3] },
+];
+export function ambitionState(st, pid) { return AMBITIONS.map(a => { const [have, need] = a.progress(st, pid); return { ...a, have: Math.min(have, need), need, done: have >= need }; }); }
+
+/** "Legacy": a plain tally of what the nation has made, for the chronicle screen. Not a win condition. */
+export function legacyOf(st, pid) {
+  const t = mine(st, pid), cities = t.filter(x => st.cities[x.id] && !st.cities[x.id].ruins);
+  const techs = techCount(st, pid), pop = Math.round(t.reduce((n, x) => n + (x.pop || 0), 0));
+  return { territories: t.length, cities: cities.length, techs, pop, score: t.length * 10 + cities.length * 8 + techs * 5 + Math.round(pop / 10) };
+}
+
+/** The topics of the Empire Handbook. `see` links a screen to its entry; `keys` are search words. */
+export const HANDBOOK = [
+  { id: 'fog', title: 'Fog of war and intelligence', text: 'You see your own lands and one step beyond them, and what your armies see where they stand. Horsemen, cavalry, gunships, aircraft and recon troops see two steps; Orbital Mechanics widens the view of all your lands, and a Radar Station (with Radar) watches three steps around its city. Dark land is unexplored. Dimmed land is remembered as you last saw it: borders, cities and roads may since have changed. Foreign armies show only an estimated size (S, M, L, XL); when they march out of sight a dashed ring marks where they were last seen, for up to twelve turns. In Diplomacy, Exchange Maps hands over a dated map of a nation and its borders; Share Intelligence and alliances show you what your partner sees now. War ends intelligence sharing.' },
+  { id: 'turns', title: 'Turns and the End Turn button', text: 'Nothing happens until you press End Turn. Give orders as you like; each is carried out when the turn ends, and the calendar moves on by the years shown. You can cancel an order before then. Press play (▶) to let turns pass by themselves, and pause (❚❚) at any time.' },
+  { id: 'influence', title: 'Influence ✶', text: 'Influence is your people’s trust in your rule. You spend it on acts of state: integrating conquered land, treaties, appointing governors, great people. It fills a little each turn up to a limit that grows with your government and buildings. If you are short, wait a turn or two rather than forcing it.' },
+  { id: 'food', title: 'Food', text: 'Food feeds your people. When the stores run out, people starve and leave. Farms, fertile land and ports make food; armies and big cities eat it. Watch the green or red number beside the food icon: red means you are losing food each turn.' },
+  { id: 'wood', title: 'Wood', text: 'Wood builds and repairs. Forests and woodcutters make it. Storehouses decide how much you can keep.' },
+  { id: 'stone', title: 'Stone', text: 'Stone is for walls, roads and monuments. Hills and mountains give it. Storehouses decide how much you can keep.' },
+  { id: 'gold', title: 'Gold', text: 'Gold pays for troops and buildings and comes from taxes and trade. Roads between your cities raise trade. A tax slider appears in Realm once you learn Currency; high tax makes people unhappy.' },
+  { id: 'manpower', title: 'Manpower', text: 'Manpower is the people you can spare to fight, in thousands. Recruiting spends it; it refills slowly as your population grows.' },
+  { id: 'territories', title: 'Territories', text: 'The world is divided into territories. Tap one to see its owner, land, people and what you can do there. Land you own makes resources; land beside your own can be settled; enemy land can be taken. Swipe the panel up for more, down to see the map.', see: ['territory'] },
+  { id: 'cities', title: 'Cities', text: 'A city turns a territory’s people into buildings, troops and learning. Open Manage City to build, recruit and upgrade. Walls help against sieges.', see: ['cityview', 'cities'] },
+  { id: 'integration', title: 'Integration', text: 'Conquered land is not fully productive at first. Spend influence to integrate it. Roads speed this up.' },
+  { id: 'roads', title: 'Roads and rails', text: 'Roads (and later railways) join your territories. Armies march faster along them and land trade is richer. The paths are drawn only once you build the road.' },
+  { id: 'armies', title: 'Armies and orders', text: 'Open an army and pick an order: attack, defend, raid, move. Tap a glowing territory to choose where. Soft gold land around an open army shows enemy land it can reach. Orders are carried out at End Turn.', see: ['army', 'military'] },
+  { id: 'war', title: 'War and peace', text: 'You cannot attack a nation unless you are at war. Declare war in Envoys. Peace is made there too. Wars cost lives and gold; think before you start one.' },
+  { id: 'research', title: 'Research', text: 'Technology opens buildings, units, roads and ages. Pick one and it is learned over the coming turns. Some are needed before an age can end.', see: ['research'] },
+  { id: 'diplomacy', title: 'Envoys and diplomacy', text: 'Other nations are met here. Trade, alliances, treaties and war are all arranged through envoys. Opinion matters: a nation that likes you is easier to deal with.', see: ['diplomacy'] },
+  { id: 'eras', title: 'The eight ages', text: 'The game runs from the Ancient age to the Future. Each age changes how you rule, fight and trade, and each turn covers more or fewer years. See Realm → Ages for what the next age opens.' },
+  { id: 'realm', title: 'Realm', text: 'Realm shows your nation as a whole: what you make each turn, taxes, government, faith, colonies and the doomsday clock when it matters. Its tabs open with your knowledge.', see: ['realm'] },
+  { id: 'ambitions', title: 'Ambitions', text: 'Ambitions are optional goals the game suggests. They give no rewards and nothing is lost by ignoring them; they are only a thread to follow when you are unsure what to do. Find them in Realm → Ambitions.' },
+  { id: 'chronicle', title: 'The chronicle', text: 'Your nation’s story so far: its great moments by age, and a tally of what you have built. Find it in Realm → Chronicle.' },
+  { id: 'news', title: 'News', text: 'News tells what has happened to your nation and, in the World tab, to others.', see: ['news'] },
+  { id: 'modes', title: 'Map modes', text: 'The globe button changes what the map shows: political, terrain, population, culture, military, trade, faith or resources.' },
+  { id: 'saves', title: 'Saving', text: 'Menu → Save writes to one of three slots. The game also saves when you go to the main menu.' },
+  { id: 'access', title: 'Text size and motion', text: 'In Menu you can make text larger and turn off most movement. Both are remembered.' },
+];
+export const HANDBOOK_BY_ID = Object.fromEntries(HANDBOOK.map(h => [h.id, h]));
+export function topicForPanel(panel) { return (HANDBOOK.find(h => h.see?.includes(panel)) ?? HANDBOOK[0]).id; }
+
+/** First-turn coach marks: where to look and what to do. `sel` is the element to ring. */
+export const COACH = [
+  { sel: '#map-host', title: 'This is your world', text: 'Drag to look around, pinch to zoom. Tap any territory to open it. Swipe its panel up for more, down to see the map.' },
+  { sel: '#res', title: 'Your resources', text: 'Food, wood, stone, gold, influence and manpower. The small number is the change each turn. Tap any of them to learn what it does.' },
+  { sel: '#nav', title: 'Run your realm', text: 'Realm, cities, army, research and envoys live down here. Realm → Ambitions suggests things to do if you are unsure.' },
+  { sel: '#map-host', title: 'The fog of war', text: 'You see only near your lands and armies. Dark land is unexplored; dimmed land is remembered as you last saw it. Horsemen see further, and neighbours can exchange maps.' },
+  { sel: '#t-end', title: 'Nothing moves until you say', text: 'Give orders, then press End Turn and they happen. The game is paused until you are ready.' },
+];

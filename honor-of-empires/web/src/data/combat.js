@@ -1,0 +1,125 @@
+/** Combat roles, counters and the expanded unit roster (Chief Engineer, Core Build 0.10).
+ *  CEO directive: plenty of units after the first eras, each with strengths and weaknesses
+ *  (cavalry beats archers, spears beat cavalry…), eventual support units, and room for technology,
+ *  generals, terrain and tactics to overturn a bad matchup. No imports: rules.mjs merges this in. */
+
+export const ROLES = {
+  inf: { name: 'Infantry', icon: '⚔', text: 'The line. Beats spears and siege; shot down by archers.' },
+  spear: { name: 'Spear & Pike', icon: '⟰', text: 'Breaks cavalry charges; outfought by swordsmen and archers.' },
+  ranged: { name: 'Ranged', icon: '➶', text: 'Shreds infantry and spears; ridden down by cavalry.' },
+  cav: { name: 'Cavalry', icon: '♞', text: 'Rides down archers and siege; dies on spears. Weak in forests and mountains.' },
+  lightcav: { name: 'Horse Archers', icon: '🏹', text: 'Harass infantry and spears from the saddle; outmatched by heavy cavalry.' },
+  elephant: { name: 'Elephants', icon: '🐘', text: 'Trample infantry and frighten horses; panic under arrows and pikes.' },
+  siege: { name: 'Siege', icon: '⛫', text: 'Breaks walls; helpless in the open field.' },
+  art: { name: 'Artillery', icon: '✸', text: 'Pounds infantry and armour from afar; overrun by armour and cavalry up close.' },
+  armor: { name: 'Armour', icon: '⛟', text: 'Crushes infantry and artillery; killed by anti-tank weapons.' },
+  at: { name: 'Anti-Tank', icon: '⊥', text: 'Kills armour; weak against infantry.' },
+  gunship: { name: 'Gunships', icon: '🚁', text: 'Hunt armour from the air; shot down by air defence.' },
+  aa: { name: 'Air Defence', icon: '⌖', text: 'Guards the sky over the army and kills gunships; little use in the line.' },
+  support: { name: 'Support', icon: '✚', text: 'Does not fight in the line; makes the whole army better.' },
+};
+/** COUNTER[mine][theirs]: bonus to my unit, scaled by the share of the enemy force in that role. */
+export const COUNTER = {
+  inf: { spear: 0.3, siege: 0.4, art: 0.2, at: 0.3, ranged: -0.15 },
+  spear: { cav: 0.7, lightcav: 0.3, elephant: 0.4, inf: -0.25, ranged: -0.15 },
+  ranged: { inf: 0.3, spear: 0.35, elephant: 0.5, cav: -0.4 },
+  cav: { ranged: 0.55, siege: 0.6, art: 0.5, lightcav: 0.25, inf: 0.1, spear: -0.45, elephant: -0.3 },
+  lightcav: { inf: 0.3, spear: 0.35, siege: 0.4, cav: -0.25, ranged: -0.1 },
+  elephant: { inf: 0.45, cav: 0.4, lightcav: 0.2, ranged: -0.35, spear: -0.25 },
+  siege: { inf: -0.3, cav: -0.4, ranged: -0.2 },
+  art: { inf: 0.35, spear: 0.35, armor: 0.15, at: 0.3, cav: -0.4 },
+  armor: { inf: 0.4, art: 0.45, at: -0.55, aa: 0.3, gunship: -0.35 },
+  at: { armor: 0.9, inf: -0.3 },
+  gunship: { armor: 0.55, inf: 0.2, art: 0.3, aa: -0.6 },
+  aa: { gunship: 0.8 },
+};
+/** Mounted and mechanised troops struggle in forests, mountains and snow. */
+export const ROUGH = { woodland: 1, jungle: 1, mountains: 1, arctic: 0.6 };
+export const ROUGH_PENALTY = { cav: 0.25, lightcav: 0.2, elephant: 0.2, armor: 0.2, art: 0.1 };
+/** Support units fight at a fraction of their strength; their effects reach `cover` line units each. */
+export const SUPPORT = { combatShare: 0.3 };
+
+/** Technology that brings new troops (eras: bronze → modern). */
+export const COMBAT_TECHS = [
+  { id: 'composite_bow', name: 'Composite Bow', era: 'bronze', branch: 'military', cost: 200, requires: ['archery', 'the_wheel'], text: 'Composite Archers.' },
+  { id: 'phalanx', name: 'Phalanx', era: 'bronze', branch: 'military', cost: 210, requires: ['bronze_working', 'code_of_laws'], text: 'Hoplites.' },
+  { id: 'horse_archery', name: 'Horse Archery', era: 'iron', branch: 'military', cost: 440, requires: ['iron_working', 'chariotry'], text: 'Horse Archers.' },
+  { id: 'war_elephants', name: 'War Elephants', era: 'iron', branch: 'military', cost: 450, requires: ['iron_working', 'animal_husbandry'], text: 'War Elephants.' },
+  { id: 'legions', name: 'Legions', era: 'iron', branch: 'military', cost: 470, requires: ['iron_working', 'statecraft'], text: 'Legionaries.' },
+  { id: 'military_engineering', name: 'Military Engineering', era: 'iron', branch: 'military', cost: 480, requires: ['engineering', 'siege_craft'], text: 'SUPPORT: Siege Engineers.' },
+  { id: 'pike_drill', name: 'Pike Drill', era: 'medieval', branch: 'military', cost: 540, requires: ['feudalism'], text: 'Pikemen.' },
+  { id: 'longbow', name: 'Longbow', era: 'medieval', branch: 'military', cost: 540, requires: ['feudalism'], text: 'Longbowmen.' },
+  { id: 'field_medicine', name: 'Field Medicine', era: 'medieval', branch: 'cultural', cost: 600, requires: ['scholasticism'], text: 'SUPPORT: Field Surgeons.' },
+  { id: 'dragoons', name: 'Dragoons', era: 'renaissance', branch: 'military', cost: 740, requires: ['gunpowder'], text: 'Dragoons.' },
+  { id: 'field_artillery', name: 'Field Artillery', era: 'renaissance', branch: 'military', cost: 760, requires: ['gunpowder', 'astronomy'], text: 'Field Artillery.' },
+  { id: 'military_drill', name: 'Military Drill', era: 'renaissance', branch: 'military', cost: 720, requires: ['absolutism'], text: 'Grenadiers.' },
+  { id: 'machine_guns', name: 'Machine Guns', era: 'industrial', branch: 'military', cost: 860, requires: ['rifling'], text: 'SUPPORT: Machine-Gun Companies.' },
+  { id: 'combat_engineering', name: 'Combat Engineering', era: 'industrial', branch: 'military', cost: 860, requires: ['railways', 'rifling'], text: 'SUPPORT: Engineer Battalions.' },
+  { id: 'military_medicine', name: 'Military Medicine', era: 'industrial', branch: 'cultural', cost: 860, requires: ['industrialization'], text: 'SUPPORT: Medical Corps.' },
+  { id: 'motorisation', name: 'Motorisation', era: 'industrial', branch: 'military', cost: 900, requires: ['combustion'], text: 'Motorised Infantry.' },
+  { id: 'anti_tank_weapons', name: 'Anti-Tank Weapons', era: 'industrial', branch: 'military', cost: 990, requires: ['mechanized_warfare'], text: 'Anti-Tank Battalions.' },
+  { id: 'submarines', name: 'Submarines', era: 'industrial', branch: 'military', cost: 920, requires: ['combustion', 'dreadnoughts'], text: 'Submarines.' },
+  { id: 'helicopters', name: 'Helicopters', era: 'modern', branch: 'military', cost: 960, requires: ['jet_engines'], text: 'Attack Helicopters.' },
+  { id: 'special_operations', name: 'Special Operations', era: 'modern', branch: 'military', cost: 1000, requires: ['combined_arms'], text: 'Special Forces; SUPPORT: Recon Battalions.' },
+];
+
+/** Every unit's role. Units not listed (naval, air) keep their own rules. */
+export const ROLE_OF = {
+  militia: 'inf', warriors: 'inf', levy: 'inf', archers: 'ranged', horsemen: 'cav', spearmen: 'spear', chariots: 'cav', swordsmen: 'inf', catapult: 'siege',
+  cavalry: 'cav', men_at_arms: 'inf', crossbowmen: 'ranged', knights: 'cav', trebuchet: 'siege', pike_and_shot: 'spear', musketeers: 'ranged', cuirassiers: 'cav',
+  cannon: 'siege', rifle_division: 'inf', artillery_corps: 'art', armored_division: 'armor', mech_infantry: 'inf', main_battle_tank: 'armor',
+  powered_armour: 'inf', hover_tank: 'armor', assault_walker: 'armor',
+};
+/** Revised upgrade lines: each family carries its role forward through the ages. */
+export const UPGRADES = {
+  warriors: 'swordsmen', swordsmen: 'legionaries', legionaries: 'men_at_arms', men_at_arms: 'grenadiers', grenadiers: 'rifle_division', rifle_division: 'motorised_infantry', motorised_infantry: 'mech_infantry',
+  spearmen: 'hoplites', hoplites: 'pikemen', pikemen: 'pike_and_shot',
+  archers: 'composite_archers', composite_archers: 'crossbowmen', crossbowmen: 'musketeers', longbowmen: 'musketeers',
+  horsemen: 'cavalry', chariots: 'cavalry', cavalry: 'knights', knights: 'cuirassiers', cuirassiers: 'cavalry_division', cavalry_division: 'armored_division',
+  horse_archers: 'dragoons', dragoons: 'cavalry_division', war_elephants: 'cuirassiers',
+  catapult: 'trebuchet', trebuchet: 'cannon', cannon: 'field_artillery', field_artillery: 'artillery_corps', artillery_corps: 'sp_artillery', sp_artillery: 'plasma_artillery',
+  anti_tank_battalion: 'atgm_team', atgm_team: 'railgun_at', aa_battery: 'sam_battery', sam_battery: 'point_defense',
+  siege_engineers: 'engineer_battalion', field_surgeons: 'medical_corps', medical_corps: 'nanite_medics', recon_battalion: 'shield_projector',
+};
+
+const U = (id, name, requires, role, attack, defense, speed, cost, extra = {}) => ({ id, name, requires, role, attack, defense, speed, cost, manpower: 0.5, years: extra.years ?? 4, upkeep: extra.upkeep ?? { gold: Math.round((cost.gold || 0) / 90 * 100) / 100, food: 0.15 }, upgradesTo: null, ...extra });
+export const NEW_UNITS = [
+  // Bronze
+  U('composite_archers', 'Composite Archers', 'composite_bow', 'ranged', 5, 5, 1, { gold: 32, wood: 18 }, { ranged: true, years: 8, text: 'Recurved bows of horn and sinew: archers with real reach.' }),
+  U('hoplites', 'Hoplites', 'phalanx', 'spear', 6, 8, 1, { gold: 42, stone: 6 }, { years: 8, text: 'Bronze-armoured spearmen in a shield wall.' }),
+  // Iron
+  U('horse_archers', 'Horse Archers', 'horse_archery', 'lightcav', 8, 4, 2, { gold: 70 }, { mounted: true, ranged: true, years: 6, upkeep: { gold: 0.6, food: 0.25 }, text: 'Shoot and ride away. Bleed slow infantry dry.' }),
+  U('war_elephants', 'War Elephants', 'war_elephants', 'elephant', 13, 10, 1, { gold: 120, food: 40 }, { mounted: true, years: 6, upkeep: { gold: 0.9, food: 0.6 }, text: 'Living siege towers. Terrify men and horses alike.' }),
+  U('legionaries', 'Legionaries', 'legions', 'inf', 10, 9, 1, { gold: 62, stone: 12 }, { years: 5, text: 'Drilled professional heavy infantry.' }),
+  U('siege_engineers', 'Siege Engineers', 'military_engineering', 'support', 1, 2, 1, { gold: 55, wood: 30 }, { years: 5, support: { siegePct: 40, defensePct: 5 }, cover: 6, text: 'Rams, ladders and mines: sieges go faster and storms succeed more often.' }),
+  // Medieval
+  U('pikemen', 'Pikemen', 'pike_drill', 'spear', 9, 13, 1, { gold: 55, wood: 15 }, { years: 4, text: 'Eighteen-foot pikes. No horse will charge them.' }),
+  U('longbowmen', 'Longbowmen', 'longbow', 'ranged', 11, 7, 1, { gold: 55, wood: 25 }, { ranged: true, years: 4, text: 'Long range and a fast rate of fire.' }),
+  U('field_surgeons', 'Field Surgeons', 'field_medicine', 'support', 0, 1, 1, { gold: 60 }, { years: 4, support: { casualtyPct: -25 }, cover: 8, text: 'Fewer of your soldiers die in every battle.' }),
+  // Renaissance
+  U('dragoons', 'Dragoons', 'dragoons', 'lightcav', 14, 11, 2, { gold: 95 }, { mounted: true, ranged: true, years: 3, upkeep: { gold: 0.8, food: 0.25 }, text: 'Mounted musketeers: ride to the fight, shoot on foot.' }),
+  U('field_artillery', 'Field Artillery', 'field_artillery', 'art', 13, 6, 1, { gold: 115, stone: 25 }, { years: 3, siege: 4, support: { attackPct: 10 }, cover: 8, text: 'Light guns that move with the army.' }),
+  U('grenadiers', 'Grenadiers', 'military_drill', 'inf', 16, 13, 1, { gold: 85, wood: 10 }, { years: 3, siege: 1.5, text: 'Elite assault infantry with hand grenades.' }),
+  // Industrial
+  U('machine_gun_company', 'Machine-Gun Company', 'machine_guns', 'support', 6, 16, 1, { gold: 120, stone: 20 }, { years: 2, support: { defensePct: 25 }, cover: 6, text: 'Turns any trench into a killing ground: +25% defence.' }),
+  U('engineer_battalion', 'Engineer Battalion', 'combat_engineering', 'support', 6, 12, 1, { gold: 140, stone: 30 }, { years: 2, support: { siegePct: 60, defensePct: 10 }, cover: 8, text: 'Bridges, trenches and demolitions.' }),
+  U('medical_corps', 'Medical Corps', 'military_medicine', 'support', 0, 4, 1, { gold: 120 }, { years: 2, support: { casualtyPct: -35 }, cover: 10, text: 'Field hospitals and ambulances.' }),
+  U('motorised_infantry', 'Motorised Infantry', 'motorisation', 'inf', 24, 26, 2, { gold: 190, stone: 30 }, { years: 2, men: 10000, text: 'Riflemen in trucks: as fast as the tanks on good roads.' }),
+  U('anti_tank_battalion', 'Anti-Tank Battalion', 'anti_tank_weapons', 'at', 26, 30, 1, { gold: 170, stone: 30 }, { years: 2, men: 5000, text: 'Guns that punch through armour.' }),
+  U('aa_battery', 'Anti-Air Battery', 'aviation', 'aa', 8, 18, 1, { gold: 150, stone: 25 }, { years: 2, men: 2000, support: { airDefPct: 50 }, cover: 10, text: 'Flak: halves the enemy’s air superiority over this army.' }),
+  U('cavalry_division', 'Cavalry Division', 'rifling', 'cav', 18, 13, 2, { gold: 150 }, { mounted: true, years: 2, men: 10000, upkeep: { gold: 1.1, food: 0.4 }, text: 'The last horsemen: fast, but helpless against machine guns.' }),
+  U('submarine', 'Submarine', 'submarines', 'naval', 34, 14, 4, { gold: 260, stone: 80 }, { naval: true, needsHarbor: true, manpower: 0.25, years: 2, men: 500, upkeep: { gold: 1.6 }, text: 'Hunts warships and merchantmen unseen. Needs a Harbor.' }),
+  // Modern
+  U('attack_helicopter', 'Attack Helicopters', 'helicopters', 'gunship', 58, 30, 4, { gold: 420, stone: 60 }, { years: 2, men: 1000, upkeep: { gold: 2.8 }, text: 'Tank-killers that hover over the battlefield.' }),
+  U('sp_artillery', 'Self-Propelled Artillery', 'combined_arms', 'art', 55, 28, 2, { gold: 380, stone: 90 }, { years: 2, men: 3000, siege: 4, support: { attackPct: 15 }, cover: 8, text: 'Armoured guns that keep pace with the tanks.' }),
+  U('atgm_team', 'Missile Anti-Tank Battalion', 'guided_missiles', 'at', 50, 52, 2, { gold: 320, stone: 50 }, { years: 2, men: 3000, text: 'Guided missiles that kill any tank in sight.' }),
+  U('sam_battery', 'SAM Battery', 'guided_missiles', 'aa', 18, 38, 2, { gold: 360, stone: 60 }, { years: 2, men: 1000, support: { airDefPct: 100 }, cover: 10, text: 'Surface-to-air missiles: the enemy has no air superiority here.' }),
+  U('special_forces', 'Special Forces', 'special_operations', 'inf', 55, 42, 2, { gold: 400, stone: 30 }, { years: 2, men: 1000, text: 'Raiders and commandos; superb in forests and mountains.', rough: true }),
+  U('recon_battalion', 'Recon Battalion', 'special_operations', 'support', 12, 20, 3, { gold: 260 }, { years: 2, men: 1000, support: { attackPct: 10, defensePct: 10 }, cover: 10, text: 'Eyes of the army: +10% attack and defence.' }),
+  // Future
+  U('plasma_artillery', 'Plasma Artillery', 'laser_weapons', 'art', 115, 55, 2, { gold: 800, stone: 160 }, { years: 2, men: 2000, siege: 5, support: { attackPct: 20 }, cover: 8, text: 'Superheated bolts over the horizon.' }),
+  U('railgun_at', 'Railgun Anti-Armour', 'railguns', 'at', 100, 110, 2, { gold: 650, stone: 120 }, { years: 2, men: 2000, text: 'Hypersonic slugs that no armour can stop.' }),
+  U('point_defense', 'Point-Defence Grid', 'laser_weapons', 'aa', 35, 85, 2, { gold: 700, stone: 120 }, { years: 2, men: 500, support: { airDefPct: 150 }, cover: 12, text: 'Lasers that swat aircraft and missiles from the sky.' }),
+  U('shield_projector', 'Shield Projector', 'planetary_shield', 'support', 10, 60, 2, { gold: 750, stone: 100 }, { years: 2, men: 500, support: { defensePct: 30 }, cover: 10, text: 'Energy shields over the line: +30% defence.' }),
+  U('nanite_medics', 'Nanite Medics', 'nanofabrication', 'support', 0, 30, 2, { gold: 700 }, { years: 2, men: 500, support: { casualtyPct: -45 }, cover: 12, text: 'Swarms that knit flesh: far fewer dead.' }),
+];
