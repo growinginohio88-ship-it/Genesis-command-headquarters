@@ -136,5 +136,19 @@ await test('Slot storage supports save, read, export, import, and delete',()=>{
   assert.ok(readSlot(storage,'2'));
   deleteSlot(storage,'1'); assert.equal(readSlot(storage,'1'),null);
 });
+
+await test('Storage quota failure never deletes or overwrites the last valid save',()=>{
+  const storage=memoryStorage(),s=newSession(20261207),key=SAVE_PREFIX+'1';
+  const previous='PREVIOUS_VALID_SAVE';
+  storage.setItem(key,previous);
+  const originalSet=storage.setItem;
+  storage.setItem=(k,v)=>{ if(k===key) throw new Error('QuotaExceededError'); originalSet(k,v); };
+  let removeCalls=0;
+  const originalRemove=storage.removeItem;
+  storage.removeItem=k=>{ if(k===key) removeCalls++; originalRemove(k); };
+  assert.throws(()=>saveToSlot(storage,'1',s),/QuotaExceededError/);
+  assert.equal(storage.getItem(key),previous);
+  assert.equal(removeCalls,0);
+});
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
