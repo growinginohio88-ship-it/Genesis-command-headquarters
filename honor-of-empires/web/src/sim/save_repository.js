@@ -355,7 +355,14 @@ export class SaveRepository {
         await transactionDone(tx);
         return old;
       }
+      const aborted = transactionDone(tx);
       tx.abort();
+      try { await aborted; } catch {}
+      try {
+        const cleanup = this.db.transaction('staging', 'readwrite');
+        cleanup.objectStore('staging').delete(candidate.stageId);
+        await transactionDone(cleanup);
+      } catch {}
       throw new Error('That save slot is already occupied');
     }
     const { stageId, targetId, ...record } = candidate;
