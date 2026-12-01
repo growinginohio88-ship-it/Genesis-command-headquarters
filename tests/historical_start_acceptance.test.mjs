@@ -71,10 +71,14 @@ for (const era of ERAS) {
     const aiNations = Object.values(world.civs);
     assert.ok(aiNations.length > 0, 'scenario must populate AI civilizations');
     for (const ai of aiNations) {
-      const rosterNation = ROSTER.find(n => n.id === ai.nationId);
-      assert.ok(rosterNation, `${ai.displayName} must resolve to a roster nation`);
-      assert.equal(rosterNation.era, era.id, `${ai.displayName} must come from the selected era`);
-      assert.notEqual(ai.nationId, nation.id, 'the selected player nation must not also be assigned to AI');
+      if (era.id === 'ancient') {
+        assert.equal(ai.nationId, null, 'Ancient AI continues to use the six founding-culture generation model');
+      } else {
+        const rosterNation = ROSTER.find(n => n.id === ai.nationId);
+        assert.ok(rosterNation, `${ai.displayName} must resolve to a roster nation`);
+        assert.equal(rosterNation.era, era.id, `${ai.displayName} must come from the selected era`);
+        assert.notEqual(ai.nationId, nation.id, 'the selected player nation must not also be assigned to AI');
+      }
       assert.equal(world.owners.get(ai.capitalId), ai.id, 'AI capital territory must be owned by its civilization');
     }
 
