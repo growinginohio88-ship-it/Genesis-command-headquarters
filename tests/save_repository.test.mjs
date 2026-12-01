@@ -215,5 +215,16 @@ await test('Identical recovery snapshot is not offered as newer work',async()=>{
   assert.equal(await repo.recoveryIfNewer(),null);
 });
 
+await test('IndexedDB startup probe detects data retained across repository reopen',async()=>{
+  const indexedDB=new FakeIndexedDB(), storage=memoryStorage();
+  const first=await openSaveRepository({indexedDB,legacyStorage:storage});
+  assert.equal(first.durable,true);
+  assert.equal(first.persistenceRetained,false);
+  first.close();
+  const second=await openSaveRepository({indexedDB,legacyStorage:storage});
+  assert.equal(second.durable,true);
+  assert.equal(second.persistenceRetained,true);
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
