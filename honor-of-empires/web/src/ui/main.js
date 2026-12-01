@@ -1,6 +1,7 @@
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
-import { previewWorld, Session, readSlot, SLOTS, deleteSlot, exportSlot, importToSlot } from '../sim/session.js';
+import { previewWorld, Session } from '../sim/session.js';
+import { openSaveRepository, SAVE_RECORD_IDS } from '../sim/save_repository.js';
 import { GameUI } from './game_ui.js';
 import { MapView } from './map_view.js';
 import { terr } from '../sim/world.js';
@@ -11,6 +12,7 @@ import { peopleCollageHtml, flagSvg } from './art.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
+const saveRepository = await openSaveRepository({ legacyStorage: storage });
 const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
 prefs.save = () => storage.setItem('hoe_prefs', JSON.stringify({ ...prefs, save: undefined }));
 const $ = (id) => document.getElementById(id);
@@ -206,7 +208,7 @@ function launch(session, fresh) {
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
-  game = new GameUI(root, session, { storage, prefs, onExitToMenu: exitToMenu });
+  game = new GameUI(root, session, { storage, saveRepository, prefs, onExitToMenu: exitToMenu });
   applyOrientation();
   if (fresh) {
     const cap = session.state.civilizations[session.playerId].capitalId;
@@ -218,54 +220,82 @@ function launch(session, fresh) {
 function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.hidden = true; refreshMenu(); }
 
 /* ---------- continue / load ---------- */
-function slotLabel(env) { if (!env) return 'Empty'; if (env.corrupt) return 'Unreadable save'; const l = env.label; return l ? `${l.nation} · ${yearLabel(l.year)} · turn ${l.turn} · ${l.territories} territories` : 'Saved campaign'; }
-function loadSlot(k) {
-  const env = readSlot(storage, k);
+function slotLabel(record) {
+  if (!record) return 'Empty';
+  if (record.corrupt) return 'Unreadable save';
+  const m = record.metadata || {};
+  return m.nation ? `${m.nation} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories` : 'Saved campaign';
+}
+async function loadSlot(id) {
+  const env = await saveRepository.getEnvelope(id);
   if (!env) { $('load-note').textContent = 'That slot is empty.'; chime(330); return; }
   const r = Session.fromEnvelope(env);
   if (!r.session) { $('load-note').textContent = `Cannot load: ${r.error}`; chime(330); return; }
   closePanels(); launch(r.session, false);
 }
 const slotTool = 'style="flex:0 0 auto;padding:6px 9px;font-size:11px;border-radius:6px;border:1px solid rgba(232,197,116,.35);background:rgba(255,255,255,.05);color:#f3ead7;cursor:pointer"';
-function renderSlots() {
-  $('slots').innerHTML = SLOTS.map((k, i) => { const e = readSlot(storage, k); return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${e ? '' : 'empty'}" data-slot="${k}" style="flex:1"><span class="num">${k === 'auto' ? 'A' : ['I', 'II', 'III'][i - 1]}</span><span><b>${k === 'auto' ? 'AUTOSAVE' : 'SLOT ' + ['ONE', 'TWO', 'THREE'][i - 1]}</b><span>${esc(slotLabel(e))}</span></span></button>${e && !e.corrupt ? `<button ${slotTool} data-export="${k}" title="Download this save as a file">EXPORT</button>` : ''}${e ? `<button ${slotTool} data-del="${k}" title="Delete this save">DELETE</button>` : ''}</div>`; }).join('')
-    + `<div style="margin-top:10px;text-align:center"><button ${slotTool} id="import-save">IMPORT A SAVE FILE…</button><input type="file" id="import-file" accept=".hoe,.txt,.json" hidden></div>`;
+async function renderSlots() {
+  const records = await saveRepository.list();
+  const byId = new Map(records.map(r => [r.id, r]));
+  const autos = SAVE_RECORD_IDS.autosaves.map(id => byId.get(id)).sort((a,b) => String(b?.savedAt || '').localeCompare(String(a?.savedAt || '')));
+  const manuals = SAVE_RECORD_IDS.manuals.map(id => byId.get(id));
+  const rows = [
+    ...autos.map((r,i) => ({ id: r?.id || SAVE_RECORD_IDS.autosaves[i], label: 'AUTOSAVE ' + (i+1), record: r, kind: 'AUTO' })),
+    ...manuals.map((r,i) => ({ id: SAVE_RECORD_IDS.manuals[i], label: 'MANUAL SLOT ' + (i+1), record: r, kind: 'MANUAL' }))
+  ];
+  $('slots').innerHTML = rows.map(row => {
+    const r = row.record, l = slotLabel(r);
+    return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${r ? '' : 'empty'}" data-slot="${row.id}" style="flex:1"><span class="num">${row.kind === 'AUTO' ? 'A' + (rows.indexOf(row)+1) : String(rows.indexOf(row)-2).padStart(2,'0')}</span><span><b>${row.label}</b><span>${esc(l)}</span></span></button>${r && !r.corrupt ? `<button ${slotTool} data-export="${row.id}">EXPORT</button>` : ''}${r ? `<button ${slotTool} data-del="${row.id}">DELETE</button>` : ''}</div>`;
+  }).join('') + `<div style="margin-top:10px;text-align:center"><button ${slotTool} id="import-save">IMPORT A SAVE FILE…</button><input type="file" id="import-file" accept=".hoe,.txt,.json" hidden></div>`;
   $('slots').querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => loadSlot(b.dataset.slot)));
-  $('slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+  $('slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
     const k = b.dataset.del;
     if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'CONFIRM'; setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = 'DELETE'; } }, 3000); return; }
-    deleteSlot(storage, k); $('load-note').textContent = 'Save deleted.'; renderSlots(); refreshMenu();
+    await saveRepository.deleteRecord(k); $('load-note').textContent = 'Save deleted.'; await renderSlots(); refreshMenu();
   }));
-  $('slots').querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
-    const text = exportSlot(storage, b.dataset.export); if (!text) return;
-    const env = readSlot(storage, b.dataset.export); const name = (env?.label?.nation || 'campaign').replace(/[^a-z0-9]+/gi, '_');
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const a = document.createElement('a'); a.href = url; a.download = `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  $('slots').querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      const text = await saveRepository.exportRecord(b.dataset.export); if (!text) return;
+      const env = await saveRepository.getEnvelope(b.dataset.export);
+      const name = (env?.label?.nation || 'campaign').replace(/[^a-z0-9]+/gi, '_');
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      const a = document.createElement('a'); a.href = url; a.download = `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (error) { $('load-note').textContent = `Could not export: ${error.message}`; }
   }));
   $('import-save').addEventListener('click', () => $('import-file').click());
-  $('import-file').addEventListener('change', async (ev) => {
-    const f = ev.target.files?.[0]; if (!f) return;
-    const slot = SLOTS.find(k => k !== 'auto' && !readSlot(storage, k)) ?? '3';
-    try { importToSlot(storage, slot, await f.text()); $('load-note').textContent = `Imported into slot ${slot}.`; chime(720); }
-    catch (err) { $('load-note').textContent = `Could not import: ${err.message}`; chime(330); }
-    renderSlots();
+  $('import-file').addEventListener('change', async ev => {
+    const file = ev.target.files?.[0]; if (!file) return;
+    try {
+      const occupied = await saveRepository.getManualSlots();
+      const slot = occupied.findIndex(x => !x);
+      if (slot < 0) throw new Error('All ten manual slots are occupied. Export or delete a save first.');
+      await saveRepository.importManual(slot+1, await file.text());
+      $('load-note').textContent = `Imported into manual slot ${slot+1}.`; chime(720);
+    } catch (error) { $('load-note').textContent = `Could not import: ${error.message}`; chime(330); }
+    await renderSlots();
   });
 }
-function renderContinue() {
-  const env = readSlot(storage, 'auto');
+async function renderContinue() {
+  const record = await saveRepository.latestAutosave();
+  const env = record ? await saveRepository.getEnvelope(record.id) : null;
   $('continue-lede').textContent = env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
-  $('continue-body').textContent = env && !env.corrupt ? slotLabel(env) : 'When you begin a campaign, it will be waiting for you here.';
+  $('continue-body').textContent = env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
   const btn = $('continue-action');
   btn.textContent = env && !env.corrupt ? 'RESUME CAMPAIGN' : 'NEW CAMPAIGN';
-  btn.onclick = (e) => { e.stopImmediatePropagation(); if (env && !env.corrupt) loadSlot('auto'); else openPanel('panel-new'); };
+  btn.onclick = e => { e.stopImmediatePropagation(); if (env && !env.corrupt) loadSlot(record.id); else openPanel('panel-new'); };
   btn.removeAttribute('data-open');
 }
-function refreshMenu() {
-  const env = readSlot(storage, 'auto'); const sub = $('continue-sub');
-  if (env && !env.corrupt) { sub.hidden = false; sub.textContent = slotLabel(env); } else sub.hidden = true;
+async function refreshMenu() {
+  const record = await saveRepository.latestAutosave();
+  const sub = $('continue-sub');
+  if (record) { sub.hidden = false; sub.textContent = slotLabel(record); } else sub.hidden = true;
 }
-$('btn-continue').addEventListener('click', e => { e.stopImmediatePropagation(); chime(); const env = readSlot(storage, 'auto'); if (env && !env.corrupt) loadSlot('auto'); else openPanel('panel-continue'); }, true);
+$('btn-continue').addEventListener('click', async e => {
+  e.stopImmediatePropagation(); chime();
+  const record = await saveRepository.latestAutosave();
+  if (record) loadSlot(record.id); else openPanel('panel-continue');
+}, true);
 
 /* ---------- settings ---------- */
 function wireSwitch(id, key, fn) { const sw = $(id); if (!sw) return; sw.setAttribute('aria-pressed', String(!!prefs[key])); sw.addEventListener('click', () => { prefs[key] = !prefs[key]; sw.setAttribute('aria-pressed', String(prefs[key])); prefs.save(); fn?.(prefs[key]); chime(prefs[key] ? 700 : 380); }); }
