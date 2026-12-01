@@ -53,3 +53,17 @@ The available GitHub connection can create and update UTF-8 text files, but does
 ## Review scope and limitations
 
 No source code was modified. No Android build, npm install, emulator run, physical-device test, gameplay test or Play signing operation was performed. This report records archive inspection and static validation only.
+
+
+## Prepared repository import package
+
+A normalized import-ready archive was prepared locally at `HonorOfEmpires-1.1-GitHub-Import.zip`:
+
+- SHA-256: `32df402cb426a32597c7af7dbe62ec33fbd5bcba8c3f039b19f09350a5c553f5`
+- Size: 80,896,807 bytes
+- 1,097 archive entries; ZIP integrity test passed.
+- Places the full source under `honor-of-empires/`, preserves the upstream README as `UPSTREAM_README.md`, adds a source checksum manifest and build intake notes, and places the existing workflow at `.github/workflows/build-honor-apk.yml`.
+- Adds a `.gitignore` for generated Android/web build output and signing-key files.
+- The original source files are preserved; no gameplay or map source was edited.
+
+This package is ready to overlay onto a clone of the repository on a task branch. It has not itself been pushed to GitHub.
