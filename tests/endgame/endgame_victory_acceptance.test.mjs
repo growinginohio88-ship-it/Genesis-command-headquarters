@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { HISTORICAL_EVENTS } from '../../honor-of-empires/web/src/data/events.js';
 import { WONDERS, WONDER_BY_ID } from '../../honor-of-empires/web/src/data/wonders.js';
 import { DOOM_TRACKS } from '../../honor-of-empires/web/src/data/future.js';
+import { clockDrift, trackHolders } from '../../honor-of-empires/web/src/sim/future.js';
 import { TECH_BY_ID, ERA_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { validateEventChoice, applyEventChoice } from '../../honor-of-empires/web/src/sim/events.js';
@@ -52,6 +53,25 @@ test('WMD counter treaties require their counter technology and World Assembly m
   assert.equal(validateFuture(state, order, state.civilizations.c, () => false), true);
   state.civilizations.c.alive = false;
   assert.match(validateFuture(state, order, state.civilizations.c, () => false), /no longer active/i);
+});
+
+
+test('counter technologies remove unprotected doomsday pressure and reduce clock drift', () => {
+  const [trackId, track] = Object.entries(DOOM_TRACKS)[0];
+  const state = {
+    turn: 100,
+    civilizations: { c: { id: 'c', alive: true, isTribe: false } },
+    research: { c: { known: [...track.techs] } },
+    doomsday: { clock: 90, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} },
+    organisations: {},
+  };
+  assert.ok(trackHolders(state, trackId).unprotected.includes('c'));
+  const exposed = clockDrift(state);
+  state.research.c.known.push(track.counter);
+  assert.equal(trackHolders(state, trackId).unprotected.length, 0);
+  const protectedDrift = clockDrift(state);
+  assert.ok(protectedDrift.net < exposed.net,
+    'researching the counter technology must reduce the pressure toward midnight');
 });
 
 test('WMD strikes cannot target territories belonging to eliminated civilizations', () => {
