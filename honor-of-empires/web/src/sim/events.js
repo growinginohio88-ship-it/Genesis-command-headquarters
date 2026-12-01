@@ -96,6 +96,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
 }
 
 export function validateEventChoice(state, civId, eventId, choiceIdx) {
+  if (!state.civilizations?.[civId]?.alive) return 'Your civilization is no longer active';
   const pend = state.histEvents?.pending?.[civId];
   if (!pend || pend.id !== eventId) return 'No matching active event';
   const ev = EVENT_BY_ID[eventId];
@@ -104,6 +105,7 @@ export function validateEventChoice(state, civId, eventId, choiceIdx) {
 }
 
 export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
+  if (validateEventChoice(state, civId, eventId, choiceIdx) !== true) return false;
   const E = ensureHistEvents(state);
   const ev = EVENT_BY_ID[eventId];
   const ch = ev?.choices?.[choiceIdx];
