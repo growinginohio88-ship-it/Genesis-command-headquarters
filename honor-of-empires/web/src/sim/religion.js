@@ -5,6 +5,7 @@
  * and Orthodoxy vs. Tolerance tradeoffs (easy stability & zealot power vs. slower research & diplomatic friction).
  */
 import { FAITH_BY_ID } from '../data/faiths.js';
+import { UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 
 export const RELIGIOUS_STANCES = {
   orthodoxy: {
@@ -150,7 +151,8 @@ export function advanceReligion(state) {
 export function runReligiousAction(state, civId, action, payload = {}, newsFn = null) {
   const civ = state.civilizations?.[civId];
   const res = state.resources?.[civId];
-  if (!civ?.faith || !res) return { ok: false, reason: 'Establish a State Faith first.' };
+  if (!civ?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
+  if (!civ.faith || !res) return { ok: false, reason: 'Establish a State Faith first.' };
   const r = ensureReligionState(state, civId);
 
   if (action === 'set_rel_stance') {
@@ -180,6 +182,8 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
 
   if (action === 'grand_sanctuary') {
     if (r.sanctuaryTid && state.territories?.[r.sanctuaryTid]?.owner === civId) return { ok: false, reason: 'You already built a Grand Sanctuary.' };
+    const capital = state.cities?.[civ.capitalId];
+    if (!civ.capitalId || state.territories?.[civ.capitalId]?.owner !== civId || !capital || capital.ruins) return { ok: false, reason: 'Your capital city is unavailable.' };
     if ((res.influence || 0) < 25 || (res.gold || 0) < 120 || (res.stone || 0) < 50) return { ok: false, reason: 'Need 25 Influence, 120 Gold, and 50 Stone.' };
     res.influence -= 25; res.gold -= 120; res.stone -= 50;
     r.sanctuaryTid = civ.capitalId;
@@ -194,9 +198,14 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     if (r.fervor < 55 && civ.government !== 'theocracy') return { ok: false, reason: 'Requires 55%+ Fervor (or Theocracy).' };
     if ((res.influence || 0) < 15 || (res.gold || 0) < 60) return { ok: false, reason: 'Need 15 Influence and 60 Gold.' };
     const capCity = state.cities?.[civ.capitalId];
-    if (!capCity || capCity.ruins) return { ok: false, reason: 'Capital city unavailable.' };
-    res.influence -= 15; res.gold -= 60;
+    if (!civ.capitalId || state.territories?.[civ.capitalId]?.owner !== civId || !capCity || capCity.ruins) return { ok: false, reason: 'Capital city unavailable.' };
     const ord = holyOrderUnitFor(civ.faith);
+    const unit = UNIT_BY_ID[ord.id];
+    if (!unit) return { ok: false, reason: 'This faith has no registered Holy Order unit in the current unit roster.' };
+    const unitEra = ERA_BY_ID[unit.era]?.index ?? 0;
+    const civEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
+    if (unitEra > civEra) return { ok: false, reason: 'Your civilization has not reached the era required for this Holy Order.' };
+    res.influence -= 15; res.gold -= 60;
     capCity.garrison ??= {};
     capCity.garrison[ord.id] = (capCity.garrison[ord.id] || 0) + 3;
     return { ok: true, summary: `Mustered 3× ${ord.name} in ${capCity.name}!` };
@@ -210,6 +219,8 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     const target = state.civilizations?.[targetId];
     if (!target?.alive || targetId === civId) return { ok: false, reason: 'Invalid target.' };
     if (target.faith === civ.faith) return { ok: false, reason: 'Cannot call a Holy War against a nation of your own faith.' };
+    const key = [civId, targetId].sort().join('|');
+    if (state.diplomacy?.[key]?.status === 'war') return { ok: false, reason: 'You are already at war with this nation.' };
 
     res.influence -= 25;
     res.manpower = Number(((res.manpower || 0) + 3.0).toFixed(2));
@@ -217,7 +228,6 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     r.holyWarUntil = (state.turn || 0) + 10;
     r.fervor = Math.min(100, r.fervor + 12);
 
-    const key = [civId, targetId].sort().join('|');
     state.diplomacy ??= {};
     state.diplomacy[key] = { ...(state.diplomacy[key] || {}), status: 'war', since: state.turn, opinion: -80, warScore: state.diplomacy[key]?.warScore || {} };
     // Diplomatic fault: nations of the target's faith lose opinion

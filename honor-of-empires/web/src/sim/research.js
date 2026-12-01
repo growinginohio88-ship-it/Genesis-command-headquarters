@@ -1,5 +1,5 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
-import { TECH_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 
 /** Every unknown tech needed to reach `techId`, in an order that can be researched (prerequisites first). */
 export function researchPath(state, civId, techId) {
@@ -23,13 +23,22 @@ export function setResearch(R, techId) {
   R.current = techId;
 }
 /** After a tech is learned, start the next one in the queue (skipping anything already known). */
-export function nextFromQueue(R) {
+export function nextFromQueue(R, state = null, civId = null) {
   while (R.queue?.length) {
-    const id = R.queue.shift();
-    if (R.known.includes(id)) continue;
+    const id = R.queue[0];
+    if (R.known.includes(id)) { R.queue.shift(); continue; }
     const t = TECH_BY_ID[id];
-    if (t && t.requires.every(x => R.known.includes(x))) { setResearch(R, id); return id; }
-    R.queue = []; return null; // the queue no longer makes sense
+    if (!t) { R.queue = []; return null; }
+    if (!t.requires.every(x => R.known.includes(x))) { R.queue = []; return null; }
+    if (state && civId) {
+      const civEra = ERA_BY_ID[state.civilizations?.[civId]?.eraId]?.index ?? 0;
+      const techEra = ERA_BY_ID[t.era]?.index ?? 0;
+      // Keep a future-era item queued until a breakthrough advances the civilization.
+      if (techEra > civEra) return null;
+    }
+    R.queue.shift();
+    setResearch(R, id);
+    return id;
   }
   return null;
 }
