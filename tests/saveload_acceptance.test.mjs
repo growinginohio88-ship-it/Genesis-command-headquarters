@@ -106,6 +106,7 @@ await test('Queued orders are restored and revalidated; invalid and stale orders
   assert.equal(accepted.accepted,true,accepted.reason);
   const env=s.envelope();
   env.queuedOrders.push({orderId:'bad-unknown',expectedTurn:s.state.turn,civId:s.playerId,type:'not_a_real_order'});
+  env.queuedOrders.push({orderId:'external-order-123',expectedTurn:s.state.turn,civId:s.playerId,type:'rename',kind:'civ',id:s.playerId,name:'Injected Name'});
   env.queuedOrders.push({orderId:'bad-stale',expectedTurn:s.state.turn-1,civId:s.playerId,type:'rename',kind:'civ',id:s.playerId,name:'Stale Name'});
   const loaded=Session.fromEnvelope(env);
   assert.ok(loaded.session,loaded.error);
