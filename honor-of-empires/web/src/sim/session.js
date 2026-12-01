@@ -133,7 +133,8 @@ export class Session {
   emit(kind, data) { for (const fn of this.listeners) { try { fn(kind, data); } catch (err) { console.error(`Session listener failed on '${kind}'`, err); } } }
   order(o) {
     const st = this.state;
-    const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
+    // Session owns queue identity and turn scope; payloads cannot spoof them.
+    const order = { ...o, orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId };
     const r = this.core.dispatchOrder(order);
     if (this._batch) { if (r.accepted) this._batchAccepted = true; } else this.emit('orders', r);
     return r;
