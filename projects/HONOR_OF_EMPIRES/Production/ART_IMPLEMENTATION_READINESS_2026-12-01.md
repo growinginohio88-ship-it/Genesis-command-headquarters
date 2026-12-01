@@ -17,7 +17,7 @@ The CEO has conditionally approved delivered art that fits the established Honor
 - All 334 masters and all 1,670 derivatives are present in the eight uploaded archives.
 - 256px WebP runtime set totals approximately 6.55 MiB.
 - Visual family is coherent on the eight delivered contact sheets; Muse's per-era QA notes report the icons pass 48px readability review.
-- Current code: `honor-of-empires/web/src/ui/art.js`, function `techSquareArt(tech)`, currently maps technology to 32 generic art files by keyword.
+- Current code: `honor-of-empires/web/src/ui/art.js`, function `techSquareArt(tech)`, currently maps technology to 32 generic art files by keyword. The active runtime registry is `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base technologies plus `combat.js`, `tech_tree.js`, and `era_gates.js`. Its source arrays contain 334 unique active technology IDs (110 base + 20 combat + 96 bonus + 108 era-gate technologies), matching the 334 unique delivered icon masters by count.
 - Required implementation: add exact technology-ID lookup to the new icon assets; keep current heuristic resolver as fallback; use 256px WebP at runtime. Keep masters and 48px review strips out of the Android runtime bundle.
 
 ### ART-WO-010 — Ancient flags and emblems
@@ -30,7 +30,7 @@ The CEO has conditionally approved delivered art that fits the established Honor
 
 ## Required before code integration
 
-1. **Consolidated WO-009 manifest.** Merge the eight per-era asset lists into one authoritative manifest. Include asset ID, era, master path, five derivative paths, dimensions, format, byte size, and SHA-256. The existing individual manifests have stale progress statuses and incomplete cross-era ID coverage.
+1. **Consolidated WO-009 manifest and exact crosswalk.** Merge the eight per-era asset lists into one authoritative manifest. Include asset ID, era, master path, five derivative paths, dimensions, format, byte size, and SHA-256. The live technology registry has 334 unique IDs, matching the 334 unique delivered masters by count; run an exact normalized filename-to-ID set comparison once files are staged. The existing individual manifests have stale progress statuses and incomplete cross-era ID coverage.
 2. **Active technology registry crosswalk.** Compare all 334 asset IDs to the actual active technology IDs in `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), including technologies appended from `combat.js`, `tech_tree.js`, and `era_gates.js` and display names. Record exact matches, aliases, duplicate-name variants, retired IDs, and any icon with no live technology. Do not wire by loose substring matching.
 3. **WO-010 roster mapping — COMPLETE.** A 30-row manifest is committed at `projects/HONOR_OF_EMPIRES/Production/manifests/ART-WO-010_Ancient_Roster_Mapping.json`, mapping flag/emblem IDs to `rosterId`, runtime ID, nation name, people group, roster color, and flag description. It is sourced from the live runtime roster because the CSV cited in Muse's QA notes is not present at the cited repository path.
 4. **Binary staging.** Copy only the approved runtime derivatives into the game asset tree. Do not commit contact sheets, raw masters, originals, or every review size into the Android bundle. Preserve source masters in production/archive storage.
