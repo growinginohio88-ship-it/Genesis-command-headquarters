@@ -133,6 +133,7 @@ class LocalStorageSaveRepository {
     try { env = validatePayload(payloadText); } catch { return { id, kind: id.startsWith('manual:') ? 'manual' : 'autosave', corrupt: true, payloadText, savedAt: '' }; }
     const record = makeRecord(id, id.startsWith('manual:') ? 'manual' : 'autosave', payloadText, env, await checksum(payloadText));
     record.savedAt = this.storage.getItem(this.key(id) + ':savedAt') || record.savedAt;
+    record.metadata.displayName = this.storage.getItem(this.key(id) + ':displayName') || null;
     return record;
   }
   async getEnvelope(id) {
@@ -162,6 +163,16 @@ class LocalStorageSaveRepository {
       try { if (previousTime == null) this.storage.removeItem(timeKey); else this.storage.setItem(timeKey, previousTime); } catch {}
       throw error;
     }
+    return this.getRecord(id);
+  }
+  async renameManual(slot, displayName) {
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const name = String(displayName || '').trim().slice(0, 32);
+    if (!name) throw new Error('Save name cannot be empty');
+    const id = 'manual:' + index, record = await this.getRecord(id);
+    if (!record || record.corrupt) throw new Error('A readable manual save is required to rename this slot');
+    this.storage.setItem(this.key(id) + ':displayName', name);
     return this.getRecord(id);
   }
   async saveAutosave(session) {
@@ -381,6 +392,23 @@ export class SaveRepository {
     const { env, text } = encodeSession(session);
     const candidate = await this.stage(id, 'manual', text, env);
     return this.commitCandidate(candidate, { overwrite });
+  }
+  async renameManual(slot, displayName) {
+    const index = Number(slot);
+    if (!Number.isInteger(index) || index < 1 || index > 10) throw new Error('Manual slot must be between 1 and 10');
+    const name = String(displayName || '').trim().slice(0, 32);
+    if (!name) throw new Error('Save name cannot be empty');
+    const id = 'manual:' + index;
+    const tx = this.db.transaction('saves', 'readwrite');
+    const store = tx.objectStore('saves');
+    const record = await requestResult(store.get(id));
+    if (!record) { tx.abort(); throw new Error('Manual save not found'); }
+    if (await checksum(record.payloadText) !== record.checksum) { tx.abort(); throw new Error('Save integrity check failed'); }
+    record.metadata = { ...(record.metadata || {}), displayName: name };
+    record.revision = (record.revision || 0) + 1;
+    store.put(record);
+    await transactionDone(tx);
+    return record;
   }
   async saveAutosave(session) {
     const { env, text } = encodeSession(session);
