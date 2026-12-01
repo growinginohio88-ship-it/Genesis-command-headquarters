@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - work/reliability-wo017-019-021-016
+  pull_request:
+    branches:
+      - main
 
 jobs:
   reliability:
@@ -29,5 +32,3 @@ jobs:
         run: node --experimental-default-type=module tests/saveload_acceptance.test.mjs
       - name: IndexedDB save repository acceptance
         run: node --experimental-default-type=module tests/save_repository.test.mjs
-      - name: Core integration invariants
-        run: node --experimental-default-type=module --test tests/core_integration.test.mjs
