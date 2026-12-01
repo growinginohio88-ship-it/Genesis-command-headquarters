@@ -38,7 +38,6 @@ import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder
 import { isZone, zonesOf, fleetNeighbors, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
-import { SAVE_RECORD_IDS } from '../sim/save_repository.js';
 import { ROLES, COUNTER } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForPanel, COACH } from './extras.js';
 import { unitIcon, buildingIcon, resIcon, roleIcon, navIcon, RES_IDS } from './icons.js';
