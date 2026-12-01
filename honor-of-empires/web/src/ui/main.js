@@ -2,8 +2,6 @@ import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { previewWorld, Session } from '../sim/session.js';
 import { openSaveRepository, SAVE_RECORD_IDS } from '../sim/save_repository.js';
-import { GameUI } from './game_ui.js';
-import { MapView } from './map_view.js';
 import { terr } from '../sim/world.js';
 import { PEOPLES, ERAS } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
@@ -166,7 +164,9 @@ $('people-next').addEventListener('click', () => { if (!people) return; chime(52
 let game = null, settleMap = null;
 function beginSettlement() {
   loading = true; $('loading-lede').textContent = 'Raising the world…'; panels['panel-loading'].querySelector('h2').textContent = eraLabel(setup.startEra); openPanel('panel-loading');
-  setTimeout(() => {
+  setTimeout(async () => {
+    try {
+    const { MapView } = await import('./map_view.js');
     setup.customCapitalName = $('capital-name')?.value.trim() || '';
     setup.customFlagMotif = $('banner-motif-setup')?.value.trim() || '';
     const settings = { ...setup, people, seed: Math.floor(Math.random() * 1e9) };
@@ -192,6 +192,10 @@ function beginSettlement() {
     nb.children[1].onclick = () => settleMap.fitTo(pv.eligible);
     nb.children[2].onclick = () => { chime(440); settleMap?.destroy(); settleMap = null; const r = $('game'); r.innerHTML = ''; r.hidden = true; openPanel('panel-new'); showStage(2); };
     root.append(nb);
+    } catch (error) {
+      loading = false; closePanels(); $('game').hidden = true;
+      toast('Could not open the homeland map: ' + error.message);
+    }
   }, 60);
 }
 function onSettleTap(tid, cands, pv, settings) {
@@ -203,17 +207,18 @@ function onSettleTap(tid, cands, pv, settings) {
   document.querySelector('#settle-card')?.remove();
   const card = document.createElement('div'); card.className = 'banner'; card.id = 'settle-card'; card.style.top = 'auto'; card.style.bottom = 'calc(14px + env(safe-area-inset-bottom))';
   card.innerHTML = `<div style="font-size:14px">${esc(t.name.toUpperCase())}${pv.best === tid ? ' <span style="color:var(--gold-200)">★ RECOMMENDED</span>' : pv.good?.has(tid) ? ' <span style="color:var(--gold-200)">★ GOOD LAND</span>' : ''}</div><div style="font:600 14px 'Cormorant Garamond',Georgia,serif;letter-spacing:0;color:var(--ink-dim);margin:4px 0 8px">${t.terrain[0].toUpperCase() + t.terrain.slice(1)}${t.coastal ? ' · coastal' : ''} · fertility ${t.fertility} · ${t.pop}k people · ${t.adj.length} neighbours</div><button class="act primary">SETTLE HERE</button>`;
-  card.querySelector('button').onclick = () => startGame(pv, settings, tid);
+  card.querySelector('button').onclick = async () => { try { await startGame(pv, settings, tid); } catch (error) { toast('Could not start campaign: ' + error.message); } };
   $('game').append(card);
 }
-function startGame(pv, settings, tid) {
+async function startGame(pv, settings, tid) {
   chime(520);
   const name = $('nation-name').value.trim() || setup.selectedNationName || defaultName(people);
   const session = Session.newGame({ settings, people, playerName: name, homelandId: tid, seed: pv.seed, world: pv.world });
-  launch(session, true);
+  await launch(session, true);
 }
 function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Mountain People': 'The Hill Clans', 'Plains People': 'The Plains Folk', 'Coastal People': 'The Shore Folk', 'Desert People': 'The Sand Tribes', 'Arctic People': 'The Northern Folk' })[p] || 'Your Nation'; }
-function launch(session, fresh) {
+async function launch(session, fresh) {
+  const { GameUI } = await import('./game_ui.js');
   if (fresh) {
     const initialEra = session.state.civilizations[session.playerId]?.eraId;
     saveRepository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
