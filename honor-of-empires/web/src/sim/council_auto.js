@@ -3,9 +3,11 @@
  * Any system that requires ongoing effort can be handed to an appointed Council Minister
  * via a 1-tap AUTO toggle. Effectiveness scales with the Great Person's level and trait match.
  */
-import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { TECHS, TECH_BY_ID, UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { COUNCIL_SEAT_BY_ID } from '../data/council.js';
-import { councilOf, gpLevel } from './council.js';
+import { councilOf, gpLevel, isSeatUnlocked } from './council.js';
+import { canLearn } from './tech.js';
+import { setResearch } from './research.js';
 import { executeCovertOp } from './espionage.js';
 import { cityEquipTier } from './military_xp.js';
 
@@ -25,6 +27,9 @@ export function isCouncilAuto(state, civId, seatId) {
 }
 
 export function toggleCouncilAuto(state, civId, seatId) {
+  if (!state?.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
+  const seat = COUNCIL_SEAT_BY_ID[seatId];
+  if (!seat || !isSeatUnlocked(state, civId, seat)) return { ok: false, reason: 'This Council seat is not unlocked yet.' };
   if (!state?.research?.[civId]?.known?.includes('code_of_laws')) return { ok: false, reason: 'Requires technology: Code of Laws.' };
   state.councilAuto ??= {};
   state.councilAuto[civId] ??= {};
@@ -49,6 +54,7 @@ export function runCouncilAutomation(state, newsFn) {
     const gp = gpId ? state.greatPeople?.[gpId] : null;
     if (!gp || !gp.alive) return 0;
     const seat = COUNCIL_SEAT_BY_ID[seatId];
+    if (!seat || !isSeatUnlocked(state, pid, seat)) return 0;
     const match = seat?.preferredTraits?.includes(gp.trait) ? 1.3 : 1.0;
     return Math.max(1, gpLevel(gp, state, pid) || 1) * match;
   };
@@ -57,11 +63,10 @@ export function runCouncilAutomation(state, newsFn) {
   if (isCouncilAuto(state, pid, 'science') && skillOf('science') > 0) {
     const R = state.research?.[pid];
     if (R && !R.current) {
-      const known = new Set(R.known || []);
-      const avail = TECHS.filter(t => !known.has(t.id) && (t.requires || []).every(req => known.has(req)));
+      const avail = TECHS.filter(t => canLearn(state, pid, t.id));
       if (avail.length) {
         avail.sort((a, b) => (b.breakthrough ? 1 : 0) - (a.breakthrough ? 1 : 0) || (b.gate ? 1 : 0) - (a.gate ? 1 : 0) || (a.cost || 0) - (b.cost || 0));
-        R.current = avail[0].id;
+        setResearch(R, avail[0].id);
       }
     }
   }
@@ -82,7 +87,12 @@ export function runCouncilAutomation(state, newsFn) {
         const d = UNIT_BY_ID[uid];
         if (!d?.upgradesTo || cnt <= 0) continue;
         const next = UNIT_BY_ID[d.upgradesTo];
-        if (!next || (next.requires && !state.research?.[pid]?.known?.includes(next.requires))) continue;
+        if (!next) continue;
+        const currentEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
+        const nextEra = ERA_BY_ID[next.era]?.index ?? 0;
+        if (nextEra > currentEra) continue;
+        const requirements = Array.isArray(next.requires) ? next.requires : next.requires ? [next.requires] : [];
+        if (!requirements.every(req => state.research?.[pid]?.known?.includes(req))) continue;
         const cost = Math.max(15, Math.round(((next.cost?.gold || 30) - (d.cost?.gold || 10)) * 0.6 * cnt));
         if ((res.gold || 0) >= cost + 60) {
           res.gold -= cost;
