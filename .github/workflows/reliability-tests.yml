@@ -36,6 +36,8 @@ jobs:
         run: node --experimental-default-type=module tests/economy/economy_governance_acceptance.test.mjs
       - name: Endgame and victory acceptance
         run: node --experimental-default-type=module tests/endgame/endgame_victory_acceptance.test.mjs
+      - name: Map renderer spatial acceptance
+        run: node --experimental-default-type=module tests/map/map_render_spatial_acceptance.test.mjs
       - name: Campaign core integration regression
         run: node --experimental-default-type=module tests/core_integration.test.mjs
       - name: Sequencing production regression
