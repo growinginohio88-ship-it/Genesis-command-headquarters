@@ -76,6 +76,7 @@ export function futureCost(s, o) {
   }
 }
 export function validateFuture(s, o, civ, dup) {
+  if (!civ?.alive) return 'Your civilization is no longer active';
   switch (o.type) {
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return 'Unknown destination';
@@ -104,7 +105,7 @@ export function validateFuture(s, o, civ, dup) {
     }
     case 'wmd_strike': {
       const w = strikeWeapon(s, o.civId); if (!w) return 'Requires Fusion Warheads or Orbital Bombardment';
-      const t = s.territories[o.territoryId]; if (!t?.owner) return 'Choose enemy land';
+      const t = s.territories[o.territoryId]; if (!t?.owner || !s.civilizations?.[t.owner]?.alive) return 'Choose territory held by a living enemy nation';
       if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
       const last = doomOf(s).lastStrike[o.civId];
       if (last != null && s.turn - last < DOOM.strike.cooldown) return `Your arsenal is ready again on turn ${last + DOOM.strike.cooldown}`;
@@ -129,7 +130,7 @@ export function validateFuture(s, o, civ, dup) {
     }
     case 'kinetic_strike': {
       if (!knows(s, o.civId, 'orbital_mechanics') || !arrived(s, o.civId, 'orbit')) return 'Requires a Low Orbit Station';
-      const t = s.territories[o.territoryId]; if (!t?.owner) return 'Choose enemy land';
+      const t = s.territories[o.territoryId]; if (!t?.owner || !s.civilizations?.[t.owner]?.alive) return 'Choose territory held by a living enemy nation';
       if (!atWar(s, o.civId, t.owner)) return 'You can only strike a nation you are at war with';
       const last = doomOf(s).lastKinetic?.[o.civId];
       if (last != null && s.turn - last < DOOM.kinetic.cooldown) return `Orbital rods reload on turn ${last + DOOM.kinetic.cooldown}`;

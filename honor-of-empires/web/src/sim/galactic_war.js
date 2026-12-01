@@ -151,7 +151,7 @@ export function setGalacticDoctrine(state, civId, doctrineId) {
   const doc = GALACTIC_DOCTRINES[doctrineId];
   if (!doc) return { ok: false, reason: 'Unknown doctrine.' };
   const civ = state.civilizations?.[civId];
-  if (!civ || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires technology: Orbital Mechanics (Future Era).' };
+  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics (Future Era).' };
   if (civ.galacticDoctrine === doctrineId) return { ok: false, reason: 'Already adopted.' };
   const res = state.resources?.[civId];
   if ((res?.influence || 0) < doc.cost) return { ok: false, reason: `Need ${doc.cost} Influence.` };
@@ -165,12 +165,18 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
   const op = GALACTIC_OP_BY_ID[opId];
   if (!op) return { ok: false, reason: 'Unknown orbital operation.' };
   const civ = state.civilizations?.[civId];
-  if (!civ || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires technology: Orbital Mechanics (Future Era).' };
+  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics (Future Era).' };
   const t = state.territories?.[tid];
-  if (!t || !t.owner || t.owner === civId) return { ok: false, reason: 'Target must be a hostile territory.' };
+  if (!t || !t.owner || t.owner === civId || !state.civilizations?.[t.owner]?.alive) return { ok: false, reason: 'Target must be territory owned by a living hostile civilization.' };
   const relKey = [civId, t.owner].sort().join('|');
   if (state.diplomacy?.[relKey]?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
 
+  const dropUnits = civ.galacticDoctrine === 'rebel_alliance'
+    ? { odst_troopers: 2, neural_commandos: 1 }
+    : { odst_troopers: 2, powered_armour: 2 };
+  if (opId === 'orbital_drop' && Object.keys(dropUnits).some(id => !UNIT_BY_ID[id])) {
+    return { ok: false, reason: 'Orbital drop roster is incomplete; required unit definitions are missing.' };
+  }
   const cost = galacticOpCost(state, civId, opId);
   const res = state.resources?.[civId];
   if (!res || (res.gold || 0) < cost.gold || (res.influence || 0) < cost.influence) {
@@ -200,10 +206,8 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
 
   if (opId === 'orbital_drop') {
     const id = `drop_${state.turn}_${Object.keys(state.armies || {}).length + 1}`;
-    const doc = civ.galacticDoctrine;
-    const units = doc === 'rebel_alliance'
-      ? { odst_troopers: 2, neural_commandos: 1 }
-      : { odst_troopers: 2, powered_armour: 2 };
+    const units = dropUnits;
+    state.armies ??= {};
     state.armies[id] = {
       id,
       owner: civId,

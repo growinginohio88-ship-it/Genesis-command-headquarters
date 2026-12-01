@@ -27,6 +27,8 @@ export function paceBuildMult(state) {
 
 /** Check if a territory & city satisfies all placement, tech, uniqueness, and resource requirements for a Wonder. */
 export function validateWonderOrder(state, civId, territoryId, wonderId, pending = []) {
+  if (!state.civilizations?.[civId]?.alive) return 'Your civilization is no longer active';
+  if (!state.resources?.[civId]) return 'Empire resources are unavailable';
   if (state.settings?.wondersEnabled === false) return 'World Wonders are disabled in campaign options';
   const w = WONDER_BY_ID[wonderId];
   if (!w) return 'Unknown wonder';
@@ -55,10 +57,12 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
 
 /** Begin constructing a World Wonder in a city. */
 export function startWonder(state, civId, territoryId, wonderId, addNews) {
+  if (validateWonderOrder(state, civId, territoryId, wonderId, []) !== true) return false;
   const w = WONDER_BY_ID[wonderId];
   if (!w) return false;
   const W = ensureWonders(state);
-  const r = state.resources[civId];
+  const r = state.resources?.[civId];
+  if (!r) return false;
   r.gold = Math.max(0, (r.gold || 0) - (w.cost.gold || 0));
   r.stone = Math.max(0, (r.stone || 0) - (w.cost.stone || 0));
   const total = Math.max(2, Math.round(w.turns * paceBuildMult(state)));
