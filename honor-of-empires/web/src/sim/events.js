@@ -104,6 +104,8 @@ export function validateEventChoice(state, civId, eventId, choiceIdx) {
 }
 
 export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
+  // Public mutator boundary: never apply a stale, foreign, or replayed event choice.
+  if (validateEventChoice(state, civId, eventId, choiceIdx) !== true) return false;
   const E = ensureHistEvents(state);
   const ev = EVENT_BY_ID[eventId];
   const ch = ev?.choices?.[choiceIdx];
