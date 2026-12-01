@@ -228,7 +228,7 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
       }
     }
     const hwName = holyWarTitle(civ.faith);
-    if (newsFn) newsFn({ kind: 'war', text: `${civ.displayName} proclaimed a ${hwName} against ${target.displayName}! Zealous volunteers rally (+18% attack, +3k Manpower).`, civIds: [civId, targetId], importance: 3 });
+    if (newsFn) newsFn({ kind: 'war', text: `${civ.displayName} proclaimed a ${hwName} against ${target.displayName}! Zealous volunteers rally (+18% attack, +3k Manpower).`, civIds: [civId, targetId], importance: 3, public: true });
     return { ok: true, summary: `${hwName} proclaimed against ${target.displayName} (+18% attack for 10 turns, +3,000 zealous volunteers)!` };
   }
 
