@@ -15,6 +15,7 @@ async function getSaveRepository() {
       const { openSaveRepository, SAVE_RECORD_IDS: ids } = await import('../sim/save_repository.js');
       SAVE_RECORD_IDS = ids;
       saveRepository = await openSaveRepository({ legacyStorage: storage });
+      if (saveRepository.migrationError) console.warn('[SaveRepository] legacy migration deferred:', saveRepository.migrationError);
       if (saveRepository.durable) {
         saveRepository.verifyStorage().then(retained => {
           saveRepository.persistenceRetained = retained;
