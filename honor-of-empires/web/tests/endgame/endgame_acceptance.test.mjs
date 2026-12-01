@@ -3,7 +3,6 @@ import { TECH_BY_ID } from '../../src/data/rules.js';
 import { WONDERS, WONDER_BY_ID, validateWonderOrder, ensureWonders } from '../../src/sim/wonders.js';
 import { findVictor } from '../../src/sim/victory.js';
 import { applyEventChoice, validateEventChoice, ensureHistEvents } from '../../src/sim/events.js';
-import { strict as assert } from 'node:assert';
 import { Session, previewWorld } from '../../src/sim/session.js';
 function settings(era,seed,extra={}) {
  return {difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:era,selectedNationId:null,people:'Woodland People',seed,...extra};
