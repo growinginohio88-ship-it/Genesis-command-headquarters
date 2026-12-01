@@ -42,15 +42,15 @@ See:
 
 ## ENG-011 integration progress — 2026-12-01
 
-The central integration lead has begun the reserved ENG-011 implementation on the reliability PR branch:
-- Immediate state commits now validate CampaignState before swapping the committed snapshot; invalid mutations are rejected without corrupting the live campaign.
-- Session-generated order identity fields are protected from payload overrides.
-- Sequencing documentation now explicitly records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
-- The campaign-core source header now matches its actual production role; the core integration suite also verifies that restored queued orders do not collide with newly generated Session order IDs.
-- The app lifecycle handler now records a recovery snapshot even if Android backgrounds the app during turn resolution; GameCore exposes the last committed state and queued orders until the turn commits, so the recovery snapshot remains coherent.
-- Inaccessible foreign battle reports are removed from the pending-notification queue after the intelligence guard rejects them, preventing repeated notifications each turn.
-- The Android API 36 Gradle build and emulator persistence workflow now runs against PR #9; PR builds retain artifacts and do not auto-publish a test release.
-- A focused core integration regression suite covers this in-flight recovery window and is included in CI.
+The central integration lead has completed the first core-hardening pass on the PR #9 branch:
+- Immediate state commits validate CampaignState before replacing the committed snapshot.
+- Sequencing documentation now records the production comparator as legacy behavior pending CEO-SEQ-001; comparator implementation is unchanged.
+- The campaign-core source header now matches its production role.
+- Focused core integration tests cover state-commit invariants, in-flight turn behavior, recovery snapshot semantics, and restored queue continuity.
+- Android API 36 Gradle build and emulator launch/IndexedDB persistence passed on candidate source commit 4727ebc2; AAB, test APK, emulator screenshot and logs are retained as GitHub Actions artifacts. The PR publish job was skipped.
+- Ownership audit returned `session.js`, `game_ui.js`, and workflow files to their pre-ENG-011 candidate state. Follow-up findings in Session order identity, busy-state lifecycle recovery, and inaccessible battle notification cleanup are handed back to ENG-010 rather than changing its locked files.
+
+The reliability suite passed on the latest candidate before the ownership restoration. The 807-territory map, `map_data.js`, comparator implementation, and `main` remain unchanged.
 
 ## Immediate priority
 
