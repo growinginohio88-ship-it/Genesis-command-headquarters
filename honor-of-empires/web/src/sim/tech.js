@@ -29,16 +29,19 @@ export function learnTech(state, civId, techId, newsFn = null) {
   }
   // a tech gained some other way stops being researched or queued; its progress carries into the next
   if (R.partial) delete R.partial[techId];
+  let queueNext = false;
   if (!tech.repeatable) {
     if (Array.isArray(R.queue)) R.queue = R.queue.filter(id => id !== techId);
-    if (R.current === techId) { R.current = null; if (!nextFromQueue(R)) R.progress = Math.min(R.progress || 0, 50); }
+    if (R.current === techId) { R.current = null; queueNext = true; }
   }
   invalidateMods(civId);
   onTechLearned(state, civId, tech);
+  let advancedTo = null;
   if (tech.breakthrough && tech.advancesTo && ERA_BY_ID[tech.advancesTo] && !ERA_BY_ID[tech.advancesTo].locked && eraIndex(tech.advancesTo) > eraIndex(civ.eraId)) {
     civ.eraId = tech.advancesTo;
+    advancedTo = tech.advancesTo;
     newsFn?.({ kind: 'era', text: `${civ.displayName} enters the ${ERA_BY_ID[tech.advancesTo].name}.`, civIds: [civId], importance: civ.isPlayer ? 3 : (civ.isTribe ? 0 : 1) });
-    return tech.advancesTo;
   }
-  return null;
+  if (queueNext && !nextFromQueue(R, state, civId)) R.progress = Math.min(R.progress || 0, 50);
+  return advancedTo;
 }
