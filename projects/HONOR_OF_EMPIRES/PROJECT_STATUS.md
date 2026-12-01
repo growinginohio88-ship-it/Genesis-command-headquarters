@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01  
 **Current source:** Honor of Empires 1.1  
 **Repository root:** honor-of-empires/  
-**Status:** Source baseline imported; production hardening work orders prepared; full Android/gameplay verification pending.
+**Status:** Production hardening candidate PR #9 open; reliability CI and API 36 Android build/emulator persistence passed; extended campaign QA remains pending.
 
 ## Current baseline
 
@@ -54,12 +54,11 @@ The existing reliability suite passed after the ownership restoration on candida
 
 ## Immediate priority
 
-1. ENG-001: test harness, native scripts, exact-baseline Android build/emulator verification.
-2. ENG-002: save reliability and migrations.
-3. ENG-003: validate all eight starting eras and historical placements.
-4. ART-001: visual quality and asset manifest.
-5. Parallel domain hardening, map performance, and UI integration.
-6. ChatGPT integration and Grok independent QA.
+1. CEO review of draft PR #9 (ENG-001, ENG-002, ENG-010, ENG-011); do not merge until approved.
+2. Assign ENG-003 era-start and historical-placement validation with an exact file manifest.
+3. Continue remaining domain work orders ENG-004 through ENG-009 under one-file ownership locks.
+4. Complete ART-001 visual quality and asset-manifest review.
+5. Schedule Grok's read-only release QA at the next meaningful milestone; avoid a broad test campaign until required.
 
 ## Integration ownership
 
