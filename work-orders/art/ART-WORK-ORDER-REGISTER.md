@@ -75,7 +75,7 @@ Audit observations:
 - The eight contact sheets show a coherent dark bronze/umber and embossed-gold medallion family. Muse's era QA notes report all icons passing set-sheet and 48px-strip review, with minor notes and corrected regenerations recorded.
 - Individual era manifests retain stale intermediate progress statuses and do not collectively provide a reliable consolidated 334-ID manifest. The Future completion note claims 334/334, but its archive itself contains the 45 Future masters. The eight era archives together are the evidence for the full set.
 - Existing `honor-of-empires/web/src/ui/art.js` still uses a 32-image keyword-based `techSquareArt()` resolver. WO-009 is not integrated yet.
-- Before wiring, compare every delivered asset ID to the active technology registry. Use explicit technology-ID mapping; retain the current heuristic resolver as a safe fallback for unmatched IDs. Do not assume that every art filename is an active technology ID without checking the live registry.
+- The live runtime registry is `honor-of-empires/web/src/data/rules.js` (`TECHS` / `TECH_BY_ID`), assembled from base, combat, bonus, and era-gate sources. Those sources contain 334 unique active technology IDs, matching the 334 delivered master count. Run an exact normalized filename-to-ID set comparison after staging. Use explicit technology-ID mapping and retain the current heuristic resolver as a safe fallback for unmatched IDs.
 
 ## WO-010 delivery audit — 2026-12-01
 
