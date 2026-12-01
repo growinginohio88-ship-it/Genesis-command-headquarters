@@ -246,7 +246,8 @@ async function loadSlot(id) {
 const slotTool = 'style="flex:0 0 auto;padding:6px 9px;font-size:11px;border-radius:6px;border:1px solid rgba(232,197,116,.35);background:rgba(255,255,255,.05);color:#f3ead7;cursor:pointer"';
 async function renderSlots() {
   if (!saveRepository.durable) $('load-note').textContent = 'Warning: this WebView cannot provide durable IndexedDB storage. Saves use the available browser storage and may be lost if app data is cleared. ' + saveRepository.fallbackReason;
-  const records = await saveRepository.list();
+  const storedRecords = await saveRepository.list();
+  const records = await Promise.all(storedRecords.map(async record => { const env = await saveRepository.getEnvelope(record.id); return env?.corrupt ? { ...record, corrupt: true } : record; }));
   const byId = new Map(records.map(r => [r.id, r]));
   const autos = SAVE_RECORD_IDS.autosaves.map(id => byId.get(id));
   const manuals = SAVE_RECORD_IDS.manuals.map(id => byId.get(id));
