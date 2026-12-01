@@ -65,7 +65,7 @@ function power(s, civId, idx = null) {
 }
 /** What an observer can know of a nation's strength: sighted armies and garrisons in full, hidden garrisons
  *  guessed from population as militia, hidden field armies not at all. */
-function knownPower(s, civId, observerId) {
+export function knownPower(s, civId, observerId) {
   if (civId === observerId) return power(s, civId);
   let p = 0;
   for (const a of Object.values(s.armies)) if (a.owner === civId && !isFleet(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true });
@@ -151,6 +151,11 @@ export function planAI(s, expectedTurn) {
     const mine = owned.get(id) || [];
     if (!mine.length) continue;
     const st = s.resources[id];
+    const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
+    const warMult = Math.max(0.5, Number(arch.warMult) || 1);
+    const allyBias = Number(arch.allyBias) || 0;
+    const wonderBias = Math.max(0.25, Number(arch.wonderBias) || 1);
+    const spaceBias = Math.max(0.25, Number(arch.spaceBias) || 1);
     const goal = goalOf(civ);
     const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
@@ -170,7 +175,6 @@ export function planAI(s, expectedTurn) {
         const clock = s.doomsday?.clock || 0;
         const threat = (track) => Object.keys(s.civilizations).some(o => o !== id && s.civilizations[o].alive && DOOM_TRACKS[track].techs.some(t => s.research[o]?.known.includes(t)));
         const fw = (t) => t.doomsday ? (1.1 + clock / 30) * (civ.isMachine ? 0.5 : 1.3 - civ.ai.aggression * 0.6) : t.counter ? (threat(t.counter) ? 0.6 + Math.max(0, civ.ai.aggression - 0.5) * 1.6 : 1.1) : t.repeatable ? 1.6 : 1;
-        const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
         const archW = (t) => (arch.techBranches.includes(t.branch) ? 0.65 : 1.05) * (arch.victoryGoal === 'exodus' && (t.era === 'modern' || t.era === 'future') && (t.branch === 'science' || t.branch === 'naval') ? 0.72 : 1);
         const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * (0.8 + jitter(t.id) * 0.4);
         const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
@@ -254,8 +258,8 @@ export function planAI(s, expectedTurn) {
     // recruitment: keep an army proportional to population, threat and temperament
     const pop = mine.reduce((n, t) => n + t.pop, 0);
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
-    const threat = enemies.reduce((n, e) => n + P(e), 0);
-    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
+    const threat = enemies.reduce((n, e) => n + knownPower(s, e, id), 0);
+    const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
     if (P(id) < desired && st.gold > 35 && st.manpower >= 1) {
       const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air);
       let pick = chooseUnit(s, id, units.filter(u => !u.levy), enemies, jitter, turnIdx);
@@ -307,7 +311,7 @@ export function planAI(s, expectedTurn) {
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
         const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
-        const want = P(id) > P(e) * 1.2 ? 'advance' : 'hold';
+        const want = P(id) > knownPower(s, e, id) * 1.2 ? 'advance' : 'hold';
         if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
         const free = Object.values(s.armies).filter(a => a.owner === id && !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
@@ -322,6 +326,7 @@ export function planAI(s, expectedTurn) {
     const myArmies = myArmiesNow.filter(a => !frontOf(s, a.id));
     const recentlyAtWar = Object.entries(s.diplomacy).some(([k, r]) => k.split('|').includes(id) && (r.status === 'war' || (r.truceUntil || -1) > expectedTurn - 6));
     const temper = civ.ai.aggression + D.aggression + (goal === 'domination' ? 0.12 : 0);
+    const warPressure = temper * warMult;
     const warlike = civ.ai.aggression >= 0.72 || goal === 'domination' || civ.aiArchetype === 'militaristic';
     const neigh = new Set();
     for (const t of mine) for (const n of terr(t.id).adj) { const o = ownerOfT(n); if (o && o !== id) neigh.add(o); }
@@ -330,18 +335,18 @@ export function planAI(s, expectedTurn) {
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
     const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
-      && P(frontRunner) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
+      && knownPower(s, frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
       else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
-    } else if (!enemies.length && !recentlyAtWar && expectedTurn > 4 && temper > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
+    } else if (!enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
-      const warOpLimit = warlike ? 0 : -25;
+      const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
-        .map(o => [o, P(o)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
-          ? p < P(id) * (0.5 + D.aggression + (goal === 'domination' ? 0.1 : 0)) && temper > 0.52 && (rel(s, id, o).opinion || 0) < (warlike ? 10 : -5)
-          : p < P(id) * (0.55 + temper * 0.3 + (coveted(o) ? 0.15 : 0))))
+        .map(o => [o, knownPower(s, o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
+          ? p < P(id) * (0.5 + D.aggression + (goal === 'domination' ? 0.1 : 0)) && warPressure > 0.52 && (rel(s, id, o).opinion || 0) < (warlike ? 10 : -5)
+          : p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0))))
         .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
       if (targets.length && (!s.civilizations[targets[0][0]].isPlayer || expectedTurn > D.grace)) {
         const tgt = targets[0][0];
@@ -352,8 +357,9 @@ export function planAI(s, expectedTurn) {
       }
     }
     // allies against the front-runner, and alliances for nations chasing World Hegemony
-    if (!civ.isTribe && (goal === 'diplomatic' || (frontRunner && frontRunner !== id)) && jitter('ally') < (goal === 'diplomatic' ? 0.25 : 0.1)) {
-      const friend = [...neigh].filter(o => o !== frontRunner && !s.civilizations[o]?.isTribe && !s.civilizations[o]?.isPlayer && rel(s, id, o).status === 'peace' && rel(s, id, o).opinion >= 30)
+    if (!civ.isTribe && (goal === 'diplomatic' || (frontRunner && frontRunner !== id)) && jitter('ally') < Math.max(0.04, Math.min(0.45, (goal === 'diplomatic' ? 0.25 : 0.1) + allyBias / 200))) {
+      const allyThreshold = Math.max(5, Math.min(50, 30 - allyBias * 0.5));
+      const friend = [...neigh].filter(o => o !== frontRunner && !s.civilizations[o]?.isTribe && !s.civilizations[o]?.isPlayer && rel(s, id, o).status === 'peace' && rel(s, id, o).opinion >= allyThreshold)
         .sort((a, b) => rel(s, id, b).opinion - rel(s, id, a).opinion)[0];
       if (friend) emit({ type: 'diplomacy', action: 'propose_alliance', targetCivId: friend });
     }
@@ -361,7 +367,7 @@ export function planAI(s, expectedTurn) {
     for (const e of enemies) {
       const r = rel(s, id, e);
       if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
-      const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > P(e) * 0.5;
+      const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > knownPower(s, e, id) * 0.5;
       if (!stubborn && expectedTurn - (r.since || 0) > 4 && (acceptsPeace(s, id, e) || expectedTurn - (r.since || 0) > 15)) emit({ type: 'diplomacy', action: 'propose_peace', targetCivId: e });
     }
     // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
@@ -474,7 +480,7 @@ export function planAI(s, expectedTurn) {
       }
     }
     // World Wonders race (Civ 6 style): established AI nations occasionally start an eligible Wonder
-    if (!civ.isTribe && s.settings?.wondersEnabled !== false && civ.capitalId && jitter('wonder') < (goal === 'cultural' ? 0.4 : 0.1) * (rich ? 2 : 1)) {
+    if (!civ.isTribe && s.settings?.wondersEnabled !== false && civ.capitalId && jitter('wonder') < Math.min(0.95, (goal === 'cultural' ? 0.4 : 0.1) * wonderBias * (rich ? 2 : 1))) {
       const w = WONDERS.find(w => (st.gold || 0) >= (w.cost.gold || 0) + 120 && (st.stone || 0) >= (w.cost.stone || 0) + 25 && validateOrder({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true);
       if (w) emit({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id });
     }
@@ -482,14 +488,14 @@ export function planAI(s, expectedTurn) {
     if (!civ.isTribe && civ.eraId === 'future') {
       const v = (o) => validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true;
       if (knows(s, id, 'orbital_mechanics') && !hasLaunchComplex(s, id) && civ.capitalId && s.cities[civ.capitalId] && !s.production[civ.capitalId]?.queue.some(q => q.id === 'launch_complex')) { const o = { type: 'build', territoryId: civ.capitalId, buildingId: 'launch_complex' }; if (v(o)) emit(o); }
-      if (jitter('launch') < (goal === 'exodus' ? 0.85 : 0.3)) { const b = SPACE_BODIES.find(b => v({ type: 'launch_colony', bodyId: b.id }) && Object.entries(futureCost(s, { type: 'launch_colony', bodyId: b.id, civId: id })).every(([k, n]) => st[k] - n >= (k === 'gold' ? 400 : 0))); if (b) emit({ type: 'launch_colony', bodyId: b.id }); }
-      if (jitter('mega') < (goal === 'exodus' ? 0.7 : 0.2)) { const p = MEGAPROJECTS.find(p => v({ type: 'build_megaproject', projectId: p.id }) && st.gold - p.cost.gold > 150 && st.stone >= p.cost.stone); if (p) emit({ type: 'build_megaproject', projectId: p.id }); }
+      if (jitter('launch') < Math.min(0.95, (goal === 'exodus' ? 0.85 : 0.3) * spaceBias)) { const b = SPACE_BODIES.find(b => v({ type: 'launch_colony', bodyId: b.id }) && Object.entries(futureCost(s, { type: 'launch_colony', bodyId: b.id, civId: id })).every(([k, n]) => st[k] - n >= (k === 'gold' ? 400 : 0))); if (b) emit({ type: 'launch_colony', bodyId: b.id }); }
+      if (jitter('mega') < Math.min(0.95, (goal === 'exodus' ? 0.7 : 0.2) * spaceBias)) { const p = MEGAPROJECTS.find(p => v({ type: 'build_megaproject', projectId: p.id }) && st.gold - p.cost.gold > 150 && st.stone >= p.cost.stone); if (p) emit({ type: 'build_megaproject', projectId: p.id }); }
       if ((s.doomsday?.clock || 0) > 35 && jitter('treaty') < 0.3) { const k = Object.keys(DOOM_TRACKS).find(k => (s.doomsday?.holders?.[k] || 0) > 0 && v({ type: 'sponsor_treaty', track: k })); if (k) emit({ type: 'sponsor_treaty', track: k }); }
       if (enemies.length && strikeWeapon(s, id) && (s.doomsday?.clock || 0) < 85) {
         // retaliate once for a fresh strike; a first strike only when losing badly (enemy armies on our soil) and the Clock is not yet high
         const hit = s.doomsday?.struckBy?.[id]; const fresh = hit && expectedTurn - hit.turn <= 2 && enemies.includes(hit.by) && !(s.doomsday?.lastStrike?.[id] > hit.turn) ? hit.by : null;
         const invaded = (e) => Object.values(s.armies).some(a => a.owner === e && s.territories[a.territoryId]?.owner === id);
-        const desperate = (s.doomsday?.clock || 0) < 70 && enemies.find(e => P(e) > P(id) * 1.6 && invaded(e) && (civ.isMachine || civ.ai.aggression > 0.6));
+        const desperate = (s.doomsday?.clock || 0) < 70 && enemies.find(e => knownPower(s, e, id) > P(id) * 1.6 && invaded(e) && (civ.isMachine || civ.ai.aggression > 0.6));
         const target = fresh ?? desperate;
         if (target && jitter('wmd' + target) < (fresh ? 0.7 : 0.08)) {
           const tid = capitalOfAI(s, target);
@@ -515,7 +521,7 @@ export function planAI(s, expectedTurn) {
       const cand = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && !r.marriage && r.opinion >= 10).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !s.civilizations[o]?.isPlayer);
       if (cand.length) emit({ type: 'diplomacy', action: 'royal_marriage', targetCivId: cand[0] });
     }
-    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > P(r.overlord) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
+    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > knownPower(s, r.overlord, id) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
     if (civ.faith && st.influence > 150 && jitter('preach') < 0.2) emit({ type: 'decision', decisionId: 'crusade_preaching' });
     // trade and friendship
     if (!civ.isTribe && knows(s, id, 'currency') && jitter('trade') < 0.3) {

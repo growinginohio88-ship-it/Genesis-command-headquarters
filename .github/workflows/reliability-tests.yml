@@ -26,6 +26,8 @@ jobs:
         run: node --experimental-default-type=module tests/campaign_lifecycle.test.mjs
       - name: Eight-era historical start acceptance
         run: node --experimental-default-type=module tests/historical_start_acceptance.test.mjs
+      - name: AI strategic behaviour acceptance
+        run: node --experimental-default-type=module tests/ai/ai_strategy_acceptance.test.mjs
       - name: Campaign core integration regression
         run: node --experimental-default-type=module tests/core_integration.test.mjs
       - name: Sequencing production regression
