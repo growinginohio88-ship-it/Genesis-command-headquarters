@@ -50,8 +50,15 @@ export function annexableTerritories(state, proposerId, targetId, terrFn) {
 
 /** Evaluate whether the target will accept a negotiated Peace Treaty deal. */
 export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
+  const proposer = state.civilizations?.[proposerId];
+  const target = state.civilizations?.[targetId];
+  const key = [proposerId, targetId].sort().join('|');
+  const rel = state.diplomacy?.[key];
+  if (!proposer?.alive || !target?.alive || proposerId === targetId || rel?.status !== 'war') {
+    return { budget: 0, totalCost: 0, remaining: 0, willAccept: false, reason: 'A peace conference requires two living civilizations currently at war.' };
+  }
   const budget = peaceBudget(state, proposerId, targetId);
-  const annex = deal.annex || [];
+  const annex = [...new Set(Array.isArray(deal.annex) ? deal.annex : [])];
   let totalCost = 0;
   for (const tid of annex) totalCost += territoryPeaceCost(state, tid, targetId);
   if (deal.reparations) totalCost += PEACE_CLAUSES.reparations.cost;
@@ -59,8 +66,6 @@ export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
   if (deal.humiliate) totalCost += PEACE_CLAUSES.humiliate.cost;
 
   const whitePeace = totalCost === 0;
-  const key = [proposerId, targetId].sort().join('|');
-  const rel = state.diplomacy?.[key];
   const turns = Math.max(0, (state.turn || 0) - (rel?.since || 0));
   const willAccept = whitePeace ? (budget > 0 || turns >= 4) : (totalCost <= budget);
 
@@ -85,7 +90,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   const clauses = [];
 
   // 1. Annex selected provinces
-  const annex = (deal.annex || []).filter(tid => state.territories?.[tid]?.owner === targetId);
+  const annex = [...new Set(Array.isArray(deal.annex) ? deal.annex : [])].filter(tid => state.territories?.[tid]?.owner === targetId);
   const annexedNames = [];
   for (const tid of annex) {
     const t = state.territories[tid];
