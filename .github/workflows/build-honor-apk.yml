@@ -41,8 +41,9 @@ jobs:
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
         run: |
-          npm install --no-audit --no-fund
-          rm -rf www && mkdir www && cp -r ../web/. www/
+          npm ci --no-audit --no-fund
+          npm run build:web
+          npm run verify
           npx cap add android
           npx capacitor-assets generate --android || echo "::warning::icon generation failed; default icons used"
           cp android-templates/variables.gradle android/variables.gradle
@@ -50,6 +51,7 @@ jobs:
           npx cap sync android
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
           grep -E "applicationId|versionCode|versionName|minSdk|targetSdk" android/app/build.gradle
+          grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }
           for f in android/app/src/main/assets/public/index.html android/app/src/main/assets/capacitor.config.json android/app/src/main/assets/capacitor.plugins.json; do test -f "$f" || { echo "missing $f"; exit 1; }; done
           cat android/app/src/main/assets/capacitor.plugins.json
 
@@ -82,23 +84,34 @@ jobs:
       - name: Launch on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 36
           target: google_apis
           arch: x86_64
-          ram-size: 4096M
-          heap-size: 1024M
-          disk-size: 4G
+          ram-size: 2048M
+          heap-size: 256M
+          disk-size: 6G
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
+          emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
             adb install -r HonorOfEmpires-1.1-test.apk
             adb logcat -c
-            (adb logcat > logcat.txt 2>&1 &)
+            (adb logcat -v threadtime > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
-            for t in 10 20 30 40; do sleep 10; echo "t=${t}s pid=$(adb shell pidof com.honorofempires.game || echo none)"; done
+            sleep 12
+            adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during initial launch"; exit 1; }
+            adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
+            grep -F "[SaveRepository] backend=IndexedDB" logcat.txt || { echo "Durable IndexedDB backend was not selected"; exit 1; }
+            adb shell input keyevent 3
+            sleep 2
+            adb shell am force-stop com.honorofempires.game
+            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during relaunch"; exit 1; }
+            adb shell pidof com.honorofempires.game || { echo "Game process did not survive relaunch"; exit 1; }
+            grep -F "[SaveRepository] backend=IndexedDB persistence=retained" logcat.txt || { echo "IndexedDB data was not retained after force-stop"; exit 1; }
+            if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
             adb exec-out screencap -p > screen.png || true
-            grep -E "FATAL EXCEPTION|Caused by|Capacitor/Console|chromium|lowmemorykiller|Kill" logcat.txt | head -60 || true
-            adb shell pidof com.honorofempires.game && echo "LAUNCH OK: app is running" || { echo "LAUNCH FAILED: app is not running"; exit 1; }
+            adb logcat -d -v threadtime > logcat-final.txt || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -106,6 +119,7 @@ jobs:
           path: |
             screen.png
             logcat.txt
+            logcat-final.txt
 
   publish:
     needs: emulator-test
