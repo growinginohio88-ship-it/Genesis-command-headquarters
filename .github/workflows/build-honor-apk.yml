@@ -18,6 +18,11 @@ on:
       - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:
 
+# New commits on the same PR supersede older native builds; avoid wasting emulator minutes.
+concurrency:
+  group: native-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
