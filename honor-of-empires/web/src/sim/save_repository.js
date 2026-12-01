@@ -90,6 +90,7 @@ export async function openSaveRepository({
     const db = await openDatabase(factory);
     const repo = new SaveRepository(db);
     await repo.removeAbandonedStaging();
+    await repo.initializeStorageHints();
     if (legacyStorage) await repo.importLegacy(legacyStorage);
     return repo;
   } catch (error) {
@@ -185,12 +186,33 @@ class LocalStorageSaveRepository {
     return records[0] || null;
   }
   async getAutosaves() { return Promise.all(AUTOSAVE_IDS.map(id => this.getRecord(id))); }
+  async recoveryIfNewer() {
+    const recovery = await this.getRecord('recovery:active');
+    if (!recovery) return null;
+    const latest = await this.latestAutosave();
+    if (!latest || String(recovery.savedAt) > String(latest.savedAt)) return recovery;
+    return null;
+  }
   async getManualSlots() { return Promise.all(MANUAL_IDS.map(id => this.getRecord(id))); }
 }
 
 export class SaveRepository {
   constructor(db) { this.db = db; }
   close() { this.db.close(); }
+  async initializeStorageHints() {
+    const storage = globalThis.navigator?.storage;
+    let persisted = false, estimate = null;
+    try { if (storage?.persist) persisted = await storage.persist(); } catch {}
+    try { if (storage?.estimate) estimate = await storage.estimate(); } catch {}
+    const tx = this.db.transaction('meta', 'readwrite');
+    tx.objectStore('meta').put({
+      key: 'storageDiagnostics', persisted,
+      usage: Number.isFinite(estimate?.usage) ? estimate.usage : null,
+      quota: Number.isFinite(estimate?.quota) ? estimate.quota : null,
+      checkedAt: new Date().toISOString(),
+    });
+    await transactionDone(tx);
+  }
   async removeAbandonedStaging() {
     const tx = this.db.transaction('staging', 'readwrite');
     tx.objectStore('staging').clear();
