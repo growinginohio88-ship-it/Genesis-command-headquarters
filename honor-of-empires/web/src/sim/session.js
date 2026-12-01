@@ -117,6 +117,11 @@ export class Session {
     let restored = 0;
     for (const q of queued) {
       if (!q || q.expectedTurn !== r.state.turn || q.civId !== r.state.playerCivilizationId) continue;
+      // Persisted player orders must use the same canonical ID shape Session.order creates.
+      // This prevents imported/tampered envelopes from injecting arbitrary identifiers or
+      // moving the restored sequence cursor to an unrelated value.
+      const idMatch = /^p-(\\d+)-(\\d+)$/.exec(q.orderId || '');
+      if (!idMatch || Number(idMatch[1]) !== r.state.turn || Number(idMatch[2]) < 1) continue;
       const { submittedSequence, ...order } = q;
       const res = session.core.dispatchOrder(order);
       if (res && res.accepted === true) restored++;
