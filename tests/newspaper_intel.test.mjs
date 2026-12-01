@@ -33,6 +33,8 @@ const state = () => ({
     { id: 'b-explored-only', turn: 5, name: 'SECRET_EXPLORED_ONLY_BATTLE', attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'explored', attKia: 500, defKia: 500 },
     { id: 'b-no-territory', turn: 5, name: 'SECRET_LOCATIONLESS_BATTLE', attackerId: 'E', defenderId: 'X', winnerId: 'E', attKia: 200, defKia: 200 },
     { id: 'b-visible', turn: 5, name: 'VISIBLE_BATTLE', attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible', attKia: 100, defKia: 100 },
+    { id: 'b-historical-hidden', turn: 4, name: 'SECRET_HISTORICAL_HIDDEN_BATTLE', attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'hidden', attKia: 100, defKia: 100 },
+    { id: 'b-historical-explored', turn: 4, name: 'KNOWN_HISTORICAL_BATTLE', attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'explored', attKia: 100, defKia: 100 },
     { id: 'b-player', turn: 5, name: 'PLAYER_LEAD_BATTLE', attackerId: 'P', defenderId: 'E', winnerId: 'P', attKia: 30000, defKia: 1000 },
   ],
 });
@@ -78,6 +80,8 @@ test('Battle tabs hide hidden and locationless foreign battles; player lead repo
   assert.equal(battles.includes('SECRET_EXPLORED_ONLY_BATTLE'), false);
   assert.equal(battles.includes('SECRET_LOCATIONLESS_BATTLE'), false);
   assert.equal(battles.includes('VISIBLE_BATTLE'), true);
+  assert.equal(battles.includes('SECRET_HISTORICAL_HIDDEN_BATTLE'), false);
+  assert.equal(battles.includes('KNOWN_HISTORICAL_BATTLE'), true);
   const front = renderNewspaperHtml(state(), 'P', 'front', null, fullIntel);
   assert.equal(front.includes('PLAYER_LEAD_BATTLE'), true);
   assert.equal(front.includes('data-id="b-player">FULL REPORT'), true);
@@ -92,10 +96,12 @@ test('Global battle-report entry point independently blocks hidden and locationl
   ui.s = { playerId: 'P', state: { territories: { owned: { owner: 'P' } } }, intelligence: { P: { visible: ['visible'] } } };
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'hidden' }), false);
   assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E' }), false);
-  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible' }), true);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible', turn: 5 }), true);
   assert.equal(ui.canViewBattleReport({ attackerId: 'P', defenderId: 'E', winnerId: 'P' }), true);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'explored', turn: 4 }), true);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'hidden', turn: 4 }), false);
   ui.s.intelligence.P = { explored: ['visible'] };
-  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible' }), false);
+  assert.equal(ui.canViewBattleReport({ attackerId: 'E', defenderId: 'X', winnerId: 'E', territoryId: 'visible', turn: 5 }), false);
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
