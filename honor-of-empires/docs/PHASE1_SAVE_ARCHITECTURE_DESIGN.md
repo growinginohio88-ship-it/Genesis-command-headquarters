@@ -136,7 +136,7 @@ This implementation does not change map data, game rules, turn sequencing, the e
 - Added campaign-and-era milestone records and a latest recovery candidate. The Continue screen offers recovery only when its validated record is newer than the latest valid autosave.
 - Added first-launch migration of the four legacy localStorage slots. Original keys remain intact until a later explicit cleanup decision.
 - Added a guarded localStorage fallback with a visible non-durable-storage warning if IndexedDB cannot be opened.
-- Added best-effort persistent-storage request and storage usage/quota diagnostics.
+- Added best-effort persistent-storage request, storage usage/quota diagnostics, and a startup IndexedDB write/read/delete probe before selecting the durable backend.
 - Added cumulative playtime to optional envelope metadata without changing CampaignState or the compressed codec.
 - Wired main-menu loading, saving, import/export, and in-game saving to the repository; the in-game menu now exposes ten manual slots.
 - Added repository acceptance tests for migration, rotation, overwrite protection, compatibility, milestones, corruption, recovery ordering, and fallback behavior.
