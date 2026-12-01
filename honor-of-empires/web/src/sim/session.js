@@ -9,7 +9,7 @@ import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
-export const GAME_BUILD = '1.0';
+export const GAME_BUILD = '1.1';
 export const SLOTS = ['auto', '1', '2', '3'];
 
 export function previewWorld(settings) {
