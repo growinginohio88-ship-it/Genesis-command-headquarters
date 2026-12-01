@@ -13,7 +13,15 @@ import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './m
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
 const saveRepository = await openSaveRepository({ legacyStorage: storage });
-console.info('[SaveRepository] backend=' + (saveRepository.durable ? 'IndexedDB' : 'localStorage-fallback') + ' persistence=' + (saveRepository.persistenceRetained ? 'retained' : 'initialized') + (saveRepository.fallbackReason ? ' reason=' + saveRepository.fallbackReason : ''));
+if (saveRepository.durable) {
+  saveRepository.verifyStorage().then(retained => {
+    saveRepository.persistenceRetained = retained;
+    saveRepository.storageVerified = true;
+    console.info('[SaveRepository] backend=IndexedDB persistence=' + (retained ? 'retained' : 'initialized'));
+  }).catch(error => console.warn('[SaveRepository] IndexedDB verification failed', error));
+} else {
+  console.info('[SaveRepository] backend=localStorage-fallback reason=' + (saveRepository.fallbackReason || 'IndexedDB unavailable'));
+}
 const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
 prefs.save = () => storage.setItem('hoe_prefs', JSON.stringify({ ...prefs, save: undefined }));
 const $ = (id) => document.getElementById(id);
