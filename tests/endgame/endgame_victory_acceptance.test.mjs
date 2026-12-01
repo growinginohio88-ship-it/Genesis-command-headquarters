@@ -147,6 +147,7 @@ function victoryState() {
     wonders: { built: {} },
     historicBattles: [],
     doomsday: { extinct: false },
+    victoryStatus: { outcome: 'undetermined' },
   };
 }
 
