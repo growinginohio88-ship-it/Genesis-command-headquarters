@@ -9,7 +9,7 @@ node --experimental-default-type=module tests/map_integrity_full.test.mjs
 node --experimental-default-type=module tests/saveload_acceptance.test.mjs
 ```
 
-- **WO-017:** imports the production newspaper renderer and tests all tabs, current visibility, historical exploration, missing intelligence, public announcements, battle-report gating, and the lead-battle report action.
+- **WO-017:** imports the production newspaper renderer and `GameUI`; tests all tabs, current visibility, historical exploration, missing intelligence, public and legacy diplomatic announcements, lead reports, the military chronicle, and the global battle-report entry point.
 - **WO-019:** imports the local map and sea-zone modules. No HTTP fetches or regex scraping. The 807 territory IDs and geometry are pinned with SHA-256 digests; topology and SVG path geometry are checked.
 - **WO-016:** exercises the production Session, save codec, migration functions, queued-order restoration, intelligence persistence, storage slots, and five-turn save/load continuity.
 - **WO-021:** imports the production comparator and GameCore. It verifies existing phase behavior, deterministic repeatability, and end-turn integration, and prints fairness measurements for 6/8/12/20 nations.
