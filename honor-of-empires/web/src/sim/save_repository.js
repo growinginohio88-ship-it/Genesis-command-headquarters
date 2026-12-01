@@ -91,6 +91,7 @@ export async function openSaveRepository({
     const repo = new SaveRepository(db);
     await repo.removeAbandonedStaging();
     await repo.initializeStorageHints();
+    await repo.verifyStorage();
     if (legacyStorage) await repo.importLegacy(legacyStorage);
     return repo;
   } catch (error) {
@@ -252,6 +253,20 @@ class LocalStorageSaveRepository {
 export class SaveRepository {
   constructor(db) { this.db = db; this.durable = true; }
   close() { this.db.close(); }
+  async verifyStorage() {
+    const tx = this.db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const key = '__saveRepositoryProbe';
+    store.put({ key, value: 'indexeddb-write-read-ok' });
+    const probe = await requestResult(store.get(key));
+    if (probe?.value !== 'indexeddb-write-read-ok') {
+      tx.abort();
+      throw new Error('IndexedDB write/read verification failed');
+    }
+    store.delete(key);
+    await transactionDone(tx);
+    return true;
+  }
   async initializeStorageHints() {
     const storage = globalThis.navigator?.storage;
     let persisted = false, estimate = null;
