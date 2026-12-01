@@ -81,18 +81,18 @@ If any step fails, the transaction aborts, the previous three autosaves remain i
 - Maintain one active recovery record plus a temporary candidate.
 - Produce the candidate only from a committed, valid Session snapshot.
 - Verify it before atomically promoting it to `recovery:active`.
-- On startup, offer recovery only when the candidate is valid and newer than the latest ordinary autosave. Do not silently replace a manual, milestone, or autosave record with recovery data.
+- On startup, offer recovery only when the candidate is valid, newer than the latest ordinary autosave, and its committed state, intelligence, or queued orders differ from that autosave. Do not silently replace a manual, milestone, or autosave record with recovery data.
 
 ## 4. Legacy localStorage migration
 
-1. On first startup, enumerate existing `hoe_core_save_*` keys.
+1. On first startup, inspect the four supported legacy keys: `hoe_core_save_auto` and `hoe_core_save_1` through `hoe_core_save_3`.
 2. Decode both `HOE1Z` compressed saves and legacy plain JSON.
 3. Run each envelope through the existing `Session.fromEnvelope` migration/validation path.
 4. Write each valid legacy record into IndexedDB under its matching autosave/manual ID, preserving the original payload and metadata.
 5. Read each new record back and verify checksum plus envelope validity.
 6. Record migration completion only after every successfully migrated record has been verified.
-7. Remove migrated localStorage keys only after verification and migration-state commit. If migration is interrupted, the original key remains and the next launch can safely retry.
-8. Invalid legacy keys remain untouched and are reported as unreadable; they are never treated as empty saves or silently overwritten.
+7. Keep the original localStorage keys intact as a recoverable fallback; do not delete them automatically. If migration is interrupted or its completion marker cannot be committed, the next launch can safely retry.
+8. Invalid legacy values remain untouched and are reported as unreadable; they are never treated as empty saves or silently overwritten.
 
 Import continues to accept existing `.hoe`, JSON and compressed save files. Export continues to emit the existing compressed payload so older app builds can still read it.
 
