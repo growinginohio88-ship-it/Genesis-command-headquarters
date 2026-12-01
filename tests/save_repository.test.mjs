@@ -63,6 +63,36 @@ class FakeIndexedDB {
     return req;
   }
 }
+class MigrationMarkerFailureDB extends FakeDatabase {
+  transaction(names, mode) {
+    const tx = super.transaction(names, mode);
+    const original = tx.objectStore.bind(tx);
+    tx.objectStore = name => {
+      const store = original(name);
+      if (name === 'meta' && mode === 'readwrite') {
+        const put = store.put.bind(store);
+        store.put = value => {
+          if (value?.key === 'legacyLocalStorageImported') throw new Error('Migration marker quota failure');
+          return put(value);
+        };
+      }
+      return store;
+    };
+    return tx;
+  }
+}
+class MigrationMarkerFailureIDB {
+  open() {
+    const req = new FakeRequest();
+    setTimeout(() => {
+      const db = new MigrationMarkerFailureDB();
+      req.result = db;
+      req.onupgradeneeded?.({ target: req });
+      req.onsuccess?.({ target: req });
+    }, 0);
+    return req;
+  }
+}
 function memoryStorage(initial={}) {
   const values=new Map(Object.entries(initial));
   return {getItem:k=>values.has(k)?values.get(k):null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),_values:values};
@@ -224,6 +254,16 @@ await test('IndexedDB startup probe detects data retained across repository reop
   const second=await openSaveRepository({indexedDB,legacyStorage:storage});
   assert.equal(second.durable,true);
   assert.equal(await second.verifyStorage(),true);
+});
+
+await test('Legacy migration marker failure keeps IndexedDB active and source saves intact',async()=>{
+  const valid=makeSession(20261350).envelope();
+  const storage=memoryStorage({[SAVE_PREFIX+'auto']:JSON.stringify(valid)});
+  const repo=await openSaveRepository({indexedDB:new MigrationMarkerFailureIDB(),legacyStorage:storage});
+  assert.equal(repo.durable,true);
+  assert.match(repo.migrationError,/Migration marker quota failure/);
+  assert.ok(await repo.getEnvelope('autosave:1'));
+  assert.equal(storage.getItem(SAVE_PREFIX+'auto'),JSON.stringify(valid));
 });
 
 console.log('\n'+passed+' passed, '+failed+' failed');
