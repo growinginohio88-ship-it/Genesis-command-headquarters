@@ -163,5 +163,30 @@ await test('Recovery candidate is offered only when newer than the latest autosa
   assert.equal(await repo.recoveryIfNewer(),null);
 });
 
+await test('Concurrent autosaves keep independent staging candidates and ring capacity',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  await Promise.all([
+    repo.saveAutosave(makeSession(20261301)),
+    repo.saveAutosave(makeSession(20261302)),
+    repo.saveAutosave(makeSession(20261303)),
+    repo.saveAutosave(makeSession(20261304)),
+  ]);
+  const records=(await repo.getAutosaves()).filter(Boolean);
+  assert.equal(records.length,3);
+  assert.equal(new Set(records.map(x=>x.id)).size,3);
+  assert.ok(await repo.latestAutosave());
+});
+
+await test('Concurrent manual writes cannot silently overwrite an occupied slot',async()=>{
+  const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:memoryStorage()});
+  const outcomes=await Promise.allSettled([
+    repo.saveManual(4,makeSession(20261305)),
+    repo.saveManual(4,makeSession(20261306)),
+  ]);
+  assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal(outcomes.filter(x=>x.status==='rejected').length,1);
+  assert.ok(await repo.getEnvelope('manual:4'));
+});
+
 console.log('\n'+passed+' passed, '+failed+' failed');
 process.exit(failed?1:0);
