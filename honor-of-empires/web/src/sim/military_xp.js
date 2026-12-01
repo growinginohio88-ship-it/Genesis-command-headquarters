@@ -211,7 +211,8 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn) {
 export function isEncircled(state, army, terrFn) {
   if (!army || !army.territoryId || !terrFn) return false;
   const units = army.units || {};
-  const isFleet = Object.keys(units).length > 0 && Object.keys(units).every(u => UNIT_BY_ID[u]?.naval);
+  const activeUnits = Object.entries(units).filter(([, n]) => n > 0);
+  const isFleet = activeUnits.length > 0 && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval);
   if (isFleet) return false;
   const tid = army.territoryId;
   const t = state.territories?.[tid];
