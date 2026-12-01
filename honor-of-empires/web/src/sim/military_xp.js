@@ -9,6 +9,7 @@
  */
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill } from './war_depth.js';
+import { zonesOf } from './sea.js';
 
 export const EQUIP_TIERS = [
   { tier: 0, name: 'Standard', metal: null, atkPct: 0, defPct: 0, costGold: 0 },
