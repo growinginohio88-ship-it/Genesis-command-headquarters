@@ -79,7 +79,7 @@ console.log('=== CODE-WO-024 IndexedDB Save Repository ===\n');
 
 await test('Legacy localStorage saves migrate to IndexedDB without deleting originals',async()=>{
   const s=makeSession(20261224),env=s.envelope();
-  const legacy=memoryStorage({[SAVE_PREFIX+'auto':JSON.stringify(env),[SAVE_PREFIX+'2']:JSON.stringify(env)});
+  const legacy=memoryStorage({[SAVE_PREFIX+'auto']:JSON.stringify(env),[SAVE_PREFIX+'2']:JSON.stringify(env)});
   const repo=await openSaveRepository({indexedDB:new FakeIndexedDB(),legacyStorage:legacy});
   assert.ok(await repo.getEnvelope('autosave:1'));
   assert.ok(await repo.getEnvelope('manual:2'));
