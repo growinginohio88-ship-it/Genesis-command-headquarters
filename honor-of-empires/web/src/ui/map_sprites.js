@@ -121,7 +121,7 @@ export function sprite(sheet, culture, type, opts) {
   return c;
 }
 export function emblem(type, palette) {
-  const img = getMapEmblemImage(type, palette, () => onAnyLoad?.());
+  const img = getMapEmblemImage(type, palette, notifySpriteLoad);
   return img?.complete && img.naturalWidth ? img : null;
 }
 
