@@ -466,3 +466,46 @@ Every agent returns:
 ### Work-order crosswalk note — 2026-12-01
 
 ENG-003 is a newly created 1.1 package and is not the same identifier as CODE-WO-003 (World Map & Territory Data). Its historical-start scope overlaps CODE-WO-013 (Historical Eras & Scenario Starts). The current P0-C campaign lifecycle test already creates a real campaign for each supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and map count. Therefore **do not issue a duplicate full assignment**. The remaining gap is narrower: verify era-specific nation rosters, historical anchor/capital plausibility, starting forces/resources/technology, and nation-by-nation placement. ENG-003 remains partially complete until those specific acceptance checks are evidenced.
+
+
+## ENG-003–009 and ENG-012 review readiness — 2026-12-01
+
+**Review PR:** https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/10  
+**Candidate branch:** `work/eng003-009-012-review`  
+**Candidate base:** PR #9 branch `work/reliability-wo017-019-021-016`  
+**Validation run:** GitHub Actions run 46693525618; domain regression and all three 450-turn benchmark jobs succeeded.
+
+| Order | Review status | Evidence delivered | Remaining acceptance boundary |
+|---|---|---|---|
+| ENG-003 | Ready for Review | Starting-era guard rejects invalid era and mismatched selected-nation IDs. Eight eras × three fixed seeds verify roster filtering, capital ownership, historical anchor coordinate validity, city/resource/research initialization, and frozen 807-territory count. | Nation-by-nation geographic distance scoring and complete starting unit/garrison/resource balance report still need reviewer sign-off. |
+| ENG-004 | Ready for Review | Fixed-snapshot AI planning is repeatable in all eight eras; all six archetypes and four mix configurations are checked; emitted order IDs, turn attribution, and living AI ownership are validated. Three 450-turn modern campaigns completed without a stuck/failed turn. | Dedicated personality outcome comparison and detailed war/peace/research/economic strategy traces remain review items. |
+| ENG-005 | Ready for Review | Regression coverage for casualty bounds, health, veterancy caps, manpower reinforcement, tech-driven command/support/commander capacity, and field fortification ownership/cost/level rules. | Full battle-report reconciliation, siege/retreat edge cases, naval pathing/blockade, air missions, and all-era unit branch coverage remain open for reviewer triage. |
+| ENG-006 | Ready for Review | Intelligence sight-radius and scout-sight tests; 12-turn report TTL contract; peace conference now requires two living nations currently at war, rejects non-target annexes, deduplicates annex requests, and executes clause flags only when boolean true. | Full covert-operation success/detection/cooldown matrix, treaty clause combinations, map-sharing snapshots, and stale-report expiry scenarios remain open. |
+| ENG-007 | Ready for Review | All technology prerequisite references resolve; live campaign territory and realm yields are finite and starting resource ledgers are valid. | Detailed before/after ledgers for each government/religion/council action, all research queues and era breakthroughs, and exploit-specific tests remain open. |
+| ENG-008 | Ready for Review | Wonder IDs/prerequisites, invalid wonder rejection, fresh-campaign victory state, and event-choice mutator boundary are tested. Event choices now require a matching pending event, preventing stale/replayed direct calls. | Full victory/defeat paths, WMD counter/catastrophe branches, wonder race/refund/conquest behavior, and event trigger/cooldown persistence still require dedicated scenarios. |
+| ENG-009 | Ready for Review | All 807 render geometry IDs match simulation map IDs; all campaign era sprite sheets, territory art-culture resolution, LOD metadata, and map teardown entry point are checked. | Device-level startup/pan/zoom/hit-test profiling, WebGL context loss/fallback, real sprite decode/loading, and low-end Android responsiveness remain open. No map geometry was changed. |
+| ENG-012 | Ready for Independent Review | Read-only QA evidence pack prepared. Three 450-turn modern/Low-density campaigns completed: 1,350 total turns, 11–18 civilizations, all 807 territories retained. Domain, campaign, save/load and IndexedDB regression suites passed. | Grok's independent review, final-candidate API 36 emulator rerun, and physical low-end Android check when available remain release gates. Not release-approved. |
+
+### ENG-012 benchmark results
+
+| Seed | Turns | Civilizations | Setup ms | Mean turn ms | Median ms | P95 ms | Max ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 20261201 | 450 | 15 | 433.93 | 133.27 | 131.62 | 231.77 | 454.36 |
+| 20261202 | 450 | 11 | 226.21 | 119.86 | 112.28 | 218.67 | 446.50 |
+| 20261203 | 450 | 18 | 557.15 | 127.18 | 127.65 | 217.23 | 293.02 |
+
+Measurements are from hosted Linux CI and do not establish Android performance thresholds.
+
+### Exact package file manifest
+
+- ENG-003: `honor-of-empires/web/src/sim/world.js`; `honor-of-empires/web/tests/scenarios/era_start_acceptance.test.mjs`
+- ENG-004: `honor-of-empires/web/tests/ai/ai_planner_acceptance.test.mjs`
+- ENG-005: `honor-of-empires/web/tests/military/military_acceptance.test.mjs`
+- ENG-006: `honor-of-empires/web/src/sim/peace.js`; `honor-of-empires/web/tests/intelligence/intelligence_acceptance.test.mjs`
+- ENG-007: `honor-of-empires/web/tests/economy/economy_acceptance.test.mjs`
+- ENG-008: `honor-of-empires/web/src/sim/events.js`; `honor-of-empires/web/tests/endgame/endgame_acceptance.test.mjs`
+- ENG-009: `honor-of-empires/web/tests/map/map_render_acceptance.test.mjs`
+- ENG-012: `projects/HONOR_OF_EMPIRES/Production/ENG-012_QA_EVIDENCE_PACK.md` (read-only review artifact; no production source changes)
+- ENG-011 integration support: `.github/workflows/domain-work-orders.yml` (new dedicated workflow; existing workflows were not changed)
+
+These statuses mean **Ready for Review**, not Approved, Integrated, or release-complete. Reviewers should close the listed acceptance gaps or explicitly accept them as follow-on work before the orders are marked complete.
