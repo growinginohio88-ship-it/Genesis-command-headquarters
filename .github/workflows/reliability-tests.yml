@@ -1,0 +1,28 @@
+name: Honor of Empires Reliability Tests
+
+on:
+  push:
+    branches:
+      - work/reliability-wo017-019-021-016
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  reliability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Newspaper intelligence regression
+        run: node --experimental-default-type=module tests/newspaper_intel.test.mjs
+      - name: Sequencing production regression
+        run: node --experimental-default-type=module tests/sequencing_compliance.test.mjs
+      - name: Frozen map integrity
+        run: node --experimental-default-type=module tests/map_integrity_full.test.mjs
+      - name: Save/load acceptance
+        run: node --experimental-default-type=module tests/saveload_acceptance.test.mjs
