@@ -11,6 +11,21 @@ function core(systems = {}) {
   });
 }
 
+test('player queue rejects an order attributed to another civilization', () => {
+  const initial = createCampaignState({ campaignId: 'eng011-player-queue', playerCivilizationId: 'player' });
+  initial.civilizations = {
+    player: { id: 'player', alive: true, isPlayer: true },
+    rival: { id: 'rival', alive: true, isPlayer: false },
+  };
+  const game = new GameCore({ initialState: initial, systems: {}, compareOrders: () => 0 });
+  const result = game.dispatchOrder({
+    orderId: 'spoofed-civ-order', expectedTurn: 0, civId: 'rival', type: 'queued-action',
+  });
+  assert.equal(result.accepted, false);
+  assert.match(result.reason, /Only the player civilization/);
+  assert.equal(game.getSnapshot().pendingOrders.length, 0);
+});
+
 test('commitImmediate rejects an invalid draft without replacing committed state', () => {
   const game = core();
   const before = game.getSnapshot().state;
