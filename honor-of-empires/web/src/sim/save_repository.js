@@ -140,6 +140,7 @@ class LocalStorageSaveRepository {
       throw new Error('Save verification failed');
     }
     validatePayload(this.storage.getItem(key));
+    this.storage.setItem(key + ':savedAt', new Date().toISOString());
     return this.getRecord(id);
   }
   async saveAutosave(session) {
@@ -174,10 +175,12 @@ class LocalStorageSaveRepository {
     if (this.storage.getItem(key) !== text) throw new Error('Recovery save verification failed');
     validatePayload(text);
     this.storage.setItem(key + ':savedAt', new Date().toISOString());
+    this.storage.setItem(key + ':savedAt', new Date().toISOString());
   }
   async deleteRecord(id) {
     if (!AUTOSAVE_IDS.includes(id) && !MANUAL_IDS.includes(id)) throw new Error('Only ordinary save slots can be deleted');
     this.storage.removeItem(this.key(id));
+    this.storage.removeItem(this.key(id) + ':savedAt');
   }
   async exportRecord(id) {
     const record = await this.getRecord(id);
@@ -192,6 +195,7 @@ class LocalStorageSaveRepository {
     const id = 'manual:' + index;
     if (this.storage.getItem(this.key(id)) != null && !overwrite) throw new Error('That save slot is already occupied');
     this.storage.setItem(this.key(id), String(payloadText).trim());
+    this.storage.setItem(this.key(id) + ':savedAt', new Date().toISOString());
     return this.getRecord(id);
   }
   async latestAutosave() {
