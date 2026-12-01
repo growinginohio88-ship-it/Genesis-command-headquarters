@@ -73,7 +73,7 @@ function bridgesOf(key, pts) {
 }
 /* sea zones (Gemini Order 3): drawn faintly, picked when a fleet is being ordered */
 const ZGEO = SEA_ZONES.map(z => { const n = z.d.match(/-?\d+(?:\.\d+)?/g).map(Number); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); } return { id: z.id, kind: z.kind, d: z.d, path: null, x0, y0, x1, y1 }; });
-const isFleetA = (a) => Object.keys(a.units || {}).length > 0 && Object.keys(a.units).every(u => UNIT_BY_ID[u]?.naval);
+const isFleetA = (a) => { const active = Object.entries(a.units || {}).filter(([, n]) => n > 0); return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval); };
 
 const SEA = '#16304a', SEA_DEEP = '#0f2438', UNOWNED = '#8f8a7c', DARK = '#39414e';
 // terrain-mode tile colours when zoomed out (the painted terrain takes over as you zoom in)
@@ -1008,9 +1008,9 @@ export class MapView {
   /** A Hearts of Iron division counter: nation colour, NATO symbol of the army's main arm, divisions, strength bar. */
   drawCounter(ctx, a, civ, x, y, n, label = String(n)) {
     const W = civ.isPlayer ? 40 : 34, H = civ.isPlayer ? 22 : 19, x0 = x - W / 2 + 6, y0 = y - H / 2;
-    const roles = {}; for (const [u, c] of Object.entries(a.units)) { const r = UNIT_BY_ID[u]?.role; if (r && r !== 'support') roles[r] = (roles[r] || 0) + c; }
+    const roles = {}; for (const [u, c] of Object.entries(a.units)) { if (c <= 0) continue; const r = UNIT_BY_ID[u]?.role; if (r && r !== 'support') roles[r] = (roles[r] || 0) + c; }
     const main = Object.entries(roles).sort((p, q) => q[1] - p[1])[0]?.[0] ?? 'inf';
-    const mech = main === 'inf' && Object.keys(a.units).some(u => /mech|motor|powered/.test(u));
+    const mech = main === 'inf' && Object.entries(a.units).some(([u, count]) => count > 0 && /mech|motor|powered/.test(u));
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x0 + 1.5, y0 + 2, W, H);
     ctx.fillStyle = hsl(civ.color, civ.isPlayer ? 22 : 12); ctx.fillRect(x0, y0, W, H);
     const sel = a.id === this.selectedArmy; ctx.lineWidth = sel ? 2.8 : civ.isPlayer ? 2 : 1.2; ctx.strokeStyle = sel ? '#fff3c4' : civ.isPlayer ? '#f0c75a' : '#1b1712'; ctx.strokeRect(x0, y0, W, H);
