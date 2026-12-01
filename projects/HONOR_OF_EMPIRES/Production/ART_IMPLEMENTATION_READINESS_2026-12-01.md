@@ -41,7 +41,7 @@ The CEO has conditionally approved delivered art that fits the established Honor
 
 ## Size guidance
 
-The 334 technology WebP runtime derivatives total approximately 6.55 MiB. The 256px PNG derivatives total approximately 57.27 MiB and the 1024px masters approximately 537.12 MiB. Shipping all production masters would be wasteful. Use WebP runtime derivatives and keep masters in the production archive.
+The 334 technology WebP runtime derivatives total approximately 6.55 MiB. Adding the 256px WO-010 flag and transparent emblem exports brings these two approved art libraries to approximately 12.44 MiB of runtime image assets. The 256px PNG derivatives total approximately 57.27 MiB and the 1024px masters approximately 537.12 MiB. Shipping all production masters would be wasteful. Use WebP runtime derivatives and keep masters in the production archive.
 
 ## Not yet ready / requires separate audit
 
