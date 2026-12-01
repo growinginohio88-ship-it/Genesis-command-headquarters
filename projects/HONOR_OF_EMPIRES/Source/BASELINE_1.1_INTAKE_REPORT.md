@@ -4,7 +4,7 @@
 **Package received:** `HonorOfEmpires-1.1-source.zip`  
 **Package version stated by source README:** Honor of Empires 1.1 (versionCode 3)  
 **SHA-256:** `80f486836c34886046bd8bc135f3588a02923af2aee7197931b828e516dff06d`  
-**Archive size:** 80,748,? bytes (approximately 77 MiB)  
+**Archive size:** 80,729,277 bytes (approximately 77 MiB)  
 **Contents:** 1,095 files; approximately 85.0 MB uncompressed
 
 ## Intake decision
