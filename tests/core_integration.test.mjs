@@ -79,3 +79,28 @@ test('Session-generated order identity cannot be overridden by payload fields', 
   assert.equal(session.pending[0].expectedTurn, 0);
   assert.equal(session.pending[0].civId, session.playerId);
 });
+
+test('the last committed snapshot and queued orders remain recoverable during turn resolution', async () => {
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  const initial = createCampaignState({ campaignId: 'eng011-recovery-window' });
+  initial.civilizations = { player: { id: 'player', alive: true } };
+  const game = new GameCore({
+    initialState: initial,
+    systems: { civilizationAndCityUpdates: async () => wait },
+    compareOrders: () => 0,
+  });
+  assert.equal(game.dispatchOrder({
+    orderId: 'pending-player-order', expectedTurn: 0, civId: 'player', type: 'queued-action',
+  }).accepted, true);
+  const advancing = game.advanceTurn();
+  const recoverable = game.getSnapshot();
+  assert.equal(recoverable.state.turn, 0);
+  assert.equal(recoverable.state.meta.lastCommittedTurn, 0);
+  assert.equal(recoverable.pendingOrders.length, 1);
+  assert.equal(recoverable.pendingOrders[0].orderId, 'pending-player-order');
+  release();
+  assert.equal((await advancing).advanced, true);
+  assert.equal(game.getSnapshot().state.turn, 1);
+  assert.equal(game.getSnapshot().pendingOrders.length, 0);
+});
