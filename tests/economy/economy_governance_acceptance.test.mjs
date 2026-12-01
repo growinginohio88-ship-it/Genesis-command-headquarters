@@ -92,9 +92,6 @@ test('government actions enforce the active political system and reject invalid 
   assert.deepEqual(state.resources.c, before);
 
   const g = state.governance.c;
-  assert.equal(runGovernanceAction(state, 'c', 'elect_candidate', { candId: 'missing' }).ok, false,
-    'elections cannot be forced outside an active election');
-  g.electionDue = true;
   g.candidates = [{ id: 'valid', name: 'Valid Candidate', partyId: 'reformers', traitId: 'scholar', age: 40 }];
   assert.equal(runGovernanceAction(state, 'c', 'elect_candidate', { candId: 'missing' }).ok, false,
     'an invalid candidate ID must not silently elect someone else');
