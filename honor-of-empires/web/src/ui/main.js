@@ -325,7 +325,6 @@ async function renderSlots() {
       if (existing && !window.confirm('Manual slot ' + slot + ' is occupied. Replace that save?')) return;
       await repository.importManual(slot, await file.text(), { overwrite: !!existing });
       $('load-note').textContent = `Imported into manual slot ${slot}.`; chime(720);
-      $('load-note').textContent = `Imported into manual slot ${slot+1}.`; chime(720);
     } catch (error) { $('load-note').textContent = `Could not import: ${error.message}`; chime(330); }
     await renderSlots();
   });
