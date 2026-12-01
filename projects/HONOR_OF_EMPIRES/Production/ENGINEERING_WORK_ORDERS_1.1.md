@@ -419,7 +419,7 @@ This section records actual delivery state for the current integration batch. �
 | ENG-001 — Build/test harness/Android | Ready for Review | PR #9: deterministic web asset preparation, packaged asset/module verification, committed native npm lockfile, npm ci, API 36 Android build, unsigned AAB + debug test APK, build manifest and emulator launch/persistence evidence; seeded turn-pace benchmark runner exposed as npm run pace. |
 | ENG-002 — Save reliability/recovery | Ready for Review | PR #9: IndexedDB save repository; 3 rotating autosaves; 10 manual slots with user-defined names; protected era milestones; staged verified commits; recovery candidate; legacy migration/retry; import/export with explicit destination and overwrite confirmation; quota-safe preservation; lifecycle persistence. |
 | ENG-010 — Mobile UI/save integration | Ready for Review | PR #9: lazy repository initialization, continue/recovery priority, manual slot display and renaming, corrupt-save handling, explicit import destination and overwrite confirmation, import/export and save repository wiring. Save metadata build identifier is aligned to release 1.1. |
-| ENG-011 — Central integration/architecture | In Progress | ChatGPT-owned. Cross-system review, save envelope/state invariants, sequencing-policy protection, source/version reconciliation, PR integration and status documentation continue here. |
+| ENG-011 — Central integration/architecture | Ready for Review | ChatGPT-owned scope delivered on PR #9: immediate CampaignState commit validation, player queue ownership guard, comparator-policy hold, core architecture comment correction, focused regression coverage, changelog/status reconciliation, and ownership handoff for ENG-010 findings. Draft PR remains unmerged pending CEO review. |
 | ENG-012 — Independent release QA | Deferred for this integration pass | Do not extend the test campaign unless a concrete release-blocking defect requires it. Existing CI/emulator evidence is retained. |
 
 **Current integration PR:** https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/9
@@ -433,7 +433,7 @@ This section records actual delivery state for the current integration batch. �
 **Protected decisions:** the 807-territory canonical map is unchanged; compareOrders and submitted-sequence tie-breaking policy remain unchanged pending the CEO vote; main is untouched. No additional test campaign is planned as part of routine progress. Focus returns to implementation and integration work.
 ### ENG-011 integration continuation — 2026-12-01
 
-**Status:** In Progress — core integration hardening delivered; final ownership handoff recorded.
+**Status:** Ready for Review — ENG-011-owned scope delivered; cross-work-order findings handed to ENG-010.
 
 - Hardened `GameCore.commitImmediate`: invalid CampaignState mutations now return a structured rejection and do not replace the last committed snapshot; the in-flight turn guard remains in force.
 - Corrected the `orders.js` comparator comment so the existing production behavior is documented as legacy implementation only; CEO-SEQ-001 remains deferred and no comparator logic changed.
@@ -446,7 +446,7 @@ This section records actual delivery state for the current integration batch. �
 ## Parallel execution plan
 
 - ENG-001, ENG-002, and ENG-010 are delivered in draft PR #9 and remain pending CEO review/approval; they are not marked merged.
-- ENG-011 is the active ChatGPT integration gate on PR #9. Resolve its cross-system and documentation checks before calling this batch complete.
+- ENG-011 is ready for CEO review on draft PR #9. Do not merge without the required CEO approval.
 - ENG-003 through ENG-009 remain separate engineering packages and must be assigned with exact file manifests and one-file ownership locks before implementation.
 - ENG-012 remains deferred for this integration pass; use existing CI/emulator evidence and request Grok's read-only review at the next meaningful milestone rather than starting a broad test campaign.
 - The 807-territory map remains frozen, compareOrders remains unchanged pending CEO-SEQ-001, and main remains untouched.
