@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { Session } from '../../honor-of-empires/web/src/sim/session.js';
 import { ROSTER } from '../../honor-of-empires/web/src/data/roster.js';
-import { ERAS } from '../../honor-of-empires/web/src/data/rules.js';
+import { ERAS, UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { AI_ARCHETYPES } from '../../honor-of-empires/web/src/data/ai_profiles.js';
 import { generateWorld, eligibleStarts } from '../../honor-of-empires/web/src/sim/world.js';
 import { planAI, knownPower } from '../../honor-of-empires/web/src/sim/ai.js';
@@ -104,8 +104,13 @@ test('AI knownPower ignores hidden enemy field armies and recognizes them when r
   };
   const concealed = knownPower(state, enemy.id, observer.id);
   assert.equal(concealed, before, 'hidden field-army strength must not affect the observer estimate');
-  state.intelligence[observer.id].visible = [...(state.intelligence[observer.id].visible || []), hidden.id];
-  const revealed = knownPower(state, enemy.id, observer.id);
+  const revealedState = structuredClone(state);
+  const scoutUnit = Object.keys(UNIT_BY_ID).find(id => UNIT_BY_ID[id]?.mounted || UNIT_BY_ID[id]?.role === 'cav');
+  assert.ok(scoutUnit, 'unit registry needs a reconnaissance-capable unit');
+  revealedState.armies['eng004-recon-probe'] = {
+    id: 'eng004-recon-probe', owner: observer.id, territoryId: hidden.id, units: { [scoutUnit]: 1 },
+  };
+  const revealed = knownPower(revealedState, enemy.id, observer.id);
   assert.ok(revealed > concealed, 'revealing the battlefield should expose the enemy field army strength');
 });
 
