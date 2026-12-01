@@ -168,7 +168,7 @@ export class MapView {
   destroy() {
     this.dead = true; if (this.raf !== null) cancelAnimationFrame(this.raf); this.raf = null; this.ro?.disconnect();
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
-    this.envHandlers = []; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
+    this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
   constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange } = {}) {
     this.host = host;
@@ -187,7 +187,7 @@ export class MapView {
     for (const z of ZGEO) z.path = new Path2D(z.d);
     this.zonePick = false;
     this.onTerrain = () => this.invalidate(); terrainListeners.add(this.onTerrain); terrain();
-    onSpriteLoad(() => this.invalidate());
+    this.offSpriteLoad = onSpriteLoad(() => this.invalidate());
     this.cam = { x: 1000, y: 260, z: 1.2 };
     this.mode = 'political';
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
