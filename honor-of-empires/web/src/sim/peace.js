@@ -110,20 +110,20 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   }
 
   // 2. War Reparations
-  if (deal.reparations && tCiv?.alive) {
+  if (deal.reparations === true && tCiv?.alive) {
     state.reparations ??= [];
     state.reparations.push({ from: targetId, to: proposerId, until: (state.turn || 0) + 10, pct: 0.2 });
     clauses.push('10-turn War Reparations (20% gold)');
   }
 
   // 3. Force Vassalage
-  if (deal.vassalize && rel && tCiv?.alive) {
+  if (deal.vassalize === true && rel && tCiv?.alive) {
     rel.overlord = proposerId;
     clauses.push(`${tCiv.displayName} became a vassal`);
   }
 
   // 4. Humiliate / Demilitarize
-  if (deal.humiliate) {
+  if (deal.humiliate === true) {
     if (state.resources?.[proposerId]) state.resources[proposerId].influence = (state.resources[proposerId].influence || 0) + 20;
     let cut = 0;
     if (tCiv?.alive) for (const a of Object.values(state.armies || {})) {
