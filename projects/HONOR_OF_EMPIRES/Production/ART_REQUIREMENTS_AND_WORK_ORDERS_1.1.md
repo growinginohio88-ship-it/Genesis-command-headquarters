@@ -151,3 +151,16 @@ Do not fake gameplay screens or advertise unfinished features. Store copy and sc
 - All new assets require source files, optimized finals, a manifest, and a contact sheet.
 - Muse owns creative direction; ChatGPT owns code integration and asset registration; Grok checks consistency and technical quality.
 - No large art expansion begins before ART-001 identifies the highest-value gaps.
+
+
+---
+
+## Production gate clarification — Art Bible v0.1 (2026-12-01)
+
+The Art Bible v0.1 is currently marked DRAFT / awaiting CEO approval. Its §10 production sequence controls the art department. The earlier proposed ART-002 (24 portraits) and ART-003 (12 event illustrations) are **not authorized to begin as production batches yet**. They are future candidate batches only and must not bypass the six-sample review and CEO approval gate.
+
+The immediate assignment is the six-sample sprint documented in VISUAL_SAMPLE_SPRINT_WORK_ORDERS.md:
+- Muse: Great Person portrait, Ancient Granary, Woodland emblem.
+- Gemini: Ancient Spearman, Food resource icon, Bronze Working technology icon, plus sourced Ancient-era equipment references.
+
+All six assets must remain PROPOSED. No runtime integration, asset replacement, or 52-asset pilot begins until the CEO approves the visual direction. This clarification supersedes any earlier wording in this document that could be read as authorizing immediate mass production.
