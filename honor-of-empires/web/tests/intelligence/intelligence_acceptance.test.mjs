@@ -1,0 +1,16 @@
+import { strict as assert } from 'node:assert';
+import { MAP } from '../../src/sim/world.js';
+import { armySight, visibleSetForCiv, REPORT_TTL } from '../../src/sim/intelligence.js';
+import { evaluatePeaceDeal, territoryPeaceCost } from '../../src/sim/peace.js';
+assert.equal(REPORT_TTL,12);
+const start=MAP.ids.find(id=>MAP.byId.get(id).adj.length),first=MAP.byId.get(start).adj[0];
+const second=MAP.byId.get(first).adj.find(id=>id!==start&&!MAP.byId.get(start).adj.includes(id));assert.ok(second);
+const state={turn:3,territories:{[start]:{id:start,owner:'P'},[first]:{id:first,owner:'E'},[second]:{id:second,owner:'E'}},armies:{},diplomacy:{},research:{P:{known:[]}},civilizations:{P:{alive:true},E:{alive:true}},spyReveals:{}};
+const visible=visibleSetForCiv(state,'P');assert.ok(visible.has(start)&&visible.has(first));assert.equal(visible.has(second),false);
+assert.equal(armySight({units:{recon_battalion:1}}),2);
+const noWar={turn:12,civilizations:{P:{alive:true},E:{alive:true}},territories:{},cities:{},resources:{},diplomacy:{}};
+assert.equal(evaluatePeaceDeal(noWar,'P','E',{}).willAccept,false);
+const war={...noWar,diplomacy:{'E|P':{status:'war',since:0,warScore:{P:100,E:0}}},territories:{T:{id:'T',owner:'E',pop:1}},cities:{T:{level:1}}};
+assert.equal(evaluatePeaceDeal(war,'P','E',{annex:['T','T']}).totalCost,territoryPeaceCost(war,'T','E'));
+assert.equal(evaluatePeaceDeal(war,'P','E',{annex:['T','missing']}).willAccept,false);
+console.log('ENG-006: fog-of-war, scout sight, report TTL, war-only peace and annex validation passed.');
