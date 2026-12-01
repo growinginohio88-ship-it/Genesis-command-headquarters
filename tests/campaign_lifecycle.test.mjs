@@ -1,5 +1,5 @@
 /**
- * CODE-WO-023 — Phase 1 campaign and order-lifecycle regression coverage.
+ * P0-C — Phase 1 campaign and order-lifecycle regression coverage.
  * Uses production world generation, Session, GameCore, and compareOrders.
  */
 import { strict as assert } from 'node:assert';
