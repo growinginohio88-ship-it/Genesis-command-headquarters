@@ -399,15 +399,15 @@ export class SaveRepository {
     const name = String(displayName || '').trim().slice(0, 32);
     if (!name) throw new Error('Save name cannot be empty');
     const id = 'manual:' + index;
+    const current = await this.getRecord(id);
+    if (!current) throw new Error('Manual save not found');
+    if (await checksum(current.payloadText) !== current.checksum) throw new Error('Save integrity check failed');
     const tx = this.db.transaction('saves', 'readwrite');
+    const done = transactionDone(tx);
     const store = tx.objectStore('saves');
-    const record = await requestResult(store.get(id));
-    if (!record) { tx.abort(); throw new Error('Manual save not found'); }
-    if (await checksum(record.payloadText) !== record.checksum) { tx.abort(); throw new Error('Save integrity check failed'); }
-    record.metadata = { ...(record.metadata || {}), displayName: name };
-    record.revision = (record.revision || 0) + 1;
+    const record = { ...current, metadata: { ...(current.metadata || {}), displayName: name }, revision: (current.revision || 0) + 1 };
     store.put(record);
-    await transactionDone(tx);
+    await done;
     return record;
   }
   async saveAutosave(session) {
