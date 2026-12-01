@@ -1,7 +1,5 @@
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
-import { previewWorld, Session } from '../sim/session.js';
-import { openSaveRepository, SAVE_RECORD_IDS } from '../sim/save_repository.js';
 import { terr } from '../sim/world.js';
 import { PEOPLES, ERAS } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
@@ -10,15 +8,26 @@ import { peopleCollageHtml, flagSvg } from './art.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
-const saveRepository = await openSaveRepository({ legacyStorage: storage });
-if (saveRepository.durable) {
-  saveRepository.verifyStorage().then(retained => {
-    saveRepository.persistenceRetained = retained;
-    saveRepository.storageVerified = true;
-    console.info('[SaveRepository] backend=IndexedDB persistence=' + (retained ? 'retained' : 'initialized'));
-  }).catch(error => console.warn('[SaveRepository] IndexedDB verification failed', error));
-} else {
-  console.info('[SaveRepository] backend=localStorage-fallback reason=' + (saveRepository.fallbackReason || 'IndexedDB unavailable'));
+let saveRepository = null, saveRepositoryPromise = null, SAVE_RECORD_IDS = null;
+async function getSaveRepository() {
+  if (!saveRepositoryPromise) {
+    saveRepositoryPromise = (async () => {
+      const { openSaveRepository, SAVE_RECORD_IDS: ids } = await import('../sim/save_repository.js');
+      SAVE_RECORD_IDS = ids;
+      saveRepository = await openSaveRepository({ legacyStorage: storage });
+      if (saveRepository.durable) {
+        saveRepository.verifyStorage().then(retained => {
+          saveRepository.persistenceRetained = retained;
+          saveRepository.storageVerified = true;
+          console.info('[SaveRepository] backend=IndexedDB persistence=' + (retained ? 'retained' : 'initialized'));
+        }).catch(error => console.warn('[SaveRepository] IndexedDB verification failed', error));
+      } else {
+        console.info('[SaveRepository] backend=localStorage-fallback reason=' + (saveRepository.fallbackReason || 'IndexedDB unavailable'));
+      }
+      return saveRepository;
+    })().catch(error => { saveRepositoryPromise = null; throw error; });
+  }
+  return saveRepositoryPromise;
 }
 const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
 prefs.save = () => storage.setItem('hoe_prefs', JSON.stringify({ ...prefs, save: undefined }));
@@ -166,7 +175,7 @@ function beginSettlement() {
   loading = true; $('loading-lede').textContent = 'Raising the world…'; panels['panel-loading'].querySelector('h2').textContent = eraLabel(setup.startEra); openPanel('panel-loading');
   setTimeout(async () => {
     try {
-    const { MapView } = await import('./map_view.js');
+    const [{ MapView }, { previewWorld }] = await Promise.all([import('./map_view.js'), import('../sim/session.js')]);
     setup.customCapitalName = $('capital-name')?.value.trim() || '';
     setup.customFlagMotif = $('banner-motif-setup')?.value.trim() || '';
     const settings = { ...setup, people, seed: Math.floor(Math.random() * 1e9) };
@@ -212,22 +221,24 @@ function onSettleTap(tid, cands, pv, settings) {
 }
 async function startGame(pv, settings, tid) {
   chime(520);
+  const { Session } = await import('../sim/session.js');
   const name = $('nation-name').value.trim() || setup.selectedNationName || defaultName(people);
   const session = Session.newGame({ settings, people, playerName: name, homelandId: tid, seed: pv.seed, world: pv.world });
   await launch(session, true);
 }
 function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Mountain People': 'The Hill Clans', 'Plains People': 'The Plains Folk', 'Coastal People': 'The Shore Folk', 'Desert People': 'The Sand Tribes', 'Arctic People': 'The Northern Folk' })[p] || 'Your Nation'; }
 async function launch(session, fresh) {
+  const repository = await getSaveRepository();
   const { GameUI } = await import('./game_ui.js');
   if (fresh) {
     const initialEra = session.state.civilizations[session.playerId]?.eraId;
-    saveRepository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
-    if (initialEra) saveRepository.saveMilestone(session, initialEra).catch(error => console.warn('Initial era milestone failed', error));
+    repository.saveAutosave(session).catch(error => console.warn('Initial autosave failed', error));
+    if (initialEra) repository.saveMilestone(session, initialEra).catch(error => console.warn('Initial era milestone failed', error));
   }
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
-  game = new GameUI(root, session, { storage, saveRepository, prefs, onExitToMenu: exitToMenu });
+  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu });
   applyOrientation();
   if (fresh) {
     const cap = session.state.civilizations[session.playerId].capitalId;
@@ -251,17 +262,20 @@ function slotLabel(record) {
   return `${m.nation} · ${m.era || 'Era'} · ${dateLabel} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
 }
 async function loadSlot(id) {
-  const env = await saveRepository.getEnvelope(id);
+  const repository = await getSaveRepository();
+  const env = await repository.getEnvelope(id);
   if (!env) { $('load-note').textContent = 'That slot is empty.'; chime(330); return; }
+  const { Session } = await import('../sim/session.js');
   const r = Session.fromEnvelope(env);
   if (!r.session) { $('load-note').textContent = `Cannot load: ${r.error}`; chime(330); return; }
-  closePanels(); launch(r.session, false);
+  closePanels(); await launch(r.session, false);
 }
 const slotTool = 'style="flex:0 0 auto;padding:6px 9px;font-size:11px;border-radius:6px;border:1px solid rgba(232,197,116,.35);background:rgba(255,255,255,.05);color:#f3ead7;cursor:pointer"';
 async function renderSlots() {
-  if (!saveRepository.durable) $('load-note').textContent = 'Warning: this WebView cannot provide durable IndexedDB storage. Saves use the available browser storage and may be lost if app data is cleared. ' + saveRepository.fallbackReason;
-  const storedRecords = await saveRepository.list();
-  const records = await Promise.all(storedRecords.map(async record => { const env = await saveRepository.getEnvelope(record.id); return env?.corrupt ? { ...record, corrupt: true } : record; }));
+  const repository = await getSaveRepository();
+  if (!repository.durable) $('load-note').textContent = 'Warning: this WebView cannot provide durable IndexedDB storage. Saves use the available browser storage and may be lost if app data is cleared. ' + repository.fallbackReason;
+  const storedRecords = await repository.list();
+  const records = await Promise.all(storedRecords.map(async record => { const env = await repository.getEnvelope(record.id); return env?.corrupt ? { ...record, corrupt: true } : record; }));
   const byId = new Map(records.map(r => [r.id, r]));
   const autos = SAVE_RECORD_IDS.autosaves.map(id => byId.get(id));
   const manuals = SAVE_RECORD_IDS.manuals.map(id => byId.get(id));
@@ -277,12 +291,12 @@ async function renderSlots() {
   $('slots').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
     const k = b.dataset.del;
     if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'CONFIRM'; setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = 'DELETE'; } }, 3000); return; }
-    await saveRepository.deleteRecord(k); $('load-note').textContent = 'Save deleted.'; await renderSlots(); refreshMenu();
+    await repository.deleteRecord(k); $('load-note').textContent = 'Save deleted.'; await renderSlots(); refreshMenu();
   }));
   $('slots').querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', async () => {
     try {
-      const text = await saveRepository.exportRecord(b.dataset.export); if (!text) return;
-      const env = await saveRepository.getEnvelope(b.dataset.export);
+      const text = await repository.exportRecord(b.dataset.export); if (!text) return;
+      const env = await repository.getEnvelope(b.dataset.export);
       const name = (env?.label?.nation || 'campaign').replace(/[^a-z0-9]+/gi, '_');
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
       const a = document.createElement('a'); a.href = url; a.download = `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`; document.body.append(a); a.click(); a.remove();
@@ -293,19 +307,20 @@ async function renderSlots() {
   $('import-file').addEventListener('change', async ev => {
     const file = ev.target.files?.[0]; if (!file) return;
     try {
-      const occupied = await saveRepository.getManualSlots();
+      const occupied = await repository.getManualSlots();
       const slot = occupied.findIndex(x => !x);
       if (slot < 0) throw new Error('All ten manual slots are occupied. Export or delete a save first.');
-      await saveRepository.importManual(slot+1, await file.text());
+      await repository.importManual(slot+1, await file.text());
       $('load-note').textContent = `Imported into manual slot ${slot+1}.`; chime(720);
     } catch (error) { $('load-note').textContent = `Could not import: ${error.message}`; chime(330); }
     await renderSlots();
   });
 }
 async function renderContinue() {
-  const record = await saveRepository.latestAutosave();
-  const env = record ? await saveRepository.getEnvelope(record.id) : null;
-  const recovery = await saveRepository.recoveryIfNewer();
+  const repository = await getSaveRepository();
+  const record = await repository.latestAutosave();
+  const env = record ? await repository.getEnvelope(record.id) : null;
+  const recovery = await repository.recoveryIfNewer();
   $('continue-lede').textContent = recovery ? 'A newer recovery point is available.' : env && !env.corrupt ? `${env.label?.nation ?? 'Your nation'} awaits your command.` : 'No campaign is under way.';
   $('continue-body').textContent = recovery ? slotLabel(recovery) : env && !env.corrupt ? slotLabel(record) : 'When you begin a campaign, it will be waiting for you here.';
   const btn = $('continue-action');
@@ -314,8 +329,9 @@ async function renderContinue() {
   btn.removeAttribute('data-open');
 }
 async function refreshMenu() {
-  const recovery = await saveRepository.recoveryIfNewer();
-  const record = await saveRepository.latestAutosave();
+  const repository = await getSaveRepository();
+  const recovery = await repository.recoveryIfNewer();
+  const record = await repository.latestAutosave();
   const sub = $('continue-sub');
   if (recovery) { sub.hidden = false; sub.textContent = 'Recovery available · ' + slotLabel(recovery); }
   else if (record) { sub.hidden = false; sub.textContent = slotLabel(record); }
@@ -323,8 +339,9 @@ async function refreshMenu() {
 }
 $('btn-continue').addEventListener('click', async e => {
   e.stopImmediatePropagation(); chime();
-  const recovery = await saveRepository.recoveryIfNewer();
-  const record = await saveRepository.latestAutosave();
+  const repository = await getSaveRepository();
+  const recovery = await repository.recoveryIfNewer();
+  const record = await repository.latestAutosave();
   if (recovery) openPanel('panel-continue');
   else if (record) loadSlot(record.id);
   else openPanel('panel-continue');
@@ -360,6 +377,6 @@ $('return-btn')?.addEventListener('click', () => { $('farewell').classList.remov
 function toast(text) { const h = $('settle-toasts') || ($('game').hidden ? $('menu-note') : $('game')); if (h?.id === 'menu-note') { h.textContent = text; clearTimeout(toast.t); toast.t = setTimeout(() => { if (h.textContent === text) h.textContent = ''; }, 3200); return; } if ([...h.children].some(c => c.textContent === text)) return; const t = document.createElement('div'); t.className = 'toast'; t.textContent = text; h.append(t); setTimeout(() => t.remove(), 2800); while (h.children.length > 2) h.firstChild.remove(); }
 function chooser(ids, fn) { const c = document.createElement('div'); c.className = 'chooser'; c.style.left = '50%'; c.style.top = '30%'; c.style.transform = 'translateX(-50%)'; c.innerHTML = '<div class="hdr">WHICH TERRITORY?</div>' + ids.map(id => `<button data-id="${id}">${esc(terr(id).name)}</button>`).join(''); c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); fn(b.dataset.id); }); $('game').append(c); }
 
-refreshMenu(); applyOrientation();
+applyOrientation();
 applyMusicPrefs(prefs); menuMusic();
 window.__hoe = { get game() { return game; }, storage };
