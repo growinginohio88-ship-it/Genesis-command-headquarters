@@ -2,6 +2,8 @@ name: Import Honor of Empires 1.1 source
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: write
