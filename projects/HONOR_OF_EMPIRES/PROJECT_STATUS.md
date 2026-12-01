@@ -1,72 +1,54 @@
 # Honor of Empires — Project Status
 
-**Project owner:** CEO / Founder  
-**Project coordinator:** ChatGPT — Strategy, Research & Organization  
-**Repository:** [Genesis-command-headquarters](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)  
-**Status last updated:** 2026-11-30
+**Last updated:** 2026-12-01  
+**Current source:** Honor of Empires 1.1  
+**Repository root:** honor-of-empires/  
+**Status:** Source baseline imported; production hardening work orders prepared; full Android/gameplay verification pending.
 
-## Current operating state
-- Project governance is merged into `main` by PR #1.
-- Source intake records and a checksum-verified import workflow are being prepared on `intake/honor-of-empires-1.1-baseline`.
-- Latest candidate: `HonorOfEmpires-1.1-source.zip`; complete source is not yet in GitHub.
-- The GitHub connector cannot upload a local directory or binary archive directly, and the working container cannot reach github.com. To bridge this, an import workflow downloads the archive from a designated GitHub Release asset, verifies its SHA-256, extracts the source, validates it, pushes a source branch and opens a PR.
-- One-time external action still required: publish a GitHub Release tagged `honor-of-empires-source-intake` with the exact asset `HonorOfEmpires-1.1-source.zip`. Publishing automatically starts the importer workflow.
-- No game source files have been modified during intake.
-- Phase 1 save-system/performance excerpts are not verified as integrated.
+## Current baseline
 
-## Current source candidate
-- Archive SHA-256: `80f486836c34886046bd8bc135f3588a02923af2aee7197931b828e516dff06d`
-- 1,095 files; approximately 84 MB expanded; largest file approximately 4.1 MB. Git LFS is not required for the current package.
-- 84 JavaScript files passed `node --check`.
-- Map: 807 unique territory IDs; zero dangling adjacency references; zero asymmetric adjacency relationships.
-- Terrain: plains 268; mountains 154; woodland 138; desert 108; arctic 70; jungle 69.
-- No Android build, emulator, physical-device or gameplay test has been executed.
+- PR #4 imported the exact HonorOfEmpires-1.1-source.zip archive into main.
+- Merge commit: 580e28706f0fda4be4a62f477bee5a1484dad5e2.
+- Source import checksum and safe archive checks passed.
+- JavaScript/MJS syntax checks passed.
+- Frozen map validation passed: 807 unique territories; no dangling or asymmetric adjacency references.
+- Main art resolver static paths, wonder images, playlist references, and all eight new culture map sprite sets passed file-presence checks.
 
-## Intake findings
-1. Archive stores workflow at `build-workflow/build-honor-apk.yml`, while README expects `.github/workflows/build-honor-apk.yml`. The import workflow installs it at the correct repository path.
-2. `native/package.json` references three absent scripts: `tools/verify_build.mjs`, `tools/pace_check.mjs`, `tools/prepare_www.mjs`. Invoking those npm scripts currently fails.
-3. CI workflow has its own build preparation and does not call those missing scripts; manual README build instructions need correction.
-4. Workflow expects `honor-of-empires/native` and `honor-of-empires/web`.
-5. Upload keystore is not included and must never be committed. Use protected GitHub secrets for signing.
-6. Build, emulator and release workflow remain unverified.
+## Current verified gaps
 
-See `Source/1.1_SOURCE_INTAKE.md`.
+1. The exact imported main baseline has not yet completed its own Android build/emulator run.
+2. No automated game test suite was found in the imported source.
+3. Native package scripts reference missing prepare_www.mjs, verify_build.mjs, and pace_check.mjs.
+4. Save system currently has one autosave and three manual slots; it does not yet meet the approved 3 autosave / 10 manual / protected milestone design.
+5. Save retry can delete the existing slot before retrying a failed write.
+6. Native package version is 1.1.0; GAME_BUILD is 1.0.
+7. Pixel-level visual art QA has not yet been completed.
 
-## CEO-controlled guardrails
-1. **807-territory map is frozen.** No geometry, ID, adjacency, merge or redesign changes without explicit CEO authorization.
-2. `compareOrders` and deterministic tie-breaking remain unchanged pending CEO decision.
-3. Keep verified Play upload key isolated from test signing credentials. Never commit keystore or passwords.
-4. Manual saves and protected milestone saves must never be destroyed by autosave rotation or failed writes.
-5. Preserve approved game vision and campaign requirements.
+## Locked decisions
 
-## Team operating model
-- CEO: priorities, product decisions and major scope approval.
-- ChatGPT: project records, work orders/manifests, file ownership, version preservation and integration.
-- Gemini / Claude: independent engineering or art packages when assigned and available.
-- Muse: independent art/creative production.
-- Grok: independent review, testing and critique.
+- 807-territory map remains frozen.
+- compareOrders deterministic tie-break remains deferred for CEO decision.
+- Official Play upload key remains isolated and must never be committed.
+- Approved save target: 3 rotating autosaves, 10 manual slots, separate protected era milestones, crash recovery.
+- Single-player offline gameplay remains the release target.
+- Tactical battles remain post-core priority.
 
-Assignments should be complete and independently executable, with exact input/output manifests. Avoid unnecessary handoffs and duplicate work.
+## Production plan
 
-## Active work
-| ID | Work item | Owner | State |
-|---|---|---|---|
-| OPS-001 | Project records, branch workflow and file governance | ChatGPT | Merged to main |
-| SRC-001 | Import and approve complete 1.1 source | ChatGPT coordination | Static intake verified; release asset upload required |
-| ENG-001 | Phase 1 save reliability, recovery, performance and regression coverage | To assign after import | Blocked on source tree |
-| ART-001 | Asset inventory and art pipeline | ChatGPT / Muse | Inventory planning |
-| QA-001 | Independent integrated-delivery review | Grok | After implementation |
+See:
+- projects/HONOR_OF_EMPIRES/Production/MASTER_PRODUCTION_PLAN_1.1.md
+- projects/HONOR_OF_EMPIRES/Production/ART_REQUIREMENTS_AND_WORK_ORDERS_1.1.md
+- projects/HONOR_OF_EMPIRES/Production/ENGINEERING_WORK_ORDERS_1.1.md
 
-## Active file locks
-No engineering file locks are active. Record exact paths and a single write owner before assigning implementation work.
+## Immediate priority
 
-## Repository layout
-- Governance: `projects/HONOR_OF_EMPIRES/`
-- Intended game source root: `honor-of-empires/`
-- Do not activate development tasks against a partial source tree.
+1. ENG-001: test harness, native scripts, exact-baseline Android build/emulator verification.
+2. ENG-002: save reliability and migrations.
+3. ENG-003: validate all eight starting eras and historical placements.
+4. ART-001: visual quality and asset manifest.
+5. Parallel domain hardening, map performance, and UI integration.
+6. ChatGPT integration and Grok independent QA.
 
-## Next steps
-1. Publish the exact ZIP as the `HonorOfEmpires-1.1-source.zip` asset on release tag `honor-of-empires-source-intake`.
-2. Review the automatically generated source-import PR and verify native CI build/emulator results.
-3. Resolve missing npm scripts and align README instructions with the actual build path.
-4. Issue Phase 1 work orders after the complete source tree is available.
+## Integration ownership
+
+ChatGPT is the central integration lead and owns cross-system order/turn pipeline files, art resolver integration, source control sequencing, regression review, changelog, and release readiness. Routine compliant PRs may be merged under the CEO's standing delegation. Material product or scope changes remain CEO decisions.
