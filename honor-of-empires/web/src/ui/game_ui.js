@@ -839,6 +839,12 @@ export class GameUI {
     const rep = (st.battleReports || []).find(b => b.id === battleId);
     if (!rep) { onNext?.(); return; }
     if (!this.canViewBattleReport(rep)) {
+      // Do not leave an inaccessible report in the pending queue to be retried every turn.
+      if (Array.isArray(st.pendingBattleReports) && st.pendingBattleReports.includes(battleId)) {
+        this.s.commitImmediate(draft => {
+          draft.pendingBattleReports = (draft.pendingBattleReports || []).filter(id => id !== battleId);
+        });
+      }
       this.toast('That battle report is outside your current intelligence.', true);
       onNext?.();
       return;
