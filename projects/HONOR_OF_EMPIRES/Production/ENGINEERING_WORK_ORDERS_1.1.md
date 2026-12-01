@@ -426,9 +426,9 @@ This section records actual delivery state for the current integration batch. â€
 
 **Candidate branch:** work/reliability-wo017-019-021-016
 
-**Candidate head at last review:** 59d9decfee3cf69ca14a78e67394b4cc2bbf612c
+**Candidate head:** The live PR #9 head is authoritative; use the SHA shown on the PR rather than a pinned value in this document.
 
-**Changed-file manifest:** .github/workflows/build-honor-apk.yml; .github/workflows/reliability-tests.yml; honor-of-empires/docs/PHASE1_SAVE_ARCHITECTURE_DESIGN.md; honor-of-empires/native/package-lock.json; honor-of-empires/native/package.json; honor-of-empires/README.md; honor-of-empires/native/tools/prepare_www.mjs; honor-of-empires/native/tools/verify_build.mjs; honor-of-empires/native/tools/pace_check.mjs; honor-of-empires/web/src/sim/future.js; honor-of-empires/web/src/sim/orders.js; honor-of-empires/web/src/sim/peace.js; honor-of-empires/web/src/sim/piracy.js; honor-of-empires/web/src/sim/religion.js; honor-of-empires/web/src/sim/save_repository.js; honor-of-empires/web/src/sim/session.js; honor-of-empires/web/src/sim/systems.js; honor-of-empires/web/src/sim/world.js; honor-of-empires/web/src/ui/game_ui.js; honor-of-empires/web/src/ui/main.js; honor-of-empires/web/src/ui/newspaper.js; tests/README.md; tests/campaign_lifecycle.test.mjs; tests/map_integrity_full.test.mjs; tests/newspaper_intel.test.mjs; tests/save_repository.test.mjs; tests/saveload_acceptance.test.mjs; tests/sequencing_compliance.test.mjs.
+**Changed-file manifest (32 files):** .github/workflows/build-honor-apk.yml; .github/workflows/reliability-tests.yml; honor-of-empires/README.md; honor-of-empires/docs/PHASE1_SAVE_ARCHITECTURE_DESIGN.md; honor-of-empires/native/package-lock.json; honor-of-empires/native/package.json; honor-of-empires/native/tools/pace_check.mjs; honor-of-empires/native/tools/prepare_www.mjs; honor-of-empires/native/tools/verify_build.mjs; honor-of-empires/web/src/core/game_core_shell.js; honor-of-empires/web/src/sim/future.js; honor-of-empires/web/src/sim/orders.js; honor-of-empires/web/src/sim/peace.js; honor-of-empires/web/src/sim/piracy.js; honor-of-empires/web/src/sim/religion.js; honor-of-empires/web/src/sim/save_repository.js; honor-of-empires/web/src/sim/session.js; honor-of-empires/web/src/sim/systems.js; honor-of-empires/web/src/sim/world.js; honor-of-empires/web/src/ui/game_ui.js; honor-of-empires/web/src/ui/main.js; honor-of-empires/web/src/ui/newspaper.js; projects/HONOR_OF_EMPIRES/PROJECT_STATUS.md; projects/HONOR_OF_EMPIRES/Production/ENGINEERING_WORK_ORDERS_1.1.md; tests/README.md; tests/campaign_lifecycle.test.mjs; tests/core_integration.test.mjs; tests/map_integrity_full.test.mjs; tests/newspaper_intel.test.mjs; tests/save_repository.test.mjs; tests/saveload_acceptance.test.mjs; tests/sequencing_compliance.test.mjs.
 
 **Protected decisions:** the 807-territory canonical map is unchanged; compareOrders and submitted-sequence tie-breaking policy remain unchanged pending the CEO vote; main is untouched. No additional test campaign is planned as part of routine progress. Focus returns to implementation and integration work.
 ### ENG-011 integration continuation â€” 2026-12-01
@@ -440,27 +440,18 @@ This section records actual delivery state for the current integration batch. â€
 - Corrected the `orders.js` comparator comment so the existing production behavior is documented as legacy implementation only; CEO-SEQ-001 remains deferred and no comparator logic changed.
 - Removed the lifecycle handler's `!busy` save suppression: while a turn resolves, GameCore still exposes the previous immutable committed state and queued orders, so a recovery snapshot is safe and can restore the player's orders if the process is terminated mid-turn. A later successful autosave supersedes it.
 - Coalesced the `visibilitychange` and `pagehide` callbacks into one in-flight recovery write, preventing duplicate lifecycle events from racing over the same staging record.
-- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, protected Session order identity, and recoverable committed-state/queue behavior during turn resolution; included in reliability CI.
+- Updated the core-shell header to describe its actual production role as the campaign-state/turn-transaction boundary, rather than the stale isolated-prototype status.
+- Added `tests/core_integration.test.mjs` for invalid/valid immediate commits, explicit rejection, immutable snapshots, turn single-flight protection, protected Session order identity, restored-queue ID continuity, and recoverable committed-state/queue behavior during turn resolution; included in reliability CI.
+- Reliability CI runs once per candidate-branch commit (push trigger only), avoiding duplicate push plus pull-request executions.
 - No map data, comparator behavior, or `main` changes.
 
 ## Parallel execution plan
 
-Start immediately:
-- ENG-001 build/test harness.
-- ENG-002 save engine.
-- ENG-003 era-start tests.
-- ART-001 art inventory/visual audit.
-
-After ENG-001 is merged:
-- ENG-004 AI.
-- ENG-005 military.
-- ENG-006 diplomacy/intelligence.
-- ENG-007 economy/research/governance.
-- ENG-008 future/endgame.
-- ENG-009 map performance.
-- ENG-010 UI and save-screen integration after ENG-002's API contract is stable.
-
-ChatGPT integrates ENG-011 throughout. Grok performs ENG-012 read-only QA at each milestone and again before release.
+- ENG-001, ENG-002, and ENG-010 are delivered in draft PR #9 and remain pending CEO review/approval; they are not marked merged.
+- ENG-011 is the active ChatGPT integration gate on PR #9. Resolve its cross-system and documentation checks before calling this batch complete.
+- ENG-003 through ENG-009 remain separate engineering packages and must be assigned with exact file manifests and one-file ownership locks before implementation.
+- ENG-012 remains deferred for this integration pass; use existing CI/emulator evidence and request Grok's read-only review at the next meaningful milestone rather than starting a broad test campaign.
+- The 807-territory map remains frozen, compareOrders remains unchanged pending CEO-SEQ-001, and main remains untouched.
 
 ## Required handoff format
 
