@@ -379,4 +379,8 @@ function chooser(ids, fn) { const c = document.createElement('div'); c.className
 
 applyOrientation();
 applyMusicPrefs(prefs); menuMusic();
-window.__hoe = { get game() { return game; }, storage };
+// Warm the save repository after the menu's first paint; Continue/Load can also initialize it on demand.
+const warmSaveRepository = () => getSaveRepository().then(refreshMenu).catch(error => console.warn('Save repository initialization failed', error));
+if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmSaveRepository, { timeout: 6000 });
+else setTimeout(warmSaveRepository, 2000);
+window.__hoe = { get game() { return game; }, storage, initSaves: getSaveRepository };
