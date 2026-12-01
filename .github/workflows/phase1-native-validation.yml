@@ -92,6 +92,7 @@ jobs:
             sleep 20
             adb shell pidof com.honorofempires.game || { echo "Relaunch after force-stop failed"; exit 1; }
             grep -F "[SaveRepository] backend=IndexedDB persistence=retained" logcat.txt || { echo "IndexedDB data did not survive force-stop/relaunch"; exit 1; }
+            if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Application became unresponsive during emulator test"; exit 1; fi
             adb exec-out screencap -p > phase1-screen.png || true
             grep -E "FATAL EXCEPTION|Caused by|Capacitor/Console|chromium|lowmemorykiller|Kill" logcat.txt | tail -100 || true
       - if: always()
