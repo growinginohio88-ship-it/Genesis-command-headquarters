@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { COVERT_OPS, executeCovertOp } from '../../honor-of-empires/web/src/sim/espionage.js';
-import { activeSpyTargets, computeIntelligence, visibleSetForCiv, REPORT_TTL } from '../../honor-of-empires/web/src/sim/intelligence.js';
+import { COVERT_OPS, activeSpyTargets, executeCovertOp } from '../../honor-of-empires/web/src/sim/espionage.js';
+import { computeIntelligence, visibleSetForCiv, REPORT_TTL, isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
 import { evaluatePeaceDeal, executePeaceDeal, territoryPeaceCost } from '../../honor-of-empires/web/src/sim/peace.js';
 import { advancePiracy, enactAntiPiracyCharter, sponsorPrivateersOn } from '../../honor-of-empires/web/src/sim/piracy.js';
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
-import { isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
 
 function covertState(rngState = 'eng006-seed') {
   return {
