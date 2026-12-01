@@ -235,7 +235,8 @@ function slotLabel(record) {
   const ms = Math.max(0, Number(m.playtimeMs) || 0);
   const playtime = ms >= 3600000 ? `${Math.floor(ms/3600000)}h ${Math.floor(ms%3600000/60000)}m` : `${Math.floor(ms/60000)}m`;
   const saved = m.savedAt ? new Date(m.savedAt).toLocaleString() : 'Unknown save time';
-  return `${m.nation} · ${m.era || 'Era'} · ${yearLabel(m.calendar)} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
+  const dateLabel = m.calendar ? yearLabel(m.calendar) : 'Date unknown';
+  return `${m.nation} · ${m.era || 'Era'} · ${dateLabel} · turn ${m.turn ?? 0} · ${m.territories ?? '?'} territories · ${playtime} played · ${m.build || 'build ?'} · ${saved}`;
 }
 async function loadSlot(id) {
   const env = await saveRepository.getEnvelope(id);
