@@ -41,7 +41,7 @@ import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, ci
 import { ROLES, COUNTER } from '../data/combat.js';
 import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForPanel, COACH } from './extras.js';
 import { unitIcon, buildingIcon, resIcon, roleIcon, navIcon, dipIcon, govIcon, RES_IDS } from './icons.js';
-import { flagSvg, portraitArt, unitCardArt, techSquareArt, buildingCardArt, eraBannerArt, cityBannerArt, armyUnitStripHtml, wonderArt } from './art.js';
+import { flagSvg, portraitArt, unitCardArt, techSquareArt, techSquareArtFallback, buildingCardArt, eraBannerArt, cityBannerArt, armyUnitStripHtml, wonderArt } from './art.js';
 import { WONDERS, WONDER_BY_ID, wondersOf, validateWonderOrder, wonderAtTerritory } from '../sim/wonders.js';
 import { COUNCIL_SEATS, COUNCIL_NAMES, councilOf, isSeatUnlocked, seatTitleForEra, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
 import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled } from '../sim/military_xp.js';
@@ -1760,7 +1760,7 @@ export class GameUI {
       const uInfo = techUnlockSummary(t.id, st, pid);
       const uIcons = (uInfo.cultural.length ? '👑' : '') + (uInfo.systems.length ? '⚙' : '') + (uInfo.support.length ? '🛡' : '') + (uInfo.laws.length || uInfo.govs.length ? '⚖' : '');
       const tag = t.breakthrough ? '<em class="tg era">ERA</em>' : t.gate ? '<em class="tg gate">KEY</em>' : t.doomsday ? `<em class="tg doom">${DOOM_TRACKS[t.doomsday].icon}</em>` : t.counter ? `<em class="tg ctr">${DOOM_TRACKS[t.counter].icon}</em>` : (uIcons ? `<em class="tg" title="Unlocks">${uIcons}</em>` : '');
-      return `<button class="tc tc-has-art ${s0}${t.breakthrough ? ' bt' : ''}${this.selTech === t.id ? ' sel' : ''}" style="--lh:${lane?.hue ?? 40}" data-a="tech" data-id="${t.id}">${qi > 0 ? `<i class="qn">${qi + 1}</i>` : ''}<span class="tc-sq"><img onerror="this.style.display='none'" src="${techSquareArt(t)}" alt="" loading="lazy"></span><span class="tc-tx"><b>${esc(t.name)}${t.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><span>${sub}</span></span>${tag}${s0 === 'current' && !pend ? `<u style="width:${Math.min(100, R.progress / Math.max(1, techCost(st, pid, t)) * 100).toFixed(0)}%"></u>` : ''}</button>`;
+      return `<button class="tc tc-has-art ${s0}${t.breakthrough ? ' bt' : ''}${this.selTech === t.id ? ' sel' : ''}" style="--lh:${lane?.hue ?? 40}" data-a="tech" data-id="${t.id}">${qi > 0 ? `<i class="qn">${qi + 1}</i>` : ''}<span class="tc-sq"><img onerror="this.onerror=null;this.src='${techSquareArtFallback(t)}'" src="${techSquareArt(t)}" alt="" loading="lazy"></span><span class="tc-tx"><b>${esc(t.name)}${t.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><span>${sub}</span></span>${tag}${s0 === 'current' && !pend ? `<u style="width:${Math.min(100, R.progress / Math.max(1, techCost(st, pid, t)) * 100).toFixed(0)}%"></u>` : ''}</button>`;
     };
     const nKnown = list.filter(t => known.has(t.id)).length;
     h += `<div class="sec">${esc(ERA_BY_ID[tab].name.toUpperCase())} · ${nKnown}/${list.length} KNOWN</div>`;
@@ -1794,7 +1794,7 @@ export class GameUI {
         uInfo.defenses.length ? `<div class="tp-k">🏰 FIELD DEFENSES &amp; FORTIFICATIONS</div><p class="tp-u"><b>${uInfo.defenses.map(esc).join(' · ')}</b></p>` : '',
         (uInfo.buildings.length || uInfo.wonders.length || uInfo.resources.length) ? `<div class="tp-k">🏗 BUILDINGS, CITY TIERS, WONDERS &amp; RESOURCES</div><p class="tp-u">${[...uInfo.buildings, ...uInfo.wonders, ...uInfo.resources].map(esc).join(' · ')}</p>` : '',
       ].filter(Boolean).join('');
-      return `<div class="tp-h" style="--lh:${lane?.hue ?? 40}"><span class="tp-sq"><img onerror="this.style.display='none'" src="${techSquareArt(sel)}" alt=""></span><b>${esc(sel.name.toUpperCase())}${sel.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><button class="x" data-tp="close" aria-label="Close">✕</button></div>
+      return `<div class="tp-h" style="--lh:${lane?.hue ?? 40}"><span class="tp-sq"><img onerror="this.onerror=null;this.src='${techSquareArtFallback(sel)}'" src="${techSquareArt(sel)}" alt=""></span><b>${esc(sel.name.toUpperCase())}${sel.repeatable ? ' ' + roman((R.futureLevel || 0) + 1) : ''}</b><button class="x" data-tp="close" aria-label="Close">✕</button></div>
         <div class="tp-s">${esc(lane?.name ?? '')} · ${esc(ERA_BY_ID[sel.era].name)}${sel.breakthrough ? ` · BREAKTHROUGH → ${esc(ERA_BY_ID[sel.advancesTo].name)}` : sel.gate ? ' · KEY: the era breakthrough needs it' : ''}</div>
         ${sel.text ? `<p class="tp-t">${esc(sel.text)}</p>` : `<p class="tp-t">${sel.gate ? 'A key step toward the next age.' : 'Advances your civilization with new capabilities.'}</p>`}
         ${unlockRows}
