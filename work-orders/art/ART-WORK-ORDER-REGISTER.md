@@ -126,6 +126,10 @@ The following status snapshot records the legacy ART-WO deliveries reviewed in r
 
 The new ART-001–ART-005 production plan and the six-sample sprint in `projects/HONOR_OF_EMPIRES/Production/` are a **separate numbering series** from this ART-WO-001–018 register. The six sample assets remain PROPOSED under the draft Art Bible v0.1. The completed legacy ART-WO-004/005/006 deliveries do not approve the Art Bible, authorize the 52-asset pilot, or permit automatic runtime integration.
 
+## Muse handoff package
+
+Detailed production/audit briefs for ART-WO-011 through ART-WO-017 are maintained in [ART_WO_011_017_MUSE_WORK_ORDER_HANDOFF_2026-12-02.md](../../projects/HONOR_OF_EMPIRES/Production/ART_WO_011_017_MUSE_WORK_ORDER_HANDOFF_2026-12-02.md). The handoff distinguishes verified gaps from audit-only work and keeps production separate from runtime integration.
+
 ## Integration audit update — 2026-12-02
 
 ### ART-WO-011 — Government, Diplomacy & Trade UI
