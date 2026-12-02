@@ -937,8 +937,8 @@ export class MapView {
   drawRoads(ctx, vis) {
     const st = this.state; if (!st || this.cam.z < 2.0 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const rd = (id) => this.isExplored(id) ? (this.knownTerritory(id)?.roads || 0) : 0;
-    const paved = (id) => { const o = this.knownTerritory(id)?.owner; return !!o && (st.research?.[o]?.known || []).includes('engineering'); };
-    const tiers = { 1: [], 2: [], 3: [] }, stone = [], paved = [], ferries = [], bridges = [];
+    const hasEngineering = (id) => { const o = this.knownTerritory(id)?.owner; return !!o && (st.research?.[o]?.known || []).includes('engineering'); };
+    const tiers = { 1: [], 2: [], 3: [] }, stone = [], pavedPaths = [], ferries = [], bridges = [];
     for (const g of vis) {
       if (!(rd(g.id) > 0)) continue;
       for (const n of g.adj) {
@@ -946,12 +946,12 @@ export class MapView {
         const L = roadLine(g.id, n); if (!L) continue;
         const pts = L.pts.map(([x, y]) => this.toScreenFlat(x, y));
         if (L.ferry) { ferries.push(pts); continue; }
-        const tier = rd(g.id) >= 2 && rd(n) >= 2 ? 3 : paved(g.id) && paved(n) ? 2 : 1;
+        const tier = rd(g.id) >= 2 && rd(n) >= 2 ? 3 : hasEngineering(g.id) && hasEngineering(n) ? 2 : 1;
         if (tier === 1 || tier === 3) tiers[tier].push(pts);
         else {
           const owner = this.knownTerritory(g.id)?.owner;
           const era = st.civilizations?.[owner]?.eraId || 'ancient';
-          ( (ERA_INDEX[era] ?? 0) >= 5 ? paved : stone ).push(pts);
+          ( (ERA_INDEX[era] ?? 0) >= 5 ? pavedPaths : stone ).push(pts);
         }
         if (this.cam.z >= 5) for (const b of bridgesOf(`${g.id}|${n}`, L.pts)) bridges.push({ ...b, tid: g.id });
       }
@@ -959,7 +959,7 @@ export class MapView {
     const k = Math.min(1.15, Math.max(0.8, 0.62 + this.cam.z * 0.07));
     drawRoadPaths(ctx, tiers[1], 1, k);
     drawRoadPaths(ctx, stone, 2, k, 'stone');
-    drawRoadPaths(ctx, paved, 2, k, 'paved');
+    drawRoadPaths(ctx, pavedPaths, 2, k, 'paved');
     drawRoadPaths(ctx, tiers[3], 3, k);
     if (bridges.length) {
       ctx.save(); ctx.globalAlpha = sprAlpha(this.cam.z, 5, 6);
