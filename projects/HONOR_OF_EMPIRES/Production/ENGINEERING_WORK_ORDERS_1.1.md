@@ -526,3 +526,22 @@ Every agent returns:
 ### Work-order crosswalk note — 2026-12-01
 
 ENG-003 is a newly created 1.1 package and is not the same identifier as CODE-WO-003 (World Map & Territory Data). Its historical-start scope overlaps CODE-WO-013 (Historical Eras & Scenario Starts). The current P0-C campaign lifecycle test already creates a real campaign for each supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and map count. Therefore **do not issue a duplicate full assignment**. The remaining gap was narrowed to era-specific nation rosters, historical anchor/capital plausibility, starting forces/resources/technology, and nation-by-nation anchor integrity. PR #9 now contains the production guard and eight-era acceptance coverage for those checks; final status remains review/merge pending.
+
+
+## Execution status reconciliation — 2026-12-02
+
+The live GitHub history confirms the following implementation state:
+
+- ENG-001/002/003/010/011 — merged through PR #9.
+- ENG-004 — merged through PR #12.
+- ENG-005 — merged through PR #13.
+- ENG-006 — merged through PR #14.
+- ENG-007 — merged through PR #15.
+- ENG-008 — merged through PR #16.
+- ENG-009 — merged through PR #17.
+
+**Therefore ENG-001 through ENG-011 implementation is complete in main.** Do not create duplicate ENG-004–009 assignments or repeat their already-passed focused acceptance workflows as routine work.
+
+**ENG-012 is held for the final approval stage.** Do not start its multi-seed eight-era matrix, 450-turn multi-seed campaigns, or full physical-device QA until the CEO approves the consolidated final validation package. Until then, continue code review, source reconciliation, artifact preparation, and documentation only; do not represent unrun release tests as passed.
+
+Separate art integrations PR #20 and PR #21 remain open as of 2026-12-02 and are not counted as merged engineering work. ENG-011 owns their integration coordination and final source/status reconciliation.
