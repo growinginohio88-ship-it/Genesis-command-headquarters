@@ -46,7 +46,14 @@ const years = (s, civId) => civYears(s, civId);
 const pace = (s, civId) => civPace(s, civId);
 function rngOf(s) { const r = createRng(Number(s.rngState)); return r; }
 function saveRng(s, r) { s.rngState = String(r.state()); }
-const news = (s) => (item) => pushNews(s, { ...item, turn: s.turn + 1 });
+// Accept both the current structured news object and the legacy positional form used by
+// older simulation helpers. Normalize here so every producer reaches the same Chronicle schema.
+const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => {
+  const payload = typeof item === 'string'
+    ? { kind: item, text, civIds, importance, ...metadata }
+    : (item && typeof item === 'object' ? item : {});
+  pushNews(s, { ...payload, turn: s.turn + 1 });
+};
 
 /* ---------- 4. orders ---------- */
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)

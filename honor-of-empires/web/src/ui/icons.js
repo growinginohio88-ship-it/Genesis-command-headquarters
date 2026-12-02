@@ -191,6 +191,54 @@ export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const RES_IDS = Object.keys(RES_GLYPH);
 
+
+/* ---------- diplomacy action glyphs (ART-WO-011): 40px SVG paths, rendered inline at 16px ---------- */
+const DIPLOMACY_GLYPH = {
+  peace: `<path class="ink" d="M5 22 Q9 12 19 13 Q29 14 32 21 Q28 28 18 28 Q9 28 5 22 Z"/><circle class="ink" cx="31" cy="13" r="4.4"/><path class="acc" d="M35 11 L39.5 13.5 L35 16 Z"/><circle cx="32" cy="12" r="1" fill="#1b1303"/><path class="cut" d="M12 20 Q18 15 24 20 Q18 25 12 20 Z"/><path class="line thin" d="M4 33 Q12 30 20 33 Q28 36 36 33"/><ellipse class="acc" cx="10" cy="31" rx="2.6" ry="1.4" transform="rotate(-30 10 31)"/><ellipse class="acc" cx="16" cy="33" rx="2.6" ry="1.4" transform="rotate(-20 16 33)"/>`,
+  war: `<path class="ink" d="M9 3 L13 3 L31 21 L27 25 L5 7 Z"/><path class="ink" d="M31 3 L35 7 L13 25 L9 21 L27 3 Z"/><path class="acc" d="M3 25 L9 31 L6 34 L0 28 Z"/><path class="acc" d="M37 25 L31 31 L34 34 L40 28 Z"/><path class="line" d="M4 29 L8 33 M36 29 L32 33"/>`,
+  denounce: `<path class="ink" d="M20 3 L34 8 V22 Q34 32 20 37 Q6 32 6 22 V8 Z"/><path class="cut" d="M20 9 Q27 12 27 20 Q27 28 20 31 Q13 28 13 20 Q13 12 20 9 Z"/><path class="cut" d="M20 6 L16 14 L21 18 L17 25 L20 33"/><circle class="acc" cx="20" cy="20" r="2.2"/>`,
+  trade: `<circle class="acc" cx="20" cy="5" r="2.6"/><path class="line" d="M20 8 V31 M7 11 H33"/><path class="line thin" d="M8 11 L4 20 M8 11 L12 20 M32 11 L28 20 M32 11 L36 20"/><path class="ink" d="M2 20 Q8 28 14 20 Z"/><path class="ink" d="M26 20 Q32 28 38 20 Z"/><path class="acc" d="M14 33 H26 L28 37 H12 Z"/>`,
+  maps: `<path class="ink" d="M5 10 L15 6 L25 10 L35 6 V30 L25 34 L15 30 L5 34 Z"/><path class="cut" d="M15 6 V30 M25 10 V34"/><path class="acc" d="M20 13 L22 19 L28 21 L22 23 L20 29 L18 23 L12 21 L18 19 Z"/><path class="line thin" d="M8 27 Q14 23 18 24"/>`,
+  intel: `<path class="ink" d="M3 20 Q12 8 20 8 Q28 8 37 20 Q28 32 20 32 Q12 32 3 20 Z"/><circle class="acc" cx="20" cy="20" r="7.5"/><circle cx="20" cy="20" r="3.4" fill="none" stroke="#1b1303" stroke-width="2"/><path class="line thin" d="M20 2 V6 M20 34 V38 M2 20 H6 M34 20 H38"/>`,
+  alliance: `<path class="ink" d="M3 9 H17 V19 Q17 27 10 30 Q3 27 3 19 Z"/><path class="ink" d="M23 9 H37 V19 Q37 27 30 30 Q23 27 23 19 Z"/><circle class="acc" cx="20" cy="19" r="5.5"/><circle class="cut" cx="20" cy="19" r="2.4"/><path class="cut" d="M10 13 V22 M30 13 V22"/>`,
+  gift: `<path class="acc" d="M20 12 Q14 3 8 7 Q11 13 20 12 Z"/><path class="acc" d="M20 12 Q26 3 32 7 Q29 13 20 12 Z"/><path class="ink" d="M5 12 H35 V18 H5 Z"/><path class="ink" d="M8 18 H32 V36 H8 Z"/><path class="cut" d="M5 18 H35"/><path class="acc" d="M18 12 H22 V36 H18 Z"/><circle class="acc" cx="20" cy="9" r="2"/>`,
+  marriage: `<circle class="ink" cx="14" cy="20" r="9"/><circle class="ink" cx="26" cy="20" r="9"/><path class="acc" d="M18 16 Q20 12 22 16 Q24 20 20 24 Q16 20 18 16 Z"/>`,
+};
+const DIPLOMACY_LABEL = { peace: 'Peace', war: 'War', denounce: 'Denounce', trade: 'Trade', maps: 'Map exchange', intel: 'Intelligence', alliance: 'Alliance', gift: 'Gold gift', marriage: 'Royal marriage' };
+export const dipIcon = (key) => {
+  const glyph = DIPLOMACY_GLYPH[key];
+  if (!glyph) return '';
+  const label = DIPLOMACY_LABEL[key] || 'Diplomacy';
+  return `<svg class="gi gi-dip" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:16px;height:16px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
+};
+
+
+/* Government symbols use a compact archetype vocabulary; exact government IDs map to stable silhouettes. */
+const GOV_GLYPH = {
+  council: `<circle class="ink" cx="20" cy="8" r="4"/><circle class="ink" cx="9" cy="15" r="3.5"/><circle class="ink" cx="31" cy="15" r="3.5"/><path class="ink" d="M12 34 Q12 23 20 23 Q28 23 28 34 Z"/><path class="ink" d="M2 34 Q2 24 9 24 Q13 24 15 28 L15 34 Z M25 28 Q27 24 31 24 Q38 24 38 34 L25 34 Z"/><path class="acc" d="M7 37 H33 V39 H7 Z"/>`,
+  crown: `<path class="ink" d="M4 12 L12 19 L20 7 L28 19 L36 12 L32 33 H8 Z"/><circle class="acc" cx="4" cy="10" r="3"/><circle class="acc" cx="20" cy="5" r="3"/><circle class="acc" cx="36" cy="10" r="3"/><path class="cut" d="M10 27 H30"/>`,
+  horse: `<path class="ink" d="M8 34 L9 17 L17 9 L26 10 L34 18 L31 25 L26 24 L24 34 L20 34 L19 24 L14 25 L13 34 Z"/><path class="cut" d="M17 12 L13 4 L22 9 M27 13 L35 8"/><circle class="acc" cx="27" cy="17" r="2"/><path class="acc" d="M6 7 L11 3 L14 8 L11 13 Z"/>`,
+  temple: `<path class="ink" d="M3 14 L20 4 L37 14 Z"/><path class="ink" d="M6 17 H34 V21 H6 Z M8 22 H12 V33 H8 Z M18 22 H22 V33 H18 Z M28 22 H32 V33 H28 Z M4 34 H36 V38 H4 Z"/><path class="cut" d="M20 9 V13"/>`,
+  forum: `<path class="ink" d="M3 13 L20 4 L37 13 Z"/><path class="ink" d="M5 16 H35 V19 H5 Z M7 21 H11 V33 H7 Z M18 21 H22 V33 H18 Z M29 21 H33 V33 H29 Z M3 35 H37 V38 H3 Z"/><path class="acc" d="M15 8 H25 V10 H15 Z"/>`,
+  gear: `<circle class="ink" cx="20" cy="20" r="11"/><circle class="cut" cx="20" cy="20" r="5"/><path class="ink" d="M17 2 H23 L24 8 L16 8 Z M17 32 H23 L24 38 L16 38 Z M2 17 H8 L8 24 L2 23 Z M32 17 H38 L38 23 L32 24 Z M7 6 L12 11 L8 15 L3 10 Z M29 25 L34 30 L30 35 L25 30 Z M30 5 L35 10 L30 15 L25 10 Z M8 25 L13 30 L8 35 L3 30 Z"/><circle class="acc" cx="20" cy="20" r="2"/>`,
+  network: `<circle class="acc" cx="20" cy="8" r="4"/><circle class="ink" cx="8" cy="30" r="4"/><circle class="ink" cx="32" cy="30" r="4"/><circle class="ink" cx="20" cy="23" r="4"/><path class="line" d="M18 12 L10 26 M22 12 L30 26 M12 30 H16 M24 30 H28 M20 12 V19"/>`,
+  globe: `<circle class="ink" cx="20" cy="20" r="16"/><path class="cut" d="M4 20 H36 M20 4 Q9 20 20 36 M20 4 Q31 20 20 36 M7 11 H33 M7 29 H33"/><path class="acc" d="M20 2 L22 6 L27 7 L23 10 L24 15 L20 12 L16 15 L17 10 L13 7 L18 6 Z"/>`,
+};
+const GOV_ARCHETYPE = {
+  tribal_council: 'council', tribal_despotism: 'crown', tribal_horde: 'horse', chiefdom: 'crown',
+  theocracy: 'temple', city_state: 'forum', despotic_empire: 'crown', monarchy: 'crown',
+  republic: 'forum', absolute_monarchy: 'crown', constitutional_monarchy: 'crown',
+  democratic_republic: 'forum', vanguard_state: 'gear', military_junta: 'gear',
+  corporate_directorate: 'network', planetary_hegemony: 'globe', synth_collective: 'network',
+  feudal_monarchy: 'crown',
+};
+export const govIcon = (governmentId) => {
+  const glyph = GOV_GLYPH[GOV_ARCHETYPE[governmentId]];
+  if (!glyph) return '';
+  const label = String(governmentId || 'government').replaceAll('_', ' ');
+  return `<svg class="gi gi-gov" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:17px;height:17px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
+};
+
 /* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
 const NAV_GLYPH = {
   realm: '<path d="M4 17 L7 7 L12 13 L16 5 L20 13 L25 7 L28 17Z"/><path d="M5 20H27V24H5z"/>',

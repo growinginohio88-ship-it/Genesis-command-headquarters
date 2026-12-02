@@ -92,7 +92,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
     choices: pick.choices.map(c => ({ label: c.label, note: c.note })),
   };
   E.lastTurn[pid] = state.turn;
-  if (addNews) addNews('event', `Historical Event: ${pick.title} — ${pick.subtitle}.`, [pid], 2);
+  if (addNews) addNews({ kind: 'event', text: `Historical Event: ${pick.title} — ${pick.subtitle}.`, civIds: [pid], importance: 2, eventId: pick.id, eventTitle: pick.title, eventSubtitle: pick.subtitle, eventStage: 'triggered' });
 }
 
 export function validateEventChoice(state, civId, eventId, choiceIdx) {
@@ -136,7 +136,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (!E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
-    addNews('event', `${civ.displayName} chose "${ch.label}" during ${ev.title}.`, [civId], 1);
+    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.`, civIds: [civId], importance: 1, eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label });
   }
   return true;
 }
