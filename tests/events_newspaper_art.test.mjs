@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceHistoricalEvents, applyEventChoice } from '../honor-of-empires/web/src/sim/events.js';
+import { GOVERNMENTS } from '../honor-of-empires/web/src/data/rules.js';
+import { dipIcon, govIcon } from '../honor-of-empires/web/src/ui/icons.js';
 
 function eventState() {
   return {
@@ -41,4 +43,15 @@ test('historical event choice emits matching event ID and resolution metadata', 
   assert.equal(resolved.eventChoice, 'Expand Granary Stores');
   assert.equal(resolved.kind, 'event');
   assert.equal(state.histEvents.pending.civ_player, undefined);
+});
+
+test('government and diplomacy glyph registries cover every live government and action', () => {
+  for (const government of GOVERNMENTS) {
+    const icon = govIcon(government.id);
+    assert.match(icon, /<svg class="gi gi-gov"/, `Missing government glyph for ${government.id}`);
+    assert.match(icon, /aria-label=/);
+  }
+  for (const action of ['peace', 'war', 'denounce', 'trade', 'maps', 'intel', 'alliance', 'gift', 'marriage']) {
+    assert.match(dipIcon(action), /<svg class="gi gi-dip"/, `Missing diplomacy glyph for ${action}`);
+  }
 });
