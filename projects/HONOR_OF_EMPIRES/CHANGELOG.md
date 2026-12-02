@@ -37,3 +37,11 @@ All meaningful project-control and source changes are recorded here. Newest entr
 - Ordinary peace and diplomacy news now defaults to public; explicit private flags and covert/secret/cyber/espionage classifications remain private.
 - Reliability workflow now includes ENG-003 historical starts and ENG-011 core integration tests. The latest run's newspaper regression is corrected in the candidate; follow-up workflow evidence is pending.
 - Candidate branch synchronized with the latest `main`; no production main changes, map edits, or comparator policy changes were made.
+
+
+## 2026-12-02 — Engineering execution reconciliation
+
+- Confirmed ENG-001 through ENG-011 implementation is merged to main (PR #9 and PR #12–17).
+- Confirmed ENG-012 full multi-seed/long-campaign/physical-device QA is intentionally held until the CEO's final validation approval.
+- Recorded ART-WO-009/010 PR #20 and ART-WO-012/014 PR #21 as separate open art integration work; neither is described as merged.
+- No game source, balance, canonical map, save format, or order-sequencing behavior changed in this documentation update.
