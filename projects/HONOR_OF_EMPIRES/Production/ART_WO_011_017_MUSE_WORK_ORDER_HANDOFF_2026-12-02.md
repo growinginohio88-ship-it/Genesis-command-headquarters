@@ -37,7 +37,7 @@ Each deliverable package must include:
 - `QA_REPORT.md`: pass/fail per asset, exact defects and corrections, unresolved issues, and recommendation.
 - `README.md`: order ID, scope, package contents, date/version, and dependencies.
 
-A contact sheet alone is never a delivery. Preserve originals and approved masters. Never overwrite a runtime asset or alter a code contract. All proposed work remains proposed until CEO approval.
+A contact sheet alone is never a delivery. Preserve originals and approved masters. Never overwrite a runtime asset or alter a code contract. The 12 WO-012 illustrations are the only new production batch authorized in this handoff and may proceed within the exact scope and established visual direction. WO-013 through WO-017 begin as audits; any additional production they uncover must be tied to a verified gap and stay within the CEO's fit-to-plan approval.
 
 ---
 
