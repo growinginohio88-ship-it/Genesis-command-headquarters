@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Historical event Chronicle regression
+        run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
