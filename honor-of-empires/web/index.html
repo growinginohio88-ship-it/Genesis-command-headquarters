@@ -366,6 +366,13 @@ body::before {
 
       .nation-roster-card{ min-width:0; padding:9px 7px 10px; gap:7px; border-bottom:1px solid rgba(220,184,79,.15); }
       .nation-roster-card .nation-crest{ display:flex; align-items:center; justify-content:center; width:54px; height:62px; border:2px solid var(--gold-300); border-radius:8px 8px 18px 18px; background:linear-gradient(145deg, var(--nation-color), #111827); color:#f9e8b4; font:700 1.1rem "Cinzel",serif; text-shadow:0 2px 4px #000; box-shadow:inset 0 0 0 3px rgba(0,0,0,.22), 0 3px 6px #0008; }
+      .nation-roster-card .nation-crest{ position:relative; }
+      .nation-roster-card .nation-crest-emblem{ width:48px; height:48px; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,.7)); }
+      .nation-roster-card .nation-crest-flag{ position:absolute; right:-6px; bottom:-6px; display:flex; padding:1px; border-radius:4px; background:#101827; border:1px solid var(--gold-300); box-shadow:0 2px 4px #0009; }
+      .nation-selected-mark .nation-selected-emblem{ width:72px; height:72px; object-fit:contain; filter:drop-shadow(0 3px 6px rgba(0,0,0,.7)); }
+      .nation-selected-mark .nation-selected-info{ display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; }
+      .nation-selected-mark .nation-selected-flag{ display:flex; align-items:center; }
+
       .nation-roster-card .pname{ color:var(--gold-100); background:transparent; border:0; box-shadow:none; font-size:.7rem; line-height:1.25; text-indent:0; letter-spacing:.04em; }
       .nation-roster-card .nation-sub{ color:var(--ink-faint); font-size:.68rem; text-align:center; line-height:1.2; }
       .nation-roster-card[aria-pressed="true"]{ background:rgba(220,184,79,.12); border-color:var(--gold-300); box-shadow:inset 0 0 0 1px var(--gold-dim); }
