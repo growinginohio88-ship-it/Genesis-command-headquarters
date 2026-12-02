@@ -13,7 +13,7 @@ import { isZone, pointOf } from '../sim/sea.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
-import { onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 1.0
@@ -933,12 +933,12 @@ export class MapView {
       }
     }
   }
-  /** Roads (0.32 map package): dirt tracks, paved roads once the owner knows Engineering, railways; drawn once zoomed in. */
+  /** Roads: dirt tracks, stone roads in Iron–Renaissance, paved roads from Industrial, then railways. */
   drawRoads(ctx, vis) {
     const st = this.state; if (!st || this.cam.z < 2.0 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const rd = (id) => this.isExplored(id) ? (this.knownTerritory(id)?.roads || 0) : 0;
     const paved = (id) => { const o = this.knownTerritory(id)?.owner; return !!o && (st.research?.[o]?.known || []).includes('engineering'); };
-    const tiers = { 1: [], 2: [], 3: [] }, ferries = [], bridges = [];
+    const tiers = { 1: [], 2: [], 3: [] }, stone = [], paved = [], ferries = [], bridges = [];
     for (const g of vis) {
       if (!(rd(g.id) > 0)) continue;
       for (const n of g.adj) {
@@ -947,12 +947,20 @@ export class MapView {
         const pts = L.pts.map(([x, y]) => this.toScreenFlat(x, y));
         if (L.ferry) { ferries.push(pts); continue; }
         const tier = rd(g.id) >= 2 && rd(n) >= 2 ? 3 : paved(g.id) && paved(n) ? 2 : 1;
-        tiers[tier].push(pts);
+        if (tier === 1 || tier === 3) tiers[tier].push(pts);
+        else {
+          const owner = this.knownTerritory(g.id)?.owner;
+          const era = st.civilizations?.[owner]?.eraId || 'ancient';
+          ( (ERA_INDEX[era] ?? 0) >= 5 ? paved : stone ).push(pts);
+        }
         if (this.cam.z >= 5) for (const b of bridgesOf(`${g.id}|${n}`, L.pts)) bridges.push({ ...b, tid: g.id });
       }
     }
-    const k = Math.max(0.8, Math.min(1.6, 0.62 + this.cam.z * 0.07));
-    for (const t of [1, 2, 3]) drawRoadPaths(ctx, tiers[t], t, k);
+    const k = Math.min(1.15, Math.max(0.8, 0.62 + this.cam.z * 0.07));
+    drawRoadPaths(ctx, tiers[1], 1, k);
+    drawRoadPaths(ctx, stone, 2, k, 'stone');
+    drawRoadPaths(ctx, paved, 2, k, 'paved');
+    drawRoadPaths(ctx, tiers[3], 3, k);
     if (bridges.length) {
       ctx.save(); ctx.globalAlpha = sprAlpha(this.cam.z, 5, 6);
       const w = Math.min(70, 16 + this.cam.z * 2.2);
