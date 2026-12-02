@@ -131,9 +131,9 @@ const eraIdx = (eraId) => ERA_INDEX[eraId] ?? 0;
 
 /* ART-WO-014 v2: RTK13 army formations. Missing/unloaded files retain the atlas fallback. */
 const RTK13_ARMY_CACHE = new Map();
-const RTK13_ERAS = new Set(['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future']);
+const RTK13_ERAS = new Set(['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'world_wars', 'modern', 'future']);
 function rtk13ArmySprite(civ, tier, relation) {
-  const era = RTK13_ERAS.has(civ?.eraId) ? civ.eraId : 'ancient';
+  const era = civ?.eraId === 'world_wars' ? 'industrial' : (RTK13_ERAS.has(civ?.eraId) ? civ.eraId : 'ancient');
   const side = relation === 'enemy' ? 'enemy' : 'friendly';
   const size = tier === 2 ? 'large' : tier === 1 ? 'medium' : 'small';
   const path = `./src/assets/map_armies/${side}_${era}_${size}.png`;
