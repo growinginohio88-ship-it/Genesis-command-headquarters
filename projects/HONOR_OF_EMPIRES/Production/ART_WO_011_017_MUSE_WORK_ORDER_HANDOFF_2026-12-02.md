@@ -114,7 +114,7 @@ Create one cohesive illustration for each category:
 **Production approach:** Audit first; no duplicate portrait batch.
 
 ### Existing system
-The current game has a 96-portrait generic base library with generated variants and a small legacy named-portrait set. Great People are rendered through the existing portrait resolver. This work order covers supporting UI treatments and actual portrait-coverage gaps only; it does not replace WO-002/003.
+The current runtime tree contains 101 WebP portrait files: 96 generic portraits across six culture groups (16 each) plus five one-off portrait files (desert queen, jarl, khan, pharaoh, samurai). Great People are rendered through the existing portrait resolver with generated variants. There is no separate named/ directory in the current runtime tree. This work order covers supporting UI treatments and actual portrait-coverage gaps only; it does not replace WO-002/003.
 
 ### Muse tasks
 1. Inspect the Great Person roster, role assignments, portrait resolver, advisor/leader panels, and mobile crop behavior.
@@ -134,7 +134,7 @@ Portrait/UI audit matrix with KEEP / OPTIMIZE / REWORK / MISSING decisions, scre
 **Production approach:** Renderer-first audit. No map geometry changes.
 
 ### Existing system
-The current map renderer uses a dedicated sprite pipeline, shared atlases, eight culture-specific map-art groups, era-based army/city stacks, fleet sprites, improvements, strategic markers, ownership rings, selection indicators, and zoom-dependent LOD. Do not assume the older generic 12 army / 6 ship sprite inventory describes the current 1.1 runtime.
+The current map renderer uses a dedicated sprite pipeline, shared atlases, eight culture-specific map-art groups, and 256 individual core city/army sprite files across those groups and eight eras (army stacks plus city tiers 1–3), alongside fleet sprites, improvements, strategic markers, ownership rings, selection indicators, and zoom-dependent LOD. Do not assume the older generic 12 army / 6 ship sprite inventory describes the current 1.1 runtime.
 
 ### Muse tasks
 1. Inspect actual map screenshots at zoomed-out, mid-zoom, and close-zoom levels on a phone-sized viewport.
@@ -154,7 +154,7 @@ Map sprite audit matrix with exact path, culture, era, zoom level, screenshot, d
 **Production approach:** Verify actual usage before commissioning.
 
 ### Existing system
-Eight era banner images and seven cinematic videos are present. The game uses era banners in era transitions, event/notification banners, and multiple modal/panel contexts; some cinematics are reserved for specific major events.
+Eight era banner images and seven cinematic videos are present in the current runtime tree. The game uses era banners in era transitions, event/notification banners, and multiple modal/panel contexts; some cinematics are reserved for specific major events.
 
 ### Muse tasks
 1. Review all eight era banners and seven cinematics in their actual screens and on mobile.
