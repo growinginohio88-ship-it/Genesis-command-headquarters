@@ -109,7 +109,7 @@ function newCultureSprite(sheet, culture, type, opts) {
   return fileSprite(`${DIR}cultures/${culture}/${file}_${subject}.webp`) || null;
 }
 export function sprite(sheet, culture, type, opts) {
-  if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
+  if (NEW_CULTURES.has(culture) || (type === 'city' && STARTING_CULTURES.has(culture))) return newCultureSprite(sheet, culture, type, opts);
   const key = `${sheet}|${culture}_${type}`;
   const hit = CUTS.get(key); if (hit) return hit;
   const r = ATLAS[sheet]?.[`${culture}_${type}`]; if (!r) return null;
@@ -147,11 +147,24 @@ export function fleetSprite(civ, territoryId, army) {
   return sprite('exp_04_naval', cul, type);
 }
 /** A city: the owner's era and culture; burning while besieged, rubble when razed. */
+const PEOPLE_CULTURE = Object.freeze({
+  'Woodland People': 'woodland',
+  'Mountain People': 'mountain',
+  'Plains People': 'plains',
+  'Coastal People': 'coastal',
+  'Desert People': 'desert',
+  'Arctic People': 'arctic',
+});
+const STARTING_CULTURES = new Set(Object.values(PEOPLE_CULTURE));
+
 export function citySprite(civ, territoryId, city) {
-  const cul = artCulture(civ, territoryId);
-  if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
-  if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  return sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
+  const regional = artCulture(civ, territoryId);
+  // Damage and ruins retain their established regional treatment. Normal settlements
+  // inherit one of the six foundational people groups; named subcultures stay flavour.
+  if (city.ruins) return sprite('exp_06_damage_siege', regional, 'city_ruins');
+  if (city.siege) return sprite('exp_06_damage_siege', regional, 'city_damaged');
+  const culture = PEOPLE_CULTURE[civ?.people] || regional;
+  return sprite(eraSheet(civ?.eraId), culture, 'city', { level: city?.level });
 }
 export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp'); }
 
@@ -255,18 +268,73 @@ export function drawMedallion(ctx, img, r, ring, capital, x, y) {
 export const RING = { player: '#f6d56a', enemy: '#ff6b60', ally: '#7fe3a8', neutral: '#d8ccb4' };
 
 /* ---------- roads ---------- */
-/** Draw road polylines (screen points) in one tier: 1 dirt track, 2 paved road, 3 railway. */
-export function drawRoadPaths(ctx, paths, tier, k = 1) {
+/** Draw continuous dirt tracks, era-appropriate roads, or railways. */
+export function drawRoadPaths(ctx, paths, tier, k = 1, surface = 'stone') {
   if (!paths.length) return;
-  const trace = () => { ctx.beginPath(); for (const pts of paths) pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); };
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.setLineDash([]);
-  ctx.strokeStyle = tier === 1 ? 'rgba(65,48,30,.7)' : 'rgba(35,35,38,.85)';
-  ctx.lineWidth = Math.max(2, (tier + 2.5) * k); trace();
-  ctx.strokeStyle = tier === 1 ? '#a68963' : tier === 2 ? '#c4beb2' : '#5e646e';
-  ctx.lineWidth = Math.max(1.2, (tier + 1.1) * k);
-  if (tier === 1 && k > 0.8) ctx.setLineDash([4 * k, 3 * k]);
-  trace();
-  if (tier === 3 && k > 0.75) { ctx.strokeStyle = '#e6c26e'; ctx.lineWidth = Math.max(0.8, 0.7 * k); ctx.setLineDash([5 * k, 5 * k]); trace(); }
+  const scale = Math.min(1.15, Math.max(0.8, k));
+  const trace = (offset = 0) => {
+    ctx.beginPath();
+    for (const pts of paths) {
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], prev = pts[i - 1], next = pts[i + 1];
+        if (!prev && !next) { ctx.moveTo(p.x, p.y); continue; }
+        const dx = (next?.x ?? p.x) - (prev?.x ?? p.x);
+        const dy = (next?.y ?? p.y) - (prev?.y ?? p.y);
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        if (!prev) ctx.moveTo(p.x + nx * offset, p.y + ny * offset);
+        else ctx.lineTo(p.x + nx * offset, p.y + ny * offset);
+      }
+    }
+    ctx.stroke();
+  };
+  ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  if (tier === 1) {
+    ctx.strokeStyle = '#6b5238'; ctx.lineWidth = 2.6 * scale; trace();
+    ctx.strokeStyle = '#b59a72'; ctx.lineWidth = 1.7 * scale; trace();
+    ctx.strokeStyle = '#8a6f4d'; ctx.lineWidth = 0.5 * scale; trace(-0.55 * scale); trace(0.55 * scale);
+  } else if (tier === 2 && surface === 'paved') {
+    ctx.strokeStyle = '#232326'; ctx.lineWidth = 3.8 * scale; trace();
+    ctx.strokeStyle = '#3b3b3f'; ctx.lineWidth = 2.6 * scale; trace();
+    ctx.strokeStyle = '#e8c832'; ctx.lineWidth = 0.7 * scale; ctx.setLineDash([5 * scale, 5 * scale]); trace();
+  } else if (tier === 2) {
+    ctx.strokeStyle = 'rgba(52,50,46,.55)'; ctx.lineWidth = 3.8 * scale; trace();
+    ctx.strokeStyle = '#a8a294'; ctx.lineWidth = 2.4 * scale; trace();
+    ctx.strokeStyle = '#8f897e'; ctx.lineWidth = 0.5 * scale; trace(0);
+    // Transverse stone joints, clipped visually to the road by their short cross-strokes.
+    for (const pts of paths) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+        if (len < 1) continue;
+        const nx = -dy / len, ny = dx / len;
+        ctx.strokeStyle = '#6f6a60'; ctx.lineWidth = 0.6 * scale;
+        ctx.beginPath();
+        for (let d = 5 * scale; d < len; d += 5 * scale) {
+          const x = a.x + dx * d / len, y = a.y + dy * d / len;
+          ctx.moveTo(x - nx * 1.1 * scale, y - ny * 1.1 * scale);
+          ctx.lineTo(x + nx * 1.1 * scale, y + ny * 1.1 * scale);
+        }
+        ctx.stroke();
+      }
+    }
+  } else if (tier === 3) {
+    ctx.strokeStyle = '#6b6258'; ctx.lineWidth = 4.2 * scale; trace();
+    ctx.strokeStyle = '#2e2c2a'; ctx.lineWidth = 0.8 * scale; trace(-1.1 * scale); trace(1.1 * scale);
+    ctx.strokeStyle = '#4a4238'; ctx.lineWidth = 0.9 * scale;
+    for (const pts of paths) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+        if (len < 1) continue;
+        const nx = -dy / len, ny = dx / len;
+        ctx.beginPath();
+        for (let d = 4 * scale; d < len; d += 4 * scale) {
+          const x = a.x + dx * d / len, y = a.y + dy * d / len;
+          ctx.moveTo(x - nx * 1.8 * scale, y - ny * 1.8 * scale);
+          ctx.lineTo(x + nx * 1.8 * scale, y + ny * 1.8 * scale);
+        }
+        ctx.stroke();
+      }
+    }
+  }
   ctx.restore();
 }
