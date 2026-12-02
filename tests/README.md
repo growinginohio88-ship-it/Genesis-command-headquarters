@@ -4,6 +4,7 @@ Run from the repository root with a Node version that supports ES modules:
 
 ```bash
 node --experimental-default-type=module tests/newspaper_intel.test.mjs
+node --experimental-default-type=module tests/events_newspaper_art.test.mjs
 node --experimental-default-type=module tests/sequencing_compliance.test.mjs
 node --experimental-default-type=module tests/map_integrity_full.test.mjs
 node --experimental-default-type=module tests/saveload_acceptance.test.mjs
