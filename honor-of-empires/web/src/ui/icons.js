@@ -191,6 +191,26 @@ export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const RES_IDS = Object.keys(RES_GLYPH);
 
+
+/* ---------- diplomacy action glyphs (ART-WO-011): 40px SVG paths, rendered inline at 16px ---------- */
+const DIPLOMACY_GLYPH = {
+  peace: `<path class="ink" d="M5 22 Q9 12 19 13 Q29 14 32 21 Q28 28 18 28 Q9 28 5 22 Z"/><circle class="ink" cx="31" cy="13" r="4.4"/><path class="acc" d="M35 11 L39.5 13.5 L35 16 Z"/><circle cx="32" cy="12" r="1" fill="#1b1303"/><path class="cut" d="M12 20 Q18 15 24 20 Q18 25 12 20 Z"/><path class="line thin" d="M4 33 Q12 30 20 33 Q28 36 36 33"/><ellipse class="acc" cx="10" cy="31" rx="2.6" ry="1.4" transform="rotate(-30 10 31)"/><ellipse class="acc" cx="16" cy="33" rx="2.6" ry="1.4" transform="rotate(-20 16 33)"/>`,
+  war: `<path class="ink" d="M9 3 L13 3 L31 21 L27 25 L5 7 Z"/><path class="ink" d="M31 3 L35 7 L13 25 L9 21 L27 3 Z"/><path class="acc" d="M3 25 L9 31 L6 34 L0 28 Z"/><path class="acc" d="M37 25 L31 31 L34 34 L40 28 Z"/><path class="line" d="M4 29 L8 33 M36 29 L32 33"/>`,
+  denounce: `<path class="ink" d="M20 3 L34 8 V22 Q34 32 20 37 Q6 32 6 22 V8 Z"/><path class="cut" d="M20 9 Q27 12 27 20 Q27 28 20 31 Q13 28 13 20 Q13 12 20 9 Z"/><path class="cut" d="M20 6 L16 14 L21 18 L17 25 L20 33"/><circle class="acc" cx="20" cy="20" r="2.2"/>`,
+  trade: `<circle class="acc" cx="20" cy="5" r="2.6"/><path class="line" d="M20 8 V31 M7 11 H33"/><path class="line thin" d="M8 11 L4 20 M8 11 L12 20 M32 11 L28 20 M32 11 L36 20"/><path class="ink" d="M2 20 Q8 28 14 20 Z"/><path class="ink" d="M26 20 Q32 28 38 20 Z"/><path class="acc" d="M14 33 H26 L28 37 H12 Z"/>`,
+  maps: `<path class="ink" d="M5 10 L15 6 L25 10 L35 6 V30 L25 34 L15 30 L5 34 Z"/><path class="cut" d="M15 6 V30 M25 10 V34"/><path class="acc" d="M20 13 L22 19 L28 21 L22 23 L20 29 L18 23 L12 21 L18 19 Z"/><path class="line thin" d="M8 27 Q14 23 18 24"/>`,
+  intel: `<path class="ink" d="M3 20 Q12 8 20 8 Q28 8 37 20 Q28 32 20 32 Q12 32 3 20 Z"/><circle class="acc" cx="20" cy="20" r="7.5"/><circle cx="20" cy="20" r="3.4" fill="none" stroke="#1b1303" stroke-width="2"/><path class="line thin" d="M20 2 V6 M20 34 V38 M2 20 H6 M34 20 H38"/>`,
+  alliance: `<path class="ink" d="M3 9 H17 V19 Q17 27 10 30 Q3 27 3 19 Z"/><path class="ink" d="M23 9 H37 V19 Q37 27 30 30 Q23 27 23 19 Z"/><circle class="acc" cx="20" cy="19" r="5.5"/><circle class="cut" cx="20" cy="19" r="2.4"/><path class="cut" d="M10 13 V22 M30 13 V22"/>`,
+  gift: `<path class="acc" d="M20 12 Q14 3 8 7 Q11 13 20 12 Z"/><path class="acc" d="M20 12 Q26 3 32 7 Q29 13 20 12 Z"/><path class="ink" d="M5 12 H35 V18 H5 Z"/><path class="ink" d="M8 18 H32 V36 H8 Z"/><path class="cut" d="M5 18 H35"/><path class="acc" d="M18 12 H22 V36 H18 Z"/><circle class="acc" cx="20" cy="9" r="2"/>`,
+};
+const DIPLOMACY_LABEL = { peace: 'Peace', war: 'War', denounce: 'Denounce', trade: 'Trade', maps: 'Map exchange', intel: 'Intelligence', alliance: 'Alliance', gift: 'Gold gift' };
+export const dipIcon = (key) => {
+  const glyph = DIPLOMACY_GLYPH[key];
+  if (!glyph) return '';
+  const label = DIPLOMACY_LABEL[key] || 'Diplomacy';
+  return `<svg class="gi gi-dip" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:16px;height:16px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
+};
+
 /* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
 const NAV_GLYPH = {
   realm: '<path d="M4 17 L7 7 L12 13 L16 5 L20 13 L25 7 L28 17Z"/><path d="M5 20H27V24H5z"/>',
