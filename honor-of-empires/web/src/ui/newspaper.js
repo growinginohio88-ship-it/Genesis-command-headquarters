@@ -7,6 +7,7 @@
 import { ERA_BY_ID } from '../data/rules.js';
 import { yearLabel } from '../sim/util.js';
 import { eraBannerArt } from './art.js';
+import { eventStillSrc } from './event_art.js';
 
 const MASTHEADS = {
   ancient:     { title: 'THE HERALD’S PROCLAMATION', price: 'CARVED IN CLAY',    kicker: 'SPOKEN AT THE ELDERS’ FIRE' },
@@ -60,7 +61,7 @@ function pickLeadStory(turnNews, turnBattles, st) {
     const top = ranked[0];
     const kicker = (top.kind || 'dispatch').toUpperCase() + ' BULLETIN';
     const headline = top.text.length > 74 ? top.text.slice(0, 72) + '…' : top.text;
-    return { kicker, headline: headline.toUpperCase(), deck: top.text, territoryId: top.territoryId || null };
+    return { kicker, headline: headline.toUpperCase(), deck: top.text, territoryId: top.territoryId || null, eventId: top.eventId || null, eventTitle: top.eventTitle || null };
   }
   return {
     kicker: 'QUIET ACROSS THE REALM',
@@ -137,7 +138,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
     body += `<div style="border:1px solid rgba(212,175,55,0.45);border-radius:8px;padding:10px;margin-bottom:10px;background:rgba(0,0,0,0.22)">
       <div style="font-size:10px;letter-spacing:.12em;opacity:.8;margin-bottom:4px">${esc(lead.kicker)}</div>
       <div style="display:flex;gap:10px;align-items:center">
-        <img onerror="this.style.display='none'" src="${eraBannerArt(era)}" alt="" style="width:88px;height:56px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.18);flex-shrink:0">
+        ${lead.eventId ? `<button class="event-art-thumb" data-a="event-art-view" data-event-id="${esc(lead.eventId)}" aria-label="View event artwork" style="padding:0;border:0;background:transparent;cursor:zoom-in;flex-shrink:0"><img onerror="this.onerror=null;this.src='${eraBannerArt(era)}'" src="${eventStillSrc(lead.eventId, era)}" alt="View historical event artwork" style="display:block;width:88px;height:56px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.18)"></button>` : `<img onerror="this.style.display='none'" src="${eraBannerArt(era)}" alt="" style="width:88px;height:56px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.18);flex-shrink:0">`}
         <div>
           <div style="font-size:15px;font-weight:800;line-height:1.2;margin-bottom:4px">${esc(lead.headline)}</div>
           <p style="margin:0;font-size:12px;opacity:.9">${esc(lead.deck)}</p>

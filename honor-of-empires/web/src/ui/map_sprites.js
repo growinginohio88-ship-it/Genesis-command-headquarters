@@ -129,8 +129,32 @@ export function emblem(type, palette) {
 const eraSheet = (eraId) => ERA_SHEET[eraId] || 'era_01_ancient';
 const eraIdx = (eraId) => ERA_INDEX[eraId] ?? 0;
 
-/** Army formation: small (1–3), medium (4–7, support sheet), large (8+). */
-export function armySprite(civ, territoryId, tier) {
+/* ART-WO-014 v2: RTK13 army formations. Missing/unloaded files retain the atlas fallback. */
+const RTK13_ARMY_CACHE = new Map();
+const RTK13_ERAS = new Set(['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future']);
+function rtk13ArmySprite(civ, tier, relation) {
+  const era = RTK13_ERAS.has(civ?.eraId) ? civ.eraId : 'ancient';
+  const side = relation === 'enemy' ? 'enemy' : 'friendly';
+  const size = tier === 2 ? 'large' : tier === 1 ? 'medium' : 'small';
+  const path = `./src/assets/map_armies/${side}_${era}_${size}.png`;
+  let rec = RTK13_ARMY_CACHE.get(path);
+  if (!rec) {
+    const img = new Image();
+    rec = { img, ready: false, failed: false };
+    img.spriteKey = path;
+    img.isRTK13Army = true;
+    img.onload = () => { rec.ready = true; notifySpriteLoad(); };
+    img.onerror = () => { rec.failed = true; };
+    img.src = path;
+    RTK13_ARMY_CACHE.set(path, rec);
+  }
+  return rec.ready ? rec.img : null;
+}
+
+/** Army formation: small (1–3), medium (4–7), large (8+). RTK13 art takes priority when staged. */
+export function armySprite(civ, territoryId, tier, relation = 'friendly') {
+  const rtk13 = rtk13ArmySprite(civ, tier, relation);
+  if (rtk13) return rtk13;
   const cul = artCulture(civ, territoryId);
   if (tier === 1) return NEW_CULTURES.has(cul) ? sprite(eraSheet(civ.eraId), cul, 'army_medium') : sprite('exp_09_nodes_support', cul, 'army_medium');
   return sprite(eraSheet(civ.eraId), cul, tier === 2 ? 'army_large' : 'army_small');

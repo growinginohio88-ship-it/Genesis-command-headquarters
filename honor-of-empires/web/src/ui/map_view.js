@@ -1065,7 +1065,7 @@ export class MapView {
   drawArmy3D(ctx, a, civ, rel, x, y, n, label = String(n)) {
     const z = this.cam.z, sel = a.id === this.selectedArmy;
     const tier = n >= 8 ? 2 : n >= 4 ? 1 : 0;
-    const sp = armySprite(civ, a.territoryId, tier);
+    const sp = armySprite(civ, a.territoryId, tier, rel === 'enemy' ? 'enemy' : 'friendly');
     const em = emblem(['army_small', 'army_medium', 'army_large'][tier], emblemPalette(rel, hsl(civ.color, -12)));
     let sa = sp ? sprAlpha(z, LOD.ARMY_SPRITE_START, LOD.ARMY_EMBLEM_END) : 0;
     if (!em && sp) sa = 1;
@@ -1082,9 +1082,16 @@ export class MapView {
       const w = Math.round((tier === 2 ? 74 : tier === 1 ? 62 : 50) * this.armyScale()), h = w * sp.height / sp.width;
       baseY = y + h * 0.42;
       ctx.globalAlpha = sa;
-      // diplomatic ground ring under the formation
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.5, h * 0.22, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = sel ? '#fff3c4' : PAL.glow; ctx.lineWidth = sel ? 2.6 : tier === 2 ? 2 : 1.5;
+      // RTK13 ground glow: friendly formations blue, enemy formations red; selected rim stays gold.
+      const ringFriendly = rel !== 'enemy';
+      const ringRgb = ringFriendly ? [45, 135, 255] : [242, 52, 48];
+      const glow = ctx.createRadialGradient(x, baseY - h * 0.12, 1, x, baseY - h * 0.12, w * 0.62);
+      glow.addColorStop(0, `rgba(${ringRgb.join(',')},.58)`);
+      glow.addColorStop(.62, `rgba(${ringRgb.join(',')},.24)`);
+      glow.addColorStop(1, `rgba(${ringRgb.join(',')},0)`);
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.62, h * 0.3, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = sel ? '#fff3c4' : (ringFriendly ? 'rgba(85,165,255,.95)' : 'rgba(255,90,82,.95)');
+      ctx.lineWidth = sel ? 2.6 : tier === 2 ? 2 : 1.5;
       ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.52, h * 0.24, 0, 0, 7); ctx.stroke();
       // supply train trailing armies that carry support companies
       if (Object.entries(a.units || {}).some(([u, k]) => k > 0 && UNIT_BY_ID[u]?.role === 'support')) {
@@ -1092,7 +1099,8 @@ export class MapView {
         if (sup) { const sw = w * 0.55, sh = sw * sup.height / sup.width; ctx.drawImage(sup, x - w / 2 - sw * 0.55, baseY - sh * 0.9, sw, sh); }
       }
       // the formation, branded with the nation's own crest (0.35 faction identity: colour, gold rim, initials)
-      ctx.drawImage(getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24), x - w / 2, baseY - h, w, h);
+      const formationArt = sp.isRTK13Army ? sp : getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24);
+      ctx.drawImage(formationArt, x - w / 2, baseY - h, w, h);
       // air wings flying with the army
       const air = aircraftSprite(civ, a.territoryId, a.units, UNIT_BY_ID);
       if (air) { const aw2 = w * 0.75, ah = aw2 * air.height / air.width; ctx.drawImage(air, x - aw2 / 2, baseY - h - ah * 0.95, aw2, ah); }
