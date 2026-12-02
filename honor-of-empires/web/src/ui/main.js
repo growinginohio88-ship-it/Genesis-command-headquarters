@@ -4,7 +4,7 @@ import { terr } from '../sim/world.js';
 import { PEOPLES, ERAS } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
-import { peopleCollageHtml, flagSvg } from './art.js';
+import { peopleCollageHtml, flagSvg, ancientEmblemArt } from './art.js';
 import { menuMusic, stopMusic, applyMusicPrefs, setMusicBackgrounded } from './music.js';
 
 const storage = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; } catch { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; } })();
@@ -149,7 +149,13 @@ function renderNationChoices() {
   }
   const eraNations = ROSTER.filter(n => n.era === setup.startEra);
   peopleGrid.setAttribute('aria-label', `${setup.startEra} historical nation roster`);
-  peopleGrid.innerHTML = eraNations.map(n => `<button class="people nation-roster-card" data-nation-id="${esc(n.id)}" data-people="${esc(n.people)}" aria-pressed="false" aria-label="Choose ${esc(n.name)}"><span class="nation-crest" style="--nation-color:${esc(n.color || '#b99a54')}">${flagSvg(n, 'md')}</span><span class="pname">${esc(n.name.toUpperCase())}</span><span class="nation-sub">${esc(n.cultureGroup || n.people || '')}</span></button>`).join('');
+  peopleGrid.innerHTML = eraNations.map(n => {
+    const emblem = ancientEmblemArt(n);
+    const crest = emblem
+      ? `<span class="nation-crest" style="--nation-color:${esc(n.color || '#b99a54')}"><img class="nation-crest-emblem" src="${emblem}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'"><span class="nation-crest-flag">${flagSvg(n, 'sm')}</span></span>`
+      : `<span class="nation-crest" style="--nation-color:${esc(n.color || '#b99a54')}">${flagSvg(n, 'md')}</span>`;
+    return `<button class="people nation-roster-card" data-nation-id="${esc(n.id)}" data-people="${esc(n.people)}" aria-pressed="false" aria-label="Choose ${esc(n.name)}">${crest}<span class="pname">${esc(n.name.toUpperCase())}</span><span class="nation-sub">${esc(n.cultureGroup || n.people || '')}</span></button>`;
+  }).join('');
   $('people-stage-lede').textContent = `Choose a nation of the ${ERAS.find(e => e.id === setup.startEra)?.name || setup.startEra}. This roster replaces the six Ancient founding peoples for later starts.`;
 }
 peopleGrid.addEventListener('click', event => {
@@ -165,7 +171,12 @@ peopleGrid.addEventListener('click', event => {
   const nn = $('nation-name'); if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
   $('chosen-name').textContent = (nation?.name ?? people).toUpperCase(); $('chosen').classList.add('has');
   $('chosen-cap').textContent = nation ? `${nation.cultureGroup} · ${nation.terrain.replace('TERRAIN_', '').replaceAll('_', ' ').toLowerCase()} homeland${nation.uniqueUnit ? ` · Unique unit: ${nation.uniqueUnit.name} (${nation.uniqueUnit.effect_summary})` : ''}.` : (PEOPLES[people]?.text ?? '');
-  const cc = $('chosen-collage'); if (cc) cc.innerHTML = nation ? `<div class="nation-selected-mark" style="--nation-color:${esc(nation.color)}">${flagSvg(nation, 'lg')}<span>${esc(nation.flag || nation.name)}</span></div>` : peopleCollageHtml(people);
+  const cc = $('chosen-collage'); if (cc) cc.innerHTML = nation ? (() => {
+    const emblem = ancientEmblemArt(nation);
+    return emblem
+      ? `<div class="nation-selected-mark" style="--nation-color:${esc(nation.color)}"><img class="nation-selected-emblem" src="${emblem}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'"><div class="nation-selected-info"><span class="nation-selected-flag">${flagSvg(nation, 'md')}</span><span>${esc(nation.flag || nation.name)}</span></div></div>`
+      : `<div class="nation-selected-mark" style="--nation-color:${esc(nation.color)}">${flagSvg(nation, 'lg')}<span>${esc(nation.flag || nation.name)}</span></div>`;
+  })() : peopleCollageHtml(people);
   $('people-next').disabled = false; chime(720);
 });
 $('people-next').addEventListener('click', () => { if (!people) return; chime(520); beginSettlement(); });
