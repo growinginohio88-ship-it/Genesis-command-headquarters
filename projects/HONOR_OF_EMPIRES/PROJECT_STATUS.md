@@ -71,3 +71,21 @@ The separate legacy CODE-WO and ART-WO registers have been audited and their evi
 ## Integration ownership
 
 ChatGPT is the central integration lead and owns cross-system order/turn pipeline files, art resolver integration, source control sequencing, regression review, changelog, and release readiness. Routine compliant PRs may be merged under the CEO's standing delegation. Material product or scope changes remain CEO decisions.
+
+
+## Engineering reconciliation — 2026-12-02
+
+**Current main baseline:** `98a223a34a24507304af4c5c10e260ddf329d57d`.
+
+- ENG-001 through ENG-011 are implemented and merged. Foundation work is in PR #9; domain work is in PRs #12–17. ENG-004 through ENG-009 are not outstanding coding assignments and must not be duplicated.
+- ENG-012 is the remaining engineering release gate. Its multi-seed, long-campaign, and physical-device validation is deliberately held until the CEO authorizes the final validation stage. No new multi-system test campaign is to be started before then.
+- PR #20 (ART-WO-009/010) and PR #21 (ART-WO-012/014) are separate art integration branches, not unmerged ENG work. Both remain open and must complete their asset/build/visual integration gates before release.
+- The latest main contains ART-WO-011 integration. Do not count the still-open art PRs as integrated.
+- Continue implementation/documentation reconciliation and routine build/integration preparation without starting the ENG-012 campaign matrix. Keep CEO approval for the final consolidated release-readiness decision.
+
+### Next engineering sequence
+
+1. Keep ENG-011 integration coordination current as the art PRs progress.
+2. Prepare the exact integrated build and ENG-012 evidence package without starting the long campaign or multi-seed matrix.
+3. Reconcile any confirmed implementation defects found during ordinary code review; do not launch broad test suites.
+4. At the end, present one consolidated CEO approval package. Only after approval, run ENG-012's full campaign/device validation and produce the final release recommendation.
