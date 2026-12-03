@@ -545,3 +545,30 @@ The live GitHub history confirms the following implementation state:
 **ENG-012 is held for the final approval stage.** Do not start its multi-seed eight-era matrix, 450-turn multi-seed campaigns, or full physical-device QA until the CEO approves the consolidated final validation package. Until then, continue code review, source reconciliation, artifact preparation, and documentation only; do not represent unrun release tests as passed.
 
 Separate art integrations PR #20 and PR #21 remain open as of 2026-12-02 and are not counted as merged engineering work. ENG-011 owns their integration coordination and final source/status reconciliation.
+
+
+## CEO-approved engineering work-order addendum — 2026-12-03
+
+The following new engineering orders are defined in the approved package at `CEO_APPROVED_WORK_ORDERS_2026-12-03/ENGINEERING_WORK_ORDERS.md`. This addendum extends the ENG series after ENG-012; it does not reopen ENG-001 through ENG-011.
+
+| Order | Scope | Priority | Owner / support |
+|---|---|---|---|
+| ENG-013 | Order payment/economy correctness, piracy, spy/intelligence, newspaper casualty reporting, artillery roles | P0 | Claude; Gemini tests; ChatGPT integration |
+| ENG-014 | Technology era gates, wonder era+tech gates, faith/ideology technology-only availability | P1 | Claude; Gemini data audit |
+| ENG-015 | Unified Legacy score, victory continuation/retirement, nuclear diplomacy, Galactic Operations UI | P1 | Claude; ChatGPT architecture |
+| ENG-016 | AI strategic parity, fog-of-war, archetypes, government evolution, map exchange, roster mappings, Ancient people assignment | P1 | Claude; Gemini research; Grok QA |
+| ENG-017 | Six foundational people gameplay bonuses | P1 | Gemini design; Claude implementation; ChatGPT balance review |
+| ENG-018 | East-west world wrap and explicit narrow-strait movement metadata | P1 | Claude; ChatGPT integration |
+| ENG-019 | Dedicated transport fleets, capacity, embarkation/disembarkation, escort, blockade, AI amphibious behavior | P1 | Claude; Gemini support |
+| ENG-020 | 1.1 battle overview and animated skirmish presentation | P1 | Claude; Muse art; Grok QA |
+| ENG-021 | Great Person titles by profession, era, and government | P1 | Claude; Gemini content support |
+| ENG-022 | Continuous authoritative campaign calendar | P1 | Claude |
+| ENG-023 | 12-turn diplomatic offer lifetime | P1 | Claude |
+| ENG-024 | Contextual Android Back behavior | P1 | Claude; Gemini UI support |
+| ENG-025 | Hidden, automatically managed protected milestone saves | P1/P2 | Claude; Gemini UI contract |
+| ENG-026 | Coordinated art integration and dynamic runtime asset-manifest CI | P0/P1 | ChatGPT integration; Claude support; Muse/Grok review |
+| ENG-027 | Six similar unit-pair audit and 47 upgrade-link classification | P2 | Claude; Gemini data; Grok review |
+| ENG-028 | 44-event cadence measurement and long-campaign event analysis | P2 | Claude; Gemini analysis; Grok review |
+| TACTICAL-WO-001 | Full four-phase tactical-combat system design and future implementation epic | Planned future epic | ChatGPT/Claude; Gemini; Muse; Grok |
+
+ENG-012 remains the independent final QA gate and is not authorized to begin its extended multi-seed/long-campaign/physical-device run by this addendum.
