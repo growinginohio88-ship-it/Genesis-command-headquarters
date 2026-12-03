@@ -13,7 +13,7 @@ import { isZone, pointOf } from '../sim/sea.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
-import { onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 1.0
@@ -937,8 +937,8 @@ export class MapView {
   drawRoads(ctx, vis) {
     const st = this.state; if (!st || this.cam.z < 2.0 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const rd = (id) => this.isExplored(id) ? (this.knownTerritory(id)?.roads || 0) : 0;
-    const paved = (id) => { const o = this.knownTerritory(id)?.owner; return !!o && (st.research?.[o]?.known || []).includes('engineering'); };
-    const tiers = { 1: [], 2: [], 3: [] }, ferries = [], bridges = [];
+    const hasEngineering = (id) => { const o = this.knownTerritory(id)?.owner; return !!o && (st.research?.[o]?.known || []).includes('engineering'); };
+    const tiers = { 1: [], 2: [], 3: [] }, stone = [], pavedPaths = [], ferries = [], bridges = [];
     for (const g of vis) {
       if (!(rd(g.id) > 0)) continue;
       for (const n of g.adj) {
@@ -946,13 +946,21 @@ export class MapView {
         const L = roadLine(g.id, n); if (!L) continue;
         const pts = L.pts.map(([x, y]) => this.toScreenFlat(x, y));
         if (L.ferry) { ferries.push(pts); continue; }
-        const tier = rd(g.id) >= 2 && rd(n) >= 2 ? 3 : paved(g.id) && paved(n) ? 2 : 1;
-        tiers[tier].push(pts);
+        const tier = rd(g.id) >= 2 && rd(n) >= 2 ? 3 : hasEngineering(g.id) && hasEngineering(n) ? 2 : 1;
+        if (tier === 1 || tier === 3) tiers[tier].push(pts);
+        else {
+          const owner = this.knownTerritory(g.id)?.owner;
+          const era = st.civilizations?.[owner]?.eraId || 'ancient';
+          ( (ERA_INDEX[era] ?? 0) >= 5 ? pavedPaths : stone ).push(pts);
+        }
         if (this.cam.z >= 5) for (const b of bridgesOf(`${g.id}|${n}`, L.pts)) bridges.push({ ...b, tid: g.id });
       }
     }
-    const k = Math.max(0.8, Math.min(1.6, 0.62 + this.cam.z * 0.07));
-    for (const t of [1, 2, 3]) drawRoadPaths(ctx, tiers[t], t, k);
+    const k = Math.min(1.15, Math.max(0.8, 0.62 + this.cam.z * 0.07));
+    drawRoadPaths(ctx, tiers[1], 1, k);
+    drawRoadPaths(ctx, stone, 2, k, 'stone');
+    drawRoadPaths(ctx, pavedPaths, 2, k, 'paved');
+    drawRoadPaths(ctx, tiers[3], 3, k);
     if (bridges.length) {
       ctx.save(); ctx.globalAlpha = sprAlpha(this.cam.z, 5, 6);
       const w = Math.min(70, 16 + this.cam.z * 2.2);
@@ -1065,7 +1073,7 @@ export class MapView {
   drawArmy3D(ctx, a, civ, rel, x, y, n, label = String(n)) {
     const z = this.cam.z, sel = a.id === this.selectedArmy;
     const tier = n >= 8 ? 2 : n >= 4 ? 1 : 0;
-    const sp = armySprite(civ, a.territoryId, tier);
+    const sp = armySprite(civ, a.territoryId, tier, rel === 'enemy' ? 'enemy' : 'friendly');
     const em = emblem(['army_small', 'army_medium', 'army_large'][tier], emblemPalette(rel, hsl(civ.color, -12)));
     let sa = sp ? sprAlpha(z, LOD.ARMY_SPRITE_START, LOD.ARMY_EMBLEM_END) : 0;
     if (!em && sp) sa = 1;
@@ -1092,7 +1100,8 @@ export class MapView {
         if (sup) { const sw = w * 0.55, sh = sw * sup.height / sup.width; ctx.drawImage(sup, x - w / 2 - sw * 0.55, baseY - sh * 0.9, sw, sh); }
       }
       // the formation, branded with the nation's own crest (0.35 faction identity: colour, gold rim, initials)
-      ctx.drawImage(getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24), x - w / 2, baseY - h, w, h);
+      const formationArt = sp.isRTK13Army ? sp : getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24);
+      ctx.drawImage(formationArt, x - w / 2, baseY - h, w, h);
       // air wings flying with the army
       const air = aircraftSprite(civ, a.territoryId, a.units, UNIT_BY_ID);
       if (air) { const aw2 = w * 0.75, ah = aw2 * air.height / air.width; ctx.drawImage(air, x - aw2 / 2, baseY - h - ah * 0.95, aw2, ah); }

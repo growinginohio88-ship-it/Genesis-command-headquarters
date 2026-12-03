@@ -16,6 +16,8 @@ import { dispatchSfx } from './sfx.js';
 import { commanderRankBadgeSvg, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
+import { EVENT_BY_ID } from '../data/events.js';
+import { eventStillSrc } from './event_art.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
@@ -1967,6 +1969,13 @@ export class GameUI {
       const res = this.s.commitImmediate(draft => enactAntiPiracyCharter(draft, this.s.playerId, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
       if (res.ok) this.refresh();
+      return;
+    }
+    if (a === 'event-art-view') {
+      const eventId = b.dataset.eventId, event = EVENT_BY_ID[eventId];
+      const era = event?.era || st.calendar?.eraId || 'ancient';
+      const src = eventStillSrc(eventId, era);
+      this.modal('HISTORICAL EVENT', event?.title || 'Event artwork', `<img src="${src}" alt="Historical event artwork" onerror="this.onerror=null;this.src='${eraBannerArt(era)}'" style="display:block;width:100%;max-width:800px;aspect-ratio:16/9;object-fit:contain;margin:0 auto;border-radius:8px"><p class="note" style="text-align:center;margin-top:8px">Historical event illustration</p>`, [['CLOSE', null]]);
       return;
     }
     if (a === 'news-turn') { this.newsIssueTurn = Number(b.dataset.nt); this.renderSheet(); return; }
