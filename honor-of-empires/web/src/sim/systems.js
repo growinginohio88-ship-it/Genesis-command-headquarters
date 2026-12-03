@@ -1,6 +1,6 @@
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { advanceReligion } from './religion.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero } from './war_depth.js';
@@ -206,14 +206,22 @@ export function airAt(s, civId, tid, bases = AIRMAP) {
   }
   return sum;
 }
-/** Air superiority: up to ±25% for the side that owns the sky. */
+/** Symmetric air-combat modifiers. Each side's mission affects its own forces. */
+function airCombatMults(s, tid, a, b, au = null, bu = null) {
+  // Anti-air attached to each army suppresses the opposing air arm over the battle.
+  const A = airAt(s, a, tid) / (1 + (bu ? supportOf(bu).airDefPct : 0) / 100);
+  const B = airAt(s, b, tid) / (1 + (au ? supportOf(au).airDefPct : 0) / 100);
+  return airMissionCombatMultipliers(
+    A,
+    B,
+    s.civilizations?.[a]?.airMission || 'superiority',
+    s.civilizations?.[b]?.airMission || 'superiority',
+    AIR.superiorityMax,
+  );
+}
+/** Legacy scalar used by siege calculations: the attacking side's air modifier. */
 function airMult(s, tid, a, b, au = null, bu = null) {
-  // anti-air with an army cuts the other side's air power over it
-  const A = airAt(s, a, tid) / (1 + (bu ? supportOf(bu).airDefPct : 0) / 100), B = airAt(s, b, tid) / (1 + (au ? supportOf(au).airDefPct : 0) / 100);
-  let mult = A + B > 0 ? 1 + AIR.superiorityMax / 100 * (A - B) / (A + B) : 1;
-  const missionA = AIR_MISSIONS[s.civilizations?.[a]?.airMission || 'superiority'];
-  if (A > 0 && missionA?.casBonus) mult += missionA.casBonus;
-  return mult;
+  return airCombatMults(s, tid, a, b, au, bu).attacker;
 }
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
@@ -888,9 +896,9 @@ function fieldBattle(s, tid, att, def, r, naval = false) {
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
   const aT = naval ? null : tacticOf(s, att[0], au), dT = naval ? null : tacticOf(s, def[0], du);
-  const sky = naval ? 1 : airMult(s, tid, aCiv, dCiv, au, du);
-  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky;
-  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === 'defend') ? 1.15 : 1) * tacticMult(dT, aT, du, true) / sky;
+  const sky = naval ? { attacker: 1, defender: 1 } : airCombatMults(s, tid, aCiv, dCiv, au, du);
+  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky.attacker;
+  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === 'defend') ? 1.15 : 1) * tacticMult(dT, aT, du, true) * sky.defender;
   const attackerWins = aS > dS;
   const ratio = attackerWins ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   const winLoss = 0.08 + 0.25 * ratio, loseLoss = 0.35 + 0.35 * (1 - ratio);
