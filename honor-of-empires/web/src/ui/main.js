@@ -59,8 +59,10 @@ scrim.addEventListener('click', e => { if (e.target === scrim && !loading) close
 function handleAppBack() {
   if (loading) return true;
   if (!$('game').hidden && window.__ui?.handleBack) return window.__ui.handleBack();
-  const anyOpen = [...document.querySelectorAll('.panel')].some(p => !p.hidden);
-  if (anyOpen) { closePanels(); return true; }
+  // Panels are CSS-hidden until .open; the HTML hidden property is not the panel state.
+  const openPanels = [...document.querySelectorAll('.panel.open')];
+  if (openPanels.length) { closePanels(); return true; }
+  if (panels['panel-exit']) { openPanel('panel-exit'); return true; }
   return false;
 }
 if (typeof window !== 'undefined') {
