@@ -4,7 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndu
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine } from './galactic_war.js';
@@ -215,6 +215,62 @@ function airMult(s, tid, a, b, au = null, bu = null) {
   const missionA = AIR_MISSIONS[s.civilizations?.[a]?.airMission || 'superiority'];
   if (A > 0 && missionA?.casBonus) mult += missionA.casBonus;
   return mult;
+}
+function applyFighterLossAtBase(s, civId, base, lossShare, r) {
+  if (lossShare <= 0) return 0;
+  const holders = [];
+  if (s.cities?.[base.id] && s.territories?.[base.id]?.owner === civId) holders.push(s.cities[base.id].garrison);
+  for (const army of Object.values(s.armies || {})) if (army.owner === civId && army.territoryId === base.id) holders.push(army.units);
+  let lost = 0;
+  for (const units of holders) for (const [unitId, count] of Object.entries(units || {})) {
+    const def = UNIT_BY_ID[unitId];
+    if (!def?.air || def.bomber || count <= 0) continue;
+    const total = Math.max(0, Math.floor(count));
+    let casualties = 0;
+    for (let i = 0; i < total; i++) if (r.chance(lossShare)) casualties++;
+    if (casualties) {
+      units[unitId] = Math.max(0, count - casualties);
+      if (!units[unitId]) delete units[unitId];
+      lost += casualties;
+    }
+  }
+  return lost;
+}
+/** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
+function airCombatUpdates(s, r) {
+  const civs = [...AIRMAP.keys()].sort();
+  for (let i = 0; i < civs.length; i++) for (let j = i + 1; j < civs.length; j++) {
+    const aCiv = civs[i], bCiv = civs[j];
+    if (!atWar(s, aCiv, bCiv) || !knows(s, aCiv, 'aviation') || !knows(s, bCiv, 'aviation')) continue;
+    const aBases = (AIRMAP.get(aCiv) || []).filter(base => base.fight > 0);
+    const bBases = (AIRMAP.get(bCiv) || []).filter(base => base.fight > 0);
+    const usedB = new Set();
+    for (const aBase of aBases) {
+      const candidates = bBases.filter(base => !usedB.has(base.id) &&
+        Math.hypot(base.x - aBase.x, base.y - aBase.y) <= Math.max(aBase.radius || 0, base.radius || 0));
+      if (!candidates.length) continue;
+      candidates.sort((x, y) => Math.hypot(x.x - aBase.x, x.y - aBase.y) - Math.hypot(y.x - aBase.x, y.y - aBase.y));
+      const bBase = candidates[0];
+      usedB.add(bBase.id);
+      const aMission = AIR_MISSIONS[s.civilizations[aCiv]?.airMission || 'superiority'] || AIR_MISSIONS.superiority;
+      const bMission = AIR_MISSIONS[s.civilizations[bCiv]?.airMission || 'superiority'] || AIR_MISSIONS.superiority;
+      const aPower = aBase.fight * (aMission.airAtMult || 1) * (aBase.radar || 1);
+      const bPower = bBase.fight * (bMission.airAtMult || 1) * (bBase.radar || 1);
+      const aLossShare = airCombatLossShare(aPower, bPower, AIR.fighterLoss);
+      const bLossShare = airCombatLossShare(bPower, aPower, AIR.fighterLoss);
+      const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
+      const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
+      if (lostA + lostB > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
+        news(s)({
+          kind: 'air',
+          text: 'Fighter engagement near ' + placeName(s, aBase.id) + ': ' +
+            (s.civilizations[aCiv]?.displayName || aCiv) + ' lost ' + lostA +
+            ' aircraft; ' + (s.civilizations[bCiv]?.displayName || bCiv) + ' lost ' + lostB + '.',
+          civIds: [aCiv, bCiv], territoryId: aBase.id, importance: 2,
+        });
+      }
+    }
+  }
 }
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
@@ -761,6 +817,8 @@ function militaryUpdates(s) {
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
+  AIRMAP = airBases(s);
+  airCombatUpdates(s, r);
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));
