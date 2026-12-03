@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { airMissionCombatMultipliers, isArtilleryOrAirUnit } from '../../honor-of-empires/web/src/sim/warfare_24.js';
 import { eraWarfareBonus, transferArmyUnitProgression } from '../../honor-of-empires/web/src/sim/military_xp.js';
+import { isArmyInSupply } from '../../honor-of-empires/web/src/sim/war_depth.js';
 
 test('air superiority gives reciprocal advantage modifiers to opposing forces', () => {
   const result = airMissionCombatMultipliers(100, 0, 'superiority', 'superiority', 25);
@@ -80,4 +81,30 @@ test('invalid or empty army retraining requests leave the army unchanged', () =>
   assert.equal(transferArmyUnitProgression(army, 'spearmen', 'swordsmen', 0), 0);
   assert.equal(transferArmyUnitProgression(army, 'spearmen', 'spearmen', 1), 0);
   assert.deepEqual(army, before);
+});
+
+test('orbital blockade cuts supply even on friendly territory and overrides orbital logistics', () => {
+  const state = {
+    turn: 20,
+    territories: { '101': { owner: 'defender', orbitalBlockadeUntil: 23 } },
+    civilizations: {},
+    diplomacy: {},
+    armies: {},
+  };
+  const ordinaryArmy = { owner: 'defender', territoryId: '101', units: { rifle_division: 2 } };
+  const tetheredArmy = { owner: 'defender', territoryId: '101', units: { orbital_logistics_u: 1 } };
+  assert.equal(isArmyInSupply(state, ordinaryArmy), false);
+  assert.equal(isArmyInSupply(state, tetheredArmy), false);
+
+  state.turn = 23;
+  assert.equal(isArmyInSupply(state, ordinaryArmy), true);
+  assert.equal(isArmyInSupply(state, tetheredArmy), true);
+});
+
+test('orbital blockade supply denial applies only while its three-turn window is active', () => {
+  const state = { turn: 8, territories: { '202': { owner: 'defender', orbitalBlockadeUntil: 11 } }, civilizations: {}, diplomacy: {} };
+  const army = { owner: 'defender', territoryId: '202', units: { rifle_division: 1 } };
+  assert.equal(isArmyInSupply(state, army), false);
+  state.turn = 11;
+  assert.equal(isArmyInSupply(state, army), true);
 });
