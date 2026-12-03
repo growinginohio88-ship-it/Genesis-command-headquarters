@@ -113,7 +113,9 @@ export const MARKET_PRICES = {
 export function setAirMission(state, civId, missionId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };
-  if (!state.research?.[civId]?.known?.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
+  const known = state.research?.[civId]?.known || [];
+  if (!known.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
+  if (missionId === 'bombing' && !known.includes('strategic_bombing')) return { ok: false, reason: 'Requires technology: Strategic Bombing' };
   civ.airMission = missionId;
   return { ok: true, missionId };
 }
