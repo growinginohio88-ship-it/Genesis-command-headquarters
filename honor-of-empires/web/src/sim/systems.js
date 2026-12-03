@@ -5,6 +5,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare } from './combat_operations.js';
+import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
@@ -184,17 +185,39 @@ let AIRMAP = new Map();
 /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
 function airBases(s) {
   const map = new Map();
-  const add = (civ, id, units) => {
+  const add = (civ, id, units, carrierFleet = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
     for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
+    let carrierWing = null;
+    if (carrierFleet) {
+      carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
+      fight += carrierWing.fight;
+      bomb += carrierWing.bomb;
+      radius = Math.max(radius, carrierWing.radius);
+      bradius = Math.max(bradius, carrierWing.bradius);
+    }
     if (!fight && !bomb) return;
     const p = isZone(id) ? { x: ZONES.get(id).cx, y: ZONES.get(id).cy } : { x: terr(id).lx, y: terr(id).ly };
     if (!map.has(civ)) map.set(civ, []);
-    map.get(civ).push({ id, x: p.x, y: p.y, fight, bomb, radius, bradius, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 });   // Radar Station ×1.5, Shield Generator ×2 (0.32 review)
+    const base = { id, x: p.x, y: p.y, fight, bomb, radius, bradius, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
+    if (carrierFleet && carrierWing?.aircraft) {
+      base.carrierFleetIds = [carrierFleet.id];
+      base.carrierAircraft = carrierWing.aircraft;
+    }
+    map.get(civ).push(base);   // Radar Station ×1.5, Shield Generator ×2 (0.32 review)
   };
   for (const c of Object.values(s.cities)) { const o = s.territories[c.territoryId]?.owner; if (o && !c.ruins) add(o, c.territoryId, c.garrison); }
-  for (const a of Object.values(s.armies)) add(a.owner, a.territoryId, a.units);
+  for (const a of Object.values(s.armies)) {
+    add(a.owner, a.territoryId, a.units);
+    if (isFleet(a)) add(a.owner, a.territoryId, {}, a);
+  }
   return map;
+}
+function recoverCarrierAirWings(s) {
+  for (const fleet of Object.values(s.armies || {})) {
+    if (!isFleet(fleet) || !(fleet.carrierAirLoss > 0)) continue;
+    if (friendlyPort(s, fleet.owner)(fleet.territoryId)) recoverCarrierAirWing(fleet, 0.12);
+  }
 }
 function effectiveAirMission(s, civId) {
   const requested = s.civilizations?.[civId]?.airMission || 'superiority';
@@ -235,6 +258,7 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
       lost += casualties;
     }
   }
+  for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
   return lost;
 }
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
@@ -252,6 +276,8 @@ function airCombatUpdates(s, r) {
           prior.bomb += base.bomb || 0;
           prior.radius = Math.max(prior.radius || 0, base.radius || 0);
           prior.radar = Math.max(prior.radar || 1, base.radar || 1);
+          prior.carrierFleetIds = [...new Set([...(prior.carrierFleetIds || []), ...(base.carrierFleetIds || [])])];
+          prior.carrierAircraft = (prior.carrierAircraft || 0) + (base.carrierAircraft || 0);
         } else grouped.set(base.id, { ...base });
       }
       return [...grouped.values()].filter(base => base.fight > 0);
@@ -301,10 +327,13 @@ function strategicBombing(s, r) {
       // interceptors take their toll on the bombers either way
       const loss = Math.min(0.5, AIR.bomberLoss * intercept / (b.bomb + 1));
       const holders = [s.territories[b.id]?.owner === civId ? s.cities[b.id]?.garrison : null, ...Object.values(s.armies).filter(a => a.owner === civId && a.territoryId === b.id).map(a => a.units)].filter(Boolean);
-      if (loss > 0) for (const units of holders) for (const u of Object.keys(units)) if (UNIT_BY_ID[u]?.bomber) {
-        const effLoss = isDroneUnit(u) ? loss * 0.5 : loss;
-        units[u] = Math.max(0, units[u] - Math.round(units[u] * effLoss));
-        if (!units[u]) delete units[u];
+      if (loss > 0) {
+        for (const units of holders) for (const u of Object.keys(units)) if (UNIT_BY_ID[u]?.bomber) {
+          const effLoss = isDroneUnit(u) ? loss * 0.5 : loss;
+          units[u] = Math.max(0, units[u] - Math.round(units[u] * effLoss));
+          if (!units[u]) delete units[u];
+        }
+        for (const fleetId of b.carrierFleetIds || []) applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
       }
       const pl = s.playerCivilizationId;
       const bMission = AIR_MISSIONS[civ.airMission || 'superiority'] || AIR_MISSIONS.superiority;
@@ -831,6 +860,7 @@ function militaryUpdates(s) {
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
+  recoverCarrierAirWings(s);
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));

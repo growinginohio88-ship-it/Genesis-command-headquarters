@@ -79,7 +79,17 @@ export const UPGRADES = {
   horse_archers: 'dragoons', dragoons: 'cavalry_division', war_elephants: 'cuirassiers',
   catapult: 'trebuchet', trebuchet: 'cannon', cannon: 'field_artillery', field_artillery: 'artillery_corps', artillery_corps: 'sp_artillery', sp_artillery: 'plasma_artillery',
   anti_tank_battalion: 'atgm_team', atgm_team: 'railgun_at', aa_battery: 'sam_battery', sam_battery: 'point_defense',
-  siege_engineers: 'engineer_battalion', field_surgeons: 'medical_corps', medical_corps: 'nanite_medics', recon_battalion: 'shield_projector',
+  siege_engineers: 'engineer_battalion', field_surgeons: 'medical_corps', medical_corps: 'nanite_medics', recon_battalion: 'ew_battalion',
+  // Carrier progression: carrier hulls keep their naval identity while their embarked air wings scale with technology.
+  fleet_carrier_i: 'supercarrier', supercarrier: 'carrier_dreadnought', amphib_assault_ship: null,
+  // Six reviewed near-neighbour pairs. They remain separate units: their prerequisites, roles,
+  // costs, combat profiles or specialisations differ; each receives an intentional forward path.
+  bireme: 'quinquereme', bireme_galley: 'heavy_quinquereme',
+  quinquereme: 'dromon', heavy_quinquereme: 'fireship_dromon',
+  dromon: 'bomb_ketch', fireship_dromon: 'siege_bomb_ketch',
+  bomb_ketch: 'escort_destroyer', siege_bomb_ketch: 'escort_destroyer',
+  railway_gun: 'cruise_missile_bat', railway_siege_gun: 'cruise_missile_bat',
+  manpads_team: 'swarm_flak', manpads_ad_team: 'swarm_flak',
 };
 
 const U = (id, name, requires, role, attack, defense, speed, cost, extra = {}) => ({ id, name, requires, role, attack, defense, speed, cost, manpower: 0.5, years: extra.years ?? 4, upkeep: extra.upkeep ?? { gold: Math.round((cost.gold || 0) / 90 * 100) / 100, food: 0.15 }, upgradesTo: null, ...extra });
