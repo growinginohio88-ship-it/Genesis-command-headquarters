@@ -831,8 +831,6 @@ function militaryUpdates(s) {
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
   AIRMAP = airBases(s);
-  airCombatUpdates(s, r);
-  AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));
   clearStaleOrders(s);
@@ -868,6 +866,10 @@ function militaryUpdates(s) {
     }
     if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
   }
+  // Resolve air interceptions after movement so aircraft fight from their current campaign positions.
+  AIRMAP = airBases(s);
+  airCombatUpdates(s, r);
+  AIRMAP = airBases(s);
   // battles: soldiers fight soldiers on land, galleys fight galleys at sea
   const byTerr = new Map();
   for (const a of Object.values(s.armies)) { if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
