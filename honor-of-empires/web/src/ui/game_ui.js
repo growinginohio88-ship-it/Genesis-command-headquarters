@@ -9,7 +9,7 @@ import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition } from '../sim/b
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, spyBonus, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
-import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
+import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine, buyStrategicResource } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
@@ -696,6 +696,15 @@ export class GameUI {
       const rel = st.diplomacy[pairKey(pid, owner.id)];
       if (rel?.status === 'war' && strikeWeapon(st, pid)) { const o = { type: 'wmd_strike', territoryId: tid }; const v = this.probe(o); h += `<div class="row"><div class="main"><b>${strikeWeapon(st, pid) === 'orbital_bombardment' ? 'ORBITAL STRIKE' : 'FUSION STRIKE'} ☢</b><span>Kill most of the people here, wreck the city and the armies in it. Moves the Doomsday Clock ${DOOM.strikeClock[strikeWeapon(st, pid)]} points; every nation will hate you.</span><span class="cost">${costText(DOOM.strike.cost)}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act danger" data-a="wmd" data-t="${tid}" ${v !== true ? 'disabled' : ''}>STRIKE</button></div>`; }
       if (rel?.status === 'war' && knows(st, pid, 'strategic_bombing') && city) { const o = { type: 'set_bomb_target', territoryId: tid }; h += `<div class="acts"><button class="act danger" data-a="order" data-o='${JSON.stringify(o)}'>BOMB THIS CITY</button></div>`; }
+      if (!mine && this.player().eraId === 'future' && knows(st, pid, 'orbital_mechanics')) {
+        const opsHtml = GALACTIC_OPS.map(op => {
+          const cost = galacticOpCost(st, pid, op.id);
+          const eligibility = galacticOpEligibility(st, pid, tid, op.id);
+          const canExecute = eligibility === true;
+          return `<div class="row"><div class="main"><b>${op.icon} ${esc(op.name)}</b><span class="cost">${fmt(cost.gold)} Gold · ${fmt(cost.influence)} Influence</span><span>${esc(op.text)}</span>${canExecute ? '' : `<span class="why">${esc(eligibility)}</span>`}</div><button class="act sm danger" data-a="galactic-op" data-op="${op.id}" data-t="${tid}" ${canExecute ? '' : 'disabled'}>EXECUTE</button></div>`;
+        }).join('');
+        h += `<div class="sec">GALACTIC OPERATIONS</div><p class="note">Future-era theatre actions. Operations require Orbital Mechanics, a hostile target, and a declared war; individual actions also require the listed resources and any special orbital conditions.</p>${opsHtml}`;
+      }
       h += `<div class="acts"><button class="act" data-a="nation" data-c="${owner.id}">${esc(owner.displayName.toUpperCase())}</button></div><p class="note">Relations: ${rel?.status === 'war' ? '<span class="pill war">WAR</span>' : rel?.status === 'alliance' ? '<span class="pill ally">ALLIED</span>' : 'peace'} · opinion ${Math.round(rel?.opinion ?? 0)}</p>`;
     }
     const armies = Object.values(st.armies).filter(a => a.territoryId === tid);
@@ -2015,6 +2024,13 @@ export class GameUI {
       const res = this.s.commitImmediate(draft => enactAntiPiracyCharter(draft, this.s.playerId, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
       if (res.ok) this.refresh();
+      return;
+    }
+    if (a === 'galactic-op') {
+      const targetId = b.dataset.t, opId = b.dataset.op;
+      const result = this.s.commitImmediate(draft => executeGalacticOp(draft, pid, targetId, opId, item => pushNews(draft, { ...item, turn: draft.turn + 1 })));
+      this.toast(result.ok ? result.summary : result.reason, !result.ok);
+      if (result.ok) this.refresh();
       return;
     }
     if (a === 'retire-campaign') { this.retireCampaign(); return; }
