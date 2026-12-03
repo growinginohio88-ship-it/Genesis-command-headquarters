@@ -4,7 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndu
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine } from './galactic_war.js';
@@ -962,7 +962,16 @@ function retreat(s, a) {
   const opts = isFleet(a) ? fleetNeighbors(s, a.owner, a.territoryId, friendlyPort(s, a.owner)) : terr(a.territoryId).adj;
   const back = isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))
     : opts.find(n => s.territories[n].owner === a.owner) ?? opts.find(n => !s.territories[n].owner || allied(s, a.owner, s.territories[n].owner));
-  if (back) { a.territoryId = back; a.order = null; }
+  if (back) {
+    const withdrawal = withdrawalCapabilityForArmy(s, a, { encircled: !isFleet(a) && isEncircled(s, a, terr) });
+    const pursued = Object.values(s.armies || {}).some(enemy => enemy.id !== a.id && enemy.territoryId === back && atWar(s, a.owner, enemy.owner) && (isFleet(a) ? isFleet(enemy) : hasMounted(enemy.units || {})));
+    const retreatLoss = clamp((62 - withdrawal) / 360 + (pursued ? 0.06 : 0), 0, 0.20);
+    a.territoryId = back;
+    a.order = null;
+    a.lastWithdrawalTurn = s.turn;
+    a.withdrawalCapability = withdrawal;
+    if (retreatLoss > 0) applyArmyCasualties(a, retreatLoss);
+  }
   else { releaseGeneral(s, a); delete s.armies[a.id]; }
 }
 /**
