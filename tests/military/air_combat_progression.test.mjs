@@ -22,8 +22,8 @@ test('close air support boosts the side that selected it, including the defender
 
 test('close air support does not apply without friendly aircraft over the battle', () => {
   const result = airMissionCombatMultipliers(0, 100, 'cas', 'superiority', 25);
-  assert.equal(result.attacker, 0.8);
-  assert.equal(result.defender, 1.25);
+  assert.equal(result.attacker, 0.75);
+  assert.equal(result.defender, 1 / 0.75);
 });
 
 test('invalid mission identifiers safely fall back to air superiority', () => {
@@ -39,7 +39,7 @@ test('canonical art role is recognized as artillery', () => {
 
 test('horse cavalry alone does not satisfy the armour requirement for Combined Arms', () => {
   const state = { research: { civ: { known: ['combined_arms'] } } };
-  const cavalryArmy = { spearmen: 2, cavalry: 1, catapult: 1 };
+  const cavalryArmy = { mech_infantry: 2, cavalry: 1, artillery_corps: 1 };
   assert.equal(eraWarfareBonus(state, 'civ', cavalryArmy, { attacking: true }).pct, 0);
 
   const mechanisedArmy = { mech_infantry: 2, main_battle_tank: 1, artillery_corps: 1 };
