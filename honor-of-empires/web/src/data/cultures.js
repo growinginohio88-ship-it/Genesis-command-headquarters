@@ -102,3 +102,31 @@ export const GREAT_PERSON_TRAITS = [
   { id: 'visionary', name: 'Visionary', governor: { research: 0.8, buildSpeed: 20 }, general: {}, leader: { researchPct: 15, spacePct: 20 } },
 ];
 export const TRAIT_BY_ID = Object.fromEntries(GREAT_PERSON_TRAITS.map(t => [t.id, t]));
+
+
+/** ENG-021 — era-aware civilian titles for the Great Person roster. */
+export const CIVILIAN_GP_TITLES = {
+ administrator:{ancient:'Steward',medieval:'High Steward',modern:'Administrator',future:'Systems Administrator'},
+ agrarian:{ancient:'Land Warden',medieval:'Master of the Fields',modern:'Agricultural Director',future:'Biosphere Steward'},
+ builder:{ancient:'Master Builder',medieval:'Royal Architect',modern:'Chief Engineer',future:'Megastructure Architect'},
+ merchant:{ancient:'Caravan Master',medieval:'Merchant Prince',modern:'Trade Magnate',future:'Exchange Director'},
+ scholar:{ancient:'Scribe',medieval:'Scholar',modern:'Scientist',future:'Research Director'},
+ zealot:{ancient:'High Priest',medieval:'Grand Theologian',modern:'Spiritual Advisor',future:'Ideology Architect'},
+ unifier:{ancient:'Peace Speaker',medieval:'Chancellor',modern:'Interior Minister',future:'Integration Director'},
+ engineer:{ancient:'Artificer',medieval:'Master Engineer',modern:'Chief Engineer',future:'Systems Architect'},
+ diplomat:{ancient:'Envoy',medieval:'Ambassador',modern:'Foreign Minister',future:'Envoy Plenipotentiary'},
+ philosopher:{ancient:'Sage',medieval:'Philosopher',modern:'Public Intellectual',future:'Ethics Director'},
+ industrialist:{ancient:'Craft Master',medieval:'Guild Master',modern:'Industrialist',future:'Production Director'},
+ spymaster:{ancient:'Whisperer',medieval:'Spymaster',modern:'Intelligence Director',future:'Signal Master'},
+ visionary:{ancient:'Seer',medieval:'Visionary',modern:'Futurist',future:'Singularity Advocate'},
+ tactician:{ancient:'War Advisor',medieval:'Marshal-Counsel',modern:'Defence Advisor',future:'Strategy Analyst'},
+ defender:{ancient:'Wall Warden',medieval:'Castellan',modern:'Home Defence Director',future:'Shield Architect'},
+ horselord:{ancient:'Horse Master',medieval:'Stable Lord',modern:'Cavalry Inspector',future:'Mobility Director'},
+ admiral:{ancient:'Harbour Master',medieval:'Admiral of the Coast',modern:'Naval Director',future:'Fleet Systems Lead'},
+ conqueror:{ancient:'War Chief',medieval:'Warlord',modern:'Campaign Director',future:'Theatre Commander'},
+};
+const CIVILIAN_TITLE_ERA={ancient:'ancient',bronze:'ancient',iron:'ancient',medieval:'medieval',renaissance:'medieval',industrial:'modern',modern:'modern',future:'future'};
+export function civilianTitleFor(traitId,eraId='ancient'){
+ const row=CIVILIAN_GP_TITLES[traitId]; if(!row)return 'Notable';
+ return row[CIVILIAN_TITLE_ERA[eraId]||'ancient']||row.ancient||'Notable';
+}

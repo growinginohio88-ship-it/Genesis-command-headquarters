@@ -8,42 +8,10 @@
  */
 
 export const CULTURAL_PILLARS = {
-  'Woodland People': {
-    strength: '+20% Timber · +25% Forest Ambush · Stretches enemy supply in woods',
-    uniqueBuild: 'Sacred Grove & Forest Watch-Roads (+15% Wood & +4 Stability)',
-    uniqueUnits: 'Celtic Warriors → Samurai → Forest Rangers',
-    effects: { woodPct: 15, stability: 4 },
-  },
-  'Mountain People': {
-    strength: '+20% Stone · +25% Highland Defense',
-    uniqueBuild: 'Imperial / Roman Stone Roads (Faster road march & +15% Trade income)',
-    uniqueUnits: 'Hoplites → Roman Legions → Alpine Guard',
-    effects: { tradePct: 15, buildSpeed: 10 },
-    romanRoads: true,
-  },
-  'Plains People': {
-    strength: '+20% Food · −20% Cavalry & Mounted Cost',
-    uniqueBuild: 'Royal Yam Relay Network (+1 Land Supply Reach & +10% Manpower)',
-    uniqueUnits: 'Steppe Horse Archers → Winged Hussars → Armor Spearheads',
-    effects: { manpowerPct: 10 },
-    extraSupplyReach: 1,
-  },
-  'Coastal People': {
-    strength: '+20% Coastal Food · Early Coastal Seafaring',
-    uniqueBuild: 'Grand Maritime Arsenal (+25% Fleet Power & Auto-Suppresses Piracy)',
-    uniqueUnits: 'Triremes → Venetian Galleasses → Carrier Strike Groups',
-    effects: { navalPct: 25 },
-  },
-  'Desert People': {
-    strength: '+20% Caravan & Trade Gold · Desert Endurance',
-    uniqueBuild: 'Qanat Canal & Caravanserai (+20% Food & +15% Gold)',
-    uniqueUnits: 'Nubian Archers → Mamluk Lancers → Desert SpecOps',
-    effects: { foodPct: 20, goldPct: 15 },
-  },
-  'Arctic People': {
-    strength: '+25% Arctic/Winter Defense · Hardy Coastal Raiders',
-    uniqueBuild: 'Northern Icebreaker Shipyards (+20% Build Speed & +15% Attack)',
-    uniqueUnits: 'Viking Huscarls → Ski Infantry → Polar Exo-Commandos',
-    effects: { buildSpeed: 20, attackPct: 15 },
-  },
+  'Woodland People': { strength:'+20% Timber · +15% Forest Defence · Leaner gold', uniqueBuild:'Sacred Grove & Forest Watch-Roads (+10% Wood & +4 Stability)', uniqueUnits:'Celtic Warriors → Samurai → Forest Rangers', effects:{ woodPct:10, stability:4 } },
+  'Mountain People': { strength:'+20% Stone · +10% Mine Gold · +15% Highland Defence', uniqueBuild:'Imperial / Roman Stone Roads (+12% Trade & +8% Build Speed)', uniqueUnits:'Hoplites → Roman Legions → Alpine Guard', effects:{ tradePct:12, buildSpeed:8 }, romanRoads:true },
+  'Plains People': { strength:'+18% Food · −15% Mounted Cost · +16% Manpower (package total)', uniqueBuild:'Royal Yam Relay Network (+1 Land Supply Reach & +8% Manpower)', uniqueUnits:'Steppe Horse Archers → Winged Hussars → Armor Spearheads', effects:{ manpowerPct:8 }, extraSupplyReach:1 },
+  'Coastal People': { strength:'+18% Coastal Food · +23% Trade (package total)', uniqueBuild:'Grand Maritime Arsenal (+8% Trade & +12% Fleet Power)', uniqueUnits:'Triremes → Venetian Galleasses → Carrier Strike Groups', effects:{ tradePct:8, navalPct:12 } },
+  'Desert People': { strength:'Desert fertility · +22% Gold · +12% Trade (package total)', uniqueBuild:'Qanat Canal & Caravanserai (+12% Food & +10% Gold)', uniqueUnits:'Nubian Archers → Mamluk Lancers → Desert SpecOps', effects:{ foodPct:12, goldPct:10 } },
+  'Arctic People': { strength:'Arctic sustenance · +12% Trade & Manpower · Leaner gold', uniqueBuild:'Northern Icebreaker Shipyards (+12% Build Speed)', uniqueUnits:'Viking Huscarls → Ski Infantry → Polar Exo-Commandos', effects:{ buildSpeed:12 } },
 };

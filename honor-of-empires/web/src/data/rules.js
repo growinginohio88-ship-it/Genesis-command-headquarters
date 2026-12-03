@@ -425,15 +425,14 @@ export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
 /** The six starting peoples from Muse's menu. Each favours its home terrain. */
 export const PEOPLES = {
-  // Passives follow the master bundle's TERRAIN_* list where the game has the system; the rest are
-  // listed in `pending` and switch on when attrition, supply and terrain movement arrive.
-  'Woodland People': { id: 'woodland', bundle: 'TERRAIN_WOODLAND', terrain: 'woodland', terrains: ['woodland', 'jungle'], effects: { woodPct: 25, buildSpeed: 15, defenseTerrain: { woodland: 25, jungle: 25 } }, text: '+25% timber; +15% build speed; +25% defence in forest and jungle (ambush).', pending: ['Enemy supply -20% in your woods'] },
-  'Mountain People': { id: 'mountain', bundle: 'TERRAIN_MOUNTAIN', terrain: 'mountains', effects: { stonePct: 25, goldPct: 10, defenseTerrain: { mountains: 25 } }, text: '+25% stone; +10% gold from mines; +25% defence in the highlands.', pending: ['Mountain movement cost -15%'] },
-  'Plains People': { id: 'plains', bundle: 'TERRAIN_PLAINS', terrain: 'plains', effects: { foodPct: 15, mountedCostPct: -20 }, text: '+15% food from fields and herds; mounted units cost 20% less.', pending: ['Flatland movement +20%', 'Open-field shock +15%'] },
-  'Coastal People': { id: 'coastal', bundle: 'TERRAIN_COASTAL', terrain: 'plains', terrains: ['plains', 'woodland', 'jungle', 'mountains', 'desert'], coastal: true, effects: { coastalFoodPct: 20, seafaring: true }, text: '+20% food on coasts; canoes from the start; wayfinders cross the open ocean once you know Sailing; longer voyages.', pending: ['Amphibious assault +15%'] },
-  'Desert People': { id: 'desert', bundle: 'TERRAIN_DESERT', terrain: 'desert', effects: { desertFertility: 0.6, goldPct: 10, tradePct: 15 }, text: 'Oases make deserts fertile to you; +10% gold; +15% caravan trade.', pending: ['Desert attrition -35%'] },
-  'Arctic People': { id: 'arctic', bundle: 'TERRAIN_ARCTIC', terrain: 'arctic', effects: { arcticFertility: 0.5, manpowerPct: 15, tradePct: 15, defenseTerrain: { arctic: 15 } }, text: 'Arctic lands sustain you; +15% manpower; +15% fur and ivory trade; +15% defence in snow.', pending: ['Cold attrition -30%'] },
-};
+  // ENG-017 core starting-culture identity bonuses. Cultural-pillar effects are additive.
+  'Woodland People': { id:'woodland', bundle:'TERRAIN_WOODLAND', terrain:'woodland', terrains:['woodland','jungle'], effects:{ woodPct:20, buildSpeed:10, stability:4, goldPct:-5, defenseTerrain:{ woodland:15, jungle:15 } }, text:'+20% timber; +10% build; +4 stability; −5% gold; +15% forest/jungle defence.', pending:['Enemy supply −20% in your woods'] },
+  'Mountain People': { id:'mountain', bundle:'TERRAIN_MOUNTAIN', terrain:'mountains', effects:{ stonePct:20, goldPct:10, buildSpeed:10, foodPct:-5, defenseTerrain:{ mountains:15 } }, text:'+20% stone; +10% gold; +10% build; −5% food; +15% mountain defence.', pending:['Mountain movement cost −15%'] },
+  'Plains People': { id:'plains', bundle:'TERRAIN_PLAINS', terrain:'plains', effects:{ foodPct:18, manpowerPct:8, mountedCostPct:-15 }, text:'+18% food; +8% manpower; mounted units cost 15% less.', pending:['Flatland movement +20%'] },
+  'Coastal People': { id:'coastal', bundle:'TERRAIN_COASTAL', terrain:'plains', terrains:['plains','woodland','jungle','mountains','desert'], coastal:true, effects:{ coastalFoodPct:18, tradePct:15, seafaring:true }, text:'+18% coastal food; +15% trade; early seafaring.', pending:['Amphibious assault +15%'] },
+  'Desert People': { id:'desert', bundle:'TERRAIN_DESERT', terrain:'desert', effects:{ desertFertility:0.55, goldPct:12, tradePct:12, foodPct:-5 }, text:'Desert fertility 0.55; +12% gold; +12% trade; −5% food.', pending:['Desert attrition −35%'] },
+  'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence.', pending:['Cold attrition −30%'] },
+};;
 
 /** Difficulty, one table read everywhere. Each step up is harder on every line:
  *  start = starting stocks; combat = battle strength; yield = research and gold per turn; army = how large an army
