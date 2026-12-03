@@ -812,7 +812,7 @@ function militaryUpdates(s) {
     }
   }
   // ships whose port was lost (captured, razed) put out to sea
-  for (const a of Object.values(s.armies)) if (isFleet(a) && !isZone(a.territoryId) && !friendlyPort(s, a.owner)(a.territoryId)) { const z = zonesOf(a.territoryId)[0]; if (z) { a.territoryId = z; a.order = null; } else { releaseGeneral(s, a); delete s.armies[a.id]; } }
+  for (const a of Object.values(s.armies)) if (isFleet(a) && !isZone(a.territoryId) && !friendlyPort(s, a.owner)(a.territoryId)) { const z = zonesOf(a.territoryId)[0]; if (z) { a.territoryId = z; a.order = null; } else { a.units = {}; releaseGeneral(s, a); delete s.armies[a.id]; } }
   updateBlockades(s);
   strategicBombing(s, r);
   // sieges, assaults and raids against enemy cities
@@ -905,6 +905,9 @@ function fieldBattle(s, tid, att, def, r, naval = false) {
   for (const d of def) { const _cmD = (s.civilizations[d.owner]?.industrialDoctrine === 'trench_attrition' ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[d.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[d.generalId]?.goldSkill]?.casMult ?? 1); applyArmyCasualties(d, (attackerWins ? loseLoss : winLoss) * dMed * _cmD); if (unitCount(d.units) > 0) { grantArmyExperience(d, !attackerWins, 0.7 + ratio); grantCommanderExperience(s, d, !attackerWins); } }
   for (const a of att) { a.tacticalPhaseDepth = tacticalPhaseDepth(s, a.owner); applyCombatOutcome(s, a, { casualtyShare: attackerWins ? winLoss : loseLoss, won: attackerWins, encircled: aEnc }); }
   for (const d of def) { d.tacticalPhaseDepth = tacticalPhaseDepth(s, d.owner); applyCombatOutcome(s, d, { casualtyShare: attackerWins ? loseLoss : winLoss, won: !attackerWins, encircled: dEnc }); }
+  const losers = attackerWins ? def : att;
+  for (const l of losers) retreat(s, l);
+  // Retreat losses are part of the engagement outcome and must be included in reports.
   const attRem = countArmiesMen(att), defRem = countArmiesMen(def);
   recordBattleStats(s, {
     attArmies: att, defArmies: def, attackerWins,
@@ -913,8 +916,6 @@ function fieldBattle(s, tid, att, def, r, naval = false) {
   });
   for (const cid of new Set(att.map(x => x.owner))) addBattleWarExhaustion(s, cid, Math.max(0, attDeployed - attRem));
   for (const cid of new Set(def.map(x => x.owner))) addBattleWarExhaustion(s, cid, Math.max(0, defDeployed - defRem));
-  const losers = attackerWins ? def : att;
-  for (const l of losers) retreat(s, l);
   const name = placeName(s, tid);
   const civA = s.civilizations[aCiv], civD = s.civilizations[dCiv];
   const big = civA.isPlayer || civD.isPlayer;
