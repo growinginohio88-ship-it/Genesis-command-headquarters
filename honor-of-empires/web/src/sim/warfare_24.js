@@ -41,7 +41,7 @@ export const AIR_MISSIONS = {
 };
 
 /**
- * Resolve each side's air mission independently.
+ * Resolve each side's air mission independently; CAS is additive to the sky-control modifier.
  * Superiority remains symmetric (the defender receives the reciprocal modifier);
  * Close Air Support boosts only the force whose aircraft actually cover the battle.
  */
