@@ -928,8 +928,8 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     attKia: attLost, defKia: defLost,
     captives: Math.round((attackerWins ? defLost : attLost) * 0.22),
   });
-  for (const cid of new Set((engagement.attackerArmyIds || []).map(id => s.armies?.[id]?.owner).filter(Boolean))) addBattleWarExhaustion(s, cid, attLost);
-  for (const cid of new Set((engagement.defenderArmyIds || []).map(id => s.armies?.[id]?.owner).filter(Boolean))) addBattleWarExhaustion(s, cid, defLost);
+  addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  addBattleWarExhaustion(s, engagement.defenderId, defLost);
   const aCiv = engagement.attackerId, dCiv = engagement.defenderId;
   const name = placeName(s, engagement.territoryId);
   const attGeneral = att[0] ? gpOf(s, att[0])?.name || null : null;
@@ -955,7 +955,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     civIds: [aCiv, dCiv], territoryId: engagement.territoryId,
     importance: big ? 3 : (report?.isLegendary ? 2 : 1),
   });
-  warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + unitCount(attackerWins ? merge(def) : merge(att)) / 4);
+  warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + (attackerWins ? engagement.unitStacksDefender : engagement.unitStacksAttacker) / 4);
   engagement.status = "resolved";
   engagement.phase = "resolution";
   engagement.resolved = true;
@@ -976,7 +976,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     engagement = {
       key, territoryId: tid, naval, attackerId: aCiv, defenderId: dCiv,
       attackerArmyIds: [], defenderArmyIds: [],
-      deployedAttacker: 0, deployedDefender: 0,
+      deployedAttacker: 0, deployedDefender: 0, unitStacksAttacker: 0, unitStacksDefender: 0,
       startedTurn: s.turn, rounds: 0, phase: "opening", phaseDepth: 1,
       status: "active", attackerEncircled: false, defenderEncircled: false,
     };
@@ -987,8 +987,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
       if (!army || ids.includes(army.id)) continue;
       ids.push(army.id);
       const men = countArmiesMen([army]);
-      if (side === "attacker") engagement.deployedAttacker += men;
-      else engagement.deployedDefender += men;
+      if (side === "attacker") { engagement.deployedAttacker += men; engagement.unitStacksAttacker += unitCount(army.units); }
+      else { engagement.deployedDefender += men; engagement.unitStacksDefender += unitCount(army.units); }
     }
   };
   addParticipants(att, engagement.attackerArmyIds, "attacker");
