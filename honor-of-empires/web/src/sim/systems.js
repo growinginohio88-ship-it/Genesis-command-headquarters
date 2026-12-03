@@ -196,13 +196,17 @@ function airBases(s) {
   for (const a of Object.values(s.armies)) add(a.owner, a.territoryId, a.units);
   return map;
 }
+function effectiveAirMission(s, civId) {
+  const requested = s.civilizations?.[civId]?.airMission || 'superiority';
+  return requested === 'bombing' && !knows(s, civId, 'strategic_bombing') ? 'superiority' : requested;
+}
 /** Fighter power a nation (and its allies) can put over a place. */
 export function airAt(s, civId, tid, bases = AIRMAP) {
   const p = isZone(tid) ? { x: ZONES.get(tid).cx, y: ZONES.get(tid).cy } : { x: terr(tid).lx, y: terr(tid).ly };
   let sum = 0;
   for (const [owner, list] of bases) {
     if (owner !== civId && !allied(s, owner, civId)) continue;
-    const mDef = AIR_MISSIONS[s.civilizations?.[owner]?.airMission || 'superiority'] || AIR_MISSIONS.superiority;
+    const mDef = AIR_MISSIONS[effectiveAirMission(s, owner)] || AIR_MISSIONS.superiority;
     for (const b of list) if (b.fight && Math.hypot(b.x - p.x, b.y - p.y) <= b.radius) sum += b.fight * (b.id === tid ? b.radar : 1) * (mDef.airAtMult || 1);   // 0.32 review: Radar ×1.5, Shield Generator ×2 (airDefence)
   }
   return sum;
@@ -265,8 +269,8 @@ function airCombatUpdates(s, r) {
       candidates.sort((x, y) => Math.hypot(x.x - aBase.x, x.y - aBase.y) - Math.hypot(y.x - aBase.x, y.y - aBase.y));
       const bBase = candidates[0];
       usedB.add(bBase.id);
-      const aMission = AIR_MISSIONS[s.civilizations[aCiv]?.airMission || 'superiority'] || AIR_MISSIONS.superiority;
-      const bMission = AIR_MISSIONS[s.civilizations[bCiv]?.airMission || 'superiority'] || AIR_MISSIONS.superiority;
+      const aMission = AIR_MISSIONS[effectiveAirMission(s, aCiv)] || AIR_MISSIONS.superiority;
+      const bMission = AIR_MISSIONS[effectiveAirMission(s, bCiv)] || AIR_MISSIONS.superiority;
       const aPower = aBase.fight * (aMission.airAtMult || 1) * (aBase.radar || 1);
       const bPower = bBase.fight * (bMission.airAtMult || 1) * (bBase.radar || 1);
       const aLossShare = airCombatLossShare(aPower, bPower, AIR.fighterLoss);
@@ -287,7 +291,7 @@ function airCombatUpdates(s, r) {
 }
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
-    const civ = s.civilizations[civId]; if (!civ?.alive) continue;
+    const civ = s.civilizations[civId]; if (!civ?.alive || !knows(s, civId, 'strategic_bombing')) continue;
     for (const b of list) {
       if (!b.bomb) continue;
       const inRange = (tid) => Math.hypot(terr(tid).lx - b.x, terr(tid).ly - b.y) <= b.bradius;
