@@ -16,6 +16,7 @@ import {
   combatReadinessMultiplier,
   engagementPhaseForRound,
   engagementShouldCollapse,
+  airCombatLossShare,
 } from '../../honor-of-empires/web/src/sim/combat_operations.js';
 
 function state(known = []) {
@@ -125,4 +126,11 @@ test('persistent engagements progress through technology-enabled phases and reso
   assert.equal(engagementShouldCollapse({ remaining: 8, deployed: 100, resolve: 95 }), false);
   assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 12 }), true);
   assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 60 }), false);
+});
+
+test('air interception attrition reflects relative fighter strength', () => {
+  assert.equal(airCombatLossShare(100, 0), 0);
+  assert.ok(airCombatLossShare(100, 100) > 0);
+  assert.ok(airCombatLossShare(200, 100) < airCombatLossShare(100, 100));
+  assert.ok(airCombatLossShare(10, 100) <= 0.14);
 });
