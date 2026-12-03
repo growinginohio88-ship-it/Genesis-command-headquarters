@@ -258,7 +258,7 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
       lost += casualties;
     }
   }
-  for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID);
+  for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
   return lost;
 }
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
@@ -333,7 +333,7 @@ function strategicBombing(s, r) {
           units[u] = Math.max(0, units[u] - Math.round(units[u] * effLoss));
           if (!units[u]) delete units[u];
         }
-        for (const fleetId of b.carrierFleetIds || []) applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID);
+        for (const fleetId of b.carrierFleetIds || []) applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
       }
       const pl = s.playerCivilizationId;
       const bMission = AIR_MISSIONS[civ.airMission || 'superiority'] || AIR_MISSIONS.superiority;
