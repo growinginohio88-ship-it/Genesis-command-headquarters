@@ -130,3 +130,9 @@ export function civilianTitleFor(traitId,eraId='ancient'){
  const row=CIVILIAN_GP_TITLES[traitId]; if(!row)return 'Notable';
  return row[CIVILIAN_TITLE_ERA[eraId]||'ancient']||row.ancient||'Notable';
 }
+
+/** Roster label: generals retain their military trait identity; other roles use era-aware civilian titles. */
+export function greatPersonRosterTitle(traitId, eraId='ancient', role='none') {
+  const traitName = TRAIT_BY_ID[traitId]?.name || 'Great Person';
+  return role === 'general' ? traitName : civilianTitleFor(traitId, eraId) + ' (' + traitName + ')';
+}

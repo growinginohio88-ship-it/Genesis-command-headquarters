@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PEOPLES } from '../honor-of-empires/web/src/data/rules.js';
 import { CULTURAL_PILLARS } from '../honor-of-empires/web/src/data/cultural_pillars.js';
-import { GREAT_PERSON_TRAITS, TRAIT_BY_ID, CIVILIAN_GP_TITLES, civilianTitleFor } from '../honor-of-empires/web/src/data/cultures.js';
+import { GREAT_PERSON_TRAITS, TRAIT_BY_ID, CIVILIAN_GP_TITLES, civilianTitleFor, greatPersonRosterTitle } from '../honor-of-empires/web/src/data/cultures.js';
 const six=['Woodland People','Mountain People','Plains People','Coastal People','Desert People','Arctic People'];
 test('six starting peoples retain both complete additive layers',()=>{
  assert.deepEqual(Object.keys(PEOPLES).sort(),[...six].sort());
@@ -37,4 +37,6 @@ test('civilian titles map all eight game eras',()=>{
  assert.equal(civilianTitleFor('administrator','modern'),'Administrator');
  assert.equal(civilianTitleFor('administrator','future'),'Systems Administrator');
  assert.equal(civilianTitleFor('missing','future'),'Notable');
+ assert.equal(greatPersonRosterTitle('administrator','medieval','governor'),'High Steward (Administrator)');
+ assert.equal(greatPersonRosterTitle('tactician','future','general'),'Tactician');
 });
