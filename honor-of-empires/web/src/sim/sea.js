@@ -1,7 +1,7 @@
 /**
  * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
- * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark and
- * land on any coast. In this build a port is a city with a Harbor.
+ * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark aboard
+ * dedicated transport-capable fleets and land on any coast. In this build a port is a city with a Harbor.
  *   Coastal zones: open from Sailing (Coastal People: canoes from the start).
  *   Deep zones: open with Ocean Navigation (Renaissance, a later build); Coastal People's
  *   wayfinders may cross deep water once they know Sailing.
@@ -31,7 +31,7 @@ export function transportFleetForVoyage(state, civId, army, route) {
   const required = Object.values(army.units || {}).reduce((sum, count) => sum + Math.max(0, Number(count) || 0), 0);
   if (!required) return null;
   return Object.values(state.armies || {})
-    .filter(fleet => fleet.owner === civId && route.includes(fleet.territoryId) && !fleet.order)
+    .filter(fleet => fleet.owner === civId && !fleet.order && (route.includes(fleet.territoryId) || zonesOf(fleet.territoryId).some(zoneId => route.includes(zoneId))))
     .filter(fleet => {
       const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
       if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
