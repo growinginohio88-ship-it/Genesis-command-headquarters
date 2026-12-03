@@ -28,6 +28,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/orders_transaction.test.mjs
       - name: ENG-013 cross-system regression
         run: node --experimental-default-type=module --test tests/eng013_integration.test.mjs
+      - name: ENG-014 era availability regression
+        run: node --experimental-default-type=module --test tests/research_era_gates.test.mjs
       - name: ART-WO-012/014 asset manifest regression
         run: node --experimental-default-type=module --test tests/art_wo_012_014_manifest.test.mjs
       - name: ART-WO-012/014 and roads renderer regression

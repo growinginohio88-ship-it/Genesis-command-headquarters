@@ -32,7 +32,7 @@ test('technology prerequisites are complete and acyclic', () => {
 });
 
 
-test('future-era research remains queued until the civilization reaches that era', () => {
+test('legacy future-era queue entries are removed until the civilization reaches that era', () => {
   const futureTech = TECHS.find(t => !t.locked && !t.repeatable && (ERA_BY_ID[t.era]?.index ?? 0) >= 4);
   assert.ok(futureTech);
   const state = {
@@ -40,9 +40,10 @@ test('future-era research remains queued until the civilization reaches that era
   };
   const research = { known: [...futureTech.requires], current: null, progress: 35, queue: [futureTech.id], partial: {} };
   assert.equal(nextFromQueue(research, state, 'c'), null);
-  assert.deepEqual(research.queue, [futureTech.id], 'future research should remain in the queue');
+  assert.deepEqual(research.queue, [], 'future research must not remain queued');
   assert.equal(research.current, null);
   state.civilizations.c.eraId = futureTech.era;
+  research.queue.push(futureTech.id);
   assert.equal(nextFromQueue(research, state, 'c'), futureTech.id);
   assert.equal(research.current, futureTech.id);
 });

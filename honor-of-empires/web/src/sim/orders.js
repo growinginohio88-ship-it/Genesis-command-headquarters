@@ -14,7 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, findFleetRoute } from './sea.js';
 import { hashString, pairKey } from './util.js';
-import { researchPath, setResearch } from './research.js';
+import { researchPath, setResearch, techEraAvailable } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
@@ -131,6 +131,7 @@ function validateBody(o, state, civ, dup) {
       const t = TECH_BY_ID[o.techId];
       if (!t) return 'Unknown technology';
       if (t.locked) return `${t.name} arrives in a later build`;
+      if (!techEraAvailable(state, o.civId, o.techId)) return `${t.name} unlocks in the ${ERA_BY_ID[t.era]?.name || t.era} Era`;
       if (knows(state, o.civId, o.techId)) return 'Already known';
       if (t.repeatable && state.research[o.civId].current === t.id) return 'Already researching';
       if (o.path) { const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology'; return true; }
