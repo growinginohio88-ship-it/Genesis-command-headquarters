@@ -11,7 +11,7 @@
     HTMLMediaElement.prototype.pause = function () {};
   }
   function labelFor(el, kind) {
-    const alt = el.getAttribute('alt') || el.getAttribute('aria-label') || el.getAttribute('title');
+    const alt = el.getAttribute('alt') || el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('class') || el.getAttribute('id');
     const source = el.getAttribute('src') || el.getAttribute('poster') || el.querySelector?.('img')?.getAttribute('src') || '';
     const file = source.split(/[?#]/)[0].split('/').pop()?.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
     return String(alt || file || (kind === 'VIDEO' ? 'CINEMATIC / ANIMATION' : 'VISUAL ASSET')).trim().slice(0, 64);
@@ -24,7 +24,8 @@
     const box = document.createElement('div');
     box.className = 'hoe-review-placeholder';
     box.dataset.assetKind = kind.toLowerCase();
-    box.textContent = '[' + kind + ' PLACEHOLDER: ' + label + ']';
+    box.textContent = kind === 'VECTOR ART' ? ((rect.width >= 80 || rect.height >= 80) ? '[VECTOR ART: ' + label + ']' : '[VEC]') : '[' + kind + ' PLACEHOLDER: ' + label + ']';
+    box.title = kind + ' placeholder: ' + label;
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', kind + ' placeholder: ' + label);
     const width = rect.width || Number(el.getAttribute('width')) || 0;
@@ -74,7 +75,7 @@
   observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster'] });
   const banner = document.createElement('div');
   banner.id = 'hoe-review-mode-banner';
-  banner.textContent = 'REVIEW BUILD · GAME CODE ACTIVE · ART / SPRITES / VIDEO / AUDIO DISABLED';
+  banner.textContent = 'REVIEW BUILD · ART / AUDIO OFF';
   const mountBanner = () => { if (!banner.isConnected && document.body) document.body.appendChild(banner); };
   mountBanner();
   document.addEventListener('DOMContentLoaded', mountBanner, { once: true });
