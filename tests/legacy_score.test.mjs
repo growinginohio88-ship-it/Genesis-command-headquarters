@@ -69,6 +69,6 @@ test('completed Wonder legacy is retained by score recomputation, not a transien
   advanceWonders(state, () => {});
   assert.equal(state.civilizations.c.score, 0, 'wonder completion should not write a transient score value');
   scoreUpdate(state);
-  assert.equal(state.civilizations.c.score, before, 'recomputed score must include the completed wonder legacy value');
+  assert.equal(state.civilizations.c.score, before + wonder.legacy, 'recomputed score must include the completed wonder legacy value exactly once');
   assert.equal(state.civilizations.c.scoreParts.influence >= wonder.legacy, true);
 });
