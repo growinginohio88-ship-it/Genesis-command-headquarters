@@ -43,6 +43,21 @@ export function availableCombatCapabilities(state, civId) {
   return Object.keys(COMBAT_CAPABILITIES).filter(id => combatCapabilityUnlocked(state, civId, id));
 }
 
+/** Resolve the visible tactical phase from round count and researched depth. */
+export function engagementPhaseForRound(round, phaseDepth) {
+  if (phaseDepth <= 1) return 'engagement';
+  if (round <= 1) return 'opening';
+  return round % 2 === 0 ? 'main_engagement' : 'maneuver';
+}
+
+/** Early-collapse rule shared by land and naval engagements. */
+export function engagementShouldCollapse({ remaining, deployed, resolve, minimumResolve = 18, minimumRemainingPct = 0.12 } = {}) {
+  const live = Math.max(0, Number(remaining) || 0);
+  const initial = Math.max(0, Number(deployed) || 0);
+  const stamina = clamp(Number(resolve) || 0, 0, 100);
+  return live <= 0 || stamina <= minimumResolve || (initial > 0 && live <= Math.max(1, initial * minimumRemainingPct));
+}
+
 /** Tactical depth grows with research; Ancient armies retain a simple engagement model. */
 export function tacticalPhaseDepth(state, civId) {
   const known = knownTechs(state, civId);
