@@ -885,7 +885,7 @@ function militaryUpdates(s) {
     }
   }
   // ships whose port was lost (captured, razed) put out to sea
-  for (const a of Object.values(s.armies)) if (isFleet(a) && !isZone(a.territoryId) && !friendlyPort(s, a.owner)(a.territoryId)) { const z = zonesOf(a.territoryId)[0]; if (z) { a.territoryId = z; a.order = null; } else { a.units = {}; releaseGeneral(s, a); delete s.armies[a.id]; } }
+  for (const a of Object.values(s.armies)) if (isFleet(a) && !isZone(a.territoryId) && !friendlyPort(s, a.owner)(a.territoryId)) { const z = zonesOf(a.territoryId)[0]; if (z) { a.territoryId = z; a.order = null; } else { releaseGeneral(s, a); delete s.armies[a.id]; } }
   updateBlockades(s);
   strategicBombing(s, r);
   // sieges, assaults and raids against enemy cities
@@ -975,6 +975,13 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     const losers = attackerWins ? def : att;
     for (const army of losers) if (s.armies?.[army.id] && unitCount(army.units)) retreat(s, army);
   }
+  if (attackerWins && options.rng) for (const army of att) {
+    if (s.armies?.[army.id] && unitCount(army.units) > 0 && armyAvgRank(army) >= 2 &&
+      options.rng.chance(0.25) &&
+      Object.values(s.greatPeople || {}).filter(g => g.civId === army.owner && g.alive).length < maxGreatPeopleCap(s, army.owner)) {
+      promoteVeteranFromArmy(s, army.owner, army.id, news(s));
+    }
+  }
   const attRem = countArmiesMen(att), defRem = countArmiesMen(def);
   const attLost = Math.max(0, engagement.deployedAttacker - attRem);
   const defLost = Math.max(0, engagement.deployedDefender - defRem);
@@ -1022,10 +1029,10 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     kind: engagement.naval ? "navy" : "battle",
     text: (engagement.naval ? "Sea battle off " : "Battle of ") + name + ": " +
       (winner?.displayName || "The victor") + " defeat" + (winner?.isPlayer ? "" : "s") + " " +
-      (loser?.displayName || "the opposing force") + " after " + duration + " campaign " +
-      (duration === 1 ? "turn" : "turns") + rankTag + ".",
+      (loser?.displayName || "the opposing force") + (engagement.tacticText ? " (" + engagement.tacticText + ")" : "") +
+      " after " + duration + " campaign " + (duration === 1 ? "turn" : "turns") + rankTag + ".",
     civIds: [aCiv, dCiv], territoryId: engagement.territoryId,
-    importance: big ? 3 : (report?.isLegendary ? 2 : 1),
+    importance: big ? 3 : (report?.isLegendary ? 2 : ((engagement.unitStacksAttacker || 0) + (engagement.unitStacksDefender || 0) > 12 ? 1 : 0)),
   });
   warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + (attackerWins ? engagement.unitStacksDefender : engagement.unitStacksAttacker) / 4);
   engagement.status = "resolved";
@@ -1074,22 +1081,23 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
   const aT = naval ? null : tacticOf(s, att[0], au), dT = naval ? null : tacticOf(s, def[0], du);
   const sky = naval ? 1 : airMult(s, tid, aCiv, dCiv, au, du);
-  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.92, 1.08) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky * combatReadinessMultiplier(s, att);
-  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.92, 1.08) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * tacticMult(dT, aT, du, true) * combatReadinessMultiplier(s, def) / sky;
+  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky * combatReadinessMultiplier(s, att);
+  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * tacticMult(dT, aT, du, true) * combatReadinessMultiplier(s, def) / sky;
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
   const winLoss = 0.025 + 0.08 * ratio, loseLoss = 0.05 + 0.12 * (1 - ratio);
   const aSup = supportOf(au), dSup = supportOf(du);
   const trenchLv = s.territories?.[tid]?.fieldWorks?.trenches || 0;
-  const aMed = (1 + aSup.casualtyPct / 100) * (1 + 0.10 * trenchLv);
-  const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.10 * trenchLv);
+  const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
+  const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
+  const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[army.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
-      grantArmyExperience(army, attackerAhead, 0.35 + ratio);
+      grantArmyExperience(army, attackerAhead, 0.7 + ratio);
       grantCommanderExperience(s, army, attackerAhead);
     }
   }
@@ -1098,7 +1106,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
-      grantArmyExperience(army, !attackerAhead, 0.35 + ratio);
+      grantArmyExperience(army, !attackerAhead, 0.7 + ratio);
       grantCommanderExperience(s, army, !attackerAhead);
     }
   }
@@ -1122,7 +1130,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
   if (attCollapsed || defCollapsed) {
     const attackerWins = defCollapsed && !attCollapsed ? true : attCollapsed && !defCollapsed ? false : attackerAhead;
-    finalizeEngagement(s, engagement, attackerWins, { retreatLosers: true });
+    finalizeEngagement(s, engagement, attackerWins, { retreatLosers: true, rng: r });
   } else if (engagement.rounds === 1) {
     const playerInvolved = s.civilizations[aCiv]?.isPlayer || s.civilizations[dCiv]?.isPlayer;
     if (playerInvolved) news(s)({
@@ -1189,7 +1197,7 @@ function retreat(s, a) {
     a.withdrawalCapability = withdrawal;
     if (retreatLoss > 0) applyArmyCasualties(a, retreatLoss);
   }
-  else { releaseGeneral(s, a); delete s.armies[a.id]; }
+  else { a.units = {}; releaseGeneral(s, a); delete s.armies[a.id]; }
 }
 /**
  * Taking a city.
