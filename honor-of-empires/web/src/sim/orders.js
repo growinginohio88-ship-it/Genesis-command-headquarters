@@ -48,6 +48,7 @@ export function orderCost(state, o) {
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0));
     case 'build': return { ...(BUILDING_BY_ID[o.buildingId]?.cost || {}) };
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
+    case 'promote_officer': return { influence: 15 };
     case 'rearm_army': {
       const a = state.armies[o.armyId];
       const tier = a ? cityEquipTier(state, o.civId, a.territoryId) : 0;
@@ -549,7 +550,10 @@ export function pay(state, civId, cost) { const s = state.resources[civId]; for 
 
 export function applyOrder(state, o, ctx) {
   const civ = state.civilizations[o.civId];
-  if (o.type !== 'transform') pay(state, o.civId, orderCost(state, o));
+  // World Wonder construction owns its one-time deduction inside startWonder(),
+  // which also validates the full pre-payment balance. All other ordinary orders
+  // use the shared payment path; transform charges in applyTransformation().
+  if (o.type !== 'transform' && o.type !== 'build_wonder') pay(state, o.civId, orderCost(state, o));
   switch (o.type) {
     case 'research': {
       const R = state.research[o.civId];
@@ -734,7 +738,6 @@ export function applyOrder(state, o, ctx) {
     case 'resolve_event': applyEventChoice(state, o.civId, o.eventId, o.choiceIdx, ctx.news); break;
     case 'assign_council': assignCouncilSeat(state, o.civId, o.seatId, o.gpId || null); break;
     case 'promote_officer': {
-      state.resources[o.civId].influence = Math.max(0, (state.resources[o.civId].influence || 0) - 15);
       promoteVeteranFromArmy(state, o.civId, o.armyId, ctx.news);
       break;
     }
@@ -742,8 +745,6 @@ export function applyOrder(state, o, ctx) {
       const a = state.armies[o.armyId];
       if (a && a.owner === o.civId) {
         const tier = cityEquipTier(state, o.civId, a.territoryId);
-        const cost = orderCost(state, o);
-        state.resources[o.civId].gold = Math.max(0, (state.resources[o.civId].gold || 0) - (cost.gold || 0));
         a.equip = { w: Math.max(a.equip?.w || 0, tier), a: Math.max(a.equip?.a || 0, tier) };
       }
       break;
