@@ -14,6 +14,8 @@ import {
   advanceCombatReadiness,
   advanceFrontOperations,
   combatReadinessMultiplier,
+  engagementPhaseForRound,
+  engagementShouldCollapse,
 } from '../../honor-of-empires/web/src/sim/combat_operations.js';
 
 function state(known = []) {
@@ -102,4 +104,15 @@ test('strategic bombing mission stays locked until its own technology is researc
   assert.match(locked.reason, /Strategic Bombing/);
   s.research.c.known.push('strategic_bombing');
   assert.equal(setAirMission(s, 'c', 'bombing').ok, true);
+});
+
+test('persistent engagements progress through technology-enabled phases and resolve early on collapse', () => {
+  assert.equal(engagementPhaseForRound(1, 1), 'engagement');
+  assert.equal(engagementPhaseForRound(1, 4), 'opening');
+  assert.equal(engagementPhaseForRound(2, 4), 'main_engagement');
+  assert.equal(engagementPhaseForRound(3, 4), 'maneuver');
+  assert.equal(engagementShouldCollapse({ remaining: 0, deployed: 100, resolve: 80 }), true);
+  assert.equal(engagementShouldCollapse({ remaining: 10, deployed: 100, resolve: 80 }), true);
+  assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 12 }), true);
+  assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 60 }), false);
 });
