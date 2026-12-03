@@ -287,6 +287,22 @@ export class GameUI {
     if (speed) this.schedule();
   }
   schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && !this.st.armies[id]?.auto)); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
+  nearestManualEngagement() {
+    const pid = this.s.playerId, cam = this.map?.cam || { x: 0, y: 0 };
+    const list = Object.values(this.st?.activeEngagements || {}).filter(e =>
+      [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && !this.st.armies[id]?.auto)
+    );
+    return list.sort((a, b) => {
+      const A = terr(a.territoryId), B = terr(b.territoryId);
+      return Math.hypot((A?.lx ?? 0) - cam.x, (A?.ly ?? 0) - cam.y) - Math.hypot((B?.lx ?? 0) - cam.x, (B?.ly ?? 0) - cam.y);
+    })[0] || null;
+  }
+  jumpToNearestEngagement() {
+    const engagement = this.nearestManualEngagement();
+    if (!engagement) { this.openPanel('military'); return; }
+    this.openPanel('military');
+    this.map.animateTo(engagement.territoryId, 6);
+  }
   /** What deserves a look before the turn ends. Critical items stop the player once with a compact warning; the rest only ride along. */
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -310,8 +326,9 @@ export class GameUI {
     let r; try { r = this.turnReview(); } catch (e) { r = { crit: [], info: [] }; }
     if (!r.crit.length || (this.prefs.turnWarnings === false && !r.crit.some(x => x.kind === 'combat'))) return this.endTurn();
     const li = (x) => `<li>${esc(x.text)}</li>`;
+    const combat = r.crit.find(x => x.kind === 'combat');
     this.modal('BEFORE YOU END THE TURN', '', `<ul>${r.crit.map(li).join('')}</ul>${r.info.length ? `<p class="note">${r.info.map(x => esc(x.text)).join(' ')}</p>` : ''}`,
-      [['REVIEW', () => this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
+      [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => combat ? this.jumpToNearestEngagement() : this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
   }
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
