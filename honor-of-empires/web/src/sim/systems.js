@@ -966,14 +966,18 @@ const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] 
  * plan, supply, encirclement and temporary combat effects.
  */
 export function armyGroupStrength(s, civId, armies, options = {}) {
+  const { opposingArmies = [], defending = false, ...strengthOptions } = options;
   let total = 0;
   for (const army of armies || []) {
     if (!army || !unitCount(army.units)) continue;
-    total += unitsStrength(s, civId, army.units, {
-      ...options,
+    const strength = unitsStrength(s, civId, army.units, {
+      ...strengthOptions,
       general: gpOf(s, army),
       army,
     });
+    total += strength * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
+      ? 1
+      : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
   return total;
 }
@@ -1100,11 +1104,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
-  const aTmult = naval ? 1 : armyGroupTacticMultiplier(s, att, def, false);
-  const dTmult = naval ? 1 : armyGroupTacticMultiplier(s, def, att, true);
   const sky = naval ? { attacker: 1, defender: 1 } : airCombatMults(s, tid, aCiv, dCiv, au, du);
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * aTmult * sky.attacker * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * dTmult * sky.defender * combatReadinessMultiplier(s, def);
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
@@ -1229,22 +1231,17 @@ export function tacticMult(mine, theirs, units, defending) {
   return 1 + pct / 100;
 }
 
-/** Weighted pairwise tactic value; one army's stance cannot silently command every allied army. */
-export function armyGroupTacticMultiplier(s, armies, opposingArmies, defending = false) {
-  const own = (armies || []).filter(a => unitCount(a?.units) > 0);
+/** Resolve one army's tactic against the weighted mix of opposing army tactics. */
+export function armyTacticMultiplier(s, army, opposingArmies, defending = false) {
   const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
-  const ownTotal = own.reduce((n, a) => n + unitCount(a.units), 0);
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
-  if (!ownTotal || !enemyTotal) return 1;
+  if (!army || !enemyTotal) return 1;
+  const mine = tacticOf(s, army, army.units);
   let weighted = 0;
-  for (const army of own) {
-    const ownWeight = unitCount(army.units) / ownTotal;
-    const mine = tacticOf(s, army, army.units);
-    for (const opponent of enemy) {
-      const enemyWeight = unitCount(opponent.units) / enemyTotal;
-      const theirs = tacticOf(s, opponent, opponent.units);
-      weighted += ownWeight * enemyWeight * tacticMult(mine, theirs, army.units, defending);
-    }
+  for (const opponent of enemy) {
+    const enemyWeight = unitCount(opponent.units) / enemyTotal;
+    const theirs = tacticOf(s, opponent, opponent.units);
+    weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending);
   }
   return weighted;
 }
