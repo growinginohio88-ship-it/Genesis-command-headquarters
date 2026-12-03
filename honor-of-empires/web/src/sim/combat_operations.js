@@ -171,6 +171,7 @@ export function advanceFrontOperations(state) {
     op.supplyReady = armies.filter(army => !army.lowSupply).length;
     op.supplyReadinessPct = armies.length ? Math.round(op.supplyReady / armies.length * 100) : 0;
     op.armyCount = armies.length;
+    op.phaseDepth = tacticalPhaseDepth(state, front.owner);
     const friendlyMass = armies.reduce((sum, army) => sum + Object.values(army.units || {}).reduce((n, count) => n + Math.max(0, Number(count) || 0), 0), 0);
     const enemyTerritories = new Set(front.enemyLine || []);
     const enemyArmies = Object.values(state.armies || {}).filter(army => army.owner === front.enemy && enemyTerritories.has(army.territoryId));
@@ -178,8 +179,13 @@ export function advanceFrontOperations(state) {
     op.friendlyMass = friendlyMass;
     op.enemyMassKnown = enemyMass;
     op.relativePressure = Math.round((friendlyMass / Math.max(1, enemyMass)) * 100);
-    op.status = armies.length ? 'active' : 'awaiting_forces';
-    op.phase = op.turnsActive <= 1 ? 'opening' : ((op.turnsActive % 2) ? 'main_engagement' : 'maneuver');
+    const atWar = state.diplomacy?.[[front.owner, front.enemy].sort().join('|')]?.status === 'war';
+    op.status = !atWar ? 'concluded' : armies.length ? 'active' : 'awaiting_forces';
+    if (!atWar) op.phase = 'resolution';
+    else if (!armies.length) op.phase = 'awaiting_forces';
+    else if (op.turnsActive <= 1) op.phase = 'opening';
+    else if (op.phaseDepth < 3) op.phase = 'main_engagement';
+    else op.phase = (op.turnsActive % 2) ? 'main_engagement' : 'maneuver';
     advanced++;
   }
   return advanced;
