@@ -3,7 +3,7 @@ import { advanceReligion } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
-import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero } from './war_depth.js';
+import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
@@ -758,6 +758,8 @@ function militaryUpdates(s) {
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
+  // Refresh supply before combat so readiness uses this turn's actual logistics state.
+  for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
