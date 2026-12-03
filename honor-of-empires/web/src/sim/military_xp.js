@@ -128,9 +128,9 @@ export function transferArmyUnitProgression(army, fromId, toId, requestedCount) 
 
   const targetCount = Math.max(0, Math.floor(Number(army.units[toId]) || 0));
   const sourceHp = Math.max(0.05, Math.min(1, Number(army.hp?.[fromId] ?? 1) || 1));
-  const targetHp = Math.max(0.05, Math.min(1, Number(army.hp?.[toId] ?? 1) || 1));
+  const targetHp = targetCount > 0 ? Math.max(0.05, Math.min(1, Number(army.hp?.[toId] ?? 1) || 1)) : 1;
   const sourceXp = Math.max(0, Number(army.xp?.[fromId]) || 0);
-  const targetXp = Math.max(0, Number(army.xp?.[toId]) || 0);
+  const targetXp = targetCount > 0 ? Math.max(0, Number(army.xp?.[toId]) || 0) : 0;
   const combinedCount = targetCount + moved;
 
   army.hp ??= {};
