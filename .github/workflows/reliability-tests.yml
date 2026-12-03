@@ -50,6 +50,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/military/persistent_engagements_acceptance.test.mjs
       - name: Military air combat and retraining regression
         run: node --experimental-default-type=module --test tests/military/air_combat_progression.test.mjs
+      - name: Carrier air wings and unit-pair integrity
+        run: node --experimental-default-type=module --test tests/military/carrier_air_and_unit_catalog.test.mjs
       - name: Unit upgrade path integrity
         run: node --experimental-default-type=module --test tests/military/unit_upgrade_paths_acceptance.test.mjs
       - name: Diplomacy and intelligence acceptance
