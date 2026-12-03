@@ -907,7 +907,7 @@ export class GameUI {
     const html = `
       <div class="battle-banner" style="border-color:${rankMeta.color}">
         <div class="bb-rank" style="color:${rankMeta.color}">${esc(rankMeta.label.toUpperCase())}${rep.isLegendary ? ' ★' : ''}</div>
-        <div class="bb-meta">${esc(rep.year)} · ${esc(rep.placeName)}${rep.durationTurns > 1 ? ` · ${rep.durationYears > 0 ? (Math.round(rep.durationYears * 10) / 10) + ' campaign years' : rep.durationTurns + ' campaign turns'}` : ''}${rep.highlight ? ` · ${esc(rep.highlight)}` : ''}${rep.tacticText ? ` · ${esc(rep.tacticText)}` : ''}</div>
+        <div class="bb-meta">${esc(rep.year)} · ${esc(rep.placeName)}${rep.durationYears > 0 ? ` · ${Math.round(rep.durationYears * 10) / 10} campaign years` : rep.durationTurns > 1 ? ` · ${rep.durationTurns} campaign turns` : ''}${rep.highlight ? ` · ${esc(rep.highlight)}` : ''}${rep.tacticText ? ` · ${esc(rep.tacticText)}` : ''}</div>
         ${rep.isLegendary ? `<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div><video src="src/assets/cinematics/heroic_victory.mp4" autoplay muted loop playsinline style="width:100%;max-height:130px;object-fit:cover;border-radius:6px;margin-top:6px"></video>` : ''}
       </div>
       <div class="battle-grid">
