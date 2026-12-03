@@ -8,13 +8,38 @@
  * Zone ids start with 'Z'; territory ids are numeric strings, so the two never collide.
  */
 import { SEA_ZONES, TERRITORY_ZONES } from '../data/sea_zones.js';
-import { PEOPLES } from '../data/rules.js';
+import { PEOPLES, UNIT_BY_ID } from '../data/rules.js';
 import { MAP, terr } from './world.js';
 
 export const ZONES = new Map(SEA_ZONES.map(z => [z.id, z]));
 export const isZone = (id) => typeof id === 'string' && id.charCodeAt(0) === 90; // 'Z'
 export const zonesOf = (tid) => TERRITORY_ZONES[tid] || [];
 export const hasSeaAccess = (tid) => zonesOf(tid).length > 0;
+
+/** Total embarked land-unit capacity carried by a fleet's dedicated transport vessels. */
+export function fleetTransportCapacity(fleetOrUnits) {
+  const units = fleetOrUnits?.units || fleetOrUnits || {};
+  return Object.entries(units).reduce((total, [unitId, count]) => {
+    const capacity = Math.max(0, Number(UNIT_BY_ID[unitId]?.transportCapacity) || 0);
+    return total + capacity * Math.max(0, Number(count) || 0);
+  }, 0);
+}
+
+/** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
+export function transportFleetForVoyage(state, civId, army, route) {
+  if (!army || !Array.isArray(route) || !route.length) return null;
+  const required = Object.values(army.units || {}).reduce((sum, count) => sum + Math.max(0, Number(count) || 0), 0);
+  if (!required) return null;
+  return Object.values(state.armies || {})
+    .filter(fleet => fleet.owner === civId && route.includes(fleet.territoryId) && !fleet.order)
+    .filter(fleet => {
+      const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
+      if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
+      const used = fleet.transportUsedTurn === state.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
+      return fleetTransportCapacity(fleet) - used >= required;
+    })
+    .sort((a, b) => fleetTransportCapacity(b) - fleetTransportCapacity(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
+}
 
 const knows = (state, civId, t) => !!state.research[civId]?.known.includes(t);
 const people = (state, civId) => PEOPLES[state.civilizations[civId]?.people]?.effects || {};

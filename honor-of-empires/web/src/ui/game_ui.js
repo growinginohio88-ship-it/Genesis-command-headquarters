@@ -38,7 +38,7 @@ import { terr, MAP, pushNews } from '../sim/world.js';
 import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, canEnter, neighbors, orderCost, greatPersonCost } from '../sim/orders.js';
-import { isZone, zonesOf, fleetNeighbors, placeName } from '../sim/sea.js';
+import { isZone, zonesOf, fleetNeighbors, fleetTransportCapacity, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
 import { ROLES, COUNTER } from '../data/combat.js';
@@ -1413,7 +1413,9 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId;
     const pend = this.pendingFor(o => o.armyId === a.id);
     let h = pend.map(o => `<div class="row"><div class="main"><b>${o.type === 'army_move' ? `${FLEET_STANCE[o.stance]} → ${esc(placeName(st, o.targetId))}` : o.type.replace('_', ' ')} <span class="pill queued">END TURN</span></b></div><button class="act" data-a="cancel" data-id="${o.orderId}">UNDO</button></div>`).join('');
-    h += `<div class="sec">COMMAND</div><p class="note">Galleys guard crossings: an army cannot cross water where enemy ships lie unless your own fleet is there. A fleet off an enemy coast blockades it: no harbor income, no sea trade, faster starvation in a siege.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
+    const lift = fleetTransportCapacity(a);
+    const liftUsed = a.transportUsedTurn === st.turn ? Math.max(0, Number(a.transportUsed) || 0) : 0;
+    h += `<div class="sec">COMMAND</div><p class="note">Transport lift: <b>${liftUsed}/${lift}</b> land unit stacks committed this turn. Armies can cross water only when a friendly transport fleet with enough spare lift is stationed along the route. Escort fleets also contest enemy waters and blockade ports.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
       <div class="acts">${a.order ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>HOLD</button>` : ''}${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>DOCK IN PORT</button>` : ''}${Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && isFleet(x)).map(x => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>MERGE INTO ${esc(x.name.toUpperCase())}</button>`).join('')}<button class="act" data-a="rename" data-kind="army" data-id="${a.id}">RENAME</button><button class="act danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>SCUTTLE</button></div>`;
     return h;
   }
@@ -2483,23 +2485,38 @@ export class GameUI {
     const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : engagement.phase === 'resolution' ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
     const effect = engagement.naval ? '⚓  🌊  ⚓' : (st.civilizations[pid]?.eraId === 'future' ? '⚡  ✦  ⚡' : ['industrial', 'modern'].includes(st.civilizations[pid]?.eraId) ? '💥  ✈  💥' : '⚔  🛡  ⚔');
+    const stageArt = (data) => {
+      const army = data.armies[0];
+      if (!army) return '<span class="force">⚔</span>';
+      const owner = st.civilizations[army.owner];
+      return armyUnitStripHtml(army.units, owner, UNIT_BY_ID, unitId => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
+    };
     const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b>${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} soldiers <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Resolve <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<style>
       .engagement-modal{max-width:920px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
-      .eng-stage .force{font-size:34px;animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .force.right{animation-name:engAdvanceR}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}
+      .eng-stage .eng-sprite{width:38%;min-width:0;overflow:hidden}.eng-stage .eng-sprite .army-strip{display:flex;overflow:hidden;max-width:100%;gap:4px}.eng-stage .eng-sprite.left{animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .eng-sprite.right{animation:engAdvanceR 1.8s ease-in-out infinite alternate}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}.eng-plan-row{border-top:1px solid #334155;padding:8px 0}.eng-plan-row>b{display:block;margin-bottom:3px}.eng-plan-row .acts{gap:5px;flex-wrap:wrap}
       @keyframes engAdvance{from{transform:translateX(-8px)}to{transform:translateX(10px)}}@keyframes engAdvanceR{from{transform:translateX(8px)}to{transform:translateX(-10px)}}@keyframes engFlash{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
       @media(max-width:600px){.eng-sides{grid-template-columns:1fr}.eng-stage{padding:10px}.eng-stage .force{font-size:25px}}
     </style><div class="card engagement-modal"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : 'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
-      <div class="eng-stage"><span class="force">${engagement.naval ? '⚓' : '⚔'}</span><span class="clash">${effect}</span><span class="force right">${engagement.naval ? '⚓' : '🛡'}</span></div>
+      <div class="eng-stage"><div class="eng-sprite left">${stageArt(attacker)}</div><span class="clash">${effect}</span><div class="eng-sprite right">${stageArt(defender)}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      <p class="note">The engagement advances one combat round with each campaign turn. Tactical depth is unlocked by research. Orders are unlimited; commander skill affects execution, not whether an order is attempted.</p>
+      <p class="note">Each completed campaign turn advances one deterministic combat round. Set a battle plan now to shape the next phase; research expands the depth of available tactical phases. You may command directly, delegate to your generals, or observe.</p>
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
+      <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
+      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-close>CLOSE</button></div>
     </div>`;
     m.addEventListener('click', e => {
+      const planButton = e.target.closest('[data-engage-plan]');
+      if (planButton) {
+        const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
+        const res = this.s.commitImmediate(draft => setArmyBattlePlan(draft, pid, armyId, planId));
+        this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
+        m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
+      }
       const manage = e.target.closest('[data-engage-manage]');
       if (manage) { const id = manage.dataset.engageManage; m.remove(); this.openArmyDetailsModal(id); return; }
       if (e.target.closest('[data-engage-command]')) {

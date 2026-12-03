@@ -24,7 +24,7 @@ import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
 import { createRng, advanceYears, advanceCalendar, calendarYears, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, strategicIncome, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, fleetNeighbors, placeName } from './sea.js';
+import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
@@ -187,7 +187,7 @@ function airBases(s) {
   const map = new Map();
   const add = (civ, id, units, carrierFleet = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
-    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
+    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
     let carrierWing = null;
     if (carrierFleet) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
@@ -886,7 +886,17 @@ function militaryUpdates(s) {
           if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot sail to ${terr(next).name}: enemy galleys hold the waters. Send a fleet to clear the way.`, civIds: [a.owner], territoryId: cur, importance: 2 });
           break;
         }
-        moveTo(a, next); i++; steps = 0; // landing ends the march
+        const transport = transportFleetForVoyage(s, a.owner, a, voyage);
+        if (!transport) {
+          if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot cross to ${terr(next).name}: no available transport fleet with enough lift capacity is stationed along the route.`, civIds: [a.owner], territoryId: cur, importance: 2 });
+          break;
+        }
+        const liftUsed = unitCount(a.units);
+        transport.transportUsedTurn = s.turn;
+        transport.transportUsed = (transport.transportUsedTurn === s.turn ? Number(transport.transportUsed || 0) : 0) + liftUsed;
+        a.lastTransportFleetId = transport.id;
+        a.lastTransportTurn = s.turn;
+        moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
       } else {
         moveTo(a, next); i++;
         steps -= stepCost(s, a.owner, cur, next);
@@ -1005,7 +1015,14 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
       general: gpOf(s, army),
       army,
     });
-    total += strength * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
+    const plan = BATTLE_PLANS[army.battlePlan] || BATTLE_PLANS.standard;
+    const mountedShare = Object.entries(army.units || {}).reduce((sum, [unitId, count]) =>
+      sum + (UNIT_BY_ID[unitId]?.mounted || UNIT_BY_ID[unitId]?.role === 'armor' ? Math.max(0, count) : 0), 0) /
+      Math.max(1, unitCount(army.units));
+    const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
+      (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
+    const planMultiplier = Math.max(0.5, 1 + planPct / 100);
+    total += strength * planMultiplier * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
