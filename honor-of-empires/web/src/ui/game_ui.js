@@ -2456,7 +2456,8 @@ export class GameUI {
       const own = armies.filter(army => army.owner === pid);
       const roster = armies.slice(0, 2).map(army => {
         const general = army.generalId ? st.greatPeople?.[army.generalId] : null;
-        return `<div class="eng-army"><b>${esc(army.name)}</b><span>${unitCount(army.units)} unit stacks · ${menOf(army.units, army.hp).toLocaleString()} soldiers${general ? ' · Cmdr ' + esc(general.name) : ''}</span></div>`;
+        const art = armyUnitStripHtml(army.units, civ, UNIT_BY_ID, (unitId) => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
+        return `<div class="eng-army"><b>${esc(army.name)}</b><span>${unitCount(army.units)} unit stacks · ${menOf(army.units, army.hp).toLocaleString()} soldiers${general ? ' · Cmdr ' + esc(general.name) : ''}</span><div>${art}</div></div>`;
       }).join('') + (armies.length > 2 ? `<p class="note">+ ${armies.length - 2} additional armies in this force</p>` : '');
       return { armies, own, name: civ?.displayName || civId, deployed, remaining, resolve, morale, fatigue, supply, pct, roster };
     };
