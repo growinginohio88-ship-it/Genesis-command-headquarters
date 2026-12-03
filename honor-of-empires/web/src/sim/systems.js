@@ -1146,11 +1146,39 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     });
   }
 }
+function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') {
+  const att = engagementArmies(s, engagement.attackerArmyIds);
+  const def = engagementArmies(s, engagement.defenderArmyIds);
+  const attRemaining = countArmiesMen(att), defRemaining = countArmiesMen(def);
+  const attLost = Math.max(0, engagement.deployedAttacker - attRemaining);
+  const defLost = Math.max(0, engagement.deployedDefender - defRemaining);
+  addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  addBattleWarExhaustion(s, engagement.defenderId, defLost);
+  s.engagementHistory ??= [];
+  s.engagementHistory.push({
+    key: engagement.key, territoryId: engagement.territoryId,
+    attackerId: engagement.attackerId, defenderId: engagement.defenderId,
+    status, rounds: engagement.rounds || 0,
+    durationYears: Math.max(0, Number(engagement.elapsedYears || 0)),
+    attackerRemaining: attRemaining, defenderRemaining: defRemaining,
+    turn: s.turn,
+  });
+  if (s.engagementHistory.length > 100) s.engagementHistory.splice(0, s.engagementHistory.length - 100);
+  news(s)({
+    kind: engagement.naval ? 'navy' : 'battle',
+    text: (engagement.naval ? 'Both fleets disengage near ' : 'Both armies disengage at ') +
+      placeName(s, engagement.territoryId) + ' after ' + (engagement.rounds || 0) +
+      ' campaign turns. No decisive victory was achieved.',
+    civIds: [engagement.attackerId, engagement.defenderId],
+    territoryId: engagement.territoryId, importance: 1,
+  });
+}
 /** Close engagements when a side voluntarily withdraws, is destroyed, or peace ends the fighting. */
 function pruneActiveEngagements(s) {
   for (const engagement of Object.values(s.activeEngagements || {})) {
     if (engagement.lastAdvancedTurn === s.turn && engagement.status === "active") continue;
     if (!atWar(s, engagement.attackerId, engagement.defenderId)) {
+      recordEngagementStalemate(s, engagement, 'ceasefire');
       delete s.activeEngagements[engagement.key];
       continue;
     }
@@ -1161,7 +1189,7 @@ function pruneActiveEngagements(s) {
     if (attHere.length && defHere.length) continue;
     if (attHere.length && !defHere.length) finalizeEngagement(s, engagement, true, { retreatLosers: false });
     else if (defHere.length && !attHere.length) finalizeEngagement(s, engagement, false, { retreatLosers: false });
-    else delete s.activeEngagements[engagement.key];
+    else { recordEngagementStalemate(s, engagement, 'mutual_withdrawal'); delete s.activeEngagements[engagement.key]; }
   }
 }
 /* ---------- Medieval: commanded battles ---------- */
