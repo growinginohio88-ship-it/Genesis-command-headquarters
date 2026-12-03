@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  COMBAT_CAPABILITIES,
+  combatCapabilityUnlocked,
+  availableCombatCapabilities,
+  tacticalPhaseDepth,
+  combatResolveForArmy,
+  withdrawalCapabilityForArmy,
+  applyCombatOutcome,
+  advanceCombatReadiness,
+  advanceFrontOperations,
+  combatReadinessMultiplier,
+} from '../../honor-of-empires/web/src/sim/combat_operations.js';
+
+function state(known = []) {
+  return {
+    turn: 4,
+    research: { c: { known } },
+    civilizations: { c: { id: 'c', alive: true } },
+    greatPeople: { g: { id: 'g', alive: true, commanderRank: 5, attributes: { command: 70 } } },
+    armies: {},
+    fronts: {},
+  };
+}
+
+test('new military capabilities are unlocked only by their researched prerequisites', () => {
+  const s = state([]);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'air_wings'), false);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'orbital_operations'), false);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'directed_energy'), false);
+  s.research.c.known.push('aviation', 'orbital_mechanics', 'laser_weapons');
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'air_wings'), true);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'orbital_operations'), true);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'directed_energy'), true);
+  assert.ok(availableCombatCapabilities(s, 'c').includes('air_wings'));
+  assert.deepEqual(COMBAT_CAPABILITIES.air_wings.requires, ['aviation']);
+});
+
+test('tactical depth grows through technology rather than campaign date', () => {
+  const s = state([]);
+  assert.equal(tacticalPhaseDepth(s, 'c'), 1);
+  s.research.c.known.push('chivalry');
+  assert.equal(tacticalPhaseDepth(s, 'c'), 3);
+  s.research.c.known.push('telegraph');
+  assert.equal(tacticalPhaseDepth(s, 'c'), 4);
+});
+
+test('Combat Resolve is distinct from troop count and responds to morale, fatigue and supply', () => {
+  const s = state([]);
+  const army = { owner: 'c', generalId: 'g', units: { spearmen: 10 }, hp: { spearmen: 1 }, morale: 90, fatigue: 5, organization: 90 };
+  const strong = combatResolveForArmy(s, army);
+  army.morale = 25;
+  army.fatigue = 80;
+  army.lowSupply = true;
+  assert.ok(combatResolveForArmy(s, army) < strong);
+  assert.ok(combatReadinessMultiplier(s, [army]) < combatReadinessMultiplier(s, [{ ...army, morale: 95, fatigue: 0, lowSupply: false }]));
+});
+
+test('battle outcomes reduce morale and increase fatigue; readiness recovers once per turn', () => {
+  const s = state([]);
+  const army = { id: 'a', owner: 'c', generalId: 'g', units: { spearmen: 10 }, hp: { spearmen: 1 }, morale: 75, fatigue: 10 };
+  const result = applyCombatOutcome(s, army, { casualtyShare: 0.3, won: false });
+  assert.ok(result.morale < 75);
+  assert.ok(result.fatigue > 10);
+  const tired = army.fatigue;
+  advanceCombatReadiness(s);
+  assert.ok(army.fatigue < tired);
+  const once = army.fatigue;
+  advanceCombatReadiness(s);
+  assert.equal(army.fatigue, once);
+});
+
+test('withdrawal capability responds to encirclement and blocked routes', () => {
+  const s = state([]);
+  const army = { owner: 'c', generalId: 'g', units: { cavalry: 8 }, morale: 90, mobility: 90 };
+  const open = withdrawalCapabilityForArmy(s, army);
+  const trapped = withdrawalCapabilityForArmy(s, army, { encircled: true, routeBlocked: true });
+  assert.ok(open > trapped);
+});
+
+test('Telegraph fronts receive persistent campaign operation records without requiring save migration', () => {
+  const s = state(['telegraph']);
+  s.armies.a = { id: 'a', owner: 'c', units: { rifle_division: 2 }, morale: 70 };
+  s.fronts.f = { id: 'f', owner: 'c', enemy: 'enemy', armies: ['a'], line: ['t1', 't2'] };
+  assert.equal(advanceFrontOperations(s), 1);
+  assert.equal(s.fronts.f.operation.kind, 'front_operation');
+  assert.equal(s.fronts.f.operation.sectorCount, 2);
+  assert.equal(advanceFrontOperations(s), 0);
+});
