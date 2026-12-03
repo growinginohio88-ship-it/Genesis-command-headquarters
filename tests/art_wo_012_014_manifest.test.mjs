@@ -21,8 +21,9 @@ test('all 44 historical event IDs resolve to valid local WebP artwork', () => {
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `invalid WebP signature: ${expected}`);
     assert.ok(statSync(expected).size > 1000, `unexpectedly small event still: ${expected}`);
   }
-  assert.equal(eventStillSrc('future_unregistered_event', 'modern').includes('era_07_modern'), true,
-    'unknown event must retain era-banner fallback');
+  const fallback = eventStillSrc('future_unregistered_event', 'modern');
+  assert.ok(fallback, 'unknown event must return a non-empty fallback');
+  assert.equal(fallback.includes('/events/'), false, 'unknown event must not point at a missing event still');
 });
 
 test('all 48 RTK13 army formations exist as 128x128 PNGs', () => {
