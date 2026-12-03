@@ -24,7 +24,7 @@ test('land engagements persist across campaign turns and a player retreat resolv
     settings: opts, people: opts.people, playerName: 'Combat Acceptance Realm',
     homelandId: preview.eligible[0], seed: preview.seed, world: preview.world,
   });
-  const state = session.state;
+  const state = structuredClone(session.state);
   const playerId = state.playerCivilizationId;
   const enemyId = Object.keys(state.civilizations).find(id => id !== playerId && state.civilizations[id]?.alive);
   assert.ok(enemyId, 'test world must contain a rival civilization');
