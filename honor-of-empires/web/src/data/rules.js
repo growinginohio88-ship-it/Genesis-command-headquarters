@@ -351,9 +351,14 @@ for (const u of UNITS) {
   if (u.naval && !u.needsHarbor) u.coastal = true;
 }
 const FLAGSHIP_BY_ERA_BRANCH = {};
+// Keep air and naval platforms in their own upgrade domains. A ground attack helicopter,
+// for example, must never auto-retrain into an orbital fighter merely because both are
+// displayed in the Air & Space recruitment branch.
+const upgradeBranchKey = (unit, branch = unit.branch) =>
+  `${unit.era}|${branch}|${unit.naval ? 'naval' : 'land'}|${unit.air ? 'air' : 'ground'}`;
 for (const u of UNITS) {
   if (u.levy || u.id === 'militia') continue;
-  const k = `${u.era}|${u.branch}`;
+  const k = upgradeBranchKey(u);
   const cur = FLAGSHIP_BY_ERA_BRANCH[k];
   if (!cur || (u.attack + u.defense) > (cur.attack + cur.defense)) FLAGSHIP_BY_ERA_BRANCH[k] = u;
 }
@@ -362,7 +367,8 @@ for (const u of UNITS) {
   const idx = ERA_ORDER.indexOf(u.era);
   if (idx < 0) continue;
   for (let next = idx + 1; next < ERA_ORDER.length; next++) {
-    const tgt = FLAGSHIP_BY_ERA_BRANCH[`${ERA_ORDER[next]}|${u.branch}`] || (u.branch === 'special' ? FLAGSHIP_BY_ERA_BRANCH[`${ERA_ORDER[next]}|infantry`] : null);
+    const tgt = FLAGSHIP_BY_ERA_BRANCH[upgradeBranchKey({ ...u, era: ERA_ORDER[next] })] ||
+      (u.branch === 'special' ? FLAGSHIP_BY_ERA_BRANCH[upgradeBranchKey({ ...u, era: ERA_ORDER[next] }, 'infantry')] : null);
     if (tgt && tgt.id !== u.id) { u.upgradesTo = tgt.id; break; }
   }
 }
