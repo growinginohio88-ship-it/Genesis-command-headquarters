@@ -40,7 +40,7 @@ export function applyCarrierAirLoss(army, lossShare, unitById, knows = () => tru
   const before = carrierAirPower(army.units, unitById, army.carrierAirLoss, knows).aircraft;
   const addedLoss = clamp(lossShare * 0.35, 0, 0.25);
   army.carrierAirLoss = clamp((army.carrierAirLoss || 0) + addedLoss, 0, 0.85);
-  const after = carrierAirPower(army.units, unitById, army.carrierAirLoss).aircraft;
+  const after = carrierAirPower(army.units, unitById, army.carrierAirLoss, knows).aircraft;
   return Math.max(0, before - after);
 }
 
