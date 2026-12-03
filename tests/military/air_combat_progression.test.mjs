@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { airMissionCombatMultipliers, isArtilleryOrAirUnit } from '../../honor-of-empires/web/src/sim/warfare_24.js';
+import { eraWarfareBonus } from '../../honor-of-empires/web/src/sim/military_xp.js';
 
 test('air superiority gives reciprocal advantage modifiers to opposing forces', () => {
   const result = airMissionCombatMultipliers(100, 0, 'superiority', 'superiority', 25);
@@ -34,4 +35,13 @@ test('canonical art role is recognized as artillery', () => {
   assert.equal(isArtilleryOrAirUnit({ role: 'art' }), true);
   assert.equal(isArtilleryOrAirUnit({ role: 'arty' }), true);
   assert.equal(isArtilleryOrAirUnit({ role: 'inf' }), false);
+});
+
+test('horse cavalry alone does not satisfy the armour requirement for Combined Arms', () => {
+  const state = { research: { civ: { known: ['combined_arms'] } } };
+  const cavalryArmy = { spearmen: 2, cavalry: 1, catapult: 1 };
+  assert.equal(eraWarfareBonus(state, 'civ', cavalryArmy, { attacking: true }).pct, 0);
+
+  const mechanisedArmy = { mech_infantry: 2, main_battle_tank: 1, artillery_corps: 1 };
+  assert.equal(eraWarfareBonus(state, 'civ', mechanisedArmy, { attacking: true }).pct, 15);
 });
