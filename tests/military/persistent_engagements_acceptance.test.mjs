@@ -83,4 +83,5 @@ test('land engagements persist across campaign turns and a player retreat resolv
   assert.ok(report, 'withdrawal must produce a battle report');
   assert.equal(report.attackerWins, false);
   assert.ok(report.durationTurns >= 2, 'battle report must retain its multi-turn duration');
+  assert.ok(report.durationYears > 0, 'battle report must use the campaign calendar for elapsed time');
 });
