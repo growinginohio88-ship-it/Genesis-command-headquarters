@@ -125,9 +125,6 @@ export function advanceWonders(state, addNews) {
       W.completedThisTurn.push({ id: wid, owner: win.civId, territoryId: win.territoryId, turn: state.turn + 1 });
       const winCiv = state.civilizations[win.civId];
       const winCity = state.cities[win.territoryId];
-      if (winCiv) {
-        winCiv.score = (winCiv.score || 0) + (w.legacy || 20);
-      }
       if (addNews && winCiv) {
         addNews('wonder', `${winCiv.displayName} completed ${w.name} in ${winCity?.name ?? terr(win.territoryId)?.name ?? win.territoryId}!`, [win.civId], 2);
       }
