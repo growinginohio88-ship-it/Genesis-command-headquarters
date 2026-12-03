@@ -39,7 +39,7 @@ test('canonical art role is recognized as artillery', () => {
 
 test('horse cavalry alone does not satisfy the armour requirement for Combined Arms', () => {
   const state = { research: { civ: { known: ['combined_arms'] } } };
-  const cavalryArmy = { mech_infantry: 2, cavalry: 1, artillery_corps: 1 };
+  const cavalryArmy = { rifle_division: 2, cavalry: 1, artillery_corps: 1 };
   assert.equal(eraWarfareBonus(state, 'civ', cavalryArmy, { attacking: true }).pct, 0);
 
   const mechanisedArmy = { mech_infantry: 2, main_battle_tank: 1, artillery_corps: 1 };
