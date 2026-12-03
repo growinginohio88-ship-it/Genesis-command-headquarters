@@ -176,6 +176,7 @@ export function advanceFrontOperations(state) {
     };
     const op = front.operation;
     if (op.lastAdvancedTurn === state.turn) continue;
+    if (op.status === 'concluded' && state.diplomacy?.[[front.owner, front.enemy].sort().join('|')]?.status !== 'war') continue;
     op.turnsActive = Math.max(0, Number(op.turnsActive || 0)) + 1;
     op.lastAdvancedTurn = state.turn;
     op.domain = 'land';
