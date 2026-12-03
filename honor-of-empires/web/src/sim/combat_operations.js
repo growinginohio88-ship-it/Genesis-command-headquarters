@@ -186,7 +186,7 @@ export function advanceFrontOperations(state) {
     if (op.lastAdvancedTurn === state.turn) continue;
     if (op.status === 'concluded' && state.diplomacy?.[[front.owner, front.enemy].sort().join('|')]?.status !== 'war') continue;
     op.turnsActive = Math.max(0, Number(op.turnsActive || 0)) + 1;
-    op.elapsedYears = Number(op.elapsedYears || 0) + (ERA_BY_ID[state.civilizations?.[front.owner]?.eraId]?.yearsPerTurn ?? 10);
+    op.elapsedYears = Number(op.elapsedYears || 0) + (ERA_BY_ID[state.calendar?.eraId || state.civilizations?.[front.owner]?.eraId]?.yearsPerTurn ?? 10);
     op.lastAdvancedTurn = state.turn;
     op.domain = 'land';
     op.sectorCount = (front.line || []).length;
