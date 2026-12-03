@@ -152,6 +152,7 @@ export function victoryRace(state) {
 
 /** Turn pipeline hook: record the first victory once. The player's own win is 'victory'; a rival's win is a loss. */
 export function applyVictoryCheck(state, newsFn) {
+  if (state.campaignRetired) return null;
   if (state.victoryRecord || state.victoryStatus?.outcome !== 'undetermined') return null;
   const w = findVictor(state);
   if (!w) return null;
