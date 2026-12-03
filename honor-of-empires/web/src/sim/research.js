@@ -18,7 +18,7 @@ export function researchPath(state, civId, techId) {
     out.push(id);
   };
   visit(techId);
-  return out.some(id => !techEraAvailable(state, civId, id)) ? [] : out;
+  return out;
 }
 /** Switch what a nation is researching; progress on the old tech is kept for later (as in Civilization). */
 export function setResearch(R, techId) {

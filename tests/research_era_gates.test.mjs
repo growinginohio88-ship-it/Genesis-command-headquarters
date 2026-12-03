@@ -48,7 +48,8 @@ test('future technology is visible as a locked preview but cannot be ordered or 
   const future = TECHS.find(t => ERA_BY_ID[t.era]?.index > 0 && !t.locked && !t.repeatable);
   assert.ok(future);
   const state = baseState('ancient', [...addPrerequisites(future.id)]);
-  assert.deepEqual(researchPath(state, 'c', future.id), []);
+  assert.equal(researchPath(state, 'c', future.id).at(-1), future.id,
+    'path calculation remains descriptive; order validation is the authority that prevents queueing');
   const error = validateOrder({ type: 'research', civId: 'c', techId: future.id }, state, []);
   assert.match(error, /unlocks in the/);
 });
