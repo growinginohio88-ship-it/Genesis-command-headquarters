@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { setAirMission } from '../../honor-of-empires/web/src/sim/warfare_24.js';
+
 import {
   COMBAT_CAPABILITIES,
   combatCapabilityUnlocked,
@@ -90,4 +92,14 @@ test('Telegraph fronts receive persistent campaign operation records without req
   assert.equal(s.fronts.f.operation.kind, 'front_operation');
   assert.equal(s.fronts.f.operation.sectorCount, 2);
   assert.equal(advanceFrontOperations(s), 0);
+});
+
+test('strategic bombing mission stays locked until its own technology is researched', () => {
+  const s = state(['aviation']);
+  assert.equal(setAirMission(s, 'c', 'superiority').ok, true);
+  const locked = setAirMission(s, 'c', 'bombing');
+  assert.equal(locked.ok, false);
+  assert.match(locked.reason, /Strategic Bombing/);
+  s.research.c.known.push('strategic_bombing');
+  assert.equal(setAirMission(s, 'c', 'bombing').ok, true);
 });
