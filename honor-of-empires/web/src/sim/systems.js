@@ -1117,7 +1117,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   engagement.rounds++;
-  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.civilizations[aCiv]?.eraId || 'ancient');
+  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient');
   engagement.lastAdvancedTurn = s.turn;
   engagement.lastRatio = ratio;
   engagement.lastAttackerAhead = attackerAhead;
