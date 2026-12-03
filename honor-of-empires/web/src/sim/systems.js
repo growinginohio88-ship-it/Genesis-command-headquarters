@@ -892,8 +892,9 @@ function militaryUpdates(s) {
           break;
         }
         const liftUsed = unitCount(a.units);
+        const priorLiftUsed = transport.transportUsedTurn === s.turn ? Math.max(0, Number(transport.transportUsed) || 0) : 0;
         transport.transportUsedTurn = s.turn;
-        transport.transportUsed = (transport.transportUsedTurn === s.turn ? Number(transport.transportUsed || 0) : 0) + liftUsed;
+        transport.transportUsed = priorLiftUsed + liftUsed;
         a.lastTransportFleetId = transport.id;
         a.lastTransportTurn = s.turn;
         moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
@@ -1345,7 +1346,7 @@ function siegeTurn(s, t, city, besiegers, r) {
     const levy = { militia: Math.max(1, Math.round(t.pop / 6)) };
     const w = effectiveWalls(city);
     const gS = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level;
-    const aS = unitsStrength(s, att, au, { attacking: true, siege: true, general: gpOf(s, besiegers[0]), vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
+    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
     const need = walled ? (standing ? 1 : 0.9) : 1.1;
     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
