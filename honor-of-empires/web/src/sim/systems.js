@@ -955,7 +955,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     civIds: [aCiv, dCiv], territoryId: engagement.territoryId,
     importance: big ? 3 : (report?.isLegendary ? 2 : 1),
   });
-  warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + Math.max(0, Math.round((attackerWins ? defLost : attLost) / 5000)));
+  warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + unitCount(attackerWins ? merge(def) : merge(att)) / 4);
   engagement.status = "resolved";
   engagement.phase = "resolution";
   engagement.resolved = true;
