@@ -78,6 +78,15 @@ test('battle outcomes reduce morale and increase fatigue; readiness recovers onc
   assert.equal(army.fatigue, once);
 });
 
+test('researched mobility and command technologies improve withdrawal capability', () => {
+  const base = state([]);
+  const army = { owner: 'c', units: { cavalry: 8 }, morale: 80, mobility: 65 };
+  const before = withdrawalCapabilityForArmy(base, army);
+  base.research.c.known.push('the_wheel', 'railways', 'combustion', 'telegraph', 'computers', 'neural_command');
+  const after = withdrawalCapabilityForArmy(base, army);
+  assert.ok(after > before);
+});
+
 test('withdrawal capability responds to encirclement and blocked routes', () => {
   const s = state([]);
   const army = { owner: 'c', generalId: 'g', units: { cavalry: 8 }, morale: 90, mobility: 90 };
