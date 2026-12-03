@@ -39,7 +39,7 @@ test('one Legacy score combines Military, Economy and Influence with wonder and 
   const result = legacyScoreForCiv(state, 'c');
   const expectedMilitary = 40; // one historic battle victory; no standing army power
   const expectedEconomy = 300 * 1.5 + 2 * 4 + (2 * 3 + 2 * 5);
-  const expectedInfluence = 2 * 6 + 40 + 30 + 60 + 10 + 25 + wonder.legacy;
+  const expectedInfluence = 2 * 6 + 40 + 30 + 60 + 10 + 25 + 80 + wonder.legacy;
   assert.equal(result.scoreParts.military, expectedMilitary);
   assert.equal(result.scoreParts.economy, expectedEconomy);
   assert.equal(result.scoreParts.influence, expectedInfluence);
@@ -69,6 +69,6 @@ test('completed Wonder legacy is retained by score recomputation, not a transien
   advanceWonders(state, () => {});
   assert.equal(state.civilizations.c.score, 0, 'wonder completion should not write a transient score value');
   scoreUpdate(state);
-  assert.equal(state.civilizations.c.score, before + wonder.legacy, 'recomputed score must include the completed wonder legacy value exactly once');
+  assert.equal(state.civilizations.c.score, before + 80 + wonder.legacy, 'recomputed score must preserve the Wonder victory weight and configured legacy bonus exactly once');
   assert.equal(state.civilizations.c.scoreParts.influence >= wonder.legacy, true);
 });

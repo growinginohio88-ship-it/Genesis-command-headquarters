@@ -39,7 +39,8 @@ export function legacyScoreForCiv(state, civId) {
   for (const [wonderId, record] of Object.entries(state.wonders?.built || {})) {
     if (record.owner !== civId) continue;
     builtWonders++;
-    wonderLegacy += WONDER_BY_ID[wonderId]?.legacy ?? 20;
+    // Preserve both the legacy victory's 80-point Wonder weight and the Wonder's configured legacy bonus.
+    wonderLegacy += 80 + (WONDER_BY_ID[wonderId]?.legacy ?? 20);
   }
   const techs = state.research?.[civId]?.known?.length || 0;
   const futureLevel = state.research?.[civId]?.futureLevel || 0;
