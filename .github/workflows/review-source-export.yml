@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - honor-of-empires/review-source-export-2026-12-03
-    paths:
-      - ".github/workflows/review-source-export.yml"
 
 permissions:
   contents: read
