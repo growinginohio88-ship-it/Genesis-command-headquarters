@@ -67,7 +67,7 @@ export const COMBAT_TECHS = [
 export const ROLE_OF = {
   militia: 'inf', warriors: 'inf', levy: 'inf', archers: 'ranged', horsemen: 'cav', spearmen: 'spear', chariots: 'cav', swordsmen: 'inf', catapult: 'siege',
   cavalry: 'cav', men_at_arms: 'inf', crossbowmen: 'ranged', knights: 'cav', trebuchet: 'siege', pike_and_shot: 'spear', musketeers: 'ranged', cuirassiers: 'cav',
-  cannon: 'siege', rifle_division: 'inf', artillery_corps: 'art', armored_division: 'armor', mech_infantry: 'inf', main_battle_tank: 'armor',
+  cannon: 'siege', rifle_division: 'inf', artillery_corps: 'art', flying_horse_artillery: 'art', sp_howitzer: 'art', armored_division: 'armor', mech_infantry: 'inf', main_battle_tank: 'armor',
   powered_armour: 'inf', hover_tank: 'armor', assault_walker: 'armor',
 };
 /** Revised upgrade lines: each family carries its role forward through the ages. */

@@ -87,6 +87,23 @@ test('Battle tabs hide hidden and locationless foreign battles; player lead repo
   assert.equal(front.includes('PLAYER_LEAD_BATTLE'), true);
   assert.equal(front.includes('data-id="b-player">FULL REPORT'), true);
 });
+
+test('battle newspaper reads canonical nested attacker and defender killed values', () => {
+  const st = state();
+  st.battleReports.push({
+    id: 'b-nested-kia', turn: 5, name: 'NESTED_CASUALTY_TEST', year: '4000 BC',
+    territoryId: 'visible', attackerId: 'P', defenderId: 'E', winnerId: 'P',
+    winRankLabel: 'Victory', att: { killed: 22345 }, def: { killed: 11678 },
+    captives: 90,
+  });
+  const battles = renderNewspaperHtml(st, 'P', 'battles', null, fullIntel);
+  assert.equal(battles.includes('34,023 KIA'), true,
+    'battle list must sum att.killed and def.killed when flat legacy fields are absent');
+  const front = renderNewspaperHtml(st, 'P', 'front', null, fullIntel);
+  assert.equal(front.includes('34,023 total casualties'), true,
+    'front-page lead story must use the same canonical casualty totals');
+});
+
 test('Historical issue navigation cannot bypass exploration filtering', () => {
   const html = renderNewspaperHtml(state(), 'P', 'world', 4, fullIntel);
   assert.equal(html.includes('SECRET_UNEXPLORED_HISTORY'), false);

@@ -63,8 +63,9 @@ export function spyBonus(state, civId) {
   for (const gp of Object.values(state.greatPeople || {})) {
     if (gp.civId === civId && gp.alive && gp.trait === 'spymaster') bonus += 0.14;
   }
-  const council = state.council?.[civId] || {};
-  if (council.spymaster || council.intelligence) bonus += 0.10;
+  const council = state.councils?.[civId] || {};
+  const diplomacyMinister = state.greatPeople?.[council.diplomacy];
+  if (diplomacyMinister?.alive && diplomacyMinister.civId === civId) bonus += 0.10;
   return Math.min(0.30, bonus);
 }
 
