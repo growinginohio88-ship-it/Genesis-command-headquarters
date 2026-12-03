@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { UNITS, UNIT_BY_ID, TECH_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
+import { upgradeTarget } from '../../honor-of-empires/web/src/sim/orders.js';
 
 const ERA_ORDER = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
 const eraIndex = (unit) => ERA_ORDER.indexOf(unit.era);
@@ -32,5 +33,38 @@ test('every unit upgrade chain is acyclic and terminates at a valid unit', () =>
       current = UNIT_BY_ID[current.upgradesTo];
       assert.ok(current, `upgrade chain from ${unit.id} has a missing link`);
     }
+  }
+});
+
+test('unit retraining advances only as far as the civilization has researched', () => {
+  const state = { research: { civ: { known: [] } } };
+  assert.equal(upgradeTarget(state, 'civ', 'spearmen'), null);
+
+  state.research.civ.known = ['phalanx'];
+  assert.equal(upgradeTarget(state, 'civ', 'spearmen')?.id, 'hoplites');
+
+  state.research.civ.known.push('pike_drill');
+  assert.equal(upgradeTarget(state, 'civ', 'spearmen')?.id, 'pikemen');
+
+  state.research.civ.known.push('pike_and_shot');
+  assert.equal(upgradeTarget(state, 'civ', 'spearmen')?.id, 'pike_and_shot');
+});
+
+test('ground attack helicopters do not auto-upgrade into true air-superiority units', () => {
+  assert.equal(UNIT_BY_ID.attack_helicopter?.air, undefined);
+  assert.equal(UNIT_BY_ID.attack_helicopter?.upgradesTo, null);
+  const state = { research: { civ: { known: ['starfighters', 'orbital_mechanics', 'all_future_techs'] } } };
+  assert.equal(upgradeTarget(state, 'civ', 'attack_helicopter'), null);
+});
+
+test('air and naval upgrade families remain inside their own combat domains', () => {
+  const state = { research: { civ: { known: Object.keys(TECH_BY_ID) } } };
+  for (const id of ['fighter_wing', 'jet_fighter', 'drone_swarm', 'starfighter_wing']) {
+    const target = upgradeTarget(state, 'civ', id);
+    if (target) assert.equal(!!target.air, true, `${id} should only upgrade into air units`);
+  }
+  for (const id of ['galley', 'trireme', 'cog', 'galleon', 'battleship', 'missile_cruiser']) {
+    const target = upgradeTarget(state, 'civ', id);
+    if (target) assert.equal(!!target.naval, true, `${id} should only upgrade into naval units`);
   }
 });
