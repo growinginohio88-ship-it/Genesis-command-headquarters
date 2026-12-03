@@ -242,8 +242,21 @@ function airCombatUpdates(s, r) {
   for (let i = 0; i < civs.length; i++) for (let j = i + 1; j < civs.length; j++) {
     const aCiv = civs[i], bCiv = civs[j];
     if (!atWar(s, aCiv, bCiv) || !knows(s, aCiv, 'aviation') || !knows(s, bCiv, 'aviation')) continue;
-    const aBases = (AIRMAP.get(aCiv) || []).filter(base => base.fight > 0);
-    const bBases = (AIRMAP.get(bCiv) || []).filter(base => base.fight > 0);
+    const groupBases = (list) => {
+      const grouped = new Map();
+      for (const base of list || []) {
+        const prior = grouped.get(base.id);
+        if (prior) {
+          prior.fight += base.fight || 0;
+          prior.bomb += base.bomb || 0;
+          prior.radius = Math.max(prior.radius || 0, base.radius || 0);
+          prior.radar = Math.max(prior.radar || 1, base.radar || 1);
+        } else grouped.set(base.id, { ...base });
+      }
+      return [...grouped.values()].filter(base => base.fight > 0);
+    };
+    const aBases = groupBases(AIRMAP.get(aCiv));
+    const bBases = groupBases(AIRMAP.get(bCiv));
     const usedB = new Set();
     for (const aBase of aBases) {
       const candidates = bBases.filter(base => !usedB.has(base.id) &&
