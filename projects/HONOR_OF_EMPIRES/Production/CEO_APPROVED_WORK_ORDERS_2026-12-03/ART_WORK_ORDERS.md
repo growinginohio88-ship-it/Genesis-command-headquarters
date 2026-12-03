@@ -227,3 +227,14 @@ Create the authoritative current visual standard for the six foundational people
 - Consistent with existing approved assets and CEO decisions.
 - Muse signs off, Grok reviews, CEO approves.
 - No unapproved art-direction reset or replacement of accepted work.
+
+
+
+## Delivery status — 2026-12-03
+
+- **ART-WO-012/014:** 44 event stills and 48 RTK13 army sprites staged in PR #28; renderer integration merged in PR #29. Complete for the current approved scope.
+- **Road progression:** integrated in PR #29; no new road-art production was required.
+- **ART-WO-009/010:** 394 runtime images verified from the delivery archive (334 technology icons, 30 Ancient flags, 30 Ancient emblems); binary staging remains pending under PR #20.
+- **ART-WO-018:** 144 city WebPs verified (six foundational peoples × eight eras × three tiers); binary staging and a fresh city-only resolver PR remain pending. Old PR #23 was closed as stale after its road code was superseded by PR #29.
+- **ART-WO-022:** 12 category illustrations remain on hold pending comparison against the 44 event stills.
+- Exact package hashes, paths, and staging steps: `ASSET_STAGING_HANDOFF.md`.

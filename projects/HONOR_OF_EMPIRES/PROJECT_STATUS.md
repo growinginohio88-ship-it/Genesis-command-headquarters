@@ -100,3 +100,14 @@ ChatGPT is the central integration lead and owns cross-system order/turn pipelin
 - Current art PRs: #20 (394 technology/heraldry images awaiting binary staging and branch sync), #21 (44 event stills + 48 army sprites awaiting validation and branch sync), #23 (144 city images verified but not yet committed to runtime paths), #24 (12 proposed category illustrations held pending comparison).
 - CEO decisions require six foundational people bonuses, cultural improvement art, unique art for all 364 units, dedicated transport fleets with designated narrow-strait exceptions, east-west map wrap, battle overview + animated skirmish, unified Legacy scoring, and the other decisions recorded in the package.
 - No gameplay code or binary art was changed by the work-order package.
+
+
+## Execution update — 2026-12-03
+
+- **ENG-013 complete:** P0 transaction and cross-system defects fixed in PR #26 (single-charge Wonder/rearm orders; officer promotion Influence reservation), PR #27 (Saltpetre market key, council/spy state, recon expiry, nested newspaper KIA, artillery role mappings), and PR #32 (uppercase sea-zone detection in piracy patrols). All three PRs merged; reliability checks passed.
+- **ENG-014 complete:** PR #30 merged strict era gating across direct research, AI, queue, and technology grant paths; wonders require both era and technology; faith/ideology have no separate era gate. PR #31 merged locked future-era technology previews in the research UI. Reliability checks passed.
+- **ART-WO-012/014 complete:** PR #28 staged 44 event stills and 48 RTK13 army sprites with manifest tests; PR #29 integrated the event viewer and era/side-specific army renderer. Both merged.
+- **Road progression complete:** PR #29 integrated dirt/stone/asphalt/railway road presentation. No map geometry or territory IDs changed.
+- **Binary staging still pending:** 394 ART-WO-009/010 technology/heraldry files and 144 ART-WO-018 six-people city files have been independently inventoried and verified from their delivery archives. Exact paths and package checksums are in `ASSET_STAGING_HANDOFF.md`. PR #20 remains open for tech/heraldry binary staging. PR #21 and #23 were closed as superseded; city routing will be reopened as a clean current-main PR after the 144 binaries are committed.
+- **PR #24 remains on hold:** the 12 proposed category illustrations cannot enter production until comparison with the 44 event stills is complete.
+- **ENG-012 remains held** pending explicit CEO authorization for the extended multi-seed/long-campaign/physical-device QA run.

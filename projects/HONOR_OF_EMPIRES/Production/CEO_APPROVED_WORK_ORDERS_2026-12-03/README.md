@@ -45,3 +45,8 @@
 ## Package boundary
 
 This package creates work orders and agent handoffs. It does not claim that any new code, art, or testing has been completed. New implementation begins from the current main baseline after work-order documentation is accepted and exact file ownership is assigned.
+
+
+## Current staging handoff
+
+See [Runtime asset staging handoff](ASSET_STAGING_HANDOFF.md) for verified package checksums, exact destinations, current PR disposition, and the remaining binary staging steps.
