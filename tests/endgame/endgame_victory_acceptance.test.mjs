@@ -184,7 +184,7 @@ test('all five victory paths evaluate their defining conditions', () => {
 
   const cultural = victoryState();
   cultural.civilizations.player.eraId = 'industrial';
-  cultural.civilizations.player.legacy = 1000;
+  cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
 

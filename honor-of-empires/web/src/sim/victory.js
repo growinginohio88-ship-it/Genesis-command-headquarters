@@ -5,6 +5,7 @@
  */
 import { ERA_BY_ID } from '../data/rules.js';
 import { SPACE } from '../data/future.js';
+import { legacyScoreForCiv } from './legacy_score.js';
 
 /** Wonder & Legacy cannot be won before this era (index 5 = Industrial). */
 export const LEGACY_MIN_ERA = 5;
@@ -40,7 +41,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
 
   const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
   const histWins = _cache ? (_cache.histWinsByCiv.get(civId) || 0) : (state.historicBattles || []).filter(b => b.winnerId === civId).length;
-  const legacy = (civ.legacy || 0) + builtWonders * 80 + owned * 4 + histWins * 40;
+  const legacy = legacyScoreForCiv(state, civId).score;
 
   const living = _cache ? _cache.livingNonTribe.filter(c => c.id !== civId) : Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId);
   let partners = 0;

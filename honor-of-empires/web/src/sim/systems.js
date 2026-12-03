@@ -37,6 +37,8 @@ import { nextFromQueue, techEraAvailable } from './research.js';
 import { learnTech } from './tech.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
+import { armyPower, legacyScoreForCiv } from './legacy_score.js';
+export { armyPower } from './legacy_score.js';
 
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
@@ -1291,12 +1293,6 @@ export function aiAcceptsPeace(s, civId, otherId) {
   const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
   return theirs > mine + 3 || turns > 12 || myStr < theirStr * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
 }
-export function armyPower(s, civId) {
-  let p = 0;
-  for (const a of Object.values(s.armies)) if (a.owner === civId) p += unitsStrength(s, civId, a.units, { attacking: true });
-  for (const c of Object.values(s.cities)) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, c.garrison, { attacking: false }) * 0.5;
-  return p;
-}
 function diplomacyUpdates(s) {
   tickReparations(s);
   advanceGovernance(s, news(s));
@@ -1408,27 +1404,12 @@ function createTurnReport(s) {
   };
 }
 
-function scoreUpdate(s) {
-  const popBy = new Map(), terrBy = new Map(), cityBy = new Map(), gpBy = new Map();
-  for (const t of Object.values(s.territories || {})) {
-    if (!t.owner) continue;
-    terrBy.set(t.owner, (terrBy.get(t.owner) || 0) + 1);
-    popBy.set(t.owner, (popBy.get(t.owner) || 0) + (t.pop || 0));
-  }
-  for (const c of Object.values(s.cities || {})) {
-    const o = s.territories[c.territoryId]?.owner;
-    if (o) cityBy.set(o, (cityBy.get(o) || 0) + (c.buildings?.length || 0) * 3 + (c.level || 1) * 5);
-  }
-  for (const g of Object.values(s.greatPeople || {})) {
-    if (g?.civId) gpBy.set(g.civId, (gpBy.get(g.civId) || 0) + 1);
-  }
+export function scoreUpdate(s) {
   for (const id of civIds(s)) {
-    const pop = popBy.get(id) || 0; const t = terrBy.get(id) || 0;
-    const military = armyPower(s, id);
-    const economy = pop * 1.5 + t * 4 + (cityBy.get(id) || 0);
-    const influence = (s.research[id]?.known.length ?? 0) * 6 + (s.research[id]?.futureLevel || 0) * 40 + (s.space?.[id]?.colonies.length || 0) * 30 + (s.space?.[id]?.done.length || 0) * 60 + (gpBy.get(id) || 0) * 10 + (s.nationTransformations[id]?.history.length ?? 0) * 25;
-    s.civilizations[id].score = Math.round(military * 0.6 + economy + influence);
-    s.civilizations[id].scoreParts = { military: Math.round(military * 0.6), economy: Math.round(economy), influence: Math.round(influence) };
+    const result = legacyScoreForCiv(s, id);
+    s.civilizations[id].score = result.score;
+    s.civilizations[id].legacy = result.score;
+    s.civilizations[id].scoreParts = result.scoreParts;
   }
 }
 

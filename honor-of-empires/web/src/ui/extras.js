@@ -3,6 +3,7 @@
 import { TECHS } from '../data/rules.js';
 import { knows } from '../sim/effects.js';
 import { pairKey } from '../sim/util.js';
+import { legacyScoreForCiv } from '../sim/legacy_score.js';
 
 const mine = (st, pid) => Object.values(st.territories).filter(t => t.owner === pid);
 const techCount = (st, pid) => TECHS.filter(t => knows(st, pid, t.id)).length;
@@ -27,9 +28,8 @@ export function ambitionState(st, pid) { return AMBITIONS.map(a => { const [have
 
 /** "Legacy": a plain tally of what the nation has made, for the chronicle screen. Not a win condition. */
 export function legacyOf(st, pid) {
-  const t = mine(st, pid), cities = t.filter(x => st.cities[x.id] && !st.cities[x.id].ruins);
-  const techs = techCount(st, pid), pop = Math.round(t.reduce((n, x) => n + (x.pop || 0), 0));
-  return { territories: t.length, cities: cities.length, techs, pop, score: t.length * 10 + cities.length * 8 + techs * 5 + Math.round(pop / 10) };
+  const score = legacyScoreForCiv(st, pid);
+  return { territories: score.territories, cities: score.cities, techs: score.techs, pop: score.pop, score: score.score, scoreParts: score.scoreParts };
 }
 
 /** The topics of the Empire Handbook. `see` links a screen to its entry; `keys` are search words. */
