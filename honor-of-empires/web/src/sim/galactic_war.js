@@ -263,6 +263,10 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
     summary = `Ion Cannon hit ${place}: Planetary Shield disabled for 3 turns${stunned ? ` and ${stunned} enemy force(s) ion-stunned (−25% combat)` : ''}!`;
   } else if (opId === 'orbital_blockade') {
     t.orbitalBlockadeUntil = (state.turn || 0) + 3;
+    // Apply the supply penalty immediately; the normal turn supply pass keeps it active.
+    for (const a of Object.values(state.armies || {})) {
+      if (a.territoryId === tid && a.owner === t.owner) a.lowSupply = true;
+    }
     summary = `Orbital Sector Blockade established over ${place} for 3 turns (defenders encircled & cut off from supply).`;
   }
 
