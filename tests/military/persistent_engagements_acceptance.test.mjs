@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { Session, previewWorld } from '../../honor-of-empires/web/src/sim/session.js';
-import { createSystems, armyGroupStrength, armyGroupTacticMultiplier } from '../../honor-of-empires/web/src/sim/systems.js';
+import { createSystems, armyGroupStrength, armyTacticMultiplier } from '../../honor-of-empires/web/src/sim/systems.js';
 import { unitsStrength } from '../../honor-of-empires/web/src/sim/effects.js';
 
 function settings(seed) {
@@ -134,7 +134,8 @@ test('army group tactics use all participating commanders and remain order-indep
   const army = (id, units, tactic) => ({ id, owner: civId, units, tactic });
   const own = [army('charge-wing', { cavalry: 5 }, 'charge'), army('skirmish-wing', { archers: 5 }, 'skirmish')];
   const enemy = [army('hold-line', { spearmen: 5 }, 'hold'), army('enemy-cavalry', { cavalry: 5 }, 'charge')];
-  const forward = armyGroupTacticMultiplier(state, own, enemy, false);
-  const reverse = armyGroupTacticMultiplier(state, [...own].reverse(), [...enemy].reverse(), false);
-  assert.ok(Math.abs(forward - reverse) < 1e-8, 'army insertion order must not alter weighted group tactics');
+  const forward = armyTacticMultiplier(state, own[0], enemy, false);
+  const reverse = armyTacticMultiplier(state, own[0], [...enemy].reverse(), false);
+  assert.ok(Math.abs(forward - reverse) < 1e-8, 'opponent insertion order must not alter an army tactic result');
+  assert.notEqual(armyTacticMultiplier(state, own[0], enemy, false), armyTacticMultiplier(state, own[1], enemy, false), 'different army orders should be evaluated from their own troop composition and command');
 });
