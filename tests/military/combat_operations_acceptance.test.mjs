@@ -65,6 +65,7 @@ test('battle outcomes reduce morale and increase fatigue; readiness recovers onc
   assert.ok(result.morale < 75);
   assert.ok(result.fatigue > 10);
   const tired = army.fatigue;
+  s.turn += 1;
   advanceCombatReadiness(s);
   assert.ok(army.fatigue < tired);
   const once = army.fatigue;
