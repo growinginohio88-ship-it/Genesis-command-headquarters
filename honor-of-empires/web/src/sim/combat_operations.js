@@ -9,7 +9,8 @@
  * All non-baseline capabilities are unlocked by researched technology IDs.
  */
 
-import { ERA_BY_ID, TRAIT_BY_ID } from '../data/rules.js';
+import { ERA_BY_ID } from '../data/rules.js';
+import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || []);
@@ -92,7 +93,7 @@ function commanderBonus(state, army) {
   const rank = clamp(Number(gp.commanderRank || gp.rank || 1), 1, 10);
   const traits = gp.attributes || gp.stats || {};
   const command = clamp(Number(traits.command ?? traits.leadership ?? 0), 0, 100);
-  const generalTrait = TRAIT_BY_ID[gp.trait]?.general || {};
+  const generalTrait = GREAT_PERSON_TRAITS.find(trait => trait.id === gp.trait)?.general || {};
   const traitCommand = Math.max(0, Number(generalTrait.attackPct || 0), Number(generalTrait.defensePct || 0), Number(generalTrait.siege || 0) * 0.5);
   return clamp((rank - 1) * 1.5 + command * 0.08 + traitCommand * 0.12, 0, 16);
 }
