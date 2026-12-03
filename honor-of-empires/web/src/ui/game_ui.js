@@ -296,7 +296,7 @@ export class GameUI {
     const mine = (id) => st.territories[id]?.owner === pid;
     const capital = civ.capitalId && mine(civ.capitalId) ? civ.capitalId : null;
     const manualEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid && !st.armies[id]?.auto));
-    if (manualEngagements.length) crit.push({ text: manualEngagements.length + ' active battle' + (manualEngagements.length === 1 ? ' needs' : 's need') + ' your attention.', go: 'military' });
+    if (manualEngagements.length) crit.push({ text: manualEngagements.length + ' active battle' + (manualEngagements.length === 1 ? ' needs' : 's need') + ' your attention.', go: 'military', kind: 'combat' });
     const foes = Object.values(st.armies).filter(a => a.owner !== pid && atWar(st, pid, a.owner));
     if (capital && foes.some(a => a.territoryId === capital || (terr(capital).adj.includes(a.territoryId)))) crit.push({ text: `An enemy army is at the gates of ${terr(capital).name}.`, go: 'military' });
     for (const c of Object.values(st.cities)) if (mine(c.territoryId) && c.siege && c.siege.by !== pid) crit.push({ text: `${c.name} is under siege.`, go: 'cities' });
@@ -308,7 +308,7 @@ export class GameUI {
   reviewThenEnd() {
     if (this.busy) return;
     let r; try { r = this.turnReview(); } catch (e) { r = { crit: [], info: [] }; }
-    if (!r.crit.length || this.prefs.turnWarnings === false) return this.endTurn();
+    if (!r.crit.length || (this.prefs.turnWarnings === false && !r.crit.some(x => x.kind === 'combat'))) return this.endTurn();
     const li = (x) => `<li>${esc(x.text)}</li>`;
     this.modal('BEFORE YOU END THE TURN', '', `<ul>${r.crit.map(li).join('')}</ul>${r.info.length ? `<p class="note">${r.info.map(x => esc(x.text)).join(' ')}</p>` : ''}`,
       [['REVIEW', () => this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
