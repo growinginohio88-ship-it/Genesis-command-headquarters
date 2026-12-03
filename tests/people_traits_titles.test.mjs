@@ -41,6 +41,8 @@ test('civilian titles map all eight game eras',()=>{
  assert.equal(civilianTitleFor('missing','future'),'Notable');
  assert.equal(greatPersonRosterTitle('administrator','medieval','governor'),'High Steward (Administrator)');
  assert.equal(greatPersonRosterTitle('tactician','future','general'),'Tactician');
+ assert.equal(greatPersonRosterTitle('administrator','medieval','governor','monarchy'),'Royal High Steward (Administrator)');
+ assert.equal(greatPersonRosterTitle('tactician','future','general','military_junta'),'Command Tactician');
 });
 
 test('Plains relay package extends neutral-corridor supply reach by one territory',()=>{

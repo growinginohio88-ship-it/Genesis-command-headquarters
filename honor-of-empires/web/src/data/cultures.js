@@ -132,7 +132,19 @@ export function civilianTitleFor(traitId,eraId='ancient'){
 }
 
 /** Roster label: generals retain their military trait identity; other roles use era-aware civilian titles. */
-export function greatPersonRosterTitle(traitId, eraId='ancient', role='none') {
+const GOVERNMENT_TITLE_PREFIX = {
+  tribal_council: 'Clan', tribal_despotism: "Warlord's", tribal_horde: "Khagan's",
+  chiefdom: 'Paramount', theocracy: 'Temple', city_state: 'Civic',
+  despotic_empire: 'Imperial', monarchy: 'Royal', republic: 'Civic',
+  absolute_monarchy: 'Royal', constitutional_monarchy: 'Royal',
+  democratic_republic: 'Civic', vanguard_state: 'State', military_junta: 'Command',
+  corporate_directorate: 'Corporate', planetary_hegemony: 'Planetary',
+  synth_collective: 'Collective', feudal_monarchy: 'Court',
+};
+/** Titles reflect the Great Person's role, current era, and the nation's government. */
+export function greatPersonRosterTitle(traitId, eraId='ancient', role='none', governmentId=null) {
   const traitName = TRAIT_BY_ID[traitId]?.name || 'Great Person';
-  return role === 'general' ? traitName : civilianTitleFor(traitId, eraId) + ' (' + traitName + ')';
+  const roleTitle = role === 'general' ? traitName : civilianTitleFor(traitId, eraId) + ' (' + traitName + ')';
+  const prefix = GOVERNMENT_TITLE_PREFIX[governmentId];
+  return prefix ? prefix + ' ' + roleTitle : roleTitle;
 }

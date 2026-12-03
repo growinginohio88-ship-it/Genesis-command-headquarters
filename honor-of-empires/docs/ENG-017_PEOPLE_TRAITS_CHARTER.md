@@ -19,3 +19,7 @@ The simulation applies two additive layers: PEOPLES[name].effects for the core s
 - Arctic: +12% build.
 
 These layers intentionally add together under the current modifier pipeline. Pending attrition, supply, movement, and amphibious bonuses remain unimplemented and are not claimed as live.
+
+## ENG-021 title rules
+
+Great Person roster titles use the person's trait and current era. The current government contributes a historical/political prefix (for example, Clan, Temple, Royal, Civic, Command, Corporate, Planetary, or Collective). Generals retain their military trait title under the same government prefix; civilian roles use the era-aware civilian title. Unknown government IDs safely fall back to the era/role title without a prefix.
