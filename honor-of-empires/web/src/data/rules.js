@@ -344,7 +344,8 @@ export { UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES };
 for (const u of UNITS) { u.role ??= ROLE_OF[u.id] ?? (u.naval ? 'naval' : u.air ? 'air' : 'inf'); if (UPGRADES[u.id] !== undefined) u.upgradesTo = UPGRADES[u.id]; u.era ??= (u.requires && TECH_BY_ID[u.requires]?.era) || 'ancient'; u.branch = branchOfUnit(u); }
 // strategic resources (Core Build 0.11): each age's troops cost its resource; engines burn fuel
 for (const u of UNITS) { if (UNIT_RES[u.id]) u.cost = { ...u.cost, ...UNIT_RES[u.id] }; if (UNIT_FUEL[u.id]) u.fuel = UNIT_FUEL[u.id]; }
-// Build 1.8: Realism normalization & auto-link all non-Future unit upgrade paths by branch -> next era flagship
+// Build 1.9: Keep fallback upgrades inside the same role as well as the same branch/domain.
+// Explicit curated links in combat.js always take precedence; null marks a deliberate terminal unit.
 const ERA_ORDER = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
 for (const u of UNITS) {
   if (u.men >= 6000 && (u.manpower || 0) < 1 && !u.naval && !u.air && u.role !== 'support') u.manpower = 1;
@@ -355,7 +356,7 @@ const FLAGSHIP_BY_ERA_BRANCH = {};
 // for example, must never auto-retrain into an orbital fighter merely because both are
 // displayed in the Air & Space recruitment branch.
 const upgradeBranchKey = (unit, branch = unit.branch) =>
-  `${unit.era}|${branch}|${unit.naval ? 'naval' : 'land'}|${unit.air ? 'air' : 'ground'}`;
+  `${unit.era}|${branch}|${unit.naval ? 'naval' : 'land'}|${unit.air ? 'air' : 'ground'}|${unit.role || 'inf'}`;
 for (const u of UNITS) {
   if (u.levy || u.id === 'militia') continue;
   const k = upgradeBranchKey(u);
@@ -363,7 +364,7 @@ for (const u of UNITS) {
   if (!cur || (u.attack + u.defense) > (cur.attack + cur.defense)) FLAGSHIP_BY_ERA_BRANCH[k] = u;
 }
 for (const u of UNITS) {
-  if (u.upgradesTo || u.levy || u.id === 'militia' || u.era === 'future') continue;
+  if (u.upgradesTo || UPGRADES[u.id] === null || u.levy || u.id === 'militia' || u.era === 'future') continue;
   const idx = ERA_ORDER.indexOf(u.era);
   if (idx < 0) continue;
   for (let next = idx + 1; next < ERA_ORDER.length; next++) {
