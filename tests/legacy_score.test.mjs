@@ -5,6 +5,7 @@ import { TECHS } from '../honor-of-empires/web/src/data/rules.js';
 import { WONDERS } from '../honor-of-empires/web/src/data/wonders.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../honor-of-empires/web/src/sim/legacy_score.js';
 import { applyVictoryCheck } from '../honor-of-empires/web/src/sim/victory.js';
+import { Session } from '../honor-of-empires/web/src/sim/session.js';
 import { scoreUpdate } from '../honor-of-empires/web/src/sim/systems.js';
 import { advanceWonders } from '../honor-of-empires/web/src/sim/wonders.js';
 import { legacyOf } from '../honor-of-empires/web/src/ui/extras.js';
@@ -97,4 +98,22 @@ test('final Legacy ranking sorts civilizations by the same canonical score', () 
 
 test('a retired campaign cannot record a later victory', () => {
   assert.equal(applyVictoryCheck({ campaignRetired: true }, () => {}), null);
+});
+
+test('retired Session blocks new orders, cancellations, immediate mutations and turns', async () => {
+  const snapshot = { state: { playerCivilizationId: 'c', campaignRetired: true, turn: null }, pendingOrders: [] };
+  let calls = 0;
+  const core = {
+    getSnapshot: () => snapshot,
+    dispatchOrder: () => { calls++; return { accepted: true }; },
+    cancelOrder: () => { calls++; return { accepted: true }; },
+    commitImmediate: () => { calls++; return { ok: true }; },
+    advanceTurn: async () => { calls++; return { advanced: true }; },
+  };
+  const session = new Session(core, { c: {} });
+  assert.equal(session.order({ type: 'research' }).accepted, false);
+  assert.equal(session.cancel('order-1').accepted, false);
+  assert.equal(session.commitImmediate(() => ({ ok: true })).ok, false);
+  assert.equal((await session.endTurn()).advanced, false);
+  assert.equal(calls, 0, 'retired campaign must not reach the core mutation methods');
 });

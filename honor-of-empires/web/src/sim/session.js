@@ -138,6 +138,7 @@ export class Session {
   emit(kind, data) { for (const fn of this.listeners) { try { fn(kind, data); } catch (err) { console.error(`Session listener failed on '${kind}'`, err); } } }
   order(o) {
     const st = this.state;
+    if (st.campaignRetired) return { accepted: false, reason: 'Campaign has been retired.' };
     const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
     const r = this.core.dispatchOrder(order);
     if (this._batch) { if (r.accepted) this._batchAccepted = true; } else this.emit('orders', r);
@@ -150,10 +151,11 @@ export class Session {
       if (--this._batch === 0 && this._batchAccepted) { this._batchAccepted = false; this.emit('orders', { accepted: true, batched: true }); }
     }
   }
-  cancel(orderId) { const r = this.core.cancelOrder(orderId); this.emit('orders', r); return r; }
+  cancel(orderId) { if (this.state.campaignRetired) return { accepted: false, reason: 'Campaign has been retired.' }; const r = this.core.cancelOrder(orderId); this.emit('orders', r); return r; }
   /** An instant action (covert op, market purchase, peace treaty…) applied now. It may not spend what the player's
    *  queued orders have already committed for End Turn — those orders would otherwise fail when the turn resolves. */
   commitImmediate(mutator) {
+    if (this.state.campaignRetired) return { ok: false, reason: 'Campaign has been retired.' };
     const pid = this.playerId, pending = this.pending;
     const coveredBefore = affordable(this.state, pid, {}, pending) === true;
     const r = this.core.commitImmediate(draft => {
@@ -166,6 +168,7 @@ export class Session {
     return r;
   }
   async endTurn() {
+    if (this.state.campaignRetired) { const r = { advanced: false, reason: 'Campaign has been retired.' }; this.emit('error', r); return r; }
     const r = await this.core.advanceTurn();
     if (r.advanced) { this.updateIntelligence(); this.emit('turn', r); }
     else this.emit('error', r);
