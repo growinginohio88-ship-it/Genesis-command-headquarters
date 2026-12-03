@@ -63,6 +63,16 @@ test('Combat Resolve is distinct from troop count and responds to morale, fatigu
   assert.ok(combatReadinessMultiplier(s, [army]) < combatReadinessMultiplier(s, [{ ...army, morale: 95, fatigue: 0, lowSupply: false }]));
 });
 
+test('Combat Resolve benefits from combined-arms composition and researched command doctrine', () => {
+  const s = state([]);
+  const single = { owner: 'c', units: { spearmen: 10 }, hp: { spearmen: 1 }, morale: 80, fatigue: 10, organization: 80 };
+  const combined = { ...single, units: { spearmen: 5, archers: 5 }, hp: { spearmen: 1, archers: 1 } };
+  const baseline = combatResolveForArmy(s, single);
+  assert.ok(combatResolveForArmy(s, combined) > baseline);
+  s.research.c.known.push('chivalry', 'telegraph', 'computers', 'neural_command');
+  assert.ok(combatResolveForArmy(s, single) > baseline);
+});
+
 test('battle outcomes reduce morale and increase fatigue; readiness recovers once per turn', () => {
   const s = state([]);
   const army = { id: 'a', owner: 'c', generalId: 'g', units: { spearmen: 10 }, hp: { spearmen: 1 }, morale: 75, fatigue: 10 };
