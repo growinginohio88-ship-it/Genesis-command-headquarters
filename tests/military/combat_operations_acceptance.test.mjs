@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { setAirMission } from '../../honor-of-empires/web/src/sim/warfare_24.js';
+import { TECH_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { GREAT_PERSON_TRAITS } from '../../honor-of-empires/web/src/data/cultures.js';
 
 import {
@@ -42,6 +43,20 @@ test('new military capabilities are unlocked only by their researched prerequisi
   assert.equal(combatCapabilityUnlocked(s, 'c', 'directed_energy'), true);
   assert.ok(availableCombatCapabilities(s, 'c').includes('air_wings'));
   assert.deepEqual(COMBAT_CAPABILITIES.air_wings.requires, ['aviation']);
+});
+
+test('every combat capability is gated by valid existing research technology IDs', () => {
+  for (const [id, capability] of Object.entries(COMBAT_CAPABILITIES)) {
+    assert.ok(capability.label, `${id} needs a player-facing label`);
+    assert.ok(Array.isArray(capability.requires) && capability.requires.length > 0, `${id} needs at least one research prerequisite`);
+    for (const techId of capability.requires) {
+      assert.ok(TECH_BY_ID[techId], `${id} references missing technology ${techId}`);
+    }
+  }
+  const s = state(['orbital_mechanics']);
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'orbital_logistics'), false);
+  s.research.c.known.push('orbital_logistics');
+  assert.equal(combatCapabilityUnlocked(s, 'c', 'orbital_logistics'), true);
 });
 
 test('tactical depth grows through technology rather than campaign date', () => {
