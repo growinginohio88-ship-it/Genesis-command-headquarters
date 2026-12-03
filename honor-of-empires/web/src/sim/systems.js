@@ -1259,7 +1259,7 @@ function siegeTurn(s, t, city, besiegers, r) {
     const levy = { militia: Math.max(1, Math.round(t.pop / 6)) };
     const w = effectiveWalls(city);
     const gS = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level;
-    const aS = unitsStrength(s, att, au, { attacking: true, siege: true, general: gpOf(s, besiegers[0]), vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airMult(s, t.id, att, t.owner) ** 2;
+    const aS = unitsStrength(s, att, au, { attacking: true, siege: true, general: gpOf(s, besiegers[0]), vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
     const need = walled ? (standing ? 1 : 0.9) : 1.1;
     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
