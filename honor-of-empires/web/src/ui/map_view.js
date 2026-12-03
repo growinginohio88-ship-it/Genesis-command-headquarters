@@ -594,7 +594,7 @@ export class MapView {
     // relief laid over the map-mode colours, so mountains and valleys read in every mode once zoomed in
     if (td > 0 && !terrainMode) {
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = td;
-      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr); }
+      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); }
       else if (shadeReady) { ctx.clip(land); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore(); } }
       ctx.restore();
     } else if (td > 0 && terrainMode && !gl && shadeReady) {
