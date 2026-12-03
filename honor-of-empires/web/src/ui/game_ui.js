@@ -286,7 +286,7 @@ export class GameUI {
     this.$('t-play').textContent = speed ? '▶'.repeat(speed) : '▶';
     if (speed) this.schedule();
   }
-  schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) await this.endTurn(true); this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
+  schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && !this.st.armies[id]?.auto)); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
   /** What deserves a look before the turn ends. Critical items stop the player once with a compact warning; the rest only ride along. */
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -295,6 +295,8 @@ export class GameUI {
     if (!queued && TECHS.some(t => !t.repeatable && !known.has(t.id) && t.requires.every(r => known.has(r)))) crit.push({ text: 'No technology is being researched.', go: 'research' });
     const mine = (id) => st.territories[id]?.owner === pid;
     const capital = civ.capitalId && mine(civ.capitalId) ? civ.capitalId : null;
+    const manualEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid && !st.armies[id]?.auto));
+    if (manualEngagements.length) crit.push({ text: manualEngagements.length + ' active battle' + (manualEngagements.length === 1 ? ' needs' : 's need') + ' your attention.', go: 'military' });
     const foes = Object.values(st.armies).filter(a => a.owner !== pid && atWar(st, pid, a.owner));
     if (capital && foes.some(a => a.territoryId === capital || (terr(capital).adj.includes(a.territoryId)))) crit.push({ text: `An enemy army is at the gates of ${terr(capital).name}.`, go: 'military' });
     for (const c of Object.values(st.cities)) if (mine(c.territoryId) && c.siege && c.siege.by !== pid) crit.push({ text: `${c.name} is under siege.`, go: 'cities' });
@@ -888,7 +890,7 @@ export class GameUI {
     const html = `
       <div class="battle-banner" style="border-color:${rankMeta.color}">
         <div class="bb-rank" style="color:${rankMeta.color}">${esc(rankMeta.label.toUpperCase())}${rep.isLegendary ? ' ★' : ''}</div>
-        <div class="bb-meta">${esc(rep.year)} · ${esc(rep.placeName)}${rep.highlight ? ` · ${esc(rep.highlight)}` : ''}${rep.tacticText ? ` · ${esc(rep.tacticText)}` : ''}</div>
+        <div class="bb-meta">${esc(rep.year)} · ${esc(rep.placeName)}${rep.durationTurns > 1 ? ` · ${rep.durationTurns} campaign turns` : ''}${rep.highlight ? ` · ${esc(rep.highlight)}` : ''}${rep.tacticText ? ` · ${esc(rep.tacticText)}` : ''}</div>
         ${rep.isLegendary ? `<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div><video src="src/assets/cinematics/heroic_victory.mp4" autoplay muted loop playsinline style="width:100%;max-height:130px;object-fit:cover;border-radius:6px;margin-top:6px"></video>` : ''}
       </div>
       <div class="battle-grid">
@@ -2433,6 +2435,7 @@ export class GameUI {
       const curA = this.st.armies?.[armyId]; if (!curA) { m.remove(); return; }
       const curJrs = (curA.juniorIds || []).map(id => this.st.greatPeople?.[id]).filter(g => g && g.alive);
       const curAvail = isMine ? Object.values(this.st.greatPeople || {}).filter(g => g.civId === pid && g.alive && g.id !== curA.generalId && !(curA.juniorIds || []).includes(g.id)) : [];
+      const activeEngagement = Object.values(this.st.activeEngagements || {}).find(e => (e.attackerArmyIds || []).includes(curA.id) || (e.defenderArmyIds || []).includes(curA.id));
       const jrHtml = jrCap === 0
         ? `<p class="note">Research <b>Iron Working</b> to unlock 2 Junior Commander slots (each commands 1/3 of the force), and <b>Telegraph</b> for 4 slots.</p>`
         : curJrs.map(j => `<div class="row"><div class="main"><b>${esc(j.name)} ${commanderRankBadgeSvg(commanderRankFromGp(j))}</b><span>${esc(TRAIT_BY_ID[j.trait]?.name || j.trait)} · 1/3 Force Command · W/L: ${j.stats?.wins || 0}/${j.stats?.defeats || 0}</span></div>${isMine ? `<button class="act" data-rmjr="${j.id}">REMOVE</button>` : ''}</div>`).join('')
@@ -2442,6 +2445,7 @@ export class GameUI {
           <dt>COMMANDER</dt><dd>${gp ? `${commanderRankBadgeSvg(commanderRankFromGp(gp))} <b>${esc(gp.name)}</b> (${esc(TRAIT_BY_ID[gp.trait]?.name || gp.trait)})${gp.goldSkill && GOLD_SKILLS[gp.goldSkill] ? ` · <span class="pill ally">${GOLD_SKILLS[gp.goldSkill].icon} ${esc(GOLD_SKILLS[gp.goldSkill].name)}</span>` : ''}` : 'No Main General'}</dd>
           <dt>SUPPLY &amp; SUPPORT</dt><dd>${isArmyInSupply(this.st, curA) ? '<span style="color:#4ade80">✓ In Supply</span>' : '<span style="color:#f59e0b">⚠ Low Supply (−20% combat — move near friendly land, fleet, or Supply Train)</span>'}${hasShoreBombardment(this.st, curA.owner, curA.territoryId) ? ' · <span class="pill ally">⚓ SHORE BOMBARDMENT (+15%)</span>' : ''}</dd>
           <dt>RECORD</dt><dd><b>${stats.wins}W – ${stats.defeats}L</b> · Enemy KIA: ${stats.kiaInflicted.toLocaleString()} · Own KIA: ${stats.kiaSuffered.toLocaleString()} · Captives: ${stats.captives.toLocaleString()}</dd>
+          ${activeEngagement ? `<dt>ACTIVE ENGAGEMENT</dt><dd>Round ${activeEngagement.rounds} · ${esc((activeEngagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${activeEngagement.naval ? 'NAVAL' : 'LAND'} · ${activeEngagement.phaseDepth || 1}-stage depth</dd>` : ''}
           <dt>MORALE</dt><dd>${Math.round(curA.morale ?? 70)} / 100</dd><dt>COMBAT RESOLVE</dt><dd>${Math.round(curA.combatResolve ?? 70)} / 100</dd><dt>FATIGUE</dt><dd>${Math.round(curA.fatigue ?? 0)} / 100</dd><dt>WITHDRAWAL</dt><dd>${Math.round(curA.withdrawalCapability ?? 50)} / 100</dd><dt>MANPOWER</dt><dd>${menOf(curA.units, curA.hp).toLocaleString()} soldiers · Strength ${Math.round(unitsStrength(this.st, curA.owner, curA.units, { attacking: true, army: curA }))}</dd>
         </dl>
         ${isMine ? `<div class="sec">TACTICAL BATTLE PLAN</div><div class="acts">${Object.values(BATTLE_PLANS).map(bp => `<button class="act ${(curA.battlePlan || 'standard') === bp.id ? 'primary' : ''}" data-bplan="${bp.id}" title="${esc(bp.desc)}">${bp.icon} ${esc(bp.name.toUpperCase())}</button>`).join('')}</div><p class="note">${esc(BATTLE_PLANS[curA.battlePlan || 'standard']?.desc || '')}</p>` : ''}
