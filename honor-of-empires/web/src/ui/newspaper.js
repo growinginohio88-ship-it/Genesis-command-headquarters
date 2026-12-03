@@ -184,7 +184,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
   } else if (tab === 'battles') {
     body = allBattles.length
       ? allBattles.slice(0, 30).map(b => {
-          const kia = (b.attKia || 0) + (b.defKia || 0);
+          const kia = battleTotalKia(b);
           return `<div class="item"><span class="t">T${b.turn ?? '?'} · ${b.isLegendary ? '★ LEGEND' : '⚔ CLASH'}</span><p><b>${esc(b.name)}</b> (${esc(b.year || '')}) · Winner: <b>${esc(st.civilizations[b.winnerId]?.displayName || '')}</b> (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA${b.captives ? ` · ${b.captives.toLocaleString()} POW` : ''} ${canJump(b.territoryId, b.turn) ? `<button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> ` : ''}${canShowBattleDetails(b) ? `<button class="act primary" data-a="battle-report" data-id="${b.id}">REPORT</button>` : ''}</p></div>`;
         }).join('')
       : '<p class="note">No battles fought yet in this campaign.</p>';
