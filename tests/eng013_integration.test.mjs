@@ -5,6 +5,8 @@ import { MARKET_PRICES } from '../honor-of-empires/web/src/sim/warfare_24.js';
 import { spyBonus } from '../honor-of-empires/web/src/sim/espionage.js';
 import { intelTierFor } from '../honor-of-empires/web/src/sim/command_structure.js';
 import { ROLE_OF } from '../honor-of-empires/web/src/data/combat.js';
+import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { advancePiracy } from '../honor-of-empires/web/src/sim/piracy.js';
 
 test('strategic resource market uses the registered Saltpetre resource id', () => {
   assert.equal(MARKET_PRICES.saltpetre, 18);
@@ -38,4 +40,29 @@ test('intelligence tier reads the same spy reveal state written by successful re
 test('expanded artillery units resolve to the canonical artillery combat role', () => {
   assert.equal(ROLE_OF.flying_horse_artillery, 'art');
   assert.equal(ROLE_OF.sp_howitzer, 'art');
+});
+
+test('piracy recognizes uppercase sea-zone IDs through the canonical isZone helper', () => {
+  const naval = Object.values(UNIT_BY_ID).find(unit => unit.naval);
+  assert.ok(naval, 'test requires at least one registered naval unit');
+  const state = {
+    turn: 1,
+    calendar: { eraId: 'ancient' },
+    civilizations: {
+      c1: { id: 'c1', alive: true, isPlayer: true, stability: 70, warExhaustion: 0 },
+      c2: { id: 'c2', alive: true, isPlayer: false, stability: 70, warExhaustion: 0 },
+    },
+    research: {
+      c1: { known: ['sailing'] },
+      c2: { known: ['sailing'] },
+    },
+    armies: {
+      fleet1: { id: 'fleet1', owner: 'c1', territoryId: 'Z0001', units: { [naval.id]: 1 } },
+    },
+    resources: { c1: { gold: 1000, influence: 0 }, c2: { gold: 1000, influence: 0 } },
+    piracy: { active: true, globalLevel: 20, byCiv: { c1: 20, c2: 20 }, charteredUntil: {} },
+  };
+  advancePiracy(state, () => {});
+  assert.equal(state.piracy.byCiv.c1, 16, 'a fleet in uppercase Z sea zone suppresses piracy by four points');
+  assert.equal(state.piracy.byCiv.c2, 23, 'a nation without a fleet receives the unpatrolled-lanes increase');
 });

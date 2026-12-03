@@ -5,6 +5,7 @@
  * suppressed by naval patrols or an Anti-Piracy Charter (re-emerging if order collapses).
  */
 import { UNIT_BY_ID } from '../data/rules.js';
+import { isZone } from './sea.js';
 
 const PIRATE_ERAS = {
   ancient:     { name: 'Coastal Sea Raiders',    icon: '🏴‍☠️' },
@@ -38,7 +39,7 @@ export function advancePiracy(state, newsFn) {
   const fleetsByCiv = new Map();
   for (const a of Object.values(state.armies || {})) {
     const active = Object.entries(a.units || {}).filter(([, n]) => n > 0);
-    if (a.territoryId?.startsWith('z') && active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval)) {
+    if (isZone(a.territoryId) && active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval)) {
       fleetsByCiv.set(a.owner, (fleetsByCiv.get(a.owner) || 0) + 1);
     }
   }
