@@ -454,7 +454,7 @@ export const TACTICS = {
   skirmish: { name: 'Skirmish', beats: 'flank', text: 'Missiles at range. Beats Flank; ridden down by Charge. Stronger with archers.' },
 };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
-export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1 };
+export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };
 export const IDEOLOGY = { changeCost: 80, changeCooldown: 30, opinionSame: 0.4, opinionOther: -0.3 };
 export const ORG = { foundCost: { influence: 50 }, kinds: { defence: { name: 'Defence Pact', text: 'Members fight beside any member who is attacked.' }, trade: { name: 'Trade Bloc', text: 'Members: +1 trade route, +20% trade, and warmer relations.' }, world: { name: 'World Assembly', text: 'Open to all: +5 stability and +0.5 influence a year; declaring war on a member costs 30 influence and the goodwill of every member.' } } };
 export const RAIL = { cost: { wood: 40, stone: 60, gold: 60 }, years: 6, stepCost: 0.2, gold: 0.3, integration: 1 };
