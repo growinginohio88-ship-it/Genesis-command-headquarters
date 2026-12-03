@@ -213,6 +213,14 @@ export function advanceFrontOperations(state) {
   return advanced;
 }
 
+/** Relative fighter losses for a contested airspace; stronger cover reduces losses. */
+export function airCombatLossShare(ownPower, enemyPower, baseLoss = 0.06) {
+  const own = Math.max(0, Number(ownPower) || 0);
+  const enemy = Math.max(0, Number(enemyPower) || 0);
+  if (!own || !enemy) return 0;
+  return clamp(baseLoss * enemy / (own + enemy + 1), 0, 0.14);
+}
+
 /** Combat strength modifier is deliberately bounded; composition and terrain remain decisive. */
 export function combatReadinessMultiplier(state, armies) {
   const list = (armies || []).filter(Boolean);
