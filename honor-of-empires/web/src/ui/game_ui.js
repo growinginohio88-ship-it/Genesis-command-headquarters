@@ -1756,6 +1756,22 @@ export class GameUI {
       const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
       return `<div class="row"><div class="main"><b>${e.naval ? '⚓ ' : '⚔ '}${esc(placeName(st, e.territoryId).toUpperCase())} · ${esc(enemyName.toUpperCase())}</b><span>Round ${e.rounds} · ${esc((e.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${e.attackerRemaining?.toLocaleString?.() || 0} vs ${e.defenderRemaining?.toLocaleString?.() || 0} soldiers</span></div><button class="act" data-a="goto" data-t="${e.territoryId}">VIEW</button><button class="act primary" data-a="open-engagement" data-key="${esc(e.key)}">OPEN BATTLE</button>${ownArmy ? `<button class="act primary" data-a="army-details" data-id="${ownArmy.id}">MANAGE</button>` : ''}</div>`;
     }).join('');
+    const orbitalReports = (st.orbitalBattleReports || [])
+      .filter(report => report.attackerId === pid || report.defenderId === pid)
+      .slice(-5).reverse();
+    if (orbitalReports.length) {
+      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + orbitalReports.map(report => {
+        const ownAttacking = report.attackerId === pid;
+        const enemyId = ownAttacking ? report.defenderId : report.attackerId;
+        const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
+        const ownPower = ownAttacking ? report.attackerPower : report.defenderPower;
+        const enemyPower = ownAttacking ? report.defenderPower : report.attackerPower;
+        const ownLoss = Math.round((ownAttacking ? report.attackerLossShare : report.defenderLossShare) * 100);
+        const enemyLoss = Math.round((ownAttacking ? report.defenderLossShare : report.attackerLossShare) * 100);
+        const outcome = report.winnerId === pid ? 'ADVANTAGE' : report.winnerId ? 'DISADVANTAGE' : 'CONTESTED';
+        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span></div>`;
+      }).join('');
+    }
     const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
     const wings = [...Object.values(st.cities).filter(c => st.territories[c.territoryId]?.owner === pid).flatMap(c => airU(c.garrison)), ...armies.flatMap(a => airU(a.units))];
     if (wings.length || knows(st, pid, 'aviation')) {

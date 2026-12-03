@@ -7,7 +7,7 @@ import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, 
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
-import { setGalacticDoctrine } from './galactic_war.js';
+import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation } from './council_auto.js';
 import { advanceGovernance } from './governance.js';
 import { tickReparations } from './peace.js';
@@ -959,6 +959,28 @@ function clearStaleOrders(s) {
 }
 const gpOf = (s, a) => (a.generalId ? s.greatPeople[a.generalId] : null);
 const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] of Object.entries(a.units)) u[k] = (u[k] || 0) + n; return u; };
+
+/**
+ * Calculate a force as the sum of its actual armies, not as one synthetic army.
+ * Each contingent retains its own health, veterancy, equipment, commander, battle
+ * plan, supply, encirclement and temporary combat effects.
+ */
+export function armyGroupStrength(s, civId, armies, options = {}) {
+  const { opposingArmies = [], defending = false, ...strengthOptions } = options;
+  let total = 0;
+  for (const army of armies || []) {
+    if (!army || !unitCount(army.units)) continue;
+    const strength = unitsStrength(s, civId, army.units, {
+      ...strengthOptions,
+      general: gpOf(s, army),
+      army,
+    });
+    total += strength * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
+      ? 1
+      : armyTacticMultiplier(s, army, opposingArmies, defending));
+  }
+  return total;
+}
 const hasMounted = (units) => Object.entries(units).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.mounted);
 function engagementKey(tid, naval, a, d) {
   return String(tid) + "|" + (naval ? "naval" : "land") + "|" + [a, d].sort().join("|");
@@ -1082,10 +1104,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
-  const aT = naval ? null : tacticOf(s, att[0], au), dT = naval ? null : tacticOf(s, def[0], du);
   const sky = naval ? { attacker: 1, defender: 1 } : airCombatMults(s, tid, aCiv, dCiv, au, du);
-  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky.attacker * combatReadinessMultiplier(s, att);
-  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * tacticMult(dT, aT, du, true) * sky.defender * combatReadinessMultiplier(s, def);
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
@@ -1122,7 +1143,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.defenderEncircled = dEnc;
   engagement.phaseDepth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
   engagement.phase = engagementPhaseForRound(engagement.rounds, engagement.phaseDepth);
-  engagement.tacticText = aT && dT ? TACTICS[aT].name + " vs " + TACTICS[dT].name : "";
+  const tacticLabel = armies => [...new Set(armies.map(army => tacticOf(s, army, army.units)).filter(Boolean))]
+    .map(id => TACTICS[id]?.name).filter(Boolean).join(" / ");
+  const attackerTactics = tacticLabel(att), defenderTactics = tacticLabel(def);
+  engagement.tacticText = attackerTactics && defenderTactics ? attackerTactics + " vs " + defenderTactics : "";
   engagement.attackerResolve = averageCombatResolve(s, att);
   engagement.defenderResolve = averageCombatResolve(s, def);
   engagement.attackerRemaining = countArmiesMen(att);
@@ -1208,6 +1232,21 @@ export function tacticMult(mine, theirs, units, defending) {
   if (mine === 'skirmish') pct += TACTIC_RULES.rangedSkirmish * shareOf(units, d => d.ranged);
   if (mine === 'hold' && defending) pct += TACTIC_RULES.holdDefending;
   return 1 + pct / 100;
+}
+
+/** Resolve one army's tactic against the weighted mix of opposing army tactics. */
+export function armyTacticMultiplier(s, army, opposingArmies, defending = false) {
+  const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
+  const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
+  if (!army || !enemyTotal) return 1;
+  const mine = tacticOf(s, army, army.units);
+  let weighted = 0;
+  for (const opponent of enemy) {
+    const enemyWeight = unitCount(opponent.units) / enemyTotal;
+    const theirs = tacticOf(s, opponent, opponent.units);
+    weighted += enemyWeight * tacticMult(mine, theirs, army.units, defending);
+  }
+  return weighted;
 }
 function diffMult(s, civId) { const D = difficultyOf(s); return s.civilizations[civId]?.isPlayer ? D.playerCombat : D.aiCombat; }
 function casualties(units, share) {
@@ -1695,7 +1734,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };

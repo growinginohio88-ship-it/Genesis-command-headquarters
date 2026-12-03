@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { Session, previewWorld } from '../../honor-of-empires/web/src/sim/session.js';
-import { createSystems } from '../../honor-of-empires/web/src/sim/systems.js';
+import { createSystems, armyGroupStrength, armyTacticMultiplier } from '../../honor-of-empires/web/src/sim/systems.js';
+import { unitsStrength } from '../../honor-of-empires/web/src/sim/effects.js';
 
 function settings(seed) {
   return {
@@ -84,4 +85,57 @@ test('land engagements persist across campaign turns and a player retreat resolv
   assert.equal(report.attackerWins, false);
   assert.ok(report.durationTurns >= 2, 'battle report must retain its multi-turn duration');
   assert.ok(report.durationYears > 0, 'battle report must use the campaign calendar for elapsed time');
+});
+
+test('multi-army combat strength is independent of army ordering and preserves each army profile', () => {
+  const opts = settings(20261204);
+  const preview = previewWorld(opts);
+  const session = Session.newGame({
+    settings: opts, people: opts.people, playerName: 'Army Group Strength Test',
+    homelandId: preview.eligible[0], seed: preview.seed, world: preview.world,
+  });
+  const state = structuredClone(session.state);
+  const civId = state.playerCivilizationId;
+  const territoryId = preview.eligible[0];
+  const veteran = {
+    id: 'veteran-stack', owner: civId, territoryId,
+    units: { spearmen: 5 }, hp: { spearmen: 1 }, xp: { spearmen: 5 },
+    equip: { w: 3, a: 2 }, morale: 90, fatigue: 5, lowSupply: false,
+    generalId: null, juniorIds: [], battlePlan: 'standard',
+  };
+  const damaged = {
+    id: 'damaged-stack', owner: civId, territoryId,
+    units: { spearmen: 5 }, hp: { spearmen: 0.45 }, xp: { spearmen: 0 },
+    equip: { w: 0, a: 0 }, morale: 55, fatigue: 35, lowSupply: true,
+    generalId: null, juniorIds: [], battlePlan: 'standard',
+  };
+  const options = { attacking: true, vs: { archers: 8 }, battleTerrain: territoryId };
+  const grouped = armyGroupStrength(state, civId, [veteran, damaged], options);
+  const reversed = armyGroupStrength(state, civId, [damaged, veteran], options);
+  const expected = unitsStrength(state, civId, veteran.units, { ...options, army: veteran }) +
+    unitsStrength(state, civId, damaged.units, { ...options, army: damaged });
+  const oldFirstArmyProfile = unitsStrength(state, civId, { spearmen: 10 }, { ...options, army: veteran });
+
+  assert.ok(Math.abs(grouped - reversed) < 1e-8, 'reordering armies must not change total battle strength');
+  assert.ok(Math.abs(grouped - expected) < 1e-8, 'each army must retain its own HP, XP, equipment and supply profile');
+  assert.notEqual(grouped, oldFirstArmyProfile, 'one army profile must not be copied across the whole merged force');
+});
+
+test('army group tactics use all participating commanders and remain order-independent', () => {
+  const opts = settings(20261205);
+  const preview = previewWorld(opts);
+  const session = Session.newGame({
+    settings: opts, people: opts.people, playerName: 'Army Group Tactics Test',
+    homelandId: preview.eligible[0], seed: preview.seed, world: preview.world,
+  });
+  const state = structuredClone(session.state);
+  const civId = state.playerCivilizationId;
+  state.research[civId].known.push('chivalry');
+  const army = (id, units, tactic) => ({ id, owner: civId, units, tactic });
+  const own = [army('charge-wing', { cavalry: 5 }, 'charge'), army('skirmish-wing', { archers: 5 }, 'skirmish')];
+  const enemy = [army('hold-line', { spearmen: 5 }, 'hold'), army('enemy-flank', { cavalry: 5 }, 'flank')];
+  const forward = armyTacticMultiplier(state, own[0], enemy, false);
+  const reverse = armyTacticMultiplier(state, own[0], [...enemy].reverse(), false);
+  assert.ok(Math.abs(forward - reverse) < 1e-8, 'opponent insertion order must not alter an army tactic result');
+  assert.notEqual(armyTacticMultiplier(state, own[0], enemy, false), armyTacticMultiplier(state, own[1], enemy, false), 'different army orders should be evaluated from their own troop composition and command');
 });

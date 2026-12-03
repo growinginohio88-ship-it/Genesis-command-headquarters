@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { setAirMission } from '../../honor-of-empires/web/src/sim/warfare_24.js';
+import { orbitalFleetPower, resolveOrbitalEngagements } from '../../honor-of-empires/web/src/sim/galactic_war.js';
 import { TECH_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { GREAT_PERSON_TRAITS } from '../../honor-of-empires/web/src/data/cultures.js';
 
@@ -145,6 +146,56 @@ test('strategic bombing mission stays locked until its own technology is researc
   assert.match(locked.reason, /Strategic Bombing/);
   s.research.c.known.push('strategic_bombing');
   assert.equal(setAirMission(s, 'c', 'bombing').ok, true);
+});
+
+test('future orbital fleets fight at war and damage only orbital unit stacks', () => {
+  const s = state(['orbital_mechanics']);
+  s.civilizations.c.eraId = 'future';
+  s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
+  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.diplomacy ??= {};
+  s.diplomacy['c|enemy'] = { status: 'war' };
+  s.armies = {
+    own: {
+      id: 'own', owner: 'c', units: { starfighter_wing: 5, rifle_division: 4 },
+      hp: { starfighter_wing: 1, rifle_division: 1 }, xp: { starfighter_wing: 2 },
+    },
+    rival: {
+      id: 'rival', owner: 'enemy', units: { starfighter_wing: 3, rifle_division: 4 },
+      hp: { starfighter_wing: 1, rifle_division: 1 }, xp: { starfighter_wing: 1 },
+    },
+  };
+  const ownPower = orbitalFleetPower(s, 'c');
+  assert.ok(ownPower > 0);
+  const messages = [];
+  assert.equal(resolveOrbitalEngagements(s, message => messages.push(message)), 1);
+  assert.equal(resolveOrbitalEngagements(s, message => messages.push(message)), 0,
+    'orbital combat must resolve at most once per campaign turn');
+  assert.equal(s.armies.own.units.rifle_division, 4);
+  assert.equal(s.armies.rival.units.rifle_division, 4);
+  assert.ok(s.armies.own.hp.starfighter_wing < 1);
+  assert.ok(s.armies.rival.hp.starfighter_wing < 1);
+  assert.equal(s.orbitalBattleReports.length, 1);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].kind, 'battle');
+});
+
+test('orbital fleet combat requires future-era Orbital Mechanics and a declared war', () => {
+  const s = state(['orbital_mechanics']);
+  s.civilizations.c.eraId = 'modern';
+  s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
+  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.diplomacy ??= {};
+  s.armies = {
+    own: { id: 'own', owner: 'c', units: { starfighter_wing: 2 } },
+    rival: { id: 'rival', owner: 'enemy', units: { starfighter_wing: 2 } },
+  };
+  assert.equal(orbitalFleetPower(s, 'c'), 0);
+  assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
+  s.civilizations.c.eraId = 'future';
+  s.diplomacy['c|enemy'] = { status: 'peace' };
+  s.turn += 1;
+  assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
 });
 
 test('persistent engagements progress through technology-enabled phases and resolve early on collapse', () => {

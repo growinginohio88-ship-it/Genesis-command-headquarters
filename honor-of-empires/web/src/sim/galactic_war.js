@@ -84,7 +84,7 @@ export const GALACTIC_OP_BY_ID = Object.fromEntries(GALACTIC_OPS.map(o => [o.id,
 const ORBITAL_IDS = new Set([
   'starfighter_wing', 'stealth_starfighter', 'orbital_battlestation',
   'void_dreadnought', 'carrier_dreadnought', 'aegis_orbital_ship',
-  'orbital_bomber', 'drone_swarm', 'hunter_drone_hives',
+  'orbital_bomber', 'orbital_gunship', 'drone_swarm', 'hunter_drone_hives',
 ]);
 
 const ORBITAL_CACHE = new WeakMap();
@@ -116,6 +116,111 @@ export function orbitalPower(state, civId) {
     ORBITAL_CACHE.set(state, c);
   }
   return Math.round(c.byCiv[civId] || 0);
+}
+
+/**
+ * Military orbital power only: unlike Orbital Supremacy, this excludes colonies and
+ * orbital infrastructure so only deployable combat units can inflict fleet casualties.
+ */
+export function orbitalFleetPower(state, civId) {
+  const civ = state.civilizations?.[civId];
+  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return 0;
+  const doctrine = GALACTIC_DOCTRINES[civ.galacticDoctrine];
+  const unitBonus = doctrine?.unitBonusPct || 0;
+  let power = 0;
+  const add = (units, hp = {}, xp = {}) => {
+    for (const [id, count] of Object.entries(units || {})) {
+      if (count <= 0 || !ORBITAL_IDS.has(id)) continue;
+      const unit = UNIT_BY_ID[id];
+      if (!unit) continue;
+      const health = Math.max(0.05, Math.min(1, Number(hp[id] ?? 1) || 1));
+      const veterancy = Math.min(9, Math.max(0, Number(xp[id]) || 0));
+      let value = (unit.attack + unit.defense) * count * health * (1 + veterancy * 0.03);
+      if (doctrine?.unitMatch?.(unit)) value *= 1 + unitBonus / 100;
+      power += value;
+    }
+  };
+  for (const army of Object.values(state.armies || {})) if (army.owner === civId) add(army.units, army.hp, army.xp);
+  for (const city of Object.values(state.cities || {})) {
+    if (state.territories?.[city.territoryId]?.owner === civId) add(city.garrison);
+  }
+  if (doctrine?.effects?.navalPct) power *= 1 + doctrine.effects.navalPct / 100;
+  return Math.round(power);
+}
+
+function applyOrbitalUnitLoss(holder, unitsKey, share) {
+  const units = holder?.[unitsKey];
+  if (!units) return;
+  const orbital = Object.fromEntries(Object.entries(units).filter(([id, count]) => count > 0 && ORBITAL_IDS.has(id)));
+  if (!Object.keys(orbital).length) return;
+  const temporary = { units: orbital, hp: { ...(holder.hp || {}) }, xp: { ...(holder.xp || {}) } };
+  applyArmyCasualties(temporary, share);
+  for (const id of Object.keys(orbital)) {
+    if (temporary.units[id] == null) delete units[id];
+    else units[id] = temporary.units[id];
+    if (holder.hp) {
+      if (temporary.hp[id] == null) delete holder.hp[id];
+      else holder.hp[id] = temporary.hp[id];
+    }
+    if (holder.xp && temporary.xp[id] == null) delete holder.xp[id];
+  }
+}
+
+/**
+ * Resolve one automatic global orbital-fleet round per campaign turn between future
+ * civilizations at war. Casualties affect orbital units only; ground forces remain intact.
+ */
+export function resolveOrbitalEngagements(state, newsFn = null) {
+  const turn = state.turn || 0;
+  if (state.lastOrbitalCombatTurn === turn) return 0;
+  state.lastOrbitalCombatTurn = turn;
+  const powers = Object.values(state.civilizations || {})
+    .filter(civ => civ.alive && civ.eraId === 'future' && state.research?.[civ.id]?.known?.includes('orbital_mechanics'))
+    .map(civ => ({ id: civ.id, name: civ.displayName || civ.id, power: orbitalFleetPower(state, civ.id) }))
+    .filter(civ => civ.power > 0);
+  let resolved = 0;
+  state.orbitalBattleReports ??= [];
+  for (let i = 0; i < powers.length; i++) {
+    for (let j = i + 1; j < powers.length; j++) {
+      const a = powers[i], b = powers[j];
+      const relationKey = [a.id, b.id].sort().join('|');
+      if (state.diplomacy?.[relationKey]?.status !== 'war') continue;
+      const total = a.power + b.power;
+      const lossA = 0.025 + 0.12 * (b.power / total);
+      const lossB = 0.025 + 0.12 * (a.power / total);
+      for (const army of Object.values(state.armies || {})) {
+        if (army.owner === a.id) applyOrbitalUnitLoss(army, 'units', lossA);
+        else if (army.owner === b.id) applyOrbitalUnitLoss(army, 'units', lossB);
+      }
+      for (const city of Object.values(state.cities || {})) {
+        const owner = state.territories?.[city.territoryId]?.owner;
+        if (owner === a.id) applyOrbitalUnitLoss(city, 'garrison', lossA);
+        else if (owner === b.id) applyOrbitalUnitLoss(city, 'garrison', lossB);
+      }
+      const winnerId = a.power > b.power * 1.15 ? a.id : b.power > a.power * 1.15 ? b.id : null;
+      const report = {
+        turn, attackerId: a.id, defenderId: b.id,
+        attackerPower: a.power, defenderPower: b.power,
+        attackerLossShare: Number(lossA.toFixed(3)),
+        defenderLossShare: Number(lossB.toFixed(3)),
+        winnerId,
+      };
+      state.orbitalBattleReports.push(report);
+      if (state.orbitalBattleReports.length > 50) state.orbitalBattleReports.splice(0, state.orbitalBattleReports.length - 50);
+      if (newsFn) {
+        const outcome = winnerId ? `${state.civilizations[winnerId]?.displayName || winnerId} holds orbital advantage` : 'the orbital engagement remains contested';
+        newsFn({
+          kind: 'battle',
+          text: `⚔ Orbital engagement: ${a.name} vs ${b.name}; ${outcome}. Fleet losses: ${Math.round(lossA * 100)}% / ${Math.round(lossB * 100)}%.`,
+          civIds: [a.id, b.id],
+          importance: 2,
+        });
+      }
+      resolved++;
+    }
+  }
+  ORBITAL_CACHE.delete(state);
+  return resolved;
 }
 
 /** True if `civId` holds Orbital Supremacy over `enemyId` (or globally if enemyId omitted). */
