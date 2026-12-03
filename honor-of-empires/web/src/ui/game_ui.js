@@ -1732,6 +1732,13 @@ export class GameUI {
     const armies = Object.values(st.armies).filter(a => a.owner === pid);
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     let h = `<dl class="kv"><dt>MANPOWER</dt><dd>${fmt(r.manpower)}k available</dd><dt>FIELD ARMIES</dt><dd>${armies.length} · ${(() => { const m = armies.reduce((n, a) => n + menOf(a.units), 0); return m >= 1e6 ? (m / 1e6).toFixed(2) + ' million' : fmt(m / 1000) + 'k'; })()} men under arms</dd><dt>UPKEEP</dt><dd>${ICON.gold}${fmt(y.upkeepGold * pace)} ${ICON.food}${fmt(y.upkeepFood * pace)} per turn</dd></dl>`;
+    const activeEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid));
+    if (activeEngagements.length) h += `<div class="sec">ACTIVE ENGAGEMENTS (${activeEngagements.length})</div>` + activeEngagements.map(e => {
+      const ownArmy = [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].map(id => st.armies?.[id]).find(a => a?.owner === pid);
+      const enemyId = e.attackerId === pid ? e.defenderId : e.attackerId;
+      const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
+      return `<div class="row"><div class="main"><b>${e.naval ? '⚓ ' : '⚔ '}${esc(placeName(st, e.territoryId).toUpperCase())} · ${esc(enemyName.toUpperCase())}</b><span>Round ${e.rounds} · ${esc((e.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${e.attackerRemaining?.toLocaleString?.() || 0} vs ${e.defenderRemaining?.toLocaleString?.() || 0} soldiers</span></div><button class="act" data-a="goto" data-t="${e.territoryId}">VIEW</button>${ownArmy ? `<button class="act primary" data-a="army-details" data-id="${ownArmy.id}">MANAGE</button>` : ''}</div>`;
+    }).join('');
     const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
     const wings = [...Object.values(st.cities).filter(c => st.territories[c.territoryId]?.owner === pid).flatMap(c => airU(c.garrison)), ...armies.flatMap(a => airU(a.units))];
     if (wings.length || knows(st, pid, 'aviation')) {
