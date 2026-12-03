@@ -42,8 +42,7 @@ export const AIR_MISSIONS = {
 
 /**
  * Resolve each side's air mission independently; CAS is additive to the sky-control modifier.
- * Superiority remains symmetric (the defender receives the reciprocal modifier);
- * Close Air Support boosts only the force whose aircraft actually cover the battle.
+ * Missions are technology-gated by the caller before they reach this calculation.
  */
 export function airMissionCombatMultipliers(attackerPower, defenderPower, attackerMissionId = 'superiority', defenderMissionId = 'superiority', superiorityMax = 25) {
   const a = Math.max(0, Number(attackerPower) || 0);
@@ -56,10 +55,7 @@ export function airMissionCombatMultipliers(attackerPower, defenderPower, attack
   const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
   const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) : 0;
   const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) : 0;
-  return {
-    attacker: attackerSky + attackerCAS,
-    defender: defenderSky + defenderCAS,
-  };
+  return { attacker: attackerSky + attackerCAS, defender: defenderSky + defenderCAS };
 }
 
 export const INDUSTRIAL_DOCTRINES = {
@@ -135,7 +131,9 @@ export const MARKET_PRICES = {
 export function setAirMission(state, civId, missionId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };
-  if (!state.research?.[civId]?.known?.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
+  const known = state.research?.[civId]?.known || [];
+  if (!known.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
+  if (missionId === 'bombing' && !known.includes('strategic_bombing')) return { ok: false, reason: 'Requires technology: Strategic Bombing' };
   civ.airMission = missionId;
   return { ok: true, missionId };
 }
