@@ -770,7 +770,7 @@ function militaryUpdates(s) {
   for (const a of armies) {
     if (!s.armies[a.id] || !a.order) continue;
     if (isFleet(a)) { moveFleet(s, a); continue; }
-    const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance);
+    const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
     if (!path) { a.order = null; continue; }
     let steps = armySpeed(s, a);
     let i = 0;
@@ -851,7 +851,7 @@ function moveFleet(s, a) {
     a.territoryId = path[++i]; steps -= 1;
     if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && atWar(s, a.owner, x.owner))) break;
   }
-  if (a.territoryId === a.order.targetId && a.order.stance === 'move') a.order = null;
+  if (a.territoryId === a.order.targetId && (a.order.stance === 'move' || a.order.stance === 'retreat')) a.order = null;
 }
 /** A port (Harbor city) is blockaded while enemy galleys hold one of its sea zones and none of its
  *  owner's (or allies') ships contest that zone. */
