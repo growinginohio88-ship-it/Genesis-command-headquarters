@@ -133,7 +133,7 @@ test('army group tactics use all participating commanders and remain order-indep
   state.research[civId].known.push('chivalry');
   const army = (id, units, tactic) => ({ id, owner: civId, units, tactic });
   const own = [army('charge-wing', { cavalry: 5 }, 'charge'), army('skirmish-wing', { archers: 5 }, 'skirmish')];
-  const enemy = [army('hold-line', { spearmen: 5 }, 'hold'), army('enemy-cavalry', { cavalry: 5 }, 'charge')];
+  const enemy = [army('hold-line', { spearmen: 5 }, 'hold'), army('enemy-flank', { cavalry: 5 }, 'flank')];
   const forward = armyTacticMultiplier(state, own[0], enemy, false);
   const reverse = armyTacticMultiplier(state, own[0], [...enemy].reverse(), false);
   assert.ok(Math.abs(forward - reverse) < 1e-8, 'opponent insertion order must not alter an army tactic result');
