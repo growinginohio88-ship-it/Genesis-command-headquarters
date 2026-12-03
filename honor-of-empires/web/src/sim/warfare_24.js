@@ -103,7 +103,7 @@ export const MARKET_PRICES = {
   bronze: 12,
   iron: 16,
   horses: 14,
-  gunpowder: 18,
+  saltpetre: 18,
   coal: 20,
   oil: 26,
   uranium: 42,

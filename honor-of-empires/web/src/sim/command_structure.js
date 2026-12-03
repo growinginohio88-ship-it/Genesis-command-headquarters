@@ -189,8 +189,8 @@ export function intelTierFor(state, playerId, targetId) {
   if (playerId === targetId) return 3;
   const key = [playerId, targetId].sort().join('|');
   const rel = state.diplomacy?.[key];
-  const spyUntil = state.espionageSpyNetwork?.[playerId]?.[targetId];
-  const spyOn = spyUntil != null && spyUntil >= (state.turn || 0);
+  const spyUntil = state.spyReveals?.[playerId]?.[targetId];
+  const spyOn = spyUntil != null && spyUntil > (state.turn || 0);
   const known = state.research?.[playerId]?.known || [];
   if (spyOn || rel?.intelligenceSharing || rel?.status === 'alliance' || known.includes('satellite_recon') || known.includes('orbital_mechanics')) return 3;
   if (rel?.trade || known.includes('radar') || known.includes('statecraft')) return 2;

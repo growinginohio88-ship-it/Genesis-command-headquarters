@@ -37,10 +37,17 @@ const KIND_ICON = {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+function battleKia(battle, side) {
+  const value = battle?.[`${side}Kia`] ?? battle?.[side]?.killed ?? 0;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+}
+const battleTotalKia = (battle) => battleKia(battle, 'att') + battleKia(battle, 'def');
+
 function pickLeadStory(turnNews, turnBattles, st) {
   if (turnBattles.length) {
-    const big = turnBattles.slice().sort((a, b) => ((b.attKia || 0) + (b.defKia || 0)) - ((a.attKia || 0) + (a.defKia || 0)))[0];
-    const totalKia = (big.attKia || 0) + (big.defKia || 0);
+    const big = turnBattles.slice().sort((a, b) => battleTotalKia(b) - battleTotalKia(a))[0];
+    const totalKia = battleTotalKia(big);
     const headline = big.isLegendary
       ? `IMMORTAL CLASH: ${big.name.toUpperCase()}!`
       : totalKia >= 20000
@@ -150,7 +157,7 @@ export function renderNewspaperHtml(st, pid, tab = 'front', issueTurn = null, in
     if (turnBattles.length) {
       body += `<h4>⚔ WAR CORRESPONDENT · THIS TURN’S BATTLES (${turnBattles.length})</h4>`;
       body += turnBattles.slice(0, 6).map(b => {
-        const kia = (b.attKia || 0) + (b.defKia || 0);
+        const kia = battleTotalKia(b);
         return `<div class="item"><span class="t">⚔ BATTLE</span><p><b>${esc(b.name)}</b> — ${esc(st.civilizations[b.winnerId]?.displayName || '')} (${esc(b.winRankLabel || 'Victory')}) · ${kia.toLocaleString()} KIA ${canJump(b.territoryId, b.turn) ? `<button class="act" data-a="goto" data-t="${b.territoryId}">MAP</button> ` : ''}${canShowBattleDetails(b) ? `<button class="act" data-a="battle-report" data-id="${b.id}">REPORT</button>` : ''}</p></div>`;
       }).join('');
     }
