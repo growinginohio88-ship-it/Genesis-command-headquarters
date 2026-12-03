@@ -47,7 +47,7 @@
     else if (root.matches?.('img')) placeholder(root, 'IMAGE');
     else if (root.matches?.('svg:not([width="0"][height="0"])')) placeholder(root, 'VECTOR ART');
     root.querySelectorAll?.('picture, video, img, svg:not([width="0"][height="0"])').forEach(el => {
-      if (el.isConnected) placeholder(el, el.matches('video') ? 'VIDEO' : 'IMAGE');
+      if (el.isConnected) placeholder(el, el.matches('video') ? 'VIDEO' : el.matches('svg') ? 'VECTOR ART' : 'IMAGE');
     });
     root.querySelectorAll?.('audio').forEach(el => el.remove());
   }

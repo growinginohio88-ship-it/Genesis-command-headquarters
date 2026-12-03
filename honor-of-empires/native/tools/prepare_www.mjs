@@ -24,7 +24,7 @@ await cp(source, destination, {
   preserveTimestamps: true,
   filter: (entry) => {
     const relative = path.relative(source, entry).split(path.sep).join('/');
-    if (reviewMode && (relative === 'src/assets' || relative.startsWith('src/assets/') || relative === 'src/audio' || relative.startsWith('src/audio/') || (relative.startsWith('src/') && /\\.(png|webp|jpe?g|gif|svg|mp3|m4a|wav|ogg|webm|mp4)$/i.test(relative)))) return false;
+    if (reviewMode && (relative === 'src/assets' || relative.startsWith('src/assets/') || relative === 'src/audio' || relative.startsWith('src/audio/') || (relative.startsWith('src/') && /\.(png|webp|jpe?g|gif|svg|mp3|m4a|wav|ogg|webm|mp4)$/i.test(relative)))) return false;
     return !['.DS_Store', 'Thumbs.db'].includes(path.basename(entry));
   },
 });
