@@ -100,7 +100,7 @@ export const TECHS = [
   { id: 'iron_working', name: 'Iron Working', era: 'bronze', branch: 'military', cost: 370, requires: ['construction', 'currency'], breakthrough: true, advancesTo: 'iron', text: 'BREAKTHROUGH: enter the Iron Age. Swordsmen, Large City level. WALLS & SIEGES: Palisades.' },
   // Iron
   { id: 'fortification', name: 'Fortification', era: 'iron', branch: 'infrastructure', cost: 415, requires: ['iron_working'], text: 'Stone Walls.' },
-  { id: 'engineering', name: 'Engineering', era: 'iron', branch: 'infrastructure', cost: 480, requires: ['iron_working', 'construction'], text: 'Aqueduct, Fortress Walls, Metropolis; paved roads (even faster).' },
+  { id: 'engineering', name: 'Engineering', era: 'iron', branch: 'infrastructure', cost: 480, requires: ['iron_working', 'construction'], text: 'Aqueduct, Fortress Walls, Metropolis; stone roads (even faster).' },
   { id: 'siege_craft', name: 'Siege Craft', era: 'iron', branch: 'military', cost: 450, requires: ['iron_working'], text: 'Catapults (batter down walls).' },
   { id: 'cavalry_tactics', name: 'Cavalry Tactics', era: 'iron', branch: 'military', cost: 465, requires: ['iron_working', 'chariotry'], text: 'Cavalry.' },
   { id: 'trade_networks', name: 'Trade Networks', era: 'iron', branch: 'economic', cost: 415, requires: ['iron_working', 'sailing'], text: '+50% trade route income; +1 trade route.' },
