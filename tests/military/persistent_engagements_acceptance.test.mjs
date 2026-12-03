@@ -26,19 +26,24 @@ test('land engagements persist across campaign turns and a player retreat resolv
   });
   const state = session.state;
   const playerId = state.playerCivilizationId;
+  const enemyId = Object.keys(state.civilizations).find(id => id !== playerId && state.civilizations[id]?.alive);
+  assert.ok(enemyId, 'test world must contain a rival civilization');
   let border = null;
   for (const id of MAP.ids) {
-    if (state.territories[id]?.owner !== playerId) continue;
+    if (state.cities?.[id]) continue;
     for (const adjacent of terr(id).adj || []) {
-      const enemyId = state.territories[adjacent]?.owner;
-      if (enemyId && enemyId !== playerId && state.civilizations[enemyId]?.alive) {
-        border = { friendly: id, enemy: adjacent, enemyId };
-        break;
-      }
+      if (state.cities?.[adjacent]) continue;
+      const occupied = Object.values(state.armies || {}).some(a => a.territoryId === id || a.territoryId === adjacent);
+      if (occupied) continue;
+      border = { friendly: id, enemy: adjacent, enemyId };
+      break;
     }
     if (border) break;
   }
-  assert.ok(border, 'player start must have an adjacent rival territory');
+  assert.ok(border, 'frozen map must contain an unoccupied adjacent territory pair');
+  // Construct a temporary player/rival border in the test state; canonical map geometry is untouched.
+  state.territories[border.friendly].owner = playerId;
+  state.territories[border.enemy].owner = enemyId;
   const relationKey = [playerId, border.enemyId].sort().join('|');
   state.diplomacy[relationKey] ||= {};
   state.diplomacy[relationKey].status = 'war';
