@@ -10,6 +10,7 @@
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill } from './war_depth.js';
 import { zonesOf } from './sea.js';
+import { isArmorUnit } from './warfare_24.js';
 
 export const EQUIP_TIERS = [
   { tier: 0, name: 'Standard', metal: null, atkPct: 0, defPct: 0, costGold: 0 },
@@ -87,13 +88,13 @@ export function armyAvgRank(army) {
 export function eraWarfareBonus(state, civId, units, { attacking, vs = null, naval = false, air = false } = {}) {
   if (naval || air) return { pct: 0, label: null };
   const known = state.research?.[civId]?.known || [];
-  const has = (pred) => Object.entries(units || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}));
+  const has = (pred) => Object.entries(units || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}, u));
   const vsHas = (pred) => Object.entries(vs || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}));
 
   // Modern / Future Combined Arms (infantry + armor + artillery/support)
   if (known.includes('combined_arms')) {
     const inf = has(d => d.ranged || d.role === 'inf');
-    const arm = has(d => d.mounted || ['armored_division', 'main_battle_tank', 'hover_tank', 'assault_walker'].includes(d.id));
+    const arm = has((d, id) => isArmorUnit(d, id));
     const art = has(d => d.siege || d.role === 'support' || d.role === 'art');
     if (inf && arm && art) return { pct: 15, label: 'Combined Arms Doctrine (+15%)' };
   }
