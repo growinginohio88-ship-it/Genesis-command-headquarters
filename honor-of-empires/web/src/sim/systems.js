@@ -1006,6 +1006,10 @@ const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] 
  * Each contingent retains its own health, veterancy, equipment, commander, battle
  * plan, supply, encirclement and temporary combat effects.
  */
+function battlePlanOf(s, army) {
+  const plan = BATTLE_PLANS[army?.battlePlan] || BATTLE_PLANS.standard;
+  return plan.requires && !knows(s, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
+}
 export function armyGroupStrength(s, civId, armies, options = {}) {
   const { opposingArmies = [], defending = false, ...strengthOptions } = options;
   let total = 0;
@@ -1016,7 +1020,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
       general: gpOf(s, army),
       army,
     });
-    const plan = BATTLE_PLANS[army.battlePlan] || BATTLE_PLANS.standard;
+    const plan = battlePlanOf(s, army);
     const mountedShare = Object.entries(army.units || {}).reduce((sum, [unitId, count]) =>
       sum + (UNIT_BY_ID[unitId]?.mounted || UNIT_BY_ID[unitId]?.role === 'armor' ? Math.max(0, count) : 0), 0) /
       Math.max(1, unitCount(army.units));
@@ -1165,7 +1169,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[army.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
@@ -1174,7 +1178,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   for (const army of def) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[army.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
