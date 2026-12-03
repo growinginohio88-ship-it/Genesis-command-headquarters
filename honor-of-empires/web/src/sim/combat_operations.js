@@ -1,9 +1,10 @@
 /**
  * Honor of Empires 1.1 — technology-gated combat operations foundation.
  *
- * The campaign remains turn-driven. This module adds persistent army condition,
- * withdrawal assessment, technology capability checks and front-operation state
- * without replacing the existing land/naval battle resolver or changing map data.
+ * The campaign remains turn-driven. This module provides shared army condition,
+ * withdrawal assessment, technology capability checks, tactical phase progression,
+ * collapse thresholds and persistent front-operation state. Domain-specific combat
+ * resolution remains in the simulation layer; map data is not changed.
  *
  * All non-baseline capabilities are unlocked by researched technology IDs.
  */
