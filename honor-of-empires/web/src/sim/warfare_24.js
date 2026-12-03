@@ -57,8 +57,8 @@ export function airMissionCombatMultipliers(attackerPower, defenderPower, attack
   const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) : 0;
   const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) : 0;
   return {
-    attacker: attackerSky * (1 + attackerCAS),
-    defender: defenderSky * (1 + defenderCAS),
+    attacker: attackerSky + attackerCAS,
+    defender: defenderSky + defenderCAS,
   };
 }
 
