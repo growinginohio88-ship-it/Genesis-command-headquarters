@@ -61,6 +61,7 @@ test('Combat Resolve is distinct from troop count and responds to morale, fatigu
 test('battle outcomes reduce morale and increase fatigue; readiness recovers once per turn', () => {
   const s = state([]);
   const army = { id: 'a', owner: 'c', generalId: 'g', units: { spearmen: 10 }, hp: { spearmen: 1 }, morale: 75, fatigue: 10 };
+  s.armies.a = army;
   const result = applyCombatOutcome(s, army, { casualtyShare: 0.3, won: false });
   assert.ok(result.morale < 75);
   assert.ok(result.fatigue > 10);
