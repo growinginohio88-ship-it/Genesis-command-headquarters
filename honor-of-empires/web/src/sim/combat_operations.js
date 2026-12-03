@@ -53,11 +53,13 @@ export function engagementPhaseForRound(round, phaseDepth) {
 }
 
 /** Early-collapse rule shared by land and naval engagements. */
-export function engagementShouldCollapse({ remaining, deployed, resolve, minimumResolve = 18, minimumRemainingPct = 0.12 } = {}) {
+export function engagementShouldCollapse({ remaining, deployed, resolve, minimumResolve = 18, minimumRemainingPct } = {}) {
   const live = Math.max(0, Number(remaining) || 0);
   const initial = Math.max(0, Number(deployed) || 0);
   const stamina = clamp(Number(resolve) || 0, 0, 100);
-  return live <= 0 || stamina <= minimumResolve || (initial > 0 && live <= Math.max(1, initial * minimumRemainingPct));
+  // Strong, disciplined forces can continue at lower strength; exhausted forces break sooner.
+  const resolveAdjustedPct = minimumRemainingPct ?? (0.04 + (100 - stamina) * 0.0016);
+  return live <= 0 || stamina <= minimumResolve || (initial > 0 && live <= Math.max(1, initial * resolveAdjustedPct));
 }
 
 /** Tactical depth grows with research; Ancient armies retain a simple engagement model. */
