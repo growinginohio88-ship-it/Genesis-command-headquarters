@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { setAirMission } from '../../honor-of-empires/web/src/sim/warfare_24.js';
+import { GREAT_PERSON_TRAITS } from '../../honor-of-empires/web/src/data/cultures.js';
 
 import {
   COMBAT_CAPABILITIES,
@@ -71,6 +72,11 @@ test('Combat Resolve benefits from combined-arms composition and researched comm
   assert.ok(combatResolveForArmy(s, combined) > baseline);
   s.research.c.known.push('chivalry', 'telegraph', 'computers', 'neural_command');
   assert.ok(combatResolveForArmy(s, single) > baseline);
+  const generalTrait = GREAT_PERSON_TRAITS.find(trait => trait.general && (trait.general.attackPct || trait.general.defensePct || trait.general.siege));
+  assert.ok(generalTrait, 'Great Person registry must include commander traits');
+  s.greatPeople.g.trait = generalTrait.id;
+  const commanded = { ...single, generalId: 'g' };
+  assert.ok(combatResolveForArmy(s, commanded) > combatResolveForArmy(s, { ...commanded, generalId: null }));
 });
 
 test('battle outcomes reduce morale and increase fatigue; readiness recovers once per turn', () => {
