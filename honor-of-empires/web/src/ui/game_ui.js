@@ -23,6 +23,7 @@ import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTIVES, DIRECTIVE_BY_ID, runGovernanceAction } from '../sim/governance.js';
 import { evaluateVictoryProgress } from '../sim/victory.js';
+import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { FIELD_WORKS, buildFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
@@ -116,6 +117,7 @@ export class GameUI {
     new ResizeObserver(place).observe(hud); window.addEventListener('resize', place);
     this.unsub = session.onChange((kind, data) => this.onSession(kind, data));
     this.refresh();
+    if (this.st.campaignRetired && this.st.retirementRecord) { this.setPlay(0); this.showRetirementFinale(this.st.retirementRecord); }
     this.lastEra = this.player().eraId; this.map.basicCounters = !!this.prefs.basicCounters; this.map.tiltOn = this.prefs.tilt !== false; this.applyAccess();
     // Save whenever the app leaves the screen (Back, Home, app switcher, phone call), so closing loses nothing —
     // not even orders queued this turn.
@@ -277,13 +279,14 @@ export class GameUI {
     if (st.victoryStatus.outcome === 'defeat' && !this.defeatShown) { this.defeatShown = true; this.setPlay(0); this.modal('YOUR NATION HAS FALLEN', yearLabel(st.calendar), `<div class="modal-banner defeat-banner" role="img" aria-label="The fall of a realm"><span aria-hidden="true">⚔</span></div><p class="note">${esc(this.player().displayName)} has lost its last territory. Its story ends here.</p><p class="note">Legacy score: <b>${this.player().score}</b></p>`, [['MAIN MENU', () => this.onExitToMenu()]]); }
   }
   setPlay(speed) {
+    if (this.st?.campaignRetired && speed) speed = 0;
     this.playing = speed; clearTimeout(this.timer);
     this.$('t-pause').setAttribute('aria-pressed', String(!speed));
     this.$('t-play').setAttribute('aria-pressed', String(!!speed));
     this.$('t-play').textContent = speed ? '▶'.repeat(speed) : '▶';
     if (speed) this.schedule();
   }
-  schedule() { clearTimeout(this.timer); if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) await this.endTurn(true); this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
+  schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) await this.endTurn(true); this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
   /** What deserves a look before the turn ends. Critical items stop the player once with a compact warning; the rest only ride along. */
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -309,6 +312,7 @@ export class GameUI {
       [['REVIEW', () => this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
   }
   async endTurn(auto = false) {
+    if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
     if (this.busy) return; this.busy = true;
     const btn = this.$('t-end'); btn.disabled = true; btn.textContent = '…';
     let r = null;
@@ -1482,10 +1486,48 @@ export class GameUI {
     }
     return h + `</div>`;
   }
-  /** Build 2.0: 4-Path Campaign Victory Progress card. */
+  /** Build 2.0: 4-Path Campaign Victory Progress card plus voluntary Legacy retirement. */
   vVictoryProgress() {
+    if (this.st.campaignRetired && this.st.retirementRecord) {
+      const r = this.st.retirementRecord;
+      return `<div class="sec">CAMPAIGN RETIRED</div><p class="note">Final Legacy rank: <b>#${r.rank} of ${r.totalCivs}</b> · Score <b>${fmt(r.score)}</b></p><button class="act primary" data-a="retirement-report">VIEW FINAL LEGACY RANKING</button>`;
+    }
     const vp = evaluateVictoryProgress(this.st, this.s.playerId);
-    return `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div>`;
+    return `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div><div class="acts" style="margin-top:12px"><button class="act" data-a="retire-campaign">RETIRE & RECORD LEGACY</button></div>`;
+  }
+  retireCampaign() {
+    const st = this.st, pid = this.s.playerId;
+    if (st.campaignRetired && st.retirementRecord) return this.showRetirementFinale(st.retirementRecord);
+    const result = legacyScoreForCiv(st, pid);
+    const ranked = rankLegacyScores(st), player = ranked.find(x => x.civId === pid);
+    this.modal('RETIRE CAMPAIGN?', yearLabel(st.calendar),
+      `<p class="note">This will end turn advancement and record your final Legacy score.</p><div class="kv"><dt>LEGACY SCORE</dt><dd><b>${fmt(result.score)}</b></dd><dt>MILITARY</dt><dd>${fmt(result.scoreParts.military)}</dd><dt>ECONOMY</dt><dd>${fmt(result.scoreParts.economy)}</dd><dt>INFLUENCE</dt><dd>${fmt(result.scoreParts.influence)}</dd><dt>CURRENT RANK</dt><dd>#${player?.rank || '—'} of ${ranked.length}</dd></div><p class="note">You can continue playing until you confirm. Retirement is final for this campaign save.</p>`,
+      [['CANCEL', null], ['CONFIRM RETIREMENT', () => this.finalizeRetirement()]]);
+  }
+  async finalizeRetirement() {
+    const st = this.st, pid = this.s.playerId, ranked = rankLegacyScores(st);
+    const player = ranked.find(x => x.civId === pid);
+    const score = player || { ...legacyScoreForCiv(st, pid), civId: pid, name: this.player().displayName, rank: ranked.length + 1 };
+    const standings = ranked.slice(0, 10);
+    if (!standings.some(x => x.civId === pid)) standings.push(score);
+    const record = {
+      civId: pid, turn: st.turn, year: yearLabel(st.calendar), score: score.score,
+      scoreParts: score.scoreParts, rank: score.rank, totalCivs: ranked.length,
+      standings: standings.map(x => ({ civId: x.civId, name: x.name, rank: x.rank, score: x.score, scoreParts: x.scoreParts })),
+    };
+    const result = this.s.commitImmediate(draft => { draft.campaignRetired = true; draft.retirementRecord = record; });
+    if (!result.ok) { this.toast(result.reason || 'Could not record campaign retirement.', true); return; }
+    this.setPlay(0);
+    try { await this.saveRepository.saveAutosave(this.s); }
+    catch (error) { console.warn('Retirement autosave failed', error); this.toast('Retirement recorded, but the automatic save failed. Keep this session open and retry saving.', true); }
+    this.showRetirementFinale(record);
+  }
+  showRetirementFinale(record) {
+    if (!record) return;
+    const rows = (record.standings || []).map(x => `<div class="row" style="display:flex;justify-content:space-between;gap:12px"><span class="muted">#${x.rank}</span><b style="flex:1">${esc(x.name)}</b><span>${fmt(x.score)}</span></div>`).join('');
+    const p = record.scoreParts || {};
+    const html = `<div class="modal-banner"><div class="bb-rank">#${record.rank} OF ${record.totalCivs}</div><div class="bb-meta">FINAL LEGACY RANKING · ${esc(record.year || '')}</div></div><div class="kv"><dt>FINAL SCORE</dt><dd><b>${fmt(record.score)}</b></dd><dt>MILITARY</dt><dd>${fmt(p.military || 0)}</dd><dt>ECONOMY</dt><dd>${fmt(p.economy || 0)}</dd><dt>INFLUENCE</dt><dd>${fmt(p.influence || 0)}</dd></div><div class="sec">FINAL STANDINGS</div>${rows}`;
+    this.modal('CAMPAIGN RETIRED', `TURN ${record.turn}`, html, [['MAIN MENU', () => this.onExitToMenu()]]);
   }
   /** Build 2.0: Grand Campaign Victory Finale Modal playing victory_exodus.mp4! */
   showRivalVictory(rec) {
@@ -1497,6 +1539,7 @@ export class GameUI {
     this.modal('A RIVAL HAS WON', yearLabel(st.calendar), html, [
       ['🎬 WATCH TIMELAPSE', () => this.openTimelapseModal()],
       ['CONTINUE SANDBOX', null],
+      ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
       ['MAIN MENU', () => this.onExitToMenu()],
     ]);
   }
@@ -1517,6 +1560,7 @@ export class GameUI {
     this.modal('VICTORY ACHIEVED', esc(civ.displayName), html, [
       ['🎬 WATCH TIMELAPSE', () => this.openTimelapseModal()],
       ['CONTINUE SANDBOX', null],
+      ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
     ]);
   }
     vSpace() {
@@ -1973,6 +2017,8 @@ export class GameUI {
       if (res.ok) this.refresh();
       return;
     }
+    if (a === 'retire-campaign') { this.retireCampaign(); return; }
+    if (a === 'retirement-report') { this.showRetirementFinale(st.retirementRecord); return; }
     if (a === 'event-art-view') {
       const eventId = b.dataset.eventId, event = EVENT_BY_ID[eventId];
       const era = event?.era || st.calendar?.eraId || 'ancient';

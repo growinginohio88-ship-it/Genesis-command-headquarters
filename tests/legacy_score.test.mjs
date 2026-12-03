@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 import { TECHS } from '../honor-of-empires/web/src/data/rules.js';
 import { WONDERS } from '../honor-of-empires/web/src/data/wonders.js';
-import { legacyScoreForCiv } from '../honor-of-empires/web/src/sim/legacy_score.js';
+import { legacyScoreForCiv, rankLegacyScores } from '../honor-of-empires/web/src/sim/legacy_score.js';
+import { applyVictoryCheck } from '../honor-of-empires/web/src/sim/victory.js';
+import { Session } from '../honor-of-empires/web/src/sim/session.js';
 import { scoreUpdate } from '../honor-of-empires/web/src/sim/systems.js';
 import { advanceWonders } from '../honor-of-empires/web/src/sim/wonders.js';
 import { legacyOf } from '../honor-of-empires/web/src/ui/extras.js';
@@ -71,4 +73,47 @@ test('completed Wonder legacy is retained by score recomputation, not a transien
   scoreUpdate(state);
   assert.equal(state.civilizations.c.score, before + 80 + wonder.legacy, 'recomputed score must preserve the Wonder victory weight and configured legacy bonus exactly once');
   assert.equal(state.civilizations.c.scoreParts.influence >= wonder.legacy, true);
+});
+
+test('final Legacy ranking sorts civilizations by the same canonical score', () => {
+  const state = {
+    civilizations: {
+      alpha: { id: 'alpha', displayName: 'Alpha', alive: true, isTribe: false },
+      beta: { id: 'beta', displayName: 'Beta', alive: true, isTribe: false },
+    },
+    territories: {
+      a1: { id: 'a1', owner: 'alpha', pop: 10 },
+      b1: { id: 'b1', owner: 'beta', pop: 100 },
+      b2: { id: 'b2', owner: 'beta', pop: 100 },
+    },
+    cities: {}, armies: {}, research: {}, space: {}, greatPeople: {},
+    nationTransformations: {}, historicBattles: [], wonders: { built: {} },
+  };
+  const ranking = rankLegacyScores(state);
+  assert.equal(ranking[0].civId, 'beta');
+  assert.equal(ranking[0].rank, 1);
+  assert.equal(ranking[1].civId, 'alpha');
+  assert.equal(ranking[1].rank, 2);
+});
+
+test('a retired campaign cannot record a later victory', () => {
+  assert.equal(applyVictoryCheck({ campaignRetired: true }, () => {}), null);
+});
+
+test('retired Session blocks new orders, cancellations, immediate mutations and turns', async () => {
+  const snapshot = { state: { playerCivilizationId: 'c', campaignRetired: true, turn: null }, pendingOrders: [] };
+  let calls = 0;
+  const core = {
+    getSnapshot: () => snapshot,
+    dispatchOrder: () => { calls++; return { accepted: true }; },
+    cancelOrder: () => { calls++; return { accepted: true }; },
+    commitImmediate: () => { calls++; return { ok: true }; },
+    advanceTurn: async () => { calls++; return { advanced: true }; },
+  };
+  const session = new Session(core, { c: {} });
+  assert.equal(session.order({ type: 'research' }).accepted, false);
+  assert.equal(session.cancel('order-1').accepted, false);
+  assert.equal(session.commitImmediate(() => ({ ok: true })).ok, false);
+  assert.equal((await session.endTurn()).advanced, false);
+  assert.equal(calls, 0, 'retired campaign must not reach the core mutation methods');
 });

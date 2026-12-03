@@ -64,3 +64,16 @@ export function legacyScoreForCiv(state, civId) {
     techs, pop: Math.round(population), historicWins, builtWonders, wonderLegacy,
   };
 }
+
+
+/** Rank every non-tribal civilization by the canonical Legacy score. */
+export function rankLegacyScores(state) {
+  const rows = Object.entries(state.civilizations || {})
+    .filter(([, civ]) => !civ.isTribe)
+    .map(([civId, civ]) => {
+      const result = legacyScoreForCiv(state, civId);
+      return { civId, name: civ.displayName || civ.name || civId, alive: !!civ.alive, ...result };
+    })
+    .sort((a, b) => b.score - a.score || String(a.civId).localeCompare(String(b.civId)));
+  return rows.map((row, index) => ({ ...row, rank: index + 1 }));
+}
