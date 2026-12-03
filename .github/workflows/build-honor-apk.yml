@@ -148,6 +148,8 @@ jobs:
             logcat-final.txt
 
   publish:
+    # Review-only builds must never overwrite the shared tester release.
+    if: ${{ !startsWith(github.ref, 'refs/heads/honor-of-empires/review-') }}
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
