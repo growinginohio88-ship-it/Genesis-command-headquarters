@@ -9,7 +9,7 @@
  * All non-baseline capabilities are unlocked by researched technology IDs.
  */
 
-import { ERA_BY_ID } from '../data/rules.js';
+import { ERA_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
@@ -107,9 +107,19 @@ export function combatResolveForArmy(state, army) {
   const organization = clamp(Number(army.organization ?? 70), 0, 100);
   const condition = survivingCondition(army);
   const conditionScore = condition ? condition * 100 : 0;
+  const known = knownTechs(state, army.owner);
+  const technology = (known.has('chivalry') ? 2 : 0) + (known.has('telegraph') ? 2 : 0) +
+    (known.has('computers') ? 2 : 0) + (known.has('neural_command') ? 3 : 0);
+  const roles = new Set(Object.entries(army.units || {}).filter(([, count]) => Number(count) > 0)
+    .map(([id]) => {
+      const unit = UNIT_BY_ID[id] || {};
+      return unit.role || (unit.air ? 'air' : unit.naval ? 'naval' : unit.mounted ? 'mounted' : 'general');
+    }));
+  const composition = Math.min(6, Math.max(0, roles.size - 1) * 1.5);
   return Math.round(clamp(
     morale * 0.34 + (100 - fatigue) * 0.18 + supply * 0.18 +
-    organization * 0.14 + conditionScore * 0.16 + commanderBonus(state, army),
+    organization * 0.14 + conditionScore * 0.16 + commanderBonus(state, army) +
+    technology + composition,
     0, 100
   ));
 }
