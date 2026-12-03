@@ -1143,7 +1143,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.defenderEncircled = dEnc;
   engagement.phaseDepth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
   engagement.phase = engagementPhaseForRound(engagement.rounds, engagement.phaseDepth);
-  engagement.tacticText = aT && dT ? TACTICS[aT].name + " vs " + TACTICS[dT].name : "";
+  const tacticLabel = armies => [...new Set(armies.map(army => tacticOf(s, army, army.units)).filter(Boolean))]
+    .map(id => TACTICS[id]?.name).filter(Boolean).join(" / ");
+  const attackerTactics = tacticLabel(att), defenderTactics = tacticLabel(def);
+  engagement.tacticText = attackerTactics && defenderTactics ? attackerTactics + " vs " + defenderTactics : "";
   engagement.attackerResolve = averageCombatResolve(s, att);
   engagement.defenderResolve = averageCombatResolve(s, def);
   engagement.attackerRemaining = countArmiesMen(att);
