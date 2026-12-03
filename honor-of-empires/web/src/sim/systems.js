@@ -1026,8 +1026,9 @@ function siegeTurn(s, t, city, besiegers, r) {
   const gTrait = gpOf(s, besiegers[0]) ? (GREAT_PERSON_TRAITS.find(x => x.id === gpOf(s, besiegers[0]).trait)?.general?.siege || 0) : 0;
   const dmg = (SIEGE.wallDamageBase + SIEGE.wallDamagePerEngine * engines) / city.walls * clamp(y / 2, 0.5, 2) * (1 + gTrait / 100);
   city.wallHp = Math.max(0, (city.wallHp ?? 100) - dmg);
-  const supplied = hasHarbor(s, t.id) && !t.blockadedBy;
-  const eat = (3 + t.pop * 0.15) * clamp(y / 2, 0.5, 2) * (supplied ? SIEGE.seaSupplyMult : t.blockadedBy ? SIEGE.blockadeMult : 1);
+  const orbitalBlockaded = (t.orbitalBlockadeUntil || 0) > (s.turn || 0);
+  const supplied = hasHarbor(s, t.id) && !t.blockadedBy && !orbitalBlockaded;
+  const eat = (3 + t.pop * 0.15) * clamp(y / 2, 0.5, 2) * (supplied ? SIEGE.seaSupplyMult : (t.blockadedBy || orbitalBlockaded) ? SIEGE.blockadeMult : 1);
   city.foodStore = (city.foodStore ?? foodStoreCap(city)) - eat;
   city.damage = Math.min(100, (city.damage || 0) + 2);
   if (city.foodStore <= 0) {
