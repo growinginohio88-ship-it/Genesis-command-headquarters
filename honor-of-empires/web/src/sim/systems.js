@@ -4,7 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndu
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine } from './galactic_war.js';
@@ -1037,9 +1037,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerEncircled = aEnc;
   engagement.defenderEncircled = dEnc;
   engagement.phaseDepth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
-  engagement.phase = engagement.phaseDepth <= 1 ? "engagement" :
-    engagement.rounds === 1 ? "opening" :
-    (engagement.rounds % 2 === 0 ? "main_engagement" : "maneuver");
+  engagement.phase = engagementPhaseForRound(engagement.rounds, engagement.phaseDepth);
   engagement.tacticText = aT && dT ? TACTICS[aT].name + " vs " + TACTICS[dT].name : "";
   engagement.attackerResolve = averageCombatResolve(s, att);
   engagement.defenderResolve = averageCombatResolve(s, def);
@@ -1047,10 +1045,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.defenderRemaining = countArmiesMen(def);
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
   engagement.updatedTurn = s.turn;
-  const attCollapsed = !att.some(a => unitCount(a.units) > 0) || engagement.attackerResolve <= 18 ||
-    engagement.attackerRemaining <= Math.max(1, engagement.deployedAttacker * 0.12);
-  const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagement.defenderResolve <= 18 ||
-    engagement.defenderRemaining <= Math.max(1, engagement.deployedDefender * 0.12);
+  const attCollapsed = !att.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.attackerRemaining, deployed: engagement.deployedAttacker, resolve: engagement.attackerResolve });
+  const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
   if (attCollapsed || defCollapsed) {
     const attackerWins = defCollapsed && !attCollapsed ? true : attCollapsed && !defCollapsed ? false : attackerAhead;
     finalizeEngagement(s, engagement, attackerWins, { retreatLosers: true });
