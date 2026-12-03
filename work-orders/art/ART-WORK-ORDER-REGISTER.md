@@ -145,3 +145,19 @@ Detailed production/audit briefs for ART-WO-011 through ART-WO-017 are maintaine
 - Required Muse delivery remains the 12 category stills in legacy ART-003: founding/settlement; exploration/discovery; trade/prosperity; diplomacy/treaty; rebellion/civil unrest; plague/epidemic; natural disaster; siege/battlefield; naval conflict; great wonder completed; religious/cultural milestone; space-age breakthrough.
 - Target runtime format: optimized 16:9 WebP under honor-of-empires/web/src/assets/events/, with individual files, source masters, manifest, contact sheet, and QA report. Use the existing era banner as fallback until an approved still exists.
 - A new regression test covers event trigger and choice-resolution metadata; CI now runs it before the Android build.
+
+
+## CEO-approved art work-order addendum — 2026-12-03
+
+New art orders are defined in `Production/CEO_APPROVED_WORK_ORDERS_2026-12-03/ART_WORK_ORDERS.md`.
+
+| WO ID | Package | Status / owner | Scope |
+|---|---|---|---|
+| ART-WO-019 | Six-people cultural improvement art | Ready to assign — Muse | Six foundational peoples, eight-era progression, meaningful terrain variants, distinct mine/quarry, natural ground shadows, selective plinths. |
+| ART-WO-020 | Unique unit art for all 364 definitions | Ready to assign — Muse | One distinct final asset/path per unit ID; no shared final image paths. |
+| ART-WO-021 | Diplomacy/government icon comparison | Review — Muse; Grok independent QA | Compare complete integrated and alternate sets before CEO selection; do not ship both. |
+| ART-WO-022 | 12 category illustrations | HOLD — Muse/Gemini comparison, Grok review | Compare against the 44 event stills in PR #21; no production or integration until follow-up CEO approval. |
+| ART-WO-023 | Improvement source/runtime reconciliation | Audit — Muse/Gemini; Grok review | Reconcile 288 reported source files against 64 reported active runtime sprites; do not delete/archive until proven. |
+| ART-WO-024 | Six-people visual standard / Art Bible update | Draft — Muse | Create a new versioned standard from approved references; do not reconstruct the missing Art Bible v0.2. |
+
+Existing ART-WO-001 through ART-WO-018 remain in force. PR #20/#21/#23 are active integration streams; PR #24's 12-image handoff is on hold by CEO decision 22. ChatGPT retains all runtime integration ownership.

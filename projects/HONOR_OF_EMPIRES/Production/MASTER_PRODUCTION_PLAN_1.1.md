@@ -113,3 +113,24 @@ The project is ready for release-candidate review when:
 6. Map rendering and interaction pass low-end Android performance and memory tests without changing canonical geometry.
 7. Independent QA finds no unresolved release-blocking defect.
 8. The final signed Play bundle is verified with the official upload key and no secret is committed to source control.
+
+
+## CEO-approved scope update — 2026-12-03
+
+The CEO completed 26 product decisions and approved a new work-order package. The detailed decision record, execution sequence, acceptance criteria, and agent handoffs are canonical in:
+
+- `Production/CEO_APPROVED_WORK_ORDERS_2026-12-03/README.md`
+- `MASTER_EXECUTION_PLAN.md`
+- `CEO_DECISIONS.md`
+- `ENGINEERING_WORK_ORDERS.md`
+- `ART_WORK_ORDERS.md`
+
+This addendum supersedes conflicting earlier assumptions in this plan:
+- 1.1 requires both campaign battle overview and animated skirmish presentation. The full four-phase tactical combat system remains a separate planned epic.
+- AI requires broad strategic parity and must respect fog of war; archetypes are automatically balanced and adaptive.
+- Six foundational peoples receive distinct gameplay bonuses and determine cultural improvement art; historical culture assignments take precedence over geography fallback.
+- Ordinary army sea crossings require dedicated transport fleets; only explicitly registered narrow straits (including the Bosporus/Istanbul example) allow land passage without transports.
+- The 807-territory map remains frozen; east-west camera/render wrapping is restored without changing canonical geometry or adjacency.
+- ENG-012 extended QA remains held pending explicit CEO authorization.
+
+Current open PRs #20, #21, #23, and #24 are reconciled in the new master execution plan. No code or art binaries are changed by this documentation addendum.

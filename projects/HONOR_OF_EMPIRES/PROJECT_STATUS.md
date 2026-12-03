@@ -89,3 +89,14 @@ ChatGPT is the central integration lead and owns cross-system order/turn pipelin
 2. Prepare the exact integrated build and ENG-012 evidence package without starting the long campaign or multi-seed matrix.
 3. Reconcile any confirmed implementation defects found during ordinary code review; do not launch broad test suites.
 4. At the end, present one consolidated CEO approval package. Only after approval, run ENG-012's full campaign/device validation and produce the final release recommendation.
+
+
+## CEO project direction and work-order update — 2026-12-03
+
+- CEO completed all 26 decisions for Honor of Empires 1.1.
+- Consolidated work-order package opened as PR #25: CEO-approved decisions, master execution plan, ENG-013–ENG-028, ART-WO-019–024, four agent handoffs, and release gates.
+- Current baseline remains main `568c4c69ec8ef6f141a95793cb3eb6eb687cc7a0` until PR #25 is merged.
+- ENG-001–ENG-011 remain integrated; do not duplicate them. ENG-012 remains held pending explicit CEO authorization.
+- Current art PRs: #20 (394 technology/heraldry images awaiting binary staging and branch sync), #21 (44 event stills + 48 army sprites awaiting validation and branch sync), #23 (144 city images verified but not yet committed to runtime paths), #24 (12 proposed category illustrations held pending comparison).
+- CEO decisions require six foundational people bonuses, cultural improvement art, unique art for all 364 units, dedicated transport fleets with designated narrow-strait exceptions, east-west map wrap, battle overview + animated skirmish, unified Legacy scoring, and the other decisions recorded in the package.
+- No gameplay code or binary art was changed by the work-order package.

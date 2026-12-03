@@ -45,3 +45,11 @@ All meaningful project-control and source changes are recorded here. Newest entr
 - Confirmed ENG-012 full multi-seed/long-campaign/physical-device QA is intentionally held until the CEO's final validation approval.
 - Recorded ART-WO-009/010 PR #20 and ART-WO-012/014 PR #21 as separate open art integration work; neither is described as merged.
 - No game source, balance, canonical map, save format, or order-sequencing behavior changed in this documentation update.
+
+
+## 2026-12-03 — CEO-approved 1.1 work-order package
+
+- Recorded all 26 CEO decisions and converted them into engineering work orders ENG-013–ENG-028, art work orders ART-WO-019–024, a separate four-phase tactical-combat epic, four role-specific agent handoffs, and release gates.
+- Opened PR #25 from `planning/ceo-approved-work-orders-2026-12-03`; documentation only. No game code, binary art, map geometry, or save data changed.
+- Recorded CEO decision 22 as an explicit hold on PR #24's 12 illustrations pending comparison against the 44 event stills in PR #21.
+- Preserved ENG-012 authorization hold, frozen 807-territory map, deterministic compareOrders, and offline single-player release constraints.
