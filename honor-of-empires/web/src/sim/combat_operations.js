@@ -94,14 +94,17 @@ export function combatResolveForArmy(state, army) {
 /** Ability to disengage safely; mobility, command, supply and encirclement all matter. */
 export function withdrawalCapabilityForArmy(state, army, options = {}) {
   if (!army) return 0;
-  const mobility = clamp(Number(army.mobility ?? army.speedRating ?? 50), 0, 100);
+  const mobility = clamp(Number(options.mobility ?? army.mobility ?? army.speedRating ?? 50), 0, 100);
   const morale = clamp(Number(army.morale ?? 70), 0, 100);
+  const known = knownTechs(state, army.owner);
+  const mobilityTechBonus = (known.has('the_wheel') ? 3 : 0) + (known.has('railways') ? 5 : 0) + (known.has('combustion') ? 5 : 0);
+  const commandTechBonus = (known.has('telegraph') ? 4 : 0) + (known.has('computers') ? 5 : 0) + (known.has('neural_command') ? 4 : 0);
   const supplyBonus = army.lowSupply ? -12 : 5;
   const encirclementPenalty = options.encircled || army.encircled ? 45 : 0;
   const routePenalty = options.routeBlocked || army.withdrawalRouteBlocked ? 35 : 0;
   return Math.round(clamp(
-    mobility * 0.42 + morale * 0.18 + commanderBonus(state, army) * 1.5 +
-    supplyBonus - encirclementPenalty - routePenalty,
+    mobility * 0.38 + morale * 0.18 + commanderBonus(state, army) * 1.5 +
+    mobilityTechBonus + commandTechBonus + supplyBonus - encirclementPenalty - routePenalty,
     0, 100
   ));
 }
