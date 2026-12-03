@@ -379,22 +379,23 @@ function validateBody(o, state, civ, dup) {
     case 'army_move': {
       const a = state.armies[o.armyId];
       if (!a || a.owner !== o.civId) return 'Unknown army';
-      if (!['move', 'attack', 'defend', 'raid'].includes(o.stance)) return 'Unknown command';
+      if (!['move', 'attack', 'defend', 'raid', 'retreat'].includes(o.stance)) return 'Unknown command';
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
       if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
       if (frontOf(state, o.armyId)) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
       if (dup.any(p => p.type === 'create_front' && p.armyIds?.includes(o.armyId))) return `${a.name} is joining a front`;
       if (isFleet(a)) {
-        if (!['move', 'attack'].includes(o.stance)) return 'Fleets can sail or blockade';
+        if (!['move', 'attack', 'retreat'].includes(o.stance)) return 'Fleets can sail, blockade, or withdraw';
         if (!isZone(o.targetId) && !friendlyPort(state, o.civId)(o.targetId)) return 'Ships may only enter sea zones or your own ports';
         if (!findFleetPath(state, o.civId, a.territoryId, o.targetId)) return 'Ships cannot reach there';
         if (o.stance === 'attack' && !fleetTargetHostile(state, o.civId, o.targetId)) return 'No enemy ships or enemy coast there';
         return true;
       }
       if (!state.territories[o.targetId]) return 'Unknown destination';
-      const path = findPath(state, o.civId, a.territoryId, o.targetId, o.stance);
+      const path = findPath(state, o.civId, a.territoryId, o.targetId, o.stance === 'retreat' ? 'move' : o.stance);
       if (!path) return 'No route to that destination';
       const owner = state.territories[o.targetId].owner;
+      if (o.stance === 'retreat' && owner && owner !== o.civId && !allied(state, o.civId, owner)) return 'A retreat must end in friendly, allied, or neutral territory';
       if ((o.stance === 'attack' || o.stance === 'raid') && !(owner && atWar(state, o.civId, owner)) && !hostileArmyAt(state, o.civId, o.targetId)) return 'You are not at war with the owner';
       return true;
     }
