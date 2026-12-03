@@ -975,13 +975,6 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     const losers = attackerWins ? def : att;
     for (const army of losers) if (s.armies?.[army.id] && unitCount(army.units)) retreat(s, army);
   }
-  if (attackerWins && options.rng) for (const army of att) {
-    if (s.armies?.[army.id] && unitCount(army.units) > 0 && armyAvgRank(army) >= 2 &&
-      options.rng.chance(0.25) &&
-      Object.values(s.greatPeople || {}).filter(g => g.civId === army.owner && g.alive).length < maxGreatPeopleCap(s, army.owner)) {
-      promoteVeteranFromArmy(s, army.owner, army.id, news(s));
-    }
-  }
   const attRem = countArmiesMen(att), defRem = countArmiesMen(def);
   const attLost = Math.max(0, engagement.deployedAttacker - attRem);
   const defLost = Math.max(0, engagement.deployedDefender - defRem);
@@ -1035,6 +1028,13 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     importance: big ? 3 : (report?.isLegendary ? 2 : ((engagement.unitStacksAttacker || 0) + (engagement.unitStacksDefender || 0) > 12 ? 1 : 0)),
   });
   warScore(s, attackerWins ? aCiv : dCiv, attackerWins ? dCiv : aCiv, 1 + (attackerWins ? engagement.unitStacksDefender : engagement.unitStacksAttacker) / 4);
+  if (attackerWins && options.rng) for (const army of att) {
+    if (s.armies?.[army.id] && unitCount(army.units) > 0 && armyAvgRank(army) >= 2 &&
+      options.rng.chance(0.25) &&
+      Object.values(s.greatPeople || {}).filter(g => g.civId === army.owner && g.alive).length < maxGreatPeopleCap(s, army.owner)) {
+      promoteVeteranFromArmy(s, army.owner, army.id, news(s));
+    }
+  }
   engagement.status = "resolved";
   engagement.phase = "resolution";
   engagement.resolved = true;
