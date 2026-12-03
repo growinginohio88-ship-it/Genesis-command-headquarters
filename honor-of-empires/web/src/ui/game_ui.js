@@ -2507,6 +2507,7 @@ export class GameUI {
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
       ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
+      ${!engagement.naval && knows(st, pid, 'chivalry') ? `<div class="sec">PHASE TACTICS · CHIVALRY</div><p class="note">These commands counter the opposing formation and take effect in the next combat round.</p>` + attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current tactic: ${esc(TACTICS[army.tactic]?.name || 'Commander default')}</span><div class="acts">${Object.entries(TACTICS).map(([id, tactic]) => `<button class="act sm ${army.tactic === id ? 'primary' : ''}" data-engage-tactic="${army.id}" data-tactic="${id}" title="${esc(tactic.text)}">${esc(tactic.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') : ''}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-close>CLOSE</button></div>
     </div>`;
     m.addEventListener('click', e => {
@@ -2515,6 +2516,20 @@ export class GameUI {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
         const res = this.s.commitImmediate(draft => setArmyBattlePlan(draft, pid, armyId, planId));
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
+        m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
+      }
+      const tacticButton = e.target.closest('[data-engage-tactic]');
+      if (tacticButton) {
+        const armyId = tacticButton.dataset.engageTactic, tacticId = tacticButton.dataset.tactic;
+        const res = this.s.commitImmediate(draft => {
+          const army = draft.armies?.[armyId];
+          if (!army || army.owner !== pid || isFleet(army)) return { ok: false, reason: 'That land army is no longer available.' };
+          if (!knows(draft, pid, 'chivalry')) return { ok: false, reason: 'Battle tactics require Chivalry.' };
+          if (!TACTICS[tacticId]) return { ok: false, reason: 'Unknown battlefield tactic.' };
+          army.tactic = tacticId;
+          return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
+        });
+        this.toast(res.summary || res.reason, !res.ok);
         m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
       }
       const manage = e.target.closest('[data-engage-manage]');
