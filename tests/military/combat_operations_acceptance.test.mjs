@@ -121,7 +121,8 @@ test('persistent engagements progress through technology-enabled phases and reso
   assert.equal(engagementPhaseForRound(2, 4), 'main_engagement');
   assert.equal(engagementPhaseForRound(3, 4), 'maneuver');
   assert.equal(engagementShouldCollapse({ remaining: 0, deployed: 100, resolve: 80 }), true);
-  assert.equal(engagementShouldCollapse({ remaining: 10, deployed: 100, resolve: 80 }), true);
+  assert.equal(engagementShouldCollapse({ remaining: 10, deployed: 100, resolve: 60 }), true);
+  assert.equal(engagementShouldCollapse({ remaining: 8, deployed: 100, resolve: 95 }), false);
   assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 12 }), true);
   assert.equal(engagementShouldCollapse({ remaining: 80, deployed: 100, resolve: 60 }), false);
 });
