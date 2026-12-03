@@ -160,41 +160,58 @@ export function setGalacticDoctrine(state, civId, doctrineId) {
   return { ok: true, summary: `Adopted ${doc.name}.` };
 }
 
+/** Return true or the exact reason a Galactic Operation cannot currently execute. */
+export function galacticOpEligibility(state, civId, tid, opId) {
+  const op = GALACTIC_OP_BY_ID[opId];
+  if (!op) return 'Unknown orbital operation.';
+  const civ = state.civilizations?.[civId];
+  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) {
+    return 'Requires an active civilization with Orbital Mechanics (Future Era).';
+  }
+  const target = state.territories?.[tid];
+  if (!target || !target.owner || target.owner === civId || !state.civilizations?.[target.owner]?.alive) {
+    return 'Target must be territory owned by a living hostile civilization.';
+  }
+  const relKey = [civId, target.owner].sort().join('|');
+  if (state.diplomacy?.[relKey]?.status !== 'war') return 'You must be at war with this nation.';
+  const dropUnits = civ.galacticDoctrine === 'rebel_alliance'
+    ? ['odst_troopers', 'neural_commandos']
+    : ['odst_troopers', 'powered_armour'];
+  if (opId === 'orbital_drop' && dropUnits.some(id => !UNIT_BY_ID[id])) {
+    return 'Orbital drop roster is incomplete; required unit definitions are missing.';
+  }
+  const cost = galacticOpCost(state, civId, opId);
+  const resources = state.resources?.[civId];
+  if (!resources || (resources.gold || 0) < cost.gold || (resources.influence || 0) < cost.influence) {
+    return `Need ${cost.gold} Gold and ${cost.influence} Influence.`;
+  }
+  const cdKey = `${civId}|${opId}`;
+  if ((state.galacticOpCd?.[cdKey] || -1) >= (state.turn || 0)) {
+    return `${op.name} already executed this turn.`;
+  }
+  if (op.needsOrbit && !hasOrbitalSupremacy(state, civId, target.owner)) {
+    return `Requires Orbital Supremacy over ${state.civilizations[target.owner]?.displayName || 'enemy'} (build Starfighters, Battlestations, or Void Dreadnoughts).`;
+  }
+  if (op.blockedByShield && hasActivePlanetaryShield(state, tid)) {
+    return 'Blocked by an active Planetary Shield Generator! Fire an Ion Cannon Shield-Breaker first, or assault with ground walkers.';
+  }
+  return true;
+}
+
 /** Execute one of the 4 Orbital Theatre Operations on target territory `tid`. */
 export function executeGalacticOp(state, civId, tid, opId, newsFn) {
+  const eligibility = galacticOpEligibility(state, civId, tid, opId);
+  if (eligibility !== true) return { ok: false, reason: eligibility };
   const op = GALACTIC_OP_BY_ID[opId];
-  if (!op) return { ok: false, reason: 'Unknown orbital operation.' };
-  const civ = state.civilizations?.[civId];
-  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics (Future Era).' };
-  const t = state.territories?.[tid];
-  if (!t || !t.owner || t.owner === civId || !state.civilizations?.[t.owner]?.alive) return { ok: false, reason: 'Target must be territory owned by a living hostile civilization.' };
-  const relKey = [civId, t.owner].sort().join('|');
-  if (state.diplomacy?.[relKey]?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
-
+  const civ = state.civilizations[civId];
+  const t = state.territories[tid];
   const dropUnits = civ.galacticDoctrine === 'rebel_alliance'
     ? { odst_troopers: 2, neural_commandos: 1 }
     : { odst_troopers: 2, powered_armour: 2 };
-  if (opId === 'orbital_drop' && Object.keys(dropUnits).some(id => !UNIT_BY_ID[id])) {
-    return { ok: false, reason: 'Orbital drop roster is incomplete; required unit definitions are missing.' };
-  }
   const cost = galacticOpCost(state, civId, opId);
-  const res = state.resources?.[civId];
-  if (!res || (res.gold || 0) < cost.gold || (res.influence || 0) < cost.influence) {
-    return { ok: false, reason: `Need ${cost.gold} Gold and ${cost.influence} Influence.` };
-  }
-
+  const res = state.resources[civId];
   state.galacticOpCd ??= {};
   const cdKey = `${civId}|${opId}`;
-  if ((state.galacticOpCd[cdKey] || -1) >= state.turn) {
-    return { ok: false, reason: `${op.name} already executed this turn.` };
-  }
-
-  if (op.needsOrbit && !hasOrbitalSupremacy(state, civId, t.owner)) {
-    return { ok: false, reason: `Requires Orbital Supremacy over ${state.civilizations[t.owner]?.displayName || 'enemy'} (build Starfighters, Battlestations, or Void Dreadnoughts).` };
-  }
-  if (op.blockedByShield && hasActivePlanetaryShield(state, tid)) {
-    return { ok: false, reason: 'Blocked by an active Planetary Shield Generator! Fire an Ion Cannon Shield-Breaker first, or assault with ground walkers.' };
-  }
 
   res.gold -= cost.gold;
   res.influence -= cost.influence;
