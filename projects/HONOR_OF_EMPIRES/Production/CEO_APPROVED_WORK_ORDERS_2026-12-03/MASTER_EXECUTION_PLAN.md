@@ -121,3 +121,26 @@ PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as o
 - No generic reuse of unit art across the 364 unit definitions.
 - No new 80–120 event target without measured campaign-frequency evidence.
 - No server dependency for offline core gameplay.
+
+
+
+## Execution status refresh — 2026-12-03
+
+### Completed and merged
+- ENG-013: PR #26, #27, #32 — P0 order transaction, Saltpetre, espionage/council, recon expiry, battle casualty reporting, artillery role, and uppercase piracy zone corrections. All reliability checks passed.
+- ENG-014: PR #30, #31 — strict technology era availability, legacy queue cleanup, AI gating, technology grant guard, wonder era+tech gate, faith/ideology tech-only gating, and locked future-tech UI previews. All reliability checks passed.
+- ART-WO-012/014: PR #28, #29 — 44 event stills, 48 RTK13 army sprites, event artwork viewer, and army renderer. All manifest/render tests passed.
+- Road progression: PR #29 — dirt, stone, asphalt, railway surfaces integrated; map geometry unchanged.
+
+### Current asset staging blockers
+- PR #20 remains open: 394 verified ART-WO-009/010 binaries still need committing at manifest paths.
+- PR #21 closed as superseded by #28/#29.
+- PR #23 closed as stale/superseded: road code is in #29; 144 verified ART-WO-018 binaries still need committing before a fresh city-only resolver PR.
+- PR #24 remains held for comparison of 12 category illustrations against the 44 event stills.
+- Exact archive hashes, counts, paths, and staging instructions are in `ASSET_STAGING_HANDOFF.md`.
+
+### Next execution priorities
+1. Stage the 394 technology/heraldry runtime images and 144 city runtime images in dedicated current-main branches.
+2. Integrate technology/flag/emblem resolver updates and six-people city routing only after the corresponding files are present.
+3. Begin ENG-015 (unified Legacy score, victory continuation/retirement, nuclear diplomacy, Galactic Operations) and ENG-016 (AI parity/fog-of-war/government evolution) in dependency order.
+4. Keep ENG-012 on hold until explicit CEO authorization.

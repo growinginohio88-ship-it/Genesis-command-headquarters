@@ -464,3 +464,18 @@ The current catalog contains 44 historical events with choices and configurable 
 - No duplicate battle-resolution engine.
 - Explicit implementation estimate, dependencies, risks, and staged release plan.
 - CEO review before full tactical implementation begins.
+
+
+
+## Implementation status — 2026-12-03
+
+| Order | Status | Evidence |
+|---|---|---|
+| ENG-013 | **Complete** | PR #26, #27, #32 merged; reliability tests passed |
+| ENG-014 | **Complete** | PR #30 and #31 merged; reliability tests passed |
+| ENG-015 | Ready — next priority | Unified score, victory continuation/retirement, nuclear diplomacy, Galactic Operations |
+| ENG-016 | Planned after ENG-015 foundations | AI parity, fog-of-war, transformations, nation mappings |
+| ENG-017–028 | Queued by dependency | See work-order scope and master execution sequence |
+| TACTICAL-WO-001 | Future design epic | Four-phase tactical combat remains distinct from 1.1 battle presentation |
+
+ENG-012 remains held pending explicit CEO authorization. Existing ENG-001–011 remain integrated and are not reopened.

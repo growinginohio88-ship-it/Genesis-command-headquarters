@@ -53,3 +53,12 @@ All meaningful project-control and source changes are recorded here. Newest entr
 - Opened PR #25 from `planning/ceo-approved-work-orders-2026-12-03`; documentation only. No game code, binary art, map geometry, or save data changed.
 - Recorded CEO decision 22 as an explicit hold on PR #24's 12 illustrations pending comparison against the 44 event stills in PR #21.
 - Preserved ENG-012 authorization hold, frozen 807-territory map, deterministic compareOrders, and offline single-player release constraints.
+
+
+## 2026-12-03 — Execution update
+
+- Merged ENG-013 P0 fixes in PRs #26, #27, and #32; reliability checks passed.
+- Merged ENG-014 strict research/wonder era gating in PR #30 and future-tech locked-preview UI in PR #31; reliability checks passed.
+- Merged ART-WO-012/014 event and RTK13 army assets in PR #28 and renderer integration in PR #29; road progression also integrated in PR #29.
+- Independently verified the 394 ART-WO-009/010 and 144 ART-WO-018 runtime assets from their delivery archives. Binary staging remains pending; see `ASSET_STAGING_HANDOFF.md`.
+- Closed stale PRs #21 and #23 as superseded. PR #20 remains open for tech/heraldry binary staging. PR #24 remains on hold.
