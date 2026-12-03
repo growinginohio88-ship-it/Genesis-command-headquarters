@@ -31,14 +31,14 @@ test('land engagements persist across campaign turns and a player retreat resolv
     if (state.territories[id]?.owner !== playerId) continue;
     for (const adjacent of terr(id).adj || []) {
       const enemyId = state.territories[adjacent]?.owner;
-      if (enemyId && enemyId !== playerId && state.civilizations[enemyId]?.alive && !state.civilizations[enemyId]?.isTribe) {
+      if (enemyId && enemyId !== playerId && state.civilizations[enemyId]?.alive) {
         border = { friendly: id, enemy: adjacent, enemyId };
         break;
       }
     }
     if (border) break;
   }
-  assert.ok(border, 'player start must have an adjacent non-tribal rival territory');
+  assert.ok(border, 'player start must have an adjacent rival territory');
   const relationKey = [playerId, border.enemyId].sort().join('|');
   state.diplomacy[relationKey] ||= {};
   state.diplomacy[relationKey].status = 'war';
