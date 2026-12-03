@@ -24,6 +24,7 @@ import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost } from './future.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { victoryRace } from './victory.js';
+import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
@@ -169,7 +170,7 @@ export function planAI(s, expectedTurn) {
     // research
     const R = s.research[id];
     if (!R.current) {
-      const avail = TECHS.filter(t => !t.locked && !R.known.includes(t.id) && t.requires.every(x => R.known.includes(x)));
+      const avail = TECHS.filter(t => !t.locked && techEraAvailable(s, id, t.id) && !R.known.includes(t.id) && t.requires.every(x => R.known.includes(x)));
       if (avail.length) {
         // Future Era: doomsday technology grows less tempting as the Clock nears midnight; counters more urgent once others hold the threat
         const clock = s.doomsday?.clock || 0;

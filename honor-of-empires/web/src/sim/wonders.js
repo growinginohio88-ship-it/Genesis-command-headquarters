@@ -5,7 +5,7 @@ import { paceSetting } from './util.js';
  * Civ 6-style 50% salvage refunds for beaten rivals, conquest transfer, and empire bonuses.
  */
 import { WONDERS, WONDER_BY_ID, WONDER_REFUND_RATIO } from '../data/wonders.js';
-import { TECH_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, BUILDING_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { terr } from './world.js';
 
 export function wondersOf(state) {
@@ -35,6 +35,8 @@ export function validateWonderOrder(state, civId, territoryId, wonderId, pending
   const t = state.territories[territoryId];
   const c = state.cities[territoryId];
   if (!t || t.owner !== civId || !c || c.ruins) return 'Must be built in a city you own';
+  const wonderEra = ERA_BY_ID[w.era]; const civEra = ERA_BY_ID[state.civilizations[civId].eraId];
+  if (!wonderEra || !civEra || wonderEra.index > civEra.index) return `${w.name} unlocks in the ${wonderEra?.name || w.era} Era`;
   const W = wondersOf(state);
   if (W.built[wonderId]) {
     const owner = state.civilizations[W.built[wonderId].owner]?.displayName || 'another nation';

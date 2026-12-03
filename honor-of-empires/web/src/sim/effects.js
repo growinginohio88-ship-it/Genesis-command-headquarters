@@ -321,7 +321,6 @@ export function homeRegion(state, civ) {
 export function faithAvailable(state, civId, fid) {
   const f = FAITH_BY_ID[fid]; const civ = state.civilizations[civId];
   if (!f || !civ) return 'Unknown faith';
-  if (f.eraIndex > (ERA_INDEX[civ.eraId] ?? 0)) return `${f.name} has not yet arisen (a later era)`;
   if (f.requires && !knows(state, civId, f.requires)) return `Requires ${TECH_BY_ID[f.requires]?.name}`;
   if (f.folk || f.origin.includes('*') || f.origin.includes(homeRegion(state, civ))) return true;
   if (f.parent && civ.faith === f.parent) return true;

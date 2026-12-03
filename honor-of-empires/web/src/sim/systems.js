@@ -33,7 +33,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, rei
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { nextFromQueue } from './research.js';
+import { nextFromQueue, techEraAvailable } from './research.js';
 import { learnTech } from './tech.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
@@ -726,8 +726,13 @@ function researchAndEraChecks(s) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
-    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) R.current = null;
-    if (!R.current && !nextFromQueue(R)) { if (R.progress > 50) R.progress = 50; continue; }
+    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
+      if (TECH_BY_ID[R.current] && !techEraAvailable(s, id, R.current) && R.progress > 0) {
+        R.partial ??= {}; R.partial[R.current] = Math.max(R.partial[R.current] || 0, R.progress); R.progress = 0;
+      }
+      R.current = null;
+    }
+    if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
     const myEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const gap = medianEra - myEra;
     const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.15, gap * 0.06) : (gap <= -2 ? 0.95 : 1));
@@ -735,8 +740,7 @@ function researchAndEraChecks(s) {
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
     if (R.progress >= cost) {
-      R.progress -= cost; R.current = null;
-      nextFromQueue(R);
+      R.progress -= cost;
       learnTech(s, id, tech.id, news(s));
       if (civ.isPlayer) news(s)({ kind: 'tech', text: `${civ.displayName} discovers ${tech.name}${tech.repeatable ? ' ' + roman(R.futureLevel) : ''}.`, civIds: [id], importance: tech.breakthrough ? 3 : 2 });
       // knowledge spreads slowly to trade partners (charter §14): 10% head start

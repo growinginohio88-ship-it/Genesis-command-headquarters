@@ -2,7 +2,7 @@
  *  the same consequences: the era breakthrough, Future-era hooks, and a clean research queue. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { onTechLearned } from './future.js';
-import { nextFromQueue } from './research.js';
+import { nextFromQueue, techEraAvailable } from './research.js';
 import { invalidateMods } from './effects.js';
 
 const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
@@ -11,9 +11,7 @@ const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
 export function canLearn(state, civId, techId) {
   const t = TECH_BY_ID[techId]; const R = state.research?.[civId]; const civ = state.civilizations?.[civId];
   if (!t || !R || !civ?.alive || t.locked || !Array.isArray(R.known)) return false;
-  const techEra = ERA_BY_ID[t.era];
-  const civEra = ERA_BY_ID[civ.eraId];
-  if (!techEra || !civEra || techEra.index > civEra.index) return false;
+  if (!techEraAvailable(state, civId, techId)) return false;
   if (!t.repeatable && R.known.includes(techId)) return false;
   return t.requires.every(x => R.known.includes(x));
 }
@@ -21,7 +19,7 @@ export function canLearn(state, civId, techId) {
 /** Grant a technology. Returns the era the nation entered, if the tech was a breakthrough, else null. */
 export function learnTech(state, civId, techId, newsFn = null) {
   const tech = TECH_BY_ID[techId]; const R = state.research?.[civId]; const civ = state.civilizations?.[civId];
-  if (!tech || !R || !civ) return null;
+  if (!tech || !R || !civ || !canLearn(state, civId, techId)) return null;
   if (tech.repeatable) R.futureLevel = (R.futureLevel || 0) + 1;
   else {
     if (R.known.includes(techId)) return null;

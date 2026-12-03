@@ -1,6 +1,14 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 
+/** A technology is researchable only once its civilization has entered the technology's era. */
+export function techEraAvailable(state, civId, techId) {
+  const tech = TECH_BY_ID[techId];
+  const civEra = ERA_BY_ID[state?.civilizations?.[civId]?.eraId];
+  const techEra = ERA_BY_ID[tech?.era];
+  return !!tech && !!civEra && !!techEra && techEra.index <= civEra.index;
+}
+
 /** Every unknown tech needed to reach `techId`, in an order that can be researched (prerequisites first). */
 export function researchPath(state, civId, techId) {
   const known = new Set(state.research[civId]?.known ?? []); const out = []; const seen = new Set();
@@ -10,7 +18,7 @@ export function researchPath(state, civId, techId) {
     out.push(id);
   };
   visit(techId);
-  return out;
+  return out.some(id => !techEraAvailable(state, civId, id)) ? [] : out;
 }
 /** Switch what a nation is researching; progress on the old tech is kept for later (as in Civilization). */
 export function setResearch(R, techId) {
@@ -29,13 +37,10 @@ export function nextFromQueue(R, state = null, civId = null) {
     if (R.known.includes(id)) { R.queue.shift(); continue; }
     const t = TECH_BY_ID[id];
     if (!t) { R.queue = []; return null; }
+    // Legacy saves may contain a future-era queue item. Drop it; the player can queue it
+    // again after the civilization reaches that era. Future tech is preview-only meanwhile.
+    if (state && civId && !techEraAvailable(state, civId, id)) { R.queue.shift(); continue; }
     if (!t.requires.every(x => R.known.includes(x))) { R.queue = []; return null; }
-    if (state && civId) {
-      const civEra = ERA_BY_ID[state.civilizations?.[civId]?.eraId]?.index ?? 0;
-      const techEra = ERA_BY_ID[t.era]?.index ?? 0;
-      // Keep a future-era item queued until a breakthrough advances the civilization.
-      if (techEra > civEra) return null;
-    }
     R.queue.shift();
     setResearch(R, id);
     return id;
