@@ -12,7 +12,7 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, findFleetRoute } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
 import { hashString, pairKey } from './util.js';
 import { researchPath, setResearch, techEraAvailable } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -394,6 +394,17 @@ function validateBody(o, state, civ, dup) {
       if (!state.territories[o.targetId]) return 'Unknown destination';
       const path = findPath(state, o.civId, a.territoryId, o.targetId, o.stance === 'retreat' ? 'move' : o.stance);
       if (!path) return 'No route to that destination';
+      for (let i = 0; i < path.length - 1; i++) {
+        const from = path[i], to = path[i + 1];
+        if (terr(from)?.adj?.includes(to)) continue;
+        const blocked = zoneId => {
+          const fleets = Object.values(state.armies || {}).filter(f => f.territoryId === zoneId && Object.entries(f.units || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval));
+          return fleets.some(f => atWar(state, o.civId, f.owner)) && !fleets.some(f => f.owner === o.civId || allied(state, o.civId, f.owner));
+        };
+        const voyage = voyagePath(from, to, voyageRange(state, o.civId), canSailDeep(state, o.civId), blocked);
+        if (!voyage) return 'No safe sea route: enemy fleets control the crossing';
+        if (!transportFleetForVoyage(state, o.civId, a, voyage)) return 'A dedicated transport fleet with enough spare capacity must be stationed along the sea route';
+      }
       const owner = state.territories[o.targetId].owner;
       if (o.stance === 'retreat' && owner && owner !== o.civId && !allied(state, o.civId, owner)) return 'A retreat must end in friendly, allied, or neutral territory';
       if ((o.stance === 'attack' || o.stance === 'raid') && !(owner && atWar(state, o.civId, owner)) && !hostileArmyAt(state, o.civId, o.targetId)) return 'You are not at war with the owner';

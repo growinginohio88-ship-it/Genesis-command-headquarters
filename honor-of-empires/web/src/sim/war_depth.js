@@ -18,17 +18,17 @@ export const BATTLE_PLANS = {
     desc: 'Balanced formation with standard casualties.',
   },
   flank_encircle: {
-    id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻',
+    id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻', requires: 'chivalry',
     atkPct: 16, cavArmorBonus: 8, defPct: -5, siegePct: 0, casMult: 1.15,
     desc: '+16% attack (+24% with Cavalry/Armor), −5% defence, +15% casualties.',
   },
   hold_line: {
-    id: 'hold_line', name: 'Hold the Line', icon: '🛡',
+    id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',
     atkPct: -10, defPct: 20, siegePct: -10, casMult: 0.80,
     desc: '+20% defence, −20% casualties, −10% attack.',
   },
   shock_assault: {
-    id: 'shock_assault', name: 'Shock Assault', icon: '💥',
+    id: 'shock_assault', name: 'Shock Assault', icon: '💥', requires: 'total_war',
     atkPct: 15, defPct: -10, siegePct: 25, casMult: 1.22,
     desc: '+15% attack, +25% siege & breakthrough, +22% casualties.',
   },
@@ -119,8 +119,10 @@ export function setArmyBattlePlan(state, civId, armyId, planId) {
   const a = state.armies?.[armyId];
   if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!BATTLE_PLANS[planId]) return { ok: false, reason: 'Unknown battle plan.' };
+  const plan = BATTLE_PLANS[planId];
+  if (plan.requires && !state.research?.[civId]?.known?.includes(plan.requires)) return { ok: false, reason: `Requires ${plan.requires.replaceAll('_', ' ')}.` };
   a.battlePlan = planId;
-  return { ok: true, summary: `${a.name} battle plan set to ${BATTLE_PLANS[planId].name}.` };
+  return { ok: true, summary: `${a.name} battle plan set to ${plan.name}.` };
 }
 
 /** Unlock a Gold-Star Specialty Skill when a Commander reaches Rank 6 (1★ Gold General). */

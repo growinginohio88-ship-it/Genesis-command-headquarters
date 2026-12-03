@@ -24,7 +24,7 @@ import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
 import { createRng, advanceYears, advanceCalendar, calendarYears, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, strategicIncome, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, fleetNeighbors, placeName } from './sea.js';
+import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
@@ -187,7 +187,7 @@ function airBases(s) {
   const map = new Map();
   const add = (civ, id, units, carrierFleet = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
-    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
+    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
     let carrierWing = null;
     if (carrierFleet) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
@@ -886,7 +886,18 @@ function militaryUpdates(s) {
           if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot sail to ${terr(next).name}: enemy galleys hold the waters. Send a fleet to clear the way.`, civIds: [a.owner], territoryId: cur, importance: 2 });
           break;
         }
-        moveTo(a, next); i++; steps = 0; // landing ends the march
+        const transport = transportFleetForVoyage(s, a.owner, a, voyage);
+        if (!transport) {
+          if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot cross to ${terr(next).name}: no available transport fleet with enough lift capacity is stationed along the route.`, civIds: [a.owner], territoryId: cur, importance: 2 });
+          break;
+        }
+        const liftUsed = unitCount(a.units);
+        const priorLiftUsed = transport.transportUsedTurn === s.turn ? Math.max(0, Number(transport.transportUsed) || 0) : 0;
+        transport.transportUsedTurn = s.turn;
+        transport.transportUsed = priorLiftUsed + liftUsed;
+        a.lastTransportFleetId = transport.id;
+        a.lastTransportTurn = s.turn;
+        moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
       } else {
         moveTo(a, next); i++;
         steps -= stepCost(s, a.owner, cur, next);
@@ -995,6 +1006,10 @@ const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] 
  * Each contingent retains its own health, veterancy, equipment, commander, battle
  * plan, supply, encirclement and temporary combat effects.
  */
+function battlePlanOf(s, army) {
+  const plan = BATTLE_PLANS[army?.battlePlan] || BATTLE_PLANS.standard;
+  return plan.requires && !knows(s, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
+}
 export function armyGroupStrength(s, civId, armies, options = {}) {
   const { opposingArmies = [], defending = false, ...strengthOptions } = options;
   let total = 0;
@@ -1005,7 +1020,14 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
       general: gpOf(s, army),
       army,
     });
-    total += strength * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
+    const plan = battlePlanOf(s, army);
+    const mountedShare = Object.entries(army.units || {}).reduce((sum, [unitId, count]) =>
+      sum + (UNIT_BY_ID[unitId]?.mounted || UNIT_BY_ID[unitId]?.role === 'armor' ? Math.max(0, count) : 0), 0) /
+      Math.max(1, unitCount(army.units));
+    const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
+      (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
+    const planMultiplier = Math.max(0.5, 1 + planPct / 100);
+    total += strength * planMultiplier * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
@@ -1147,7 +1169,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[army.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
@@ -1156,7 +1178,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   for (const army of def) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[army.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
@@ -1328,7 +1350,7 @@ function siegeTurn(s, t, city, besiegers, r) {
     const levy = { militia: Math.max(1, Math.round(t.pop / 6)) };
     const w = effectiveWalls(city);
     const gS = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level;
-    const aS = unitsStrength(s, att, au, { attacking: true, siege: true, general: gpOf(s, besiegers[0]), vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
+    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
     const need = walled ? (standing ? 1 : 0.9) : 1.1;
     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
