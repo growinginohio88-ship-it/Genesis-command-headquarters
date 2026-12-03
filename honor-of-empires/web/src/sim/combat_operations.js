@@ -8,6 +8,8 @@
  * All non-baseline capabilities are unlocked by researched technology IDs.
  */
 
+import { ERA_BY_ID } from '../data/rules.js';
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || []);
 
@@ -171,6 +173,7 @@ export function advanceFrontOperations(state) {
       kind: 'front_operation',
       startedTurn: state.turn,
       turnsActive: 0,
+      elapsedYears: 0,
       status: 'active',
       phase: 'engagement',
     };
@@ -178,6 +181,7 @@ export function advanceFrontOperations(state) {
     if (op.lastAdvancedTurn === state.turn) continue;
     if (op.status === 'concluded' && state.diplomacy?.[[front.owner, front.enemy].sort().join('|')]?.status !== 'war') continue;
     op.turnsActive = Math.max(0, Number(op.turnsActive || 0)) + 1;
+    op.elapsedYears = Number(op.elapsedYears || 0) + (ERA_BY_ID[state.civilizations?.[front.owner]?.eraId]?.yearsPerTurn ?? 10);
     op.lastAdvancedTurn = state.turn;
     op.domain = 'land';
     op.sectorCount = (front.line || []).length;
