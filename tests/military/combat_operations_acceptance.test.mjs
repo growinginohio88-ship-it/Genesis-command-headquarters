@@ -82,7 +82,7 @@ test('researched mobility and command technologies improve withdrawal capability
   const base = state([]);
   const army = { owner: 'c', units: { cavalry: 8 }, morale: 80, mobility: 65 };
   const before = withdrawalCapabilityForArmy(base, army);
-  base.research.c.known.push('the_wheel', 'railways', 'combustion', 'telegraph', 'computers', 'neural_command');
+  base.research.c.known.push('the_wheel', 'railways', 'combustion', 'telegraph', 'computers', 'neural_networks');
   const after = withdrawalCapabilityForArmy(base, army);
   assert.ok(after > before);
 });
