@@ -4,11 +4,12 @@ import { WONDER_BY_ID } from '../data/wonders.js';
 /** Canonical military power used by the Legacy score and strategic evaluation. */
 export function armyPower(state, civId) {
   let power = 0;
+  const hasUnits = units => Object.values(units || {}).some(count => Number(count) > 0);
   for (const army of Object.values(state.armies || {})) {
-    if (army.owner === civId) power += unitsStrength(state, civId, army.units, { attacking: true });
+    if (army.owner === civId && hasUnits(army.units)) power += unitsStrength(state, civId, army.units, { attacking: true });
   }
   for (const city of Object.values(state.cities || {})) {
-    if (state.territories?.[city.territoryId]?.owner === civId) {
+    if (state.territories?.[city.territoryId]?.owner === civId && hasUnits(city.garrison)) {
       power += unitsStrength(state, civId, city.garrison, { attacking: false }) * 0.5;
     }
   }
