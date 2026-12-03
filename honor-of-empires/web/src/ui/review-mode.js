@@ -41,10 +41,12 @@
   }
   function scan(root) {
     if (!root || (root.nodeType !== 1 && root.nodeType !== 9)) return;
+    if (root.matches?.('svg[width="0"][height="0"]')) return; // retain the hidden symbol definitions
     if (root.matches?.('picture')) placeholder(root, 'IMAGE');
     else if (root.matches?.('video')) placeholder(root, 'VIDEO');
     else if (root.matches?.('img')) placeholder(root, 'IMAGE');
-    root.querySelectorAll?.('picture, video, img').forEach(el => {
+    else if (root.matches?.('svg:not([width="0"][height="0"])')) placeholder(root, 'VECTOR ART');
+    root.querySelectorAll?.('picture, video, img, svg:not([width="0"][height="0"])').forEach(el => {
       if (el.isConnected) placeholder(el, el.matches('video') ? 'VIDEO' : 'IMAGE');
     });
     root.querySelectorAll?.('audio').forEach(el => el.remove());
