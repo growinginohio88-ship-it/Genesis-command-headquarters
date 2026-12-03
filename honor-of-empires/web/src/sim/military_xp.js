@@ -117,6 +117,40 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
 }
 
 /**
+ * Retrain an army stack without erasing the unit's battle damage or veterancy.
+ * Existing target stacks are combined using count-weighted health and XP averages.
+ */
+export function transferArmyUnitProgression(army, fromId, toId, requestedCount) {
+  if (!army?.units || !fromId || !toId || fromId === toId) return 0;
+  const available = Math.max(0, Math.floor(Number(army.units[fromId]) || 0));
+  const moved = Math.min(available, Math.max(0, Math.floor(Number(requestedCount) || 0)));
+  if (!moved) return 0;
+
+  const targetCount = Math.max(0, Math.floor(Number(army.units[toId]) || 0));
+  const sourceHp = Math.max(0.05, Math.min(1, Number(army.hp?.[fromId] ?? 1) || 1));
+  const targetHp = Math.max(0.05, Math.min(1, Number(army.hp?.[toId] ?? 1) || 1));
+  const sourceXp = Math.max(0, Number(army.xp?.[fromId]) || 0);
+  const targetXp = Math.max(0, Number(army.xp?.[toId]) || 0);
+  const combinedCount = targetCount + moved;
+
+  army.hp ??= {};
+  army.xp ??= {};
+  army.units[toId] = combinedCount;
+  army.hp[toId] = Number(((targetCount * targetHp + moved * sourceHp) / combinedCount).toFixed(3));
+  army.xp[toId] = Number(((targetCount * targetXp + moved * sourceXp) / combinedCount).toFixed(2));
+
+  const remaining = available - moved;
+  if (remaining > 0) {
+    army.units[fromId] = remaining;
+  } else {
+    delete army.units[fromId];
+    delete army.hp[fromId];
+    delete army.xp[fromId];
+  }
+  return moved;
+}
+
+/**
  * Apply proportional soldier-health casualties to an army.
  * If a 10,000-soldier division drops 50% health, it remains alive with 5,000 soldiers (hp = 0.50)
  * instead of vanishing or rounding awkwardly.
