@@ -153,6 +153,7 @@ test('future orbital fleets fight at war and damage only orbital unit stacks', (
   s.civilizations.c.eraId = 'future';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
   s.research.enemy = { known: ['orbital_mechanics'] };
+  s.diplomacy ??= {};
   s.diplomacy['c|enemy'] = { status: 'war' };
   s.armies = {
     own: {
@@ -184,6 +185,7 @@ test('orbital fleet combat requires future-era Orbital Mechanics and a declared 
   s.civilizations.c.eraId = 'modern';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
   s.research.enemy = { known: ['orbital_mechanics'] };
+  s.diplomacy ??= {};
   s.armies = {
     own: { id: 'own', owner: 'c', units: { starfighter_wing: 2 } },
     rival: { id: 'rival', owner: 'enemy', units: { starfighter_wing: 2 } },
