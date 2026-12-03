@@ -4,6 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, setAirMission, setIndu
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero } from './war_depth.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth } from './combat_operations.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine } from './galactic_war.js';
@@ -757,6 +758,7 @@ function militaryUpdates(s) {
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
+  advanceFrontOperations(s);
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));
@@ -889,8 +891,8 @@ function fieldBattle(s, tid, att, def, r, naval = false) {
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
   const aT = naval ? null : tacticOf(s, att[0], au), dT = naval ? null : tacticOf(s, def[0], du);
   const sky = naval ? 1 : airMult(s, tid, aCiv, dCiv, au, du);
-  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky;
-  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === 'defend') ? 1.15 : 1) * tacticMult(dT, aT, du, true) / sky;
+  const aS = unitsStrength(s, aCiv, au, { attacking: true, general: gpOf(s, att[0]), naval, vs: du, battleTerrain: tid, army: att[0] }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * tacticMult(aT, dT, au, false) * sky * combatReadinessMultiplier(s, att);
+  const dS = unitsStrength(s, dCiv, du, { attacking: false, terrainId: tid, general: gpOf(s, def[0]), naval, vs: au, army: def[0] }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === 'defend') ? 1.15 : 1) * tacticMult(dT, aT, du, true) * combatReadinessMultiplier(s, def) / sky;
   const attackerWins = aS > dS;
   const ratio = attackerWins ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   const winLoss = 0.08 + 0.25 * ratio, loseLoss = 0.35 + 0.35 * (1 - ratio);
@@ -901,6 +903,8 @@ function fieldBattle(s, tid, att, def, r, naval = false) {
   const aMed = (1 + aSup.casualtyPct / 100) * _sommeMult, dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * _trenchLv);
   for (const a of att) { const _cmA = (s.civilizations[a.owner]?.industrialDoctrine === 'trench_attrition' ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[a.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[a.generalId]?.goldSkill]?.casMult ?? 1); applyArmyCasualties(a, (attackerWins ? winLoss : loseLoss) * aMed * _cmA); if (unitCount(a.units) > 0) { grantArmyExperience(a, attackerWins, 0.7 + ratio); grantCommanderExperience(s, a, attackerWins); if (attackerWins && armyAvgRank(a) >= 2 && r.chance(0.25) && Object.values(s.greatPeople || {}).filter(g => g.civId === a.owner && g.alive).length < maxGreatPeopleCap(s, a.owner)) promoteVeteranFromArmy(s, a.owner, a.id, news(s)); } }
   for (const d of def) { const _cmD = (s.civilizations[d.owner]?.industrialDoctrine === 'trench_attrition' ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (BATTLE_PLANS[d.battlePlan]?.casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[d.generalId]?.goldSkill]?.casMult ?? 1); applyArmyCasualties(d, (attackerWins ? loseLoss : winLoss) * dMed * _cmD); if (unitCount(d.units) > 0) { grantArmyExperience(d, !attackerWins, 0.7 + ratio); grantCommanderExperience(s, d, !attackerWins); } }
+  for (const a of att) { a.tacticalPhaseDepth = tacticalPhaseDepth(s, a.owner); applyCombatOutcome(s, a, { casualtyShare: attackerWins ? winLoss : loseLoss, won: attackerWins, encircled: aEnc }); }
+  for (const d of def) { d.tacticalPhaseDepth = tacticalPhaseDepth(s, d.owner); applyCombatOutcome(s, d, { casualtyShare: attackerWins ? loseLoss : winLoss, won: !attackerWins, encircled: dEnc }); }
   const attRem = countArmiesMen(att), defRem = countArmiesMen(def);
   recordBattleStats(s, {
     attArmies: att, defArmies: def, attackerWins,
@@ -1425,7 +1429,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };
