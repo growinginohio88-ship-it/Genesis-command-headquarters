@@ -1560,6 +1560,7 @@ export class GameUI {
     this.modal('VICTORY ACHIEVED', esc(civ.displayName), html, [
       ['🎬 WATCH TIMELAPSE', () => this.openTimelapseModal()],
       ['CONTINUE SANDBOX', null],
+      ['RETIRE & RECORD LEGACY', () => this.retireCampaign()],
     ]);
   }
     vSpace() {
