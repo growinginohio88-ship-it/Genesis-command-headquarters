@@ -940,6 +940,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     attGeneral, defGeneral, tacticText: engagement.tacticText || "",
     encircled: attackerWins ? defEnc : attEnc,
     durationTurns: Math.max(1, engagement.rounds || 1),
+    durationYears: Math.max(0, Number(engagement.elapsedYears || 0)),
   });
   const winner = attackerWins ? s.civilizations[aCiv] : s.civilizations[dCiv];
   const loser = attackerWins ? s.civilizations[dCiv] : s.civilizations[aCiv];
@@ -977,7 +978,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
       key, territoryId: tid, naval, attackerId: aCiv, defenderId: dCiv,
       attackerArmyIds: [], defenderArmyIds: [],
       deployedAttacker: 0, deployedDefender: 0, unitStacksAttacker: 0, unitStacksDefender: 0,
-      startedTurn: s.turn, rounds: 0, phase: "opening", phaseDepth: 1,
+      startedTurn: s.turn, rounds: 0, elapsedYears: 0, phase: "opening", phaseDepth: 1,
       status: "active", attackerEncircled: false, defenderEncircled: false,
     };
     s.activeEngagements[key] = engagement;
@@ -1031,6 +1032,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   engagement.rounds++;
+  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.civilizations[aCiv]?.eraId || 'ancient');
   engagement.lastAdvancedTurn = s.turn;
   engagement.lastRatio = ratio;
   engagement.lastAttackerAhead = attackerAhead;
