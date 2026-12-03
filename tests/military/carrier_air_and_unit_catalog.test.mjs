@@ -28,6 +28,13 @@ test('carrier air-wing losses persist and are replenished in port', () => {
   assert.ok(damaged.aircraft < before.aircraft);
   assert.ok(fleet.carrierAirLoss > 0);
 
+  const gatedFleet = { id: 'fleet-gated', units: { fleet_carrier_i: 1, carrier_dreadnought: 1 }, carrierAirLoss: 0 };
+  const aviationOnly = (tech) => tech === 'aviation';
+  const eligibleBefore = carrierAirPower(gatedFleet.units, UNIT_BY_ID, 0, aviationOnly).aircraft;
+  applyCarrierAirLoss(gatedFleet, 0.5, UNIT_BY_ID, aviationOnly);
+  const eligibleAfter = carrierAirPower(gatedFleet.units, UNIT_BY_ID, gatedFleet.carrierAirLoss, aviationOnly).aircraft;
+  assert.ok(eligibleAfter < eligibleBefore, 'attrition should affect researched wings without unlocking future wings');
+
   const previousLoss = fleet.carrierAirLoss;
   assert.ok(recoverCarrierAirWing(fleet, 0.12) > 0);
   assert.ok(fleet.carrierAirLoss < previousLoss);
