@@ -49,14 +49,12 @@ jobs:
           cp honor-of-empires/web/package.json export/ 2>/dev/null || true
           cp honor-of-empires/web/vite.config.* export/ 2>/dev/null || true
           find export -type f | sort > export/FILE_MANIFEST.txt
-          zip -qr honor-of-empires-1.1-readable-review-source.zip export
           echo "Packaged files: $(find export -type f | wc -l)"
-          echo "Archive bytes: $(stat -c%s honor-of-empires-1.1-readable-review-source.zip)"
 
       - name: Upload source archive
         uses: actions/upload-artifact@v4
         with:
           name: honor-of-empires-1.1-readable-review-source
-          path: honor-of-empires-1.1-readable-review-source.zip
+          path: export/
           if-no-files-found: error
           retention-days: 7
