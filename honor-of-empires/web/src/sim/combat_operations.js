@@ -113,7 +113,7 @@ export function combatResolveForArmy(state, army) {
   const roles = new Set(Object.entries(army.units || {}).filter(([, count]) => Number(count) > 0)
     .map(([id]) => {
       const unit = UNIT_BY_ID[id] || {};
-      return unit.role || (unit.air ? 'air' : unit.naval ? 'naval' : unit.mounted ? 'mounted' : 'general');
+      return unit.role || (unit.air ? 'air' : unit.naval ? 'naval' : unit.mounted ? 'mounted' : unit.ranged ? 'ranged' : unit.siege ? 'siege' : unit.artillery ? 'artillery' : 'general');
     }));
   const composition = Math.min(6, Math.max(0, roles.size - 1) * 1.5);
   return Math.round(clamp(
