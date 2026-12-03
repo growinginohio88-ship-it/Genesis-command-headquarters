@@ -10,6 +10,7 @@
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill } from './war_depth.js';
 import { zonesOf } from './sea.js';
+import { isArmorUnit } from './warfare_24.js';
 
 export const EQUIP_TIERS = [
   { tier: 0, name: 'Standard', metal: null, atkPct: 0, defPct: 0, costGold: 0 },
@@ -87,13 +88,13 @@ export function armyAvgRank(army) {
 export function eraWarfareBonus(state, civId, units, { attacking, vs = null, naval = false, air = false } = {}) {
   if (naval || air) return { pct: 0, label: null };
   const known = state.research?.[civId]?.known || [];
-  const has = (pred) => Object.entries(units || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}));
+  const has = (pred) => Object.entries(units || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}, u));
   const vsHas = (pred) => Object.entries(vs || {}).some(([u, n]) => n > 0 && pred(UNIT_BY_ID[u] || {}));
 
   // Modern / Future Combined Arms (infantry + armor + artillery/support)
   if (known.includes('combined_arms')) {
     const inf = has(d => d.ranged || d.role === 'inf');
-    const arm = has(d => d.mounted || ['armored_division', 'main_battle_tank', 'hover_tank', 'assault_walker'].includes(d.id));
+    const arm = has((d, id) => isArmorUnit(d, id));
     const art = has(d => d.siege || d.role === 'support' || d.role === 'art');
     if (inf && arm && art) return { pct: 15, label: 'Combined Arms Doctrine (+15%)' };
   }
@@ -113,6 +114,40 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
   }
 
   return { pct: 0, label: null };
+}
+
+/**
+ * Retrain an army stack without erasing the unit's battle damage or veterancy.
+ * Existing target stacks are combined using count-weighted health and XP averages.
+ */
+export function transferArmyUnitProgression(army, fromId, toId, requestedCount) {
+  if (!army?.units || !fromId || !toId || fromId === toId) return 0;
+  const available = Math.max(0, Math.floor(Number(army.units[fromId]) || 0));
+  const moved = Math.min(available, Math.max(0, Math.floor(Number(requestedCount) || 0)));
+  if (!moved) return 0;
+
+  const targetCount = Math.max(0, Math.floor(Number(army.units[toId]) || 0));
+  const sourceHp = Math.max(0.05, Math.min(1, Number(army.hp?.[fromId] ?? 1) || 1));
+  const targetHp = targetCount > 0 ? Math.max(0.05, Math.min(1, Number(army.hp?.[toId] ?? 1) || 1)) : 1;
+  const sourceXp = Math.max(0, Number(army.xp?.[fromId]) || 0);
+  const targetXp = targetCount > 0 ? Math.max(0, Number(army.xp?.[toId]) || 0) : 0;
+  const combinedCount = targetCount + moved;
+
+  army.hp ??= {};
+  army.xp ??= {};
+  army.units[toId] = combinedCount;
+  army.hp[toId] = Number(((targetCount * targetHp + moved * sourceHp) / combinedCount).toFixed(3));
+  army.xp[toId] = Number(((targetCount * targetXp + moved * sourceXp) / combinedCount).toFixed(2));
+
+  const remaining = available - moved;
+  if (remaining > 0) {
+    army.units[fromId] = remaining;
+  } else {
+    delete army.units[fromId];
+    delete army.hp[fromId];
+    delete army.xp[fromId];
+  }
+  return moved;
 }
 
 /**

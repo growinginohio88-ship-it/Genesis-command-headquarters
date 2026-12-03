@@ -21,7 +21,7 @@ import { STRATEGIC_IDS } from '../data/resources.js';
 import { FUTURE_ORDERS, futureCost, validateFuture, applyFuture } from './future.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
-import { EQUIP_TIERS, cityEquipTier, cityStartRank } from './military_xp.js';
+import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
@@ -654,7 +654,9 @@ export function applyOrder(state, o, ctx) {
     case 'upgrade_units': {
       const units = o.armyId ? state.armies[o.armyId].units : state.cities[o.territoryId].garrison;
       const to = upgradeTarget(state, o.civId, o.unitId).id; const n = Math.min(units[o.unitId], o.count || Infinity);
-      units[to] = (units[to] || 0) + n; units[o.unitId] -= n; if (units[o.unitId] <= 0) delete units[o.unitId]; break;
+      if (o.armyId) transferArmyUnitProgression(state.armies[o.armyId], o.unitId, to, n);
+      else { units[to] = (units[to] || 0) + n; units[o.unitId] -= n; if (units[o.unitId] <= 0) delete units[o.unitId]; }
+      break;
     }
     case 'rebuild_ruins': { const c = state.cities[o.territoryId]; c.ruins = false; c.level = 1; c.buildings = []; c.damage = 0; c.foodStore = 20; c.garrison = c.garrison || {}; break; }
     case 'form_army': {

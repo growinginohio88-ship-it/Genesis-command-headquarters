@@ -40,6 +40,28 @@ export const AIR_MISSIONS = {
   },
 };
 
+/**
+ * Resolve each side's air mission independently; CAS is additive to the sky-control modifier.
+ * Superiority remains symmetric (the defender receives the reciprocal modifier);
+ * Close Air Support boosts only the force whose aircraft actually cover the battle.
+ */
+export function airMissionCombatMultipliers(attackerPower, defenderPower, attackerMissionId = 'superiority', defenderMissionId = 'superiority', superiorityMax = 25) {
+  const a = Math.max(0, Number(attackerPower) || 0);
+  const d = Math.max(0, Number(defenderPower) || 0);
+  const total = a + d;
+  const ceiling = Math.max(0, Number(superiorityMax) || 0) / 100;
+  const attackerSky = total > 0 ? 1 + ceiling * (a - d) / total : 1;
+  const defenderSky = attackerSky > 0 ? 1 / attackerSky : 1;
+  const attackerMission = AIR_MISSIONS[attackerMissionId] || AIR_MISSIONS.superiority;
+  const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
+  const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) : 0;
+  const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) : 0;
+  return {
+    attacker: attackerSky + attackerCAS,
+    defender: defenderSky + defenderCAS,
+  };
+}
+
 export const INDUSTRIAL_DOCTRINES = {
   trench_attrition: {
     id: 'trench_attrition',
@@ -96,7 +118,7 @@ export function isArtilleryOrAirUnit(unitDef, unitId = '') {
   if (!unitDef) return false;
   const role = unitDef.role || '';
   const id = String(unitId || unitDef.id || '').toLowerCase();
-  return !!unitDef.air || role === 'arty' || role === 'siege' || role === 'gun' || id.includes('artillery') || id.includes('howitzer') || id.includes('rocket') || id.includes('missile');
+  return !!unitDef.air || role === 'art' || role === 'arty' || role === 'siege' || role === 'gun' || id.includes('artillery') || id.includes('howitzer') || id.includes('rocket') || id.includes('missile');
 }
 
 export const MARKET_PRICES = {
