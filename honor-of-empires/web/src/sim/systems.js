@@ -1176,12 +1176,12 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
 /** Close engagements when a side voluntarily withdraws, is destroyed, or peace ends the fighting. */
 function pruneActiveEngagements(s) {
   for (const engagement of Object.values(s.activeEngagements || {})) {
-    if (engagement.lastAdvancedTurn === s.turn && engagement.status === "active") continue;
     if (!atWar(s, engagement.attackerId, engagement.defenderId)) {
       recordEngagementStalemate(s, engagement, 'ceasefire');
       delete s.activeEngagements[engagement.key];
       continue;
     }
+    if (engagement.lastAdvancedTurn === s.turn && engagement.status === "active") continue;
     const att = engagementArmies(s, engagement.attackerArmyIds);
     const def = engagementArmies(s, engagement.defenderArmyIds);
     const attHere = att.filter(a => a.territoryId === engagement.territoryId && unitCount(a.units) > 0);
