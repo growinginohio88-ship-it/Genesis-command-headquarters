@@ -1404,7 +1404,7 @@ function createTurnReport(s) {
   };
 }
 
-function scoreUpdate(s) {
+export function scoreUpdate(s) {
   for (const id of civIds(s)) {
     const result = legacyScoreForCiv(s, id);
     s.civilizations[id].score = result.score;
