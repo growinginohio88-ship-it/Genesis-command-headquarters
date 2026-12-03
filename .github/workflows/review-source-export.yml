@@ -1,0 +1,64 @@
+name: Export readable Honor of Empires review source
+
+on:
+  push:
+    branches:
+      - honor-of-empires/review-source-export-2026-12-03
+    paths:
+      - ".github/workflows/review-source-export.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout review snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: honor-of-empires/review-production-readiness-2026-12-03
+
+      - name: Package readable source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p export
+          cat > export/README_FIRST.md <<'EOF'
+          HONOR OF EMPIRES 1.1 — READABLE REVIEW SOURCE
+          
+          This archive contains the source files corresponding to the review APK.
+          It is source text, not a compiled APK. Read the JS, HTML, and CSS directly.
+          
+          BATCH 1: src/core/ and src/sim/
+          BATCH 2: src/data/
+          BATCH 3: src/ui/, index.html, index.review.html, capacitor.config.json
+          
+          Review target: honor-of-empires/review-production-readiness-2026-12-03
+          Production baseline: 568c4c69ec8ef6f141a95793cb3eb6eb687cc7a0
+          
+          Review build only: do not merge this archive or its review-mode files into production.
+          Review all four categories: ART, QUALITY, QUANTITY, FUNCTIONALITY.
+          EOF
+          mkdir -p export/src
+          cp -R honor-of-empires/web/src/core export/src/
+          cp -R honor-of-empires/web/src/sim export/src/
+          cp -R honor-of-empires/web/src/data export/src/
+          cp -R honor-of-empires/web/src/ui export/src/
+          cp honor-of-empires/web/index.html export/
+          cp honor-of-empires/web/index.review.html export/
+          cp honor-of-empires/native/capacitor.config.json export/ 2>/dev/null || true
+          cp honor-of-empires/web/package.json export/ 2>/dev/null || true
+          cp honor-of-empires/web/vite.config.* export/ 2>/dev/null || true
+          find export -type f | sort > export/FILE_MANIFEST.txt
+          zip -qr honor-of-empires-1.1-readable-review-source.zip export
+          echo "Packaged files: $(find export -type f | wc -l)"
+          echo "Archive bytes: $(stat -c%s honor-of-empires-1.1-readable-review-source.zip)"
+
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: honor-of-empires-1.1-readable-review-source
+          path: honor-of-empires-1.1-readable-review-source.zip
+          if-no-files-found: error
+          retention-days: 7
