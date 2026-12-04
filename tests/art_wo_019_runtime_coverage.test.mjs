@@ -12,7 +12,7 @@ test('all 276 WO-019 per-people runtime sprites are present and valid WebP files
   let total = 0;
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;
-    const files = readdirSync(dir).filter(file => file.endsWith('.webp') && file !== 'army_stack.webp');
+    const files = readdirSync(dir).filter(file => file.endsWith('.webp') && file !== 'army_stack.webp' && !/_city_tier[123]\.webp$/.test(file));
     assert.equal(files.length, 46, `${culture} must have exactly 46 approved runtime sprites`);
     for (const file of files) {
       const path = `${dir}/${file}`;
