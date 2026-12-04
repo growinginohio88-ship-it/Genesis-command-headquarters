@@ -1,9 +1,9 @@
 # Honor of Empires — Project Status
 
 **Last reconciled:** 2026-12-04  
-**Current source:** `main` at `5a22854922f484512aaf268513b52c6d83b5dd59`  
+**Current source:** `main` at `64c8852153f43c876a8f130e782cbfffffd96288`  
 **Repository root:** `honor-of-empires/`  
-**Status:** Core implementation and major art integration are merged. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold.
+**Status:** The current engineering integration is on `main` and is ready for Claude's master review. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold. Art production is a separate CEO-managed workstream and is excluded from this engineering review.
 
 ## Product baseline and protected architecture
 
@@ -24,13 +24,12 @@
 
 ### Phase 2 — AI strategic parity
 
-**Integrated first slice:** PR #57 merged ENG-016 government mapping and AI legal parity:
-- All 335 roster government mappings resolve, including explicit historical overrides.
-- Covert operations use shared validated/costed order processing with a single charge.
-- AI can issue legal diplomatic gifts and context-selected covert operations.
-- Full reliability and offline web-build CI passed on the merged candidate.
+**Integrated slices:**
+- PR #57: 335 roster government mappings, shared legal covert-operation processing, AI diplomatic gifts and context-selected covert operations.
+- PR #65: AI target selection filters enemy territories through current civilization visibility, preventing omniscient targeting.
+- PR #66: AI government preferences adapt to archetype, warfare, live realm stability, wealth, influence and faith; era, technology and territory legality checks remain enforced.
 
-**Still open:** complete fog-of-war/map-exchange auditing; government adaptation; AI personality balancing; full five-path victory behavior; peace clauses, reparations and territory transfers; and Low/Medium/Full-density campaign acceptance. PR #57 is not full ENG-016 completion.
+**Still open:** complete map-exchange memory/visibility acceptance; AI personality balancing; full five-path victory behavior and peace/reparations/territory-transfer acceptance; and Low/Medium/Full-density campaign acceptance. ENG-016 remains a partially integrated parent order.
 
 ### Phase 3 — people, map, diplomacy and mobile interaction
 
