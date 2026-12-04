@@ -63,7 +63,7 @@ The archive `ART_WO_009_010_GITHUB_STAGING.zip` was materialized and checked:
 - All 394 SHA-256 values match the manifest.
 - No duplicate file-content hashes were found.
 
-PR #20 contains the resolver/code mapping and staging workflow, but remains an open draft, is based on old main `98a223a...`, and is not mergeable against current main. None of the 394 target files currently exists in the production asset tree. The archive is ready; the repository staging action has not happened. The existing workflow requires the archive to be uploaded to the root of PR #20's branch before it can extract, verify and commit the binaries. The connected GitHub file-writing actions available in this session cannot transfer binary archives directly; the combined archive is prepared as one upload for the CEO.
+PR #20 contains an older resolver/staging implementation but remains an open draft on old main `98a223a...`; it must not be merged as-is. PR #48 now carries the refreshed 334-technology, 30-flag and 30-emblem resolver/UI integration with regression tests. None of the 394 target files currently exists in production. The combined 18.2 MB archive contains all 538 approved runtime derivatives and is staged by the new PR #48 workflow after one upload to that branch.
 
 **Required next action:** upload the combined Phase 1 archive to PR #48's branch. The staging workflow will verify the 334 technology icons, 30 flags and 30 emblems together with the 144 city files; it also runs the resolver tests and checks that every resolver path exists in the staged manifest. Do not merge PR #20 as-is.
 
@@ -79,7 +79,7 @@ The Library package `Cities WO-018 final package — runtime, docs, manifest, 6 
 - Every runtime path exists in the package; no duplicate image-content hashes were found.
 - ZIP integrity passed.
 
-The prior PR #23 is closed and unmerged; its city resolver must not be merged from its stale branch. Current `main` has no 144-file six-people city payload. The Phase 1 branch now adds a fresh six-parent city resolver in `map_sprites.js`: normal cities use `civ.people` (with geography-based `peopleOfLand()` fallback), all six groups resolve across eight eras and three tiers, and missing city files fall back to the shared era atlas rather than regional/subculture art. Damaged/ruined cities and siege camps use one shared neutral damage atlas because the approved 144-file package contains normal city tiers only. Focused routing tests cover all 144 paths. This code is in PR #48, not yet in `main`.
+The prior PR #23 is closed and unmerged; its city resolver must not be merged from its stale branch. Current `main` has no 144-file six-people city payload. The Phase 1 branch now adds a fresh six-parent city resolver in `map_sprites.js`: normal cities use `civ.people` (with geography-based `peopleOfLand()` fallback), all six groups resolve across eight eras and three tiers, and missing city files fall back to the shared era atlas rather than regional/subculture art. Damaged/ruined cities and siege camps use one shared fallback damage atlas because the approved 144-file package contains normal city tiers only. Focused routing tests cover all 144 paths. This code is in PR #48, not yet in `main`.
 
 The CEO's established direction is exactly six foundational people groups; all nations, ethnicities, regional variations and subcultures belong beneath one parent, with no separate regional culture-art system. Therefore, city routing must resolve through the six foundational people groups. Preserve old files in Git history and do not delete unrelated army/improvement art during this city-specific integration. Add a safe fallback until all 144 runtime files are present.
 
@@ -140,7 +140,7 @@ ENG-012's extended validation remains explicitly held pending CEO authorization.
 - [ ] Obtain successful CI evidence for PR #48 and the asset-staging workflow.
 - [ ] Run focused integration/build checks for the final Phase 1 branch.
 
-**Phase 1 status: NOT CLOSED.** The source correctness work is integrated; ENG-026 asset staging, city routing and the global manifest gate remain.
+**Phase 1 status: NOT CLOSED.** The source correctness work is integrated. PR #48 contains the six-people city route, tech/heraldry resolvers, focused tests, targeted runtime asset manifest gate and one-upload staging workflow. The 538 binary files still need staging and the PR/workflow need successful CI evidence; Android visual QA follows after staging.
 
 ## 9. Protected boundaries
 
