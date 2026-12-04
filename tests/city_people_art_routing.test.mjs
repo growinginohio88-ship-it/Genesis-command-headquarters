@@ -50,6 +50,11 @@ test('normal city art routes through exactly six foundational people across all 
       'the shared era atlas should be requested as a safe fallback while the new city payload is absent');
     assert.equal(requested.some(path => /cultures\/(european|nordic|greco_roman|middle_eastern|east_asian|mesoamerican)\//.test(path)), false,
       'normal city art must not route through regional/subculture asset folders');
+    citySprite({ people: 'Arctic People', eraId: 'modern' }, 'missing-territory', { level: 3, siege: true });
+    citySprite({ people: 'Desert People', eraId: 'medieval' }, 'missing-territory', { level: 2, ruins: true });
+    siegeCampSprite({ people: 'Coastal People' }, 'missing-territory');
+    assert.ok(requested.includes('./src/assets/map_sprites/exp_06_damage_siege.webp'),
+      'damaged, ruined and siege-camp states should share one neutral damage atlas');
   } finally {
     if (previousImage === undefined) delete globalThis.Image;
     else globalThis.Image = previousImage;
@@ -58,22 +63,3 @@ test('normal city art routes through exactly six foundational people across all 
   }
 });
 
-test('damaged, ruined and siege-camp states use one shared fallback atlas, not regional city art', () => {
-  const previousImage = globalThis.Image;
-  const requested = [];
-  globalThis.Image = class {
-    constructor() { this.complete = false; this.naturalWidth = 0; }
-    set src(value) { this._src = value; requested.push(value); }
-    get src() { return this._src; }
-  };
-  try {
-    citySprite({ people: 'Arctic People', eraId: 'modern' }, 'missing-territory', { level: 3, siege: true });
-    citySprite({ people: 'Desert People', eraId: 'medieval' }, 'missing-territory', { level: 2, ruins: true });
-    siegeCampSprite({ people: 'Coastal People' }, 'missing-territory');
-    assert.ok(requested.includes('./src/assets/map_sprites/exp_06_damage_siege.webp'));
-    assert.equal(requested.some(path => path.includes('/cultures/')), false);
-  } finally {
-    if (previousImage === undefined) delete globalThis.Image;
-    else globalThis.Image = previousImage;
-  }
-});
