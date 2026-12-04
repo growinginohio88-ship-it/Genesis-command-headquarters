@@ -1,0 +1,103 @@
+# Honor of Empires — Master Art Audit
+**Audit date:** 2026-12-04  
+**Repository:** Genesis-command-headquarters  
+**Production baseline reviewed:** `main`  
+**Integration branch reviewed:** `chatgpt/art-019-020-021c-integration`  
+**Status:** Audit in progress; do not treat all artwork as production-integrated.
+
+## Executive result
+
+The art library is substantial, but the project is **not yet art-complete**. Several deliveries are fully staged on the integration branch or merged to main; other complete packages remain in the Library and are not yet in the runtime tree. A further D14 per-people coverage gap remains. Automated asset validation is not a substitute for in-game visual QA.
+
+## Verified and integrated
+
+| Work | Verified state | Runtime status |
+|---|---|---|
+| WO-019 foundational improvement art | 276/276 files, six peoples × 46; manifest hashes match; 512×512 RGBA WebP | Staged on integration branch |
+| WO-020 unit/ship cards | 310 manifest IDs: 305 new files + 5 exact-byte re-homes; 54 KEEP cards unchanged | Staged on integration branch |
+| WO-021c glyphs | 29 runtime SVGs: 11 diplomacy + 18 government; five government base references excluded intentionally | Staged on integration branch |
+| WO-012 event stills | 44 event-specific images | Merged to main |
+| WO-014 army formations | 48 RTK13 PNGs: eight eras × two sides × three sizes | Merged to main |
+| WO-018 roads | Dirt, stone, paved/asphalt and railway renderer progression | Merged to main |
+
+The integration branch's staging workflow, web build/package QA and resolver regression passed before the city-route follow-up. On the latest city-route commit, the staging workflow and web build/package QA passed; the fresh full reliability run was still running at the time of this audit.
+
+## Complete packages found but not yet staged in runtime
+
+### WO-018 — six-people city art
+
+The complete package `Cities WO-018 final package — runtime, docs, manifest, 6 contact sheets.zip` was inspected directly.
+
+- ZIP integrity: pass.
+- Runtime images: 144/144 present.
+- Coverage: six foundational peoples × eight eras × three city tiers.
+- Format: 512×512 RGBA WebP.
+- All 144 manifest rows are marked done.
+- All six contact sheets were visually inspected. The size progression and era progression are legible and consistent; the culture/terrain identities remain distinct.
+- The 144 runtime files are **not yet committed to the game repository**.
+
+The separate 144-master archive is also present in the project Library. The full-resolution runtime delivery supersedes the small preliminary D14 city pilot for production city use.
+
+### WO-009/010 — technology icons and Ancient heraldry
+
+The prepared package contains:
+- 334 technology icons.
+- 30 Ancient flags.
+- 30 Ancient shield emblems.
+
+The 394-image staging archive is valid. The exact runtime paths and resolver mappings are prepared in the Phase 1 integration branch, but these images are not yet in the production runtime tree.
+
+### Rebuilt Phase 1 staging archive
+
+A complete combined archive was rebuilt from the approved WO-009/010 staging package and the WO-018 city runtime package.
+
+- 538 runtime assets total.
+- Counts: 334 WO-009 + 60 WO-010 + 144 WO-018.
+- ZIP entries: 538 assets + manifest + README.
+- Archive size: 18,215,960 bytes.
+- SHA-256: `ba0fac7a96628a3dfd7ad4cd0593f15a29d7fb9c9d275b27d7f3d7b04cd44725`.
+
+It matches the repository staging workflow's expected archive structure and exact work-order counts. It still needs to be uploaded to the Phase 1 staging branch so the repository workflow can validate and commit the binary files.
+
+## D14 — remaining per-people coverage
+
+The CEO-approved decision is RETIRE: per-people files are the permanent runtime source; one canonical master per subject per people; atlas sheets remain temporary compatibility material until every required live request resolves directly.
+
+The resolver audit records **40 direct-file target slots**, not 40 individual image files:
+- Six foundational peoples × city tier 1, city tier 2, city tier 3 and army stack = 24 subject/culture slots.
+- Eight expansion peoples × battle clash and airfield/starport = 16 subject/culture slots.
+
+The full WO-018 package supplies the 144 era-specific city files (six peoples × eight eras × three tiers). Once those files are staged, the remaining D14 coverage is:
+- Six foundational army-stack subjects.
+- Eight expansion battle-clash subjects.
+- Eight expansion airfield/starport subjects.
+
+The separate `Honor_of_Empires_D14_24_Asset_Pilot.zip` contains 24 preliminary 256×256 images only. It is not an accepted production-master package, does not replace the 144 full-resolution city delivery, and does not cover the 16 expansion-culture subjects. Do not silently promote it to production or delete atlas fallback based on it.
+
+## Existing library coverage and possible orphan assets
+
+- Current building catalog: 46 definitions.
+- Current building art folder: 37 image files.
+- The current `buildingCardArt` resolver uses shared category artwork. Six files are not selected by that resolver for the current 46 definitions: `airfield.webp`, `embassy.webp`, `mine.webp`, `mint.webp`, `rail_depot.webp`, and `stud_farm.webp`.
+- These are currently unassigned/orphan candidates, not proof of missing building gameplay. Do not add new building definitions merely to consume artwork without a gameplay decision.
+- Multiple building definitions intentionally share category artwork; do not assume one unique painting per building.
+
+## Archive-only material and exclusions
+
+WO-023 reconciles 344 inventory rows: 288 per-culture improvement entries (232 active, 56 ARCHIVE), 19 atlas sheets and 37 building cards. The 56 ARCHIVE entries are retained outside the web runtime. The excluded subjects are drone, city_damaged_light, wonder_2, wonder_3, wonder_4, civic_center and support_camp. Their absence from runtime is intentional and guarded by regression tests.
+
+## Presentation and animation inventory
+
+The production tree includes 44 event stills, 48 era/side/size army formation images, seven cinematic MP4s, map VFX/landmark atlases and procedural renderer effects. The repository inventory does not establish a complete standalone animated asset set for every proposed battle, city-development, capture, air/naval and future-warfare presentation. Do not mark the entire animation suite complete based only on a promotional overview; verify the live renderer at gameplay zoom and device sizes.
+
+## Required closure gates
+
+1. Stage the complete 538-file Phase 1 archive and pass its repository validation workflow.
+2. Stage the 144 WO-018 city runtime files at their manifest paths; retain safe fallback until image-load verification succeeds.
+3. Complete D14's remaining 22 subject/culture targets with canonical masters and runtime derivatives. Do not fabricate masters from the 256px pilot.
+4. Add exact resolver coverage for the remaining D14 targets and prove required live requests no longer load atlas sheets.
+5. Review every delivered contact sheet at map scale; then perform in-game visual QA across all six foundational peoples, expansion peoples, eight eras, city tiers, map zoom levels and Android screen sizes.
+6. Inspect actual battle, air/naval, capture, city development and future effects in gameplay; distinguish procedural effects from dedicated animated assets.
+7. Only after the above gates pass, remove the legacy atlas runtime route in a separate cleanup commit.
+
+**Merge status:** keep the combined art integration draft until the binary staging, D14, full reliability and actual gameplay visual-QA gates are complete.
