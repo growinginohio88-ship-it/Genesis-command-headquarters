@@ -26,6 +26,7 @@ import { isVisibleToCiv } from './intelligence.js';
 import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
+import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
@@ -400,7 +401,28 @@ export function planAI(s, expectedTurn) {
       const r = rel(s, id, e);
       if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
       const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > knownPower(s, e, id) * 0.5;
-      if (!stubborn && expectedTurn - (r.since || 0) > 4 && (acceptsPeace(s, id, e) || expectedTurn - (r.since || 0) > 15)) emit({ type: 'diplomacy', action: 'propose_peace', targetCivId: e });
+      const warTurns = expectedTurn - (r.since || 0);
+      if (!stubborn && warTurns > 4 && (acceptsPeace(s, id, e) || warTurns > 15) && jitter('peace-conference-' + e) < 0.35) {
+        let remaining = peaceBudget(s, id, e);
+        const deal = {};
+        const enemyLand = owned.get(e) || [];
+        if (remaining >= 45 && (enemyLand.length <= 6 || knownPower(s, e, id) < P(id) * 0.45)) {
+          deal.vassalize = true; remaining -= 45;
+        } else {
+          if (remaining >= 15 && (s.resources[e]?.gold || 0) >= 100) { deal.reparations = true; remaining -= 15; }
+          if (remaining >= 12 && (armiesByOwner.get(e) || []).length > 0) { deal.humiliate = true; remaining -= 12; }
+          const candidates = annexableTerritories(s, id, e, terr).filter(t => t.border && !t.isCapital);
+          deal.annex = [];
+          for (const territory of candidates) {
+            if (deal.annex.length >= 2 || territory.cost > remaining) continue;
+            deal.annex.push(territory.id); remaining -= territory.cost;
+          }
+          if (!deal.annex.length) delete deal.annex;
+        }
+        const evaluation = evaluatePeaceDeal(s, id, e, deal);
+        if (evaluation.willAccept) emit({ type: 'peace_deal', targetCivId: e, deal });
+        else emit({ type: 'diplomacy', action: 'propose_peace', targetCivId: e });
+      }
     }
     // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
     if (enemies.length) {
