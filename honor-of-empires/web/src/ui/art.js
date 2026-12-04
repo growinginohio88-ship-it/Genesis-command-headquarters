@@ -58,6 +58,8 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   longship: 'cards/ships/hoe_ancient_war_canoe.webp'
 });
 const WO_RUNTIME_BUILDING_ART = Object.freeze({
+  farmstead: 'buildings/hoe_ancient_farmstead.webp',
+  storehouse: 'buildings/hoe_ancient_storehouse.webp',
   barracks: 'buildings/hoe_ancient_barracks.webp',
   guild_hall: 'buildings/hoe_ancient_council_hall.webp',
   market: 'buildings/hoe_ancient_marketplace.webp',
