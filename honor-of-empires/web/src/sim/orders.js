@@ -26,9 +26,10 @@ import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFr
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
+import { evaluatePeaceDeal } from './peace.js';
 
 const PHASE = {
-  diplomacy: 0, covert_op: 0, accept_offer: 0, decline_offer: 0,
+  diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
   research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
@@ -472,6 +473,13 @@ function validateBody(o, state, civ, dup) {
       if ((state.resources[o.civId]?.gold || 0) < (cost.gold || 0)) return `Need ${cost.gold} gold`;
       return true;
     }
+    case 'peace_deal': {
+      const target = state.civilizations[o.targetCivId];
+      if (!target?.alive || target.id === o.civId) return 'Choose a living nation at war with you';
+      if (dup(p => p.targetCivId === o.targetCivId)) return 'Already ordered a peace conference with this nation';
+      const evaluation = evaluatePeaceDeal(state, o.civId, o.targetCivId, o.deal || {});
+      return evaluation.willAccept ? true : evaluation.reason;
+    }
     case 'covert_op': {
       if (!COVERT_OP_BY_ID[o.opId]) return 'Unknown covert operation';
       if (!knows(state, o.civId, 'statecraft')) return 'Covert operations require Statecraft';
@@ -795,6 +803,7 @@ export function applyOrder(state, o, ctx) {
       }
       break;
     }
+    case 'peace_deal': ctx.peaceDeal(o); break;
     case 'covert_op': ctx.covertOp(o); break;
     case 'diplomacy': ctx.diplomacy(o); break;
     case 'accept_offer': case 'decline_offer': ctx.offer(o); break;
