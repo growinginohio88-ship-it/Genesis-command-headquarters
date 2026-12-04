@@ -58,7 +58,7 @@ test('seeded eight-era campaigns produce reproducible Legacy score distributions
       take(0);
       for (let turn = 1; turn <= Math.max(...CHECKPOINTS); turn++) {
         const result = await session.endTurn();
-        if (!result.advanced) { console.log('CALIBRATION_EARLY_STOP', JSON.stringify({ era: era.id, seed, turn, reason: result.reason || null, playerAlive: !!session.state.civilizations[pid]?.alive, retired: !!session.state.campaignRetired })); break; }
+        if (!result.advanced) break;
         if (CHECKPOINTS.includes(session.state.turn)) take(session.state.turn);
       }
     }
