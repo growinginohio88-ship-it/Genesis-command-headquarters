@@ -4,6 +4,7 @@
  * in src/assets/map_sprites/<sheet>.webp; map_atlas.js holds where each sits. */
 import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
+import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -74,12 +75,12 @@ const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern',
 export function artCulture(civ, territoryId) {
   const peopleName = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
   if (FOUNDATIONAL_PEOPLE[peopleName]) return FOUNDATIONAL_PEOPLE[peopleName];
-  // Unowned resource nodes have no owner people; use the land's foundational people.
-  if (!civ && territoryId) {
-    const geo = MAP.byId.get(territoryId);
-    if (geo?.coastal) return 'coastal';
-    const landPeople = { woodland: 'woodland', jungle: 'woodland', mountains: 'mountain', plains: 'plains', desert: 'desert', arctic: 'arctic' };
-    if (landPeople[geo?.terrain]) return landPeople[geo.terrain];
+  // Older saves and Ancient AI may have no stored people value. Infer from the capital's
+  // land so their map art still uses one of the six foundational identities.
+  const land = MAP.byId.get(civ?.capitalId ?? territoryId) || MAP.byId.get(territoryId);
+  if (land) {
+    const inferredPeople = peopleOfLand(land);
+    if (FOUNDATIONAL_PEOPLE[inferredPeople]) return FOUNDATIONAL_PEOPLE[inferredPeople];
   }
   let c = civ?.cultureId;
   if (!c || c === 'player' || !ART_CULTURE[c]) c = MAP.byId.get(civ?.capitalId ?? territoryId)?.cultureId ?? MAP.byId.get(territoryId)?.cultureId;
