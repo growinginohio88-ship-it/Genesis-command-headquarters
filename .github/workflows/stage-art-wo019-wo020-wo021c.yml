@@ -126,6 +126,8 @@ jobs:
           tests/art_wo_019_runtime_coverage.test.mjs
           tests/art_wo_018_foundational_city_routes.test.mjs
           tests/art_building_card_coverage.test.mjs
+          tests/building_placeholder_art_routes.test.mjs
+          tests/great_person_portrait_presentation.test.mjs
           tests/art_core_catalog_coverage.test.mjs
           tests/art_wo_014_army_sprite_coverage.test.mjs
           tests/art_wo_012_014_manifest.test.mjs
