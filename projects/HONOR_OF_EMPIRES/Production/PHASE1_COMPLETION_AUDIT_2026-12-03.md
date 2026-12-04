@@ -22,7 +22,7 @@ The 807-territory map remains frozen. No map geometry, IDs, borders, adjacency o
 
 ## 2. ENG-013 — P0 correctness
 
-<badge>Complete — integrated</badge>
+**Status: Complete — integrated**
 
 The following fixes are merged:
 - PR #26: prevent duplicate resource deductions for wonder construction and army rearming; reserve officer-promotion influence through the common order-cost path.
@@ -43,7 +43,7 @@ The above does **not** mean all ENG-015 or all military presentation/tactical re
 
 ## 4. ENG-026 — art integration and runtime asset integrity
 
-<badge color="warning">Partially complete — binary staging and city integration outstanding</badge>
+**Status: Partially complete — binary staging and city integration outstanding**
 
 ### 4.1 Event stills and army sprites
 
