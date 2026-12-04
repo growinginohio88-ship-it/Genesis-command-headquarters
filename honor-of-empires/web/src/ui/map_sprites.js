@@ -7,6 +7,18 @@ import { MAP } from '../sim/world.js';
 import { ATLAS } from './map_atlas.js';
 
 const DIR = './src/assets/map_sprites/';
+const FOUNDATIONAL_PEOPLE = {
+  'Woodland People': 'woodland', 'Mountain People': 'mountain', 'Plains People': 'plains',
+  'Coastal People': 'coastal', 'Desert People': 'desert', 'Arctic People': 'arctic',
+};
+const FOUNDATION_OLD_LOOK = {
+  woodland: 'european', mountain: 'greco_roman', plains: 'european',
+  coastal: 'east_asian', desert: 'middle_eastern', arctic: 'nordic',
+};
+const FOUNDATION_WONDERS = {
+  great_pyramid: 'wonder_1_great_pyramid', stonehenge: 'wonder_2_stonehenge',
+  labyrinth_hawara: 'wonder_3_labyrinth_hawara', hanging_gardens: 'wonder_4_hanging_gardens',
+};
 
 /** Game era → era sheet. */
 export const ERA_SHEET = {
@@ -186,13 +198,13 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   const cul = artCulture(civ, territoryId), e = eraIdx(civ?.eraId), b = new Set(city?.buildings || []);
   const late = e >= 5, out = [], walls = city?.walls || 0;
   const has = (...ids) => ids.filter(id => b.has(id));
-  const add = (sheet, type, ids = []) => { if (out.length < max) out.push({ sheet, type, ids, img: sprite(sheet, cul, type) }); };
+  const add = (sheet, type, ids = [], extra = {}) => { if (out.length < max) out.push({ sheet, type, ids, img: sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra }) }); };
   const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
   // defences: palisade → watchtower; stone walls to castle → border fort; star fort and beyond → heavy defences
   if (walls >= 5) add('exp_07_strategic_hubs', 'heavy_defense', has(...WALLS, 'radar_station'));
   else if (walls >= 2) add('exp_03_forts_infra', 'border_fort', has(...WALLS, 'radar_station'));
   else if (walls >= 1 || b.has('radar_station')) add('exp_03_forts_infra', 'watchtower', has(...WALLS, 'radar_station'));
-  if (ctx.wonder) add('exp_07_strategic_hubs', 'great_wonder');
+  if (ctx.wonder) add('exp_07_strategic_hubs', 'great_wonder', [], { wonderId: ctx.wonder?.wonder?.id || ctx.wonder?.id || ctx.wonderId });
   if (b.has('launch_complex') || ctx.airbase) add('exp_07_strategic_hubs', 'airfield_starport', has('launch_complex'));
   if (ctx.railway && b.has('harbor')) add('exp_09_nodes_support', 'transport_hub', has('harbor', 'fishing_huts'));
   else if (b.has('harbor')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'port_late' : 'port_early', has('harbor', 'fishing_huts'));
@@ -204,7 +216,7 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   if (ctx.hasDeposit) add(eraSheet(civ?.eraId), 'mine');
   if (b.has('irrigation_works') || b.has('granary') || b.has('mill')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'farm_late' : 'farm_early', has('irrigation_works', 'granary', 'mill'));
   if (b.has('lumber_camp')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'lumber_late' : 'lumber_early', ['lumber_camp']);
-  if (b.has('quarry')) add('exp_01_improvements_early', 'quarry_early', ['quarry']);
+  if (b.has('quarry')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'quarry_late' : 'quarry_early', ['quarry']);
   if (b.has('cathedral') || b.has('monastery') || b.has('university')) add('exp_08_era_civic_econ', 'civic_medieval', has('cathedral', 'monastery', 'university', 'library'));
   else if (b.has('temple') || b.has('library') || b.has('shrine')) add('exp_08_era_civic_econ', 'civic_ancient', has('temple', 'shrine', 'library'));
   return out.filter(o => o.img);
