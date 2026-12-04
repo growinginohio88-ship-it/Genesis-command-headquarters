@@ -1,3 +1,4 @@
+// Android QA branch: this test also exercises the people-to-art routing contract.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAP, generateWorld } from '../honor-of-empires/web/src/sim/world.js';
