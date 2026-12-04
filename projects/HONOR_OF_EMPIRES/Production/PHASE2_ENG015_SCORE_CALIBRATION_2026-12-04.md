@@ -34,7 +34,7 @@ At turn 80 the sample contained 509 civilization observations across the eight s
 - The old 750 Legacy requirement was already met by every Medieval, Renaissance, Industrial, Modern and Future starting civilization at turn 0 in the sampled player fixtures. It was therefore not a meaningful second gate for those starts.
 - By turn 80, no sampled civilization had completed five Wonders. The Wonder count is the primary cultural-victory bottleneck in this horizon; the old 750 score gate contributed little once a civilization reached the Medieval era.
 - One Industrial-start AI achieved World Hegemony by turn 80. No domination, Galactic Hegemony, Wonder & Legacy, or Ascension wins occurred in this sample.
-- The strongest non-winning progress observed was 90% for Wonder & Legacy, 87% for domination, 81% for Galactic Hegemony, and 100% for World Hegemony in a campaign that did record the diplomatic victory.
+- Maximum progress observed by path was 90% for Wonder & Legacy, 87% for domination, 40% for Galactic Hegemony, and 100% for World Hegemony (one diplomatic victory). Ascension remained at 0% within this horizon.
 - The Extinction Event had not occurred within this 80-turn window, so Ascension cannot be balanced from this short-horizon sample alone.
 
 ## Decision: 2,500 Legacy score
