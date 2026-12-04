@@ -1,0 +1,131 @@
+name: Stage D14 Per-People Runtime Art
+
+on:
+  push:
+    branches:
+      - chatgpt/art-019-020-021c-integration
+    paths:
+      - D14_PER_PEOPLE_RUNTIME_ASSETS.zip
+
+permissions:
+  contents: write
+
+jobs:
+  stage-d14-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out art integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: chatgpt/art-019-020-021c-integration
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image validator
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Verify and stage all 22 D14 runtime assets
+        run: |
+          python - <<'PY'
+          import hashlib, json, zipfile
+          from pathlib import Path, PurePosixPath
+          from PIL import Image
+          archive = Path('D14_PER_PEOPLE_RUNTIME_ASSETS.zip')
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad: raise SystemExit(f'ZIP CRC failure: {bad}')
+              manifest = json.loads(z.read('manifest.json'))
+              rows = manifest['runtime_assets']
+              if manifest.get('asset_count') != 22 or len(rows) != 22:
+                  raise SystemExit('D14 manifest must contain exactly 22 assets')
+              expected = set()
+              foundational = {'woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'}
+              expansion = {'sub_saharan', 'south_asian', 'slavic', 'steppe', 'austronesian_pacific', 'first_nations', 'circumpolar', 'andean'}
+              seen_foundational = set(); seen_battle = set(); seen_airfield = set()
+              counts = {'army_stack': 0, 'improvement_battle_clash': 0, 'improvement_airfield_starport': 0}
+              for row in rows:
+                  p = PurePosixPath(row['path'])
+                  if not row['path'].startswith('honor-of-empires/web/src/assets/map_sprites/cultures/'):
+                      raise SystemExit(f'unsafe D14 path: {p}')
+                  if '..' in p.parts or p.is_absolute(): raise SystemExit(f'unsafe D14 path: {p}')
+                  name = p.stem
+                  kind = 'army_stack' if name == 'army_stack' else ('improvement_battle_clash' if name == 'improvement_battle_clash' else 'improvement_airfield_starport' if name == 'improvement_airfield_starport' else None)
+                  if not kind: raise SystemExit(f'unexpected D14 subject: {name}')
+                  culture = p.parts[-2]
+                  if kind == 'army_stack':
+                      if culture not in foundational: raise SystemExit(f'unknown foundational people: {culture}')
+                      seen_foundational.add(culture)
+                  elif kind == 'improvement_battle_clash':
+                      if culture not in expansion: raise SystemExit(f'unknown expansion people: {culture}')
+                      seen_battle.add(culture)
+                  else:
+                      if culture not in expansion: raise SystemExit(f'unknown expansion people: {culture}')
+                      seen_airfield.add(culture)
+                  counts[kind] += 1
+                  rel = '/'.join(p.parts[6:])
+                  if rel not in z.namelist(): raise SystemExit(f'missing ZIP member: {rel}')
+                  data = z.read(rel)
+                  if len(data) != row['bytes'] or hashlib.sha256(data).hexdigest() != row['sha256']:
+                      raise SystemExit(f'hash/byte mismatch: {rel}')
+                  with Image.open(__import__('io').BytesIO(data)) as im:
+                      if im.format != 'WEBP' or im.size != (512, 512) or im.mode != 'RGBA':
+                          raise SystemExit(f'wrong format/dimensions/alpha: {rel}: {im.format} {im.size} {im.mode}')
+                      im.verify()
+                  target = Path(*p.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() != row['sha256']:
+                      raise SystemExit(f'refusing to overwrite a different existing asset: {target}')
+                  target.write_bytes(data)
+                  expected.add(rel)
+              if counts != {'army_stack': 6, 'improvement_battle_clash': 8, 'improvement_airfield_starport': 8}:
+                  raise SystemExit(f'wrong D14 distribution: {counts}')
+              if seen_foundational != foundational or seen_battle != expansion or seen_airfield != expansion:
+                  raise SystemExit(f'D14 culture coverage mismatch: army={seen_foundational}, battle={seen_battle}, airfield={seen_airfield}')
+              if len(expected) != 22: raise SystemExit('duplicate D14 runtime paths')
+              Path('projects/HONOR_OF_EMPIRES/Production/manifests').mkdir(parents=True, exist_ok=True)
+              Path('projects/HONOR_OF_EMPIRES/Production/manifests/D14_PER_PEOPLE_RUNTIME_ASSET_MANIFEST.json').write_text(json.dumps(manifest, indent=2)+'\\n')
+              Path('projects/HONOR_OF_EMPIRES/Production/D14_RUNTIME_ASSET_STAGING_REPORT.md').write_text(
+                  '# D14 Runtime Asset Staging Report\\n\\n'
+                  '- Verified assets: 22\\n'
+                  '- Foundational army stacks: 6\\n'
+                  '- Expansion battle-clash scenes: 8\\n'
+                  '- Expansion airfield/starport facilities: 8\\n'
+                  '- Format: 512×512 RGBA WebP\\n'
+                  '- All ZIP members, dimensions, alpha channels, byte counts and SHA-256 values verified.\\n'
+              )
+          print('Verified and staged all 22 D14 per-people runtime assets.')
+          PY
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run D14 and existing art resolver regressions
+        run: >-
+          node --experimental-default-type=module --test
+          tests/art_d14_per_people_coverage.test.mjs
+          tests/art_wo_019_020_021c_resolvers.test.mjs
+          tests/art_wo_009_010_resolver.test.mjs
+          tests/city_people_art_routing.test.mjs
+          tests/runtime_asset_manifest.test.mjs
+          tests/art_wo_019_runtime_coverage.test.mjs
+          tests/art_wo_018_foundational_city_routes.test.mjs
+          tests/art_building_card_coverage.test.mjs
+          tests/art_core_catalog_coverage.test.mjs
+          tests/art_wo_014_army_sprite_coverage.test.mjs
+          tests/art_wo_012_014_manifest.test.mjs
+          tests/art_wo_012_014_map_render.test.mjs
+          tests/art_atlas_eng027_integrity.test.mjs
+          tests/events_newspaper_art.test.mjs
+      - name: Commit staged D14 assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add honor-of-empires/web/src/assets/map_sprites/cultures
+          git add projects/HONOR_OF_EMPIRES/Production
+          git rm D14_PER_PEOPLE_RUNTIME_ASSETS.zip
+          if git diff --cached --quiet; then
+            echo "No D14 runtime changes to commit."
+          else
+            git commit -m "assets: stage D14 per-people map artwork"
+            git push
+          fi

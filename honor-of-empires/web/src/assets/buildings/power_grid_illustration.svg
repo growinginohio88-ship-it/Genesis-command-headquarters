@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Modern power station and transmission grid" preserveAspectRatio="xMidYMid meet">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263e59"/><stop offset=".62" stop-color="#8b9aa0"/><stop offset="1" stop-color="#d9c6a0"/></linearGradient>
+ <linearGradient id="stone" x2=".8" y2="1"><stop stop-color="#d0bd98"/><stop offset=".55" stop-color="#927b5b"/><stop offset="1" stop-color="#554b40"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#a95e36"/><stop offset="1" stop-color="#533c32"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f3d88b"/><stop offset="1" stop-color="#98713a"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#8a785e"/><stop offset="1" stop-color="#3e403b"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#f7dfaa" stop-opacity=".8"/><stop offset="1" stop-color="#f7dfaa" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="38" height="31" patternUnits="userSpaceOnUse"><circle cx="7" cy="9" r="1.2" fill="#fff" opacity=".13"/><circle cx="28" cy="21" r=".9" fill="#182536" opacity=".18"/><path d="M3 28l8-2M23 4l7-1" stroke="#fff" opacity=".08"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="780" cy="154" r="180" fill="url(#sun)"/>
+<path d="M0 405L130 278 218 360 346 238 482 382 610 260 760 385 895 270 1024 390V580H0Z" fill="#384a50" opacity=".58"/>
+<path d="M0 465L148 370 264 448 400 334 532 460 690 360 838 455 954 360 1024 418V600H0Z" fill="#59645e" opacity=".7"/>
+<rect y="535" width="1024" height="233" fill="url(#ground)"/>
+<path d="M0 590Q220 545 420 585T1024 568V768H0Z" fill="#4b5145" opacity=".7"/>
+<ellipse cx="520" cy="640" rx="370" ry="38" fill="#17212a" opacity=".38" filter="url(#soft)"/>
+
+ <g stroke="#3d4545" stroke-width="8" stroke-linejoin="round">
+  <path d="M210 550V420L280 385 350 420V550Z" fill="#78847d"/>
+  <path d="M185 425L280 360 375 425" fill="#47575a"/>
+  <path d="M420 550V380Q455 300 490 380V550Z" fill="#c2b69c"/>
+  <path d="M420 380Q455 310 490 380" fill="#8b938d"/>
+  <path d="M540 550V380Q575 300 610 380V550Z" fill="#c2b69c"/>
+  <path d="M540 380Q575 310 610 380" fill="#8b938d"/>
+  <path d="M650 550V430H820V550Z" fill="#56666a"/>
+  <path d="M650 430L735 380 820 430" fill="#394d59"/>
+  <path d="M690 468H785M690 495H785M690 522H785" stroke="#d6c49c" stroke-width="9"/>
+  <path d="M80 540L145 245 210 540M100 440H190M115 370H175M130 300H160" fill="none" stroke="#d2bd8b" stroke-width="9"/>
+  <path d="M815 540L875 245 935 540M835 440H915M850 370H900M865 300H885" fill="none" stroke="#d2bd8b" stroke-width="9"/>
+  <path d="M145 245L875 245M145 275L875 275" stroke="#d2bd8b" stroke-width="5"/>
+ </g>
+ <g fill="none" stroke="#d5c38f" stroke-width="7"><path d="M145 245Q510 145 875 245"/><path d="M145 275Q510 175 875 275"/></g>
+ <g fill="#e2b65f"><circle cx="280" cy="420" r="10"/><circle cx="735" cy="430" r="10"/></g>
+ 
+<rect width="1024" height="768" fill="url(#grain)"/>
+<path d="M0 710Q250 682 510 715T1024 700" fill="none" stroke="#d5b77d" stroke-width="3" opacity=".28"/>
+</svg>

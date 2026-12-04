@@ -16,8 +16,57 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
  */
 import { ROSTER } from '../data/roster.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
+import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
 
 const A = './src/assets/';
+
+// ART-WO-002/004/005/006 runtime routes. These are archetype-level assignments,
+// not historical-person identity claims. Existing card routes remain the fallback.
+const WO_RUNTIME_UNIT_ART = Object.freeze({
+  cavalry: 'cards/units/hoe_iron_cataphract.webp',
+  horsemen: 'cards/units/hoe_iron_horse_archer.webp',
+  spearmen: 'cards/units/hoe_iron_phalanx.webp',
+  swordsmen: 'cards/units/hoe_iron_swordsman.webp',
+  crossbowmen: 'cards/units/hoe_medieval_crossbowman.webp',
+  knights: 'cards/units/hoe_medieval_knight.webp',
+  men_at_arms: 'cards/units/hoe_medieval_man_at_arms.webp',
+  trebuchet: 'cards/units/hoe_medieval_trebuchet.webp',
+  cannon: 'cards/units/hoe_renaissance_cannon.webp',
+  cuirassiers: 'cards/units/hoe_renaissance_cuirassier.webp',
+  musketeers: 'cards/units/hoe_renaissance_musketeer.webp',
+  pike_and_shot: 'cards/units/hoe_renaissance_pike_and_shot.webp',
+  artillery_corps: 'cards/units/hoe_industrial_artillery.webp',
+  fighter_wing: 'cards/units/hoe_industrial_interceptor.webp',
+  jet_fighter: 'cards/units/hoe_modern_stealth_fighter.webp',
+  rifle_division: 'cards/units/hoe_industrial_rifle_division.webp',
+  armored_division: 'cards/units/hoe_industrial_tank.webp',
+  drone_swarm: 'cards/units/hoe_modern_drone_swarm.webp',
+  main_battle_tank: 'cards/units/hoe_modern_mbt.webp',
+  mech_infantry: 'cards/units/hoe_modern_mech_infantry.webp',
+  orbital_drop_support: 'cards/units/hoe_future_drop_pod.webp',
+  powered_armour: 'cards/units/hoe_future_exosuit.webp',
+  hover_tank: 'cards/units/hoe_future_hover_tank.webp',
+  assault_walker: 'cards/units/hoe_future_mech_walker.webp',
+  galley: 'cards/ships/hoe_bronze_galley.webp',
+  trireme: 'cards/ships/hoe_iron_trireme.webp',
+  cog: 'cards/ships/hoe_medieval_cog.webp',
+  galleon: 'cards/ships/hoe_renaissance_galleon.webp',
+  battleship: 'cards/ships/hoe_industrial_battleship.webp',
+  missile_cruiser: 'cards/ships/hoe_modern_missile_cruiser.webp',
+  void_dreadnought: 'cards/ships/hoe_future_void_dreadnought.webp',
+  longship: 'cards/ships/hoe_ancient_war_canoe.webp'
+});
+const WO_RUNTIME_BUILDING_ART = Object.freeze({
+  farmstead: 'buildings/hoe_ancient_farmstead.webp',
+  storehouse: 'buildings/hoe_ancient_storehouse.webp',
+  barracks: 'buildings/hoe_ancient_barracks.webp',
+  guild_hall: 'buildings/hoe_ancient_council_hall.webp',
+  market: 'buildings/hoe_ancient_marketplace.webp',
+  shrine: 'buildings/hoe_ancient_shrine.webp',
+  temple: 'buildings/hoe_ancient_temple.webp',
+  workshop: 'buildings/hoe_ancient_workshop.webp'
+});
 
 /* ── Roster lookup by id or lowercase name ── */
 const ROSTER_BY_ID = new Map();
@@ -85,6 +134,12 @@ function pickPalette(flagText, baseCss, seed) {
  */
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
+  const ancientRosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const ancientFlagPath = ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
+  if (ancientFlagPath) {
+    const name = entity.displayName || entity.name || 'Ancient Realm';
+    return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/><rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
+  }
   const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
   const roster =
     ROSTER_BY_ID.get(entity.rosterId) ||
@@ -219,6 +274,26 @@ function culturePoolKey(civ) {
   return 'european';
 }
 
+/** Exact Ancient shield-emblem asset path; empty string keeps non-Ancient fallback behavior. */
+export function ancientEmblemArt(entity) {
+  if (!entity) return '';
+  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const path = ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[rosterId];
+  return path ? `${A}${path}` : '';
+}
+
+/** Ancient roster shield emblem artwork; non-Ancient nations keep their procedural identity treatment. */
+export function emblemSvg(entity, size = 'sm') {
+  if (!entity) return '';
+  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const fullPath = ancientEmblemArt(entity);
+  if (!fullPath) return '';
+  const path = fullPath.replace(A, '');
+  const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;
+  const name = entity.displayName || entity.name || 'Ancient Realm';
+  return `<span class="hoe-emblem ${size}" title="${name.replace(/"/g, '&quot;')}" style="display:inline-flex;align-items:center;justify-content:center;width:${dimensions}px;height:${dimensions}px;vertical-align:middle;margin-left:3px"><img src="${A}${path}" alt="" width="${dimensions}" height="${dimensions}" style="display:block;width:100%;height:100%;object-fit:contain"/></span>`;
+}
+
 export function portraitArt(gp, civ) {
   if (!gp) return `${A}portraits/woodland_01.webp`;
   return forgedPortraitFor(gp, civ).src;
@@ -230,6 +305,8 @@ export function portraitArt(gp, civ) {
 const UNIT_CARDS = new Set(["aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
 const SHIP_CARDS = new Set(["battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
 export function shipCardArt(unit) {
+  const direct = WO_RUNTIME_UNIT_ART[unit?.id];
+  if (direct) return `${A}${direct}`;
   if (SHIP_CARDS.has(unit?.id)) return `${A}cards/ships/${unit.id}.webp`;
   const id = (unit?.id || '').toLowerCase();
   const era = (unit?.era || '').toLowerCase();
@@ -246,9 +323,10 @@ export function shipCardArt(unit) {
 }
 
 export function unitCardArt(unit, civ, uniqueUnit) {
+  if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;
-  if (UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
-  if (SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
+  if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
+  if (WO020_SHIP_CARD_IDS.has(unit.id) || SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
   if (unit.naval) return shipCardArt(unit);
   const id = (unit.id || '').toLowerCase();
   const era = (unit.era || '').toLowerCase();
@@ -396,6 +474,13 @@ export function getMapShipImage(src, onLoad) {
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
+  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.id || '').toLowerCase()];
+  if (directIcon) return `${A}${directIcon}`;
+  return techSquareArtFallback(tech);
+}
+
+export function techSquareArtFallback(tech) {
+  if (!tech) return `${A}tech/aqueduct.webp`;
   const s = ((tech.id || '') + ' ' + (tech.name || '')).toLowerCase();
   if (/dyson|antimatter|vacuum|singularity|post_scarc/.test(s)) return `${A}tech/dyson.webp`;
   if (/station|lunar|mars|terraform|ark|colony_f|cosmic|hyperspace/.test(s)) return `${A}tech/station_tech.webp`;
@@ -444,27 +529,31 @@ export function techSquareArt(tech) {
 
 /* ── Province Building Cards ── */
 export function buildingCardArt(b) {
+  const direct = WO_RUNTIME_BUILDING_ART[b?.id];
+  if (direct) return `${A}${direct}`;
   const s = ((b?.id || '') + ' ' + (b?.name || '')).toLowerCase();
   if (/arcology|dome|biosphere|vertical_farm/.test(s)) return `${A}buildings/arcology.webp`;
   if (/shield|orbital_def/.test(s)) return `${A}buildings/shield_gen.webp`;
   if (/launch|spaceport|orbital/.test(s)) return `${A}buildings/launch_pad.webp`;
   if (/nuclear|reactor|fusion|antimatter/.test(s)) return `${A}buildings/nuclear_plant.webp`;
-  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid.webp`;
+  // The original 1.1 files for these seven advanced buildings were flat glyph placeholders.
+  // Route them to finished, subject-matched historical/industrial illustrations already in the library.
+  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid_illustration.svg`;
   if (/radar|intel|listen/.test(s)) return `${A}buildings/radar_station.webp`;
   if (/airfield|airport|hangar/.test(s)) return `${A}buildings/airfield.webp`;
   if (/oil|derrick|refinery|pump/.test(s)) return `${A}buildings/oil_derrick.webp`;
   if (/rail|depot|station/.test(s)) return `${A}buildings/rail_depot.webp`;
   if (/hospital|sanit|clinic|sewer/.test(s)) return `${A}buildings/hospital.webp`;
-  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college.webp`;
+  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college_illustration.svg`;
   if (/embassy|senate|forum|court|palace|chancer|monument|amphitheatr/.test(s)) return `${A}buildings/embassy.webp`;
   if (/universit|academ|observat|lab/.test(s)) return `${A}buildings/university.webp`;
   if (/librar|school|scriptorium|printing/.test(s)) return `${A}buildings/library.webp`;
-  if (/quantum/.test(s)) return `${A}buildings/power_grid.webp`;
-  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network.webp`;
-  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange.webp`;
-  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry.webp`;
-  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds.webp`;
-  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory.webp`;
+  if (/quantum/.test(s)) return `${A}buildings/power_grid_illustration.svg`;
+  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network_illustration.svg`;
+  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange_illustration.svg`;
+  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry_illustration.svg`;
+  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds_illustration.svg`;
+  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory_illustration.svg`;
   if (/barracks|garrison/.test(s)) return `${A}buildings/barracks.webp`;
   if (/stud_farm|stable/.test(s)) return `${A}buildings/stud_farm.webp`;
   if (/palisade/.test(s)) return `${A}buildings/palisade.webp`;

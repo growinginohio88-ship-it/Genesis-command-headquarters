@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Ancient armory and weapons forge" preserveAspectRatio="xMidYMid meet">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263e59"/><stop offset=".62" stop-color="#8b9aa0"/><stop offset="1" stop-color="#d9c6a0"/></linearGradient>
+ <linearGradient id="stone" x2=".8" y2="1"><stop stop-color="#d0bd98"/><stop offset=".55" stop-color="#927b5b"/><stop offset="1" stop-color="#554b40"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#a95e36"/><stop offset="1" stop-color="#533c32"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f3d88b"/><stop offset="1" stop-color="#98713a"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#8a785e"/><stop offset="1" stop-color="#3e403b"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#f7dfaa" stop-opacity=".8"/><stop offset="1" stop-color="#f7dfaa" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="38" height="31" patternUnits="userSpaceOnUse"><circle cx="7" cy="9" r="1.2" fill="#fff" opacity=".13"/><circle cx="28" cy="21" r=".9" fill="#182536" opacity=".18"/><path d="M3 28l8-2M23 4l7-1" stroke="#fff" opacity=".08"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="780" cy="154" r="180" fill="url(#sun)"/>
+<path d="M0 405L130 278 218 360 346 238 482 382 610 260 760 385 895 270 1024 390V580H0Z" fill="#384a50" opacity=".58"/>
+<path d="M0 465L148 370 264 448 400 334 532 460 690 360 838 455 954 360 1024 418V600H0Z" fill="#59645e" opacity=".7"/>
+<rect y="535" width="1024" height="233" fill="url(#ground)"/>
+<path d="M0 590Q220 545 420 585T1024 568V768H0Z" fill="#4b5145" opacity=".7"/>
+<ellipse cx="520" cy="640" rx="370" ry="38" fill="#17212a" opacity=".38" filter="url(#soft)"/>
+
+ <g stroke="#40382f" stroke-width="8" stroke-linejoin="round">
+  <path d="M210 548V325L505 205 808 325V548Z" fill="url(#stone)"/>
+  <path d="M170 334L505 170 850 334L810 365 505 232 210 365Z" fill="url(#roof)"/>
+  <path d="M250 333V282L505 164 770 282V333" fill="none" stroke="#c08a54" stroke-width="18"/>
+  <path d="M300 548V405Q390 344 470 405V548M550 548V390Q645 315 730 390V548" fill="#302e2b"/>
+  <path d="M300 548V405Q390 344 470 405V548M550 548V390Q645 315 730 390V548" fill="none" stroke="#c7a979" stroke-width="12"/>
+  <path d="M490 548V416H550V548" fill="#493b30"/>
+  <path d="M520 548V444Q574 405 630 444V548" fill="#242729"/>
+  <path d="M680 485L760 455 790 470 712 505Z" fill="#8b6847"/>
+  <path d="M685 465L755 430M690 448L755 410M710 505L755 430" stroke="#d4c29e" stroke-width="9"/>
+  <path d="M110 565V415M150 565V415M190 565V415" stroke="#bd9b68" stroke-width="12"/>
+  <path d="M100 425L200 425M100 455L200 455M100 485L200 485" stroke="#bd9b68" stroke-width="8"/>
+  <path d="M95 415L120 385 145 415 170 385 195 415" fill="none" stroke="#c9a227" stroke-width="7"/>
+  <path d="M840 545V400L890 372 940 400V545" fill="#7b6044"/>
+  <path d="M850 405L890 380 930 405" fill="none" stroke="#d2b37a" stroke-width="12"/>
+ </g>
+ <g fill="#d4c29e" stroke="#544333" stroke-width="5"><path d="M340 590L380 560 425 590 410 630H350Z"/><path d="M580 600L625 565 670 600 660 632H590Z"/></g>
+ <g fill="#e58c38"><path d="M565 526Q590 465 616 526Q590 554 565 526Z"/><path d="M610 531Q634 478 654 531Q632 553 610 531Z"/></g>
+ <path d="M575 530Q590 490 610 530" fill="none" stroke="#f5c46d" stroke-width="8"/>
+ <path d="M235 365H780" stroke="#e3c78d" stroke-width="7" opacity=".7"/>
+ 
+<rect width="1024" height="768" fill="url(#grain)"/>
+<path d="M0 710Q250 682 510 715T1024 700" fill="none" stroke="#d5b77d" stroke-width="3" opacity=".28"/>
+</svg>

@@ -1,0 +1,1 @@
+# D14 Runtime Asset Staging Report\n\n- Verified assets: 22\n- Foundational army stacks: 6\n- Expansion battle-clash scenes: 8\n- Expansion airfield/starport facilities: 8\n- Format: 512×512 RGBA WebP\n- All ZIP members, dimensions, alpha channels, byte counts and SHA-256 values verified.\n

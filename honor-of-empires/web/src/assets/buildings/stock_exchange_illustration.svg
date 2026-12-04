@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Grand classical stock exchange building" preserveAspectRatio="xMidYMid meet">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263e59"/><stop offset=".62" stop-color="#8b9aa0"/><stop offset="1" stop-color="#d9c6a0"/></linearGradient>
+ <linearGradient id="stone" x2=".8" y2="1"><stop stop-color="#d0bd98"/><stop offset=".55" stop-color="#927b5b"/><stop offset="1" stop-color="#554b40"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#a95e36"/><stop offset="1" stop-color="#533c32"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f3d88b"/><stop offset="1" stop-color="#98713a"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#8a785e"/><stop offset="1" stop-color="#3e403b"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#f7dfaa" stop-opacity=".8"/><stop offset="1" stop-color="#f7dfaa" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="38" height="31" patternUnits="userSpaceOnUse"><circle cx="7" cy="9" r="1.2" fill="#fff" opacity=".13"/><circle cx="28" cy="21" r=".9" fill="#182536" opacity=".18"/><path d="M3 28l8-2M23 4l7-1" stroke="#fff" opacity=".08"/></pattern>
+ <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="780" cy="154" r="180" fill="url(#sun)"/>
+<path d="M0 405L130 278 218 360 346 238 482 382 610 260 760 385 895 270 1024 390V580H0Z" fill="#384a50" opacity=".58"/>
+<path d="M0 465L148 370 264 448 400 334 532 460 690 360 838 455 954 360 1024 418V600H0Z" fill="#59645e" opacity=".7"/>
+<rect y="535" width="1024" height="233" fill="url(#ground)"/>
+<path d="M0 590Q220 545 420 585T1024 568V768H0Z" fill="#4b5145" opacity=".7"/>
+<ellipse cx="520" cy="640" rx="370" ry="38" fill="#17212a" opacity=".38" filter="url(#soft)"/>
+
+ <g stroke="#3f403e" stroke-width="9" stroke-linejoin="round">
+  <path d="M210 550V360H820V550Z" fill="url(#stone)"/>
+  <path d="M170 365L515 205 860 365Z" fill="#566172"/>
+  <path d="M250 365L515 240 780 365Z" fill="url(#roof)"/>
+  <path d="M250 365H780" stroke="#e0c58f" stroke-width="14"/>
+  <path d="M285 385V550M390 385V550M495 385V550M600 385V550M705 385V550" stroke="#e2d1ae" stroke-width="30"/>
+  <path d="M265 390H725" stroke="#64543f" stroke-width="8"/>
+  <path d="M475 550V445Q515 395 555 445V550" fill="#263a4b"/>
+  <path d="M190 565H840" stroke="#d4bc89" stroke-width="16"/>
+  <path d="M515 205V140" stroke="#d4bc89" stroke-width="8"/>
+  <path d="M485 155L515 115 545 155Z" fill="#c9a227"/>
+ </g>
+ <g fill="#8e3b2f"><path d="M130 380V540H145V380Z"/><path d="M880 380V540H895V380Z"/></g>
+ <g fill="#c9a227"><path d="M105 380L137 350 170 380Z"/><path d="M855 380L887 350 920 380Z"/></g>
+ <g fill="#d7c49a" stroke="#554b3f" stroke-width="5"><path d="M350 590H470V625H350Z"/><path d="M560 590H680V625H560Z"/></g>
+ 
+<rect width="1024" height="768" fill="url(#grain)"/>
+<path d="M0 710Q250 682 510 715T1024 700" fill="none" stroke="#d5b77d" stroke-width="3" opacity=".28"/>
+</svg>

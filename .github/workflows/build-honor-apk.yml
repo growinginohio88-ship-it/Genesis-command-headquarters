@@ -9,7 +9,8 @@ on:
   push:
     branches: ["honor-of-empires/**"]
     paths:
-      - "honor-of-empires/**"
+      - "honor-of-empires/web/**"
+      - "honor-of-empires/native/**"
       - "tests/**"
       - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:

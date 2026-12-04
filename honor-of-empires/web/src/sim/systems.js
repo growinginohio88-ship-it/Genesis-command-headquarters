@@ -644,7 +644,14 @@ function strategicEconomy(s, id, st) {
 }
 export function overlordOf(s, civId) { for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== civId && k.split('|').includes(civId)) return r.overlord; return null; }
 export function vassalsOf(s, civId) { return Object.entries(s.diplomacy).filter(([k, r]) => r.overlord === civId).map(([k]) => k.split('|').find(x => x !== civId)); }
-export function storeCap(s, civId) { return BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * ownedBy(s, civId).length; }
+export function storeCap(s, civId) {
+  const territories = ownedBy(s, civId);
+  const storehouseBonus = territories.reduce((sum, t) => {
+    const city = s.cities[t.id];
+    return sum + (city && !city.ruins && city.buildings?.includes('storehouse') ? (BUILDING_BY_ID.storehouse?.effects?.storeCap || 0) : 0);
+  }, 0);
+  return BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length + storehouseBonus;
+}
 export function influenceCap(s, civId) { const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0; return 200 + 15 * ownedBy(s, civId).length + 30 * ei; }
 function desertion(s, civId, share) {
   for (const a of Object.values(s.armies)) if (a.owner === civId) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - share)); if (!a.units[u]) delete a.units[u]; }

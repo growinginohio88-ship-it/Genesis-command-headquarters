@@ -230,7 +230,7 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
     culturesCount[culture.id] = (culturesCount[culture.id] || 0) + 1;
     const id = `civ-ai-${String(i + 1).padStart(3, '0')}`;
     const hue = nation?.color ? Number.parseInt(nation.color.slice(1, 3), 16) * 360 / 255 : (culture.hue + (culturesCount[culture.id] * 37) + rng.int(20)) % 360;
-    civs[id] = makeCiv({ id, displayName: name, cultureId: culture.id, people: nation?.people ?? null, hue, sat: nation ? 48 : 38 + rng.int(25), light: nation ? 52 : 46 + rng.int(14), isPlayer: false, rng, difficulty });
+    civs[id] = makeCiv({ id, displayName: name, cultureId: culture.id, people: nation?.people ?? peopleOfLand(t), hue, sat: nation ? 48 : 38 + rng.int(25), light: nation ? 52 : 46 + rng.int(14), isPlayer: false, rng, difficulty });
     const archId = pickAiArchetype(aiMix, rng);
     civs[id].aiArchetype = archId;
     const wm = AI_ARCHETYPES[archId]?.warMult ?? 1;

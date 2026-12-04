@@ -1,0 +1,73 @@
+{
+  "work_orders": {
+    "ART-WO-002": {
+      "status": "runtime_integrated",
+      "assets": 6,
+      "runtime_path": "honor-of-empires/web/src/assets/portraits/wo002_{woodland,mountain,plains,coastal,desert,arctic}.webp",
+      "routing": "17th deterministic face slot per culture group in portrait_forge.js; preserves original 16-face pool"
+    },
+    "ART-WO-004": {
+      "status": "runtime_integrated",
+      "assets": 24,
+      "runtime_path": "honor-of-empires/web/src/assets/cards/units/",
+      "routing": "Exact archetype aliases in WO_RUNTIME_UNIT_ART; routes through unitCardArt"
+    },
+    "ART-WO-005": {
+      "status": "runtime_integrated",
+      "assets": 8,
+      "runtime_path": "honor-of-empires/web/src/assets/cards/ships/",
+      "routing": "Exact naval archetype aliases in WO_RUNTIME_UNIT_ART; routes through unitCardArt and shipCardArt"
+    },
+    "ART-WO-006": {
+      "status": "runtime_integrated",
+      "assets": 8,
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/",
+      "routed_building_ids": [
+        "barracks",
+        "guild_hall",
+        "market",
+        "shrine",
+        "temple",
+        "workshop",
+        "farmstead",
+        "storehouse"
+      ],
+      "building_definitions": {
+        "farmstead": {
+          "era": "ancient",
+          "requires": "animal_husbandry",
+          "cost": {
+            "wood": 25,
+            "stone": 10
+          },
+          "construction_years": 15,
+          "effects": {
+            "foodPct": 10
+          },
+          "description": "+10% food production in this territory."
+        },
+        "storehouse": {
+          "era": "ancient",
+          "requires": "pottery",
+          "cost": {
+            "wood": 35,
+            "stone": 15
+          },
+          "construction_years": 15,
+          "effects": {
+            "storeCap": 50
+          },
+          "description": "+50 to realm storage capacity per built Storehouse."
+        }
+      },
+      "routing": "All eight Ancient building assets resolve through buildingCardArt. Farmstead and Storehouse are registered buildable buildings; Storehouse capacity is included in the realm storage cap. Granary remains distinct and unchanged."
+    }
+  },
+  "source_preservation": "All 46 uploaded source files remain under work-orders/art/; runtime copies reuse the same Git blob objects.",
+  "testing": "Not run per CEO instruction to defer testing.",
+  "limitations": [
+    "WO-002 assets are generic culture-group variants, not named historical-person portraits.",
+    "No named Great Person identity assignments were made."
+  ],
+  "integration_update": "Farmstead and Storehouse definitions and gameplay effects added; artwork routed to both. Storehouse contributes +50 realm storage capacity per city."
+}
