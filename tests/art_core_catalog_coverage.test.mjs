@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { WONDERS } from '../honor-of-empires/web/src/data/wonders.js';
-import { eraBannerArt, mapShipSrc, techSquareArt, wonderArt } from '../honor-of-empires/web/src/ui/art.js';
+import { eraBannerArt, wonderArt } from '../honor-of-empires/web/src/ui/art.js';
 
 const ROOT = 'honor-of-empires/web/src/assets';
 const ERAS = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
