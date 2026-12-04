@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { artCulture } from '../honor-of-empires/web/src/ui/map_sprites.js';
+import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
+import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
+import { dipIcon, govIcon } from '../honor-of-empires/web/src/ui/icons.js';
+
+test('WO-019 maps each foundational people to its own art culture', () => {
+  const expected = {
+    'Woodland People': 'woodland',
+    'Mountain People': 'mountain',
+    'Plains People': 'plains',
+    'Coastal People': 'coastal',
+    'Desert People': 'desert',
+    'Arctic People': 'arctic',
+  };
+  for (const [people, culture] of Object.entries(expected)) {
+    assert.equal(artCulture({ people }, 'unused'), culture, people);
+  }
+});
+
+test('WO-020 registers all 310 manifest IDs and routes each to its exact card directory', () => {
+  assert.equal(WO020_UNIT_CARD_IDS.size, 263);
+  assert.equal(WO020_SHIP_CARD_IDS.size, 47);
+  assert.equal(WO020_CARD_COUNT, 310);
+  for (const id of WO020_UNIT_CARD_IDS) {
+    assert.equal(unitCardArt({ id }, null), `./src/assets/cards/units/${id}.webp`, id);
+  }
+  for (const id of WO020_SHIP_CARD_IDS) {
+    assert.equal(unitCardArt({ id }, null), `./src/assets/cards/ships/${id}.webp`, id);
+  }
+});
+
+test('WO-021c routes every approved diplomacy asset to its named glyph', () => {
+  const ids = ['trade','alliance','marriage','recon','steal_tech','sabotage','incite_rebels','sponsor_privateers','end_trade','break_alliance','end_intel'];
+  for (const id of ids) {
+    const html = dipIcon(id);
+    assert.ok(html.includes(`./src/assets/glyphs/dip_${id}.svg`), id);
+  }
+  for (const id of ['peace','war','denounce','maps','intel','gift']) {
+    assert.ok(dipIcon(id).includes('<svg'), id);
+  }
+});
+
+test('WO-021c gives all 18 governments their own named glyph', () => {
+  const ids = ['absolute_monarchy','chiefdom','city_state','constitutional_monarchy','corporate_directorate','democratic_republic','despotic_empire','feudal_monarchy','military_junta','monarchy','planetary_hegemony','republic','synth_collective','theocracy','tribal_council','tribal_despotism','tribal_horde','vanguard_state'];
+  for (const id of ids) {
+    assert.ok(govIcon(id).includes(`./src/assets/glyphs/gov_${id}.svg`), id);
+  }
+});
