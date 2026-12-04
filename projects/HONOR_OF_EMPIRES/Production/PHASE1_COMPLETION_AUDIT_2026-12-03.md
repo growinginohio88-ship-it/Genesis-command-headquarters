@@ -8,7 +8,7 @@
 
 ## Executive result
 
-**Phase 1 is partially complete.** The ENG-013 correctness fixes are integrated. The event/army artwork and road-rendering batch is integrated. ENG-026 is still open because technology/heraldry binaries and six-people city art are not in the production tree, city routing is not integrated, and there is no repository-wide dynamic asset manifest gate.
+**Phase 1 is partially complete.** The ENG-013 correctness fixes are integrated. The event/army artwork and road-rendering batch is integrated. ENG-026 is still open because technology/heraldry binaries and six-people city art are not in the production tree and city routing is not integrated. A targeted CI runtime-asset manifest gate has now been added in this Phase 1 branch; its first CI run is pending, and its coverage will expand after the two missing art packages are staged.
 
 Do not declare the release ready. Do not start the extended ENG-012 campaign/device matrix: its CEO authorization hold remains in force.
 
@@ -91,9 +91,9 @@ PR #24 is a documentation-only production brief, not an image delivery. CEO Deci
 
 ### 4.5 Global runtime asset manifest gate
 
-Existing tests cover the 44 event stills and 48 RTK13 army files, plus map-renderer behavior. I found no single CI asset-manifest scanner that checks all dynamically resolved image, audio, video and font paths, duplicate IDs, orphan references and missing files across the runtime. This is an explicit ENG-026 acceptance item and remains open.
+A targeted CI manifest test has been added in this Phase 1 branch (`tests/runtime_asset_manifest.test.mjs`) and wired into `reliability-tests.yml`. It checks the 17+ atlas sheet registry, eight existing culture sprite families across eight eras (city tiers and army stack), 44 event stills, all music files referenced by the playlist, seven cinematic videos, four local WOFF fonts, and all 48 RTK13 army formations. It validates file signatures/dimensions where applicable. The first CI run is pending.
 
-Add a source-of-truth runtime asset manifest/validator that covers static paths and known dynamic registries, including map atlases, army formations, events, city/culture sprites, cinematics, music and fonts. CI must fail for missing required files or duplicate IDs. Intentional fallback assets and legacy files should be classified, not falsely reported as errors or deleted.
+This is a meaningful first manifest gate, not the final universal scanner. The 394 tech/heraldry files and 144 six-people city files are not yet in main, so their resolvers and exact manifest rows cannot be validated by this test yet. Add those families after staging. Intentional fallbacks and legacy files must be classified, not falsely reported as errors or deleted.
 
 ## 5. Historical starts — corrected assessment
 
@@ -133,7 +133,8 @@ ENG-012's extended validation remains explicitly held pending CEO authorization.
 - [x] 144 city package integrity, dimensions, coverage and manifest validation completed.
 - [ ] Stage 394 tech/heraldry binaries into a current-main branch and integrate resolver.
 - [ ] Stage 144 city binaries and implement six-parent city routing with safe fallback.
-- [ ] Add CI-wide dynamic runtime asset manifest validation for images/audio/video/fonts.
+- [x] Add targeted CI runtime asset manifest validation for current map atlases, culture sprites, events, music, cinematics, fonts and RTK13 formations (first CI result pending).
+- [ ] Extend the manifest gate to the 394 technology/heraldry files and 144 six-people city files after staging.
 - [ ] Reconcile CODE/ART registers and sequencing documentation to CEO decisions and actual main/PR states.
 - [ ] Run focused integration/build checks for the final Phase 1 branch.
 
