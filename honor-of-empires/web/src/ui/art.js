@@ -16,6 +16,7 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
  */
 import { ROSTER } from '../data/roster.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
+import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
 
 const A = './src/assets/';
 
@@ -247,8 +248,8 @@ export function shipCardArt(unit) {
 
 export function unitCardArt(unit, civ, uniqueUnit) {
   if (!unit) return `${A}units/legionary.webp`;
-  if (UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
-  if (SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
+  if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
+  if (WO020_SHIP_CARD_IDS.has(unit.id) || SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
   if (unit.naval) return shipCardArt(unit);
   const id = (unit.id || '').toLowerCase();
   const era = (unit.era || '').toLowerCase();
