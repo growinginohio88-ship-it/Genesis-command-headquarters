@@ -62,3 +62,12 @@ All meaningful project-control and source changes are recorded here. Newest entr
 - Merged ART-WO-012/014 event and RTK13 army assets in PR #28 and renderer integration in PR #29; road progression also integrated in PR #29.
 - Independently verified the 394 ART-WO-009/010 and 144 ART-WO-018 runtime assets from their delivery archives. Binary staging remains pending; see `ASSET_STAGING_HANDOFF.md`.
 - Closed stale PRs #21 and #23 as superseded. PR #20 remains open for tech/heraldry binary staging. PR #24 remains on hold.
+
+
+## 2026-12-04 — Art, AI parity and culture/map integration
+
+- **PR #54 — art integration:** merged the approved runtime art batch, including 276 improvements, 305 new unit/ship cards, 334 technology icons, 30 flags, 30 shield emblems, 144 city images, 29 UI glyphs, WO-002/004/005/006 routes, dedicated building illustrations, IMP-08 archival cleanup and ENG-027 identity protection. Focused art staging, offline web-build/package QA and full reliability CI passed on the final integration candidate.
+- **PR #56 — Battle Theater:** merged the battle-presentation upgrade; gameplay/device and broader animation acceptance remain open.
+- **PR #57 — ENG-016 first slice:** merged all 335 roster government mappings and shared AI/player covert-operation and diplomatic-gift order parity. Full AI work order remains open.
+- **PR #59 — ENG-017/018/021/023/024:** merged six-people gameplay layers, east-west map wrap, Great Person titles, twelve-turn diplomacy offers and Android Back behavior. Map geometry and territory IDs remain unchanged.
+- Phase reconciliation updated. ENG-012 extended campaign/physical-device QA and ART-WO-022 production remain on CEO hold.
