@@ -44,32 +44,27 @@
 
 ### Phase 4 — art and runtime asset integration
 
-**Integrated:** PR #54 merged the approved runtime art batch and passed focused staging/resolver tests, offline web-build/package integrity and full reliability CI. The integrated scope includes:
-- 276 foundational improvement sprites.
-- 305 new unit/ship card files; all 364 current recruitment-card IDs resolve.
-- 334 technology icons, 30 Ancient flags, 30 shield emblems and 144 city images.
-- 29 runtime diplomacy/government glyphs.
-- Six WO-002 cultural portrait options, one additional deterministic option in each existing 16-face culture pool.
-- 24 WO-004 era-unit illustrations and eight WO-005 naval illustrations connected to their card routes.
-- Eight WO-006 Ancient building illustrations connected; Farmstead and Storehouse are buildable definitions.
-- Seven dedicated building SVG illustrations replacing former flat-symbol placeholders.
-- 56 obsolete manifest files archived byte-for-byte outside the runtime tree; ENG-027 near-duplicate unit identities remain distinct.
+**Integrated:** PR #54 merged the approved runtime art batch, resolver routes, manifest checks and packaging integrity. This includes the foundational improvement sprites, unit/ship card files, technology icons, Ancient heraldry, city art, diplomacy/government glyphs and connected WO-002/004/005/006 deliveries.
 
-**Still open:** WO-003 named scholar/religious-leader faces and the 16-person assignment matrix; final background treatment/sign-off for opaque WO-004/005 derivatives; any remaining WO-006 visual sign-off; ART-WO-022's 12 category illustrations remain on CEO hold; Android/in-game visual review; and expansion-culture late-quarry art where the documented legacy fallback remains active. D14 atlas replacement is conditional: use individual per-people images of equivalent quality/functionality, keep atlas fallback until replacements are verified, and retain compatibility for legacy groups without canonical masters.
+**Separate workstream:** remaining art production, visual sign-off and additional animation assets are managed under the CEO's separate art work order. They are not part of this engineering integration task or Claude's game-systems master review. Do not duplicate or reopen already-integrated art.
 
 ### Phase 5 — battle presentation
 
-**Integrated:** PR #56 merged the Battle Theater upgrade and its reliability workflow passed. Battle presentation is designed around both a campaign/battle overview and an animated skirmish, with phased deterministic tactical commands and delegate/observe options.
+**Integrated:** PR #56 merged the Battle Theater upgrade: campaign/battle overview, front-line presentation, strength indicators, general panels, result treatment, era-sensitive impact audio and reduced-motion behavior.
 
-**Remaining:** gameplay and Android visual acceptance; broader bespoke animation coverage for sustained combat, city construction/capture, and air/naval engagements. Seven short MP4 event treatments are not a substitute for those complete animation systems.
+**Engineering boundary:** the full four-phase tactical-combat epic remains separately tracked as TACTICAL-WO-001. Additional bespoke battle, city, air and naval animation assets belong to the separate art workstream; they are not part of this engineering handoff.
 
 ### Phase 6 — release integration and certification
 
-**Not complete.** Required before release:
-1. Resolve remaining open work orders without violating CEO holds.
-2. Complete representative Android gameplay, map, art and hardware-Back QA.
-3. Produce and validate a fresh API 36 final-candidate build.
-4. Obtain Grok's independent read-only review where authorized.
+<badge color="success">Engineering master-review candidate</badge>
+
+The December 4 engineering integrations are merged to `main`. This is a master-review candidate, **not a release-certified build**.
+
+Before release:
+1. Complete remaining engineering acceptance and resolve any master-review blockers.
+2. Produce and validate a fresh Android API 36 final-candidate package.
+3. Complete representative Android hardware, map, gameplay and Back-button QA.
+4. Obtain independent QA where authorized.
 5. Obtain explicit CEO authorization before ENG-012 extended multi-seed/long-campaign/physical-device QA.
 
 ## Current open PRs and holds
