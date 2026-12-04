@@ -11,7 +11,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost } from './orders.js';
-import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls } from './effects.js';
+import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep } from './sea.js';
 import { COLONY } from '../data/rules.js';
@@ -30,6 +30,34 @@ import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
+
+/** Context-sensitive government preferences; legality remains enforced by the live government registry. */
+export function aiGovernmentPriority(civ, resources = {}, atWar = false, govRoll = 0.5) {
+  const archetype = civ?.aiArchetype || 'balanced';
+  const stability = Number.isFinite(resources.stability) ? resources.stability : (Number.isFinite(civ?.stability) ? civ.stability : 70);
+  const gold = resources.gold || 0, influence = resources.influence || 0, manpower = resources.manpower || 0;
+  const futurePool = govRoll < 0.34 ? ['synth_collective', 'planetary_hegemony', 'corporate_directorate'] : govRoll < 0.67 ? ['planetary_hegemony', 'democratic_republic', 'synth_collective'] : ['corporate_directorate', 'democratic_republic', 'vanguard_state'];
+  const modernPool = govRoll < 0.40 ? ['democratic_republic', 'corporate_directorate', 'constitutional_monarchy'] : govRoll < 0.72 ? ['corporate_directorate', 'vanguard_state', 'democratic_republic'] : ['vanguard_state', 'military_junta', 'constitutional_monarchy'];
+  const indPool = govRoll < 0.38 ? ['democratic_republic', 'constitutional_monarchy', 'absolute_monarchy'] : govRoll < 0.70 ? ['constitutional_monarchy', 'vanguard_state', 'military_junta'] : ['vanguard_state', 'military_junta', 'absolute_monarchy'];
+  const renPool = govRoll < 0.35 ? ['constitutional_monarchy', 'republic', 'absolute_monarchy'] : ['absolute_monarchy', 'feudal_monarchy', 'republic'];
+  const preferences = [];
+
+  if (archetype === 'religious' && civ?.faith) preferences.push('theocracy', 'feudal_monarchy');
+  if (archetype === 'militaristic' || (atWar && (stability < 52 || manpower > gold * 0.35))) preferences.push('military_junta', 'vanguard_state', 'absolute_monarchy');
+  if (archetype === 'economic' || gold > 900) preferences.push('corporate_directorate', 'republic', 'city_state', 'constitutional_monarchy');
+  if (archetype === 'diplomatic' || (!atWar && stability >= 78)) preferences.push('democratic_republic', 'constitutional_monarchy', 'republic');
+  if (archetype === 'scientific') preferences.push('synth_collective', 'democratic_republic', 'constitutional_monarchy', 'republic');
+  if (archetype === 'balanced') preferences.push('republic', 'constitutional_monarchy', 'monarchy');
+  if (stability < 38) preferences.push('absolute_monarchy', 'monarchy', 'feudal_monarchy');
+  if (influence > 180 && civ?.faith) preferences.push('theocracy');
+  if (civ?.eraId === 'future') preferences.push(...futurePool);
+  if (civ?.eraId === 'modern') preferences.push(...modernPool);
+  if (civ?.eraId === 'industrial') preferences.push(...indPool);
+  if (civ?.eraId === 'renaissance') preferences.push(...renPool);
+
+  return [...new Set([...preferences, 'feudal_monarchy', 'republic', 'monarchy', 'despotic_empire', 'city_state', 'chiefdom'])];
+}
+
 
 /** Enemy territory data available to this planner under current fog of war. */
 export function knownEnemyTerritories(state, civId, enemyIds, owned) {
@@ -194,17 +222,7 @@ export function planAI(s, expectedTurn) {
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
     if (!civ.isTribe) {
       const govRoll = jitter('gov-pref');
-      const futurePool = govRoll < 0.34 ? ['synth_collective', 'planetary_hegemony', 'corporate_directorate'] : govRoll < 0.67 ? ['planetary_hegemony', 'democratic_republic', 'synth_collective'] : ['corporate_directorate', 'democratic_republic', 'vanguard_state'];
-      const modernPool = govRoll < 0.40 ? ['democratic_republic', 'corporate_directorate', 'constitutional_monarchy'] : govRoll < 0.72 ? ['corporate_directorate', 'vanguard_state', 'democratic_republic'] : ['vanguard_state', 'military_junta', 'constitutional_monarchy'];
-      const indPool = govRoll < 0.38 ? ['democratic_republic', 'constitutional_monarchy', 'absolute_monarchy'] : govRoll < 0.70 ? ['constitutional_monarchy', 'vanguard_state', 'military_junta'] : ['vanguard_state', 'military_junta', 'absolute_monarchy'];
-      const renPool = govRoll < 0.35 ? ['constitutional_monarchy', 'republic', 'absolute_monarchy'] : ['absolute_monarchy', 'feudal_monarchy', 'republic'];
-      const priority = [
-        ...(civ.eraId === 'future' ? futurePool : []),
-        ...(civ.eraId === 'modern' ? modernPool : []),
-        ...(civ.eraId === 'industrial' ? indPool : []),
-        ...(civ.eraId === 'renaissance' ? renPool : []),
-        'feudal_monarchy', 'republic', 'monarchy', 'despotic_empire', 'city_state', 'chiefdom',
-      ];
+      const priority = aiGovernmentPriority(civ, { ...st, stability: nationStability(s, id) }, enemiesNow(s, id).length > 0, govRoll);
       const ownedCount = mine.length;
       const best = priority.find(g => {
         const G = GOVERNMENT_BY_ID[g];
