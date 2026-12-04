@@ -46,7 +46,7 @@ jobs:
           from pathlib import Path
           root = Path("honor-of-empires")
           source = root / "web/src/assets"
-          packaged = root / "native/www/src/assets"
+          packaged = root / "native/www"
           checks = [
               ("WO-019 map sprites", source / "map_sprites/cultures", 276, ".webp"),
               ("WO-020 unit and ship cards", source / "cards", 310, ".webp"),
