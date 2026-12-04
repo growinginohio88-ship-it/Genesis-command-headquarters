@@ -74,6 +74,6 @@ test('ENG-016 AI can emit legal covert operations and diplomatic gifts from one 
   const gift = orders.find(o => o.civId === ai.id && o.type === 'diplomacy' && o.action === 'gift_gold');
   assert.ok(covert, 'AI should submit a covert operation when Statecraft and funds are available');
   assert.ok(gift, 'AI should use a legal gold gift to repair a neighbour relationship');
-  assert.equal(validateOrder(covert, state, orders.filter(o => o.orderId < covert.orderId)), true);
-  assert.equal(validateOrder(gift, state, orders.filter(o => o.orderId < gift.orderId)), true);
+  assert.equal(validateOrder(covert, state, orders.slice(0, orders.indexOf(covert))), true);
+  assert.equal(validateOrder(gift, state, orders.slice(0, orders.indexOf(gift))), true);
 });
