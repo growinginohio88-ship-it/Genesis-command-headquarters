@@ -466,48 +466,49 @@ export function planAI(s, expectedTurn) {
       for (const a of myArmiesNow) {
         if (a.order) continue;
         const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-        let best = null, bestPath = null, bestScore = -Infinity, needsTransport = false;
+        let best = null, bestScore = -Infinity, needsTransport = false;
         for (const t of enemyTerr) {
           const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
           if (d > 120) continue;
           const def = seenDefence(s, id, t, armiesByTerr);
           const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5;
-          if (myStr <= def * 1.1 || score <= bestScore) continue;
-          const path = cachedPath(id, a.territoryId, t.id, 'attack');
-          if (!path) continue;
-          // Only the first sea crossing is needed for the next movement step. If its
-          // lift is unavailable, stage a transport fleet rather than issuing a doomed move.
-          let seaReady = true;
-          for (let i = 1; i < path.length; i++) {
-            if (terr(path[i - 1]).adj.includes(path[i])) continue;
-            const route = voyagePath(path[i - 1], path[i], aiVoyageRange, aiDeepWater);
-            const port = route && ports.find(p => zonesOf(p.id).some(z => route.includes(z)));
-            if (!route || !port) { seaReady = false; break; }
-            const fleet = transportFleetForVoyage(s, id, a, route);
-            const required = unitCount(a.units);
-            if (!fleet) {
-              needsTransport = true;
-              const prior = [...transportDemandByPort.values()][0];
-              if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
-              seaReady = false; break;
-            }
-            const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
-            const reserved = reservedTransportLift.get(fleet.id) || 0;
-            if (fleetTransportCapacity(fleet) - used - reserved < required) {
-              needsTransport = true;
-              const prior = [...transportDemandByPort.values()][0];
-              if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
-              seaReady = false; break;
-            }
-            reservedTransportLift.set(fleet.id, reserved + required);
-            reservedTransportFleetIds.add(fleet.id);
-            break;
-          }
-          if (!seaReady) continue;
-          if (score > bestScore) { bestScore = score; best = t; bestPath = path; }
+          if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; }
         }
-        if (best && bestPath) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
-        else if (!needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
+        if (best) {
+          const path = cachedPath(id, a.territoryId, best.id, 'attack');
+          if (path) {
+            let seaReady = true;
+            for (let i = 1; i < path.length; i++) {
+              if (terr(path[i - 1]).adj.includes(path[i])) continue;
+              const route = voyagePath(path[i - 1], path[i], aiVoyageRange, aiDeepWater);
+              const port = route && ports.find(p => zonesOf(p.id).some(z => route.includes(z)));
+              if (!route || !port) { seaReady = false; break; }
+              const fleet = transportFleetForVoyage(s, id, a, route);
+              const required = unitCount(a.units);
+              if (!fleet) {
+                needsTransport = true;
+                const prior = [...transportDemandByPort.values()][0];
+                if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
+                seaReady = false; break;
+              }
+              const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
+              const reserved = reservedTransportLift.get(fleet.id) || 0;
+              if (fleetTransportCapacity(fleet) - used - reserved < required) {
+                needsTransport = true;
+                const prior = [...transportDemandByPort.values()][0];
+                if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
+                seaReady = false; break;
+              }
+              reservedTransportLift.set(fleet.id, reserved + required);
+              reservedTransportFleetIds.add(fleet.id);
+              break;
+            }
+            if (seaReady) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
+          }
+        }
+        if (!best && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
+          emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
+        }
       }
     }
     // sieges: storm the walls once breached or when overwhelmingly strong
