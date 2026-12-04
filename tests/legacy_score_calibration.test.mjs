@@ -5,8 +5,8 @@ import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
 import { legacyScoreForCiv } from '../honor-of-empires/web/src/sim/legacy_score.js';
 
-const SEEDS = [20261204, 20261205];
-const CHECKPOINTS = [0, 5, 15];
+const SEEDS = [20261204, 20261205, 20261206];
+const CHECKPOINTS = [0, 10, 20, 40];
 const scores = [];
 
 function settings(eraId, seed) {
