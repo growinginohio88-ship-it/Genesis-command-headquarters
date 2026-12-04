@@ -35,6 +35,21 @@ export const GOVERNMENT_CATALOG = [
   { id: 'GOV_HEGEMONY', name: 'Galactic / Planetary Hegemony', game: 'planetary_hegemony', eras: ['FUTURE'] },
   { id: 'GOV_SYNTH_COLLECTIVE', name: 'Neural / AI-Guided Consensus', game: 'synth_collective', eras: ['FUTURE'] },
 ];
+;
+/** Historical corrections for roster entries whose original bundle government label
+ *  conflicts with the nation’s own documented era/government form. */
+export const ROSTER_GOVERNMENT_OVERRIDES = Object.freeze({
+  NAT_ADD_032: 'GOV_ABSOLUTE',          // Zulu Kingdom — industrial-era monarchy
+  NAT_ADD_042: 'GOV_DESPOTIC_EMPIRE',   // Gupta Empire — medieval imperial monarchy
+  NAT_ADD_046: 'GOV_THEOCRACY',         // Caliphate of Córdoba — caliphal theocracy
+  NAT_ADD_051: 'GOV_DESPOTIC_EMPIRE',   // Anuradhapura — early imperial monarchy
+  NAT_ADD_055: 'GOV_FEUDAL',            // Champa — medieval mandala/feudal monarchy
+  NAT_ADD_066: 'GOV_THEOCRACY',         // Khmer Empire — divine-kingship theocracy
+  NAT_ADD_067: 'GOV_FEUDAL',            // Đại Việt — medieval monarchy
+  NAT_ADD_068: 'GOV_THEOCRACY',         // Pagan Kingdom — Buddhist royal theocracy
+  NAT_ADD_069: 'GOV_DESPOTIC_EMPIRE',   // Kingdom of Benin — centralized monarchy
+  NAT_RENAISSANCE_125: 'GOV_CITY_STATE',// Hudson Bay trade company — mercantile charter polity
+});
 
 /** Faiths and ideologies: data for the religion system (planned for the Medieval build). */
 export const RELIGIONS_AND_IDEOLOGIES = [
