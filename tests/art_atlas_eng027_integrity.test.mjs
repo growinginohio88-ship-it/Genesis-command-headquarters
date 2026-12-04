@@ -5,8 +5,19 @@ import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 
 const assetRoot = 'honor-of-empires/web/src/assets/map_sprites';
+const archiveRoot = 'honor-of-empires/docs/art-archive/WO-023/cultures';
+const cultures = ['andean', 'austronesian_pacific', 'circumpolar', 'first_nations', 'slavic', 'south_asian', 'steppe', 'sub_saharan'];
+const archivedFiles = [
+  'exp_05_air_orbital_units_drone.webp',
+  'exp_06_siege_damage_city_damaged_light.webp',
+  'exp_07_strategic_wonders_wonder_2.webp',
+  'exp_07_strategic_wonders_wonder_3.webp',
+  'exp_07_strategic_wonders_wonder_4.webp',
+  'exp_08_civic_research_civic_center.webp',
+  'exp_09_nodes_support_support_camp.webp',
+];
 
-test('D14 atlas integrity guard: every registered atlas sheet exists and has valid sprite rectangles', () => {
+test('Atlas registry integrity: all registered sheets exist and sprite rectangles are valid', () => {
   const sheets = Object.entries(ATLAS);
   assert.ok(sheets.length > 0, 'atlas registry must not be empty');
   for (const [sheet, entries] of sheets) {
@@ -21,6 +32,20 @@ test('D14 atlas integrity guard: every registered atlas sheet exists and has val
         `${sheet}/${key}: rectangle must have non-negative origin and positive dimensions`);
     }
   }
+});
+
+test('IMP-08: all 56 WO-023 ARCHIVE sprites are preserved outside the web runtime tree', () => {
+  let count = 0;
+  for (const culture of cultures) {
+    for (const file of archivedFiles) {
+      const archived = `${archiveRoot}/${culture}/${file}`;
+      const runtime = `${assetRoot}/cultures/${culture}/${file}`;
+      assert.ok(existsSync(archived), `missing archived source: ${archived}`);
+      assert.equal(existsSync(runtime), false, `dead asset still present in runtime tree: ${runtime}`);
+      count++;
+    }
+  }
+  assert.equal(count, 56);
 });
 
 test('ENG-027 named near-duplicate naval and artillery units remain individually identifiable', () => {
