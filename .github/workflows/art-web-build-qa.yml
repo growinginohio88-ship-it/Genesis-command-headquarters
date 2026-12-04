@@ -1,6 +1,11 @@
 name: Honor of Empires Art Web Build QA
 
 on:
+  push:
+    branches:
+      - "chatgpt/art-019-020-021c-integration"
+    paths:
+      - ".github/workflows/art-web-build-qa.yml"
   pull_request:
     branches: [main]
     paths:
