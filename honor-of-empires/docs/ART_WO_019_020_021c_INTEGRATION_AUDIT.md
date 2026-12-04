@@ -52,9 +52,24 @@ That run completed `npm ci`, `npm run build:web`, and `npm run verify` (88 reach
 
 ## Inventory items intentionally not changed
 
-- The older IMP-08 finding cites 64 dead files in a 288-file inventory. The current source registry itself says that inventory has not been reconciled to the 64 active sprites. WO-019 is a new 276-file package, not that older inventory. No legacy art was deleted or silently re-homed.
-- The handoff refers to a D14 atlas call under ENG-011 §6, but the accessible ENG-011 source does not contain that §6 detail or a D14 specification. No speculative atlas call was added.
-- ENG-027 duplicate display-name corrections remain unmodified pending the exact approved rename matrix. All 310 WO-020 IDs resolve; no unit names were changed speculatively.
+### IMP-08 / WO-023 reconciliation
+
+- The authoritative WO-023 matrix contains 344 rows: 288 per-culture improvement entries (232 active, 56 ARCHIVE), 19 atlas sheets and 37 building cards.
+- The 288 per-culture entries cover eight cultures × 36 files. Each culture has 29 active files and seven ARCHIVE files.
+- The 56 ARCHIVE entries are seven exact subjects per culture: `drone`, `city_damaged_light`, `wonder_2`, `wonder_3`, `wonder_4`, `civic_center`, and `support_camp`. The archive is preserved under `honor-of-empires/docs/art-archive/WO-023/cultures/<culture>/`; the dead runtime paths are absent. `tests/art_atlas_eng027_integrity.test.mjs` asserts all 56 archive paths exist and all 56 runtime paths do not.
+- Runtime references explain the classifications: drone resolves through `air_modern_jet`; city damage uses `city_damaged`; the wonder resolver uses `wonder_1`; civic-center and support-camp have no active resolver branch. These files are retained as evidence, not shipped as runtime assets.
+
+### D14 — CEO decision: RETIRE atlas runtime route
+
+- **Decision:** retire the atlas route as the permanent runtime architecture. Per-people files are the canonical runtime source for every nation. The approved WO-024 rule remains one canonical master per subject per people; atlas rectangles, if temporarily retained, must be generated from those same masters. No parallel painting or independent atlas art production.
+- **Transition safety:** existing atlas sheets and `map_atlas.js` remain in the repository as compatibility/rollback material until direct per-people file coverage is complete and verified. They are not approved as a permanent second production route.
+- **Why the route is not removed in this commit:** the current resolver still relies on atlas fallback for uncovered subjects. The source itself states that foundational city and army art remains on the legacy atlas; the six foundational per-people sets do not yet replace that full coverage. The eight expansion cultures also fall back to old-look atlas sprites for types without a `NEW_TYPE` file mapping (including battle-clash/airfield coverage). Removing the atlas now would produce missing sprites.
+- **Master-source constraint:** the canonical source masters referenced by WO-024 are not present in the production repository. Therefore no atlas rectangles are re-sliced and no new master artwork is fabricated in this transition. Asset production must first deliver the missing per-people masters/files.
+- **Exit gate:** (1) complete a per-people subject/era/terrain coverage matrix for all live `sprite()` call types; (2) deliver and hash-verify missing per-people masters/files for all cultures; (3) switch every call path to direct files with explicit fallback only for documented optional art; (4) add a regression test proving no production resolver loads atlas sheets; (5) pass web build, reliability, Android packaging and in-game visual QA; then remove `ATLAS`, `map_atlas.js`, and atlas sheet assets in a separate cleanup commit.
+
+### ENG-027
+
+- The four audited near-duplicate display names are distinct and now guarded by regression assertions: `Greek-Fire Dromon`, `Greek-Fire Fireship Dromon`, `Super-Heavy Railway Gun`, and `Super-Heavy Railway Siege Gun`. All four IDs must remain present and uniquely named.
 
 ## Merge status
 
