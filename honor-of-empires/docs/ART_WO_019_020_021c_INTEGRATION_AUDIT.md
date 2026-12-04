@@ -26,6 +26,10 @@ WO-021c has 34 SVGs: 11 diplomacy glyphs, 18 individual government glyphs and fi
 - WO-021c: routes the 11 approved diplomacy SVGs and 18 government-specific SVGs; the five government base SVGs remain reference-only and are not shipped. Covert-op and end/break buttons use the named action glyphs. Existing peace, war, denounce, maps, intel and gift inline glyphs remain.
 - WO-021c: applies the approved primary-action and locked-row glyph contrast rules.
 
+
+- WO-021c government accent audit: all 18 individual SVG `.acc` colours match their manifest `acc_colour` values (0 mismatches).
+- The live `COVERT_OPS` registry contains the five keys routed by `dipIcon(op.id)`. Both live `govIcon` call sites render the government name beside the glyph, as required by WO-024.
+
 ## Regression tests added
 
 - Six foundational people resolve to the six exact art-culture IDs.
