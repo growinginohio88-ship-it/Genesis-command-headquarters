@@ -65,6 +65,7 @@ const NEW_TYPE = {
   factory_industrial: ['exp_02_improvements_late', 'factory'], research_future: ['exp_08_civic_research', 'research_hub'],
   army_medium: [null, 'army_stack'], raw_resource_node: ['exp_09_nodes_support', 'resource_node'],
   supply_engineers: ['exp_09_nodes_support', 'supply_depot'], transport_hub: ['exp_03_forts_bridges_trade', 'road_hub'],
+  battle_clash: ['improvement', 'battle_clash'], airfield_starport: ['improvement', 'airfield_starport'],
 };
 /** For the few types the new art lacks (battle clash, airfield): the look these cultures used before. */
 const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern', slavic: 'east_asian', steppe: 'east_asian',
@@ -90,10 +91,11 @@ export function artCulture(civ, territoryId) {
 }
 
 /* ---------- loading ---------- */
-/* D14 (CEO-approved): atlas loading is a transitional compatibility route only. The permanent
- * architecture is direct per-people files for every nation. Keep this fallback until all live
- * sprite subjects have verified per-people coverage; do not add new atlas-only production art.
- * Any temporary atlas crops must derive from the same canonical per-people masters (WO-024). */
+/* D14 route decision: retain the legacy atlas route for legacy art-culture groups while the
+ * six foundational peoples and eight expansion cultures use direct per-people files. One master
+ * per subject per people remains the approved source rule; any future atlas re-slices must derive
+ * from those same masters. Existing legacy atlas sheets are frozen compatibility assets, not a
+ * second independently repainted production library. */
 /* One legacy atlas per sheet; each compatibility sprite is cut out once into its own canvas and cached. */
 const SHEETS = new Map(), CUTS = new Map();
 const onAnyLoad = new Set();
@@ -133,6 +135,11 @@ export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
   return `${DIR}cultures/${culture}/${sheet}_city_tier${tier}.webp`;
 }
 
+/** Resolve the D14 foundational army-stack fallback to its per-people runtime file. */
+export function foundationalArmyStackSpritePath(culture) {
+  return FOUNDATION_OLD_LOOK[culture] ? `${DIR}cultures/${culture}/army_stack.webp` : null;
+}
+
 /** Resolve a named World Wonder to its canonical six-people runtime file. */
 export function foundationalWonderSpritePath(culture, wonderId) {
   if (!FOUNDATION_OLD_LOOK[culture]) return null;
@@ -148,6 +155,7 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
   let file = null;
   switch (type) {
     case 'city': return fileSprite(foundationalCitySpritePath(culture, opts?.eraId || sheet, opts?.level));
+    case 'army_small': case 'army_medium': case 'army_large': return fileSprite(foundationalArmyStackSpritePath(culture));
     case 'mine': file = late ? 'era_06_industrial_ww2_deep_mine' : `era_01_ancient_mine_${opts.terrain === 'mountains' ? 'mountain' : 'lowland'}`; break;
     case 'quarry_early': file = 'era_01_ancient_quarry'; break;
     case 'quarry_late': case 'quarry': file = late ? 'era_06_industrial_ww2_quarry' : 'era_01_ancient_quarry'; break;
