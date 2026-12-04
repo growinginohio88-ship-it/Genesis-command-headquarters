@@ -43,3 +43,8 @@ D14's target scope is complete when the 14 people groups use direct per-people f
 - WO-024 v1.0 Final: one master per subject per people; atlas rects re-sliced from the same masters.
 - WO-023 Reconciliation Matrix: authoritative 344-row inventory and IMP-08 classifications.
 - `honor-of-empires/docs/ART_WO_019_020_021c_INTEGRATION_AUDIT.md`: implementation status, IMP-08 reconciliation, and transition blockers.
+
+
+## CEO clarification — conditional replacement, not premature removal
+
+The CEO's December 4 approval was conditional: replace atlas-backed improvement imagery with individual per-people files **provided they preserve the same visual quality and functionality**; keep the atlas as a temporary fallback until those replacements are verified, then retire the superseded route. This does not authorize deleting the legacy compatibility route for unrelated cultures that still lack canonical per-people masters. The approved one-canonical-master-per-subject-per-people rule remains binding. The 22 direct-file targets now connected by the integration are not, by themselves, permission to remove fallback coverage outside their verified scope.
