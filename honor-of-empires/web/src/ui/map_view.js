@@ -681,13 +681,16 @@ export class MapView {
       const cw = this.cityWidth(g, city, s), iw = cw * 0.55;
       const dep = depositsOf(terrOf(g.id)).some(id => known.has(STRATEGIC_BY_ID[id].reveal));
       const airbase = Object.entries(city.garrison || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.air);
-      const wonder = civ.capitalId === g.id && (st.space?.[civ.id]?.done?.length > 0);
+      const wonder = wonderAtTerritory(st, g.id);
+      const hasSpaceProgram = civ.capitalId === g.id && (st.space?.[civ.id]?.done?.length > 0);
       const list = improvementSprites(civ, g.id, city, { hasDeposit: dep, railway: (t.roads || 0) >= 2, airbase, wonder }, city.siege ? 3 : 4);
-      if (wonder) {   // 0.35: a space elevator or orbital ring stands as a tether, a Dyson swarm or Global Mind as an energy spire
+      if (hasSpaceProgram) {   // Future megaprojects are distinct from historical World Wonders.
         const done = st.space?.[civ.id]?.done || [], tether = done.filter(d => d === 'space_elevator' || d === 'orbital_ring'), spire = done.filter(d => ['dyson_swarm', 'global_mind', 'generation_ark'].includes(d));
         const megas = [tether.length && { img: sprite('vfx_landmarks', 'any', 'future_orbital_tether'), mega: tether, title: 'Orbital Tether' }, spire.length && { img: sprite('vfx_landmarks', 'any', 'future_energy_spire'), mega: spire, title: 'Energy Spire' }].filter(m => m && m.img);
-        const wi = list.findIndex(o => o.type === 'great_wonder');
-        if (megas.length && wi >= 0) list.splice(wi, 1, ...megas.slice(0, 2)); list.length = Math.min(list.length, 4);
+        for (const mega of megas.slice(0, 2)) {
+          while (list.length >= 4) list.pop();
+          list.push({ ...mega, type: 'megaproject' });
+        }
       }
       if (city.siege) { const camp = siegeCampSprite(civ, g.id); if (camp) list.push({ img: camp, camp: true }); }
       const ring = RING[this.armyRelation(st, civ)];
