@@ -1,0 +1,60 @@
+name: Honor of Empires Art Web Build QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "honor-of-empires/web/**"
+      - "honor-of-empires/native/**"
+      - "honor-of-empires/docs/art-manifests/**"
+      - "tests/art_wo_019_020_021c_resolvers.test.mjs"
+      - "tests/art_wo_020_rehome.test.mjs"
+      - ".github/workflows/art-web-build-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-build-and-art-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: honor-of-empires/native/package-lock.json
+      - name: Install native wrapper dependencies
+        working-directory: honor-of-empires/native
+        run: npm ci --no-audit --no-fund
+      - name: Build offline web runtime
+        working-directory: honor-of-empires/native
+        run: npm run build:web
+      - name: Verify packaged web runtime
+        working-directory: honor-of-empires/native
+        run: npm run verify
+      - name: Verify staged artwork in source and packaged runtime
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("honor-of-empires")
+          source = root / "web/src/assets"
+          packaged = root / "native/www/src/assets"
+          checks = [
+              ("WO-019 map sprites", source / "map_sprites/cultures", 276, ".webp"),
+              ("WO-020 unit and ship cards", source / "cards", 310, ".webp"),
+              ("WO-021c runtime glyphs", source / "glyphs", 29, ".svg"),
+          ]
+          for label, src, expected, suffix in checks:
+              files = [p for p in src.rglob("*") if p.is_file() and p.suffix == suffix]
+              if len(files) < expected:
+                  raise SystemExit(f"{label}: expected at least {expected}, found {len(files)}")
+              for file in files:
+                  rel = file.relative_to(root / "web")
+                  target = packaged / rel
+                  if not target.is_file():
+                      raise SystemExit(f"Packaged runtime missing {rel}")
+              print(f"PASS {label}: {len(files)} source files; all copied into offline runtime")
+          PY
