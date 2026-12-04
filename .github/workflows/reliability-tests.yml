@@ -42,6 +42,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/art_wo_012_014_manifest.test.mjs
       - name: ART-WO-019/020/021c resolver regression
         run: node --experimental-default-type=module --test tests/art_wo_019_020_021c_resolvers.test.mjs tests/art_wo_020_rehome.test.mjs
+      - name: Art atlas integrity and ENG-027 unit-name regression
+        run: node --experimental-default-type=module --test tests/art_atlas_eng027_integrity.test.mjs
       - name: ART-WO-012/014 and roads renderer regression
         run: node --experimental-default-type=module --test tests/art_wo_012_014_map_render.test.mjs
       - name: Eight-era historical start acceptance
