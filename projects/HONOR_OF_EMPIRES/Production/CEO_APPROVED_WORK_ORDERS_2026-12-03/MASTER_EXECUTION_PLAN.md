@@ -1,6 +1,6 @@
 # Master execution plan — Honor of Empires 1.1
 
-**Baseline:** main 568c4c69ec8ef6f141a95793cb3eb6eb687cc7a0  
+**Baseline:** main `bf89e07e0c089b8591ff32c91bb3ca486fa25235` (2026-12-03 Phase 1 audit baseline)  
 **Release posture:** HOLD — new approved scope is being converted into work orders.  
 **Integration lead:** ChatGPT  
 **Engineering lead:** Claude  
@@ -18,7 +18,7 @@ No direct commits to main. Every implementation batch uses a dedicated branch, a
 
 ## 2. Current baseline and already-integrated work
 
-- Current main: 568c4c69ec8ef6f141a95793cb3eb6eb687cc7a0 (2026-12-02 reconciliation commit).
+- Current main: `bf89e07e0c089b8591ff32c91bb3ca486fa25235` (2026-12-03; includes PR #47).
 - ENG-001 through ENG-011 are recorded integrated on main. Do not recreate them.
 - ENG-012 remains the independent final QA gate and is still held from extended execution pending explicit CEO authorization.
 - 807 territories; canonical geometry, IDs, borders, and adjacency remain frozen.
@@ -32,9 +32,9 @@ No direct commits to main. Every implementation batch uses a dedicated branch, a
 | PR | Scope | Current state | Required next action |
 |---|---|---|---|
 | #20 | ART-WO-009/010: 334 technology icons + 30 flags + 30 emblems (394 runtime images) | Open draft; binary payload prepared/verified; branch based on older main | Stage the verified archive through the documented repository upload workflow; sync branch to current main; validate exact ID/path/SHA coverage and Android rendering. |
-| #21 | ART-WO-012/014: 44 event stills + 48 RTK13 army sprites | Open, not draft; runtime assets committed on branch; branch based on older main | Sync with current main; run reliability, resolver, fallback, Android/WebView and visual QA; coordinate shared map_sprites.js with PR #23. |
-| #23 | ART-WO-018: six-parent city routing, 144 city WebPs, roads | Open draft; 144/144 assets received and verified but not yet committed at manifest paths | Commit the verified 144 runtime files to this branch; run syntax/regression and 6 cultures × 8 eras × 3 tiers routing checks; validate dirt/stone/asphalt/railway/ferry/bridge visuals. |
-| #24 | 12 category/event illustration production handoff | Open; docs-only handoff | HOLD. Compare the 12 proposed images/briefs directly against the 44 event stills from PR #21 before authorizing any production. |
+| #21 | ART-WO-012/014: 44 event stills + 48 RTK13 army sprites | Closed unmerged; superseded by merged #28/#29 | No action; use #28/#29 as the integrated source of truth. |
+| #23 | ART-WO-018: six-parent city routing, 144 city WebPs, roads | Closed unmerged/stale; roads superseded by merged #29; 144 city WebPs verified in Library but not committed | Create a fresh city-only branch from current main, stage the 144 binaries, implement six-parent city routing, and run all 6 × 8 × 3 routing and Android visual checks. |
+| #24 | 12 category/event illustration production handoff | Open; docs-only brief | HOLD under CEO Decision 22. The 44 event stills are now integrated by #28/#29; no 12-image production or integration is authorized until direct visual comparison and CEO follow-up. |
 | #18 | Older ENG documentation reconciliation | Open, based on stale baseline; same reconciliation later merged through PR #22 | Treat as superseded; do not merge over main. |
 
 PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as one integration sequence; preserve the 48 RTK13 sprites, 44 event stills, six-culture city art, and approved road progression. Never merge one stale branch over the other.
@@ -43,11 +43,10 @@ PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as o
 
 ### Phase 0 — Reconcile current deliveries (ChatGPT + Claude + Muse + Grok)
 
-1. Keep PR #20, #21, and #23 separate; sync old branches to current main before merge review.
-2. Finish binary staging and verification for #20.
-3. Commit the 144 verified city assets to #23 at exact manifest paths.
-4. Complete PR #21 validation and shared-file conflict review with #23.
-5. Keep PR #24 on hold pending the visual comparison.
+1. Rebuild PR #20's resolver/staging changes on current main and stage the verified 394-image archive.
+2. Treat PR #21 as superseded by merged #28/#29.
+3. Create a fresh city-only integration for the verified 144 city assets; do not revive stale PR #23.
+4. Keep PR #24 on hold under CEO Decision 22.
 6. Update canonical asset manifests and current status after actual merge evidence only.
 
 ### Phase 1 — P0 correctness and integration integrity
@@ -59,7 +58,7 @@ PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as o
 ### Phase 2 — Core gameplay consistency
 
 - ENG-014: technology era gates, wonder era+tech gates, faith/ideology technology-only availability.
-- ENG-015: unified Legacy score, wonder score preservation, victory/retirement behavior, nuclear diplomacy, Galactic Operations UI.
+- ENG-015: unified Legacy score, wonder score preservation, victory/retirement behavior and Galactic Operations UI; PR #34–#36 merged ENG-015A/B/C. Residual nuclear diplomacy and evidence-based score-threshold calibration remain.
 - ENG-016: AI strategic parity, fog-of-war, balanced adaptive archetypes, government transformation, map exchange, nation-government mapping, Ancient culture assignment.
 - ENG-017: six foundational people gameplay traits.
 - ENG-021: Great Person titles by profession, era, government.
@@ -103,7 +102,7 @@ PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as o
 - Six-people bonuses require a data-driven design and balance review before implementation; do not invent arbitrary numerical bonuses in code.
 - Unique unit artwork requires a 364-row unit-ID-to-asset manifest before mass production. Audit existing images, but no final asset may be shared across two unit IDs.
 - Improvement art needs a subject × people × era × terrain coverage matrix. Produce only meaningful variants; do not multiply every possible combination blindly.
-- PR #21 and #23 share map sprite integration risk; ChatGPT controls merge order.
+- PR #21 is superseded; the next city-only PR must coordinate with the already-integrated map-sprite/road changes from #28/#29.
 - PR #20 requires the binary staging action described in its existing handoff; the GitHub text API cannot upload that archive.
 - The 12 proposed category images remain on hold until direct visual comparison.
 - The 288/64 improvement count discrepancy must be resolved before archiving assets.
@@ -142,5 +141,19 @@ PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as o
 ### Next execution priorities
 1. Stage the 394 technology/heraldry runtime images and 144 city runtime images in dedicated current-main branches.
 2. Integrate technology/flag/emblem resolver updates and six-people city routing only after the corresponding files are present.
-3. Begin ENG-015 (unified Legacy score, victory continuation/retirement, nuclear diplomacy, Galactic Operations) and ENG-016 (AI parity/fog-of-war/government evolution) in dependency order.
+3. Complete residual ENG-015 nuclear diplomacy and score-threshold evidence, then proceed with ENG-016 AI parity/fog-of-war/government evolution.
 4. Keep ENG-012 on hold until explicit CEO authorization.
+
+
+## Phase 1 reconciliation — 2026-12-03
+
+The detailed evidence is recorded in [PHASE1_COMPLETION_AUDIT_2026-12-03.md](../PHASE1_COMPLETION_AUDIT_2026-12-03.md). Current Phase 1 status:
+
+- **ENG-013: Complete.** PR #26, #27 and #32 are merged; order-cost, officer-influence, Saltpetre, espionage/intelligence, casualty-reporting, artillery-role and piracy-zone defects are fixed with focused regression coverage.
+- **ENG-026: Partially complete.** PR #28/#29 integrated 44 event stills, 48 RTK13 army sprites and road progression. The 394 technology/heraldry binaries and 144 six-people city binaries are verified in Library archives but are not in current main. City routing is not integrated. A global dynamic asset manifest/validator is still missing.
+- **Current main:** `bf89e07e0c089b8591ff32c91bb3ca486fa25235`, after PR #47.
+- **Comparator:** CEO Decision 1 retains the current `compareOrders` policy. No vote is pending and no redesign is authorized.
+- **Historical starts:** the integrated acceptance test covers all 335 roster anchors and one representative playable start in each of the eight eras; every nation has not yet been individually exercised as the selected player start.
+- **ENG-012:** extended long-campaign and physical-device QA remains held pending explicit CEO authorization.
+
+Phase 1 is **not closed** until the binary staging, city resolver, global asset manifest gate and focused final integration checks are complete.
