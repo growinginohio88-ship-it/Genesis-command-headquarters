@@ -466,7 +466,7 @@ export function planAI(s, expectedTurn) {
       for (const a of myArmiesNow) {
         if (a.order) continue;
         const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-        let best = null, bestPath = null, bestScore = -Infinity;
+        let best = null, bestPath = null, bestScore = -Infinity, needsTransport = false;
         for (const t of enemyTerr) {
           const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
           if (d > 120) continue;
@@ -483,6 +483,7 @@ export function planAI(s, expectedTurn) {
             const fleet = transportFleetForVoyage(s, id, a, route);
             const required = unitCount(a.units);
             if (!fleet) {
+              needsTransport = true;
               const prior = [...transportDemandByPort.values()][0];
               if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
               seaReady = false; break;
@@ -490,6 +491,7 @@ export function planAI(s, expectedTurn) {
             const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
             const reserved = reservedTransportLift.get(fleet.id) || 0;
             if (fleetTransportCapacity(fleet) - used - reserved < required) {
+              needsTransport = true;
               const prior = [...transportDemandByPort.values()][0];
               if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
               seaReady = false; break;
@@ -504,7 +506,7 @@ export function planAI(s, expectedTurn) {
           if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; bestPath = path; }
         }
         if (best && bestPath) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
-        else if (!transportDemandByPort.size && a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
+        else if (!needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
       }
     }
     // sieges: storm the walls once breached or when overwhelmingly strong
@@ -536,14 +538,16 @@ export function planAI(s, expectedTurn) {
           return fleetTransportCapacity(f) - used - reserved >= plan.demand;
         });
         if (existing) {
-          const reserved = reservedTransportLift.get(existing.id) || 0;
-          reservedTransportLift.set(existing.id, reserved + plan.demand);
-          reservedTransportFleetIds.add(existing.id);
-          if (!route.includes(existing.territoryId) && !zonesOf(existing.territoryId).some(z => route.includes(z))) {
-            const targetZone = route[0];
-            if (cachedFleetPath(id, existing.territoryId, targetZone)) emit({ type: 'army_move', armyId: existing.id, targetId: targetZone, stance: 'move' });
+          const onRoute = route.includes(existing.territoryId) || zonesOf(existing.territoryId).some(z => route.includes(z));
+          const targetZone = route[0];
+          const canStage = onRoute || !!cachedFleetPath(id, existing.territoryId, targetZone);
+          if (canStage) {
+            const reserved = reservedTransportLift.get(existing.id) || 0;
+            reservedTransportLift.set(existing.id, reserved + plan.demand);
+            reservedTransportFleetIds.add(existing.id);
+            if (!onRoute) emit({ type: 'army_move', armyId: existing.id, targetId: targetZone, stance: 'move' });
+            continue;
           }
-          continue;
         }
         const garrison = s.cities[portId]?.garrison || {};
         const lift = fleetTransportCapacity(garrison);
