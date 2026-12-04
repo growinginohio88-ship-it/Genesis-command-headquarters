@@ -483,15 +483,15 @@ export function planAI(s, expectedTurn) {
             const fleet = transportFleetForVoyage(s, id, a, route);
             const required = unitCount(a.units);
             if (!fleet) {
-              const prior = transportDemandByPort.get(port.id);
-              if (!prior || required > prior.demand) transportDemandByPort.set(port.id, { demand: required, route });
+              const prior = [...transportDemandByPort.values()][0];
+              if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
               seaReady = false; break;
             }
             const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
             const reserved = reservedTransportLift.get(fleet.id) || 0;
             if (fleetTransportCapacity(fleet) - used - reserved < required) {
-              const prior = transportDemandByPort.get(port.id);
-              if (!prior || required > prior.demand) transportDemandByPort.set(port.id, { demand: required, route });
+              const prior = [...transportDemandByPort.values()][0];
+              if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
               seaReady = false; break;
             }
             reservedTransportLift.set(fleet.id, reserved + required);
@@ -524,35 +524,35 @@ export function planAI(s, expectedTurn) {
       const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
       const transportShip = navalAvail.filter(u => (u.transportCapacity || 0) > 0).sort((a, b) => b.transportCapacity - a.transportCapacity || a.id.localeCompare(b.id))[0];
 
-      // Move an existing lift fleet onto the required route before recruiting duplicates.
-      for (const plan of transportDemandByPort.values()) {
-        const route = plan.route;
-        const existing = fleets.find(f => !f.order && fleetTransportCapacity(f) >= plan.demand);
-        if (existing && !route.includes(existing.territoryId) && !zonesOf(existing.territoryId).some(z => route.includes(z))) {
-          const targetZone = route[0];
-          if (cachedFleetPath(id, existing.territoryId, targetZone)) {
-            emit({ type: 'army_move', armyId: existing.id, targetId: targetZone, stance: 'move' });
-            reservedTransportFleetIds.add(existing.id);
-          }
-        }
-      }
-
-      // Dedicated transport vessels are recruited until a single fleet can lift the
-      // largest army awaiting a crossing; garrison ships are not counted as a fleet yet.
+      // Reposition an idle lift fleet if one exists; otherwise recruit enough lift
+      // at the matching port. Reserve the fleet so the blockade planner cannot divert it.
       let transportRecruitIssued = false;
       for (const [portId, plan] of transportDemandByPort) {
+        const route = plan.route;
+        const existing = fleets.find(f => {
+          if (f.order || reservedTransportFleetIds.has(f.id)) return false;
+          const used = f.transportUsedTurn === s.turn ? Math.max(0, Number(f.transportUsed) || 0) : 0;
+          const reserved = reservedTransportLift.get(f.id) || 0;
+          return fleetTransportCapacity(f) - used - reserved >= plan.demand;
+        });
+        if (existing) {
+          const reserved = reservedTransportLift.get(existing.id) || 0;
+          reservedTransportLift.set(existing.id, reserved + plan.demand);
+          reservedTransportFleetIds.add(existing.id);
+          if (!route.includes(existing.territoryId) && !zonesOf(existing.territoryId).some(z => route.includes(z))) {
+            const targetZone = route[0];
+            if (cachedFleetPath(id, existing.territoryId, targetZone)) emit({ type: 'army_move', armyId: existing.id, targetId: targetZone, stance: 'move' });
+          }
+          continue;
+        }
         const garrison = s.cities[portId]?.garrison || {};
         const lift = fleetTransportCapacity(garrison);
-        const routeFleet = fleets.some(f => !f.order && fleetTransportCapacity(f) >= plan.demand && (plan.route.includes(f.territoryId) || zonesOf(f.territoryId).some(z => plan.route.includes(z))));
-        const movableFleet = fleets.some(f => !f.order && fleetTransportCapacity(f) >= plan.demand);
-        if (routeFleet || movableFleet || lift >= plan.demand) continue;
-        if (transportShip && st.gold > (transportShip.cost?.gold || 40) * 1.4) {
+        if (lift < plan.demand && transportShip && st.gold > (transportShip.cost?.gold || 40) * 1.4) {
           emit({ type: 'recruit', territoryId: portId, unitId: transportShip.id, count: 1 });
           transportRecruitIssued = true;
-          break;
         }
       }
-      if (!transportRecruitIssued && ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) {
+      if (!transportDemandByPort.size && !transportRecruitIssued && ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) {
         emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
       }
 
