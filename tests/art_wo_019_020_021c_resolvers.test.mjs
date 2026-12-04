@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artCulture } from '../honor-of-empires/web/src/ui/map_sprites.js';
+import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
@@ -18,6 +19,17 @@ test('WO-019 maps each foundational people to its own art culture', () => {
   for (const [people, culture] of Object.entries(expected)) {
     assert.equal(artCulture({ people }, 'unused'), culture, people);
   }
+});
+
+
+test('WO-019 unowned resource nodes resolve by their land type', () => {
+  const expected = { woodland: 'woodland', jungle: 'woodland', mountains: 'mountain', plains: 'plains', desert: 'desert', arctic: 'arctic' };
+  for (const [terrain, peopleCulture] of Object.entries(expected)) {
+    const tile = [...MAP.byId.values()].find(t => t.terrain === terrain && !t.coastal);
+    if (tile) assert.equal(artCulture(null, tile.id), peopleCulture, terrain);
+  }
+  const coast = [...MAP.byId.values()].find(t => t.coastal);
+  if (coast) assert.equal(artCulture(null, coast.id), 'coastal');
 });
 
 test('WO-020 registers all 310 manifest IDs and routes each to its exact card directory', () => {
