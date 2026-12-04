@@ -11,7 +11,7 @@ import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation } from './council_auto.js';
 import { advanceGovernance } from './governance.js';
-import { tickReparations } from './peace.js';
+import { tickReparations, executePeaceDeal } from './peace.js';
 /**
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
  * Every system mutates only the working state GameCore hands it.
@@ -63,7 +63,7 @@ const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => 
 /* ---------- 4. orders ---------- */
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)
 function resolveOrders(s, orders) {
-  const ctx = { news: news(s), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid) };
+  const ctx = { news: news(s), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid) };
   REJECTED = [];
   for (const o of orders) {
     const ok = validateOrder(o, s, []); // revalidated against the working state just before execution
@@ -1657,7 +1657,7 @@ function pushOffer(s, toCivId, offer) {
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
   c.offers.push({ id, ...offer, expiresTurn: s.turn + 4 });
-  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : offer.kind === 'withdraw_disarmament' ? 'propose withdrawal from nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
+  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'peace_deal' ? 'offer a negotiated peace settlement' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : offer.kind === 'withdraw_disarmament' ? 'propose withdrawal from nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
 function resolveOffer(s, o) {
   const civ = s.civilizations[o.civId];
@@ -1667,6 +1667,7 @@ function resolveOffer(s, o) {
   if (!s.civilizations[offer.fromCivId]?.alive) return;
   const rel = relation(s, o.civId, offer.fromCivId);
   if (offer.kind === 'peace' && rel.status === 'war') makePeace(s, o.civId, offer.fromCivId);
+  if (offer.kind === 'peace_deal' && rel.status === 'war') { const result = executePeaceDeal(s, o.civId, offer.fromCivId, offer.deal || {}, makePeace, news(s), capture); if (!result.ok) news(s)({ kind: 'diplomacy', text: result.reason || 'The peace settlement is no longer valid.', civIds: [o.civId, offer.fromCivId], importance: 2 }); return; }
   if (offer.kind === 'trade' && rel.status !== 'war') {
     if (tradeAgreements(s, o.civId).length >= tradeCapacity(s, o.civId)) { news(s)({ kind: 'trade', text: 'You have no free trade route for that agreement.', civIds: [o.civId], importance: 2 }); return; }
     rel.trade = true; rel.opinion += 10;
