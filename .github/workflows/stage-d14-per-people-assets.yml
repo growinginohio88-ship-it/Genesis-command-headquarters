@@ -49,7 +49,7 @@ jobs:
                   kind = 'army_stack' if name == 'army_stack' else ('improvement_battle_clash' if name == 'improvement_battle_clash' else 'improvement_airfield_starport' if name == 'improvement_airfield_starport' else None)
                   if not kind: raise SystemExit(f'unexpected D14 subject: {name}')
                   counts[kind] += 1
-                  rel = '/'.join(p.parts[4:])
+                  rel = '/'.join(p.parts[6:])
                   if rel not in z.namelist(): raise SystemExit(f'missing ZIP member: {rel}')
                   data = z.read(rel)
                   if len(data) != row['bytes'] or hashlib.sha256(data).hexdigest() != row['sha256']:
