@@ -1,7 +1,7 @@
 # Honor of Empires — Project Status
 
 **Last reconciled:** 2026-12-04  
-**Current source:** `main` at `64c8852153f43c876a8f130e782cbfffffd96288`  
+**Current source:** `main` at `23fc60755304df1468dd851ab624bcb4507e4dcd`  
 **Repository root:** `honor-of-empires/`  
 **Status:** The current engineering integration is on `main` and is ready for Claude's master review. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold. Art production is a separate CEO-managed workstream and is excluded from this engineering review.
 
