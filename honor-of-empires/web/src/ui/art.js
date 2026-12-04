@@ -17,6 +17,7 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
 import { ROSTER } from '../data/roster.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS } from './unit_card_manifest.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
 
 const A = './src/assets/';
 
@@ -86,6 +87,12 @@ function pickPalette(flagText, baseCss, seed) {
  */
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
+  const ancientRosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const ancientFlagPath = ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
+  if (ancientFlagPath) {
+    const name = entity.displayName || entity.name || 'Ancient Realm';
+    return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/><rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
+  }
   const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
   const roster =
     ROSTER_BY_ID.get(entity.rosterId) ||
@@ -218,6 +225,17 @@ function culturePoolKey(civ) {
   if (c === 'germanic' || /norse|viking|nordic|swed|norway|denmark|arctic|inuit/.test(nm)) return 'nordic';
   if (c === 'italic' || c === 'aegean' || /rome|roman|greece|athen|sparta|carthage|phoenic/.test(nm)) return 'mediterranean';
   return 'european';
+}
+
+/** Ancient roster shield emblem artwork; non-Ancient nations keep their procedural identity treatment. */
+export function emblemSvg(entity, size = 'sm') {
+  if (!entity) return '';
+  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const path = ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[rosterId];
+  if (!path) return '';
+  const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;
+  const name = entity.displayName || entity.name || 'Ancient Realm';
+  return `<span class="hoe-emblem ${size}" title="${name.replace(/"/g, '&quot;')}" style="display:inline-flex;align-items:center;justify-content:center;width:${dimensions}px;height:${dimensions}px;vertical-align:middle;margin-left:3px"><img src="${A}${path}" alt="" width="${dimensions}" height="${dimensions}" style="display:block;width:100%;height:100%;object-fit:contain"/></span>`;
 }
 
 export function portraitArt(gp, civ) {
@@ -397,6 +415,8 @@ export function getMapShipImage(src, onLoad) {
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
+  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.id || '').toLowerCase()];
+  if (directIcon) return `${A}${directIcon}`;
   const s = ((tech.id || '') + ' ' + (tech.name || '')).toLowerCase();
   if (/dyson|antimatter|vacuum|singularity|post_scarc/.test(s)) return `${A}tech/dyson.webp`;
   if (/station|lunar|mars|terraform|ark|colony_f|cosmic|hyperspace/.test(s)) return `${A}tech/station_tech.webp`;
