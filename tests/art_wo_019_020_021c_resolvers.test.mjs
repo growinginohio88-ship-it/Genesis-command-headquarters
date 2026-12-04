@@ -4,7 +4,8 @@ import { artCulture } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
-import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { UNIT_BY_ID, GOVERNMENTS } from '../honor-of-empires/web/src/data/rules.js';
+import { COVERT_OPS } from '../honor-of-empires/web/src/sim/espionage.js';
 import { dipIcon, govIcon } from '../honor-of-empires/web/src/ui/icons.js';
 
 test('WO-019 maps each foundational people to its own art culture', () => {
@@ -52,6 +53,9 @@ test('WO-021c routes every approved diplomacy asset to its named glyph', () => {
     const html = dipIcon(id);
     assert.ok(html.includes(`./src/assets/glyphs/dip_${id}.svg`), id);
   }
+  for (const op of COVERT_OPS) {
+    assert.ok(dipIcon(op.id).includes(`./src/assets/glyphs/dip_${op.id}.svg`), op.id);
+  }
   for (const id of ['peace','war','denounce','maps','intel','gift']) {
     assert.ok(dipIcon(id).includes('<svg'), id);
   }
@@ -61,5 +65,9 @@ test('WO-021c gives all 18 governments their own named glyph', () => {
   const ids = ['absolute_monarchy','chiefdom','city_state','constitutional_monarchy','corporate_directorate','democratic_republic','despotic_empire','feudal_monarchy','military_junta','monarchy','planetary_hegemony','republic','synth_collective','theocracy','tribal_council','tribal_despotism','tribal_horde','vanguard_state'];
   for (const id of ids) {
     assert.ok(govIcon(id).includes(`./src/assets/glyphs/gov_${id}.svg`), id);
+  }
+  assert.equal(GOVERNMENTS.length, 18);
+  for (const government of GOVERNMENTS) {
+    assert.ok(govIcon(government.id).includes(`./src/assets/glyphs/gov_${government.id}.svg`), government.id);
   }
 });
