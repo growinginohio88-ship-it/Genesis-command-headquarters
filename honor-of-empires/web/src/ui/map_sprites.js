@@ -123,13 +123,24 @@ function fileSprite(path) {
   }
   return rec.ready ? rec.img : null;
 }
-/** WO-019: exact six-people sprite routing. City and army art remains on the legacy atlas. */
+/** Resolve a six-people city tier to its canonical per-people runtime file. */
+export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
+  if (!FOUNDATION_OLD_LOOK[culture]) return null;
+  const sheet = ERA_SHEET[eraIdOrSheet] ||
+    (Object.values(ERA_SHEET).includes(eraIdOrSheet) ? eraIdOrSheet : null);
+  if (!sheet) return null;
+  const tier = level >= 4 ? 3 : level >= 3 ? 2 : 1;
+  return `${DIR}cultures/${culture}/${sheet}_city_tier${tier}.webp`;
+}
+
+/** WO-019: exact six-people sprite routing. City tiers use direct per-people files when staged; army art remains on the legacy atlas pending D14 coverage. */
 function foundationalSprite(sheet, culture, type, opts = {}) {
   const sheetEra = Object.keys(ERA_SHEET).find(id => ERA_SHEET[id] === sheet);
   const e = ERA_INDEX[opts.eraId] ?? ERA_INDEX[sheetEra] ?? 0;
   const late = e >= 5, future = e >= 7;
   let file = null;
   switch (type) {
+    case 'city': return fileSprite(foundationalCitySpritePath(culture, opts?.eraId || sheet, opts?.level));
     case 'mine': file = late ? 'era_06_industrial_ww2_deep_mine' : `era_01_ancient_mine_${opts.terrain === 'mountains' ? 'mountain' : 'lowland'}`; break;
     case 'quarry_early': file = 'era_01_ancient_quarry'; break;
     case 'quarry_late': case 'quarry': file = late ? 'era_06_industrial_ww2_quarry' : 'era_01_ancient_quarry'; break;
