@@ -204,11 +204,29 @@ const DIPLOMACY_GLYPH = {
   gift: `<path class="acc" d="M20 12 Q14 3 8 7 Q11 13 20 12 Z"/><path class="acc" d="M20 12 Q26 3 32 7 Q29 13 20 12 Z"/><path class="ink" d="M5 12 H35 V18 H5 Z"/><path class="ink" d="M8 18 H32 V36 H8 Z"/><path class="cut" d="M5 18 H35"/><path class="acc" d="M18 12 H22 V36 H18 Z"/><circle class="acc" cx="20" cy="9" r="2"/>`,
   marriage: `<circle class="ink" cx="14" cy="20" r="9"/><circle class="ink" cx="26" cy="20" r="9"/><path class="acc" d="M18 16 Q20 12 22 16 Q24 20 20 24 Q16 20 18 16 Z"/>`,
 };
-const DIPLOMACY_LABEL = { peace: 'Peace', war: 'War', denounce: 'Denounce', trade: 'Trade', maps: 'Map exchange', intel: 'Intelligence', alliance: 'Alliance', gift: 'Gold gift', marriage: 'Royal marriage' };
+const DIPLOMACY_LABEL = {
+  peace: 'Peace', war: 'War', denounce: 'Denounce', trade: 'Trade', maps: 'Map exchange',
+  intel: 'Intelligence', alliance: 'Alliance', gift: 'Gold gift', marriage: 'Royal marriage',
+  recon: 'Spy Network', steal_tech: 'Steal Technology', sabotage: 'Sabotage',
+  incite_rebels: 'Fund Insurgents', sponsor_privateers: 'Sponsor Privateers',
+  end_trade: 'End Trade', break_alliance: 'Break Alliance', end_intel: 'End Intelligence Sharing',
+};
+const DIPLOMACY_ASSET = {
+  trade: 'dip_trade.svg', alliance: 'dip_alliance.svg', marriage: 'dip_marriage.svg',
+  recon: 'dip_recon.svg', steal_tech: 'dip_steal_tech.svg', sabotage: 'dip_sabotage.svg',
+  incite_rebels: 'dip_incite_rebels.svg', sponsor_privateers: 'dip_sponsor_privateers.svg',
+  end_trade: 'dip_end_trade.svg', break_alliance: 'dip_break_alliance.svg', end_intel: 'dip_end_intel.svg',
+};
+const GLYPH_DIR = './src/assets/glyphs/';
+const assetGlyph = (file, label, className, size) => {
+  const href = `${GLYPH_DIR}${file}`;
+  return `<svg class="gi ${className}" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:${size}px;height:${size}px;vertical-align:-3px;flex:0 0 auto"><image href="${href}" x=".7" y="1.2" width="40" height="40" opacity=".7" style="filter:brightness(0)"/><image href="${href}" x="0" y="0" width="40" height="40"/></svg>`;
+};
 export const dipIcon = (key) => {
+  const label = DIPLOMACY_LABEL[key] || 'Diplomacy';
+  if (DIPLOMACY_ASSET[key]) return assetGlyph(DIPLOMACY_ASSET[key], label, 'gi-dip', 16);
   const glyph = DIPLOMACY_GLYPH[key];
   if (!glyph) return '';
-  const label = DIPLOMACY_LABEL[key] || 'Diplomacy';
   return `<svg class="gi gi-dip" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:16px;height:16px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
 };
 
@@ -232,10 +250,24 @@ const GOV_ARCHETYPE = {
   corporate_directorate: 'network', planetary_hegemony: 'globe', synth_collective: 'network',
   feudal_monarchy: 'crown',
 };
+const GOV_BASE_ASSET = {
+  council: 'gov_council_base.svg', temple: 'gov_temple_base.svg', forum: 'gov_forum_base.svg',
+  horse: 'gov_horse_base.svg', network: 'gov_network_base.svg',
+};
 export const govIcon = (governmentId) => {
-  const glyph = GOV_GLYPH[GOV_ARCHETYPE[governmentId]];
+  const id = String(governmentId || '').toLowerCase();
+  const label = id.replaceAll('_', ' ') || 'government';
+  const direct = /^[a-z0-9_]+$/.test(id) ? `gov_${id}.svg` : null;
+  const archetype = GOV_ARCHETYPE[id];
+  const file = direct && [
+    'tribal_council','tribal_despotism','tribal_horde','chiefdom','theocracy','city_state',
+    'despotic_empire','monarchy','republic','absolute_monarchy','constitutional_monarchy',
+    'democratic_republic','vanguard_state','military_junta','corporate_directorate',
+    'planetary_hegemony','synth_collective','feudal_monarchy',
+  ].includes(id) ? direct : GOV_BASE_ASSET[archetype];
+  if (file) return assetGlyph(file, label, 'gi-gov', 17);
+  const glyph = GOV_GLYPH[archetype];
   if (!glyph) return '';
-  const label = String(governmentId || 'government').replaceAll('_', ' ');
   return `<svg class="gi gi-gov" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:17px;height:17px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
 };
 
