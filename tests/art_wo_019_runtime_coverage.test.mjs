@@ -67,3 +67,18 @@ test('five WO-020 RE-HOME cards are byte-identical copies of their original arch
     assert.deepEqual(targetBytes, sourceBytes, `${target} must be an exact re-home of ${source}`);
   }
 });
+
+test('all 276 WO-019 per-people runtime sprites have explicit resolver references', () => {
+  const resolver = readFileSync('honor-of-empires/web/src/ui/map_sprites.js', 'utf8');
+  for (const culture of CULTURES) {
+    const dir = `${ROOT}/${culture}`;
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.webp'))) {
+      const base = file.replace(/\.webp$/, '');
+      if (base.startsWith('era_01_ancient_mine_')) {
+        assert.ok(resolver.includes('`era_01_ancient_mine_${opts.terrain'), `missing terrain-aware mine resolver for ${base}`);
+      } else {
+        assert.ok(resolver.includes(`'${base}'`), `unreferenced per-people sprite: ${culture}/${file}`);
+      }
+    }
+  }
+});
