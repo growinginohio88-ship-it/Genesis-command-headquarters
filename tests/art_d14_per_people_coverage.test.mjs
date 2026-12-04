@@ -10,7 +10,7 @@ import {
 
 const ROOT = 'honor-of-empires/web/src/assets/map_sprites/cultures';
 const FOUNDATIONAL = ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'];
-const EXPANSION = ['riverland', 'island', 'steppe', 'jungle', 'highland', 'forest', 'savanna', 'volcanic'];
+const EXPANSION = ['sub_saharan', 'south_asian', 'slavic', 'steppe', 'austronesian_pacific', 'first_nations', 'circumpolar', 'andean'];
 const ERAS = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
 
 function requireWebp(path) {
