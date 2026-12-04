@@ -1,0 +1,35 @@
+file,kind,label,archetype,acc_colour,size_px,opaque_pct_before,opaque_pct_at_phone_size,md5,status
+dip_marriage.svg,diplomacy-corrected,Royal marriage,,,16,40.6,44.9,073271d5531fb3714b6eb0f3d18a411d,POLISHED
+dip_trade.svg,diplomacy-corrected,Trade (thickened),,,16,44.5,45.7,776fed858f55f5ca5e5ef3ec62204301,POLISHED
+dip_alliance.svg,diplomacy-corrected,Alliance (thickened),,,16,50.4,48.0,280390726d96b49974e1398df0eb7175,POLISHED
+dip_recon.svg,diplomacy-new-covert,Spy Network (Lift Fog),,,16,34.0,41.8,b4d47a65e0af9e90110354e2841de6c2,POLISHED
+dip_steal_tech.svg,diplomacy-new-covert,Steal Technology,,,16,64.8,64.8,a6c93d4ba57d5be80344f10e8e0f5bd8,POLISHED
+dip_sabotage.svg,diplomacy-new-covert,Sabotage Walls & Industry,,,16,41.4,44.5,ad917b93866af557d97050893f2d98fb,POLISHED
+dip_incite_rebels.svg,diplomacy-new-covert,Fund Insurgents,,,16,27.0,42.2,6e1b4daa70dddd3c49abe8f8c2705691,POLISHED
+dip_sponsor_privateers.svg,diplomacy-new-covert,Sponsor Privateers,,,16,41.0,43.8,a487c42973494ad8f4b6e35fc25e010f,POLISHED
+dip_end_trade.svg,diplomacy-new-endbreak,End Trade,,,16,37.9,41.8,be5b0a9b11429dcefee79f6cd7d73482,POLISHED
+dip_break_alliance.svg,diplomacy-new-endbreak,Break Alliance,,,16,47.3,45.3,1998bd8193739a362c5256bf1d65ae0e,POLISHED
+dip_end_intel.svg,diplomacy-new-endbreak,End Intelligence Sharing,,,16,45.7,47.3,92b63a39bc108cca48f9b819a7586e2b,POLISHED
+gov_absolute_monarchy.svg,government,Absolutist Monarchy,crown,#f0cd68,17,66.4,60.9,6186114513771f96dcf940a09f39440b,POLISHED
+gov_chiefdom.svg,government,Paramount Chiefdom,crown,#f0cd68,17,50.9,58.1,97180ddf537400d468c8da636e61bf91,POLISHED
+gov_city_state.svg,government,Oligarchic City-State,forum,#78a2e0,17,61.9,64.7,085c8fa51e9356a60a1b3609c8235b9a,POLISHED
+gov_constitutional_monarchy.svg,government,Constitutional Monarchy,crown,#f0cd68,17,58.1,64.0,246b7117e99cb0f44f22c19401a86f45,POLISHED
+gov_corporate_directorate.svg,government,Corporate-Technocratic Directorate,network,#5fcdb7,17,42.2,45.3,9e76a9abbd8d0d46f8ed29305426fb83,POLISHED
+gov_democratic_republic.svg,government,Constitutional / Parliamentary Republic,forum,#78a2e0,17,69.2,69.9,b4e83399c94d8c1e13bda5e6fbf892c2,POLISHED
+gov_despotic_empire.svg,government,Autocratic Empire,crown,#f0cd68,17,59.9,62.3,e75efdd1437d43fe604de215358460bf,POLISHED
+gov_feudal_monarchy.svg,government,Feudal Monarchy,crown,#f0cd68,17,63.3,70.9,d18a58dc7bf281843cc38c4df2ed420f,HELD_FOR_GROK
+gov_military_junta.svg,government,Military Junta / Stratocracy,gear,#a9b4c2,17,67.5,67.8,a42981939980b63e4b74bfcecee0aa99,POLISHED
+gov_monarchy.svg,government,Monarchy,crown,#f0cd68,17,52.9,54.3,8f12d5d3657f4fdfe23dd1b9d89f3ef3,POLISHED
+gov_planetary_hegemony.svg,government,Galactic / Planetary Hegemony,globe,#d46a6a,17,60.9,61.2,a45e80d287bd0dd8a1d3fe168c1f781b,POLISHED
+gov_republic.svg,government,Classical / Merchant Republic,forum,#78a2e0,17,67.1,68.5,a285b2f07b69dc17d5240e87f3105e0e,POLISHED
+gov_synth_collective.svg,government,Neural / AI-Guided Consensus,network,#5fcdb7,17,51.2,58.1,56346283d5179b1fb8b942a477bddec1,POLISHED
+gov_theocracy.svg,government,Priest-King Theocracy,temple,#c394f2,17,58.1,60.9,76f20e6b22d838966e0a8f152cc87c89,POLISHED
+gov_tribal_council.svg,government,Kinship Band / Clan Council,council,#9fb15f,17,53.6,67.8,01913bd8bc37237137895c58c7fb5cdb,HELD_FOR_GROK
+gov_tribal_despotism.svg,government,Warlord Rule,crown,#f0cd68,17,48.8,55.4,9b32f5457514fe5ecc3f01b2cd0dd978,HELD_FOR_GROK
+gov_tribal_horde.svg,government,Nomadic Khaganate / Confederacy,horse,#d29a52,17,42.2,52.9,2d9893c614eeb58c159b6dc2df7acea8,POLISHED
+gov_vanguard_state.svg,government,One-Party Vanguard State,gear,#a9b4c2,17,67.1,67.1,5aef7edd5d952629fac0cc84c1eebe5f,POLISHED
+gov_temple_base.svg,government-base,Temple archetype (corrected base),,#f0cd68,17,58.1,60.9,e5b6e4a98926dec8bd8eecca7ee036a2,POLISHED
+gov_forum_base.svg,government-base,Forum archetype (corrected base),,#f0cd68,17,66.8,67.5,00665758a777d52fa3a8cd81fad8c6f9,POLISHED
+gov_horse_base.svg,government-base,Horse archetype (redrawn base),,#f0cd68,17,42.2,52.9,54e27ce347e43c13fa0a0c021aa9b698,POLISHED
+gov_council_base.svg,government-base,Council archetype (simplified base),,#f0cd68,17,53.6,67.8,a6db1b6b74c2ad1c36fed609f8ca4bc5,HELD_FOR_GROK
+gov_network_base.svg,government-base,Network archetype (thickened base),,#f0cd68,17,42.2,45.3,f089242745eda49e863ea3a1a5aa04f3,POLISHED
