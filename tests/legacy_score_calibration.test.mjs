@@ -7,7 +7,8 @@ import { legacyScoreForCiv } from '../honor-of-empires/web/src/sim/legacy_score.
 import { evaluateVictoryProgress } from '../honor-of-empires/web/src/sim/victory.js';
 
 const SEEDS = [20261204, 20261205, 20261206];
-const CHECKPOINTS = [0, 10, 20, 40];
+const CHECKPOINTS = [0, 20, 40, 80];
+const SCORE_THRESHOLDS = [750, 1500, 2000, 2500, 3000, 3500, 4000];
 const scores = [];
 
 function settings(eraId, seed) {
@@ -82,6 +83,7 @@ test('seeded eight-era campaigns produce reproducible Legacy score distributions
       report[era.id][checkpoint] = {
         n: values.length, min: Math.min(...values), median: median(values),
         max: Math.max(...values), atOrAbove750: values.filter(x => x >= 750).length,
+        thresholdCounts: Object.fromEntries(SCORE_THRESHOLDS.map(t => [t, values.filter(x => x >= t).length])),
         playerScores: playerRows.map(x => x.score),
         withFiveWonders: rows.filter(x => x.wonders >= 5).length,
         pathProgress: pathReport,
