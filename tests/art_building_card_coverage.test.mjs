@@ -5,7 +5,7 @@ import { BUILDINGS } from '../honor-of-empires/web/src/data/rules.js';
 import { buildingCardArt } from '../honor-of-empires/web/src/ui/art.js';
 
 const ASSET_DIR = 'honor-of-empires/web/src/assets/buildings';
-const EXPECTED_UNASSIGNED = ['airfield.webp', 'rail_depot.webp'];
+const EXPECTED_UNASSIGNED = ['airfield.webp', 'armory.webp', 'media_network.webp', 'power_grid.webp', 'proving_grounds.webp', 'rail_depot.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
   assert.equal(BUILDINGS.length, 54);
@@ -20,7 +20,7 @@ test('all active building definitions resolve to an existing building-card image
   assert.equal(used.size, 35, 'expected 35 distinct shared building-card illustrations');
 });
 
-test('two currently unassigned building illustrations are explicitly inventoried, not silently lost', () => {
+test('legacy placeholder and unassigned building files are inventoried but no longer selected', () => {
   const available = readdirSync(ASSET_DIR).filter(file => file.endsWith('.webp')).sort();
   const used = new Set(BUILDINGS.map(building => buildingCardArt(building).split('/').pop()));
   const unassigned = available.filter(file => !used.has(file)).sort();
