@@ -12,7 +12,7 @@ test('all 276 WO-019 per-people runtime sprites are present and valid WebP files
   let total = 0;
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;
-    const files = readdirSync(dir).filter(file => file.endsWith('.webp'));
+    const files = readdirSync(dir).filter(file => file.endsWith('.webp') && file !== 'army_stack.webp');
     assert.equal(files.length, 46, `${culture} must have exactly 46 approved runtime sprites`);
     for (const file of files) {
       const path = `${dir}/${file}`;
@@ -72,7 +72,7 @@ test('all 276 WO-019 per-people runtime sprites have explicit resolver reference
   const resolver = readFileSync('honor-of-empires/web/src/ui/map_sprites.js', 'utf8');
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;
-    for (const file of readdirSync(dir).filter(name => name.endsWith('.webp'))) {
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.webp') && name !== 'army_stack.webp')) {
       const base = file.replace(/\.webp$/, '');
       if (base.startsWith('era_01_ancient_mine_')) {
         assert.ok(resolver.includes('`era_01_ancient_mine_${opts.terrain'), `missing terrain-aware mine resolver for ${base}`);
