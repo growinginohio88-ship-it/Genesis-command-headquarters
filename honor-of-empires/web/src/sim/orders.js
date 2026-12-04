@@ -25,9 +25,10 @@ import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression 
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
+import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
 
 const PHASE = {
-  diplomacy: 0, accept_offer: 0, decline_offer: 0,
+  diplomacy: 0, covert_op: 0, accept_offer: 0, decline_offer: 0,
   research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
@@ -70,6 +71,7 @@ export function orderCost(state, o) {
     case 'integrate': return { influence: IC.integrate };
     case 'decision': return { ...(DECISION_BY_ID[o.decisionId]?.cost || {}) };
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId) };
+    case 'covert_op': return covertOpCost(state, o.civId, o.opId);
     case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
     default: return FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
@@ -470,6 +472,17 @@ function validateBody(o, state, civ, dup) {
       if ((state.resources[o.civId]?.gold || 0) < (cost.gold || 0)) return `Need ${cost.gold} gold`;
       return true;
     }
+    case 'covert_op': {
+      if (!COVERT_OP_BY_ID[o.opId]) return 'Unknown covert operation';
+      if (!knows(state, o.civId, 'statecraft')) return 'Covert operations require Statecraft';
+      const target = state.civilizations[o.targetCivId];
+      if (!target?.alive || target.id === o.civId) return 'Choose a living foreign nation';
+      const cdKey = `${o.civId}>${o.targetCivId}`;
+      if ((state.espionageCooldown?.[cdKey] ?? -1) >= state.turn) return 'Already ran a covert operation against this nation this turn';
+      if (o.opId === 'steal_tech' && (state.espionageCooldown?.[`${o.civId}>steal_tech`] ?? -1) >= state.turn) return 'Only one technology theft may be attempted per turn';
+      if (dup(p => p.targetCivId === o.targetCivId)) return 'Already ordered a covert operation against this nation';
+      return true;
+    }
     case 'diplomacy': {
       const other = state.civilizations[o.targetCivId];
       if (!other || !other.alive || other.id === o.civId) return 'Unknown nation';
@@ -782,6 +795,7 @@ export function applyOrder(state, o, ctx) {
       }
       break;
     }
+    case 'covert_op': ctx.covertOp(o); break;
     case 'diplomacy': ctx.diplomacy(o); break;
     case 'accept_offer': case 'decline_offer': ctx.offer(o); break;
     default: if (FUTURE_ORDERS[o.type] != null) applyFuture(state, o, ctx);
