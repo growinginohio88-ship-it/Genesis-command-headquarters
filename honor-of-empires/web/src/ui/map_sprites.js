@@ -75,6 +75,11 @@ const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern',
 export function artCulture(civ, territoryId) {
   const peopleName = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
   if (FOUNDATIONAL_PEOPLE[peopleName]) return FOUNDATIONAL_PEOPLE[peopleName];
+  // Unowned resource nodes retain the map's coastal-first art treatment.
+  if (!civ && territoryId) {
+    const nodeLand = MAP.byId.get(territoryId);
+    if (nodeLand?.coastal) return 'coastal';
+  }
   // Older saves and Ancient AI may have no stored people value. Infer from the capital's
   // land so their map art still uses one of the six foundational identities.
   const land = MAP.byId.get(civ?.capitalId ?? territoryId) || MAP.byId.get(territoryId);
