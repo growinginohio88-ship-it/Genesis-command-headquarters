@@ -55,3 +55,10 @@ After the assets are approved:
 ## Do not close D14 until
 
 The runtime resolver makes no atlas-sheet request for any required live sprite type; every target is traceable to its canonical per-people master; automated coverage passes; and actual gameplay visual QA is approved. The atlas files can then be removed from runtime in a separate cleanup change while any required archival copies remain outside the runtime tree.
+
+
+## December 4 implementation reconciliation
+
+This work-order's original 40-target gap snapshot predates the completed direct-file staging and is not the current runtime count. The later D14 integration connects the 22 direct-file targets (six foundational army-stack fallbacks, eight expansion battle-clash scenes and eight expansion airfield/starport facilities), alongside the 144 six-people city images and existing direct improvement/Wonder paths. The 56 manifest-confirmed dead legacy files were archived byte-for-byte outside the web runtime.
+
+The CEO approved replacing atlas-backed improvement imagery with individual per-people files of equivalent visual quality and functionality. The atlas remains a temporary fallback until each replacement is verified; do not remove it prematurely. Legacy art-culture groups without canonical per-people masters retain compatibility routing until their own master sets and acceptance coverage are complete. D14 is therefore in a staged migration state, not a blanket atlas deletion.
