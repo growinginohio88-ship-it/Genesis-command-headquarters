@@ -111,6 +111,16 @@ The separate `Honor_of_Empires_D14_24_Asset_Pilot.zip` contains 24 preliminary 2
 - **WO-012/014:** all 44 current event stills and 48 RTK13 army sprites were reviewed in contact sheets. The stills cover the era/event range with consistent painterly scene art; three superseded source variants in the WO-012 master archive are correctly not counted as runtime assets. The army sprites cover eight eras × friendly/enemy × three sizes, with the existing 12 legacy map-army images retained. No missing runtime member was found in these deliveries; full in-game visual/performance review remains part of the gameplay QA gate.
 - **Portraits, legacy unit/building art, ship artwork, era illustrations and cinematic videos:** inventoried in the production baseline, but not all 101 portraits, 58 legacy unit images, 37 building images, 10 ship images, eight era illustrations and seven videos were individually opened in this pass. Do not confuse a verified file count with a completed visual-quality review of those older categories.
 
+## Core catalog reachability audit
+
+The core resolver/catalog comparison found:
+- **24/24 World Wonders** have matching image files and are selected by `wonderArt()`.
+- **8/8 era banners** resolve to existing files.
+- **32/32 legacy technology plates** are referenced by `techSquareArt()`; the 334 WO-009 icons are a separate prepared replacement/expansion package.
+- **96/96 active Great Person portrait-forge faces** exist (six peoples × 16 faces). Five additional files — `desert_queen.webp`, `jarl.webp`, `khan.webp`, `pharaoh.webp`, `samurai.webp` — are not selected by the current portrait-forge resolver and are retained as legacy/unassigned art.
+- **58/58 legacy unit images** and **10/10 legacy ship images** are referenced by `art.js`; all six map-ship images are referenced by `mapShipSrc()`.
+- These checks are now covered by `tests/art_core_catalog_coverage.test.mjs`.
+
 ## Existing library coverage and possible orphan assets
 
 - Current building catalog: 46 definitions.
