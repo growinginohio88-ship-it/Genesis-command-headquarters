@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { buildingCardArt } from '../honor-of-empires/web/src/ui/art.js';
 
 const cases = [
-  ['armory', './src/assets/buildings/barracks.webp'],
-  ['media_network', './src/assets/buildings/library.webp'],
-  ['power_grid', './src/assets/buildings/nuclear_plant.webp'],
-  ['proving_grounds', './src/assets/buildings/barracks.webp'],
-  ['stock_exchange', './src/assets/buildings/mint.webp'],
-  ['war_college', './src/assets/buildings/university.webp'],
-  ['war_foundry', './src/assets/buildings/factory.webp'],
+  ['armory', './src/assets/buildings/armory_illustration.svg'],
+  ['media_network', './src/assets/buildings/media_network_illustration.svg'],
+  ['power_grid', './src/assets/buildings/power_grid_illustration.svg'],
+  ['proving_grounds', './src/assets/buildings/armory_illustration.svg'],
+  ['stock_exchange', './src/assets/buildings/stock_exchange_illustration.svg'],
+  ['war_college', './src/assets/buildings/war_college_illustration.svg'],
+  ['war_foundry', './src/assets/buildings/war_foundry_illustration.svg'],
 ];
 
 test('all seven former placeholder buildings resolve to finished illustrations', () => {
