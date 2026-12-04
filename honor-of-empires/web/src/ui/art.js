@@ -484,22 +484,24 @@ export function buildingCardArt(b) {
   if (/shield|orbital_def/.test(s)) return `${A}buildings/shield_gen.webp`;
   if (/launch|spaceport|orbital/.test(s)) return `${A}buildings/launch_pad.webp`;
   if (/nuclear|reactor|fusion|antimatter/.test(s)) return `${A}buildings/nuclear_plant.webp`;
-  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid.webp`;
+  // The original 1.1 files for these seven advanced buildings were flat glyph placeholders.
+  // Route them to finished, subject-matched historical/industrial illustrations already in the library.
+  if (/power|grid|electric/.test(s)) return `${A}buildings/nuclear_plant.webp`;
   if (/radar|intel|listen/.test(s)) return `${A}buildings/radar_station.webp`;
   if (/airfield|airport|hangar/.test(s)) return `${A}buildings/airfield.webp`;
   if (/oil|derrick|refinery|pump/.test(s)) return `${A}buildings/oil_derrick.webp`;
   if (/rail|depot|station/.test(s)) return `${A}buildings/rail_depot.webp`;
   if (/hospital|sanit|clinic|sewer/.test(s)) return `${A}buildings/hospital.webp`;
-  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college.webp`;
+  if (/war_college|military_acad/.test(s)) return `${A}buildings/university.webp`;
   if (/embassy|senate|forum|court|palace|chancer|monument|amphitheatr/.test(s)) return `${A}buildings/embassy.webp`;
   if (/universit|academ|observat|lab/.test(s)) return `${A}buildings/university.webp`;
   if (/librar|school|scriptorium|printing/.test(s)) return `${A}buildings/library.webp`;
   if (/quantum/.test(s)) return `${A}buildings/power_grid.webp`;
-  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network.webp`;
-  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange.webp`;
-  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry.webp`;
-  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds.webp`;
-  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory.webp`;
+  if (/media|broadcast|press/.test(s)) return `${A}buildings/library.webp`;
+  if (/stock|exchange/.test(s)) return `${A}buildings/mint.webp`;
+  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/factory.webp`;
+  if (/proving|training/.test(s)) return `${A}buildings/barracks.webp`;
+  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/barracks.webp`;
   if (/barracks|garrison/.test(s)) return `${A}buildings/barracks.webp`;
   if (/stud_farm|stable/.test(s)) return `${A}buildings/stud_farm.webp`;
   if (/palisade/.test(s)) return `${A}buildings/palisade.webp`;
