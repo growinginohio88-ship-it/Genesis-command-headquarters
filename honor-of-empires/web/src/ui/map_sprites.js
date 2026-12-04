@@ -173,7 +173,7 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
     case 'city_damaged': file = 'improvement_city_damaged_heavy'; break;
     case 'city_ruins': file = 'improvement_city_ruins'; break;
     case 'siege_camp': file = late ? 'era_06_industrial_ww2_siege_camp' : 'era_01_ancient_siege_camp'; break;
-    case 'great_wonder': return fileSprite(foundationalWonderSpritePath(culture, opts?.wonderId));
+    case 'great_wonder': { const path = foundationalWonderSpritePath(culture, opts?.wonderId); return path ? fileSprite(path) : null; }
     case 'raw_resource_node': file = 'improvement_resource_node'; break;
     case 'supply_engineers': file = late ? 'era_06_industrial_ww2_supply_depot' : 'era_01_ancient_supply_depot'; break;
     case 'transport_hub': case 'rail_logistics': file = 'improvement_road_hub'; break;
