@@ -12,6 +12,7 @@ import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.j
 import { runCouncilAutomation } from './council_auto.js';
 import { advanceGovernance } from './governance.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
+import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
  * Every system mutates only the working state GameCore hands it.
