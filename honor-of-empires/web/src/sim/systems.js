@@ -22,7 +22,7 @@ import { CULTURE_BY_ID, GREAT_PERSON_TRAITS } from '../data/cultures.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
-import { createRng, advanceYears, advanceCalendar, calendarYears, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
+import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, strategicIncome, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
@@ -1792,10 +1792,10 @@ function diplomacyUpdates(s) {
 /* ---------- 11. calendar ---------- */
 function calendarAdvances(s) {
   const player = s.civilizations[s.playerCivilizationId];
-  // Build 3.9: The shared calendar follows the player's era directly with zero date snapping.
-  // Breakthrough technology alone advances eras — if the player advances early or late, the age arises at that exact year.
+  // CEO decision 15 / ENG-022: the shared calendar advances by the player's configured
+  // yearsPerTurn. Era changes alter the next turn's step but never reset or snap the date.
   const anchorEra = (player?.alive ? player.eraId : null) ?? s.calendar.eraId ?? 'ancient';
-  const step = Math.max(1 / 12, calendarYears(anchorEra) * paceMult(s));
+  const step = Math.max(1 / 12, yearsPerTurn(anchorEra) * paceMult(s));
   const cal = advanceCalendar(s.calendar, step);
   s.calendar = { ...cal, step: Math.round(step * 1000) / 1000, worldEra: anchorEra, eraId: anchorEra };
   // Build 1.7: Apply Scorched Earth operational stance on hostile territories
