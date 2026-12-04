@@ -153,7 +153,7 @@ export function foundationalWonderSpritePath(culture, wonderId) {
   return file ? `${DIR}cultures/${culture}/${file}.webp` : null;
 }
 
-/** WO-019: exact six-people sprite routing. City tiers use direct per-people files when staged; army art remains on the legacy atlas pending D14 coverage. */
+/** WO-019/D14: six-people direct art routing; D14 army stacks remain culture-specific fallbacks beneath era/size-specific RTK13 formations. */
 function foundationalSprite(sheet, culture, type, opts = {}) {
   const sheetEra = Object.keys(ERA_SHEET).find(id => ERA_SHEET[id] === sheet);
   const e = ERA_INDEX[opts.eraId] ?? ERA_INDEX[sheetEra] ?? 0;
