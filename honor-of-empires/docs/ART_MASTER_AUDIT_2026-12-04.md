@@ -39,11 +39,13 @@ Formats: 932 WebP, 69 PNG and 7 MP4. The 32 existing technology images are a leg
 | Work | Verified state | Runtime status |
 |---|---|---|
 | WO-019 foundational improvement art | 276/276 files, six peoples × 46; manifest hashes match; 512×512 RGBA WebP | Staged on integration branch |
-| WO-020 unit/ship cards | 310 manifest IDs: 305 new files + 5 exact-byte re-homes; 54 KEEP cards unchanged | Staged on integration branch |
+| WO-020 unit/ship cards | 310 manifest IDs: 305 new files + 5 exact-byte re-homes; all 54 pre-existing card files byte-identical to main | Staged on integration branch |
 | WO-021c glyphs | 29 runtime SVGs: 11 diplomacy + 18 government; five government base references excluded intentionally | Staged on integration branch |
 | WO-012 event stills | 44 event-specific images | Merged to main |
 | WO-014 army formations | 48 RTK13 PNGs: eight eras × two sides × three sizes | Merged to main |
 | WO-018 roads | Dirt, stone, paved/asphalt and railway renderer progression | Merged to main |
+
+The five re-homes are verified exact byte copies: `units/biplane.webp → cards/units/biplane_fighter.webp`, `units/paratroopers.webp → cards/units/paratroopers_i.webp`, `ships/submarine.webp → cards/ships/nuclear_sub.webp`, `units/repair_drone.webp → cards/units/med_pod_dropship.webp`, and `units/drop_pod.webp → cards/units/orbital_drop_support.webp`. A Git-tree comparison confirms all 54 pre-existing card files are unchanged from main; the integration branch contains 364 card files total.
 
 The integration branch's staging workflow, web build/package QA and resolver regression passed before the city-route follow-up. On the latest city-route commit, the staging workflow and web build/package QA passed; the fresh full reliability run was still running at the time of this audit.
 
