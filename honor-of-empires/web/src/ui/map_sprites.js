@@ -223,7 +223,7 @@ export function sprite(sheet, culture, type, opts = {}) {
     return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type === 'quarry_late' ? 'quarry_early' : type, opts);
   }
   // Expansion cultures have no separate late-quarry asset yet; retain their legacy quarry fallback.
-  if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type === 'quarry_late' ? 'quarry_early' : type, opts);
+  if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
   const atlasType = type === 'quarry_late' ? 'quarry_early' : type;
   const key = `${sheet}|${culture}_${atlasType}`;
   const hit = CUTS.get(key); if (hit) return hit;
