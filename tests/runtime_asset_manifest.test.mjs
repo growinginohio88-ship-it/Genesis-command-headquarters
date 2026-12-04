@@ -37,6 +37,7 @@ function requireWebp(path) {
 function requirePng(path) {
   const bytes = requireFile(path, 1000);
   assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', `invalid PNG signature: ${path}`);
+  return bytes;
 }
 
 test('every declared map atlas sheet exists as a valid local WebP', () => {
