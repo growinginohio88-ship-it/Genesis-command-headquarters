@@ -38,6 +38,10 @@ jobs:
         run: node --experimental-default-type=module --test tests/eng015_arms_control.test.mjs tests/eng015_nuclear_diplomacy.test.mjs
       - name: ENG-015 seeded Legacy score calibration
         run: node --experimental-default-type=module --test tests/legacy_score_calibration.test.mjs
+      - name: ENG-016 roster government mapping audit
+        run: node --experimental-default-type=module --test tests/eng016_government_mapping.test.mjs
+      - name: ENG-016 AI covert and diplomatic parity
+        run: node --experimental-default-type=module --test tests/eng016_ai_parity.test.mjs
       - name: ART-WO-012/014 asset manifest regression
         run: node --experimental-default-type=module --test tests/art_wo_012_014_manifest.test.mjs
       - name: ART-WO-012/014 and roads renderer regression
