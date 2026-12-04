@@ -1460,6 +1460,54 @@ export function relation(s, a, b) {
   if (!s.diplomacy[k]) s.diplomacy[k] = { status: 'peace', opinion: 0, trade: false, since: s.turn };
   return s.diplomacy[k];
 }
+function armsControlReady(s, a, b) {
+  return !!s.civilizations?.[a]?.alive && !!s.civilizations?.[b]?.alive
+    && knows(s, a, 'fusion_warheads') && knows(s, b, 'fusion_warheads')
+    && relation(s, a, b).status !== 'war';
+}
+function ratifyArmsReduction(s, a, b) {
+  if (!armsControlReady(s, a, b)) return false;
+  const r = relation(s, a, b);
+  if (r.armsReduction) return false;
+  r.armsReduction = true;
+  s.doomsday ??= { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
+  s.doomsday.clock = Math.max(0, (s.doomsday.clock || 0) - 8);
+  news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} sign a bilateral Nuclear Arms-Reduction Treaty. The Doomsday Clock moves back.`, civIds: [a, b], importance: 2, public: true });
+  return true;
+}
+function ratifyDisarmament(s, a, b) {
+  if (!armsControlReady(s, a, b)) return false;
+  const r = relation(s, a, b);
+  if (r.disarmament) return false;
+  const alreadyBound = Object.entries(s.diplomacy || {}).some(([key, treaty]) =>
+    treaty.disarmament && key.split('|').some(id => id === a || id === b));
+  if (alreadyBound) return false;
+  r.disarmament = true;
+  for (const id of [a, b]) { const c = s.civilizations[id]; c.nuclearDisarmed = true; c.nuclear = false; }
+  s.doomsday ??= { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
+  s.doomsday.clock = Math.max(0, (s.doomsday.clock || 0) - 20);
+  news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} ratify a bilateral Nuclear Disarmament Treaty. Both arsenals are stood down.`, civIds: [a, b], importance: 3, public: true });
+  return true;
+}
+function endArmsReduction(s, a, b) {
+  const r = relation(s, a, b);
+  if (!r.armsReduction) return false;
+  r.armsReduction = false;
+  news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} end their Nuclear Arms-Reduction Treaty.`, civIds: [a, b], importance: 2, public: true });
+  return true;
+}
+function withdrawDisarmament(s, a, b) {
+  const r = relation(s, a, b);
+  if (!r.disarmament) return false;
+  r.disarmament = false;
+  for (const id of [a, b]) {
+    const c = s.civilizations[id];
+    c.nuclearDisarmed = false;
+    c.nuclear = knows(s, id, 'fusion_warheads');
+  }
+  news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} withdraw from their Nuclear Disarmament Treaty. Their arsenals are reactivated.`, civIds: [a, b], importance: 3, public: true });
+  return true;
+}
 function resolveDiplomacy(s, o) {
   const me = s.civilizations[o.civId], them = s.civilizations[o.targetCivId];
   const rel = relation(s, o.civId, o.targetCivId);
@@ -1495,6 +1543,20 @@ function resolveDiplomacy(s, o) {
       else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse peace.`, civIds: [me.id, them.id], importance: 2, public: true });
       break;
     }
+    case 'propose_arms_reduction': {
+      if (them.isPlayer) { pushOffer(s, them.id, { kind: 'arms_reduction', fromCivId: me.id }); break; }
+      if ((rel.opinion || 0) >= -10) ratifyArmsReduction(s, me.id, them.id);
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline an arms-reduction treaty (opinion ${Math.round(rel.opinion || 0)}; −10 needed).`, civIds: [me.id, them.id], importance: 2 });
+      break;
+    }
+    case 'propose_disarmament': {
+      if (them.isPlayer) { pushOffer(s, them.id, { kind: 'disarmament', fromCivId: me.id }); break; }
+      if ((rel.opinion || 0) >= 50) ratifyDisarmament(s, me.id, them.id);
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse disarmament (opinion ${Math.round(rel.opinion || 0)}; 50 needed).`, civIds: [me.id, them.id], importance: 2 });
+      break;
+    }
+    case 'end_arms_reduction': endArmsReduction(s, me.id, them.id); break;
+    case 'withdraw_disarmament': withdrawDisarmament(s, me.id, them.id); break;
     case 'propose_trade': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'trade', fromCivId: me.id }); break; }
       if (rel.opinion >= -10 && !them.isTribe && tradeAgreements(s, them.id).length < tradeCapacity(s, them.id)) { rel.trade = true; rel.opinion += 10; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} sign a trade agreement.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0, public: true }); }
@@ -1576,7 +1638,7 @@ function pushOffer(s, toCivId, offer) {
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
   c.offers.push({ id, ...offer, expiresTurn: s.turn + 4 });
-  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
+  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
 function resolveOffer(s, o) {
   const civ = s.civilizations[o.civId];
@@ -1592,6 +1654,8 @@ function resolveOffer(s, o) {
   }
   if (offer.kind === 'map_exchange' && rel.status !== 'war') { exchangeMaps(s, o.civId, offer.fromCivId); rel.opinion += 3; news(s)({ kind: 'intelligence', text: `You exchange maps with ${s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId], importance: 2 }); return; }
   if (offer.kind === 'intelligence' && rel.status !== 'war') { rel.intelligenceSharing = true; news(s)({ kind: 'intelligence', text: `You begin sharing military intelligence with ${s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId], importance: 2 }); return; }
+  if (offer.kind === 'arms_reduction' && rel.status !== 'war') { ratifyArmsReduction(s, o.civId, offer.fromCivId); return; }
+  if (offer.kind === 'disarmament' && rel.status !== 'war') { ratifyDisarmament(s, o.civId, offer.fromCivId); return; }
   if (offer.kind === 'org') { const g = s.organisations?.[offer.orgId]; if (g && !g.members.includes(o.civId)) { g.members.push(o.civId); news(s)({ kind: 'diplomacy', text: `You join the ${g.name}.`, civIds: [o.civId], importance: 2, public: true }); } return; }
   if (offer.kind === 'vassal' && rel.status === 'war') { makeVassal(s, offer.fromCivId, o.civId); return; }
   if (offer.kind === 'marriage' && rel.status !== 'war') { marry(s, o.civId, offer.fromCivId); return; }
