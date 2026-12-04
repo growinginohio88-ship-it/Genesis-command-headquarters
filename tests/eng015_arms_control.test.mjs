@@ -32,6 +32,7 @@ function state() {
     territories: {}, armies: {}, cities: {}, space: {},
     doomsday: { clock: 50, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} },
     newsLog: [],
+    meta: {},
   };
 }
 
