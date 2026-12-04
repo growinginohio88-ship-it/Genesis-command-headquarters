@@ -1,7 +1,7 @@
 # Honor of Empires — Project Status
 
 **Last reconciled:** 2026-12-04  
-**Current source:** `main` at `dfd5bb94337f0337746d1194b3605273f28d765a`  
+**Current source:** `main` at `5a22854922f484512aaf268513b52c6d83b5dd59`  
 **Repository root:** `honor-of-empires/`  
 **Status:** Core implementation and major art integration are merged. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold.
 
@@ -76,8 +76,15 @@
 ## Current open PRs and holds
 
 - **PR #37:** Grok CQRO read-only QA/work-order handoff. Its recorded baseline is stale and must be refreshed to current main before use.
-- **PR #24:** ART-WO-022 comparison handoff only. CEO decision 22 holds production of the 12 category/event illustrations pending direct side-by-side comparison with the 44 event-specific stills. No production or runtime integration is authorized.
+- **PR #24:** merged as a documentation-only ART-WO-012 event-illustration production brief. No image files were generated or integrated by that merge. The separate CEO hold on the 12 category/event illustrations remains binding pending direct comparison with the 44 integrated event stills; the brief does not authorize production.
 - Older PRs #10 and #18 are stale candidate/docs branches; they are being reconciled against current main rather than treated as current release blockers.
+
+## Final art completion order — 2026-12-04
+
+- **ART-WO-025** is now merged to main at `5a22854922f484512aaf268513b52c6d83b5dd59`: `Production/ART_WO_025_FINAL_ART_COMPLETION.md`.
+- It consolidates only the remaining art work: WO-003 named Great Person portraits; WO-004/005 in-context treatment and sign-off; WO-006 Ancient building visual acceptance; eight known expansion-culture late-quarry files; and staged land-battle, city, air and naval animation production.
+- Completed PR #54/#56/#57/#59 work is explicitly protected from duplication. ART-WO-022 and ENG-012 holds remain unchanged.
+- Claude's midnight master review is a review of scope, dependencies, inventory and acceptance gates, not a claim that all new art is already produced or release-certified.
 
 ## Verified CI evidence
 
