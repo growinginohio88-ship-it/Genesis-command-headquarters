@@ -474,6 +474,7 @@ export function planAI(s, expectedTurn) {
           const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5;
           if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; }
         }
+        let moveIssued = false;
         if (best) {
           const path = cachedPath(id, a.territoryId, best.id, 'attack');
           if (path) {
@@ -503,10 +504,10 @@ export function planAI(s, expectedTurn) {
               reservedTransportFleetIds.add(fleet.id);
               break;
             }
-            if (seaReady) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
+            if (seaReady) { emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' }); moveIssued = true; }
           }
         }
-        if (!best && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
+        if (!moveIssued && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
           emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
         }
       }
