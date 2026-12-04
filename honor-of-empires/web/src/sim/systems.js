@@ -1509,6 +1509,18 @@ export function withdrawDisarmament(s, a, b) {
   news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} withdraw from their Nuclear Disarmament Treaty. Their arsenals are reactivated.`, civIds: [a, b], importance: 3, public: true });
   return true;
 }
+
+export function releaseDisarmamentOnElimination(s, a, b, treaty) {
+  if (!treaty?.disarmament) return false;
+  const survivors = [a, b].filter(id => s.civilizations?.[id]?.alive);
+  if (survivors.length !== 1) return false;
+  const id = survivors[0], civ = s.civilizations[id];
+  treaty.disarmament = false;
+  civ.nuclearDisarmed = false;
+  civ.nuclear = knows(s, id, 'fusion_warheads');
+  news(s)({ kind: 'diplomacy', text: `${civ.displayName} are released from nuclear disarmament after their treaty partner is eliminated. Their arsenal is reactivated.`, civIds: [id], importance: 2, public: true });
+  return true;
+}
 function resolveDiplomacy(s, o) {
   const me = s.civilizations[o.civId], them = s.civilizations[o.targetCivId];
   const rel = relation(s, o.civId, o.targetCivId);
@@ -1733,7 +1745,7 @@ function diplomacyUpdates(s) {
   const y = years(s);
   for (const [k, rel] of Object.entries(s.diplomacy)) {
     const [a, b] = k.split('|');
-    if (!s.civilizations[a]?.alive || !s.civilizations[b]?.alive) { delete s.diplomacy[k]; continue; }
+    if (!s.civilizations[a]?.alive || !s.civilizations[b]?.alive) { releaseDisarmamentOnElimination(s, a, b, rel); delete s.diplomacy[k]; continue; }
     const fa = s.civilizations[a].faith, fb = s.civilizations[b].faith;
     const ia = s.civilizations[a].ideology, ib = s.civilizations[b].ideology;
     const bloc = Object.values(s.organisations || {}).some(g => g.kind === 'trade' && g.members.includes(a) && g.members.includes(b));
