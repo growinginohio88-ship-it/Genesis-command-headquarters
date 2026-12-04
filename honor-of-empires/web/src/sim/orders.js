@@ -482,11 +482,13 @@ function validateBody(o, state, civ, dup) {
         case 'propose_arms_reduction':
           if (rel.status === 'war') return 'Arms reduction requires peace';
           if (!knows(state, o.civId, 'fusion_warheads') || !knows(state, o.targetCivId, 'fusion_warheads')) return 'Both nations must possess Fusion Warheads';
+          if (civ.nuclearDisarmed || other.nuclearDisarmed) return 'A signatory has already stood down its nuclear arsenal';
           if (rel.armsReduction) return 'An arms-reduction treaty is already active';
           return true;
         case 'propose_disarmament': {
           if (rel.status === 'war') return 'Disarmament requires peace';
           if (!knows(state, o.civId, 'fusion_warheads') || !knows(state, o.targetCivId, 'fusion_warheads')) return 'Both nations must possess Fusion Warheads';
+          if (civ.nuclearDisarmed || other.nuclearDisarmed) return 'A signatory has already stood down its nuclear arsenal';
           if (rel.disarmament) return 'A disarmament treaty is already active';
           const alreadyBound = Object.entries(state.diplomacy || {}).some(([key, treaty]) =>
             treaty.disarmament && key.split('|').some(id => id === o.civId || id === o.targetCivId));
