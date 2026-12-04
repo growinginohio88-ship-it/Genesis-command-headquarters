@@ -138,6 +138,12 @@ WO-023 reconciles 344 inventory rows: 288 per-culture improvement entries (232 a
 
 The production tree includes 44 event stills, 48 era/side/size army formation images, seven cinematic MP4s, map VFX/landmark atlases and procedural renderer effects. The repository inventory does not establish a complete standalone animated asset set for every proposed battle, city-development, capture, air/naval and future-warfare presentation. Do not mark the entire animation suite complete based only on a promotional overview; verify the live renderer at gameplay zoom and device sizes.
 
+## Latest automated validation
+
+On 2026-12-04, the WO-019/020/021c staging workflow completed successfully and ran **31 focused art/resolver tests: 31 passed, 0 failed**. This included the 276-sprite path/reachability check, 24 Wonder routes, city-tier path routing, building-card coverage, core catalog coverage, army sprite coverage, event/army manifest checks and atlas integrity. The workflow confirmed that the 610 art files were already staged on the integration branch; no additional binary changes were required.
+
+The Art Web Build QA also completed successfully on the latest audit commit. The broader repository Reliability Tests workflow was still running at the time of this report, at the ENG-015 seeded Legacy score calibration step; it had reported no failures before that step. Focused art QA is complete, but the full repository reliability result is not yet final.
+
 ## Required closure gates
 
 1. Stage the complete 538-file Phase 1 archive and pass its repository validation workflow.
