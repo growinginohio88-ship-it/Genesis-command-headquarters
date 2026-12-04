@@ -227,12 +227,21 @@ function culturePoolKey(civ) {
   return 'european';
 }
 
+/** Exact Ancient shield-emblem asset path; empty string keeps non-Ancient fallback behavior. */
+export function ancientEmblemArt(entity) {
+  if (!entity) return '';
+  const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const path = ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[rosterId];
+  return path ? `${A}${path}` : '';
+}
+
 /** Ancient roster shield emblem artwork; non-Ancient nations keep their procedural identity treatment. */
 export function emblemSvg(entity, size = 'sm') {
   if (!entity) return '';
   const rosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const path = ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[rosterId];
-  if (!path) return '';
+  const fullPath = ancientEmblemArt(entity);
+  if (!fullPath) return '';
+  const path = fullPath.replace(A, '');
   const dimensions = size === 'lg' ? 34 : size === 'md' ? 28 : 22;
   const name = entity.displayName || entity.name || 'Ancient Realm';
   return `<span class="hoe-emblem ${size}" title="${name.replace(/"/g, '&quot;')}" style="display:inline-flex;align-items:center;justify-content:center;width:${dimensions}px;height:${dimensions}px;vertical-align:middle;margin-left:3px"><img src="${A}${path}" alt="" width="${dimensions}" height="${dimensions}" style="display:block;width:100%;height:100%;object-fit:contain"/></span>`;
@@ -417,6 +426,11 @@ export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
   const directIcon = TECH_ICON_PATH_BY_ID[String(tech.id || '').toLowerCase()];
   if (directIcon) return `${A}${directIcon}`;
+  return techSquareArtFallback(tech);
+}
+
+export function techSquareArtFallback(tech) {
+  if (!tech) return `${A}tech/aqueduct.webp`;
   const s = ((tech.id || '') + ' ' + (tech.name || '')).toLowerCase();
   if (/dyson|antimatter|vacuum|singularity|post_scarc/.test(s)) return `${A}tech/dyson.webp`;
   if (/station|lunar|mars|terraform|ark|colony_f|cosmic|hyperspace/.test(s)) return `${A}tech/station_tech.webp`;
