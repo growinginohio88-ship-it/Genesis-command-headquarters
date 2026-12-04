@@ -15,6 +15,7 @@ import { rankInfo, EQUIP_TIERS } from '../sim/military_xp.js';
  *   - Nation/People selection cultural collage dossiers
  */
 import { ROSTER } from '../data/roster.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../data/art_asset_paths.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 
 const A = './src/assets/';
@@ -164,7 +165,28 @@ export function flagSvg(entity, size = 'sm') {
   }
 
   const border = `<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/>`;
-  return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${border}</svg></span>`;
+  const safeName = name.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const fallbackSvg = `<svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${border}</svg>`;
+  const ancientFlagPath = roster?.rosterId ? ANCIENT_FLAG_PATH_BY_ROSTER_ID[roster.rosterId] : null;
+  if (ancientFlagPath) {
+    return `<span class="hoe-flag ${size} ancient-asset" title="${safeName}"><img src="${A}${ancientFlagPath}" alt="${safeName} flag" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><svg class="hoe-flag-fallback" style="display:none" viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${border}</svg></span>`;
+  }
+  return `<span class="hoe-flag ${size}" title="${safeName}">${fallbackSvg}</span>`;
+}
+
+/** Approved ART-WO-010 Ancient shield emblem, when the entity maps to one of the 30 Ancient roster IDs. */
+export function ancientEmblemArt(entity) {
+  if (!entity) return '';
+  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
+  const roster =
+    ROSTER_BY_ID.get(entity.rosterId) ||
+    ROSTER_BY_ID.get(entity.id) ||
+    ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase()) ||
+    (node && ROSTER_BY_NAME.get((node.name || '').toLowerCase())) ||
+    null;
+  const path = roster?.rosterId ? ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[roster.rosterId] : null;
+  return path ? `${A}${path}` : '';
+}
 }
 
 /* ── Great People Portraits (18 oil portraits across eras & cultures) ── */
@@ -394,7 +416,7 @@ export function getMapShipImage(src, onLoad) {
 }
 
 /* ── Technology Square Icons ── */
-export function techSquareArt(tech) {
+export function techSquareArtFallback(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
   const s = ((tech.id || '') + ' ' + (tech.name || '')).toLowerCase();
   if (/dyson|antimatter|vacuum|singularity|post_scarc/.test(s)) return `${A}tech/dyson.webp`;
@@ -440,6 +462,12 @@ export function techSquareArt(tech) {
     case 'culture': return ['ancient', 'bronze', 'medieval'].includes(tech.era) ? `${A}tech/religion.webp` : `${A}tech/printing.webp`;
     default: return `${A}tech/aqueduct.webp`;
   }
+}
+
+/** Exact WO-009 icon for every active technology; legacy painted plates remain the onerror fallback. */
+export function techSquareArt(tech) {
+  const path = TECH_ICON_PATH_BY_ID[String(tech?.id || '').toLowerCase()];
+  return path ? `${A}${path}` : techSquareArtFallback(tech);
 }
 
 /* ── Province Building Cards ── */
