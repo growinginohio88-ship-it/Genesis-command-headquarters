@@ -99,6 +99,16 @@ The full WO-018 package supplies the 144 era-specific city files (six peoples ×
 
 The separate `Honor_of_Empires_D14_24_Asset_Pilot.zip` contains 24 preliminary 256×256 images only. It is not an accepted production-master package, does not replace the 144 full-resolution city delivery, and does not cover the 16 expansion-culture subjects. Do not silently promote it to production or delete atlas fallback based on it.
 
+## Visual consistency review
+
+- **WO-019:** all six 46-sprite culture sheets were reviewed at enlarged contact-sheet scale. The isometric miniature style is coherent across peoples; the terrain/culture cues are distinct, and the 40px map-read test in Muse's QA passed. The 24 wonder sprites (four named wonders × six peoples) are present and are now covered by a direct per-people resolver test.
+- **WO-020:** all 305 delivered unit/ship cards were reviewed in four era contact sheets. Painterly historical scene composition, lighting and role differentiation are broadly consistent; no obvious missing card, exact duplicate or broken crop was found. Muse's QA flags four weakest near-pairs at 56px but records them as distinguishable at 96px and 280px. The delivered cards are cinematic scene illustrations, which differs from the draft Art Bible v0.1 §3 proposal for isolated full-body transparent unit renders. Treat this as a documented format/style divergence, not a silent defect; the delivered card set should remain intact unless the CEO changes the approved card direction.
+- **WO-018:** all six city contact sheets were reviewed. City size and era progression are readable, with clear people/terrain identity and transparent backgrounds.
+- **WO-009/010:** sampled Ancient, Medieval and Future technology-icon sheets; inspected all 30 flags and 30 emblems. The medallion system is consistent across sampled eras; the heraldry set is visually coherent and distinct.
+- **WO-021c:** all 29 runtime glyphs were rendered and reviewed together. Stroke weight, contrast and family styling are consistent; five base SVGs remain reference-only as intended.
+- **WO-012/014:** the 44 event stills and 48 RTK13 sprites are present and covered by file/resolver tests. Their full in-game visual/performance review remains part of the gameplay QA gate.
+- **Portraits, legacy unit/building art, ship artwork, era illustrations and cinematic videos:** inventoried in the production baseline, but not all 101 portraits, 58 legacy unit images, 37 building images, 10 ship images, eight era illustrations and seven videos were individually opened in this pass. Do not confuse a verified file count with a completed visual-quality review of those older categories.
+
 ## Existing library coverage and possible orphan assets
 
 - Current building catalog: 46 definitions.
