@@ -49,10 +49,9 @@ test('six foundational peoples retain the complete eight-era three-tier city pat
     for (const era of ERAS) {
       for (const level of [1, 2, 3, 4, 5]) {
         const tier = level >= 4 ? 3 : level >= 3 ? 2 : 1;
-        assert.equal(
-          foundationalCitySpritePath(culture, era, level),
-          `./src/assets/map_sprites/cultures/${culture}/${ERA_SHEET[era]}_city_tier${tier}.webp`
-        );
+        const path = foundationalCitySpritePath(culture, era, level);
+        assert.equal(path, `./src/assets/map_sprites/cultures/${culture}/${ERA_SHEET[era]}_city_tier${tier}.webp`);
+        requireWebp(`honor-of-empires/web/${path.replace(/^\.\//, '')}`);
         count++;
       }
     }
