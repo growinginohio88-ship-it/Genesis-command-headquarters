@@ -366,8 +366,9 @@ export function planAI(s, expectedTurn) {
     }
     // Diplomatic gifts: spend a modest surplus to repair relations before hostility hardens.
     if (!civ.isTribe && st.gold > 1000 && jitter('diplomatic-gift') < 0.12) {
+      const alreadyOrderedDiplomacy = new Set(orders.filter(o => o.civId === id && o.type === 'diplomacy').map(o => o.targetCivId));
       const recipient = [...neigh].filter(o => s.civilizations[o]?.alive && !s.civilizations[o]?.isTribe
-        && rel(s, id, o).status === 'peace' && (rel(s, id, o).opinion || 0) < 15)
+        && !alreadyOrderedDiplomacy.has(o) && rel(s, id, o).status === 'peace' && (rel(s, id, o).opinion || 0) < 15)
         .sort((a, b) => (rel(s, id, a).opinion || 0) - (rel(s, id, b).opinion || 0))[0];
       if (recipient) {
         const amount = Math.min(150, Math.max(50, Math.floor(st.gold * 0.03 / 10) * 10));
