@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
 import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
@@ -101,4 +102,37 @@ test('all 48 RTK13 army formations resolve to valid 128x128 PNGs', () => {
     count++;
   }
   assert.equal(count, 48);
+});
+
+const PHASE1_MANIFEST = 'projects/HONOR_OF_EMPIRES/Production/manifests/PHASE1_RUNTIME_ASSET_MANIFEST.json';
+
+test('staged Phase 1 technology, heraldry and six-people city payload matches its manifest', {
+  skip: !existsSync(PHASE1_MANIFEST),
+}, () => {
+  const manifest = JSON.parse(readFileSync(PHASE1_MANIFEST, 'utf8'));
+  const rows = manifest.runtime_assets || [];
+  assert.equal(manifest.asset_count, 538);
+  assert.equal(rows.length, 538);
+  assert.equal(new Set(rows.map(row => row.asset_id)).size, 538, 'asset IDs must be unique');
+  assert.equal(new Set(rows.map(row => row.runtime_path)).size, 538, 'runtime paths must be unique');
+  assert.equal(new Set(rows.map(row => row.sha256)).size, 538, 'approved artwork must not contain duplicate file content');
+  const counts = rows.reduce((out, row) => {
+    out[row.work_order] = (out[row.work_order] || 0) + 1;
+    return out;
+  }, {});
+  assert.deepEqual(counts, { 'ART-WO-009': 334, 'ART-WO-010': 60, 'ART-WO-018': 144 });
+  for (const row of rows) {
+    assert.ok(row.runtime_path.startsWith('honor-of-empires/web/src/assets/'), row.runtime_path);
+    const bytes = requireFile(row.runtime_path, 1000);
+    assert.equal(bytes.length, row.bytes, `byte count mismatch: ${row.runtime_path}`);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), row.sha256, `SHA-256 mismatch: ${row.runtime_path}`);
+    if (row.format === 'webp') {
+      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', row.runtime_path);
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', row.runtime_path);
+    } else if (row.format === 'png') {
+      assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', row.runtime_path);
+    } else {
+      assert.fail(`unexpected runtime format: ${row.format}`);
+    }
+  }
 });
