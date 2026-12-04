@@ -4,6 +4,7 @@
  * in src/assets/map_sprites/<sheet>.webp; map_atlas.js holds where each sits. */
 import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
+import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -33,6 +34,12 @@ const OCEANIAN_BY_COUNTRY = { Brazil: 'first_nations', Mongolia: 'steppe', China
   Turkey: 'greco_roman', Yemen: 'middle_eastern', 'Saudi Arabia': 'middle_eastern', Oman: 'middle_eastern', Tajikistan: 'steppe', Pakistan: 'south_asian' };
 /** The eight new cultures' sprites are single files (src/assets/map_sprites/cultures/<culture>/<sheet>_<subject>.webp). */
 const NEW_CULTURES = new Set(['sub_saharan', 'south_asian', 'slavic', 'steppe', 'austronesian_pacific', 'first_nations', 'circumpolar', 'andean']);
+/** City identity is the six approved foundational peoples; regional/subculture art is not a parallel city system. */
+const PEOPLE_ART = {
+  'Woodland People': 'woodland', 'Mountain People': 'mountain', 'Plains People': 'plains',
+  'Coastal People': 'coastal', 'Desert People': 'desert', 'Arctic People': 'arctic',
+};
+const PEOPLE_ART_CULTURES = new Set(Object.values(PEOPLE_ART));
 /** Renderer sprite type → [batch sheet, subject] (null sheet = the era sheet). Types with no new equivalent fall back to OLD_LOOK. */
 const NEW_TYPE = {
   city: [null, 'city'], army_small: [null, 'army_stack'], army_large: [null, 'army_stack'], mine: ['mine', null],
@@ -109,7 +116,7 @@ function newCultureSprite(sheet, culture, type, opts) {
   return fileSprite(`${DIR}cultures/${culture}/${file}_${subject}.webp`) || null;
 }
 export function sprite(sheet, culture, type, opts) {
-  if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
+  if (NEW_CULTURES.has(culture) || PEOPLE_ART_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
   const key = `${sheet}|${culture}_${type}`;
   const hit = CUTS.get(key); if (hit) return hit;
   const r = ATLAS[sheet]?.[`${culture}_${type}`]; if (!r) return null;
@@ -171,14 +178,22 @@ export function fleetSprite(civ, territoryId, army) {
   else if (e >= 4 || /caravel|carrack|frigate|galleon|man_of_war|ship_of_the_line/.test(keys)) type = 'naval_sail';
   return sprite('exp_04_naval', cul, type);
 }
-/** A city: the owner's era and culture; burning while besieged, rubble when razed. */
+/** A city uses its owner's foundational people, never a separate regional/subculture city-art route.
+ *  The six-people package supplies normal city tiers. Until those binaries are staged (or if one is missing),
+ *  fall back to the shared atlas city rather than returning no sprite or selecting regional art.
+ *  Siege/ruin states use the shared neutral damage atlas because the 144-image package contains normal cities only.
+ */
 export function citySprite(civ, territoryId, city) {
-  const cul = artCulture(civ, territoryId);
-  if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
-  if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  return sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
+  const home = MAP.byId.get(civ?.capitalId ?? territoryId) || MAP.byId.get(territoryId);
+  const peopleName = civ?.people || (home ? peopleOfLand(home) : 'Plains People');
+  const peopleArt = PEOPLE_ART[peopleName] || PEOPLE_ART[home ? peopleOfLand(home) : 'Plains People'] || 'plains';
+  if (city?.ruins) return sprite('exp_06_damage_siege', 'european', 'city_ruins');
+  if (city?.siege) return sprite('exp_06_damage_siege', 'european', 'city_damaged');
+  const sheet = eraSheet(civ?.eraId);
+  return sprite(sheet, peopleArt, 'city', { level: city?.level })
+    || sprite(sheet, 'european', 'city', { level: city?.level });
 }
-export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp'); }
+export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', 'european', 'siege_camp'); }
 
 /** Improvement sprites for a city: its defences, wonders, works and hubs, most telling first, at most `max`.
  *  ctx: { hasDeposit, railway, airbase, wonder } */
