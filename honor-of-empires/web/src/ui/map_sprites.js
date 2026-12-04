@@ -133,6 +133,13 @@ export function foundationalCitySpritePath(culture, eraIdOrSheet, level = 2) {
   return `${DIR}cultures/${culture}/${sheet}_city_tier${tier}.webp`;
 }
 
+/** Resolve a named World Wonder to its canonical six-people runtime file. */
+export function foundationalWonderSpritePath(culture, wonderId) {
+  if (!FOUNDATION_OLD_LOOK[culture]) return null;
+  const file = FOUNDATION_WONDERS[wonderId];
+  return file ? `${DIR}cultures/${culture}/${file}.webp` : null;
+}
+
 /** WO-019: exact six-people sprite routing. City tiers use direct per-people files when staged; army art remains on the legacy atlas pending D14 coverage. */
 function foundationalSprite(sheet, culture, type, opts = {}) {
   const sheetEra = Object.keys(ERA_SHEET).find(id => ERA_SHEET[id] === sheet);
@@ -166,7 +173,7 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
     case 'city_damaged': file = 'improvement_city_damaged_heavy'; break;
     case 'city_ruins': file = 'improvement_city_ruins'; break;
     case 'siege_camp': file = late ? 'era_06_industrial_ww2_siege_camp' : 'era_01_ancient_siege_camp'; break;
-    case 'great_wonder': file = FOUNDATION_WONDERS[opts.wonderId]; break;
+    case 'great_wonder': return fileSprite(foundationalWonderSpritePath(culture, opts?.wonderId));
     case 'raw_resource_node': file = 'improvement_resource_node'; break;
     case 'supply_engineers': file = late ? 'era_06_industrial_ww2_supply_depot' : 'era_01_ancient_supply_depot'; break;
     case 'transport_hub': case 'rail_logistics': file = 'improvement_road_hub'; break;
