@@ -9,7 +9,7 @@
 
 - Preserve the CEO-approved Vision Charter and current gameplay decisions. Do not redesign or silently reinterpret approved systems.
 - The **807-territory map is the frozen official baseline** unless the CEO explicitly changes it. Preserve stable territory IDs and the approved geographic baseline.
-- **Deterministic order sequencing is deferred pending a CEO vote.** Do not implement, assume approval, or make dependent architecture decisions before that vote.
+- **CEO Decision 1 (2026-12-03): retain the existing deterministic `compareOrders` rule.** Do not redesign the comparator or submitted-order policy. The decision is settled; only regression and integration validation remain.
 - Gemini is the temporary engineering lead for work previously assigned to Claude while Claude's usage is unavailable. This is an assignment arrangement, not a change to the long-term leadership charter.
 - Single-player and local/offline save behavior remain the current target unless the CEO approves a change.
 - Work should be package-scoped, independently testable, documented, and integrated through reviewable changes.
@@ -31,7 +31,7 @@ Each work order should record: owner, scope, dependencies, files/modules affecte
 | CODE-WO-003 | World Map & Territory Data | Protect and validate frozen 807-territory map baseline, stable IDs, geometry integrity, adjacency, wrapping, coordinate reference, and data provenance. No territory count or topology changes without CEO authorization. | In Progress / Baseline Frozen | Open |
 | CODE-WO-004 | Map Rendering & LOD | Map renderer performance, zoom levels, pan/wrap behavior, border rendering, hit-testing, clipping, terrain/political display, and mobile rendering. Keep renderer geometry separate from canonical simulation data. | Ready to Assign | Open |
 | CODE-WO-005 | Territory Ownership & Political Map | Dynamic owner colors, neutral/unclaimed styling, capital markers, selection outlines, ownership updates, border consistency, and map-to-state synchronization. | Ready to Assign | Open |
-| CODE-WO-006 | Game State & Turn Engine | Turn lifecycle, pause/advance controls, turn resolution order, state transitions, notification timing, and deterministic simulation foundations. **Any change to deterministic order sequencing remains deferred until CEO vote.** | Partially Deferred | Open |
+| CODE-WO-006 | Game State & Turn Engine | Turn lifecycle, pause/advance controls, turn resolution order, state transitions, notification timing, and deterministic simulation foundations. **CEO Decision 1 locks the existing comparator; no redesign is authorized.** | Partially Complete | Open |
 | CODE-WO-007 | Realm, Cities & Territory Management | Realm screens, city state, territory details, governors, population, buildings, civic management, and validated interactions with simulation state. | Ready to Assign | Open |
 | CODE-WO-008 | Economy & Resource Simulation | Food, production, gold, upkeep, trade flows, resource balances, yields, costs, and economy validation. Maintain transparent formulas and testable balance rules. | Ready to Assign | Open |
 | CODE-WO-009 | Military Simulation & Recruitment | Unit definitions, recruitment, upkeep, upgrades, movement, combat resolution, army composition, and military UI contracts. | Ready to Assign | Open |
@@ -60,10 +60,10 @@ Each work order should record: owner, scope, dependencies, files/modules affecte
 ## Current known priorities / protected decisions
 
 1. Protect the 807-territory map baseline and stable IDs.
-2. Keep deterministic order sequencing deferred until the CEO vote.
-3. Validate current build and repository before assigning implementation against any assumed file/module layout.
+2. Preserve the CEO-approved `compareOrders` policy; do not redesign it.
+3. Use current main `bf89e07e` as the verified 2026-12-03 baseline, not older candidate SHAs.
 4. Keep fog-of-war intelligence boundaries and save/load correctness in the architecture and test plans.
-5. Ensure later-era starts use historically appropriate nation rosters and locations rather than the six Ancient starter cultures.
+5. Complete the remaining all-nation historical placement review; existing tests already cover all roster anchors and representative starts in all eight eras.
 6. Maintain single-player, local-save, offline-first assumptions unless approved otherwise.
 
 ## Delegation protocol
@@ -84,22 +84,22 @@ Each delegate must:
 - ART-001 production tracking issue: GitHub Issue #8
 
 
-## Evidence-backed status reconciliation — 2026-12-01
+## Evidence-backed status reconciliation — refreshed 2026-12-03 against main `bf89e07e`
 
 This snapshot replaces assumptions based on the original “Initial status” column. Statuses below are limited to evidence present in the current candidate branch and prior reviewed deliveries. “Ready for Review” is not “Approved” or “Integrated”; PR #9 remains draft and unmerged.
 
 | WO ID | Current status | Evidence and remaining boundary |
 |---|---|---|
-| CODE-WO-001 — Repository & Build Baseline | Ready for Review | 1.1 source baseline imported and verified through PR #4; ENG-001 build/test harness and API 36 Android evidence are in draft PR #9. CEO review/merge still pending. |
+| CODE-WO-001 — Repository & Build Baseline | Integrated for automated build baseline | ENG-001/PR #9 is merged. Reproducible Node/Gradle build helpers, API 36 configuration, unsigned AAB/test APK workflow, emulator launch and persistence checks are integrated. Physical-device validation remains under CODE-WO-020/022/030. |
 | CODE-WO-002 — Architecture & Module Boundaries | Partially Complete | Project architecture, ownership rules, and integration contracts are documented. A complete runtime/data-flow architecture audit is not evidenced. |
-| CODE-WO-003 — World Map & Territory Data | Ready for Review | The 807-territory map is frozen; the full integrity test pins IDs and geometry and checks land/sea adjacency and references. Test is in PR #9; do not change map data. |
-| CODE-WO-006 — Game State & Turn Engine | Partially Complete / CEO Decision Pending | Lifecycle and core regression tests exist; comparator behavior is preserved. CEO-SEQ-001 remains deferred, and no sequencing policy change is authorized. |
-| CODE-WO-013 — Historical Eras & Scenario Starts | Partially Complete / Historical Placement Review Required | P0-C campaign lifecycle coverage creates a real campaign for every supported era and verifies eligible starts, selected-era identity, turn-zero state, player civilization, capital, city, and 807 territories. This does **not** yet prove era-specific roster correctness, historically plausible capital placement, starting forces/resources/technology, or all nation-anchor cases. Do not reassign the whole package; close only the unverified acceptance items. |
+| CODE-WO-003 — World Map & Territory Data | Integrated / baseline protected | The 807-territory map is frozen; `tests/map_integrity_full.test.mjs` is integrated and pins IDs/geometry while checking land/sea adjacency and references. Do not change map data. |
+| CODE-WO-006 — Game State & Turn Engine | Partially Complete / sequencing decision recorded | Lifecycle and core regression tests are integrated. CEO Decision 1 (2026-12-03) explicitly retains the existing `compareOrders` policy. `tests/sequencing_compliance.test.mjs` verifies phase precedence, determinism and GameCore integration; its fairness printout is descriptive evidence, not a reason to change the approved policy. |
+| CODE-WO-013 — Historical Eras & Scenario Starts | Partially Complete / all-nation placement review remains | `tests/historical_start_acceptance.test.mjs` verifies 335 unique roster IDs and valid anchors for every nation; one representative player start per era; era-correct AI rosters; player homeland proximity within 40 degrees; capital/city/garrison; starting units, resources, research and era systems; and all 807 territories. It does not exercise every one of the 335 nations as a player start or prove every AI capital is near its own historical anchor. |
 | CODE-WO-016 — User Interface & Navigation | Partially Complete / Ready for Review on Save UI Scope | ENG-010 delivers save/continue/recovery and import/export integration in PR #9. Full navigation, accessibility, and every-screen acceptance are not evidenced. |
 | CODE-WO-017 — Events, Newspaper & Notifications | Partially Complete / Ready for Review on Newspaper Scope | Newspaper visibility, historical exploration, public/private diplomacy, and battle-report access have focused regression coverage. Full event-trigger, notification-queue, and 12-turn retention acceptance remains open. |
-| CODE-WO-019 — Save/Load & Local Persistence | Ready for Review | ENG-002 delivers IndexedDB repository, three rotating autosaves, ten manual slots, protected milestones, recovery, migration, import/export, and quota-safe behavior with focused acceptance tests in PR #9. |
+| CODE-WO-019 — Save/Load & Local Persistence | Integrated / focused acceptance passed | ENG-002/PR #9 is merged: IndexedDB repository, three rotating autosaves, ten manual slots, protected milestones, recovery, migration, import/export and quota-safe behavior are integrated with focused acceptance tests. Full long-campaign/device durability remains a release gate. |
 | CODE-WO-021 — Audio & Music Runtime | Not Started | No audio-runtime acceptance evidence is recorded in this register. The sequencing regression test is unrelated to audio and must not be counted here. |
-| CODE-WO-023 — Automated Testing & QA Harness | Ready for Review | Node-based regression tests and reliability CI are present in PR #9. Broad release QA remains deferred; this does not imply all gameplay domains are covered. |
+| CODE-WO-023 — Automated Testing & QA Harness | Integrated / focused reliability CI | Node-based regression suites and reliability CI are integrated. Coverage is domain-focused; the full ENG-012 multi-seed, long-campaign and physical-device matrix remains held pending CEO authorization. |
 | CODE-WO-027 — Integration & Release Management | Partially Complete / Ready for Review | Branch/PR governance, ownership manifests, integration status, and rollback/hand-off notes are documented. PR #9 still requires CEO review and approval before merge. |
 | CODE-WO-029 — Documentation & Developer Handoff | Partially Complete / Ready for Review | Production plan, engineering/art work orders, project status, and test instructions are documented. Final system-wide documentation remains open. |
 
