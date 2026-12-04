@@ -496,7 +496,7 @@ export function buildingCardArt(b) {
   if (/embassy|senate|forum|court|palace|chancer|monument|amphitheatr/.test(s)) return `${A}buildings/embassy.webp`;
   if (/universit|academ|observat|lab/.test(s)) return `${A}buildings/university.webp`;
   if (/librar|school|scriptorium|printing/.test(s)) return `${A}buildings/library.webp`;
-  if (/quantum/.test(s)) return `${A}buildings/power_grid.webp`;
+  if (/quantum/.test(s)) return `${A}buildings/power_grid_illustration.svg`;
   if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network_illustration.svg`;
   if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange_illustration.svg`;
   if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry_illustration.svg`;
