@@ -30,6 +30,13 @@ import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
+
+/** Enemy territory data available to this planner under current fog of war. */
+export function knownEnemyTerritories(state, civId, enemyIds, owned) {
+  return enemyIds.flatMap(enemyId => (owned.get(enemyId) || [])
+    .filter(territory => isVisibleToCiv(state, civId, territory.id)));
+}
+
 /** A balanced army that answers the enemy's: fill the role furthest below its share, leaning toward counters. */
 const ROLE_WEIGHT = { inf: 0.34, ranged: 0.18, spear: 0.14, cav: 0.14, lightcav: 0.06, elephant: 0.04, art: 0.1, armor: 0.22, at: 0.08, gunship: 0.05, aa: 0.04 };
 function chooseUnit(s, id, units, enemies, jitter, idx = null) {
@@ -405,7 +412,7 @@ export function planAI(s, expectedTurn) {
       if (!stubborn && warTurns > 4 && (acceptsPeace(s, id, e) || warTurns > 15) && jitter('peace-conference-' + e) < 0.35) {
         let remaining = peaceBudget(s, id, e);
         const deal = {};
-        const enemyLand = owned.get(e) || [];
+        const enemyLand = knownEnemyTerritories(s, id, [e], owned);
         if (remaining >= 45 && (enemyLand.length <= 6 || knownPower(s, e, id) < P(id) * 0.45)) {
           deal.vassalize = true; remaining -= 45;
         } else {
@@ -426,7 +433,7 @@ export function planAI(s, expectedTurn) {
     }
     // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
     if (enemies.length) {
-      const enemyTerr = enemies.flatMap(e => owned.get(e) || []);
+      const enemyTerr = knownEnemyTerritories(s, id, enemies, owned);
       for (const a of myArmies) {
         if (a.order) continue;
         const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
@@ -464,7 +471,7 @@ export function planAI(s, expectedTurn) {
       if (ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
       for (const t of ports) { const ships = {}; let sc = 0; for (const [u, c] of Object.entries(s.cities[t.id]?.garrison || {})) if (UNIT_BY_ID[u]?.naval && c > 0) { ships[u] = c; sc += c; } if (sc >= 2 && fleets.length < 3) { emit({ type: 'form_army', territoryId: t.id, units: ships }); break; } }
       const home = ports[0]?.id;
-      const enemyHarbors = enemies.length ? enemies.flatMap(e => (owned.get(e) || []).filter(t => hasHarbor(s, t.id))) : [];
+      const enemyHarbors = knownEnemyTerritories(s, id, enemies, owned).filter(t => hasHarbor(s, t.id));
       for (const f of fleets) {
         if (f.order) continue;
         const me = pointOf(f.territoryId);
@@ -577,6 +584,7 @@ export function planAI(s, expectedTurn) {
       for (const t of mine) {
         if (!hasHarbor(s, t.id) || s.territories[t.id].blockadedBy) continue;
         for (const c of voyageTargets(t.id, COLONY.range, deep)) {
+          if (!isVisibleToCiv(s, id, c)) continue;
           const T = s.territories[c]; if (T.owner) continue;
           const v = terr(c).fertility * 2 + T.pop;
           if (v > bv) { bv = v; best = c; }
@@ -594,7 +602,7 @@ export function planAI(s, expectedTurn) {
     // trade and friendship
     if (!civ.isTribe && knows(s, id, 'currency') && jitter('trade') < 0.3) {
       const neigh = new Set();
-      for (const t of mine) for (const n of [...terr(t.id).adj, ...terr(t.id).sea]) { const o = s.territories[n].owner; if (o && o !== id) neigh.add(o); }
+      for (const t of mine) for (const n of [...terr(t.id).adj, ...terr(t.id).sea]) { if (!isVisibleToCiv(s, id, n)) continue; const o = s.territories[n].owner; if (o && o !== id) neigh.add(o); }
       // partners holding resources we lack come first (strategic imports, 0.11)
       const lack = STRATEGIC.filter(x => knows(s, id, x.reveal) && !((st[x.id] || 0) > 10)).map(x => x.id);
       const order = [...neigh].sort((a, b) => lack.filter(k => (s.resources[b]?.[k] || 0) > 5).length - lack.filter(k => (s.resources[a]?.[k] || 0) > 5).length || a.localeCompare(b));
@@ -613,7 +621,7 @@ export function planAI(s, expectedTurn) {
     const id = civ.id, enemies = enemiesNow(s, id).map(([k]) => k.split('|').find(x => x !== id)); let n = 0;
     if (!enemies.length) continue;
     const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
-    const enemyTerr = enemies.flatMap(e => owned.get(e) || []), mineT = owned.get(id) || [];
+    const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
     for (const a of (armiesByOwner.get(id) || [])) {
       if (a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
