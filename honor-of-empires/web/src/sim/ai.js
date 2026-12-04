@@ -364,6 +364,37 @@ export function planAI(s, expectedTurn) {
         .sort((a, b) => rel(s, id, b).opinion - rel(s, id, a).opinion)[0];
       if (friend) emit({ type: 'diplomacy', action: 'propose_alliance', targetCivId: friend });
     }
+    // Diplomatic gifts: spend a modest surplus to repair relations before hostility hardens.
+    if (!civ.isTribe && st.gold > 1000 && jitter('diplomatic-gift') < 0.12) {
+      const alreadyOrderedDiplomacy = new Set(orders.filter(o => o.civId === id && o.type === 'diplomacy').map(o => o.targetCivId));
+      const recipient = [...neigh].filter(o => s.civilizations[o]?.alive && !s.civilizations[o]?.isTribe
+        && !alreadyOrderedDiplomacy.has(o) && rel(s, id, o).status === 'peace' && (rel(s, id, o).opinion || 0) < 15)
+        .sort((a, b) => (rel(s, id, a).opinion || 0) - (rel(s, id, b).opinion || 0))[0];
+      if (recipient) {
+        const amount = Math.min(150, Math.max(50, Math.floor(st.gold * 0.03 / 10) * 10));
+        emit({ type: 'diplomacy', action: 'gift_gold', targetCivId: recipient, amount });
+      }
+    }
+    // Covert operations use the same order validator and affordability path as player orders.
+    if (!civ.isTribe && knows(s, id, 'statecraft') && st.gold > 500 && st.influence > 50
+      && jitter('covert-operation') < 0.22) {
+      const targetId = enemies[0] || [...neigh]
+        .filter(o => s.civilizations[o]?.alive && !s.civilizations[o]?.isTribe && rel(s, id, o).status === 'peace')
+        .sort((a, b) => knownPower(s, b, id) - knownPower(s, a, id))[0];
+      if (targetId) {
+        const target = s.civilizations[targetId];
+        const ownTechs = s.research[id]?.known?.length || 0;
+        const targetTechs = s.research[targetId]?.known?.length || 0;
+        const hasPort = Object.values(s.cities || {}).some(city =>
+          s.territories[city.territoryId]?.owner === targetId && hasHarbor(s, city.territoryId));
+        const opId = targetTechs >= ownTechs + 3 ? 'steal_tech'
+          : enemies.includes(targetId) ? 'sabotage'
+          : (target.stability ?? 70) < 50 ? 'incite_rebels'
+          : civ.aiArchetype === 'economic' && hasPort ? 'sponsor_privateers'
+          : 'recon';
+        emit({ type: 'covert_op', targetCivId: targetId, opId });
+      }
+    }
     if (enemies.length && knows(s, id, 'feudalism') && st.influence > 40) emit({ type: 'decision', decisionId: 'call_banners' });
     for (const e of enemies) {
       const r = rel(s, id, e);
