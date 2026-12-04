@@ -496,7 +496,7 @@ function validateBody(o, state, civ, dup) {
           return true;
         }
         case 'end_arms_reduction': return rel.armsReduction ? true : 'No arms-reduction treaty is active';
-        case 'withdraw_disarmament': return rel.disarmament ? true : 'No bilateral disarmament treaty is active';
+        case 'withdraw_disarmament': return rel.status === 'war' ? 'Disarmament withdrawal requires peace' : rel.disarmament ? true : 'No bilateral disarmament treaty is active';
         case 'propose_trade': {
           if (rel.status === 'war') return 'At war'; if (rel.trade) return 'Agreement exists';
           if (!knows(state, o.civId, 'currency')) return 'Trade agreements require Currency';
