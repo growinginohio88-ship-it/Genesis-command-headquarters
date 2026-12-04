@@ -15,7 +15,7 @@ WO-019 covers 46 sprites for each of six peoples: Woodland, Mountain, Plains, Co
 
 WO-020 has 310 manifest rows: 305 delivered WebP files plus five RE-HOME rows. Its 305 SHA-256 values match. The manifest resolves to 263 unit-card IDs and 47 ship-card IDs (310 distinct IDs total). All 310 IDs were checked against the combined base UNITS, NEW_UNITS and EXPANDED_UNITS catalog definitions; none are orphaned.
 
-WO-021c has 34 SVGs: 11 diplomacy glyphs, 18 individual government glyphs and five archetype base glyphs. All MD5 values match the manifest. All 34 XML documents parse successfully.
+WO-021c has 34 SVGs: 11 diplomacy glyphs, 18 individual government glyphs and five archetype base references. All MD5 values match the manifest. All 34 XML documents parse successfully. Only the 29 diplomacy/government glyphs are runtime assets; the five base SVGs are reference-only and are not shipped.
 
 ## Production code prepared on this branch
 
@@ -23,7 +23,7 @@ WO-021c has 34 SVGs: 11 diplomacy glyphs, 18 individual government glyphs and fi
 - WO-019: the city renderer now queries `wonderAtTerritory` for the actual built or in-progress World Wonder. Future space megaprojects remain a separate visual treatment.
 - WO-020: adds an exact 310-ID manifest and routes each definition to its approved `cards/units` or `cards/ships` path. The original 54 KEEP card definitions are retained.
 - WO-020: five RE-HOME targets reuse the exact existing production blob data (no repainting): `biplane_fighter`, `paratroopers_i`, `nuclear_sub`, `med_pod_dropship`, `orbital_drop_support`.
-- WO-021c: routes the 11 approved diplomacy SVGs and 18 government-specific SVGs; the five base glyphs are retained as archetype fallback assets. Covert-op and end/break buttons use the named action glyphs. Existing peace, war, denounce, maps, intel and gift inline glyphs remain.
+- WO-021c: routes the 11 approved diplomacy SVGs and 18 government-specific SVGs; the five government base SVGs remain reference-only and are not shipped. Covert-op and end/break buttons use the named action glyphs. Existing peace, war, denounce, maps, intel and gift inline glyphs remain.
 - WO-021c: applies the approved primary-action and locked-row glyph contrast rules.
 
 ## Regression tests added
