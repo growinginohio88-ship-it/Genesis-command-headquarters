@@ -142,8 +142,8 @@ test('AI government priorities adapt to archetype, war pressure, prosperity, fai
   const economic = aiGovernmentPriority({ aiArchetype: 'economic', eraId: 'modern', stability: 70 }, { gold: 1200 }, false);
   const religious = aiGovernmentPriority({ aiArchetype: 'religious', eraId: 'medieval', stability: 75, faith: 'REL_CHRISTIAN' }, { influence: 220 }, false);
   const diplomatic = aiGovernmentPriority({ aiArchetype: 'diplomatic', eraId: 'modern', stability: 85 }, { gold: 300 }, false);
-  assert.ok(military.indexOf('military_junta') < military.indexOf('democratic_republic'));
+  assert.ok(military.indexOf('military_junta') < military.indexOf('republic'));
   assert.ok(economic.indexOf('corporate_directorate') < economic.indexOf('democratic_republic'));
   assert.ok(religious.indexOf('theocracy') < religious.indexOf('republic'));
-  assert.ok(diplomatic.indexOf('democratic_republic') < diplomatic.indexOf('military_junta'));
+  assert.ok(diplomatic.indexOf('democratic_republic') < diplomatic.indexOf('vanguard_state'));
 });
