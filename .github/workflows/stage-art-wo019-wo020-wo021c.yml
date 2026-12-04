@@ -6,6 +6,12 @@ on:
       - "chatgpt/art-019-020-021c-integration"
     paths:
       - ".github/workflows/stage-art-wo019-wo020-wo021c.yml"
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+    paths:
+      - ".github/workflows/stage-art-wo019-wo020-wo021c.yml"
   workflow_dispatch:
 
 permissions:
