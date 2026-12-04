@@ -5,6 +5,7 @@ import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { strikeWeapon, trackHolders, clockDrift } from '../honor-of-empires/web/src/sim/future.js';
 import {
   ratifyArmsReduction, ratifyDisarmament, endArmsReduction, withdrawDisarmament,
+  releaseDisarmamentOnElimination,
 } from '../honor-of-empires/web/src/sim/systems.js';
 
 function state() {
@@ -100,4 +101,17 @@ test('ENG-015 treaty ratification is idempotent and does not grant duplicate clo
   const afterDisarm = s.doomsday.clock;
   assert.equal(ratifyDisarmament(s, 'a', 'b'), false);
   assert.equal(s.doomsday.clock, afterDisarm);
+});
+
+test('ENG-015: eliminating one signatory releases the surviving nation from disarmament', () => {
+  const s = state();
+  s.diplomacy['a|b'].disarmament = true;
+  s.civilizations.a.nuclearDisarmed = true;
+  s.civilizations.a.nuclear = false;
+  s.civilizations.b.alive = false;
+  assert.equal(releaseDisarmamentOnElimination(s, 'a', 'b', s.diplomacy['a|b']), true);
+  assert.equal(s.civilizations.a.nuclearDisarmed, false);
+  assert.equal(s.civilizations.a.nuclear, true, 'the surviving nation regains the deterrent from its retained technology');
+  assert.equal(s.diplomacy['a|b'].disarmament, false);
+  assert.equal(releaseDisarmamentOnElimination(s, 'a', 'b', s.diplomacy['a|b']), false);
 });
