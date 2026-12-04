@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { artCulture } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
+import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { dipIcon, govIcon } from '../honor-of-empires/web/src/ui/icons.js';
 
 test('WO-019 maps each foundational people to its own art culture', () => {
@@ -24,9 +25,11 @@ test('WO-020 registers all 310 manifest IDs and routes each to its exact card di
   assert.equal(WO020_SHIP_CARD_IDS.size, 47);
   assert.equal(WO020_CARD_COUNT, 310);
   for (const id of WO020_UNIT_CARD_IDS) {
+    assert.ok(UNIT_BY_ID[id], `missing game unit definition: ${id}`);
     assert.equal(unitCardArt({ id }, null), `./src/assets/cards/units/${id}.webp`, id);
   }
   for (const id of WO020_SHIP_CARD_IDS) {
+    assert.ok(UNIT_BY_ID[id], `missing game ship definition: ${id}`);
     assert.equal(unitCardArt({ id }, null), `./src/assets/cards/ships/${id}.webp`, id);
   }
 });
