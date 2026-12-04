@@ -35,14 +35,14 @@ test('all 32 legacy technology plates are referenced by the technology art resol
   }
 });
 
-test('all 96 active portrait-forge faces exist; five named legacy portraits are retained but unassigned', () => {
+test('all 102 active portrait-forge faces exist; five named legacy portraits are retained but unassigned', () => {
   const forge = readFileSync('honor-of-empires/web/src/ui/portrait_forge.js', 'utf8');
   assert.ok(forge.includes('./src/assets/portraits/${group}_${pad}.webp'));
   const files = readdirSync(`${ROOT}/portraits`).filter(file => file.endsWith('.webp')).sort();
-  const expected = PEOPLE.flatMap(group => Array.from({ length: 16 }, (_, i) => `${group}_${String(i + 1).padStart(2, '0')}.webp`));
+  const expected = PEOPLE.flatMap(group => [...Array.from({ length: 16 }, (_, i) => `${group}_${String(i + 1).padStart(2, '0')}.webp`), `wo002_${group}.webp`]);
   for (const file of expected) assert.ok(files.includes(file), `missing active portrait: ${file}`);
   const unassigned = files.filter(file => !expected.includes(file));
-  assert.equal(files.length, 101);
+  assert.equal(files.length, 107);
   assert.deepEqual(unassigned, LEGACY_PORTRAITS);
 });
 
