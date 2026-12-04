@@ -21,6 +21,50 @@ import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PA
 
 const A = './src/assets/';
 
+// ART-WO-002/004/005/006 runtime routes. These are archetype-level assignments,
+// not historical-person identity claims. Existing card routes remain the fallback.
+const WO_RUNTIME_UNIT_ART = Object.freeze({
+  cavalry: 'cards/units/hoe_iron_cataphract.webp',
+  horsemen: 'cards/units/hoe_iron_horse_archer.webp',
+  spearmen: 'cards/units/hoe_iron_phalanx.webp',
+  swordsmen: 'cards/units/hoe_iron_swordsman.webp',
+  crossbowmen: 'cards/units/hoe_medieval_crossbowman.webp',
+  knights: 'cards/units/hoe_medieval_knight.webp',
+  men_at_arms: 'cards/units/hoe_medieval_man_at_arms.webp',
+  trebuchet: 'cards/units/hoe_medieval_trebuchet.webp',
+  cannon: 'cards/units/hoe_renaissance_cannon.webp',
+  cuirassiers: 'cards/units/hoe_renaissance_cuirassier.webp',
+  musketeers: 'cards/units/hoe_renaissance_musketeer.webp',
+  pike_and_shot: 'cards/units/hoe_renaissance_pike_and_shot.webp',
+  artillery_corps: 'cards/units/hoe_industrial_artillery.webp',
+  jet_fighter: 'cards/units/hoe_modern_stealth_fighter.webp',
+  rifle_division: 'cards/units/hoe_industrial_rifle_division.webp',
+  armored_division: 'cards/units/hoe_industrial_tank.webp',
+  drone_swarm: 'cards/units/hoe_modern_drone_swarm.webp',
+  main_battle_tank: 'cards/units/hoe_modern_mbt.webp',
+  mech_infantry: 'cards/units/hoe_modern_mech_infantry.webp',
+  orbital_drop_support: 'cards/units/hoe_future_drop_pod.webp',
+  powered_armour: 'cards/units/hoe_future_exosuit.webp',
+  hover_tank: 'cards/units/hoe_future_hover_tank.webp',
+  assault_walker: 'cards/units/hoe_future_mech_walker.webp',
+  galley: 'cards/ships/hoe_bronze_galley.webp',
+  trireme: 'cards/ships/hoe_iron_trireme.webp',
+  cog: 'cards/ships/hoe_medieval_cog.webp',
+  galleon: 'cards/ships/hoe_renaissance_galleon.webp',
+  battleship: 'cards/ships/hoe_industrial_battleship.webp',
+  missile_cruiser: 'cards/ships/hoe_modern_missile_cruiser.webp',
+  void_dreadnought: 'cards/ships/hoe_future_void_dreadnought.webp',
+  longship: 'cards/ships/hoe_ancient_war_canoe.webp'
+});
+const WO_RUNTIME_BUILDING_ART = Object.freeze({
+  barracks: 'buildings/hoe_ancient_barracks.webp',
+  guild_hall: 'buildings/hoe_ancient_council_hall.webp',
+  market: 'buildings/hoe_ancient_marketplace.webp',
+  shrine: 'buildings/hoe_ancient_shrine.webp',
+  temple: 'buildings/hoe_ancient_temple.webp',
+  workshop: 'buildings/hoe_ancient_workshop.webp'
+});
+
 /* ── Roster lookup by id or lowercase name ── */
 const ROSTER_BY_ID = new Map();
 const ROSTER_BY_NAME = new Map();
