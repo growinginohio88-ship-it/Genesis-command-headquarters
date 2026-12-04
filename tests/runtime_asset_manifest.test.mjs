@@ -7,6 +7,7 @@ import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
 import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MENU_TRACK, PLAYLISTS } from '../honor-of-empires/web/src/ui/music.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
+import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
 
 const WEB = 'honor-of-empires/web';
 const ASSETS = `${WEB}/src/assets`;
@@ -116,6 +117,16 @@ test('staged Phase 1 technology, heraldry and six-people city payload matches it
   assert.equal(new Set(rows.map(row => row.asset_id)).size, 538, 'asset IDs must be unique');
   assert.equal(new Set(rows.map(row => row.runtime_path)).size, 538, 'runtime paths must be unique');
   assert.equal(new Set(rows.map(row => row.sha256)).size, 538, 'approved artwork must not contain duplicate file content');
+  const stagedPaths = new Set(rows.map(row => row.runtime_path));
+  for (const path of Object.values(TECH_ICON_PATH_BY_ID)) {
+    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing technology mapping: ${path}`);
+  }
+  for (const path of Object.values(ANCIENT_FLAG_PATH_BY_ROSTER_ID)) {
+    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient flag mapping: ${path}`);
+  }
+  for (const path of Object.values(ANCIENT_EMBLEM_PATH_BY_ROSTER_ID)) {
+    assert.ok(stagedPaths.has(`honor-of-empires/web/src/assets/${path}`), `missing Ancient emblem mapping: ${path}`);
+  }
   const counts = rows.reduce((out, row) => {
     out[row.work_order] = (out[row.work_order] || 0) + 1;
     return out;
