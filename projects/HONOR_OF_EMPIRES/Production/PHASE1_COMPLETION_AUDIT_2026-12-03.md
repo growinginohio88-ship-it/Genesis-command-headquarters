@@ -65,7 +65,7 @@ The archive `ART_WO_009_010_GITHUB_STAGING.zip` was materialized and checked:
 
 PR #20 contains the resolver/code mapping and staging workflow, but remains an open draft, is based on old main `98a223a...`, and is not mergeable against current main. None of the 394 target files currently exists in the production asset tree. The archive is ready; the repository staging action has not happened. The existing workflow requires the archive to be uploaded to the root of PR #20's branch before it can extract, verify and commit the binaries. The connected GitHub file-writing actions available in this session cannot transfer binary archives directly; the combined archive is prepared as one upload for the CEO.
 
-**Required next action:** stage the archive on a branch based on current main, then re-run resolver, manifest, production-build and Android visual checks. Do not merge PR #20 as-is over the current main; rebuild/synchronize it first.
+**Required next action:** upload the combined Phase 1 archive to PR #48's branch. The staging workflow will verify the 334 technology icons, 30 flags and 30 emblems together with the 144 city files; it also runs the resolver tests and checks that every resolver path exists in the staged manifest. Do not merge PR #20 as-is.
 
 ### 4.3 Six foundational-people city artwork
 
@@ -91,7 +91,7 @@ PR #24 is a documentation-only production brief, not an image delivery. CEO Deci
 
 ### 4.5 Global runtime asset manifest gate
 
-A targeted CI manifest test has been added in this Phase 1 branch (`tests/runtime_asset_manifest.test.mjs`) and wired into `reliability-tests.yml`. It checks the 17+ atlas sheet registry, eight existing culture sprite families across eight eras (city tiers and army stack), 44 event stills, all music files referenced by the playlist, seven cinematic videos, four local WOFF fonts, and all 48 RTK13 army formations. It validates file signatures/dimensions where applicable. A conditional 538-file manifest check becomes active after the runtime payload is staged. The first CI run is pending.
+A targeted CI manifest test has been added in this Phase 1 branch (`tests/runtime_asset_manifest.test.mjs`) and wired into `reliability-tests.yml`. It checks the 17+ atlas sheet registry, eight existing culture sprite families across eight eras (city tiers and army stack), 44 event stills, all music files referenced by the playlist, seven cinematic videos, four local WOFF fonts, and all 48 RTK13 army formations. It validates file signatures/dimensions where applicable. A conditional 538-file manifest check becomes active after the runtime payload is staged. It also cross-checks every technology, Ancient flag and Ancient emblem resolver path against the staged manifest. The first CI run is pending.
 
 This is a meaningful first manifest gate, not the final universal scanner. The 394 tech/heraldry files and 144 six-people city files are not yet in main, so their exact manifest rows cannot be validated by the first gate yet. A single curated 18.2 MB archive now combines all 538 runtime derivatives. The staging script/workflow validates archive membership, safe paths, unique IDs/paths/hashes, exact work-order counts, file signatures, dimensions, byte counts and SHA-256, then runs focused resolver/asset tests before committing. Intentional fallbacks and legacy files must be classified, not falsely reported as errors or deleted.
 
