@@ -11,7 +11,7 @@ test('Great Person portrait frames use the Art Bible 3:4 portrait composition', 
   assert.match(css, /\.gp-frame img\s*\{[^}]*object-fit:\s*cover;[^}]*object-position:\s*center 34%/s);
 });
 
-test('all six foundational culture groups retain deterministic 16-face portrait routing', () => {
+test('all six foundational culture groups retain deterministic 17-face portrait routing', () => {
   for (const group of ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic']) {
     assert.ok(forge.includes(`'${group}'`), `${group} remains a supported portrait group`);
   }
