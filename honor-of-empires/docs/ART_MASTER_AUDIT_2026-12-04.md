@@ -172,6 +172,16 @@ SHA-256 comparison found no exact duplicates inside the 276 improvement, 305 new
 - Late-quarry direct routing now reaches the industrial quarry art for all six foundational peoples; expansion cultures retain their legacy fallback where no late-quarry file exists.
 - Regression coverage was added for Low, Medium and Full AI densities, legacy civilizations, all six foundational art routes, coastal resource nodes and all six late-quarry paths.
 
+### December 4 focused validation after the building and portrait UI changes
+
+Latest code/test branch head: `e3d5f29149389fcb29c7e32a9b8c654e3098f5a1`.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Focused art staging + resolver regressions (includes the new seven-building SVG route and 3:4 portrait tests) | 92 | Success |
+| Offline web build and packaged-art integrity | 87 | Success |
+| Full repository reliability suite | 699 | Still running at the seeded Legacy score calibration step; no final result claimed |
+
 ### Latest automated validation
 
 Latest tested runtime-code commit: `14c8a82983ed20964e3a7819792510b0968af76d`. Subsequent commits `a5d5507`, `e7fc163`, `bd72be6`, `d27eeff` and `0c9f614` only update comments/audit documentation.
