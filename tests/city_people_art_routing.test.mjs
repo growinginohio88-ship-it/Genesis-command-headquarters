@@ -53,8 +53,12 @@ test('normal city art routes through exactly six foundational people across all 
     citySprite({ people: 'Arctic People', eraId: 'modern' }, 'missing-territory', { level: 3, siege: true });
     citySprite({ people: 'Desert People', eraId: 'medieval' }, 'missing-territory', { level: 2, ruins: true });
     siegeCampSprite({ people: 'Coastal People' }, 'missing-territory');
-    assert.ok(requested.includes('./src/assets/map_sprites/exp_06_damage_siege.webp'),
-      'damaged, ruined and siege-camp states should share one shared fallback damage atlas');
+    assert.ok(requested.includes('./src/assets/map_sprites/cultures/arctic/improvement_city_damaged_heavy.webp'),
+      'siege-damaged cities should use the Arctic People direct asset');
+    assert.ok(requested.includes('./src/assets/map_sprites/cultures/desert/improvement_city_ruins.webp'),
+      'ruined cities should use the Desert People direct asset');
+    assert.ok(requested.includes('./src/assets/map_sprites/cultures/coastal/era_01_ancient_siege_camp.webp'),
+      'siege camps should use the Coastal People direct asset');
   } finally {
     if (previousImage === undefined) delete globalThis.Image;
     else globalThis.Image = previousImage;
