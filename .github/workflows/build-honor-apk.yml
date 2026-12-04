@@ -149,6 +149,7 @@ jobs:
             logcat-final.txt
 
   publish:
+    if: false # QA-only branch: build and emulator test without publishing a release
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
