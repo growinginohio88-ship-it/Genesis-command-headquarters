@@ -39,6 +39,9 @@ jobs:
               if manifest.get('asset_count') != 22 or len(rows) != 22:
                   raise SystemExit('D14 manifest must contain exactly 22 assets')
               expected = set()
+              foundational = {'woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'}
+              expansion = {'sub_saharan', 'south_asian', 'slavic', 'steppe', 'austronesian_pacific', 'first_nations', 'circumpolar', 'andean'}
+              seen_foundational = set(); seen_battle = set(); seen_airfield = set()
               counts = {'army_stack': 0, 'improvement_battle_clash': 0, 'improvement_airfield_starport': 0}
               for row in rows:
                   p = PurePosixPath(row['path'])
@@ -48,6 +51,16 @@ jobs:
                   name = p.stem
                   kind = 'army_stack' if name == 'army_stack' else ('improvement_battle_clash' if name == 'improvement_battle_clash' else 'improvement_airfield_starport' if name == 'improvement_airfield_starport' else None)
                   if not kind: raise SystemExit(f'unexpected D14 subject: {name}')
+                  culture = p.parts[-2]
+                  if kind == 'army_stack':
+                      if culture not in foundational: raise SystemExit(f'unknown foundational people: {culture}')
+                      seen_foundational.add(culture)
+                  elif kind == 'improvement_battle_clash':
+                      if culture not in expansion: raise SystemExit(f'unknown expansion people: {culture}')
+                      seen_battle.add(culture)
+                  else:
+                      if culture not in expansion: raise SystemExit(f'unknown expansion people: {culture}')
+                      seen_airfield.add(culture)
                   counts[kind] += 1
                   rel = '/'.join(p.parts[6:])
                   if rel not in z.namelist(): raise SystemExit(f'missing ZIP member: {rel}')
@@ -66,6 +79,8 @@ jobs:
                   expected.add(rel)
               if counts != {'army_stack': 6, 'improvement_battle_clash': 8, 'improvement_airfield_starport': 8}:
                   raise SystemExit(f'wrong D14 distribution: {counts}')
+              if seen_foundational != foundational or seen_battle != expansion or seen_airfield != expansion:
+                  raise SystemExit(f'D14 culture coverage mismatch: army={seen_foundational}, battle={seen_battle}, airfield={seen_airfield}')
               if len(expected) != 22: raise SystemExit('duplicate D14 runtime paths')
               Path('projects/HONOR_OF_EMPIRES/Production/manifests').mkdir(parents=True, exist_ok=True)
               Path('projects/HONOR_OF_EMPIRES/Production/manifests/D14_PER_PEOPLE_RUNTIME_ASSET_MANIFEST.json').write_text(json.dumps(manifest, indent=2)+'\\n')
