@@ -238,7 +238,7 @@ export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_sup
 /** Battle fought here this turn. */
 export function battleSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'battle_clash'); }
 /** A bridge where a road crosses a river; an undeveloped deposit. */
-export function bridgeSprite(civ, territoryId) { return sprite('exp_03_forts_infra', artCulture(civ, territoryId), 'bridge'); }
+export function bridgeSprite(civ, territoryId) { return sprite('exp_03_forts_infra', artCulture(civ, territoryId), 'bridge', { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain }); }
 export function resourceNodeSprite(territoryId) { return sprite('exp_09_nodes_support', artCulture(null, territoryId), 'raw_resource_node'); }
 
 /* ---------- zoom LOD ---------- */
