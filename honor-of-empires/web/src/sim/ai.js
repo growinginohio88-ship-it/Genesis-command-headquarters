@@ -470,6 +470,9 @@ export function planAI(s, expectedTurn) {
         for (const t of enemyTerr) {
           const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
           if (d > 120) continue;
+          const def = seenDefence(s, id, t, armiesByTerr);
+          const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5;
+          if (myStr <= def * 1.1 || score <= bestScore) continue;
           const path = cachedPath(id, a.territoryId, t.id, 'attack');
           if (!path) continue;
           // Only the first sea crossing is needed for the next movement step. If its
@@ -501,9 +504,7 @@ export function planAI(s, expectedTurn) {
             break;
           }
           if (!seaReady) continue;
-          const def = seenDefence(s, id, t, armiesByTerr);
-          const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5;
-          if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; bestPath = path; }
+          if (score > bestScore) { bestScore = score; best = t; bestPath = path; }
         }
         if (best && bestPath) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
         else if (!needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
