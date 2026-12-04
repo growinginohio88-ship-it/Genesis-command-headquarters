@@ -873,6 +873,8 @@ export class GameUI {
     return Array.isArray(known) && known.includes(tid);
   }
   /** Rome: Total War style Battle Report modal with casualty/wounded/POW ledger and prisoner disposition. */
+
+  /** Battle Theater: animated strength, front line, generals, casualty ledger and captive disposition. */
   showBattleReport(battleId, onNext) {
     const st = this.st, pid = this.s.playerId;
     const rep = (st.battleReports || []).find(b => b.id === battleId);
@@ -882,62 +884,121 @@ export class GameUI {
       onNext?.();
       return;
     }
-    // Remove from pending once opened (via commitImmediate so frozen GameCore state stays valid)
     if (Array.isArray(st.pendingBattleReports) && st.pendingBattleReports.includes(battleId)) {
       this.s.commitImmediate(draft => { draft.pendingBattleReports = (draft.pendingBattleReports || []).filter(x => x !== battleId); });
     }
     const won = rep.winnerId === pid;
+    const attWins = !!rep.attackerWins;
     const rankMeta = won ? (VICTORY_RANKS[rep.winRank] || VICTORY_RANKS.clear) : (DEFEAT_RANKS[rep.loseRank] || DEFEAT_RANKS.clear_defeat);
-    const fmtN = (n) => Math.round(n || 0).toLocaleString();
-    const sideCol = (label, name, gen, stats, isWin) => `<div class="battle-side ${isWin ? 'win' : 'lose'}">
-      <div class="bs-hdr"><span>${label}</span><b>${esc(name)}</b>${gen ? `<em>Cmdr: ${esc(gen)}</em>` : ''}</div>
-      <div class="bs-row"><span>Deployed</span><b>${fmtN(stats.deployed)}</b></div>
-      <div class="bs-row bad"><span>Killed (KIA)</span><b>${fmtN(stats.killed)}</b></div>
-      <div class="bs-row warn"><span>Wounded (WIA)</span><b>${fmtN(stats.wounded)}</b></div>
-      <div class="bs-row"><span>Captured (POW)</span><b>${fmtN(stats.captured)}</b></div>
-      <div class="bs-row good"><span>Remaining</span><b>${fmtN(stats.remaining)}</b></div>
-      ${stats.recovered > 0 ? `<div class="bs-rec">+${fmtN(stats.recovered)} wounded recovered to Manpower</div>` : ''}
-    </div>`;
-
+    const fmtN = n => Math.round(n || 0).toLocaleString();
+    const att = rep.att || {}, def = rep.def || {};
+    const attDep = Math.max(1, att.deployed || 1), defDep = Math.max(1, def.deployed || 1);
+    const attRemPct = Math.max(4, Math.min(96, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
+    const defRemPct = Math.max(4, Math.min(96, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
+    const finalAttShare = attWins
+      ? Math.min(88, 52 + Math.round((1 - (def.remaining ?? 0) / defDep) * 36))
+      : Math.max(12, 48 - Math.round((1 - (att.remaining ?? 0) / attDep) * 36));
+    const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
+    const defGen = attWins ? rep.loserGeneral : rep.winnerGeneral;
+    const sideCol = (label, name, gen, stats, isWin) =>
+      '<div class="battle-side ' + (isWin ? 'win' : 'lose') + '">' +
+      '<div class="bs-hdr"><span>' + label + '</span><b>' + esc(name || label) + '</b>' +
+      (gen ? '<em>Cmdr: ' + esc(gen) + '</em>' : '') + '</div>' +
+      '<div class="bs-row"><span>Deployed</span><b>' + fmtN(stats.deployed) + '</b></div>' +
+      '<div class="bs-row bad"><span>Killed (KIA)</span><b>' + fmtN(stats.killed) + '</b></div>' +
+      '<div class="bs-row warn"><span>Wounded (WIA)</span><b>' + fmtN(stats.wounded) + '</b></div>' +
+      '<div class="bs-row"><span>Captured (POW)</span><b>' + fmtN(stats.captured) + '</b></div>' +
+      '<div class="bs-row good"><span>Remaining</span><b>' + fmtN(stats.remaining) + '</b></div>' +
+      (stats.recovered > 0 ? '<div class="bs-rec">+' + fmtN(stats.recovered) + ' wounded recovered to Manpower</div>' : '') +
+      '</div>';
     const canDecideCaps = won && rep.captives > 0 && !rep.captiveFate;
     const ransomGold = Math.max(15, Math.round((rep.captives || 0) * 0.045));
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
-
-    const html = `
-      <div class="battle-banner" style="border-color:${rankMeta.color}">
-        <div class="bb-rank" style="color:${rankMeta.color}">${esc(rankMeta.label.toUpperCase())}${rep.isLegendary ? ' ★' : ''}</div>
-        <div class="bb-meta">${esc(rep.year)} · ${esc(rep.placeName)}${rep.durationYears > 0 ? ` · ${Math.round(rep.durationYears * 10) / 10} campaign years` : rep.durationTurns > 1 ? ` · ${rep.durationTurns} campaign turns` : ''}${rep.highlight ? ` · ${esc(rep.highlight)}` : ''}${rep.tacticText ? ` · ${esc(rep.tacticText)}` : ''}</div>
-        ${rep.isLegendary ? `<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div><video src="src/assets/cinematics/heroic_victory.mp4" autoplay muted loop playsinline style="width:100%;max-height:130px;object-fit:cover;border-radius:6px;margin-top:6px"></video>` : ''}
-      </div>
-      <div class="battle-grid">
-        ${sideCol('ATTACKER', rep.attackerName, rep.attackerWins ? rep.winnerGeneral : rep.loserGeneral, rep.att, rep.attackerWins)}
-        ${sideCol('DEFENDER', rep.defenderName, rep.attackerWins ? rep.loserGeneral : rep.winnerGeneral, rep.def, !rep.attackerWins)}
-      </div>
-      ${canDecideCaps ? `<div class="captive-box"><div class="cb-title">FATE OF ${fmtN(rep.captives)} CAPTIVES</div><div class="captive-acts">
-        <button class="act" data-cap="ransom">💰 RANSOM (+${ransomGold}g)</button>
-        <button class="act" data-cap="release">🕊 RELEASE (+${relInf}✶)</button>
-        <button class="act" data-cap="conscript">⚔ CONSCRIPT (+${fmtN(conMen)} men)</button>
-        <button class="act bad" data-cap="execute">☠ EXECUTE (Dread)</button>
-      </div></div>` : rep.captiveFate ? `<p class="note"><b>Captives:</b> ${esc(rep.captiveFate)}</p>` : ''}`;
-
+    const html =
+      '<div class="battle-banner" style="border-color:' + rankMeta.color + '">' +
+      '<div class="bb-rank" style="color:' + rankMeta.color + '">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div>' +
+      '<div class="bb-meta">' + esc(rep.year) + ' · ' + esc(rep.placeName) +
+      (rep.durationYears > 0 ? ' · ' + (Math.round(rep.durationYears * 10) / 10) + ' campaign years' : rep.durationTurns > 1 ? ' · ' + rep.durationTurns + ' campaign turns' : '') +
+      (rep.highlight ? ' · ' + esc(rep.highlight) : '') + (rep.tacticText ? ' · ' + esc(rep.tacticText) : '') + '</div>' +
+      (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div><video src="src/assets/cinematics/heroic_victory.mp4" autoplay muted loop playsinline style="width:100%;max-height:130px;object-fit:cover;border-radius:6px;margin-top:6px"></video>' : '') +
+      '</div>' +
+      '<div class="battle-theater" id="bt-theater">' +
+        '<div class="bt-strength">' +
+          '<div><div class="bt-side-label">' + esc((rep.attackerName || 'Attacker').toUpperCase()) + '</div>' +
+            '<div class="bt-nums"><span class="att">' + fmtN(att.remaining ?? att.deployed) + '</span><span>' + fmtN(att.deployed) + '</span></div>' +
+            '<div class="bt-bar-row"><div class="bt-bar-att" style="width:50%" data-final="' + attRemPct + '"></div></div></div>' +
+          '<div class="bt-vs">VS</div>' +
+          '<div><div class="bt-side-label right">' + esc((rep.defenderName || 'Defender').toUpperCase()) + '</div>' +
+            '<div class="bt-nums" style="justify-content:flex-end"><span>' + fmtN(def.deployed) + '</span><span class="def">' + fmtN(def.remaining ?? def.deployed) + '</span></div>' +
+            '<div class="bt-bar-row"><div class="bt-bar-def" style="width:50%" data-final="' + defRemPct + '"></div></div></div>' +
+        '</div>' +
+        '<div class="bt-generals">' +
+          '<div class="bt-gen ' + (attWins ? 'win' : 'lose') + '"><div class="portrait">⚔</div><div><b>' + esc(attGen || 'Field Command') + '</b><span>Attacker</span></div></div>' +
+          '<div class="bt-gen ' + (!attWins ? 'win' : 'lose') + '"><div class="portrait">⛨</div><div><b>' + esc(defGen || 'Field Command') + '</b><span>Defender</span></div></div>' +
+        '</div>' +
+        '<div class="bt-ground"><div class="bt-ground-label"><span>GROUND HELD</span><span>FRONT LINE</span></div>' +
+          '<div class="bt-front" id="bt-front"><div class="bt-front-att" style="width:50%" data-final="' + finalAttShare + '"></div>' +
+          '<div class="bt-front-def" style="width:50%" data-final="' + (100 - finalAttShare) + '"></div>' +
+          '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
+          '<div class="bt-result-tag ' + (won ? 'win' : 'lose') + '" id="bt-result">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div></div>' +
+      '</div>' +
+      '<div class="battle-grid">' + sideCol('ATTACKER', rep.attackerName, attGen, att, attWins) + sideCol('DEFENDER', rep.defenderName, defGen, def, !attWins) + '</div>' +
+      (canDecideCaps ? '<div class="captive-box"><div class="cb-title">FATE OF ' + fmtN(rep.captives) + ' CAPTIVES</div><div class="captive-acts">' +
+        '<button class="act" data-cap="ransom">💰 RANSOM (+' + ransomGold + 'g)</button>' +
+        '<button class="act" data-cap="release">🕊 RELEASE (+' + relInf + '✶)</button>' +
+        '<button class="act" data-cap="conscript">⚔ CONSCRIPT (+' + fmtN(conMen) + ' men)</button>' +
+        '<button class="act bad" data-cap="execute">☠ EXECUTE (Dread)</button></div></div>' :
+        rep.captiveFate ? '<p class="note"><b>Captives:</b> ' + esc(rep.captiveFate) + '</p>' : '');
     const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<div class="card battle-modal"><h2>${esc(rep.name.toUpperCase())}</h2>${html}<div class="acts" style="justify-content:center"><button class="act" data-bact="goto">VIEW ON MAP</button><button class="act primary" data-bact="close">CONTINUE</button></div></div>`;
+    m.innerHTML = '<div class="card battle-modal"><h2>' + esc((rep.name || 'Battle Report').toUpperCase()) + '</h2>' + html +
+      '<div class="acts" style="justify-content:center"><button class="act" data-bact="goto">VIEW ON MAP</button><button class="act primary" data-bact="close">CONTINUE</button></div></div>';
     m.addEventListener('click', e => {
       const capBtn = e.target.closest('[data-cap]');
       if (capBtn) {
         const res = this.s.commitImmediate(draft => resolveCaptiveDisposition(draft, pid, rep.id, capBtn.dataset.cap));
-        if (res.ok) { this.toast(res.summary); this.refresh(); }
-        else this.toast(res.reason, true);
+        if (res.ok) { this.toast(res.summary); this.refresh(); } else this.toast(res.reason, true);
         m.remove(); onNext?.(); return;
       }
       const actBtn = e.target.closest('[data-bact]');
       if (!actBtn) return;
-      if (actBtn.dataset.bact === 'goto') { this.map.animateTo(rep.territoryId, 6); }
+      if (actBtn.dataset.bact === 'goto') this.map.animateTo(rep.territoryId, 6);
       m.remove(); onNext?.();
     });
     this.root.append(m);
+    const battleEra = rep.eraId || this.player()?.eraId || 'ancient';
+    this.playCue('battle', battleEra);
+    this.playCue('battle_impact', battleEra);
+    if (rep.isLegendary || ((att.deployed || 0) + (def.deployed || 0)) > 8000) this.shakeMap();
+    requestAnimationFrame(() => {
+      const calm = document.body.classList.contains('no-motion') ||
+        !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      const attBar = m.querySelector('.bt-bar-att'), defBar = m.querySelector('.bt-bar-def');
+      const frontAtt = m.querySelector('.bt-front-att'), frontDef = m.querySelector('.bt-front-def');
+      const frontLine = m.querySelector('.bt-front-line'), front = m.querySelector('#bt-front');
+      const spark = m.querySelector('#bt-spark'), resultTag = m.querySelector('#bt-result');
+      if (!attBar || !defBar) return;
+      const aFinal = +attBar.dataset.final || 50, dFinal = +defBar.dataset.final || 50;
+      const gFinal = +frontAtt?.dataset.final || 50;
+      if (calm) {
+        attBar.style.width = aFinal + '%'; defBar.style.width = dFinal + '%';
+        if (frontAtt) frontAtt.style.width = gFinal + '%';
+        if (frontDef) frontDef.style.width = (100 - gFinal) + '%';
+        if (frontLine) frontLine.style.left = gFinal + '%';
+        if (resultTag) resultTag.classList.add('show');
+        return;
+      }
+      void attBar.offsetWidth;
+      attBar.style.width = aFinal + '%'; defBar.style.width = dFinal + '%';
+      if (frontAtt) frontAtt.style.width = gFinal + '%';
+      if (frontDef) frontDef.style.width = (100 - gFinal) + '%';
+      if (frontLine) frontLine.style.left = gFinal + '%';
+      if (front) front.classList.add('animating');
+      if (spark) spark.style.left = gFinal + '%';
+      if (resultTag) setTimeout(() => resultTag.classList.add('show'), 200);
+    });
   }
+
   /** Historic Battlefield Plaque when clicking a crossed-swords Legendary Battle monument on the map. */
   onBattleTap(battleId) {
     const b = (this.st.historicBattles || []).find(x => x.id === battleId);
