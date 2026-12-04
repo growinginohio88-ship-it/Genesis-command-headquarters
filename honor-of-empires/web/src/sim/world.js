@@ -90,7 +90,7 @@ function rgbHexToHsl(hex) {
   return { h, s: sat * 100, l: l * 100 };
 }
 
-function nationGovernment(nation, eraId) {
+export function nationGovernment(nation, eraId) {
   if (!nation?.gov) return null;
   const catalog = GOVERNMENT_CATALOG.find(g => g.id === nation.gov);
   const candidate = catalog?.game;
