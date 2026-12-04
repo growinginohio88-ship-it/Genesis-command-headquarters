@@ -303,6 +303,8 @@ export function portraitArt(gp, civ) {
 const UNIT_CARDS = new Set(["aa_battery", "anti_tank_battalion", "artillery_corps", "assault_walker", "atgm_team", "attack_helicopter", "catapult", "cavalry_division", "chariots", "composite_archers", "crossbowmen", "cuirassiers", "dragoons", "drone_swarm", "engineer_battalion", "field_surgeons", "fighter_wing", "horsemen", "hover_tank", "levy", "longbowmen", "machine_gun_company", "mech_infantry", "medical_corps", "men_at_arms", "militia", "motorised_infantry", "nanite_medics", "orbital_battlestation", "pike_and_shot", "pikemen", "plasma_artillery", "point_defense", "railgun_at", "recon_battalion", "rifle_division", "sam_battery", "shield_projector", "siege_engineers", "sp_artillery", "spearmen", "special_forces", "starfighter_wing", "strategic_bomber", "swordsmen", "trebuchet", "warriors"]);
 const SHIP_CARDS = new Set(["battleship", "cog", "laser_frigate", "missile_cruiser", "railgun_cruiser", "submarine", "void_dreadnought"]);
 export function shipCardArt(unit) {
+  const direct = WO_RUNTIME_UNIT_ART[unit?.id];
+  if (direct) return `${A}${direct}`;
   if (SHIP_CARDS.has(unit?.id)) return `${A}cards/ships/${unit.id}.webp`;
   const id = (unit?.id || '').toLowerCase();
   const era = (unit?.era || '').toLowerCase();
@@ -319,6 +321,7 @@ export function shipCardArt(unit) {
 }
 
 export function unitCardArt(unit, civ, uniqueUnit) {
+  if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;
   if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
   if (WO020_SHIP_CARD_IDS.has(unit.id) || SHIP_CARDS.has(unit.id)) return `${A}cards/ships/${unit.id}.webp`;
@@ -524,6 +527,8 @@ export function techSquareArtFallback(tech) {
 
 /* ── Province Building Cards ── */
 export function buildingCardArt(b) {
+  const direct = WO_RUNTIME_BUILDING_ART[b?.id];
+  if (direct) return `${A}${direct}`;
   const s = ((b?.id || '') + ' ' + (b?.name || '')).toLowerCase();
   if (/arcology|dome|biosphere|vertical_farm/.test(s)) return `${A}buildings/arcology.webp`;
   if (/shield|orbital_def/.test(s)) return `${A}buildings/shield_gen.webp`;
