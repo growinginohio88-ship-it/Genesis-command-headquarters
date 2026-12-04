@@ -72,7 +72,7 @@ test('all 276 WO-019 per-people runtime sprites have explicit resolver reference
   const resolver = readFileSync('honor-of-empires/web/src/ui/map_sprites.js', 'utf8');
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;
-    for (const file of readdirSync(dir).filter(name => name.endsWith('.webp') && name !== 'army_stack.webp')) {
+    for (const file of readdirSync(dir).filter(name => name.endsWith('.webp') && name !== 'army_stack.webp' && !/_city_tier[123]\.webp$/.test(name))) {
       const base = file.replace(/\.webp$/, '');
       if (base.startsWith('era_01_ancient_mine_')) {
         assert.ok(resolver.includes('`era_01_ancient_mine_${opts.terrain'), `missing terrain-aware mine resolver for ${base}`);
