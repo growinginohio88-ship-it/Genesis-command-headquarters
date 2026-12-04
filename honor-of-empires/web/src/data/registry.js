@@ -18,23 +18,38 @@ export const TERRAINS = [
 ];
 
 export const GOVERNMENT_CATALOG = [
-  { id: 'GOV_BAND', name: 'Kinship Band / Clan Council', eras: ['ANCIENT'], game: 'tribal_council' },
-  { id: 'GOV_CHIEFDOM', name: 'Paramount Chiefdom', eras: ['ANCIENT', 'BRONZE', 'IRON'], game: 'chiefdom' },
-  { id: 'GOV_THEOCRACY', name: 'Priest-King Theocracy', eras: ['ANCIENT', 'BRONZE', 'IRON', 'MEDIEVAL'], game: 'theocracy' },
+  { id: 'GOV_BAND', name: 'Kinship Band / Clan Council', eras: ['ANCIENT', 'BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE', 'INDUSTRIAL'], game: 'tribal_council' },
+  { id: 'GOV_CHIEFDOM', name: 'Paramount Chiefdom', eras: ['ANCIENT', 'BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE', 'INDUSTRIAL'], game: 'chiefdom' },
+  { id: 'GOV_THEOCRACY', name: 'Priest-King Theocracy', eras: ['ANCIENT', 'BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE', 'MODERN', 'FUTURE'], game: 'theocracy' },
   { id: 'GOV_CITY_STATE', name: 'Oligarchic City-State', eras: ['BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE'], game: 'city_state' },
   { id: 'GOV_DESPOTIC_EMPIRE', name: 'Autocratic Empire', eras: ['BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE'], game: 'despotic_empire' },
-  { id: 'GOV_STEPPE_HORDE', name: 'Nomadic Khaganate / Confederacy', eras: ['BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE'], game: 'tribal_horde' },
+  { id: 'GOV_STEPPE_HORDE', name: 'Nomadic Khaganate / Confederacy', eras: ['BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE', 'FUTURE'], game: 'tribal_horde' },
   { id: 'GOV_REPUBLIC', name: 'Classical / Merchant Republic', eras: ['IRON', 'MEDIEVAL', 'RENAISSANCE', 'INDUSTRIAL'], game: 'republic' },
-  { id: 'GOV_FEUDAL', name: 'Feudal Monarchy', eras: ['MEDIEVAL', 'RENAISSANCE'] },
-  { id: 'GOV_ABSOLUTE', name: 'Absolutist Monarchy', eras: ['RENAISSANCE', 'INDUSTRIAL'] },
-  { id: 'GOV_CONST_MONARCHY', name: 'Constitutional Monarchy', eras: ['RENAISSANCE', 'INDUSTRIAL', 'MODERN'] },
-  { id: 'GOV_DEMO_REPUBLIC', name: 'Constitutional / Parliamentary Republic', eras: ['INDUSTRIAL', 'MODERN', 'FUTURE'] },
-  { id: 'GOV_VANGUARD', name: 'One-Party Vanguard State', eras: ['INDUSTRIAL', 'MODERN', 'FUTURE'] },
-  { id: 'GOV_JUNTA', name: 'Military Junta / Stratocracy', eras: ['INDUSTRIAL', 'MODERN', 'FUTURE'] },
-  { id: 'GOV_CORP_SYNDICATE', name: 'Corporate-Technocratic Directorate', eras: ['MODERN', 'FUTURE'] },
-  { id: 'GOV_HEGEMONY', name: 'Galactic / Planetary Hegemony', eras: ['FUTURE'] },
-  { id: 'GOV_SYNTH_COLLECTIVE', name: 'Neural / AI-Guided Consensus', eras: ['FUTURE'] },
+  { id: 'GOV_FEUDAL', name: 'Feudal Monarchy', game: 'feudal_monarchy', eras: ['BRONZE', 'IRON', 'MEDIEVAL', 'RENAISSANCE'] },
+  { id: 'GOV_ABSOLUTE', name: 'Absolutist Monarchy', game: 'absolute_monarchy', eras: ['RENAISSANCE', 'INDUSTRIAL', 'MODERN'] },
+  { id: 'GOV_CONST_MONARCHY', name: 'Constitutional Monarchy', game: 'constitutional_monarchy', eras: ['RENAISSANCE', 'INDUSTRIAL', 'MODERN', 'FUTURE'] },
+  { id: 'GOV_DEMO_REPUBLIC', name: 'Constitutional / Parliamentary Republic', game: 'democratic_republic', eras: ['INDUSTRIAL', 'MODERN', 'FUTURE'] },
+  { id: 'GOV_VANGUARD', name: 'One-Party Vanguard State', game: 'vanguard_state', eras: ['INDUSTRIAL', 'MODERN', 'FUTURE'] },
+  { id: 'GOV_JUNTA', name: 'Military Junta / Stratocracy', game: 'military_junta', eras: ['MEDIEVAL', 'INDUSTRIAL', 'MODERN', 'FUTURE'] },
+  { id: 'GOV_CORP_SYNDICATE', name: 'Corporate-Technocratic Directorate', game: 'corporate_directorate', eras: ['MODERN', 'FUTURE'] },
+  { id: 'GOV_HEGEMONY', name: 'Galactic / Planetary Hegemony', game: 'planetary_hegemony', eras: ['FUTURE'] },
+  { id: 'GOV_SYNTH_COLLECTIVE', name: 'Neural / AI-Guided Consensus', game: 'synth_collective', eras: ['FUTURE'] },
 ];
+;
+/** Historical corrections for roster entries whose original bundle government label
+ *  conflicts with the nation’s own documented era/government form. */
+export const ROSTER_GOVERNMENT_OVERRIDES = Object.freeze({
+  NAT_ADD_032: 'GOV_ABSOLUTE',          // Zulu Kingdom — industrial-era monarchy
+  NAT_ADD_042: 'GOV_DESPOTIC_EMPIRE',   // Gupta Empire — medieval imperial monarchy
+  NAT_ADD_046: 'GOV_THEOCRACY',         // Caliphate of Córdoba — caliphal theocracy
+  NAT_ADD_051: 'GOV_DESPOTIC_EMPIRE',   // Anuradhapura — early imperial monarchy
+  NAT_ADD_055: 'GOV_FEUDAL',            // Champa — medieval mandala/feudal monarchy
+  NAT_ADD_066: 'GOV_THEOCRACY',         // Khmer Empire — divine-kingship theocracy
+  NAT_ADD_067: 'GOV_FEUDAL',            // Đại Việt — medieval monarchy
+  NAT_ADD_068: 'GOV_THEOCRACY',         // Pagan Kingdom — Buddhist royal theocracy
+  NAT_ADD_069: 'GOV_DESPOTIC_EMPIRE',   // Kingdom of Benin — centralized monarchy
+  NAT_RENAISSANCE_125: 'GOV_CITY_STATE',// Hudson Bay trade company — mercantile charter polity
+});
 
 /** Faiths and ideologies: data for the religion system (planned for the Medieval build). */
 export const RELIGIONS_AND_IDEOLOGIES = [
