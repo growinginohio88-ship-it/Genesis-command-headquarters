@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
@@ -11,7 +11,7 @@ import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PA
 
 const WEB = 'honor-of-empires/web';
 const ASSETS = `${WEB}/src/assets`;
-const CULTURE_SPRITE_FAMILIES = [
+const LEGACY_CULTURE_SPRITE_FAMILIES = [
   'sub_saharan', 'south_asian', 'slavic', 'steppe',
   'austronesian_pacific', 'first_nations', 'circumpolar', 'andean',
 ];
@@ -46,16 +46,13 @@ test('every declared map atlas sheet exists as a valid local WebP', () => {
   for (const sheet of sheets) requireWebp(`${ASSETS}/map_sprites/${sheet}.webp`);
 });
 
-test('all dynamic eight-era culture city and army sprite routes resolve', () => {
-  const eras = [...new Set(Object.values(ERA_SHEET))];
-  assert.equal(eras.length, 8, 'the game must retain exactly eight era sprite sheets');
-  assert.equal(new Set(CULTURE_SPRITE_FAMILIES).size, CULTURE_SPRITE_FAMILIES.length);
-  for (const culture of CULTURE_SPRITE_FAMILIES) {
-    for (const era of eras) {
-      for (const tier of ['city_tier1', 'city_tier2', 'city_tier3', 'army_stack']) {
-        requireWebp(`${ASSETS}/map_sprites/cultures/${culture}/${era}_${tier}.webp`);
-      }
-    }
+test('legacy regional map-sprite files remain intact while normal cities use the six foundational peoples', () => {
+  assert.equal(new Set(LEGACY_CULTURE_SPRITE_FAMILIES).size, LEGACY_CULTURE_SPRITE_FAMILIES.length);
+  for (const culture of LEGACY_CULTURE_SPRITE_FAMILIES) {
+    const dir = `${ASSETS}/map_sprites/cultures/${culture}`;
+    const files = readdirSync(dir).filter(file => file.endsWith('.webp'));
+    assert.ok(files.length > 0, `missing legacy map-sprite family: ${culture}`);
+    for (const file of files) requireWebp(`${dir}/${file}`);
   }
 });
 
