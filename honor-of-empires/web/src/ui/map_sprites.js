@@ -217,10 +217,12 @@ function newCultureSprite(sheet, culture, type, opts) {
 }
 export function sprite(sheet, culture, type, opts = {}) {
   if (FOUNDATION_OLD_LOOK[culture]) {
+    // Keep the late-quarry key intact so six-people art can select its industrial quarry file.
     const direct = foundationalSprite(sheet, culture, type, opts);
     if (direct) return direct;
     return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type === 'quarry_late' ? 'quarry_early' : type, opts);
   }
+  // Expansion cultures have no separate late-quarry asset yet; retain their legacy quarry fallback.
   if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type === 'quarry_late' ? 'quarry_early' : type, opts);
   const atlasType = type === 'quarry_late' ? 'quarry_early' : type;
   const key = `${sheet}|${culture}_${atlasType}`;
