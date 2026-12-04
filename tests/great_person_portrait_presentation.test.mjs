@@ -15,5 +15,5 @@ test('all six foundational culture groups retain deterministic 17-face portrait 
   for (const group of ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic']) {
     assert.ok(forge.includes(`'${group}'`), `${group} remains a supported portrait group`);
   }
-  assert.match(forge, /faceIdx = \(h % 16\) \+ 1/);
+  assert.match(forge, /faceIdx = \(h % 17\) \+ 1/);
 });
