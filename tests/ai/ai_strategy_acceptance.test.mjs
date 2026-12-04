@@ -127,8 +127,9 @@ test('a 30-turn multi-nation campaign completes without an AI-stalled turn', asy
 test('AI target selection only receives enemy territories visible under fog of war', () => {
   const state = structuredClone(newCampaign('ancient', 20261291, 'Low').state);
   const observer = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer);
+  assert.ok(observer, 'test campaign needs an AI observer');
   const enemy = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer && c.id !== observer.id);
-  assert.ok(observer && enemy, 'test campaign needs two AI civilizations');
+  assert.ok(enemy, 'test campaign needs two AI civilizations');
   const hidden = Object.values(state.territories).find(t => t.owner === enemy.id && !isVisibleToCiv(state, observer.id, t.id));
   assert.ok(hidden, 'test requires enemy territory outside current sight');
   const owned = new Map([[enemy.id, [hidden]]]);
