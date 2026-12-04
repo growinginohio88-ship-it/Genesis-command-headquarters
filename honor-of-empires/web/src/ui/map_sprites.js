@@ -241,7 +241,7 @@ export function citySprite(civ, territoryId, city) {
   if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
   return sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
 }
-export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp'); }
+export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp', { eraId: civ?.eraId, territoryId }); }
 
 /** Improvement sprites for a city: its defences, wonders, works and hubs, most telling first, at most `max`.
  *  ctx: { hasDeposit, railway, airbase, wonder } */
@@ -285,7 +285,7 @@ export function aircraftSprite(civ, territoryId, units, UNIT_BY_ID) {
   return sprite('exp_05_air_orbital', artCulture(civ, territoryId), type);
 }
 /** Supply train behind an army that carries support companies (engineers, surgeons, machine-guns…). */
-export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers'); }
+export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers', { eraId: civ?.eraId, territoryId }); }
 /** Battle fought here this turn. */
 export function battleSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'battle_clash'); }
 /** A bridge where a road crosses a river; an undeveloped deposit. */
