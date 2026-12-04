@@ -187,7 +187,6 @@ export function ancientEmblemArt(entity) {
   const path = roster?.rosterId ? ANCIENT_EMBLEM_PATH_BY_ROSTER_ID[roster.rosterId] : null;
   return path ? `${A}${path}` : '';
 }
-}
 
 /* ── Great People Portraits (18 oil portraits across eras & cultures) ── */
 const PORTRAIT_BY_TRAIT = {
