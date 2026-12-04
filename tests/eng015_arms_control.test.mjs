@@ -44,6 +44,11 @@ test('ENG-015 arms-control proposals require two living nuclear powers at peace'
   const s = state();
   assert.equal(validateOrder(order('propose_arms_reduction'), s, []), true);
   assert.equal(validateOrder(order('propose_disarmament'), s, []), true);
+  s.diplomacy['a|b'].disarmament = true;
+  s.diplomacy['a|b'].status = 'war';
+  assert.match(validateOrder(order('withdraw_disarmament'), s, []), /requires peace/i);
+  s.diplomacy['a|b'].status = 'peace';
+  delete s.diplomacy['a|b'].disarmament;
   s.diplomacy['a|b'].status = 'war';
   assert.match(validateOrder(order('propose_arms_reduction'), s, []), /requires peace/i);
   s.diplomacy['a|b'].status = 'peace';
