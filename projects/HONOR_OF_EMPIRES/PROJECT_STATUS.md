@@ -56,7 +56,7 @@
 
 ### Phase 6 — release integration and certification
 
-<badge color="success">Engineering master-review candidate</badge>
+**Status: Engineering master-review candidate.**
 
 The December 4 engineering integrations are merged to `main`. This is a master-review candidate, **not a release-certified build**.
 
