@@ -6,7 +6,7 @@ import { ROSTER } from '../../honor-of-empires/web/src/data/roster.js';
 import { ERAS, UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { AI_ARCHETYPES } from '../../honor-of-empires/web/src/data/ai_profiles.js';
 import { generateWorld, eligibleStarts } from '../../honor-of-empires/web/src/sim/world.js';
-import { planAI, knownPower, knownEnemyTerritories } from '../../honor-of-empires/web/src/sim/ai.js';
+import { planAI, knownPower, knownEnemyTerritories, aiGovernmentPriority } from '../../honor-of-empires/web/src/sim/ai.js';
 import { validateOrder } from '../../honor-of-empires/web/src/sim/orders.js';
 import { isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
 
@@ -134,4 +134,16 @@ test('AI target selection only receives enemy territories visible under fog of w
   assert.ok(hidden, 'test requires enemy territory outside current sight');
   const owned = new Map([[enemy.id, [hidden]]]);
   assert.deepEqual(knownEnemyTerritories(state, observer.id, [enemy.id], owned), [], 'unseen enemy territory must not enter the AI target list');
+});
+
+
+test('AI government priorities adapt to archetype, war pressure, prosperity, faith and stability', () => {
+  const military = aiGovernmentPriority({ aiArchetype: 'militaristic', eraId: 'industrial', stability: 40 }, { manpower: 120, gold: 150 }, true);
+  const economic = aiGovernmentPriority({ aiArchetype: 'economic', eraId: 'modern', stability: 70 }, { gold: 1200 }, false);
+  const religious = aiGovernmentPriority({ aiArchetype: 'religious', eraId: 'medieval', stability: 75, faith: 'REL_CHRISTIAN' }, { influence: 220 }, false);
+  const diplomatic = aiGovernmentPriority({ aiArchetype: 'diplomatic', eraId: 'modern', stability: 85 }, { gold: 300 }, false);
+  assert.ok(military.indexOf('military_junta') < military.indexOf('democratic_republic'));
+  assert.ok(economic.indexOf('corporate_directorate') < economic.indexOf('democratic_republic'));
+  assert.ok(religious.indexOf('theocracy') < religious.indexOf('republic'));
+  assert.ok(diplomatic.indexOf('democratic_republic') < diplomatic.indexOf('military_junta'));
 });
