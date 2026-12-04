@@ -250,25 +250,17 @@ const GOV_ARCHETYPE = {
   corporate_directorate: 'network', planetary_hegemony: 'globe', synth_collective: 'network',
   feudal_monarchy: 'crown',
 };
-const GOV_BASE_ASSET = {
-  council: 'gov_council_base.svg', temple: 'gov_temple_base.svg', forum: 'gov_forum_base.svg',
-  horse: 'gov_horse_base.svg', network: 'gov_network_base.svg',
-};
+const GOVERNMENT_GLYPH_IDS = new Set([
+  'tribal_council','tribal_despotism','tribal_horde','chiefdom','theocracy','city_state',
+  'despotic_empire','monarchy','republic','absolute_monarchy','constitutional_monarchy',
+  'democratic_republic','vanguard_state','military_junta','corporate_directorate',
+  'planetary_hegemony','synth_collective','feudal_monarchy',
+]);
 export const govIcon = (governmentId) => {
   const id = String(governmentId || '').toLowerCase();
-  const label = id.replaceAll('_', ' ') || 'government';
-  const direct = /^[a-z0-9_]+$/.test(id) ? `gov_${id}.svg` : null;
-  const archetype = GOV_ARCHETYPE[id];
-  const file = direct && [
-    'tribal_council','tribal_despotism','tribal_horde','chiefdom','theocracy','city_state',
-    'despotic_empire','monarchy','republic','absolute_monarchy','constitutional_monarchy',
-    'democratic_republic','vanguard_state','military_junta','corporate_directorate',
-    'planetary_hegemony','synth_collective','feudal_monarchy',
-  ].includes(id) ? direct : GOV_BASE_ASSET[archetype];
-  if (file) return assetGlyph(file, label, 'gi-gov', 17);
-  const glyph = GOV_GLYPH[archetype];
-  if (!glyph) return '';
-  return `<svg class="gi gi-gov" viewBox="0 0 40 40" role="img" aria-label="${label}" focusable="false" style="display:inline-block;width:17px;height:17px;vertical-align:-3px;flex:0 0 auto"><g class="sh" transform="translate(.7 1.2)">${glyph}</g><g class="fg">${glyph}</g></svg>`;
+  if (!GOVERNMENT_GLYPH_IDS.has(id)) return '';
+  const label = id.replaceAll('_', ' ');
+  return assetGlyph(`gov_${id}.svg`, label, 'gi-gov', 17);
 };
 
 /* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
