@@ -193,14 +193,21 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
   return fileSprite(`${DIR}cultures/${culture}/${file}.webp`);
 }
 /** One of the eight new cultures' sprites; opts.level picks the city tier (1–2 village, 3 town, 4–5 great city). */
-function newCultureSprite(sheet, culture, type, opts) {
-  const m = NEW_TYPE[type]; if (!m) return sprite(sheet, OLD_LOOK[culture], type);
+/** Pure direct-file resolver for the eight expansion culture sprite families. */
+export function expansionSpritePath(sheet, culture, type, opts = {}) {
+  if (!NEW_CULTURES.has(culture)) return null;
+  const m = NEW_TYPE[type]; if (!m) return null;
   let [file, subject] = m;
   const eraFile = /^era_/.test(sheet) ? sheet : null;
   if (type === 'mine') { const late = ['era_06_industrial_ww2', 'era_07_modern', 'era_08_future'].includes(sheet); file = late ? 'exp_02_improvements_late' : 'exp_01_improvements_early'; subject = late ? 'deep_mine' : 'mine_quarry'; }
   if (subject === 'city') { const lv = opts?.level || 2; subject = lv >= 4 ? 'city_tier3' : lv >= 3 ? 'city_tier2' : 'city_tier1'; }
   if (!file) file = eraFile || 'era_01_ancient';
-  return fileSprite(`${DIR}cultures/${culture}/${file}_${subject}.webp`) || null;
+  return `${DIR}cultures/${culture}/${file}_${subject}.webp`;
+}
+function newCultureSprite(sheet, culture, type, opts) {
+  const path = expansionSpritePath(sheet, culture, type, opts);
+  if (!path) return sprite(sheet, OLD_LOOK[culture], type);
+  return fileSprite(path) || null;
 }
 export function sprite(sheet, culture, type, opts = {}) {
   if (FOUNDATION_OLD_LOOK[culture]) {
