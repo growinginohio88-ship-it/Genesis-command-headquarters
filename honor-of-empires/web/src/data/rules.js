@@ -227,6 +227,8 @@ export const CITY_LEVELS = [
 
 /** Buildings. Effects are read by the economy system. */
 export const BUILDINGS = [
+  { id: 'farmstead', name: 'Farmstead', requires: 'animal_husbandry', cost: { wood: 25, stone: 10 }, years: 15, effects: { foodPct: 10 }, text: '+10% food production in this territory.' },
+  { id: 'storehouse', name: 'Storehouse', requires: 'pottery', cost: { wood: 35, stone: 15 }, years: 15, effects: { storeCap: 50 }, text: '+50 to the realm storage capacity for each built Storehouse.' },
   { id: 'granary', name: 'Granary', requires: 'pottery', cost: { wood: 30, stone: 10 }, years: 20, effects: { foodPct: 25, growth: 0.15 }, text: '+25% food, faster growth.' },
   { id: 'lumber_camp', name: 'Lumber Camp', requires: 'fire_hardening', cost: { wood: 15, gold: 10 }, years: 15, effects: { wood: 0.8 }, text: '+0.8 wood/yr (more in woodland).' },
   { id: 'quarry', name: 'Quarry', requires: 'masonry', cost: { wood: 25, gold: 10 }, years: 20, effects: { stone: 0.6 }, text: '+0.6 stone/yr (more in mountains).' },
