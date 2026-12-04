@@ -88,18 +88,18 @@ It matches the repository staging workflow's expected archive structure and exac
 
 ## D14 — remaining per-people coverage
 
-The CEO-approved decision is RETIRE: per-people files are the permanent runtime source; one canonical master per subject per people; atlas sheets remain temporary compatibility material until every required live request resolves directly.
+D14 is closed with the atlas route retained only for legacy art-culture groups that lack complete per-people master sets. The six foundational and eight expansion people groups use direct per-people files for their D14 targets. The WO-024 rule remains binding: one canonical master per subject per people; any future legacy atlas re-slices must derive from those same masters. Existing legacy atlas sheets are frozen compatibility material, not a parallel repainted production library.
 
 The resolver audit records **40 direct-file target slots**, not 40 individual image files:
 - Six foundational peoples × city tier 1, city tier 2, city tier 3 and army stack = 24 subject/culture slots.
 - Eight expansion peoples × battle clash and airfield/starport = 16 subject/culture slots.
 
-The full WO-018 package supplies the 144 era-specific city files (six peoples × eight eras × three tiers). Once those files are staged, the remaining D14 coverage is:
+The full WO-018 package supplies the 144 era-specific city files (six peoples × eight eras × three tiers), now staged in the integration branch. The D14 package adds six foundational army stacks and 16 expansion-culture assets. The D14 direct-file coverage is now:
 - Six foundational army-stack subjects.
 - Eight expansion battle-clash subjects.
 - Eight expansion airfield/starport subjects.
 
-The separate `Honor_of_Empires_D14_24_Asset_Pilot.zip` contains 24 preliminary 256×256 images only. It is not an accepted production-master package, does not replace the 144 full-resolution city delivery, and does not cover the 16 expansion-culture subjects. Do not silently promote it to production or delete atlas fallback based on it.
+The separate `Honor_of_Empires_D14_24_Asset_Pilot.zip` supplied the six army-stack source illustrations; its six city crops were excluded because they were incomplete contact-sheet crops. The army stacks were isolated, normalized to 512×512 RGBA WebP, and their source lineage is recorded. The 16 expansion assets were created as 512×512 RGBA WebP and mapped to the eight canonical `NEW_CULTURES` IDs.
 
 ## Visual consistency review
 
