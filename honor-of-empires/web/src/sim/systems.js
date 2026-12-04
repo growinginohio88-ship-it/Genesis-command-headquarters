@@ -1556,7 +1556,12 @@ function resolveDiplomacy(s, o) {
       break;
     }
     case 'end_arms_reduction': endArmsReduction(s, me.id, them.id); break;
-    case 'withdraw_disarmament': withdrawDisarmament(s, me.id, them.id); break;
+    case 'withdraw_disarmament': {
+      if (them.isPlayer) { pushOffer(s, them.id, { kind: 'withdraw_disarmament', fromCivId: me.id }); break; }
+      if ((rel.opinion || 0) >= -10) withdrawDisarmament(s, me.id, them.id);
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} refuse to reopen their nuclear arsenals (opinion ${Math.round(rel.opinion || 0)}; −10 needed).`, civIds: [me.id, them.id], importance: 2 });
+      break;
+    }
     case 'propose_trade': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'trade', fromCivId: me.id }); break; }
       if (rel.opinion >= -10 && !them.isTribe && tradeAgreements(s, them.id).length < tradeCapacity(s, them.id)) { rel.trade = true; rel.opinion += 10; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} sign a trade agreement.`, civIds: [me.id, them.id], importance: me.isPlayer ? 2 : 0, public: true }); }
@@ -1638,7 +1643,7 @@ function pushOffer(s, toCivId, offer) {
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
   c.offers.push({ id, ...offer, expiresTurn: s.turn + 4 });
-  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
+  news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : offer.kind === 'withdraw_disarmament' ? 'propose withdrawal from nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
 function resolveOffer(s, o) {
   const civ = s.civilizations[o.civId];
@@ -1656,6 +1661,7 @@ function resolveOffer(s, o) {
   if (offer.kind === 'intelligence' && rel.status !== 'war') { rel.intelligenceSharing = true; news(s)({ kind: 'intelligence', text: `You begin sharing military intelligence with ${s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId], importance: 2 }); return; }
   if (offer.kind === 'arms_reduction' && rel.status !== 'war') { ratifyArmsReduction(s, o.civId, offer.fromCivId); return; }
   if (offer.kind === 'disarmament' && rel.status !== 'war') { ratifyDisarmament(s, o.civId, offer.fromCivId); return; }
+  if (offer.kind === 'withdraw_disarmament' && rel.status !== 'war') { withdrawDisarmament(s, o.civId, offer.fromCivId); return; }
   if (offer.kind === 'org') { const g = s.organisations?.[offer.orgId]; if (g && !g.members.includes(o.civId)) { g.members.push(o.civId); news(s)({ kind: 'diplomacy', text: `You join the ${g.name}.`, civIds: [o.civId], importance: 2, public: true }); } return; }
   if (offer.kind === 'vassal' && rel.status === 'war') { makeVassal(s, offer.fromCivId, o.civId); return; }
   if (offer.kind === 'marriage' && rel.status !== 'war') { marry(s, o.civId, offer.fromCivId); return; }
