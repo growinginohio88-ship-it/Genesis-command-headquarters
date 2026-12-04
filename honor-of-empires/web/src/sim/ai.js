@@ -13,7 +13,7 @@ import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost } from './orders.js';
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep } from './sea.js';
+import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -306,6 +306,17 @@ export function planAI(s, expectedTurn) {
     }
     // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
     const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a));
+    // Amphibious support is planned from the same snapshot as land orders. A transport
+    // fleet must be on the actual sea-zone route and have enough lift for the whole army.
+    const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
+    const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
+    const bestShip = navalAvail[0];
+    const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
+    const transportDemandByPort = new Map();
+    const reservedTransportFleetIds = new Set();
+    const reservedTransportLift = new Map();
+    const aiVoyageRange = knows(s, id, 'sailing') ? voyageRange(s, id) : 0;
+    const aiDeepWater = canSailDeep(s, id);
     const armyCap = maxArmyUnits(s, id).cap;
     const supCap = maxSupportUnits(s, id);
     const maxArmies = Math.max(1, Math.ceil(mine.length / 4)) + (rich ? 1 : 0);
@@ -452,19 +463,48 @@ export function planAI(s, expectedTurn) {
     // conduct war: idle armies attack the weakest reachable enemy territory, or fall back to defend
     if (enemies.length) {
       const enemyTerr = knownEnemyTerritories(s, id, enemies, owned);
-      for (const a of myArmies) {
+      for (const a of myArmiesNow) {
         if (a.order) continue;
         const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-        let best = null, bestScore = -Infinity;
+        let best = null, bestPath = null, bestScore = -Infinity;
         for (const t of enemyTerr) {
           const d = Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly);
           if (d > 120) continue;
+          const path = cachedPath(id, a.territoryId, t.id, 'attack');
+          if (!path) continue;
+          // Only the first sea crossing is needed for the next movement step. If its
+          // lift is unavailable, stage a transport fleet rather than issuing a doomed move.
+          let seaReady = true;
+          for (let i = 1; i < path.length; i++) {
+            if (terr(path[i - 1]).adj.includes(path[i])) continue;
+            const route = voyagePath(path[i - 1], path[i], aiVoyageRange, aiDeepWater);
+            const port = route && ports.find(p => zonesOf(p.id).some(z => route.includes(z)));
+            if (!route || !port) { seaReady = false; break; }
+            const fleet = transportFleetForVoyage(s, id, a, route);
+            const required = unitCount(a.units);
+            if (!fleet) {
+              const prior = transportDemandByPort.get(port.id);
+              if (!prior || required > prior.demand) transportDemandByPort.set(port.id, { demand: required, route });
+              seaReady = false; break;
+            }
+            const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
+            const reserved = reservedTransportLift.get(fleet.id) || 0;
+            if (fleetTransportCapacity(fleet) - used - reserved < required) {
+              const prior = transportDemandByPort.get(port.id);
+              if (!prior || required > prior.demand) transportDemandByPort.set(port.id, { demand: required, route });
+              seaReady = false; break;
+            }
+            reservedTransportLift.set(fleet.id, reserved + required);
+            reservedTransportFleetIds.add(fleet.id);
+            break;
+          }
+          if (!seaReady) continue;
           const def = seenDefence(s, id, t, armiesByTerr);
-          const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5; // seize the deposits we lack
-          if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; }
+          const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40 + prize(t.id) * 1.5;
+          if (myStr > def * 1.1 && score > bestScore) { bestScore = score; best = t; bestPath = path; }
         }
-        if (best && cachedPath(id, a.territoryId, best.id, 'attack')) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
-        else if (a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
+        if (best && bestPath) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' });
+        else if (!transportDemandByPort.size && a.territoryId !== civ.capitalId && civ.capitalId) emit({ type: 'army_move', armyId: a.id, targetId: civ.capitalId, stance: 'defend' });
       }
     }
     // sieges: storm the walls once breached or when overwhelmingly strong
@@ -478,20 +518,59 @@ export function planAI(s, expectedTurn) {
     }
     // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
     if (knows(s, id, 'sailing')) {
-      const ports = mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege);
       const coastal = mine.filter(t => terr(t.id).coastal).length;
-      const navalAvail = availableUnits(s, id).filter(u => u.naval && !u.levy).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
-      const bestShip = navalAvail[0];
       const shipCountIn = (gar) => Object.entries(gar || {}).reduce((n, [u, c]) => n + (UNIT_BY_ID[u]?.naval ? c : 0), 0);
-      const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
       const shipsTotal = fleets.reduce((n, a) => n + unitCount(a.units), 0) + ports.reduce((n, t) => n + shipCountIn(s.cities[t.id]?.garrison), 0);
       const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
-      if (ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
-      for (const t of ports) { const ships = {}; let sc = 0; for (const [u, c] of Object.entries(s.cities[t.id]?.garrison || {})) if (UNIT_BY_ID[u]?.naval && c > 0) { ships[u] = c; sc += c; } if (sc >= 2 && fleets.length < 3) { emit({ type: 'form_army', territoryId: t.id, units: ships }); break; } }
+      const transportShip = navalAvail.filter(u => (u.transportCapacity || 0) > 0).sort((a, b) => b.transportCapacity - a.transportCapacity || a.id.localeCompare(b.id))[0];
+
+      // Move an existing lift fleet onto the required route before recruiting duplicates.
+      for (const plan of transportDemandByPort.values()) {
+        const route = plan.route;
+        const existing = fleets.find(f => !f.order && fleetTransportCapacity(f) >= plan.demand);
+        if (existing && !route.includes(existing.territoryId) && !zonesOf(existing.territoryId).some(z => route.includes(z))) {
+          const targetZone = route[0];
+          if (cachedFleetPath(id, existing.territoryId, targetZone)) {
+            emit({ type: 'army_move', armyId: existing.id, targetId: targetZone, stance: 'move' });
+            reservedTransportFleetIds.add(existing.id);
+          }
+        }
+      }
+
+      // Dedicated transport vessels are recruited until a single fleet can lift the
+      // largest army awaiting a crossing; garrison ships are not counted as a fleet yet.
+      let transportRecruitIssued = false;
+      for (const [portId, plan] of transportDemandByPort) {
+        const garrison = s.cities[portId]?.garrison || {};
+        const lift = fleetTransportCapacity(garrison);
+        const routeFleet = fleets.some(f => !f.order && fleetTransportCapacity(f) >= plan.demand && (plan.route.includes(f.territoryId) || zonesOf(f.territoryId).some(z => plan.route.includes(z))));
+        const movableFleet = fleets.some(f => !f.order && fleetTransportCapacity(f) >= plan.demand);
+        if (routeFleet || movableFleet || lift >= plan.demand) continue;
+        if (transportShip && st.gold > (transportShip.cost?.gold || 40) * 1.4) {
+          emit({ type: 'recruit', territoryId: portId, unitId: transportShip.id, count: 1 });
+          transportRecruitIssued = true;
+          break;
+        }
+      }
+      if (!transportRecruitIssued && ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) {
+        emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
+      }
+
+      for (const t of ports) {
+        const ships = {}; let sc = 0;
+        for (const [u, c] of Object.entries(s.cities[t.id]?.garrison || {})) if (UNIT_BY_ID[u]?.naval && c > 0) { ships[u] = c; sc += c; }
+        const plan = transportDemandByPort.get(t.id);
+        const lift = fleetTransportCapacity(ships);
+        const shouldForm = plan ? lift >= plan.demand : sc >= 2;
+        if (shouldForm && fleets.length < 3) {
+          emit({ type: 'form_army', territoryId: t.id, units: ships });
+          break;
+        }
+      }
       const home = ports[0]?.id;
       const enemyHarbors = knownEnemyTerritories(s, id, enemies, owned).filter(t => hasHarbor(s, t.id));
       for (const f of fleets) {
-        if (f.order) continue;
+        if (f.order || reservedTransportFleetIds.has(f.id)) continue;
         const me = pointOf(f.territoryId);
         let target = null, bestD = Infinity;
         for (const t of enemyHarbors) {
