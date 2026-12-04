@@ -6,7 +6,7 @@ import { ROSTER } from '../../honor-of-empires/web/src/data/roster.js';
 import { ERAS, UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { AI_ARCHETYPES } from '../../honor-of-empires/web/src/data/ai_profiles.js';
 import { generateWorld, eligibleStarts } from '../../honor-of-empires/web/src/sim/world.js';
-import { planAI, knownPower } from '../../honor-of-empires/web/src/sim/ai.js';
+import { planAI, knownPower, knownEnemyTerritories } from '../../honor-of-empires/web/src/sim/ai.js';
 import { validateOrder } from '../../honor-of-empires/web/src/sim/orders.js';
 import { isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
 
@@ -121,4 +121,17 @@ test('a 30-turn multi-nation campaign completes without an AI-stalled turn', asy
     assert.equal(result.advanced, true, `AI campaign stalled at turn ${i}: ${result.reason || 'unknown error'}`);
     assert.equal(session.state.turn, i + 1);
   }
+});
+
+
+test('AI target selection only receives enemy territories visible under fog of war', () => {
+  const state = structuredClone(newCampaign('ancient', 20261291, 'Low').state);
+  const observer = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer);
+  assert.ok(observer, 'test campaign needs an AI observer');
+  const enemy = Object.values(state.civilizations).find(c => c.alive && !c.isPlayer && c.id !== observer.id);
+  assert.ok(enemy, 'test campaign needs two AI civilizations');
+  const hidden = Object.values(state.territories).find(t => t.owner === enemy.id && !isVisibleToCiv(state, observer.id, t.id));
+  assert.ok(hidden, 'test requires enemy territory outside current sight');
+  const owned = new Map([[enemy.id, [hidden]]]);
+  assert.deepEqual(knownEnemyTerritories(state, observer.id, [enemy.id], owned), [], 'unseen enemy territory must not enter the AI target list');
 });
