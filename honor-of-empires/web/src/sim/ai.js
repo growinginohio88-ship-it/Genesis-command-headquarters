@@ -11,7 +11,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost } from './orders.js';
-import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls } from './effects.js';
+import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep } from './sea.js';
 import { COLONY } from '../data/rules.js';
@@ -34,7 +34,7 @@ const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinio
 /** Context-sensitive government preferences; legality remains enforced by the live government registry. */
 export function aiGovernmentPriority(civ, resources = {}, atWar = false, govRoll = 0.5) {
   const archetype = civ?.aiArchetype || 'balanced';
-  const stability = Number.isFinite(civ?.stability) ? civ.stability : 70;
+  const stability = Number.isFinite(resources.stability) ? resources.stability : (Number.isFinite(civ?.stability) ? civ.stability : 70);
   const gold = resources.gold || 0, influence = resources.influence || 0, manpower = resources.manpower || 0;
   const futurePool = govRoll < 0.34 ? ['synth_collective', 'planetary_hegemony', 'corporate_directorate'] : govRoll < 0.67 ? ['planetary_hegemony', 'democratic_republic', 'synth_collective'] : ['corporate_directorate', 'democratic_republic', 'vanguard_state'];
   const modernPool = govRoll < 0.40 ? ['democratic_republic', 'corporate_directorate', 'constitutional_monarchy'] : govRoll < 0.72 ? ['corporate_directorate', 'vanguard_state', 'democratic_republic'] : ['vanguard_state', 'military_junta', 'constitutional_monarchy'];
@@ -222,7 +222,7 @@ export function planAI(s, expectedTurn) {
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
     if (!civ.isTribe) {
       const govRoll = jitter('gov-pref');
-      const priority = aiGovernmentPriority(civ, st, enemiesNow(s, id).length > 0, govRoll);
+      const priority = aiGovernmentPriority(civ, { ...st, stability: nationStability(s, id) }, enemiesNow(s, id).length > 0, govRoll);
       const ownedCount = mine.length;
       const best = priority.find(g => {
         const G = GOVERNMENT_BY_ID[g];
