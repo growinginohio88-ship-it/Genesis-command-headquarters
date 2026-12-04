@@ -20,6 +20,12 @@ jobs:
           node-version: 22
       - name: Validate JavaScript module syntax
         run: find honor-of-empires/web/src -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --experimental-default-type=module --check
+      - name: ENG-017 people and Great Person titles
+        run: node --experimental-default-type=module --test tests/people_traits_titles.test.mjs
+      - name: Diplomacy offer lifetime and Android Back confirmation
+        run: node --experimental-default-type=module --test tests/diplomacy_navigation.test.mjs
+      - name: Horizontal world wrap geometry
+        run: node --experimental-default-type=module --test tests/map/map_wrap.test.mjs
       - name: Newspaper intelligence regression
         run: node --experimental-default-type=module tests/newspaper_intel.test.mjs
       - name: Campaign and order lifecycle regression
