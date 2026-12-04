@@ -80,7 +80,7 @@ export function covertOpCost(state, civId, opId) {
 }
 
 /** Execute a Covert Operation immediately from `civId` against `targetId`. */
-export function executeCovertOp(state, civId, targetId, opId, newsFn) {
+export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlreadyPaid = false) {
   const op = COVERT_OP_BY_ID[opId];
   if (!op) return { ok: false, reason: 'Unknown covert operation.' };
   if (!state.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
@@ -90,7 +90,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn) {
   if (!target?.alive) return { ok: false, reason: 'Target nation is no longer active.' };
   const res = state.resources?.[civId];
   const cost = covertOpCost(state, civId, opId);
-  if (!res || (res.gold || 0) < cost.gold || (res.influence || 0) < cost.influence) {
+  if (!res || (!costAlreadyPaid && ((res.gold || 0) < cost.gold || (res.influence || 0) < cost.influence))) {
     return { ok: false, reason: `Need ${cost.gold} Gold and ${cost.influence} Influence.` };
   }
 
@@ -107,8 +107,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn) {
   }
 
   // Deduct cost
-  res.gold -= cost.gold;
-  res.influence -= cost.influence;
+  if (!costAlreadyPaid) { res.gold -= cost.gold; res.influence -= cost.influence; }
   state.espionageCooldown[cdKey] = state.turn;
   if (opId === 'steal_tech') state.espionageCooldown[stealKey] = state.turn;
 
