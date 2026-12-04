@@ -131,7 +131,7 @@ The core resolver/catalog comparison found:
 
 ## Archive-only material and exclusions
 
-WO-023 reconciles 344 inventory rows: 288 per-culture improvement entries (232 active, 56 ARCHIVE), 19 atlas sheets and 37 building cards. The 56 ARCHIVE entries are retained outside the web runtime. The excluded subjects are drone, city_damaged_light, wonder_2, wonder_3, wonder_4, civic_center and support_camp. Their absence from runtime is intentional and guarded by regression tests.
+WO-023 reconciles 344 inventory rows: 288 per-culture improvement entries (232 active, 56 ARCHIVE), 19 atlas sheets and 37 building cards. The 56 ARCHIVE entries are the retired legacy atlas-source variants across the eight regional cultures and are retained outside the web runtime. The excluded legacy subjects are drone, city_damaged_light, wonder_2, wonder_3, wonder_4, civic_center and support_camp. This does **not** archive the new WO-019 named per-people wonder artwork: all 24 new wonder files (four named wonders × six foundational peoples) remain active and have direct ID-based resolver coverage. Their absence from the old regional-culture runtime is intentional and guarded by regression tests.
 
 ## Presentation and animation inventory
 
