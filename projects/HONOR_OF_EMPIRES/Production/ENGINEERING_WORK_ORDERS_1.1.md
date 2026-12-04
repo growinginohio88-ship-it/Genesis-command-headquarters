@@ -597,3 +597,26 @@ This table records implementation evidence after the December 4 merges. “Slice
 | TACTICAL-WO-001 | Separate future epic | Battle Theater presentation is not proof that the complete four-phase tactical combat epic is finished. |
 
 **Protected CEO holds:** ENG-012 extended multi-seed/long-campaign/physical-device QA; ART-WO-022 12 category illustrations pending direct comparison and separate authorization. D14 improvement-atlas replacement remains conditional on equivalent individual per-people coverage being verified; preserve fallback and legacy compatibility until then.
+
+
+## December 4 master-review integration reconciliation
+
+**Current source:** `main` at `64c8852153f43c876a8f130e782cbfffffd96288`. This addendum supersedes the earlier delivery-state rows where they conflict. A merged implementation slice is not automatic closure of its parent order.
+
+| Work order | Current integrated state | Remaining acceptance boundary |
+|---|---|---|
+| ENG-016 | PR #57 legal AI parity/government mappings; PR #65 fog-safe target selection; PR #66 adaptive government preferences using archetype, warfare, live stability, wealth, influence and faith. Full reliability and offline web-build workflows passed on each candidate. | Map-exchange memory/visibility, AI personality balance, five-path victory behavior, peace/reparations/territory-transfer acceptance and Low/Medium/Full-density campaign coverage. Parent order remains partial. |
+| ENG-019 | PR #67 adds AI amphibious planning: route-aware transport requirements, capacity reservation, transport recruitment, fleet formation/staging and protection from diversion into generic blockade patrol. Reliability suite includes AI strategy and transport-fleet/tactical-plan regression; offline web build passed. | Master review should verify real campaign route staging, lift limits, escort/blockade interaction and AI behavior at representative densities. Do not mark parent ENG-019 closed solely from the integrated slice. |
+| ENG-022 | Integrated by PR #63: continuous authoritative campaign calendar uses the approved years-per-turn progression across era boundaries. Calendar boundary tests passed. | No code task remains; retain representative UI/date display QA. |
+| ENG-025 | Integrated by PR #63: protected era milestone saves are hidden from ordinary manual-save controls and automatically managed through the save repository contract. Save repository and visibility tests passed. | No code task remains; preserve milestone protection through future save migrations and final Android QA. |
+| ENG-028 | Open. | Event cadence measurement and long-campaign event analysis remain subject to the explicit ENG-012 authorization hold. |
+| TACTICAL-WO-001 | Separate future epic; Battle Theater presentation is integrated through PR #56. | Full four-phase tactical-combat implementation is not implied by Battle Theater integration. |
+
+### Master-review boundaries
+
+- The current `main` branch is the sole integration source of truth. No active integration PRs remain open.
+- PRs #63, #65, #66 and #67 are merged. Their reliability and offline web-build workflows passed on the corresponding PR source trees.
+- The 807-territory map, territory IDs, borders, geometry, coordinates and adjacency remain frozen.
+- `compareOrders`, deterministic order tie-breaking, offline single-player architecture and save compatibility remain protected.
+- ENG-012 extended multi-seed/long-campaign/physical-device QA remains on CEO hold. Do not start it without explicit authorization.
+- Art production and visual sign-off are a separate CEO-managed workstream. This engineering reconciliation does not assign or perform art production.
