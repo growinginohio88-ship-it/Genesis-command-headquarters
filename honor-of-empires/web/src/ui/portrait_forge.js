@@ -41,10 +41,10 @@ export function forgedPortraitFor(gp, civ) {
   const group = cultureGroupFor(gp, civ);
   const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.role || ''}|${group}`;
   const h = hash32(key);
-  const faceIdx = (h % 16) + 1;
+  const faceIdx = (h % 17) + 1;
   const variant = (h >>> 4) % 8;
   const pad = String(faceIdx).padStart(2, '0');
-  const src = `./src/assets/portraits/${group}_${pad}.webp`;
+  const src = faceIdx === 17\n    ? `./src/assets/portraits/wo002_${group}.webp`\n    : `./src/assets/portraits/${group}_${pad}.webp`;
 
   // 8 subtle painterly lighting/mirror variants so 16 base faces yield 128 distinct visual identities per culture
   const filters = [

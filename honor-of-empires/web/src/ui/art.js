@@ -37,6 +37,7 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   musketeers: 'cards/units/hoe_renaissance_musketeer.webp',
   pike_and_shot: 'cards/units/hoe_renaissance_pike_and_shot.webp',
   artillery_corps: 'cards/units/hoe_industrial_artillery.webp',
+  fighter_wing: 'cards/units/hoe_industrial_interceptor.webp',
   jet_fighter: 'cards/units/hoe_modern_stealth_fighter.webp',
   rifle_division: 'cards/units/hoe_industrial_rifle_division.webp',
   armored_division: 'cards/units/hoe_industrial_tank.webp',
