@@ -37,6 +37,7 @@ jobs:
           tests/city_people_art_routing.test.mjs
           tests/art_wo_012_014_manifest.test.mjs
           tests/art_wo_012_014_map_render.test.mjs
+          tests/art_wo_009_010_resolver.test.mjs
       - name: Commit staged runtime assets
         run: |
           git config user.name "github-actions[bot]"
