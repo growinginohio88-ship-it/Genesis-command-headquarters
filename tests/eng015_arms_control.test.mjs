@@ -49,6 +49,10 @@ test('ENG-015 arms-control proposals require two living nuclear powers at peace'
   s.diplomacy['a|b'].status = 'peace';
   s.research.b.known = [];
   assert.match(validateOrder(order('propose_disarmament'), s, []), /Both nations must possess Fusion Warheads/);
+  s.research.b.known = ['fusion_warheads'];
+  s.civilizations.a.nuclearDisarmed = true;
+  assert.match(validateOrder(order('propose_arms_reduction'), s, []), /stood down its nuclear arsenal/i);
+  assert.equal(ratifyArmsReduction(s, 'a', 'b'), false);
 });
 
 test('ENG-015 arms-reduction treaties lower global tension and can be ended without changing arsenals', () => {
