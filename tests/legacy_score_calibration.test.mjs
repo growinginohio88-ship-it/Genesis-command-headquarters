@@ -56,10 +56,23 @@ test('seeded eight-era campaigns produce reproducible Legacy score distributions
         }
       };
       take(0);
+      let stopResult = null;
       for (let turn = 1; turn <= Math.max(...CHECKPOINTS); turn++) {
         const result = await session.endTurn();
-        if (!result.advanced) break;
+        if (!result.advanced) { stopResult = result; break; }
         if (CHECKPOINTS.includes(session.state.turn)) take(session.state.turn);
+      }
+      if (session.state.turn < Math.max(...CHECKPOINTS)) {
+        const player = session.state.civilizations?.[pid] || null;
+        const playerTerritories = Object.values(session.state.territories || {}).filter(t => t.owner === pid).length;
+        const living = Object.values(session.state.civilizations || {}).filter(c => c.alive && !c.isTribe).length;
+        console.log('LEGACY_CALIBRATION_EARLY_STOP ' + JSON.stringify({
+          era: era.id, seed, turn: session.state.turn, stopResult,
+          campaignRetired: session.state.campaignRetired,
+          winner: session.state.winner || session.state.winnerCivId || null,
+          player: player && { id: player.id, isPlayer: player.isPlayer, alive: player.alive, name: player.displayName, government: player.government },
+          playerTerritories, livingCivilizations: living,
+        }));
       }
     }
   }
