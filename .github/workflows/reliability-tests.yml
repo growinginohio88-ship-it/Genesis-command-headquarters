@@ -66,6 +66,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/great_person_portrait_presentation.test.mjs
       - name: AI strategic behaviour acceptance
         run: node --experimental-default-type=module tests/ai/ai_strategy_acceptance.test.mjs
+      - name: ENG-016 fog-of-war target selection
+        run: node --experimental-default-type=module --test tests/ai/ai_strategy_acceptance.test.mjs
       - name: Military supply and casualty acceptance
         run: node --experimental-default-type=module tests/military/military_supply_acceptance.test.mjs
       - name: Combat operations and technology gates acceptance
