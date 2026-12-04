@@ -37,7 +37,7 @@ No direct commits to main. Every implementation batch uses a dedicated branch, a
 | #24 | 12 category/event illustration production handoff | Open; docs-only brief | HOLD under CEO Decision 22. The 44 event stills are now integrated by #28/#29; no 12-image production or integration is authorized until direct visual comparison and CEO follow-up. |
 | #18 | Older ENG documentation reconciliation | Open, based on stale baseline; same reconciliation later merged through PR #22 | Treat as superseded; do not merge over main. |
 
-PR #21 and #23 both touch map sprite/rendering integration. Coordinate them as one integration sequence; preserve the 48 RTK13 sprites, 44 event stills, six-culture city art, and approved road progression. Never merge one stale branch over the other.
+PR #21 is superseded by #28/#29. PR #23 is closed and stale; its city payload and routing must be rebuilt as a fresh city-only integration on current main. Preserve the 48 RTK13 sprites, 44 event stills and road progression already integrated by #28/#29.
 
 ## 4. Execution sequence
 
