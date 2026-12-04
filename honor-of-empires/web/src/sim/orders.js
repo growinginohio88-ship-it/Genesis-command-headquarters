@@ -476,7 +476,7 @@ function validateBody(o, state, civ, dup) {
       const rel = state.diplomacy[pairKey(o.civId, o.targetCivId)] || { status: 'peace' };
       if (dup(p => p.targetCivId === o.targetCivId)) return 'One proposal per nation per turn';
       switch (o.action) {
-        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : other.nuclear && !civ.nuclear ? `${other.displayName} hold a nuclear deterrent` : true;
+        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : true;
         case 'denounce': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : (rel.denouncedTurn != null && state.turn - rel.denouncedTurn < 10) ? `Already denounced recently (turn ${rel.denouncedTurn})` : true;
         case 'propose_peace': return rel.status === 'war' ? true : 'Not at war';
         case 'propose_trade': {
