@@ -1,7 +1,7 @@
 /**
  * CODE-WO-021 — Production comparator regression and fairness baseline.
- * Imports production orders.js and GameCore. Does not change or bless comparator policy:
- * CEO-SEQ-001 remains pending the CEO vote.
+ * Imports production orders.js and GameCore. CEO Decision 1 (2026-12-03)
+ * explicitly retains the current comparator and submitted-order policy.
  */
 import { strict as assert } from 'node:assert';
 import { compareOrders } from '../honor-of-empires/web/src/sim/orders.js';
