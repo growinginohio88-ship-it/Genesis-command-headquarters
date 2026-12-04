@@ -1,9 +1,9 @@
 # Honor of Empires — Project Status
 
 **Last reconciled:** 2026-12-04  
-**Current source:** `main` at `5a22854922f484512aaf268513b52c6d83b5dd59`  
+**Current source:** `main` at `64c8852153f43c876a8f130e782cbfffffd96288`  
 **Repository root:** `honor-of-empires/`  
-**Status:** Core implementation and major art integration are merged. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold.
+**Status:** The current engineering integration is on `main` and is ready for Claude's master review. The game is **not release-certified**. ENG-012 extended campaign and physical-device QA remains on the explicit CEO hold. Art production is a separate CEO-managed workstream and is excluded from this engineering review.
 
 ## Product baseline and protected architecture
 
@@ -24,13 +24,12 @@
 
 ### Phase 2 — AI strategic parity
 
-**Integrated first slice:** PR #57 merged ENG-016 government mapping and AI legal parity:
-- All 335 roster government mappings resolve, including explicit historical overrides.
-- Covert operations use shared validated/costed order processing with a single charge.
-- AI can issue legal diplomatic gifts and context-selected covert operations.
-- Full reliability and offline web-build CI passed on the merged candidate.
+**Integrated slices:**
+- PR #57: 335 roster government mappings, shared legal covert-operation processing, AI diplomatic gifts and context-selected covert operations.
+- PR #65: AI target selection filters enemy territories through current civilization visibility, preventing omniscient targeting.
+- PR #66: AI government preferences adapt to archetype, warfare, live realm stability, wealth, influence and faith; era, technology and territory legality checks remain enforced.
 
-**Still open:** complete fog-of-war/map-exchange auditing; government adaptation; AI personality balancing; full five-path victory behavior; peace clauses, reparations and territory transfers; and Low/Medium/Full-density campaign acceptance. PR #57 is not full ENG-016 completion.
+**Still open:** complete map-exchange memory/visibility acceptance; AI personality balancing; full five-path victory behavior and peace/reparations/territory-transfer acceptance; and Low/Medium/Full-density campaign acceptance. ENG-016 remains a partially integrated parent order.
 
 ### Phase 3 — people, map, diplomacy and mobile interaction
 
@@ -45,56 +44,58 @@
 
 ### Phase 4 — art and runtime asset integration
 
-**Integrated:** PR #54 merged the approved runtime art batch and passed focused staging/resolver tests, offline web-build/package integrity and full reliability CI. The integrated scope includes:
-- 276 foundational improvement sprites.
-- 305 new unit/ship card files; all 364 current recruitment-card IDs resolve.
-- 334 technology icons, 30 Ancient flags, 30 shield emblems and 144 city images.
-- 29 runtime diplomacy/government glyphs.
-- Six WO-002 cultural portrait options, one additional deterministic option in each existing 16-face culture pool.
-- 24 WO-004 era-unit illustrations and eight WO-005 naval illustrations connected to their card routes.
-- Eight WO-006 Ancient building illustrations connected; Farmstead and Storehouse are buildable definitions.
-- Seven dedicated building SVG illustrations replacing former flat-symbol placeholders.
-- 56 obsolete manifest files archived byte-for-byte outside the runtime tree; ENG-027 near-duplicate unit identities remain distinct.
+**Integrated:** PR #54 merged the approved runtime art batch, resolver routes, manifest checks and packaging integrity. This includes the foundational improvement sprites, unit/ship card files, technology icons, Ancient heraldry, city art, diplomacy/government glyphs and connected WO-002/004/005/006 deliveries.
 
-**Still open:** WO-003 named scholar/religious-leader faces and the 16-person assignment matrix; final background treatment/sign-off for opaque WO-004/005 derivatives; any remaining WO-006 visual sign-off; ART-WO-022's 12 category illustrations remain on CEO hold; Android/in-game visual review; and expansion-culture late-quarry art where the documented legacy fallback remains active. D14 atlas replacement is conditional: use individual per-people images of equivalent quality/functionality, keep atlas fallback until replacements are verified, and retain compatibility for legacy groups without canonical masters.
+**Separate workstream:** remaining art production, visual sign-off and additional animation assets are managed under the CEO's separate art work order. They are not part of this engineering integration task or Claude's game-systems master review. Do not duplicate or reopen already-integrated art.
 
 ### Phase 5 — battle presentation
 
-**Integrated:** PR #56 merged the Battle Theater upgrade and its reliability workflow passed. Battle presentation is designed around both a campaign/battle overview and an animated skirmish, with phased deterministic tactical commands and delegate/observe options.
+**Integrated:** PR #56 merged the Battle Theater upgrade: campaign/battle overview, front-line presentation, strength indicators, general panels, result treatment, era-sensitive impact audio and reduced-motion behavior.
 
-**Remaining:** gameplay and Android visual acceptance; broader bespoke animation coverage for sustained combat, city construction/capture, and air/naval engagements. Seven short MP4 event treatments are not a substitute for those complete animation systems.
+**Engineering boundary:** the full four-phase tactical-combat epic remains separately tracked as TACTICAL-WO-001. Additional bespoke battle, city, air and naval animation assets belong to the separate art workstream; they are not part of this engineering handoff.
 
 ### Phase 6 — release integration and certification
 
-**Not complete.** Required before release:
-1. Resolve remaining open work orders without violating CEO holds.
-2. Complete representative Android gameplay, map, art and hardware-Back QA.
-3. Produce and validate a fresh API 36 final-candidate build.
-4. Obtain Grok's independent read-only review where authorized.
+**Status: Engineering master-review candidate.**
+
+The December 4 engineering integrations are merged to `main`. This is a master-review candidate, **not a release-certified build**.
+
+Before release:
+1. Complete remaining engineering acceptance and resolve any master-review blockers.
+2. Produce and validate a fresh Android API 36 final-candidate package.
+3. Complete representative Android hardware, map, gameplay and Back-button QA.
+4. Obtain independent QA where authorized.
 5. Obtain explicit CEO authorization before ENG-012 extended multi-seed/long-campaign/physical-device QA.
 
-## Current open PRs and holds
+## Integration state and holds
 
-- **PR #37:** Grok CQRO read-only QA/work-order handoff. Its recorded baseline is stale and must be refreshed to current main before use.
-- **PR #24:** merged as a documentation-only ART-WO-012 event-illustration production brief. No image files were generated or integrated by that merge. The separate CEO hold on the 12 category/event illustrations remains binding pending direct comparison with the 44 integrated event stills; the brief does not authorize production.
-- Older PRs #10 and #18 are stale candidate/docs branches; they are being reconciled against current main rather than treated as current release blockers.
+**Open integration PRs:** none. The December 4 engineering changes are merged. PRs #63, #65, #66 and #67 are merged; stale PRs #10, #18 and #37 are closed; PR #24 is merged as documentation only.
 
-## Final art completion order — 2026-12-04
+**Engineering items still requiring master review or later acceptance:**
+- ENG-016: remaining map-exchange, AI personality, peace-clause and full victory-path acceptance.
+- ENG-019: AI transport support is integrated; review route staging, lift capacity, escort/blockade interaction and campaign behavior before closing the parent order.
+- ENG-028: event-cadence analysis remains open; extended campaign analysis is subject to the ENG-012 hold.
+- ENG-018/024: code is integrated; representative map-seam and physical Android Back acceptance remain.
 
-- **ART-WO-025** is now merged to main at `5a22854922f484512aaf268513b52c6d83b5dd59`: `Production/ART_WO_025_FINAL_ART_COMPLETION.md`.
-- It consolidates only the remaining art work: WO-003 named Great Person portraits; WO-004/005 in-context treatment and sign-off; WO-006 Ancient building visual acceptance; eight known expansion-culture late-quarry files; and staged land-battle, city, air and naval animation production.
-- Completed PR #54/#56/#57/#59 work is explicitly protected from duplication. ART-WO-022 and ENG-012 holds remain unchanged.
-- Claude's midnight master review is a review of scope, dependencies, inventory and acceptance gates, not a claim that all new art is already produced or release-certified.
+**Protected CEO holds:** ENG-012 extended multi-seed/long-campaign/physical-device QA; ART-WO-022's 12 category illustrations. Do not start either without the required CEO authorization.
+
+## Separate art workstream
+
+ART-WO-025 is maintained as a separate art-production work order under CEO direction. It is intentionally excluded from this engineering master-review handoff. No new art production, art audit or art sign-off is being undertaken in this engineering integration task.
 
 ## Verified CI evidence
 
-| Integrated change | Reliability | Web build / art QA |
+| Integrated change | Reliability | Offline web build |
 |---|---:|---:|
-| PR #54 art/runtime integration | Run 700 — passed | Run 88 — passed; focused art staging run 93 — passed |
+| PR #54 art/runtime integration | Run 700 — passed | Run 88 — passed; focused staging run 93 — passed |
 | PR #57 ENG-016 first slice | Run 716 — passed | Run 102 — passed |
 | PR #59 ENG-017/018/021/023/024 | Run 724 — passed | Run 110 — passed |
+| PR #63 ENG-022/025 calendar and milestone saves | Run 47434025366 — passed | Run 47434025512 — passed |
+| PR #65 ENG-016 fog-safe AI targeting | Run 47434572359 — passed | Run 47434572366 — passed |
+| PR #66 ENG-016 adaptive government evolution | Run 47435505943 — passed | Run 47435506502 — passed |
+| PR #67 ENG-019 AI amphibious transport support | Run 47437073800 — passed | Run 47437073880 — passed |
 
-These are repository CI results, not Android physical-device acceptance or release approval.
+These are repository CI results on the corresponding PR source trees. They are not Android physical-device acceptance or release certification.
 
 ## Source-of-truth documents
 
@@ -103,6 +104,7 @@ These are repository CI results, not Android physical-device acceptance or relea
 - `honor-of-empires/docs/D14_ATLAS_ROUTE_RETIREMENT_DECISION.md`
 - `projects/HONOR_OF_EMPIRES/Production/ENGINEERING_WORK_ORDERS_1.1.md`
 - `projects/HONOR_OF_EMPIRES/Production/MASTER_PRODUCTION_PLAN_1.1.md`
+- `projects/HONOR_OF_EMPIRES/Production/CLAUDE_MASTER_REVIEW_HANDOFF_2026-12-04.md`
 - `projects/HONOR_OF_EMPIRES/Production/CEO_APPROVED_WORK_ORDERS_2026-12-03/`
 
 “Implemented”, “merged”, “CI-passed”, “visually accepted”, and “release-certified” are separate states. Do not mark a work order complete merely because files, routes or UI are present.
