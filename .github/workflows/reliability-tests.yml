@@ -52,6 +52,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/foundational_people_art_routing.test.mjs
       - name: Building placeholder replacement routes
         run: node --experimental-default-type=module --test tests/building_placeholder_art_routes.test.mjs
+      - name: Great Person portrait presentation
+        run: node --experimental-default-type=module --test tests/great_person_portrait_presentation.test.mjs
       - name: AI strategic behaviour acceptance
         run: node --experimental-default-type=module tests/ai/ai_strategy_acceptance.test.mjs
       - name: Military supply and casualty acceptance
