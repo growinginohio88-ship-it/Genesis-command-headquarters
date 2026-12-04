@@ -73,6 +73,13 @@ const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern',
 export function artCulture(civ, territoryId) {
   const peopleName = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
   if (FOUNDATIONAL_PEOPLE[peopleName]) return FOUNDATIONAL_PEOPLE[peopleName];
+  // Unowned resource nodes have no owner people; use the land's foundational people.
+  if (!civ && territoryId) {
+    const geo = MAP.byId.get(territoryId);
+    if (geo?.coastal) return 'coastal';
+    const landPeople = { woodland: 'woodland', jungle: 'woodland', mountains: 'mountain', plains: 'plains', desert: 'desert', arctic: 'arctic' };
+    if (landPeople[geo?.terrain]) return landPeople[geo.terrain];
+  }
   let c = civ?.cultureId;
   if (!c || c === 'player' || !ART_CULTURE[c]) c = MAP.byId.get(civ?.capitalId ?? territoryId)?.cultureId ?? MAP.byId.get(territoryId)?.cultureId;
   const geo = MAP.byId.get(civ?.capitalId ?? territoryId) || MAP.byId.get(territoryId);
