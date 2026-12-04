@@ -126,6 +126,64 @@ Commit: `0e79e67954154a4658e58b004bb31d3786c69d6d`
 
 The reliability workflow completed its full sequence, including art resolver and atlas/ENG-027 integrity, military, diplomacy, economy, victory, map, campaign, sequencing, frozen-map and save/load acceptance steps. The web build workflow completed offline runtime build, package verification and staged-art checks.
 
+## Expanded visual audit and runtime reachability review
+
+### Delivered art visually inspected
+
+Contact sheets and package contents were reviewed for the current art deliveries and the older 1.1 catalog. The delivered sets are coherent with the bronze/navy, painterly historical direction, and no obvious missing member or broken crop was found in the completed packages.
+
+| Category | Visual / integrity result |
+|---|---|
+| 276 WO-019 improvement sprites | Six groups × 46; all 512×512 RGBA with transparency; no exact duplicate file hashes; coherent scale and rendering |
+| 305 new WO-020 cards | 280×280 RGB; no exact duplicate file hashes; cinematic unit/ship scenes are visually coherent |
+| 334 WO-009 technology icons | 256×256; direct ID mapping exists for all 334; coherent gold medallion treatment |
+| 30 Ancient flags + 30 emblems | 256×256; consistent heraldic field and shield treatment; no exact duplicates |
+| 144 WO-018 cities | Six peoples × eight eras × three tiers; 512×512 RGBA with transparency; no exact duplicates; city scale progression is visually clear |
+| 29 WO-021c SVG glyphs | 11 diplomacy + 18 government; consistent gold/navy treatment |
+| 44 WO-012 event stills | Event-specific cinematic scenes; consistent painterly lighting and period treatment |
+| 48 WO-014 RTK13 army formations | Eight eras × friendly/enemy × three sizes; clear scale and side distinction |
+| 24 Wonder sprites | Four per foundational people; direct per-wonder routing is live (see reachability below) |
+
+SHA-256 comparison found no exact duplicates inside the 276 improvement, 305 new card, 334 technology, 60 heraldry or 144 city runtime sets. The five WO-020 re-homes are deliberate copies of five existing standalone archetype assets into unique card paths; the 54 pre-existing card assets remain unchanged.
+
+### Art previously believed hidden — runtime reachability verified
+
+- **World Wonders:** not limited to space-program completion. `map_view.js` calls `wonderAtTerritory(state, territoryId)`; `improvementSprites()` passes the actual wonder ID to `great_wonder`; the six foundational people resolve to their four direct wonder files. The older audit caveat is superseded.
+- **Battle-clash art:** `map_view.js` calls `battleSprite()` for visible current-turn land battles. The D14 per-people/expansion files are reachable through that resolver.
+- **Airfield/starport art:** `improvementSprites()` calls the resolver for a launch complex or an airbase; the six foundational people and eight expansion cultures have direct files.
+- **City tiers:** the live resolver selects the correct 512px city tier by era and city level. The regression suite checks 240 foundational people/era/level combinations.
+- **Army stacks:** the six D14 per-people stack files are present as a culture-specific fallback. The 48 RTK13 formations intentionally take priority when available because they provide era, side and size variation. This is a fallback hierarchy, not a missing-file condition.
+- **Late quarry:** fixed in this integration. The six foundational peoples now preserve the `quarry_late` key and resolve to their industrial quarry image. The eight expansion cultures do not have a dedicated late-quarry file yet, so they deliberately fall back to the legacy atlas rather than incorrectly reusing their early direct file.
+
+### Remaining visual and production gaps
+
+1. **Great Person portraits:** the 1.1 baseline pool has 101 portrait files, but 96 are 160×160 square thumbnails rather than the 3:4 high-resolution masters in the art standard. The separate WO-002 package contains six 768×1024 named civic portraits, but those six are not staged or selected by the current `portraitArt()` / portrait-forge route. The six military counterparts in the pilot tracker still point to old thumbnails. ART-WO-003 remains in progress; its detailed live brief is not present in the supplied package, so do not invent its remaining portrait scope.
+2. **Resource icons:** the resource HUD still uses emoji/text fallbacks in `ICON_FALLBACK`. The library contains one Food sample icon, not a complete approved resource set. The 334 technology icons do not close this resource-icon gap.
+3. **Building art:** all 54 building definitions resolve, but seven currently selected images are placeholder-like symbols rather than finished illustrations: `armory.webp`, `media_network.webp`, `power_grid.webp`, `proving_grounds.webp`, `stock_exchange.webp`, `war_college.webp` and `war_foundry.webp`. The separate WO-006 package contains eight Ancient building masters; five correspond to current active definitions (barracks, marketplace/market, shrine, temple and workshop), while council hall, farmstead and storehouse have no current building definition. WO-006 is not integrated into the runtime and its final approval was still pending in the handoff.
+4. **Separate unit and naval masters:** WO-004's 24 full-body era-unit assets and WO-005's eight naval assets were visually reviewed, but neither package is in the runtime. They are separate master/derivative art, not missing recruitment-card art: all 364 current unit/ship card IDs have direct card paths. WO-004 final QA and WO-005 final sign-off were pending in the handoff. Do not replace the approved 364-card set with these assets without a defined UI slot and final art acceptance.
+5. **Cinematics and combat animation:** the baseline contains seven short MP4s (approximately 3.5–4 seconds each, 480×270 or 640×360). Three — `era_advance`, `victory_exodus` and `wonder_built` — are mostly still-image loops with limited motion; the others have more visible movement. These are event treatments, not a complete animated battle/city/air/naval system. Battle clashes currently use a still image plus procedural map VFX. The planned animated skirmish presentation, city construction/capture animations and dedicated air/naval combat animation remain separate production gaps.
+6. **Legacy fallback art:** the 58 old unit images and 37 building images have mixed dimensions and style. They remain fallback/reference material; the complete WO-020 card set prevents a missing recruitment card. Seven building placeholders require rework as listed above.
+7. **WO-004/005/006 approval state:** the archives were received and visually inspected, but the latest Muse handoff still marked WO-004 final QA pending, WO-005 Muse sign-off pending, and WO-006 final approval pending. They remain outside runtime. The CEO's separate hold on the 12 ART-WO-022 category illustrations remains in force; those 12 are not integrated.
+
+### Art routing fixes added to this branch
+
+- New Ancient AI civilizations now receive a six-people identity from their capital's land via `peopleOfLand()`.
+- Older saves with no stored people identity infer their map-art culture from the capital territory, while unowned coastal resource nodes preserve their coastal-first treatment.
+- Late-quarry direct routing now reaches the industrial quarry art for all six foundational peoples; expansion cultures retain their legacy fallback where no late-quarry file exists.
+- Regression coverage was added for Low, Medium and Full AI densities, legacy civilizations, all six foundational art routes, coastal resource nodes and all six late-quarry paths.
+
+### Latest automated validation
+
+Latest integration commit: `14c8a82983ed20964e3a7819792510b0968af76d`
+
+| Workflow | Run | Result |
+|---|---:|---|
+| Stage WO-019 / WO-020 / WO-021c Runtime Art | 75 | Success |
+| Honor of Empires Art Web Build QA | 71 | Success |
+| Honor of Empires Reliability Tests | 683 | Success |
+
+The reliability workflow includes the new foundational-people routing test, the existing WO-019/020/021c resolver suite, atlas integrity, frozen-map integrity, save/load and the other campaign acceptance steps.
+
 ## Closure status
 
 **Closed:** Phase 1 binary staging; WO-018 city staging; D14's 22 direct-file targets; WO-019/020/021c runtime staging; IMP-08 archive reconciliation; ENG-027 name protection; focused art staging; web build/package QA; full repository reliability CI.
