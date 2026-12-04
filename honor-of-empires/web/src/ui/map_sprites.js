@@ -181,7 +181,7 @@ export function fleetSprite(civ, territoryId, army) {
 /** A city uses its owner's foundational people, never a separate regional/subculture city-art route.
  *  The six-people package supplies normal city tiers. Until those binaries are staged (or if one is missing),
  *  fall back to the shared atlas city rather than returning no sprite or selecting regional art.
- *  Siege/ruin states use the shared neutral damage atlas because the 144-image package contains normal cities only.
+ *  Siege/ruin states use one shared fallback damage atlas because the 144-image package contains normal cities only.
  */
 export function citySprite(civ, territoryId, city) {
   const home = MAP.byId.get(civ?.capitalId ?? territoryId) || MAP.byId.get(territoryId);
