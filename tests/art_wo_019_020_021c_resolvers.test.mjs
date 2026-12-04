@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { artCulture } from '../honor-of-empires/web/src/ui/map_sprites.js';
+import { artCulture, sprite } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
 import { WO020_UNIT_CARD_IDS, WO020_SHIP_CARD_IDS, WO020_CARD_COUNT } from '../honor-of-empires/web/src/ui/unit_card_manifest.js';
@@ -69,5 +69,27 @@ test('WO-021c gives all 18 governments their own named glyph', () => {
   assert.equal(GOVERNMENTS.length, 18);
   for (const government of GOVERNMENTS) {
     assert.ok(govIcon(government.id).includes(`./src/assets/glyphs/gov_${government.id}.svg`), government.id);
+  }
+});
+
+
+test('WO-019 routes late quarry art to the industrial quarry asset for all six foundational peoples', () => {
+  const previousImage = globalThis.Image;
+  const requested = [];
+  globalThis.Image = class {
+    set src(value) { this._src = value; requested.push(value); }
+    get src() { return this._src; }
+  };
+  try {
+    for (const culture of ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic']) {
+      sprite('era_06_industrial_ww2', culture, 'quarry_late', { eraId: 'industrial' });
+      assert.ok(
+        requested.includes(`./src/assets/map_sprites/cultures/${culture}/era_06_industrial_ww2_quarry.webp`),
+        `${culture} late quarry should use its industrial quarry art`,
+      );
+    }
+  } finally {
+    if (previousImage === undefined) delete globalThis.Image;
+    else globalThis.Image = previousImage;
   }
 });
