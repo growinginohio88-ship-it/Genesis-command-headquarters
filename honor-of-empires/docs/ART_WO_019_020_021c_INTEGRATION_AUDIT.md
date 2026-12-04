@@ -38,17 +38,17 @@ The source manifests are retained under `honor-of-empires/docs/art-manifests/`. 
 - All 310 WO-020 IDs exist in the game unit catalog and route to their exact card paths.
 - All 11 diplomacy glyph keys and all 18 government IDs resolve to approved filenames.
 - Five re-homed card files are byte-identical to their existing archetype sources.
-- The reliability workflow includes the art resolver and re-home regressions. The current full reliability run is still in progress; no pass is claimed yet.
+- The full reliability workflow passed on the staged-asset branch: [run 47254229628](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47254229628). This includes the art resolver and re-home regressions plus the broader campaign, military, diplomacy, economy, map, save/load and sequencing suites.
 
 ## Build and packaging QA
 
-**Passed:** the offline web runtime build and packaged-asset verification in [GitHub Actions run 47253903441](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47253903441).
+**Passed:** the offline web runtime build and packaged-asset verification in [GitHub Actions run 47254229621](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47254229621).
 
 That run completed `npm ci`, `npm run build:web`, and `npm run verify` (88 reachable JavaScript modules), then confirmed the map sprites, unit/ship cards and runtime glyphs were copied into the offline `native/www` package.
 
-**Running:** native Android API 36 build, installable test APK, emulator launch and persistence checks.
+**Passed:** native Android API 36 build, installable test APK, Play AAB generation, emulator launch, force-stop/relaunch and IndexedDB persistence checks in [run 47254214159](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47254214159). The emulator screenshot confirms the main menu renders; logcat shows IndexedDB persistence was retained after relaunch, with no fatal exception or ANR detected. The test APK and unsigned Play AAB were published to the [Honor of Empires test release](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/releases/tag/honor-of-empires-test).
 
-**Still required:** confirm the full reliability suite and inspect the art in the actual game at representative zoom levels and device sizes. Automated file presence and offline packaging do not establish visual quality or correct in-game presentation.
+**Still required:** inspect the new map sprites, unit cards, diplomacy glyphs and government glyphs in actual gameplay at representative zoom levels and Android device sizes. The automated emulator smoke test opens the app and verifies persistence; it does not exercise those in-game art contexts.
 
 ## Inventory items intentionally not changed
 
