@@ -138,10 +138,10 @@ test('AI target selection only receives enemy territories visible under fog of w
 
 
 test('AI government priorities adapt to archetype, war pressure, prosperity, faith and stability', () => {
-  const military = aiGovernmentPriority({ aiArchetype: 'militaristic', eraId: 'industrial', stability: 40 }, { manpower: 120, gold: 150 }, true);
+  const military = aiGovernmentPriority({ aiArchetype: 'militaristic', eraId: 'industrial' }, { manpower: 120, gold: 150, stability: 40 }, true);
   const economic = aiGovernmentPriority({ aiArchetype: 'economic', eraId: 'modern', stability: 70 }, { gold: 1200 }, false);
   const religious = aiGovernmentPriority({ aiArchetype: 'religious', eraId: 'medieval', stability: 75, faith: 'REL_CHRISTIAN' }, { influence: 220 }, false);
-  const diplomatic = aiGovernmentPriority({ aiArchetype: 'diplomatic', eraId: 'modern', stability: 85 }, { gold: 300 }, false);
+  const diplomatic = aiGovernmentPriority({ aiArchetype: 'diplomatic', eraId: 'modern' }, { gold: 300, stability: 85 }, false);
   assert.ok(military.indexOf('military_junta') < military.indexOf('republic'));
   assert.ok(economic.indexOf('corporate_directorate') < economic.indexOf('democratic_republic'));
   assert.ok(religious.indexOf('theocracy') < religious.indexOf('republic'));
