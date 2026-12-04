@@ -160,7 +160,7 @@ function civilizationAndCityUpdates(s) {
   // expired decisions
   for (const id of civIds(s)) { const LD = s.lawsAndDecisions[id]; if (LD?.active) LD.active = LD.active.filter(d => d.until > s.turn + 1); }
   // offers expire
-  for (const id of civIds(s)) { const c = s.civilizations[id]; c.offers = (c.offers || []).filter(o => o.expiresTurn > s.turn); }
+  for (const id of civIds(s)) { const c = s.civilizations[id]; c.offers = (c.offers || []).filter(o => !isOfferExpired(o, s.turn)); }
   saveRng(s, r);
 }
 /* ---------- Medieval: feudal levies ---------- */
@@ -1663,7 +1663,7 @@ function pushOffer(s, toCivId, offer) {
   const c = s.civilizations[toCivId];
   const id = `offer-${s.turn}-${offer.fromCivId}-${offer.kind}`;
   if (c.offers.some(x => x.id === id)) return;
-  c.offers.push({ id, ...offer, expiresTurn: s.turn + 4 });
+  c.offers.push({ id, ...offer, expiresTurn: offerExpiresTurn(s.turn) });
   news(s)({ kind: 'offer', text: `${s.civilizations[offer.fromCivId].displayName} ${offer.kind === 'peace' ? 'sue for peace' : offer.kind === 'peace_deal' ? 'offer a negotiated peace settlement' : offer.kind === 'trade' ? 'propose a trade agreement' : offer.kind === 'protection' ? 'ask for your protection' : offer.kind === 'vassal' ? 'demand that you become their vassal' : offer.kind === 'marriage' ? 'propose a royal marriage' : offer.kind === 'org' ? `invite you to join the ${s.organisations?.[offer.orgId]?.name ?? 'organisation'}` : offer.kind === 'map_exchange' ? 'offer to exchange maps' : offer.kind === 'intelligence' ? 'offer to share military intelligence' : offer.kind === 'arms_reduction' ? 'propose a nuclear arms-reduction treaty' : offer.kind === 'disarmament' ? 'propose bilateral nuclear disarmament' : offer.kind === 'withdraw_disarmament' ? 'propose withdrawal from nuclear disarmament' : 'propose an alliance'}. See Diplomacy.`, civIds: [toCivId, offer.fromCivId], importance: 3 });
 }
 function resolveOffer(s, o) {
