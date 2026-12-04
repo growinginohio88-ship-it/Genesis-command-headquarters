@@ -572,3 +572,28 @@ The following new engineering orders are defined in the approved package at `CEO
 | TACTICAL-WO-001 | Full four-phase tactical-combat system design and future implementation epic | Planned future epic | ChatGPT/Claude; Gemini; Muse; Grok |
 
 ENG-012 remains the independent final QA gate and is not authorized to begin its extended multi-seed/long-campaign/physical-device run by this addendum.
+
+
+## Delivery-state reconciliation — 2026-12-04 (current main)
+
+This table records implementation evidence after the December 4 merges. “Slice integrated” does not mean the parent order is fully accepted or release-certified.
+
+| Work order | Current state | Evidence / remaining boundary |
+|---|---|---|
+| ENG-013–015 | Prior implementation slices integrated | PRs #26–#36 and subsequent mainline tests; residual ENG-015 nuclear diplomacy/threshold calibration scope remains separately tracked. Do not change the 750 threshold without CEO approval. |
+| ENG-016 | First slice integrated | PR #57: 335 roster government mappings, shared legal covert orders, AI gifts/covert operations; reliability and web-build CI passed. Fog-of-war/map exchange, government adaptation, personality balance, peace clauses and five-path campaign acceptance remain open. |
+| ENG-017 | Integrated | PR #59: six foundational people core and signature infrastructure layers; retain balance review and representative gameplay acceptance. |
+| ENG-018 | Integrated | PR #59: shortest-path east-west camera/render wrap; canonical 807-territory topology untouched. Visual seam/device QA remains. |
+| ENG-019 | Partial integration / acceptance still separate | Transport-fleet and tactical-plan foundations have prior integration evidence; complete embarkation, escort, blockade, AI amphibious and campaign acceptance must be checked against the full order before closure. |
+| ENG-020 | Battle Theater slice integrated | PR #56; full animated skirmish and city/air/naval animation coverage plus device QA remain separate. |
+| ENG-021 | Integrated | PR #59: era/role/government-aware Great Person titles; named Great Person face production remains ART-WO-003, not ENG-021. |
+| ENG-022 | Open | Continuous authoritative campaign calendar requires its own implementation and acceptance record. |
+| ENG-023 | Integrated | PR #59: shared twelve-turn diplomatic offer lifetime and boundary test. |
+| ENG-024 | Integrated | PR #59: Android Back closes actual open panels before menu exit confirmation; physical Android Back QA remains. |
+| ENG-025 | Open / acceptance required | Protected milestone-save behavior must be verified against the approved hidden/automatic save contract; do not infer completion from ordinary save/load coverage. |
+| ENG-026 | Major art integration slice merged | PR #54: asset routes, manifest integrity and runtime staging; residual art work orders and visual/device acceptance remain. |
+| ENG-027 | Integrated audit slice | PR #54 preserves distinct unit identities and adds regression coverage; do not collapse near-duplicate unit pairs without approved classification. |
+| ENG-028 | Open | Event cadence measurement and long-campaign event analysis remain; ENG-012 hold prevents starting a new extended campaign without explicit CEO authorization. |
+| TACTICAL-WO-001 | Separate future epic | Battle Theater presentation is not proof that the complete four-phase tactical combat epic is finished. |
+
+**Protected CEO holds:** ENG-012 extended multi-seed/long-campaign/physical-device QA; ART-WO-022 12 category illustrations pending direct comparison and separate authorization. D14 improvement-atlas replacement remains conditional on equivalent individual per-people coverage being verified; preserve fallback and legacy compatibility until then.
