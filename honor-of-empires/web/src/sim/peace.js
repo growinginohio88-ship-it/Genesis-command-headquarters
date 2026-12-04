@@ -137,6 +137,8 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
 
   // 5. Close the war cleanly (a nation annexed out of existence has no peace left to sign)
   if (makePeaceFn && tCiv?.alive) makePeaceFn(state, proposerId, targetId);
+  // makePeace() clears the war status; restore the vassal relationship after it runs.
+  if (deal.vassalize && tCiv?.alive) { rel.status = 'alliance'; rel.overlord = proposerId; }
   if (deal.humiliate && rel) rel.truceUntil = (state.turn || 0) + 15;
 
   const summary = clauses.length

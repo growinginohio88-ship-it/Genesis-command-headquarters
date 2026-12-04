@@ -2,7 +2,7 @@ import { peopleOfLand } from './transform.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
 /** Static map index, world generation and the initial CampaignState. */
 import { REGION_FOLK, FAITH_BY_ID, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { GOVERNMENT_CATALOG } from '../data/registry.js';
+import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registry.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
@@ -90,9 +90,11 @@ function rgbHexToHsl(hex) {
   return { h, s: sat * 100, l: l * 100 };
 }
 
-function nationGovernment(nation, eraId) {
+export function nationGovernment(nation, eraId) {
   if (!nation?.gov) return null;
-  const catalog = GOVERNMENT_CATALOG.find(g => g.id === nation.gov);
+  const rosterId = nation.rosterId || nation.id;
+  const governmentId = ROSTER_GOVERNMENT_OVERRIDES[rosterId] || nation.gov;
+  const catalog = GOVERNMENT_CATALOG.find(g => g.id === governmentId);
   const candidate = catalog?.game;
   if (candidate && GOVERNMENTS.some(g => g.id === candidate && (!g.eras || g.eras.includes(eraId)))) return candidate;
   const fallback = { ancient: 'tribal_council', bronze: 'chiefdom', iron: 'chiefdom', medieval: 'feudal_monarchy', renaissance: 'absolute_monarchy', industrial: 'constitutional_monarchy', modern: 'republic', future: 'synth_collective' };
