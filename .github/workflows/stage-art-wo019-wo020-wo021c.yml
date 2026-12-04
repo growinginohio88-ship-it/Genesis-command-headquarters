@@ -120,6 +120,9 @@ jobs:
         run: >-
           node --experimental-default-type=module --test
           tests/art_wo_019_020_021c_resolvers.test.mjs
+          tests/art_wo_009_010_resolver.test.mjs
+          tests/city_people_art_routing.test.mjs
+          tests/runtime_asset_manifest.test.mjs
           tests/art_wo_019_runtime_coverage.test.mjs
           tests/art_wo_018_foundational_city_routes.test.mjs
           tests/art_building_card_coverage.test.mjs
