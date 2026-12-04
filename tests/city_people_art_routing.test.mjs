@@ -54,7 +54,7 @@ test('normal city art routes through exactly six foundational people across all 
     citySprite({ people: 'Desert People', eraId: 'medieval' }, 'missing-territory', { level: 2, ruins: true });
     siegeCampSprite({ people: 'Coastal People' }, 'missing-territory');
     assert.ok(requested.includes('./src/assets/map_sprites/exp_06_damage_siege.webp'),
-      'damaged, ruined and siege-camp states should share one neutral damage atlas');
+      'damaged, ruined and siege-camp states should share one shared fallback damage atlas');
   } finally {
     if (previousImage === undefined) delete globalThis.Image;
     else globalThis.Image = previousImage;
