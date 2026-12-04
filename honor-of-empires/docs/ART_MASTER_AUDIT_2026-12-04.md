@@ -174,7 +174,7 @@ SHA-256 comparison found no exact duplicates inside the 276 improvement, 305 new
 
 ### Latest automated validation
 
-Latest integration commit: `14c8a82983ed20964e3a7819792510b0968af76d`
+Latest tested runtime-code commit: `14c8a82983ed20964e3a7819792510b0968af76d`. Subsequent commits `a5d5507`, `e7fc163` and `bd72be6` only update comments/audit documentation.
 
 | Workflow | Run | Result |
 |---|---:|---|
