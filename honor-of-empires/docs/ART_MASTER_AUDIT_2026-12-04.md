@@ -86,7 +86,7 @@ A complete combined archive was rebuilt from the approved WO-009/010 staging pac
 
 It matches the repository staging workflow's expected archive structure and exact work-order counts. It still needs to be uploaded to the Phase 1 staging branch so the repository workflow can validate and commit the binary files.
 
-## D14 — remaining per-people coverage
+## D14 — completed per-people coverage and retained legacy atlas policy
 
 D14 is closed with the atlas route retained only for legacy art-culture groups that lack complete per-people master sets. The six foundational and eight expansion people groups use direct per-people files for their D14 targets. The WO-024 rule remains binding: one canonical master per subject per people; any future legacy atlas re-slices must derive from those same masters. Existing legacy atlas sheets are frozen compatibility material, not a parallel repainted production library.
 
