@@ -5,7 +5,7 @@
 **CEO:** Genesis Entertainment  
 **Engineering integration lead:** ChatGPT — CSO/COO and Chief Architect  
 **Review mode:** Independent, read-only master review  
-**Authoritative source:** `main` at `23fc60755304df1468dd851ab624bcb4507e4dcd` (game-code integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; the later commit adds review documentation only)
+**Authoritative source:** `main` (game-code integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; later commits add review documentation only) (game-code integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; the later commit adds review documentation only)
 
 ## 1. Purpose and scope
 

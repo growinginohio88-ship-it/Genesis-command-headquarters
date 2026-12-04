@@ -601,7 +601,7 @@ This table records implementation evidence after the December 4 merges. “Slice
 
 ## December 4 master-review integration reconciliation
 
-**Current source:** `main` at `23fc60755304df1468dd851ab624bcb4507e4dcd` (the game-code tree is unchanged from integration commit `64c8852153f43c876a8f130e782cbfffffd96288`; the later commit adds review documentation only). This addendum supersedes the earlier delivery-state rows where they conflict. A merged implementation slice is not automatic closure of its parent order.
+**Current source:** `main` (game-code integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; later commits add review documentation only) (the game-code tree is unchanged from integration commit `64c8852153f43c876a8f130e782cbfffffd96288`; the later commit adds review documentation only). This addendum supersedes the earlier delivery-state rows where they conflict. A merged implementation slice is not automatic closure of its parent order.
 
 | Work order | Current integrated state | Remaining acceptance boundary |
 |---|---|---|
