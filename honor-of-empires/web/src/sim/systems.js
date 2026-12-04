@@ -1465,7 +1465,7 @@ function armsControlReady(s, a, b) {
     && knows(s, a, 'fusion_warheads') && knows(s, b, 'fusion_warheads')
     && relation(s, a, b).status !== 'war';
 }
-function ratifyArmsReduction(s, a, b) {
+export function ratifyArmsReduction(s, a, b) {
   if (!armsControlReady(s, a, b)) return false;
   const r = relation(s, a, b);
   if (r.armsReduction) return false;
@@ -1475,7 +1475,7 @@ function ratifyArmsReduction(s, a, b) {
   news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} sign a bilateral Nuclear Arms-Reduction Treaty. The Doomsday Clock moves back.`, civIds: [a, b], importance: 2, public: true });
   return true;
 }
-function ratifyDisarmament(s, a, b) {
+export function ratifyDisarmament(s, a, b) {
   if (!armsControlReady(s, a, b)) return false;
   const r = relation(s, a, b);
   if (r.disarmament) return false;
@@ -1489,14 +1489,14 @@ function ratifyDisarmament(s, a, b) {
   news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} ratify a bilateral Nuclear Disarmament Treaty. Both arsenals are stood down.`, civIds: [a, b], importance: 3, public: true });
   return true;
 }
-function endArmsReduction(s, a, b) {
+export function endArmsReduction(s, a, b) {
   const r = relation(s, a, b);
   if (!r.armsReduction) return false;
   r.armsReduction = false;
   news(s)({ kind: 'diplomacy', text: `${s.civilizations[a].displayName} and ${s.civilizations[b].displayName} end their Nuclear Arms-Reduction Treaty.`, civIds: [a, b], importance: 2, public: true });
   return true;
 }
-function withdrawDisarmament(s, a, b) {
+export function withdrawDisarmament(s, a, b) {
   const r = relation(s, a, b);
   if (!r.disarmament) return false;
   r.disarmament = false;
