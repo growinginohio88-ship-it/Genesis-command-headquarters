@@ -238,11 +238,27 @@ export function playTurnSfx() {
   tone(ac, { type: 'sine', f0: 784, f1: 776, t: 0.01, dur: 0.28, gain: 0.035, attack: 0.008 });
 }
 
+
+/** Sharp impact transient timed to visual combat bursts / ground-control animation peak */
+export function playBattleImpact(eraId = 'ancient') {
+  const ac = getCtx(); if (!ac) return;
+  cannonBoom(ac, 0, 0.14);
+  noiseBurst(ac, { t: 0.02, dur: 0.12, gain: 0.11, filter: 'bandpass', freq: 1200, freqEnd: 280, q: 1.4 });
+  if (eraId === 'future') {
+    tone(ac, { type: 'sawtooth', f0: 1800, f1: 120, t: 0.04, dur: 0.22, gain: 0.09, attack: 0.003 });
+  } else if (eraId === 'modern' || eraId === 'industrial') {
+    tone(ac, { type: 'sine', f0: 90, f1: 40, t: 0.05, dur: 0.28, gain: 0.12, attack: 0.004 });
+  } else {
+    swordClash(ac, 0.05, 0.9, 0.1);
+  }
+}
+
 /** Unified SFX dispatcher used by GameUI.playCue() */
 export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
   switch (tier) {
     case 'click': return playClick();
     case 'battle': return playBattleSfx(eraId);
+    case 'battle_impact': return playBattleImpact(eraId);
     case 'recruit': return playRecruitSfx(eraId, extra);
     case 'build': return playBuildSfx();
     case 'research': return playResearchSfx();
