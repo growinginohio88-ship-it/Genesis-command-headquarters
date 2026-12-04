@@ -1,0 +1,149 @@
+# Phase 1 — P0 Correctness & Integration Integrity Audit
+
+**Project:** Honor of Empires 1.1  
+**Audit date:** 2026-12-03  
+**Audited baseline:** `main` — `bf89e07e0c089b8591ff32c91bb3ca486fa25235`  
+**Scope:** Phase 1 of the CEO-approved execution plan: ENG-013 P0 correctness and ENG-026 asset integration/build integrity.  
+**Mode:** Read-only source, test, PR, manifest and asset-package reconciliation. No gameplay code, map geometry, save data or production assets were changed by this audit.
+
+## Executive result
+
+**Phase 1 is partially complete.** The ENG-013 correctness fixes are integrated. The event/army artwork and road-rendering batch is integrated. ENG-026 is still open because technology/heraldry binaries and six-people city art are not in the production tree, city routing is not integrated, and there is no repository-wide dynamic asset manifest gate.
+
+Do not declare the release ready. Do not start the extended ENG-012 campaign/device matrix: its CEO authorization hold remains in force.
+
+## 1. Baseline and governance reconciliation
+
+The actual `main` head is `bf89e07e0c089b8591ff32c91bb3ca486fa25235`, following the merge of PR #47. Several production documents still cite `568c4c69...`, `98a223a...`, or earlier baselines. Those references must not be used as the current source of truth.
+
+CEO Decision 1 in `CEO_DECISIONS.md` explicitly says to **keep the existing deterministic `compareOrders` rule**. The comparator and submitted-order policy remain unchanged. The Code Work Order Register and `tests/README.md` still incorrectly describe this as awaiting a CEO vote. That is a documentation defect, not an open design question.
+
+The 807-territory map remains frozen. No map geometry, IDs, borders, adjacency or canonical coordinates were changed.
+
+## 2. ENG-013 — P0 correctness
+
+<badge>Complete — integrated</badge>
+
+The following fixes are merged:
+- PR #26: prevent duplicate resource deductions for wonder construction and army rearming; reserve officer-promotion influence through the common order-cost path.
+- PR #27: correct Saltpetre market-price mapping, espionage/council and recon/intelligence state wiring, battle casualty reporting, and artillery role classification.
+- PR #32: normalize uppercase/lowercase sea-zone detection in piracy patrols.
+
+The Master Execution Plan records the reliability checks as passed. These fixes are present in current `main`; no new ENG-013 implementation is required based on this audit.
+
+## 3. Related completed integration already on main
+
+These are not new Phase 1 orders, but they materially change the status of the master plan and must be reflected in its records:
+- PR #28 and #29 integrated 44 event-specific stills, 48 RTK13 army formations, event-art routing/viewer, army renderer and road-surface progression.
+- PR #30 and #31 integrated strict technology/wonder era gates and locked future-technology previews.
+- PR #34–#36 integrated ENG-015A/B/C slices: unified Legacy score, voluntary retirement/final ranking, and Galactic Operations territory UI.
+- PR #47 integrated transport fleets, amphibious movement, tactical battle plans/phase commands, technology-gated air capabilities and the unit-pair audit. Its reliability workflow passed 31 steps before a documentation-only follow-up; the final merge tree retains the tested game source.
+
+The above does **not** mean all ENG-015 or all military presentation/tactical requirements are complete. Nuclear diplomacy and evidence-based score-threshold calibration remain residual ENG-015 work. The 1.1 battle overview/skirmish presentation and the separate full four-phase tactical-combat epic must retain their own acceptance gates.
+
+## 4. ENG-026 — art integration and runtime asset integrity
+
+<badge color="warning">Partially complete — binary staging and city integration outstanding</badge>
+
+### 4.1 Event stills and army sprites
+
+**Integrated.** Current `main` contains exactly 44 event still files under `web/src/assets/events/`. The manifest regression checks every stable event ID and its local WebP. It also checks the 48 expected RTK13 army assets (eight eras × two sides × three sizes), their PNG signatures and 128×128 dimensions. PR #28/#29 are the integrated delivery; PR #21 is closed as superseded and must not be revived.
+
+The map-army directory contains additional legacy files beyond the 48 RTK13 assets. Do not delete those legacy files as part of this phase.
+
+### 4.2 Technology icons, flags and emblems
+
+**Prepared and verified in the Library archive; not integrated into main.**
+
+The archive `ART_WO_009_010_GITHUB_STAGING.zip` was materialized and checked:
+- 394 image files: 334 technology WebPs, 30 Ancient flags and 30 Ancient emblems.
+- All 394 images are 256×256.
+- ZIP integrity check passed.
+- Every manifest path exists inside the archive.
+- All 394 SHA-256 values match the manifest.
+- No duplicate file-content hashes were found.
+
+PR #20 contains the resolver/code mapping and staging workflow, but remains an open draft, is based on old main `98a223a...`, and is not mergeable against current main. None of the 394 target files currently exists in the production asset tree. The archive is ready; the repository staging action has not happened. The existing workflow requires the archive to be uploaded to the root of PR #20's branch before it can extract, verify and commit the binaries. The connected GitHub file-writing actions available in this session cannot transfer a 13 MB binary archive directly.
+
+**Required next action:** stage the archive on a branch based on current main, then re-run resolver, manifest, production-build and Android visual checks. Do not merge PR #20 as-is over the current main; rebuild/synchronize it first.
+
+### 4.3 Six foundational-people city artwork
+
+**Artwork package complete and verified; not integrated into main.**
+
+The Library package `Cities WO-018 final package — runtime, docs, manifest, 6 contact sheets.zip` was materialized and checked:
+- 144 runtime WebPs, all 512×512.
+- Exactly six parent groups × eight eras × three settlement tiers.
+- 24 files per parent group; 48 files per tier.
+- All 144 manifest rows are marked done.
+- Every runtime path exists in the package; no duplicate image-content hashes were found.
+- ZIP integrity passed.
+
+The prior PR #23 is closed and unmerged; its city resolver must not be merged from its stale branch. Current `map_sprites.js` still resolves normal cities through the older regional `artCulture()` path. Current main has no 144-file six-people city payload and no six-parent city routing. This is a real integration gap, not an art-production gap.
+
+The CEO's established direction is exactly six foundational people groups; all nations, ethnicities, regional variations and subcultures belong beneath one parent, with no separate regional culture-art system. Therefore, city routing must resolve through the six foundational people groups. Preserve old files in Git history and do not delete unrelated army/improvement art during this city-specific integration. Add a safe fallback until all 144 runtime files are present.
+
+**Required next action:** create a fresh city-only integration PR from current main, stage the 144 runtime WebPs at the manifest paths, route normal city art through the six foundational people, preserve siege/ruin rendering, and test all 6 × 8 × 3 combinations plus fallback behavior and Android zoom presentation.
+
+### 4.4 Twelve category illustrations
+
+PR #24 is a documentation-only production brief, not an image delivery. CEO Decision 22 holds the 12-image batch until direct visual comparison with the 44 delivered event stills. No category-image production or runtime integration is authorized by the brief alone. Keep the hold; do not create duplicate art.
+
+### 4.5 Global runtime asset manifest gate
+
+Existing tests cover the 44 event stills and 48 RTK13 army files, plus map-renderer behavior. I found no single CI asset-manifest scanner that checks all dynamically resolved image, audio, video and font paths, duplicate IDs, orphan references and missing files across the runtime. This is an explicit ENG-026 acceptance item and remains open.
+
+Add a source-of-truth runtime asset manifest/validator that covers static paths and known dynamic registries, including map atlases, army formations, events, city/culture sprites, cinematics, music and fonts. CI must fail for missing required files or duplicate IDs. Intentional fallback assets and legacy files should be classified, not falsely reported as errors or deleted.
+
+## 5. Historical starts — corrected assessment
+
+The current `tests/historical_start_acceptance.test.mjs` is stronger than the older work-order notes imply. It:
+- Checks all 335 roster IDs are unique and every roster nation has a valid longitude/latitude anchor.
+- Exercises one representative player nation for each of the eight eras.
+- Checks AI roster era identity (and the Ancient founding-culture generation path).
+- Checks selected-player homeland proximity to its anchor (within 40 degrees), capital ownership, city/garrison, starting army, positive starting resources, research state and era-system technologies.
+- Preserves all 807 canonical territories.
+
+It does **not** prove that all 335 nations have historically plausible playable placements, that every AI capital is near its own historical anchor, or that all start permutations have been exercised. Record this as a residual CODE-WO-013 validation gap; do not describe the entire historical-start system as untested.
+
+## 6. Open PR disposition at this baseline
+
+| PR | Current disposition | Phase 1 treatment |
+|---|---|---|
+| #20 | Open draft; stale base; 394-image archive prepared but not staged | Rebuild/synchronize and stage binaries before review |
+| #21 | Closed, not merged; superseded by #28/#29 | No action |
+| #23 | Closed, not merged; stale city-routing branch | Fresh city-only PR required after binary staging |
+| #24 | Open docs-only illustration brief | Keep held under CEO Decision 22 |
+| #37 | Open documentation refresh based on an older baseline | Refresh to current main before relying on its handoff |
+| #46 | Open draft containing later-phase ENG-017/018/021/023/024 work | Outside Phase 1; review separately, do not merge as a Phase 1 shortcut |
+| #47 | Merged to main | Integrated; reliability workflow passed |
+
+## 7. QA and release boundary
+
+Focused automated checks have passed for the integrated batches described above. The API 36 Android build and emulator launch/persistence checks were reported as passing on the ENG-001/PR #9 candidate. Physical-device testing, full eight-era multi-seed campaigns, 450-turn long campaigns, late-game balance, and the complete final visual/device matrix remain unverified.
+
+ENG-012's extended validation remains explicitly held pending CEO authorization. This Phase 1 audit did not start those campaigns or device tests.
+
+## 8. Phase 1 closure checklist
+
+- [x] ENG-013 order/payment, Saltpetre, espionage, casualty-reporting, artillery and piracy fixes integrated.
+- [x] 44 event stills and 48 RTK13 army assets integrated and covered by focused manifest tests.
+- [x] Road rendering progression integrated.
+- [x] 394 tech/heraldry archive integrity, path and checksum validation completed.
+- [x] 144 city package integrity, dimensions, coverage and manifest validation completed.
+- [ ] Stage 394 tech/heraldry binaries into a current-main branch and integrate resolver.
+- [ ] Stage 144 city binaries and implement six-parent city routing with safe fallback.
+- [ ] Add CI-wide dynamic runtime asset manifest validation for images/audio/video/fonts.
+- [ ] Reconcile CODE/ART registers and sequencing documentation to CEO decisions and actual main/PR states.
+- [ ] Run focused integration/build checks for the final Phase 1 branch.
+
+**Phase 1 status: NOT CLOSED.** The source correctness work is integrated; ENG-026 asset staging, city routing and the global manifest gate remain.
+
+## 9. Protected boundaries
+
+- Do not change the 807-territory map geometry, IDs, borders or adjacency.
+- Do not change `compareOrders` or submitted-order sequencing.
+- Do not change save schema without a versioned migration.
+- Do not start ENG-012's extended QA matrix without explicit CEO authorization.
+- Do not produce the 12 category illustrations while the CEO hold remains.
+- Do not delete legacy art files until exact manifests and live references prove they are unused.
