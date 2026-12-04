@@ -40,3 +40,14 @@ See PR #49. CI has not yet reported for this PR; the test is pending automated e
 ## Status
 
 Phase 2 has started with the first ENG-015 implementation slice in PR #49. This is not a claim that ENG-015 or Phase 2 is complete.
+
+
+## Phase 2 implementation update — 2026-12-04
+
+- PR #49 is merged: conventional war declarations are no longer blocked solely by the target's nuclear deterrent.
+- PR #50 contains bilateral arms-reduction and disarmament treaty states, player diplomacy controls, AI treaty proposals, joint withdrawal, elimination-safe treaty cleanup, and regression coverage.
+- Wonder & Legacy's score target has been calibrated from 750 to 2,500 using three fixed seeds across all eight starting eras, 80 turns per campaign, and Low AI density. The report is `PHASE2_ENG015_SCORE_CALIBRATION_2026-12-04.md`.
+- Calibration CI recorded 509 civilization observations at turn 80. The 750 target was already satisfied at turn 0 by all Medieval+ player starts; 2,500 provides a meaningful era-sensitive second gate without making the score target more restrictive than the five-Wonder requirement.
+- The 2,500 threshold is now used consistently by victory progress and the actual win check. The cultural-victory acceptance test verifies that five Wonders alone are insufficient.
+
+ENG-015 is still open until PR #50 passes the latest complete CI run and the longer campaign acceptance work is completed. Remaining Phase 2 work then moves into ENG-016 AI strategic parity and ENG-022/025.

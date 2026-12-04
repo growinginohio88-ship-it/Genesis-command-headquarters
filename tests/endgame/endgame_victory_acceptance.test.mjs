@@ -13,7 +13,7 @@ import { validateEventChoice, applyEventChoice } from '../../honor-of-empires/we
 import { validateFuture } from '../../honor-of-empires/web/src/sim/future.js';
 import { setGalacticDoctrine, executeGalacticOp } from '../../honor-of-empires/web/src/sim/galactic_war.js';
 import { validateWonderOrder, startWonder } from '../../honor-of-empires/web/src/sim/wonders.js';
-import { evaluateVictoryProgress, findVictor, applyVictoryCheck } from '../../honor-of-empires/web/src/sim/victory.js';
+import { evaluateVictoryProgress, findVictor, applyVictoryCheck, LEGACY_SCORE_TARGET } from '../../honor-of-empires/web/src/sim/victory.js';
 
 test('historical event choices require a matching pending event and can only be applied once', () => {
   const event = HISTORICAL_EVENTS.find(e => e.id === 'evt_fertile_flood');
@@ -186,7 +186,12 @@ test('all five victory paths evaluate their defining conditions', () => {
   cultural.civilizations.player.eraId = 'industrial';
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
+  cultural.research = { player: { known: Array(300).fill('calibration_tech'), futureLevel: 10 } };
+  assert.equal(LEGACY_SCORE_TARGET, 2500);
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, true);
+  cultural.research.player.known = Array(100).fill('calibration_tech');
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
+    'five Wonders alone must not bypass the calibrated 2,500 Legacy score target');
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;

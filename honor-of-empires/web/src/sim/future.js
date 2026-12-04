@@ -25,6 +25,7 @@ const rel = (s, a, b) => (s.diplomacy[pairKey(a, b)] ??= { status: 'peace', opin
 export function trackHolders(s, track) {
   const T = DOOM_TRACKS[track]; const holders = [], unprotected = [];
   for (const c of alive(s)) {
+    if (track === 'wmd' && c.nuclearDisarmed) continue;
     if (!T.techs.some(t => knows(s, c.id, t))) continue;
     holders.push(c.id); if (!knows(s, c.id, T.counter) && !(track === 'ai' && c.isMachine)) unprotected.push(c.id);
   }
@@ -43,7 +44,9 @@ export function clockDrift(s) {
   }
   const counters = alive(s).filter(c => !c.isTribe && Object.values(DOOM_TRACKS).some(T => knows(s, c.id, T.counter))).length;
   const assembly = Object.values(s.organisations || {}).some(g => g.kind === 'world');
-  const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0);
+  const armsReductionCount = Object.values(s.diplomacy || {}).filter(r => r?.armsReduction && r.status !== 'war').length;
+  const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
+  const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }
 export const hasLaunchComplex = (s, civId) => Object.values(s.cities).some(c => !c.ruins && c.buildings.includes('launch_complex') && s.territories[c.territoryId]?.owner === civId);
@@ -51,6 +54,7 @@ const hasBody = (s, civId, body) => spaceOf(s, civId).colonies.some(c => c.body 
 const arrived = (s, civId, body) => spaceOf(s, civId).colonies.some(c => c.body === body && c.arriveTurn <= s.turn);
 /** Which strike a nation would use: orbital (no fallout) if it can, else fusion warheads. */
 export function strikeWeapon(s, civId) {
+  if (s.civilizations?.[civId]?.nuclearDisarmed) return null;
   if (knows(s, civId, 'orbital_bombardment') && arrived(s, civId, 'orbit')) return 'orbital_bombardment';
   if (knows(s, civId, 'fusion_warheads')) return 'fusion_warheads';
   return null;
@@ -252,7 +256,7 @@ export const techCost = (s, civId, tech) => {
   return Math.round(tech.cost * (1 + KNOWN_STEP * n));
 };
 export function onTechLearned(s, civId, tech) {
-  if (tech.id === 'fusion_warheads') s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb
+  if (tech.id === 'fusion_warheads' && !s.civilizations[civId].nuclearDisarmed) s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb unless a disarmament treaty is active
 }
 
 /* ---------- per-turn ---------- */
@@ -260,7 +264,7 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   const anyFuture = alive(s).some(c => c.eraId === 'future') || s.doomsday || s.space;
   if (!anyFuture) return;
   const D = doomW(s);
-  for (const c of alive(s)) if (!c.nuclear && knows(s, c.id, 'fusion_warheads')) c.nuclear = true; // the bomb is its own deterrent
+  for (const c of alive(s)) if (!c.nuclear && !c.nuclearDisarmed && knows(s, c.id, 'fusion_warheads')) c.nuclear = true; // the bomb is its own deterrent unless disarmed by treaty
   spaceProgramme(s, news);
   // new holders of a doomsday technology make the world jump
   D.unprot ??= {};

@@ -70,7 +70,7 @@ export function orderCost(state, o) {
     case 'integrate': return { influence: IC.integrate };
     case 'decision': return { ...(DECISION_BY_ID[o.decisionId]?.cost || {}) };
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId) };
-    case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : {};
+    case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
     default: return FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }
@@ -479,6 +479,24 @@ function validateBody(o, state, civ, dup) {
         case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : true;
         case 'denounce': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : (rel.denouncedTurn != null && state.turn - rel.denouncedTurn < 10) ? `Already denounced recently (turn ${rel.denouncedTurn})` : true;
         case 'propose_peace': return rel.status === 'war' ? true : 'Not at war';
+        case 'propose_arms_reduction':
+          if (rel.status === 'war') return 'Arms reduction requires peace';
+          if (!knows(state, o.civId, 'fusion_warheads') || !knows(state, o.targetCivId, 'fusion_warheads')) return 'Both nations must possess Fusion Warheads';
+          if (civ.nuclearDisarmed || other.nuclearDisarmed) return 'A signatory has already stood down its nuclear arsenal';
+          if (rel.armsReduction) return 'An arms-reduction treaty is already active';
+          return true;
+        case 'propose_disarmament': {
+          if (rel.status === 'war') return 'Disarmament requires peace';
+          if (!knows(state, o.civId, 'fusion_warheads') || !knows(state, o.targetCivId, 'fusion_warheads')) return 'Both nations must possess Fusion Warheads';
+          if (civ.nuclearDisarmed || other.nuclearDisarmed) return 'A signatory has already stood down its nuclear arsenal';
+          if (rel.disarmament) return 'A disarmament treaty is already active';
+          const alreadyBound = Object.entries(state.diplomacy || {}).some(([key, treaty]) =>
+            treaty.disarmament && key.split('|').some(id => id === o.civId || id === o.targetCivId));
+          if (alreadyBound) return 'One active bilateral disarmament treaty per nation';
+          return true;
+        }
+        case 'end_arms_reduction': return rel.armsReduction ? true : 'No arms-reduction treaty is active';
+        case 'withdraw_disarmament': return rel.status === 'war' ? 'Disarmament withdrawal requires peace' : rel.disarmament ? true : 'No bilateral disarmament treaty is active';
         case 'propose_trade': {
           if (rel.status === 'war') return 'At war'; if (rel.trade) return 'Agreement exists';
           if (!knows(state, o.civId, 'currency')) return 'Trade agreements require Currency';

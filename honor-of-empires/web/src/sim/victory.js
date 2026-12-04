@@ -9,12 +9,14 @@ import { legacyScoreForCiv } from './legacy_score.js';
 
 /** Wonder & Legacy cannot be won before this era (index 5 = Industrial). */
 export const LEGACY_MIN_ERA = 5;
+/** Calibrated against 3 seeded 8-era campaigns (low AI density, 80 turns each). */
+export const LEGACY_SCORE_TARGET = 2500;
 
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
   { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
   { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject.' },
-  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 750+ Legacy score, in the Industrial era or later.' },
+  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence.' },
 ];
 
@@ -85,9 +87,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'cultural',
       name: 'Wonder & Legacy',
       icon: '★',
-      pct: Math.min(legacyEraOk ? 100 : 99, Math.round(((Math.min(5, builtWonders) / 5) * 50) + ((Math.min(750, legacy) / 750) * 50))),
-      detail: `${builtWonders}/5 World Wonders · ${legacy}/750 Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}`,
-      won: legacyEraOk && builtWonders >= 5 && legacy >= 750,
+      pct: Math.min(legacyEraOk ? 100 : 99, Math.round(((Math.min(5, builtWonders) / 5) * 50) + ((Math.min(LEGACY_SCORE_TARGET, legacy) / LEGACY_SCORE_TARGET) * 50))),
+      detail: `${builtWonders}/5 World Wonders · ${legacy}/${LEGACY_SCORE_TARGET} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}`,
+      won: legacyEraOk && builtWonders >= 5 && legacy >= LEGACY_SCORE_TARGET,
     },
     {
       id: 'diplomatic',

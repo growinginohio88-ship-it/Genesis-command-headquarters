@@ -451,7 +451,21 @@ export function planAI(s, expectedTurn) {
         if (friends.length && jitter('invite' + g.id) < 0.3) emit({ type: 'diplomacy', action: 'invite_org', orgId: g.id, targetCivId: friends[0] });
       }
     }
-    if (knows(s, id, 'nuclear_fission') && !civ.nuclear && st.gold > 900 && st.influence > 90) emit({ type: 'decision', decisionId: 'nuclear_deterrent' });
+    if (knows(s, id, 'nuclear_fission') && !civ.nuclear && !civ.nuclearDisarmed && st.gold > 900 && st.influence > 90) emit({ type: 'decision', decisionId: 'nuclear_deterrent' });
+    if (knows(s, id, 'fusion_warheads') && !civ.nuclearDisarmed) {
+      const armsPartners = Object.entries(s.diplomacy || {}).filter(([key, rel]) =>
+        key.split('|').includes(id) && rel.status === 'peace'
+      ).map(([key, rel]) => ({ other: key.split('|').find(x => x !== id), rel }))
+        .filter(x => x.other && !s.civilizations[x.other]?.isPlayer && s.civilizations[x.other]?.alive
+          && knows(s, x.other, 'fusion_warheads'));
+      const disarmPartner = armsPartners.find(x => (x.rel.opinion || 0) >= 60 && !x.rel.disarmament);
+      const reducePartner = armsPartners.find(x => (x.rel.opinion || 0) >= 0 && !x.rel.armsReduction && !x.rel.disarmament);
+      if (disarmPartner && jitter('disarm-' + disarmPartner.other) < 0.08) {
+        emit({ type: 'diplomacy', action: 'propose_disarmament', targetCivId: disarmPartner.other });
+      } else if (reducePartner && jitter('reduce-' + reducePartner.other) < 0.16) {
+        emit({ type: 'diplomacy', action: 'propose_arms_reduction', targetCivId: reducePartner.other });
+      }
+    }
     if (enemies.length && civ.capitalId && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
       const cap = s.cities[civ.capitalId]; const air = Object.entries(cap.garrison).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.air ? k : 0), 0);
       const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
