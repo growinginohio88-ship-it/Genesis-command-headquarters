@@ -123,9 +123,10 @@ The core resolver/catalog comparison found:
 
 ## Existing library coverage and possible orphan assets
 
-- Current building catalog: 46 definitions.
+- Current building catalog: 54 definitions.
 - Current building art folder: 37 image files.
-- The current `buildingCardArt` resolver uses shared category artwork. Six files are not selected by that resolver for the current 46 definitions: `airfield.webp`, `embassy.webp`, `mine.webp`, `mint.webp`, `rail_depot.webp`, and `stud_farm.webp`.
+- The current `buildingCardArt` resolver uses 35 distinct shared category illustrations across the 54 definitions.
+- Two files are not selected by the resolver: `airfield.webp` and `rail_depot.webp`.
 - These are currently unassigned/orphan candidates, not proof of missing building gameplay. Do not add new building definitions merely to consume artwork without a gameplay decision.
 - Multiple building definitions intentionally share category artwork; do not assume one unique painting per building.
 
