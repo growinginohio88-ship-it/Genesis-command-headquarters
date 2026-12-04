@@ -90,7 +90,11 @@ export function artCulture(civ, territoryId) {
 }
 
 /* ---------- loading ---------- */
-/* One atlas per sheet (17 files); each sprite is cut out once into its own canvas and cached. */
+/* D14 (CEO-approved): atlas loading is a transitional compatibility route only. The permanent
+ * architecture is direct per-people files for every nation. Keep this fallback until all live
+ * sprite subjects have verified per-people coverage; do not add new atlas-only production art.
+ * Any temporary atlas crops must derive from the same canonical per-people masters (WO-024). */
+/* One legacy atlas per sheet; each compatibility sprite is cut out once into its own canvas and cached. */
 const SHEETS = new Map(), CUTS = new Map();
 const onAnyLoad = new Set();
 /** Subscribe to sprite/emblem completion; returns an unsubscribe function for view teardown. */
