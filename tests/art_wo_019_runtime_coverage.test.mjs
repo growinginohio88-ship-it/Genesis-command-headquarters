@@ -52,3 +52,18 @@ test('six foundational peoples map all eight eras and three city tiers to exact 
   }
   assert.equal(checked, 240);
 });
+
+test('five WO-020 RE-HOME cards are byte-identical copies of their original archetype art', () => {
+  const pairs = [
+    ['units/biplane.webp', 'cards/units/biplane_fighter.webp'],
+    ['units/paratroopers.webp', 'cards/units/paratroopers_i.webp'],
+    ['ships/submarine.webp', 'cards/ships/nuclear_sub.webp'],
+    ['units/repair_drone.webp', 'cards/units/med_pod_dropship.webp'],
+    ['units/drop_pod.webp', 'cards/units/orbital_drop_support.webp'],
+  ];
+  for (const [source, target] of pairs) {
+    const sourceBytes = readFileSync(`honor-of-empires/web/src/assets/${source}`);
+    const targetBytes = readFileSync(`honor-of-empires/web/src/assets/${target}`);
+    assert.deepEqual(targetBytes, sourceBytes, `${target} must be an exact re-home of ${source}`);
+  }
+});
