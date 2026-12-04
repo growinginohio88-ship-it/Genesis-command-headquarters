@@ -825,3 +825,8 @@ body.no-motion .cine-art.kenburns, body.no-motion .cine-motes i{ animation:none 
   --frame-accent: #5ce8ff; --frame-text: #e4f8ff; --frame-glow: rgba(34, 200, 255, 0.25);
   border-radius: 2px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
+
+/* WO-021c C7: maintain contrast for parchment ink inside gold primary actions. */
+.act.primary .gi .ink{fill:#1b1303;}
+/* WO-021c C8: dim glyphs with their locked row labels. */
+.row.locked .gi{opacity:.45;}
