@@ -43,9 +43,9 @@ PR #21 is superseded by #28/#29. PR #23 is closed and stale; its city payload an
 
 ### Phase 0 — Reconcile current deliveries (ChatGPT + Claude + Muse + Grok)
 
-1. Rebuild PR #20's resolver/staging changes on current main and stage the verified 394-image archive.
-2. Treat PR #21 as superseded by merged #28/#29.
-3. Create a fresh city-only integration for the verified 144 city assets; do not revive stale PR #23.
+1. Upload the combined 538-file runtime archive to PR #48 and let its staging workflow validate/commit the technology, heraldry and city payload.
+2. Treat PR #20 and #23 as stale; do not revive or merge them.
+3. Treat PR #21 as superseded by merged #28/#29.
 4. Keep PR #24 on hold under CEO Decision 22.
 6. Update canonical asset manifests and current status after actual merge evidence only.
 
@@ -103,7 +103,7 @@ PR #21 is superseded by #28/#29. PR #23 is closed and stale; its city payload an
 - Unique unit artwork requires a 364-row unit-ID-to-asset manifest before mass production. Audit existing images, but no final asset may be shared across two unit IDs.
 - Improvement art needs a subject × people × era × terrain coverage matrix. Produce only meaningful variants; do not multiply every possible combination blindly.
 - PR #21 is superseded; the next city-only PR must coordinate with the already-integrated map-sprite/road changes from #28/#29.
-- PR #20 requires the binary staging action described in its existing handoff; the GitHub text API cannot upload that archive.
+- PR #20 is an old-base draft and is superseded for Phase 1 staging by the combined one-upload archive/workflow in PR #48.
 - The 12 proposed category images remain on hold until direct visual comparison.
 - The 288/64 improvement count discrepancy must be resolved before archiving assets.
 - The existing 8 regional improvement families are no longer the cultural identity system. Cultural identity is the six foundational peoples; terrain and era are overlays/variants.
@@ -132,9 +132,9 @@ PR #21 is superseded by #28/#29. PR #23 is closed and stale; its city payload an
 - Road progression: PR #29 — dirt, stone, asphalt, railway surfaces integrated; map geometry unchanged.
 
 ### Current asset staging blockers
-- PR #20 remains open: 394 verified ART-WO-009/010 binaries still need committing at manifest paths.
+- PR #20 remains open but stale; its 394 binaries are included in the combined PR #48 runtime payload.
 - PR #21 closed as superseded by #28/#29.
-- PR #23 closed as stale/superseded: road code is in #29; 144 verified ART-WO-018 binaries still need committing before a fresh city-only resolver PR.
+- PR #23 closed as stale/superseded: road code is in #29; 144 verified ART-WO-018 binaries and the new six-parent resolver are now staged through PR #48.
 - PR #24 remains held for comparison of 12 category illustrations against the 44 event stills.
 - Exact archive hashes, counts, paths, and staging instructions are in `ASSET_STAGING_HANDOFF.md`.
 
@@ -156,4 +156,4 @@ The detailed evidence is recorded in [PHASE1_COMPLETION_AUDIT_2026-12-03.md](../
 - **Historical starts:** the integrated acceptance test covers all 335 roster anchors and one representative playable start in each of the eight eras; every nation has not yet been individually exercised as the selected player start.
 - **ENG-012:** extended long-campaign and physical-device QA remains held pending explicit CEO authorization.
 
-Phase 1 is **not closed** until the binary staging, city resolver, global asset manifest gate and focused final integration checks are complete.
+Phase 1 is **not closed** until the 538-file payload is staged, PR #48 and the upload-triggered tests pass, and the post-staging Android visual check is complete.
