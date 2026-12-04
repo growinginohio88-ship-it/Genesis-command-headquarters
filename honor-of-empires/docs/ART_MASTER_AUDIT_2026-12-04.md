@@ -9,6 +9,31 @@
 
 The art library is substantial, but the project is **not yet art-complete**. Several deliveries are fully staged on the integration branch or merged to main; other complete packages remain in the Library and are not yet in the runtime tree. A further D14 per-people coverage gap remains. Automated asset validation is not a substitute for in-game visual QA.
 
+## Production baseline inventory
+
+The current `main` branch contains **1,008 files** under `honor-of-empires/web/src/assets`:
+
+| Directory | Files |
+|---|---:|
+| Buildings | 37 |
+| Cards | 54 |
+| Cinematics | 7 |
+| Era illustrations | 8 |
+| Event stills | 44 |
+| App icons | 3 |
+| Key art | 1 |
+| Map armies | 60 (48 RTK13 + 12 existing) |
+| Map ships | 6 |
+| Map sprites / atlas sheets | 563 |
+| Great Person portraits | 101 |
+| Ship artwork | 10 |
+| Technology icons | 32 |
+| Unit artwork | 58 |
+| Wonders | 24 |
+| **Total** | **1,008** |
+
+Formats: 932 WebP, 69 PNG and 7 MP4. The 32 existing technology images are a legacy subset; they do not replace the 334-ID WO-009 package. Counts above are the current repository inventory, not the number of art subjects required by the game.
+
 ## Verified and integrated
 
 | Work | Verified state | Runtime status |
