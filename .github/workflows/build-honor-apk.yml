@@ -149,6 +149,7 @@ jobs:
             logcat-final.txt
 
   publish:
+    if: false # audit branch: build and emulator-test only; never publish a release
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
