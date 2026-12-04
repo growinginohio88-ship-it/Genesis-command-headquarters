@@ -222,7 +222,7 @@ export function planAI(s, expectedTurn) {
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
     if (!civ.isTribe) {
       const govRoll = jitter('gov-pref');
-      const priority = aiGovernmentPriority(civ, st, enemies.length > 0, govRoll);
+      const priority = aiGovernmentPriority(civ, st, enemiesNow(s, id).length > 0, govRoll);
       const ownedCount = mine.length;
       const best = priority.find(g => {
         const G = GOVERNMENT_BY_ID[g];
