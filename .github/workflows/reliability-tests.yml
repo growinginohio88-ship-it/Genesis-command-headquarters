@@ -48,6 +48,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/art_wo_012_014_map_render.test.mjs
       - name: Eight-era historical start acceptance
         run: node --experimental-default-type=module tests/historical_start_acceptance.test.mjs
+      - name: Six foundational people assignment and art routing
+        run: node --experimental-default-type=module --test tests/foundational_people_art_routing.test.mjs
       - name: AI strategic behaviour acceptance
         run: node --experimental-default-type=module tests/ai/ai_strategy_acceptance.test.mjs
       - name: Military supply and casualty acceptance
