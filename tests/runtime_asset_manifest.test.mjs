@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+
+import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
+import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
+import { MENU_TRACK, PLAYLISTS } from '../honor-of-empires/web/src/ui/music.js';
+import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
+
+const WEB = 'honor-of-empires/web';
+const ASSETS = `${WEB}/src/assets`;
+const CULTURE_SPRITE_FAMILIES = [
+  'sub_saharan', 'south_asian', 'slavic', 'steppe',
+  'austronesian_pacific', 'first_nations', 'circumpolar', 'andean',
+];
+const CINEMATICS = [
+  'era_advance.mp4', 'heroic_victory.mp4', 'orbital_strike.mp4',
+  'peace_treaty.mp4', 'victory_exodus.mp4', 'war_declared.mp4', 'wonder_built.mp4',
+];
+const LOCAL_FONTS = [
+  'Cardo-Bold.woff', 'CrimsonText-Italic.woff',
+  'CrimsonText-Regular.woff', 'CrimsonText-SemiBold.woff',
+];
+
+function requireFile(path, minBytes = 1) {
+  assert.equal(existsSync(path), true, `missing runtime asset: ${path}`);
+  assert.ok(statSync(path).size >= minBytes, `runtime asset is unexpectedly small: ${path}`);
+  return readFileSync(path);
+}
+function requireWebp(path) {
+  const bytes = requireFile(path, 1000);
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `invalid WebP RIFF header: ${path}`);
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `invalid WebP signature: ${path}`);
+}
+function requirePng(path) {
+  const bytes = requireFile(path, 1000);
+  assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', `invalid PNG signature: ${path}`);
+}
+
+test('every declared map atlas sheet exists as a valid local WebP', () => {
+  const sheets = Object.keys(ATLAS);
+  assert.ok(sheets.length >= 17, 'expected the full map atlas sheet registry');
+  assert.equal(new Set(sheets).size, sheets.length, 'map atlas sheet IDs must be unique');
+  for (const sheet of sheets) requireWebp(`${ASSETS}/map_sprites/${sheet}.webp`);
+});
+
+test('all dynamic eight-era culture city and army sprite routes resolve', () => {
+  const eras = [...new Set(Object.values(ERA_SHEET))];
+  assert.equal(eras.length, 8, 'the game must retain exactly eight era sprite sheets');
+  assert.equal(new Set(CULTURE_SPRITE_FAMILIES).size, CULTURE_SPRITE_FAMILIES.length);
+  for (const culture of CULTURE_SPRITE_FAMILIES) {
+    for (const era of eras) {
+      for (const tier of ['city_tier1', 'city_tier2', 'city_tier3', 'army_stack']) {
+        requireWebp(`${ASSETS}/map_sprites/cultures/${culture}/${era}_${tier}.webp`);
+      }
+    }
+  }
+});
+
+test('every stable historical event ID has one unique local still path', () => {
+  const ids = Object.keys(EVENT_BY_ID);
+  assert.equal(ids.length, 44);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) requireWebp(`${ASSETS}/events/${id}.webp`);
+});
+
+test('all menu and era playlist music references resolve to local WebM files', () => {
+  const files = new Set([MENU_TRACK.file]);
+  for (const era of Object.values(PLAYLISTS)) {
+    for (const mood of ['peace', 'war']) {
+      for (const track of era[mood] || []) files.add(track.file);
+    }
+  }
+  assert.ok(files.size >= 65, 'the era playlists should retain the complete music library');
+  for (const file of files) requireFile(`${WEB}/src/audio/${file}`, 1000);
+});
+
+test('all registered cinematic videos and local UI fonts exist', () => {
+  for (const file of CINEMATICS) {
+    const path = `${ASSETS}/cinematics/${file}`;
+    const bytes = requireFile(path, 1000);
+    assert.equal(bytes.toString('ascii', 4, 8), 'ftyp', `invalid MP4 container: ${path}`);
+  }
+  for (const file of LOCAL_FONTS) {
+    const path = `${WEB}/src/fonts/${file}`;
+    const bytes = requireFile(path, 1000);
+    assert.equal(bytes.toString('ascii', 0, 4), 'wOFF', `invalid WOFF font: ${path}`);
+  }
+});
+
+test('all 48 RTK13 army formations resolve to valid 128x128 PNGs', () => {
+  const eras = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
+  const sides = ['friendly', 'enemy'];
+  const sizes = ['small', 'medium', 'large'];
+  let count = 0;
+  for (const era of eras) for (const side of sides) for (const size of sizes) {
+    const path = `${ASSETS}/map_armies/${side}_${era}_${size}.png`;
+    const bytes = requirePng(path);
+    assert.equal(bytes.readUInt32BE(16), 128, `incorrect width: ${path}`);
+    assert.equal(bytes.readUInt32BE(20), 128, `incorrect height: ${path}`);
+    count++;
+  }
+  assert.equal(count, 48);
+});
