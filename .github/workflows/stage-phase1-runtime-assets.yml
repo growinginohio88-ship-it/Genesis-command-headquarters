@@ -51,7 +51,7 @@ jobs:
           git add honor-of-empires/web/src/assets
           git add projects/HONOR_OF_EMPIRES/Production/manifests/PHASE1_RUNTIME_ASSET_MANIFEST.json
           git add projects/HONOR_OF_EMPIRES/Production/PHASE1_RUNTIME_ASSET_STAGING_REPORT.md
-          git rm PHASE1_RUNTIME_ASSETS.zip
+          git rm -f PHASE1_RUNTIME_ASSETS.zip
           if [ -d phase1_staging_b64 ]; then git rm -r phase1_staging_b64; fi
           if git diff --cached --quiet; then
             echo "No new runtime asset changes to commit."
