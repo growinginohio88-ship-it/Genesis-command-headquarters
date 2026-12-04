@@ -1,36 +1,63 @@
-# ART-WO-019 follow-up closure audit — IMP-08, D14, ENG-027
+# WO-023 / D14 / ENG-027 closure audit
 
 **Branch:** `chatgpt/art-019-020-021c-integration`  
-**Base commit:** `7216d9f5444be536d3444fbf79c33e075fb16c4e`  
-**Purpose:** reconcile the three outstanding art-integration notes without inventing missing source requirements or deleting unverified assets.
+**Source basis:** Muse's D14 Atlas Route Dossier (2026-12-03), WO-023 Reconciliation Matrix (344 rows), current integrated source tree.  
+**Scope:** resolve IMP-08 using the supplied manifest; record the actual D14 decision state and runtime recommendation; protect ENG-027 unit identity.
 
-## 1. IMP-08 — dead-art inventory discrepancy
+## 1. IMP-08 — resolved from the WO-023 reconciliation matrix
 
-**Finding: the historical 40/64/288 figures compare different inventory populations and must not be treated as one count.**
+The supplied matrix contains **344 rows**:
+- **288** per-culture improvement sprite files across eight legacy culture families (36 per culture).
+- **19** atlas sheets.
+- **37** culture-free building cards.
 
-Verified against the integrated branch:
+The 288 per-culture files divide into **232 active** and **56 dead**. The full matrix classifications are 113 KEEP, 41 OPTIMIZE, 134 REWORK, and 56 ARCHIVE.
 
-- WO-019 delivery: 276 runtime WebPs (six foundational peoples × 46 assets).
-- Legacy culture sprite library: 544 runtime WebPs (eight regional families × 68 assets).
-- Combined culture sprite tree: 820 WebPs.
-- Shared atlas set: 17 WebP sheets, separate from per-culture sprite files.
-- The WO-019 handoff identifies seven excluded/dead-decision matrix rows: `drone`, `city_damaged_light`, `wonder_2`, `wonder_3`, `wonder_4`, `civic_center`, and `support_camp`. The six `wonder_1` entries were placeholders, while the 24 named wonder assets were delivered separately.
+The 56 ARCHIVE rows are exactly seven subjects across eight cultures:
+- `drone` — 8
+- `city_damaged_light` — 8
+- `wonder_2` — 8
+- `wonder_3` — 8
+- `wonder_4` — 8
+- `civic_center` — 8
+- `support_camp` — 8
 
-The old “40 dead files out of 288” statement refers to a source/master inventory that is not present in the repository as a complete 288-row manifest. The “64” figure in the master registry refers to a different runtime inventory and is not a valid denominator for that source package.
+The matrix records these as dead, with no runtime resolver key/reference and zero repository references in the audited source commit. This resolves the earlier 40/64/288 ambiguity: the authoritative IMP-08 set is **56 ARCHIVE rows**, not a guessed 40-file set.
 
-**Disposition:** the count discrepancy is corrected in this audit; no runtime files are deleted. The seven excluded subjects remain excluded from the WO-019 runtime delivery until a complete source manifest and explicit usage mapping prove which individual files are truly dead. This avoids deleting valid legacy art or mistaking atlas-contained imagery for unused files.
+**Action taken:** all 56 exact Git blobs were moved from `web/src/assets/map_sprites/cultures/<culture>/` to `honor-of-empires/docs/art-archive/WO-023/cultures/<culture>/`. No bytes were changed and no assets were destroyed. The archived files are outside the web runtime tree. The remaining active art stays in place.
 
-## 2. D14 — atlas call
+The CSV also flags active art requiring OPTIMIZE/REWORK. Those 175 rows are not part of IMP-08 dead-file cleanup and must remain available to the art/rework pipeline.
 
-The accessible ENG-001–ENG-012 engineering work-order file and forwarded WO-019/020/021c handoff do not contain the D14 specification itself. They identify only “D14 atlas call” as outstanding; they do not identify the expected call site, atlas key, trigger, rendering mode, or acceptance behavior.
+## 2. D14 — the decision was never made; this is not a missing specification
 
-**Safe work completed:** added a regression guard that checks every registered atlas sheet exists and every registered sprite rectangle is structurally valid. This protects the current atlas registry from missing sheets and malformed rectangles.
+Muse's dossier confirms:
+- WO-024 v1.0 Final §8.5 approves the default rule: **one master per subject per people; atlas rectangles are re-sliced from those same masters**.
+- Appendix C D14 explicitly leaves the retire-vs-retain question OPEN.
+- WHAT_NEEDS_DOING §3.6 assigns the decision to the CEO/ChatGPT.
+- No D14 call-site specification exists because no route decision was made.
 
-**Still not safely inferable:** the specific D14 call. The generic integrity guard is not represented as a substitute for the missing D14 product requirement. The exact D14 handoff/specification is still needed before a new renderer call can be added without inventing behavior.
+The two options are:
+1. **RETIRE:** remove the atlas route in favour of per-people files for all nations.
+2. **RETAIN:** keep the atlas route for old-culture nations, with atlas rectangles re-sliced from the same canonical masters.
 
-## 3. ENG-027 — duplicate unit display names
+### Runtime recommendation — RETIRE the atlas route
 
-The current integrated unit registry already has distinct names for both reported pairs:
+I recommend **RETIRE** as the target architecture. The game already has two resolver paths: per-culture file routing and atlas-rectangle routing. Keeping both permanently preserves branching, fallback complexity, and the risk that old-culture and new-culture art diverge. One per-people file route gives every nation the same resolver contract and makes future art QA, replacement, and asset validation simpler.
+
+This is a recommendation, **not a CEO decision**. The implementation must be staged:
+1. Confirm the CEO's RETIRE decision.
+2. Establish/recover one canonical master for each subject × people. The dossier/Foundation Report says no source masters currently exist in the repository; do not pretend the current runtime crops are masters.
+3. Generate old-culture per-people outputs from those canonical masters and validate them against the matrix.
+4. Switch old-culture runtime resolution to the per-people files; retain atlas sheets as rollback/reference material during acceptance.
+5. Only after visual/runtime acceptance, move obsolete atlas sheets out of the runtime tree.
+
+Until the CEO decides, the current atlas route remains intact. No invented D14 renderer call or speculative atlas deletion has been made.
+
+The atlas registry structural test remains useful as an integrity check for the current route, but it is **not** a D14 decision or implementation.
+
+## 3. ENG-027 — distinct unit identities protected
+
+The integrated unit registry has distinct display names for the reported pairs:
 
 | Unit ID | Current display name |
 |---|---|
@@ -39,11 +66,9 @@ The current integrated unit registry already has distinct names for both reporte
 | `railway_gun` | Super-Heavy Railway Gun |
 | `railway_siege_gun` | Super-Heavy Railway Siege Gun |
 
-The names align with the distinct roles described in the unit definitions. No unit IDs, stats, costs, technologies, upgrade paths, or artwork were changed.
+Regression coverage asserts all four IDs exist, preserve these names, and remain unique. No stats, costs, technologies, upgrades, or art were changed.
 
-**Safe work completed:** added a regression test that asserts all four definitions exist, retain their current intended names, and remain unique. This closes the reported duplicate-name collision on the current branch and prevents regression.
-
-## Verification
+## 4. Automated verification
 
 Run:
 
@@ -51,12 +76,10 @@ Run:
 node --experimental-default-type=module --test tests/art_atlas_eng027_integrity.test.mjs
 ```
 
-The test checks the current atlas registry and the four ENG-027 unit names. Full reliability and build workflows should also run on this branch before merge.
+The test validates registered atlas sheets/rectangles, verifies all 56 WO-023 ARCHIVE files are present in the documentation archive and absent from the runtime asset tree, and protects the ENG-027 names.
 
 ## Closure status
 
-- **IMP-08:** inventory discrepancy reconciled; no destructive cleanup performed. Exact 288-file source/master manifest remains absent, so per-file deletion is intentionally blocked.
-- **D14:** atlas-integrity regression guard added; specific D14 call remains blocked by missing authoritative specification.
-- **ENG-027:** duplicate names verified already corrected in current data; regression protection added.
-
-This audit distinguishes verified fixes from missing source requirements. It does not claim the unprovided D14 call or the unprovided 288-file source inventory has been reconstructed.
+- **IMP-08:** resolved. 56 manifest-confirmed dead files archived outside the runtime tree; original blobs preserved.
+- **D14:** source state corrected. Approved default rule recorded; retire-vs-retain remains a CEO decision. Runtime recommendation is RETIRE, staged as above.
+- **ENG-027:** current unit names are distinct and regression-protected.
