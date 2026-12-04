@@ -46,6 +46,10 @@ with zipfile.ZipFile(ARCHIVE) as zf:
     counts = Counter(row.get("work_order") for row in rows)
     if dict(counts) != EXPECTED_COUNTS:
         fail(f"unexpected work-order counts: {dict(counts)}")
+    flag_count = sum("/assets/flags/ancient/" in row.get("runtime_path", "") for row in rows)
+    emblem_count = sum("/assets/emblems/ancient/" in row.get("runtime_path", "") for row in rows)
+    if flag_count != 30 or emblem_count != 30:
+        fail(f"expected 30 Ancient flags and 30 emblems, got {flag_count} / {emblem_count}")
     ids = [row.get("asset_id") for row in rows]
     paths = [row.get("runtime_path") for row in rows]
     hashes = [row.get("sha256") for row in rows]
