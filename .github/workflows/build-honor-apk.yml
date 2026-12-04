@@ -7,7 +7,7 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["honor-of-empires/**"]
+    branches: ["honor-of-empires/**", "chatgpt/art-019-020-021c-integration"]
     paths:
       - "honor-of-empires/**"
       - "tests/**"
