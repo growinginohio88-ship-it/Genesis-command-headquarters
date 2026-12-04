@@ -7,6 +7,24 @@
  *   Picking inverts the tilt exactly, so taps land where the eye expects.
  */
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
+
+/** Canonical horizontal wrap helpers; map_data.js remains untouched. */
+export function wrapMapX(x) {
+  if (!Number.isFinite(x)) return 0;
+  return ((x % MAP_WIDTH) + MAP_WIDTH) % MAP_WIDTH;
+}
+export function wrapMapDeltaX(from, to) {
+  let delta = wrapMapX(to) - wrapMapX(from);
+  if (delta > MAP_WIDTH / 2) delta -= MAP_WIDTH;
+  if (delta < -MAP_WIDTH / 2) delta += MAP_WIDTH;
+  return delta;
+}
+export function wrapOffsetsForViewport(x0, x1) {
+  const offsets = [0];
+  if (x0 < 0) offsets.push(-MAP_WIDTH);
+  if (x1 > MAP_WIDTH) offsets.push(MAP_WIDTH);
+  return offsets;
+}
 import { UNIT_BY_ID } from '../data/rules.js';
 import { SEA_ZONES } from '../data/sea_zones.js';
 import { isZone, pointOf } from '../sim/sea.js';
@@ -253,7 +271,7 @@ export class MapView {
   clamp() {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, this.cam.z));
     const s = this.scale(), hw = this.W / 2 / s, hh = this.H / 2 / s;
-    this.cam.x = Math.max(hw, Math.min(MAP_WIDTH - hw, this.cam.x));
+    this.cam.x = wrapMapX(this.cam.x);
     this.cam.y = Math.max(Math.min(hh, MAP_HEIGHT / 2), Math.min(MAP_HEIGHT - hh, this.cam.y));
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
@@ -336,7 +354,7 @@ export class MapView {
   /** Slide the map just enough that a territory is not under a panel (bottom sheet or side panel). */
   reveal(id, { top = 0, bottom = 0, right = 0 } = {}) {
     const g = pointOf(id); if (!g) return; const s = this.scale();
-    const sy = (g.y - this.cam.y) * s + this.H / 2, sx = (g.x - this.cam.x) * s + this.W / 2;
+    const sy = (g.y - this.cam.y) * s + this.H / 2, sx = wrapMapDeltaX(this.cam.x, g.x) * s + this.W / 2;
     let dx = 0, dy = 0;
     if (sy < top + 40 || sy > this.H - bottom - 40) dy = sy - (top + this.H - bottom) / 2;
     if (sx < 40 || sx > this.W - right - 40) dx = sx - (this.W - right) / 2;
@@ -348,7 +366,7 @@ export class MapView {
   animateTo(id, z, ms = 900) {
     if (document.body.classList.contains('no-motion')) ms = 1;
     const g = pointOf(id); if (!g) return;
-    const from = { ...this.cam }, to = { x: g.x, y: g.y, z }; const t0 = performance.now();
+    const from = { ...this.cam }, to = { x: this.cam.x + wrapMapDeltaX(this.cam.x, g.x), y: g.y, z }; const t0 = performance.now();
     const step = (t) => { const k = sm(0, 1, (t - t0) / ms); this.cam = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k }; this.clamp(); this.invalidate(); if (k < 1 && !this.dead) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
@@ -366,9 +384,9 @@ export class MapView {
       ex = Otx + u; ey = Oty + v;
     }
     const s = this.scale();
-    return { x: (ex - this.W / 2) / s + this.cam.x, y: (ey - this.H / 2) / s + this.cam.y };
+    return { x: wrapMapX((ex - this.W / 2) / s + this.cam.x), y: (ey - this.H / 2) / s + this.cam.y };
   }
-  toScreenFlat(x, y) { const s = this.scale(); return { x: (x - this.cam.x) * s + this.W / 2 + this.ox, y: (y - this.cam.y) * s + this.H / 2 + this.oy }; }
+  toScreenFlat(x, y) { const s = this.scale(); return { x: wrapMapDeltaX(this.cam.x, x) * s + this.W / 2 + this.ox, y: (y - this.cam.y) * s + this.H / 2 + this.oy }; }
 
   /** Pick: armies first, then territory; tap assist returns candidates for tiny territories. */
   pickAt(sx, sy) {
@@ -430,7 +448,7 @@ export class MapView {
     this.cam.z = Math.max(1, Math.min(MAX_ZOOM, z));
     this.clamp();
     const after = this.toMap(sx, sy);
-    this.cam.x += before.x - after.x; this.cam.y += before.y - after.y; this.clamp(); this.invalidate();
+    this.cam.x += wrapMapDeltaX(after.x, before.x); this.cam.y += before.y - after.y; this.clamp(); this.invalidate();
     this.onZoomChange?.(this.cam.z);
   }
   setZoom(z) { this.zoomAround(this.W / 2, this.H / 2, z); }
@@ -519,7 +537,10 @@ export class MapView {
     const tx = W / 2 - this.cam.x * s + this.ox, ty = H / 2 - this.cam.y * s + this.oy;
     const pad = 30 / s;
     const vx0 = -tx / s - pad, vx1 = (CW - tx) / s + pad, vy0 = -ty / s - pad, vy1 = (CH - ty) / s + pad;
-    const vis = visibleGeometry(vx0, vx1, vy0, vy1);
+    const wrapOffsets = wrapOffsetsForViewport(vx0, vx1);
+    const visById = new Map();
+    for (const off of wrapOffsets) for (const g of visibleGeometry(vx0 - off, vx1 - off, vy0, vy1)) visById.set(g.id, g);
+    const vis = [...visById.values()].sort((a, b) => GEO.rank.get(a.id) - GEO.rank.get(b.id));
     const tz = sm(2.5, 5.5, z), relief = sm(6, 11, z);
     // painted terrain fades in with zoom (0 = flat map colours, 1 = the full painting)
     const T = terrain(), gl = T?.ready, td = (gl || shadeReady) ? sm(2.3, 5.2, z) : 0;
@@ -536,21 +557,29 @@ export class MapView {
     if (sea) ctx.drawImage(sea, 0, 0, CW * dpr, CH * dpr);
     else { const grd = ctx.createLinearGradient(0, 0, 0, CH * dpr); grd.addColorStop(0, SEA_DEEP); grd.addColorStop(1, SEA); ctx.fillStyle = grd; ctx.fillRect(0, 0, CW * dpr, CH * dpr); }
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
-    // sea zones: faint zone lines, highlighted zones while ordering a fleet (coastal tint only without the painted sea)
-    for (const z of ZGEO) {
-      if (z.x1 < vx0 || z.x0 > vx1 || z.y1 < vy0 || z.y0 > vy1) continue;
-      if (z.kind === 'coastal' && !sea) { ctx.fillStyle = 'rgba(90,150,200,.10)'; ctx.fill(z.path, 'evenodd'); }
-      if (this.highlight?.has(z.id)) { ctx.fillStyle = 'rgba(150,205,255,.13)'; ctx.fill(z.path, 'evenodd'); }
+    // Sea-zone overlays repeat at the horizontal world seam.
+    for (const off of wrapOffsets) {
+      const qx0 = vx0 - off, qx1 = vx1 - off;
+      ctx.save(); if (off) ctx.translate(off, 0);
+      for (const zone of ZGEO) {
+        if (zone.x1 < qx0 || zone.x0 > qx1 || zone.y1 < vy0 || zone.y0 > vy1) continue;
+        if (zone.kind === 'coastal' && !sea) { ctx.fillStyle = 'rgba(90,150,200,.10)'; ctx.fill(zone.path, 'evenodd'); }
+        if (this.highlight?.has(zone.id)) { ctx.fillStyle = 'rgba(150,205,255,.13)'; ctx.fill(zone.path, 'evenodd'); }
+      }
+      if ((z > 1.4 && !(terrainMode && td > 0.5)) || this.zonePick) {
+        ctx.strokeStyle = this.zonePick ? 'rgba(246,227,161,.35)' : 'rgba(170,210,240,.12)'; ctx.lineWidth = 0.7 / s;
+        for (const zone of ZGEO) if (!(zone.x1 < qx0 || zone.x0 > qx1 || zone.y1 < vy0 || zone.y0 > vy1)) ctx.stroke(zone.path);
+      }
+      ctx.restore();
     }
-    if ((z > 1.4 && !(terrainMode && td > 0.5)) || this.zonePick) { ctx.strokeStyle = this.zonePick ? 'rgba(246,227,161,.35)' : 'rgba(170,210,240,.12)'; ctx.lineWidth = 0.7 / s; for (const zz of ZGEO) if (!(zz.x1 < vx0 || zz.x0 > vx1 || zz.y1 < vy0 || zz.y0 > vy1)) ctx.stroke(zz.path); }
     // raised slab (3-D thickness) when zoomed
-    if (relief > 0) { ctx.save(); ctx.translate(0, 5 * relief / s); ctx.fillStyle = 'rgba(10,14,8,.75)'; for (const g of vis) ctx.fill(g.path); ctx.restore(); }
+    if (relief > 0) { ctx.fillStyle = 'rgba(10,14,8,.75)'; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.translate(0, 5 * relief / s); for (const g of vis) ctx.fill(g.path); ctx.restore(); } }
     // painted land, clipped to the territory outlines so the coasts stay crisp
     let land = null;
-    if (td > 0) { land = new Path2D(); for (const g of vis) land.addPath(g.path); }
+    if (td > 0) { land = new Path2D(); for (const g of vis) for (const off of wrapOffsets) land.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix()); }
     if (gl && td > 0) {
       const img = glView(PASS.LAND, td);
-      ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr); ctx.restore();
+      ctx.save(); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); ctx.restore();
     }
     // map-mode colours: solid when zoomed out; a wash over the painted land when zoomed in.
     // Terrain mode shows each territory's terrain colour, then only the painting (no colours, no borders).
@@ -559,24 +588,24 @@ export class MapView {
       const a = terrainMode ? 1 - td : 1 - td * (this.mode === 'political' ? (owned ? 0.58 : 0.9) : 0.5);
       if (a <= 0.01) continue;
       ctx.globalAlpha = (gl && td > 0) || !td ? a : 1;
-      ctx.fillStyle = this.fillFor(g, tz); ctx.fill(g.path);
+      ctx.fillStyle = this.fillFor(g, tz); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.fill(g.path); ctx.restore(); }
     }
     ctx.globalAlpha = 1;
     // relief laid over the map-mode colours, so mountains and valleys read in every mode once zoomed in
     if (td > 0 && !terrainMode) {
       ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = td;
-      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(img, 0, 0, CW * dpr, CH * dpr); }
-      else if (shadeReady) { ctx.clip(land); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); }
+      if (gl) { const img = glView(PASS.SHADE, td); ctx.clip(land); ctx.setTransform(1, 0, 0, 1, 0, 0); for (const off of wrapOffsets) ctx.drawImage(img, off * s * dpr, 0, CW * dpr, CH * dpr); }
+      else if (shadeReady) { ctx.clip(land); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore(); } }
       ctx.restore();
     } else if (td > 0 && terrainMode && !gl && shadeReady) {
-      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.clip(land); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.clip(land); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.drawImage(SHADE_IMG, 0, 0, MAP_WIDTH, MAP_HEIGHT); ctx.restore(); } ctx.restore();
     }
     // province borders (terrain mode drops them as the painting takes over)
     ctx.lineJoin = 'round';
     const pb = terrainMode ? 0.55 * (1 - td) : 0.55;
-    if (z > 1.6 && pb > 0.02) { ctx.strokeStyle = `rgba(20,28,36,${pb})`; ctx.lineWidth = Math.max(0.35 / s, 0.25); for (const g of vis) ctx.stroke(g.path); }
+    if (z > 1.6 && pb > 0.02) { ctx.strokeStyle = `rgba(20,28,36,${pb})`; ctx.lineWidth = Math.max(0.35 / s, 0.25); for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) ctx.stroke(g.path); ctx.restore(); } }
     // rivers: the great rivers first, the smaller ones as you zoom in
-    this.drawRivers(ctx, s, vx0, vy0, vx1, vy1, td);
+    for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); this.drawRivers(ctx, s, vx0 - off, vy0, vx1 - off, vy1, td); ctx.restore(); }
     if (gl) {
       const ms = performance.now() - t0; this.glMs = (this.glMs ?? ms) * 0.7 + ms * 0.3;
       if (this.glMs > 34 && this.glRes > 0.6) { this.glRes = Math.max(0.6, this.glRes * 0.8); this.glMs = 20; }
@@ -585,7 +614,10 @@ export class MapView {
     // fog of war: unexplored land is concealed; explored land keeps a dimmed, remembered map
     if (this.expSet) {
       let dark = null, dim = null;
-      for (const g of vis) { if (!this.isExplored(g.id)) (dark ??= new Path2D()).addPath(g.path); else if (!this.isVisible(g.id)) (dim ??= new Path2D()).addPath(g.path); }
+      for (const off of wrapOffsets) for (const g of vis) {
+        const target = !this.isExplored(g.id) ? (dark ??= new Path2D()) : !this.isVisible(g.id) ? (dim ??= new Path2D()) : null;
+        if (target) target.addPath(g.path, off ? new DOMMatrix().translate(off, 0) : new DOMMatrix());
+      }
       // 0.35: unexplored land wears the era's fog (parchment, then charts, then the dark of radar and the holo-table)
       if (dark) { const pat = getFogPattern(ctx, this.era()); try { pat.setTransform(new DOMMatrix().scale(1 / s)); } catch { } ctx.fillStyle = 'rgba(9,14,20,.9)'; ctx.fill(dark); ctx.fillStyle = pat; ctx.fill(dark); }
       if (dim) { ctx.fillStyle = 'rgba(12,18,25,.5)'; ctx.fill(dim); }
@@ -603,7 +635,7 @@ export class MapView {
         const by = occ.get(g.id); if (!by) continue; const civ = st.civilizations[by]; if (!civ) continue;
         const col = civ.isPlayer ? '#2f6fd0' : this.armyRelation(st, civ) === 'enemy' ? '#c8322a' : hsl(civ.color, -8);
         const pat = getOccupationPattern(ctx, col, 0.62); try { pat.setTransform(new DOMMatrix().scale(1 / s)); } catch { }
-        ctx.fillStyle = pat; ctx.fill(g.path);
+        ctx.fillStyle = pat; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.fill(g.path); ctx.restore(); }
       }
     }
     // highlights
@@ -611,20 +643,20 @@ export class MapView {
       ctx.fillStyle = this.dimOthers ? 'rgba(246,227,161,.55)' : 'rgba(246,227,161,.22)'; ctx.strokeStyle = 'rgba(255,240,190,.95)'; ctx.lineWidth = (this.dimOthers ? 2.2 : 1.4) / s;
       ctx.save(); ctx.shadowColor = 'rgba(255,225,140,.95)'; ctx.shadowBlur = 12;
       ctx.save(); ctx.shadowColor = 'rgba(255,225,140,.95)'; ctx.shadowBlur = 12;
-      for (const g of vis) if (this.highlight.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); }
+      for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) if (this.highlight.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); } ctx.restore(); }
       ctx.restore();
       ctx.restore();
     }
-    if (this.good) { ctx.save(); ctx.fillStyle = 'rgba(255,214,90,.2)'; ctx.strokeStyle = 'rgba(255,226,130,.95)'; ctx.lineWidth = 2 / s; ctx.shadowColor = 'rgba(255,214,90,1)'; ctx.shadowBlur = 14; for (const g of vis) if (this.good.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); } ctx.restore(); }
+    if (this.good) { ctx.save(); ctx.fillStyle = 'rgba(255,214,90,.2)'; ctx.strokeStyle = 'rgba(255,226,130,.95)'; ctx.lineWidth = 2 / s; ctx.shadowColor = 'rgba(255,214,90,1)'; ctx.shadowBlur = 14; for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) if (this.good.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); } ctx.restore(); } ctx.restore(); }
     if (this.soft) {   // legal targets of the open army, faint: a hint before any order is chosen
       ctx.save(); ctx.fillStyle = 'rgba(246,227,161,.10)'; ctx.strokeStyle = 'rgba(255,240,190,.6)'; ctx.lineWidth = 1.6 / s; ctx.shadowColor = 'rgba(255,225,140,.9)'; ctx.shadowBlur = 9;
-      for (const g of vis) if (this.soft.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); }
+      for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); for (const g of vis) if (this.soft.has(g.id)) { ctx.fill(g.path); ctx.stroke(g.path); } ctx.restore(); }
       ctx.restore();
     }
     // nation borders (never in terrain mode: a Rome-style map of the land itself, without borders)
-    if (!terrainMode) this.drawNationBorders(ctx, vis, s);
+    if (!terrainMode) this.drawNationBorders(ctx, vis, s, wrapOffsets);
     // selection
-    if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); } }
+    if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.selPos = null;
@@ -803,19 +835,22 @@ export class MapView {
       }
     }
   }
-  drawNationBorders(ctx, vis, s) {
+  drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
     const st = this.state; if (!st) return;
     ctx.lineWidth = Math.max(1.4 / s, 0.5);
     for (const g of vis) {
       const own = this.knownTerritory(g.id)?.owner; if (!own) continue;
       const civ = st.civilizations[own]; if (!civ) continue;
       ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95);
-      ctx.beginPath();
-      for (const [ax, ay, bx, by, other] of g.edges) {
-        if (other && this.knownTerritory(other)?.owner === own) continue;
-        ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      for (const off of wrapOffsets) {
+        ctx.save(); if (off) ctx.translate(off, 0);
+        ctx.beginPath();
+        for (const [ax, ay, bx, by, other] of g.edges) {
+          if (other && this.knownTerritory(other)?.owner === own) continue;
+          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+        }
+        ctx.stroke(); ctx.restore();
       }
-      ctx.stroke();
     }
   }
   /** Strategic deposits the player's technology has revealed (0.11): small icons in the corner of each land. */
