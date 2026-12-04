@@ -25,7 +25,7 @@ test('normal city art routes through exactly six foundational people across all 
   const requested = [];
   globalThis.Image = class {
     constructor() { this.complete = false; this.naturalWidth = 0; }
-    set src(value) { this._src = value; requested.push(value); }
+    set src(value) { this._src = value; requested.push(value); this.complete = true; this.naturalWidth = 512; this.onload?.(); }
     get src() { return this._src; }
   };
   globalThis.document = {
