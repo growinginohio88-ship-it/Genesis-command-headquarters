@@ -1463,6 +1463,7 @@ export function relation(s, a, b) {
 function armsControlReady(s, a, b) {
   return !!s.civilizations?.[a]?.alive && !!s.civilizations?.[b]?.alive
     && knows(s, a, 'fusion_warheads') && knows(s, b, 'fusion_warheads')
+    && !s.civilizations[a].nuclearDisarmed && !s.civilizations[b].nuclearDisarmed
     && relation(s, a, b).status !== 'war';
 }
 export function ratifyArmsReduction(s, a, b) {
