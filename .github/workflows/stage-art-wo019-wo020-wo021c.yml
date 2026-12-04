@@ -1,0 +1,119 @@
+name: Stage WO-019 WO-020 WO-021c Runtime Art
+
+on:
+  push:
+    branches:
+      - "chatgpt/art-019-020-021c-integration"
+    paths:
+      - ".github/workflows/stage-art-wo019-wo020-wo021c.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stage-art-wo019-wo020-wo021c
+  cancel-in-progress: false
+
+jobs:
+  stage-runtime-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out art integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: chatgpt/art-019-020-021c-integration
+          fetch-depth: 0
+
+      - name: Retrieve CEO-uploaded archive from main
+        shell: bash
+        run: |
+          git fetch origin main --depth=1
+          git show FETCH_HEAD:Honor_of_Empires_WO019_WO020_WO021c_Runtime_Assets.zip > "$RUNNER_TEMP/runtime-art.zip"
+          test -s "$RUNNER_TEMP/runtime-art.zip"
+
+      - name: Verify manifests and stage exact runtime paths
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, hashlib, os, pathlib, shutil, tempfile, zipfile
+          archive = pathlib.Path(os.environ["RUNNER_TEMP"]) / "runtime-art.zip"
+          repo = pathlib.Path.cwd()
+          with zipfile.ZipFile(archive) as z:
+              names = set(z.namelist())
+              expected_prefixes = ("honor-of-empires/", "_art_manifests/", "_reference_only/", "README_ART_ASSET_PLACEMENT.txt")
+              for name in names:
+                  p = pathlib.PurePosixPath(name)
+                  if p.is_absolute() or ".." in p.parts or not name.startswith(expected_prefixes):
+                      raise SystemExit(f"Unsafe or unexpected archive path: {name}")
+              expected = {
+                  "honor-of-empires/web/src/assets/map_sprites/cultures/": 276,
+                  "honor-of-empires/web/src/assets/cards/": 305,
+                  "honor-of-empires/web/src/assets/glyphs/": 29,
+                  "_reference_only/WO-021c/": 5,
+              }
+              for prefix, count in expected.items():
+                  actual = sum(1 for n in names if n.startswith(prefix) and not n.endswith("/"))
+                  if actual != count:
+                      raise SystemExit(f"{prefix}: expected {count}, found {actual}")
+
+              def data(path):
+                  try: return z.read(path)
+                  except KeyError: raise SystemExit(f"Manifest target missing from archive: {path}")
+
+              rows = list(csv.DictReader(data("_art_manifests/WO-019_manifest.csv").decode("utf-8").splitlines()))
+              if len(rows) != 276: raise SystemExit(f"WO-019 manifest rows: {len(rows)}")
+              for row in rows:
+                  target = "honor-of-empires/" + row["target_runtime_path"]
+                  if hashlib.sha256(data(target)).hexdigest() != row["runtime_sha256"]:
+                      raise SystemExit(f"WO-019 SHA-256 mismatch: {target}")
+
+              rows = list(csv.DictReader(data("_art_manifests/WO-020_manifest.csv").decode("utf-8").splitlines()))
+              if len(rows) != 310: raise SystemExit(f"WO-020 manifest rows: {len(rows)}")
+              delivered = [r for r in rows if r["status"] != "RE-HOME"]
+              if len(delivered) != 305: raise SystemExit(f"WO-020 delivered rows: {len(delivered)}")
+              for row in delivered:
+                  target = "honor-of-empires/web/" + row["target_runtime_path"]
+                  if hashlib.sha256(data(target)).hexdigest() != row["runtime_sha256"]:
+                      raise SystemExit(f"WO-020 SHA-256 mismatch: {target}")
+
+              rows = list(csv.DictReader(data("_art_manifests/WO-021c_manifest.csv").decode("utf-8").splitlines()))
+              if len(rows) != 34: raise SystemExit(f"WO-021c manifest rows: {len(rows)}")
+              runtime = [r for r in rows if not r["file"].endswith("_base.svg")]
+              if len(runtime) != 29: raise SystemExit(f"WO-021c runtime rows: {len(runtime)}")
+              for row in runtime:
+                  target = "honor-of-empires/web/src/assets/glyphs/" + row["file"]
+                  if hashlib.md5(data(target)).hexdigest() != row["md5"]:
+                      raise SystemExit(f"WO-021c MD5 mismatch: {target}")
+
+              with tempfile.TemporaryDirectory() as tmp:
+                  z.extractall(tmp)
+                  source = pathlib.Path(tmp) / "honor-of-empires"
+                  shutil.copytree(source / "web/src/assets/map_sprites/cultures",
+                                  repo / "honor-of-empires/web/src/assets/map_sprites/cultures", dirs_exist_ok=True)
+                  shutil.copytree(source / "web/src/assets/cards",
+                                  repo / "honor-of-empires/web/src/assets/cards", dirs_exist_ok=True)
+                  shutil.copytree(source / "web/src/assets/glyphs",
+                                  repo / "honor-of-empires/web/src/assets/glyphs", dirs_exist_ok=True)
+                  manifests = pathlib.Path(tmp) / "_art_manifests"
+                  dest = repo / "honor-of-empires/docs/art-manifests"
+                  dest.mkdir(parents=True, exist_ok=True)
+                  for item in manifests.iterdir():
+                      shutil.copy2(item, dest / item.name)
+
+          print("Verified and staged 276 WO-019 sprites, 305 WO-020 cards, 29 WO-021c glyphs.")
+          print("Five reference-only government base SVGs were excluded from runtime.")
+          PY
+
+      - name: Commit staged runtime art to the integration branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add honor-of-empires/web/src/assets/map_sprites/cultures honor-of-empires/web/src/assets/cards honor-of-empires/web/src/assets/glyphs honor-of-empires/docs/art-manifests
+          if git diff --cached --quiet; then
+            echo "No runtime art changes to commit."
+          else
+            git commit -m "art: stage WO-019 WO-020 WO-021c runtime assets"
+            git push origin HEAD:chatgpt/art-019-020-021c-integration
+          fi
