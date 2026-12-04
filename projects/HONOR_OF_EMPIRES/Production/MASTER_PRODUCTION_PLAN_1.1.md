@@ -134,3 +134,19 @@ This addendum supersedes conflicting earlier assumptions in this plan:
 - ENG-012 extended QA remains held pending explicit CEO authorization.
 
 Current open PRs #20, #21, #23, and #24 are reconciled in the new master execution plan. No code or art binaries are changed by this documentation addendum.
+
+
+## Current mainline reconciliation — 2026-12-04
+
+The December 3 CEO-approved work-order package remains the scope authority. The following implementation batches are now integrated in main:
+
+- PR #54: major runtime art batch and manifest reconciliation (WO-009/010, WO-018, WO-019/020/021c, D14 targets, IMP-08, ENG-027, plus WO-002/004/005/006 runtime routes).
+- PR #56: Battle Theater presentation upgrade.
+- PR #57: first ENG-016 AI legal-parity/government-mapping slice.
+- PR #59: ENG-017, ENG-018, ENG-021, ENG-023 and ENG-024.
+
+These merges do not close the parent work orders automatically. Continue to distinguish delivered code/assets from full acceptance. In particular, full ENG-016 AI parity, ENG-022 calendar, ENG-025 protected milestone saves, ENG-028 event-cadence analysis, full TACTICAL-WO-001 combat scope, WO-003 named Great Person faces, opaque WO-004/005 background treatment/sign-off, and the broader animated battle/city/air/naval asset systems remain separate review items.
+
+The CEO's explicit holds remain binding: do not start ENG-012 extended multi-seed/long-campaign/physical-device QA; do not produce or integrate ART-WO-022's 12 category illustrations before the required comparison and separate CEO decision. D14 atlas-backed improvement imagery is to be replaced by equivalent individual per-people files only after verification; keep temporary fallback and legacy compatibility until the relevant masters are complete.
+
+Current mainline source at this reconciliation: `dfd5bb94337f0337746d1194b3605273f28d765a`. Repository CI passed on the PR #54, #57 and #59 integration candidates; this is not a fresh Android physical-device or release certification.
