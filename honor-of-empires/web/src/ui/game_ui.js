@@ -10,7 +10,7 @@ import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, ex
 import { COVERT_OPS, covertOpCost, spyBonus, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine, buyStrategicResource } from '../sim/warfare_24.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
 import { commanderRankBadgeSvg, commanderRankFromGp } from './rank_badges.js';
@@ -54,7 +54,8 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWa
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
-import { researchPath, techEraAvailable, breakthroughShortfall } from '../sim/research.js';
+import { researchPath, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra } from '../sim/research.js';
+import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResource, purchaseStrategic } from '../sim/resource_market.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP } from '../sim/future.js';
 import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, popScale, unitManpower } from '../sim/effects.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
@@ -1568,13 +1569,15 @@ export class GameUI {
     this._lastRealmSub = tab;
     const subNav = `<div class="sub-pills">${groups[hub].map(([id, lbl]) => `<button class="rpill ${tab === id ? 'on' : ''}" data-a="realm-sub" data-sub="${id}">${lbl}</button>`).join('')}</div>`;
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
+    const marketButton = (id, qty, buy = false) => { const q = buy ? quoteStrategicPurchase(st, pid, id, qty, this.s.pending) : quoteResourceSale(st, pid, id, qty, this.s.pending); const price = buy ? (MARKET_PRICES[id] ?? 20) * qty : marketSalePrice(id) * qty; return `<button class="act" data-a="${buy ? 'buy-strategic' : 'sell-resource'}" data-res="${id}" data-qty="${qty}" ${q.ok ? '' : 'disabled'} title="${esc(q.ok ? (buy ? 'Purchase from market' : 'Sell surplus') : q.reason)}">${buy ? 'BUY' : 'SELL'} ${qty} (${price}g)</button>`; };
     let h = '';
     if (tab === 'overview') {
       const terrs = Object.values(st.territories).filter(t => t.owner === pid);
       const node = currentNode(st, pid);
       h = `<dl class="kv"><dt>NATION</dt><dd class="flag-inline">${flagSvg(civ, 'md')}${esc(civ.displayName)} <button class="act" data-a="rename" data-kind="civ" data-id="${pid}">RENAME</button> <button class="act" data-a="customize-banner">BANNER</button></dd><dt>PEOPLE</dt><dd>${esc(civ.people)}${node ? ` → ${esc(TRANSFORMATION_BY_ID[node]?.name)}` : ''}</dd><dt>GOVERNMENT</dt><dd>${GOVERNMENT_BY_ID[civ.government].name}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd>${(() => { const uu = nationUniqueUnit(st, pid); return uu ? `<dt>UNIQUE UNIT</dt><dd><b>${esc(uu.name)}</b>${uu.replaces && UNIT_BY_ID[uu.replaces] ? ` (replaces ${esc(UNIT_BY_ID[uu.replaces].name)})` : ''} · <span class="good">${esc(uuBonusText(uu))}</span>${uu.summary ? ` — ${esc(uu.summary)}` : ''}</dd>` : ''; })()}<dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${pplN(y.pop * popScale(civ.eraId))}</dd><dt>STABILITY</dt><dd>${nationStability(st, pid)}</dd>${civ.faith ? `<dt>FAITH</dt><dd>${esc(FAITH_BY_ID[civ.faith].name)}</dd>` : ''}${overlordOf(st, pid) ? `<dt>OVERLORD</dt><dd>${esc(st.civilizations[overlordOf(st, pid)].displayName)} · tribute ${fmt(civ.tributePaid || 0)} gold last turn</dd>` : ''}${vassalsOf(st, pid).length ? `<dt>VASSALS</dt><dd>${vassalsOf(st, pid).map(v => esc(st.civilizations[v].displayName)).join(', ')} · tribute ${fmt(vassalsOf(st, pid).reduce((n, v) => n + (st.civilizations[v].tributePaid || 0), 0))} gold last turn</dd>` : ''}<dt>LEGACY</dt><dd>${civ.score}${civ.scoreParts ? ` (military ${civ.scoreParts.military} · economy ${civ.scoreParts.economy} · influence ${civ.scoreParts.influence})` : ''}</dd></dl>
-        <div class="sec">PER TURN</div><dl class="kv"><dt>FOOD</dt><dd>+${fmt(y.food * pace)} produced · −${fmt((y.foodUse + y.upkeepFood) * pace)} eaten</dd><dt>GOLD</dt><dd>+${fmt((y.gold - y.trade) * pace)} taxes · +${fmt(y.trade * pace)} trade · −${fmt(y.upkeepGold * pace)} armies</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)}</dd><dt>INFLUENCE</dt><dd>+${fmt(y.influence * pace)}</dd></dl>
-        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { const price5 = (MARKET_PRICES[x.id] ?? 20) * 5; return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` <button class="act" data-a="buy-strategic" data-res="${x.id}" data-qty="5" title="Buy 5 ${esc(x.name)} on the global market">BUY +5 (${price5}g)</button>` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
+        <div class="sec">PER TURN</div><dl class="kv"><dt>FOOD</dt><dd>+${fmt(y.food * pace)} produced · −${fmt(y.foodUse * pace)} civilian · −${fmt(y.upkeepFood * pace)} military · <b class="${y.food - y.foodUse - y.upkeepFood < 0 ? 'why' : 'good'}">${fmt((y.food - y.foodUse - y.upkeepFood) * pace)} net</b></dd><dt>GOLD</dt><dd>${fmt((y.gold - y.trade) * pace)} domestic · +${fmt(y.trade * pace)} trade · −${fmt(y.upkeepGold * pace)} armies · <b class="${y.gold - y.upkeepGold < 0 ? 'why' : 'good'}">${fmt((y.gold - y.upkeepGold) * pace)} net</b></dd><dt>WOOD</dt><dd>${fmt(st.resources[pid].wood)} / ${fmt(storeCap(st, pid))} stored · ${fmt(y.wood * pace)} net per turn</dd><dt>STONE</dt><dd>${fmt(st.resources[pid].stone)} / ${fmt(storeCap(st, pid))} stored · ${fmt(y.stone * pace)} net per turn</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)}</dd><dt>INFLUENCE</dt><dd>+${fmt(y.influence * pace)}</dd></dl>
+        ${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + '</dd>').join('') + '</dl>' : ''}
+        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true)} ${marketButton(x.id, 5)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
         ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b>. At 25%+ they skim your treasury, at 40%+ they cut sea-trade income, at 60%+ they raid your coast. Pressure grows with sea trade, ports and unrest; fleets at sea, harbours, Hunt the Pirates and Letters of Marque (Decisions), the Coastal Watch law and naval techs push them back. <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
         <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label>TAX ${civ.taxRate}%</label><input type="range" min="0" max="100" step="5" value="${civ.taxRate}" data-tax></div><p class="note">Above 50% raises gold but lowers stability.</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
     } else if (tab === 'council') h = this.vCouncil();
@@ -1963,7 +1966,7 @@ export class GameUI {
     const pend = this.pendingFor(o => o.type === 'research').pop();
     const known = new Set(R.known);
     // research needed, with the same-era step applied as a plan unfolds
-    const eraKnown = {}; for (const k of R.known) { const e = TECH_BY_ID[k]?.era; if (e) eraKnown[e] = (eraKnown[e] || 0) + 1; }
+    const eraKnown = {}; for (const e of ERAS) eraKnown[e.id] = knownInEra(st, pid, e.id);
     const planTurns = (ids) => { const n = { ...eraKnown }; let need = 0; for (const id of ids) { const t = TECH_BY_ID[id]; need += t.repeatable ? techCost(st, pid, t) : Math.round(t.cost * (1 + KNOWN_STEP * (n[t.era] || 0))); n[t.era] = (n[t.era] || 0) + 1; if (id === R.current) need -= R.progress; else need -= R.partial?.[id] || 0; } return Math.max(1, Math.ceil(need / rate)); };
     const turnsOf = (t) => planTurns([t.id]);
     const rawQueue = pend ? (pend.path ? researchPath(st, pid, pend.techId) : [pend.techId]) : [R.current, ...(R.queue || [])].filter(Boolean);
@@ -1997,7 +2000,7 @@ export class GameUI {
     h += `<div class="tkey"><span><i class="k-open"></i>ready</span><span><i class="k-lock"></i>needs more</span><span><i class="k-known"></i>known</span><span><em class="tg gate">KEY</em>leads to the breakthrough</span></div>`;
     const ready = list.filter(t => state(t) === 'open' && t.gate);
     const bt = list.find(t => t.breakthrough);
-    if (bt) h += `<div class="tgroup"><div class="tgrid one">${chip(bt)}</div></div>`;
+    if (bt) h += `<div class="tgroup"><div class="tgrid one">${chip(bt)}</div></div><p class="note">Breakthrough requirement: ${Math.min(knownInEra(st, pid, tab), breakthroughNeed(tab))}/${breakthroughNeed(tab)} era technologies. Research Path includes additional eligible technologies when needed.</p>`;
     if (ready.length) h += `<h4 class="tb ready">KEY TECHS READY <small>${ready.length}</small></h4><div class="tgrid">${ready.sort((x, y) => (y.gate ? 1 : 0) - (x.gate ? 1 : 0) || turnsOf(x) - turnsOf(y)).map(chip).join('')}</div>`;
     this.brOpen = this.brOpen || {};
     for (const l of lanes) {
@@ -2232,9 +2235,16 @@ export class GameUI {
       if (res.ok) this.refresh();
       return;
     }
+    if (a === 'sell-resource') {
+      const resId = b.dataset.res, qty = Number(b.dataset.qty || 5);
+      const res = this.s.commitImmediate(draft => sellResource(draft, this.s.playerId, resId, qty, this.s.pending));
+      this.toast(res.ok ? `Sold ${res.amount} ${resId} for ${res.proceeds} gold` : res.reason, !res.ok);
+      if (res.ok) { this.playCue('coin'); this.refresh(); }
+      return;
+    }
     if (a === 'buy-strategic') {
       const resId = b.dataset.res, qty = Number(b.dataset.qty || 5);
-      const res = this.s.commitImmediate(draft => buyStrategicResource(draft, this.s.playerId, resId, qty));
+      const res = this.s.commitImmediate(draft => purchaseStrategic(draft, this.s.playerId, resId, qty, this.s.pending));
       this.toast(res.ok ? `Bought +${res.bought} ${resId} for ${res.cost} gold` : res.reason, !res.ok);
       if (res.ok) { this.playCue('coin'); this.refresh(); }
       return;
