@@ -125,7 +125,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · cooldown ${d.cooldown} turns${last != null ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
+      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
     }
   }
   return h;

@@ -5,6 +5,7 @@
 import { applyR04DecisionSpecial } from './laws.js';
 import { applyAdminDecisionSpecial } from './administration.js';
 import { applyTaxDecisionSpecial } from './taxation.js';
+import { applyProjectSpecial } from './projects.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { DISASTER_SHIELD } from '../data/expansion_11.js';
 import { terr } from './world.js';
@@ -59,7 +60,7 @@ export function applyDecisionSpecial(s, civId, d, say) {
     case 'war_bonds': st.gold += Math.round(150 * eraScale(s, civId)); break;
     case 'disaster_relief': relieve(s, civId, say); break;
     case 'request_aid': requestAid(s, civId, say); break;
-    default: if (!applyAdminDecisionSpecial(s, civId, d, say) && !applyTaxDecisionSpecial(s, civId, d, say)) applyR04DecisionSpecial(s, civId, d, say); // R04 specials: surplus sales, frontier walls, talent, grants…
+    default: if (!applyProjectSpecial(s, civId, d, say) && !applyAdminDecisionSpecial(s, civId, d, say) && !applyTaxDecisionSpecial(s, civId, d, say)) applyR04DecisionSpecial(s, civId, d, say); // R04 specials: surplus sales, frontier walls, talent, grants…
   }
 }
 

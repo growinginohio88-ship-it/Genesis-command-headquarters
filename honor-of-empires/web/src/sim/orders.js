@@ -35,6 +35,7 @@ import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
 import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
+import { checkProject, applyProjectSpecial } from './projects.js';
 /** Gross gold income per turn (before upkeep), for loan limits. */
 export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(state, civId).gold * civPace(state, civId)); }
 
@@ -245,6 +246,7 @@ function validateBody(o, state, civ, dup) {
         if ((civ.adoptedPeoples || []).includes(A.people)) return `You already follow the ways of the ${A.people}`;
         if (A.turns < ASSIMILATION.turns) return `${A.people} lands: ${A.turns} of ${ASSIMILATION.turns} turns held`;
       }
+      { const why = checkProject(state, o.civId, d); if (why !== true) return why; } // R04b: great works once, drives need a surplus
       if (d.special) { const why = checkDecisionSpecial(state, o.civId, d); if (why !== true) return why; }
       if (dup(p => p.decisionId === o.decisionId)) return 'Already ordered';
       return true;
@@ -701,6 +703,7 @@ export function applyOrder(state, o, ctx) {
       if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
       if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * manpowerFactor(civ.eraId) * d.instant.manpowerPct / 100; }
       for (const r of ['wood', 'stone', 'food', 'gold']) if (d.instant?.[r]) state.resources[o.civId][r] += Math.round(d.instant[r] * (d.scaleByEra ? eraScale(state, o.civId) : 1));
+      if (d.project && !d.special) applyProjectSpecial(state, o.civId, d, ctx.news); // R04b: record the great work
       if (d.special) applyDecisionSpecial(state, o.civId, d, ctx.news);
       if (civ.isPlayer) ctx.news({ kind: 'decision', text: `${civ.displayName} proclaims: ${d.name}.`, civIds: [civ.id], importance: 2 });
       break;

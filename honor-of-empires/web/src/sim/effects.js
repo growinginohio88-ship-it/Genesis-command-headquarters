@@ -28,6 +28,7 @@ import { eventEffects } from './events.js';
 import { councilEffects } from './council.js';
 import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
 import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from './taxation.js';
+import { projectEffects } from './projects.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
@@ -154,6 +155,7 @@ function computeCivMods(state, civId) {
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));
   add(m, taxationMods(state, civId)); // R06b: exemptions and tariffs
+  add(m, projectEffects(state, civId)); // R04b: permanent great works
   add(m, governanceEffects(state, civId));
   add(m, religionEffects(state, civId));
   if (civ.eventStability) add(m, { stability: civ.eventStability });
