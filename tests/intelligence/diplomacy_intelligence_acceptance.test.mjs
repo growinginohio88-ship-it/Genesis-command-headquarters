@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { COVERT_OPS, activeSpyTargets, executeCovertOp } from '../../honor-of-empires/web/src/sim/espionage.js';
-import { computeIntelligence, visibleSetForCiv, REPORT_TTL, isVisibleToCiv } from '../../honor-of-empires/web/src/sim/intelligence.js';
-import { evaluatePeaceDeal, executePeaceDeal, territoryPeaceCost } from '../../honor-of-empires/web/src/sim/peace.js';
+import { computeIntelligence, visibleSetForCiv, REPORT_TTL, isVisibleToCiv, mapSnapshot } from '../../honor-of-empires/web/src/sim/intelligence.js';
+import { evaluatePeaceDeal, executePeaceDeal, territoryPeaceCost, PEACE_CLAUSES, tickReparations } from '../../honor-of-empires/web/src/sim/peace.js';
 import { advancePiracy, enactAntiPiracyCharter, sponsorPrivateersOn } from '../../honor-of-empires/web/src/sim/piracy.js';
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
@@ -192,4 +192,95 @@ test('dead civilizations cannot enact charters or sponsor privateers', () => {
   assert.equal(charter.ok, false);
   const privateers = sponsorPrivateersOn(state, 'dead', () => {});
   assert.equal(privateers.ok, false);
+});
+
+
+test('map exchange grants a dated snapshot without sharing current sight or overwriting newer memory', () => {
+  const partnerLand = MAP.ids.find(id => (terr(id)?.adj || []).length > 0);
+  assert.ok(partnerLand, 'test needs a land territory with a neighbor');
+  const neighbor = terr(partnerLand).adj.find(id => MAP.ids.includes(id));
+  assert.ok(neighbor, 'test needs an adjacent land territory');
+
+  const territories = Object.fromEntries(MAP.ids.map(id => [id, {
+    id, owner: null, pop: 3, cultureId: 'test-culture', roads: 0,
+  }]));
+  territories[partnerLand].owner = 'partner';
+  const source = {
+    turn: 4,
+    territories,
+    cities: {},
+  };
+  const exchanged = mapSnapshot(source, 'partner');
+  assert.ok(exchanged.explored.includes(partnerLand));
+  assert.ok(exchanged.explored.includes(neighbor));
+  assert.equal(exchanged.snapshot[partnerLand].owner, 'partner');
+
+  // The live world changes after the exchange; the received map must remain historical.
+  source.territories[partnerLand].owner = 'rival';
+  source.turn = 10;
+  source.civilizations = {
+    player: { id: 'player', alive: true },
+    partner: { id: 'partner', alive: true },
+    rival: { id: 'rival', alive: true },
+  };
+  source.diplomacy = {
+    'partner|player': {
+      status: 'peace',
+      mapExchange: true,
+      mapExchangeTurn: 4,
+      mapExchangeExplored: exchanged.explored,
+      mapExchangeSnapshot: exchanged.snapshot,
+    },
+  };
+
+  const previous = {
+    explored: [],
+    knownTerritories: {
+      [neighbor]: { owner: 'newer-memory', turn: 8 },
+    },
+    lastKnownArmies: {},
+  };
+  const intel = computeIntelligence(source, previous, 'player');
+  assert.equal(intel.knownTerritories[partnerLand].owner, 'partner',
+    'map exchange must preserve the partner ownership as it was on exchange day');
+  assert.equal(intel.knownTerritories[partnerLand].turn, 4);
+  assert.equal(intel.knownTerritories[neighbor].owner, 'newer-memory',
+    'an older exchange must not overwrite a more recent local observation');
+  assert.ok(intel.explored.includes(partnerLand));
+  assert.ok(intel.explored.includes(neighbor));
+  assert.equal(intel.visible.includes(partnerLand), false,
+    'a map exchange must not grant current shared vision');
+});
+
+test('War Reparations UI terms match the implemented 5% per-turn payment', () => {
+  assert.match(PEACE_CLAUSES.reparations.text, /5%.*each turn.*10 turns/i);
+  const state = {
+    turn: 10,
+    civilizations: {
+      a: { id: 'a', alive: true, displayName: 'Aster', isPlayer: true },
+      b: { id: 'b', alive: true, displayName: 'Boreal' },
+    },
+    diplomacy: {
+      'a|b': { status: 'war', since: 1, warScore: { a: 100, b: 0 } },
+    },
+    territories: {},
+    cities: {},
+    resources: {
+      a: { gold: 100 },
+      b: { gold: 1000 },
+    },
+    armies: {},
+  };
+  const treaty = executePeaceDeal(
+    state, 'a', 'b', { reparations: true },
+    () => { state.diplomacy['a|b'].status = 'peace'; },
+  );
+  assert.equal(treaty.ok, true);
+  assert.match(treaty.summary, /5% of current gold per turn/i);
+  assert.equal(state.reparations[0].until, 20);
+
+  state.turn = 11;
+  tickReparations(state);
+  assert.equal(state.resources.b.gold, 950);
+  assert.equal(state.resources.a.gold, 150);
 });
