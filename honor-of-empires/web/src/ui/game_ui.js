@@ -1,3 +1,5 @@
+import { BUILD_INFO, openProblemReport } from './beta_support.js';
+import { encodeSession } from '../sim/session.js';
 /**
  * Game screen: HUD, time controls, map interaction, panels. Reads frozen snapshots and dispatches
  * orders through the Session; never mutates game state (architecture baseline §2).
@@ -2494,7 +2496,7 @@ export class GameUI {
   }
   applyAccess() {
     const sz = this.prefs.textSize || 0; document.documentElement.classList.toggle('text-lg', sz === 1); document.documentElement.classList.toggle('text-xl', sz === 2);
-    document.body.classList.toggle('no-motion', !!this.prefs.motion); this.map?.setFxMode?.(this.prefs.mapFx === false || this.prefs.motion ? 'minimal' : 'full'); this.prefs.save?.();
+    document.body.classList.toggle('no-motion', !!this.prefs.motion); if (this.map) { this.map.accessibleColors = !!this.prefs.accessibleColors; this.map.dirty = true; } this.map?.setFxMode?.(this.prefs.mapFx === false || this.prefs.motion ? 'minimal' : 'full'); this.prefs.save?.();
   }
   vAmbitions() {
     const list = ambitionState(this.st, this.s.playerId), done = list.filter(a => a.done).length;
@@ -3007,8 +3009,14 @@ export class GameUI {
     else if (k === 'tilt') { this.map.tiltOn = !this.map.tiltOn; P.tilt = this.map.tiltOn; this.map.dirty = true; p.textContent = onOff(this.map.tiltOn); }
     else if (k === 'sfx') { P.sfx = P.sfx === false; p.textContent = onOff(P.sfx !== false); }
     else if (k === 'basicCounters') { P.basicCounters = !P.basicCounters; this.map.basicCounters = P.basicCounters; this.map.dirty = true; p.textContent = P.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'; }
+    else if (k === 'accessibleColors') { P.accessibleColors = !P.accessibleColors; p.textContent = onOff(P.accessibleColors); this.applyAccess(); }
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
     P.save?.();
+  }
+  startingGuide() {
+    const ancient = this.player().eraId === 'ancient';
+    const steps = [ ['REALM','Appoint available Great People and inspect government and stability.'], ['CITIES', ancient ? 'Build food production and storage; settle a nearby empty province when affordable.' : 'Inspect your capital, resources, satellite towns and infrastructure.'], ['TECH','Choose a research priority appropriate to your era.'], ['ARMY','Inspect your forces and supply. Recruit or reinforce if necessary.'], ['ENVOYS','Check neighboring nations, alliances and threats.'], ['END TURN','Review pending orders, then advance. The map and Chronicle reveal what changed.'] ];
+    this.modal('GETTING STARTED','Optional guide', '<ol>'+steps.map(([name,desc])=>'<li><b>'+name+'</b> — '+desc+'</li>').join('')+'</ol>', [['CLOSE',null]]);
   }
   async gameMenu() {
     this.setPlay(0);
@@ -3022,6 +3030,7 @@ export class GameUI {
     m.innerHTML = `<div class="card"><h2>${esc(this.player().displayName.toUpperCase())}</h2><div class="yr">${yearLabel(this.st.calendar)}</div>
       <div class="sec">SAVE CAMPAIGN · 10 MANUAL SLOTS</div>${slotRows}
       <div class="sec">OPTIONS</div>
+      <div class="row"><div class="main"><b>ACCESSIBLE MAP COLORS</b>${optionHelp('Accessible map colors', 'Your realm is blue, enemies orange, allies teal, neutral nations use high-contrast colors. National flags are unchanged.')}</div><button class="act" data-pref="accessibleColors">${this.prefs.accessibleColors ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>ACTION SFX</b><span>Tactile sound cues on major military and diplomatic commands.</span></div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
@@ -3032,7 +3041,7 @@ export class GameUI {
       <div class="row"><div class="main"><b>TEXT SIZE</b><span>Larger text in panels and cards</span></div><button class="act" data-pref="text">${['NORMAL', 'LARGE', 'LARGER'][this.prefs.textSize || 0]}</button></div>
       <div class="row"><div class="main"><b>REDUCE MOTION</b><span>Fewer animations and smooth moves</span></div><button class="act" data-pref="motion">${this.prefs.motion ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>MAP EFFECTS</b><span>Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery</span></div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
-      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button></div>
+      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button><button class="act" data-x="guide">GETTING STARTED</button><button class="act" data-x="report">REPORT A PROBLEM</button></div><p class="note" style="text-align:center">${esc(BUILD_INFO.label)}</p>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="menu">SAVE &amp; MAIN MENU</button><button class="act primary" data-x="close">RETURN</button></div></div>`;
     m.addEventListener('click', async e => {
       const saveButton = e.target.closest('[data-save]');
@@ -3049,6 +3058,8 @@ export class GameUI {
       const p = e.target.closest('[data-pref]'); if (p) { this.togglePref(p); return; }
       const x = e.target.closest('[data-x]'); if (!x) return; m.remove();
       if (x.dataset.x === 'handbook') { this.handbook(); return; }
+      if (x.dataset.x === 'report') { openProblemReport({session:this.s, makeSave:()=>encodeSession(this.s).text}); return; }
+      if (x.dataset.x === 'guide') { this.startingGuide(); return; }
       if (x.dataset.x === 'menu') {
         try { await this.saveRepository.saveAutosave(this.s); }
         catch (error) { this.toast(`Autosave failed: ${error.message}`, true); return; }

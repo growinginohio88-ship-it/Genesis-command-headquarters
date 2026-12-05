@@ -59,6 +59,8 @@ jobs:
           npx capacitor-assets generate --android || echo "::warning::icon generation failed; default icons used"
           cp android-templates/variables.gradle android/variables.gradle
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
+          mkdir -p android/app/src/main/java/com/honorofempires/game
+          cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
           npx cap sync android
           # Lock the actual generated Capacitor activity to sensor landscape.
           python3 - <<'PY'

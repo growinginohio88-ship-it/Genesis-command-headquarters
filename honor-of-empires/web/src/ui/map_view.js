@@ -534,6 +534,14 @@ export class MapView {
       case 'resources': return { plains: '#c9b45a', woodland: '#3f7d3a', jungle: '#1f6b5a', mountains: '#8a8a95', desert: '#e0c27a', arctic: '#dfe9ee' }[g.terrain];
       default: {
         if (!civ) return mix(UNOWNED, terrainC, tz * 0.8);
+        if (this.accessibleColors) {
+          const rel = st.diplomacy?.[[st.playerCivilizationId,t.owner].sort().join('|')];
+          if(civ.isPlayer) return '#0072B2';
+          if(rel?.status==='war') return '#D55E00';
+          if(rel?.status==='alliance'||rel?.overlord===st.playerCivilizationId) return '#009E73';
+          const palette=['#E69F00','#CC79A7','#56B4E9','#F0E442','#949494','#AA88CC'];
+          return palette[hashStr(t.owner)%palette.length];
+        }
         return civ.isTribe ? hsl(civ.color, 8, 0.85) : hsl(civ.color);
       }
     }

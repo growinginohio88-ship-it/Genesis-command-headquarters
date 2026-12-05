@@ -1,3 +1,4 @@
+import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
 import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
@@ -35,6 +36,9 @@ async function getSaveRepository() {
 const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
 prefs.save = () => storage.setItem('hoe_prefs', JSON.stringify({ ...prefs, save: undefined }));
 const $ = (id) => document.getElementById(id);
+installErrorCapture();
+for (const el of document.querySelectorAll('[data-build-info]')) el.textContent = BUILD_INFO.label;
+$('beta-report')?.addEventListener('click', () => openProblemReport());
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- menu chime (WebAudio) ---------- */
@@ -386,9 +390,8 @@ async function renderSlots() {
       const text = await repository.exportRecord(b.dataset.export); if (!text) return;
       const env = await repository.getEnvelope(b.dataset.export);
       const name = (env?.label?.nation || 'campaign').replace(/[^a-z0-9]+/gi, '_');
-      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-      const a = document.createElement('a'); a.href = url; a.download = `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`; document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      const result = await exportTextFile(text, `HonorOfEmpires_${name}_turn${env?.label?.turn ?? ''}.hoe`);
+      $('load-note').textContent = result ? 'Export requested. Choose a location to save the file.' : 'Export cancelled.';
     } catch (error) { $('load-note').textContent = `Could not export: ${error.message}`; }
   }));
   $('import-save').addEventListener('click', () => $('import-file').click());
