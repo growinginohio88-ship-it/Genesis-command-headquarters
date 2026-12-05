@@ -81,6 +81,18 @@ try{
     const sheet = await page.locator('#sheet-b').evaluate(e => ({scroll:e.scrollWidth, width:e.clientWidth}));
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
+    await page.locator('#sheet-tabs [data-tab="state"]').click();
+    await page.locator('#sheet-b [data-sub="council"]').click();
+    const council = await page.evaluate(async () => {
+      const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
+      const {st, s} = window.__ui;
+      return { name: councilNameFor(st, s.playerId), seats: unlockedGovernmentSeats(st, s.playerId).map(seat => councilSeatTitle(st, s.playerId, seat.id)) };
+    });
+    const councilText = await page.locator('#sheet-b').innerText();
+    assert.ok(councilText.includes(council.name.toUpperCase()));
+    assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
+
   }
   assert.deepEqual(errors,[],tag+' runtime errors');
   console.log(tag+' complete opening flow passed');

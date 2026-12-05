@@ -22,7 +22,8 @@ import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/culture
 import { ERA_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { COUNCIL_SEATS } from '../data/council.js';
-import { isSeatUnlocked, ensureCouncil } from './council.js';
+import { isSeatUnlocked, ensureCouncil, councilEffects } from './council.js';
+import { unlockedGovernmentSeats } from './government_councils.js';
 import { maxJuniorCommanders } from './command_structure.js';
 import { terr } from './world.js';
 
@@ -86,6 +87,8 @@ export function talentSources(state, civId) {
     { id: 'knowledge', label: 'Technologies known', value: Math.min(1.2, known * 0.012) },
     { id: 'institutions', label: 'Laws and institutions', value: Math.min(0.5, laws * 0.05) },
   ];
+  const councilTalent = councilEffects(state, civId).gpTalent || 0;
+  if (councilTalent) rows.push({ id: 'council', label: 'Council patronage', value: councilTalent });
   if (knowsTech(state, civId, 'philosophy')) rows.push({ id: 'philosophy', label: 'Philosophy', value: 0.3 });
   if (knowsTech(state, civId, 'printing_press') || knowsTech(state, civId, 'printing')) rows.push({ id: 'printing', label: 'Printing', value: 0.3 });
   const total = rows.reduce((a, r) => a + r.value, 0);
@@ -197,7 +200,7 @@ export function listCandidates(state, civId) {
 export function postsOf(state, civId) {
   const civ = state.civilizations?.[civId];
   if (!civ) return { total: 0, rows: [] };
-  const seats = COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)).length + (state.councilExtraSeats?.[civId] || 0);
+  const seats = COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)).length + unlockedGovernmentSeats(state, civId).length;
   const cities = ownedTerritories(state, civId).filter(t => state.cities?.[t.id] && !state.cities[t.id].ruins).length;
   const armies = Object.values(state.armies || {}).filter(a => a.owner === civId).length;
   const juniors = Math.min(armies, 4) * maxJuniorCommanders(state, civId);
@@ -219,7 +222,7 @@ export function clergyPosts(state, civId) {
   let shrines = 0;
   for (const t of ownedTerritories(state, civId)) for (const b of state.cities?.[t.id]?.buildings || []) if (SHRINE.test(b)) shrines++;
   const civ = state.civilizations?.[civId];
-  return Math.min(10, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + (state.clergyExtraPosts?.[civId] || 0));
+  return Math.min(12, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + Math.round(councilEffects(state, civId).clergyPosts || 0) + (state.clergyExtraPosts?.[civId] || 0));
 }
 
 export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
@@ -297,7 +300,7 @@ export function neededTraits(state, civId) {
   const need = [];
   if (!civ.leaderGpId || !state.greatPeople?.[civ.leaderGpId]?.alive) need.push('administrator', 'unifier', 'diplomat');
   const council = state.councils?.[civId] || {};
-  for (const seat of COUNCIL_SEATS) if (isSeatUnlocked(state, civId, seat) && !council[seat.id]) need.push(...(seat.preferredTraits || []));
+  for (const seat of [...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)), ...unlockedGovernmentSeats(state, civId)]) if (!council[seat.id]) need.push(...(seat.preferredTraits || []));
   if (Object.values(state.armies || {}).some(a => a.owner === civId && !a.generalId)) need.push('tactician', 'defender', 'conqueror');
   if (clergyPosts(state, civId) > aliveOf(state, civId).filter(g => g.role === 'clergy').length) need.push('cleric');
   need.push('administrator', 'builder', 'merchant');
@@ -368,9 +371,9 @@ export function autoAppoint(state, civId) {
   }
   // council seats
   const council = ensureCouncil(state, civId);
-  for (const seat of COUNCIL_SEATS) {
+  for (const seat of [...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)), ...unlockedGovernmentSeats(state, civId)]) {
     if (!free.length) break;
-    if (!isSeatUnlocked(state, civId, seat) || (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive)) continue;
+    if (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive) continue;
     const g = take(prefer(seat.preferredTraits || []));
     if (g) { council[seat.id] = g.id; g.role = 'council'; g.assignment = seat.id; made++; }
   }

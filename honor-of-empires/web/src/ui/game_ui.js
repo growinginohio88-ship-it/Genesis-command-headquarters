@@ -51,7 +51,8 @@ import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForP
 import { unitIcon, buildingIcon, resIcon, roleIcon, navIcon, dipIcon, govIcon, RES_IDS } from './icons.js';
 import { flagSvg, portraitArt, unitCardArt, techSquareArt, buildingCardArt, eraBannerArt, cityBannerArt, armyUnitStripHtml, wonderArt } from './art.js';
 import { WONDERS, WONDER_BY_ID, wondersOf, validateWonderOrder, wonderAtTerritory } from '../sim/wonders.js';
-import { COUNCIL_SEATS, COUNCIL_NAMES, councilOf, isSeatUnlocked, seatTitleForEra, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
+import { councilDefFor, councilNameFor, councilSeatTitle, governmentSeats } from '../sim/government_councils.js';
+import { COUNCIL_SEATS, councilOf, isSeatUnlocked, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
 import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled } from '../sim/military_xp.js';
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
@@ -2497,11 +2498,12 @@ export class GameUI {
     const seats = councilOf(st, pid);
     const gps = Object.values(st.greatPeople || {}).filter(g => g.civId === pid && g.alive);
     const cap = maxGreatPeopleCap(st, pid);
-    const title = COUNCIL_NAMES[civ.eraId] || 'State Council';
-    let h = `<div class="sec">${esc(title.toUpperCase())} · POOL ${gps.length}/${cap}</div><p class="note">Your council grows from an Elder Round Table into a full State Cabinet as your eras and technologies advance. Appoint Great People to boost their domain (+30% bonus when their trait fits the seat). Promote veteran officers from Rank 2+ armies or seek new Great People to expand your pool.</p>`;
-    for (const seat of COUNCIL_SEATS) {
+    const title = councilNameFor(st, pid);
+    const gov = councilDefFor(civ.government);
+    let h = `<div class="sec">${esc(title.toUpperCase())}</div><p class="note">${gps.length} of ${cap} Great People in service. A matching trait increases an office’s bonus by 30%. When government changes, officers keep shared posts. Other appointees move to a suitable new post or return to the reserve.</p>`;
+    for (const seat of [...COUNCIL_SEATS, ...governmentSeats(civ.government)]) {
       const open = isSeatUnlocked(st, pid, seat);
-      const seatName = seatTitleForEra(seat, civ.eraId);
+      const seatName = councilSeatTitle(st, pid, seat.id);
       const curId = seats[seat.id];
       const curGp = curId && st.greatPeople?.[curId]?.alive ? st.greatPeople[curId] : null;
       const lv = curGp ? gpLevel(curGp, st, pid) : 1;
@@ -2510,10 +2512,22 @@ export class GameUI {
         h += `<div class="row locked"><div class="main"><b>${esc(seatName.toUpperCase())} <span class="pill">LOCKED</span></b><span>${esc(seat.area)} — ${esc(seat.text)}</span><span class="why">Unlocks in ${esc(ERA_BY_ID[seat.unlockEra]?.name ?? seat.unlockEra)}${seat.unlockTech && TECH_BY_ID[seat.unlockTech] ? ` or with ${esc(TECH_BY_ID[seat.unlockTech].name)}` : ''}</span></div></div>`;
         continue;
       }
-      const candidates = gps.filter(g => g.id !== curId);
-      h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt=""></div>` : `<div class="gp-frame sm empty-cmd"><span>★</span></div>`}<div class="main"><b>${esc(seatName.toUpperCase())}${curGp ? ` · ${esc(curGp.name)}` : ' · VACANT'}</b><span>${esc(seat.text)}</span><span class="cost">${curGp ? `Tier ${lv}${match ? ' · ★ Trait Match (+30%)' : ''} · ${fx(seat.baseEffects)}` : `Base bonus: ${fx(seat.baseEffects)}`}</span></div>${curGp ? `<button class="act ${isCouncilAuto(st, pid, seat.id) ? 'primary' : ''}" data-a="council-auto" data-seat="${seat.id}" title="${esc(COUNCIL_AUTO_DESC[seat.id] || '')}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>${curGp && isCouncilAuto(st, pid, seat.id) ? `<p class="note" style="margin:-2px 0 6px"><b>Auto:</b> ${esc(COUNCIL_AUTO_DESC[seat.id] || '')}</p>` : ''}`;
+      const candidates = gps.filter(g => g.id !== curId)
+        .sort((a, b) => Number(seat.preferredTraits?.includes(b.trait)) - Number(seat.preferredTraits?.includes(a.trait)) || a.name.localeCompare(b.name));
+      const bonus = gov?.functionBonus?.[seat.id];
+      const autoAvailable = curGp && !seat.unique && COUNCIL_AUTO_DESC[seat.id];
+      h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt="" loading="lazy"></div>` : ''}
+        <div class="main"><b>${esc(seatName.toUpperCase())} · ${curGp ? esc(curGp.name) : 'VACANT'}</b>
+        <span>${esc(seat.text)}</span><span class="cost">Base bonus: ${fx(seat.baseEffects)}${bonus ? ' · Government bonus: ' + fx(bonus) : ''}</span>
+        ${curGp ? `<span>Office level ${lv}${match ? ' · Trait match (+30%)' : ''}</span>` : ''}</div>
+        ${autoAvailable ? `<button class="act" data-a="council-auto" data-seat="${seat.id}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button>` : ''}
+        ${curGp ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>`;
+      if (autoAvailable && isCouncilAuto(st, pid, seat.id)) h += `<p class="note">${esc(COUNCIL_AUTO_DESC[seat.id])}</p>`;
       if (candidates.length) {
-        h += `<div class="acts" style="margin:-2px 0 8px">${candidates.slice(0, 4).map(g => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: g.id })}'>APPOINT ${esc(g.name.toUpperCase())}${seat.preferredTraits?.includes(g.trait) ? ' ★' : ''}</button>`).join('')}</div>`;
+        h += `<details class="tbr"><summary>Appoint to ${esc(seatName)}</summary><div class="acts">${candidates.map(g => {
+          const order = { type: 'assign_council', seatId: seat.id, gpId: g.id };
+          return `<button class="act" data-a="order" data-o='${esc(JSON.stringify(order))}'>${esc(g.name)}${seat.preferredTraits?.includes(g.trait) ? ' ★' : ''}</button>`;
+        }).join('')}</div></details>`;
       }
     }
     return h;
