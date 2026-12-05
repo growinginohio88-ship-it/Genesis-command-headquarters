@@ -6,7 +6,8 @@
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
-import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { knownInEra } from './research.js';
+import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
@@ -247,17 +248,10 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
 /** Research needed for a tech (0.15): its listed cost, rising KNOWN_STEP for every tech of the same era already
  *  known — so collecting an era's bonuses makes the rest of it dearer, and racing to the breakthrough stays cheap. */
 export const KNOWN_STEP = 0.015;
-const ERA_OF = {}; for (const t of TECHS) ERA_OF[t.id] = t.era;
-const _eraCounts = new WeakMap(); // known array -> { n, counts by era }
-function knownPerEra(known) {
-  let e = _eraCounts.get(known);
-  if (!e || e.n !== known.length) { const counts = {}; for (const k of known) { const era = ERA_OF[k]; if (era) counts[era] = (counts[era] || 0) + 1; } e = { n: known.length, counts }; _eraCounts.set(known, e); }
-  return e.counts;
-}
 export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
-  const known = s.research[civId]?.known; const n = known ? (knownPerEra(known)[tech.era] || 0) : 0;
+  const n = knownInEra(s, civId, tech.era);
   return Math.round(tech.cost * (1 + KNOWN_STEP * n));
 };
 export function onTechLearned(s, civId, tech) {

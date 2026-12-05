@@ -9,13 +9,20 @@ for (const t of Object.values(TECH_BY_ID)) if (!t.repeatable) ERA_TECH_COUNT[t.e
 /** Number of (non-repeatable) technologies in an era. */
 export const eraTechCount = (eraId) => ERA_TECH_COUNT[eraId] || 0;
 /** How many of an era's technologies a nation knows. */
+const frozenEraCounts = new WeakMap();
 export function knownInEra(state, civId, eraId) {
-  let n = 0;
-  for (const id of new Set(state?.research?.[civId]?.known || [])) {
-    const tech = TECH_BY_ID[id];
-    if (tech?.era === eraId && !tech.repeatable) n++;
+  const known = state?.research?.[civId]?.known;
+  if (!known) return 0;
+  let counts = frozenEraCounts.get(known);
+  if (!counts) {
+    counts = {};
+    for (const id of new Set(known)) {
+      const tech = TECH_BY_ID[id];
+      if (tech && !tech.repeatable) counts[tech.era] = (counts[tech.era] || 0) + 1;
+    }
+    if (Object.isFrozen(known)) frozenEraCounts.set(known, counts);
   }
-  return n;
+  return counts[eraId] || 0;
 }
 /** Technologies of its era a breakthrough needs known first (excluding the breakthrough itself). */
 export const breakthroughNeed = (eraId) => Math.ceil(BREAKTHROUGH_SHARE * Math.max(0, eraTechCount(eraId) - 1));

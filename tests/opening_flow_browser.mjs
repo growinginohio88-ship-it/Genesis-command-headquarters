@@ -73,6 +73,16 @@ try{
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
     assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
+    await manage.locator('[data-a="gov-pick"]').click();
+    const picker = page.locator('.centered-chooser');
+    const ownedCount = await page.evaluate(() => Object.values(window.__ui.st.territories).filter(t => t.owner === window.__ui.s.playerId).length);
+    assert.equal(await picker.locator('.chooser-options button').count(), ownedCount);
+    const territory = await picker.locator('.chooser-options button').last().textContent();
+    await picker.getByRole('searchbox').fill(territory);
+    assert.ok(await picker.getByRole('button', {name:territory, exact:true}).first().isVisible());
+    await picker.getByRole('button', {name:'Cancel'}).click();
+
     await page.locator('[data-a="talent-page"]').filter({hasText:'NEXT'}).click();
     const recruit = page.locator('[data-a="order"]:enabled').filter({hasText:/^RECRUIT ✶/}).first();
     const serial = JSON.parse(await recruit.getAttribute('data-o')).candidate;
@@ -91,7 +101,30 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    for (const sub of ['laws', 'decisions']) {
+      await page.locator(`[data-sub="${sub}"]`).click();
+      const categories = page.locator('[data-policy-category]');
+      await categories.selectOption({index:1});
+      assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
+    }
+    await page.locator('[data-sub="stability"]').click();
+    assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
+    await page.locator('[data-sub="overview"]').click();
+    await page.locator('[data-treasury-rate="land"]').selectOption('90');
+    assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
+    await page.locator('#sheet-b [data-a="cancel"]').click();
+    await page.locator('[data-sub="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
+    await page.evaluate(() => window.__ui.s.commitImmediate(st => {
+      for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});
+    }));
+    await page.locator('#sheet-tabs [data-tab="era"]').click();
+    await page.locator('#sheet-b [data-sub="chronicle"]').click();
+    const older = page.locator('[data-history-group="1"]');
+    assert.equal(await older.locator('.item').count(), 0);
+    await older.locator('summary').click();
+    await older.getByText('Court archive 25', {exact:true}).waitFor();
+
 
   }
   assert.deepEqual(errors,[],tag+' runtime errors');

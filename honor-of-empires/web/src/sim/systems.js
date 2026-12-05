@@ -56,6 +56,7 @@ import { syncShares, shiftFaith, shareOf as faithShareOf, setFaithWhole } from '
 import { SHARES } from '../data/religion_r07.js';
 export { armyPower } from './legacy_score.js';
 
+import { tacticEligibility, tacticsFor } from './tactics.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
 const ownedBy = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
@@ -1039,7 +1040,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
       (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
     const planMultiplier = Math.max(0.5, 1 + planPct / 100);
-    total += strength * planMultiplier * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
+    total += strength * planMultiplier * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
@@ -1285,17 +1286,20 @@ function pruneActiveEngagements(s) {
 const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object.entries(units)) { n += c; if (pred(UNIT_BY_ID[u] || {})) k += c; } return n ? k / n : 0; };
 /** An army's tactic: the commander's choice (Chivalry), else the AI's reading of its own troops. */
 export function tacticOf(s, army, units) {
-  if (!knows(s, army.owner, 'chivalry')) return null;
-  if (army.tactic) return army.tactic;
+  if (army.tactic && tacticEligibility(s, army, army.tactic) === true) return army.tactic;
+  if (isFleet(army)) return tacticsFor(s, army).find(([id]) => tacticEligibility(s, army, id) === true)?.[0] || null;
   if (s.civilizations[army.owner]?.isPlayer) return 'hold';
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   return m >= 0.4 ? 'charge' : rg >= 0.4 ? 'skirmish' : (hashString(army.id) % 2 ? 'flank' : 'hold');
 }
 export function tacticMult(mine, theirs, units, defending) {
-  if (!mine) return 1;
-  let pct = 0;
-  if (theirs && TACTICS[mine].beats === theirs) pct += TACTIC_RULES.win;
-  if (theirs && TACTICS[theirs].beats === mine) pct += TACTIC_RULES.lose;
+  const tactic = TACTICS[mine];
+  if (!tactic) return 1;
+  let pct = (defending ? tactic.defPct : tactic.atkPct) || 0;
+  pct += (tactic.rangedPct || 0) * shareOf(units, d => d.ranged);
+  pct += (tactic.armorPct || 0) * shareOf(units, d => d.role === 'armor');
+  if (theirs && tactic.beats === theirs) pct += TACTIC_RULES.win;
+  if (theirs && TACTICS[theirs]?.beats === mine) pct += TACTIC_RULES.lose;
   if (mine === 'charge') pct += TACTIC_RULES.mountedCharge * shareOf(units, d => d.mounted);
   if (mine === 'skirmish') pct += TACTIC_RULES.rangedSkirmish * shareOf(units, d => d.ranged);
   if (mine === 'hold' && defending) pct += TACTIC_RULES.holdDefending;
@@ -1306,8 +1310,9 @@ export function tacticMult(mine, theirs, units, defending) {
 export function armyTacticMultiplier(s, army, opposingArmies, defending = false) {
   const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
-  if (!army || !enemyTotal) return 1;
+  if (!army) return 1;
   const mine = tacticOf(s, army, army.units);
+  if (!enemyTotal) return tacticMult(mine, null, army.units, defending);
   let weighted = 0;
   for (const opponent of enemy) {
     const enemyWeight = unitCount(opponent.units) / enemyTotal;

@@ -443,9 +443,9 @@ export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 export const PEOPLES = {
   // ENG-017 core starting-culture identity bonuses. Cultural-pillar effects are additive.
   'Woodland People': { id:'woodland', bundle:'TERRAIN_WOODLAND', terrain:'woodland', terrains:['woodland','jungle'], effects:{ woodPct:20, buildSpeed:10, stability:4, goldPct:-5, defenseTerrain:{ woodland:15, jungle:15 } }, text:'+20% timber; +10% build; +4 stability; −5% gold; +15% forest/jungle defence.', pending:['Enemy supply −20% in your woods'] },
-  'Mountain People': { id:'mountain', bundle:'TERRAIN_MOUNTAIN', terrain:'mountains', effects:{ stonePct:20, goldPct:10, buildSpeed:10, foodPct:-5, defenseTerrain:{ mountains:15 } }, text:'+20% stone; +10% gold; +10% build; −5% food; +15% mountain defence.', pending:['Mountain movement cost −15%'] },
-  'Plains People': { id:'plains', bundle:'TERRAIN_PLAINS', terrain:'plains', effects:{ foodPct:18, manpowerPct:8, mountedCostPct:-15 }, text:'+18% food; +8% manpower; mounted units cost 15% less.', pending:['Flatland movement +20%'] },
-  'Coastal People': { id:'coastal', bundle:'TERRAIN_COASTAL', terrain:'plains', terrains:['plains','woodland','jungle','mountains','desert'], coastal:true, effects:{ coastalFoodPct:18, tradePct:15, seafaring:true }, text:'+18% coastal food; +15% trade; early seafaring.', pending:['Amphibious assault +15%'] },
+  'Mountain People': { id:'mountain', bundle:'TERRAIN_MOUNTAIN', terrain:'mountains', effects:{ stonePct:20, goldPct:10, buildSpeed:10, foodPct:-5, defenseTerrain:{ mountains:15 }, movementCostTerrain:{ mountains:0.85 } }, text:'+20% stone; +10% gold; +10% build; −5% food; +15% mountain defence; −15% mountain movement cost.' },
+  'Plains People': { id:'plains', bundle:'TERRAIN_PLAINS', terrain:'plains', effects:{ foodPct:18, manpowerPct:8, mountedCostPct:-15, movementCostTerrain:{ plains:1 / 1.2 } }, text:'+18% food; +8% manpower; mounted units cost 15% less; +20% flatland movement.' },
+  'Coastal People': { id:'coastal', bundle:'TERRAIN_COASTAL', terrain:'plains', terrains:['plains','woodland','jungle','mountains','desert'], coastal:true, effects:{ coastalFoodPct:18, tradePct:15, seafaring:true, amphibiousAttackPct:15 }, text:'+18% coastal food; +15% trade; early seafaring; +15% attack on the turn an army lands by sea.' },
   'Desert People': { id:'desert', bundle:'TERRAIN_DESERT', terrain:'desert', effects:{ desertFertility:0.55, goldPct:12, tradePct:12, foodPct:-5 }, text:'Desert fertility 0.55; +12% gold; +12% trade; −5% food.', pending:['Desert attrition −35%'] },
   'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence.', pending:['Cold attrition −30%'] },
 };;
@@ -474,6 +474,17 @@ export const TACTICS = {
   hold: { name: 'Hold the Line', beats: 'charge', text: 'Shields locked. Beats Charge; outflanked by Flank. Stronger when defending.' },
   flank: { name: 'Flank', beats: 'hold', text: 'Strike the sides. Beats Hold the Line; picked apart by Skirmish.' },
   skirmish: { name: 'Skirmish', beats: 'flank', text: 'Missiles at range. Beats Flank; ridden down by Charge. Stronger with archers.' },
+  loose_formation: { name: 'Loose Formation', era: 'ancient', group: 'Defense', defPct: 12, beats: 'skirmish', text: 'Spread out under missile fire. Counters Skirmish and adds 12% defending strength.' },
+  spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: 'charge', text: 'Form a spear wall. Counters Charge and adds 16% defending strength.' },
+  shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: 'skirmish', text: 'Overlap shields. Counters Skirmish and adds 16% defending strength.' },
+  feigned_retreat: { name: 'Feigned Retreat', era: 'medieval', requires: 'chivalry', group: 'Maneuver', atkPct: 8, beats: 'charge', text: 'Draw a charge out of formation. Adds 8% attacking strength.' },
+  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
+  trench_defense: { name: 'Trench Defense', era: 'industrial', group: 'Defense', defPct: 20, beats: 'charge', text: 'Dig in. Counters Charge and adds 20% defending strength.' },
+  armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: 'hold', text: 'Concentrate armor to break Hold the Line. Adds up to 28% strength according to the share of armored troops.' },
+  dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: 'armored_breakthrough', text: 'Disperse forces against concentrated assaults. Adds 14% defending strength and counters Armored Breakthrough.' },
+  boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
+  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
+  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% attacking strength and counters Boarding Action.' },
 };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
 export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };

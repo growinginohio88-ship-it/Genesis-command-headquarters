@@ -20,12 +20,12 @@ function check(state, civId, id, amount) {
   if (!Number.isInteger(amount) || amount < 1 || amount > 50) return 'Choose 1–50 units';
   return true;
 }
-export function quoteResourceSale(state, civId, id, amount = 5, pending = []) {
+export function quoteResourceSale(state, civId, id, amount = 5, pending = [], income = null) {
   const valid = check(state, civId, id, amount);
   if (valid !== true) return { ok: false, reason: valid };
   // Prevent risk-free arbitrage against treaty imports (fixed RES.importPrice).
   // Keep two turns of fuel demand when exporting strategic reserves.
-  const reserve = STRATEGIC_BY_ID[id] ? Math.ceil((strategicIncome(state, civId).burn[id] || 0) * 2) : 0;
+  const reserve = STRATEGIC_BY_ID[id] ? Math.ceil(((income ?? strategicIncome(state, civId)).burn[id] || 0) * 2) : 0;
   const allowed = affordable(state, civId, { [id]: amount + reserve }, pending);
   if (allowed !== true) return { ok: false, reason: reserve ? 'Keep fuel reserves and committed orders funded: ' + allowed : allowed };
   return { ok: true, amount, proceeds: amount * marketSalePrice(id), reserve };
@@ -38,11 +38,11 @@ export function sellResource(state, civId, id, amount = 5, pending = []) {
   stock.gold = Math.round(((stock.gold || 0) + q.proceeds) * 10) / 10;
   return q;
 }
-export function quoteStrategicPurchase(state, civId, id, amount = 5, pending = []) {
+export function quoteStrategicPurchase(state, civId, id, amount = 5, pending = [], income = null) {
   const valid = check(state, civId, id, amount);
   if (valid !== true) return { ok: false, reason: valid };
   if (!STRATEGIC_BY_ID[id]) return { ok: false, reason: 'Not a strategic resource' };
-  const cap = strategicIncome(state, civId).cap[id];
+  const cap = (income ?? strategicIncome(state, civId)).cap[id];
   if ((state.resources[civId][id] || 0) + amount > cap + 1e-9) return { ok: false, reason: 'Stockpile is too full for this purchase' };
   const cost = (MARKET_PRICES[id] ?? 20) * amount;
   const allowed = affordable(state, civId, { gold: cost }, pending);

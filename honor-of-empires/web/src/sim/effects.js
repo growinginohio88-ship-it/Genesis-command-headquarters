@@ -92,13 +92,16 @@ export const isFleet = (army) => !!army && Object.keys(army.units || {}).length 
 export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;
 /** Cost of one land step from a to b: half a step on roads (a third once paved by Engineering). */
 export function stepCost(state, civId, a, b) {
-  if (!(state.territories[a]?.roads > 0 && state.territories[b]?.roads > 0)) return 1;
+  const terrain = terr(b)?.terrain;
+  const people = PEOPLES[state.civilizations?.[civId]?.people];
+  const terrainCost = people?.effects?.movementCostTerrain?.[terrain] ?? 1;
+  if (!(state.territories[a]?.roads > 0 && state.territories[b]?.roads > 0)) return terrainCost;
   if (!terr(a).adj.includes(b)) return 1;
   // railways carry armies only through their own and allied land
   const friendly = (t) => { const o = state.territories[t].owner; return o === civId || (o && state.diplomacy[[civId, o].sort().join('|')]?.status === 'alliance'); };
   if (state.territories[a].roads >= 2 && state.territories[b].roads >= 2 && friendly(a) && friendly(b) && knows(state, civId, 'railways')) return RAIL.stepCost;
   const romanBonus = CULTURAL_PILLARS[state.civilizations?.[civId]?.people]?.romanRoads ? 0.85 : 1;
-  return (knows(state, civId, 'engineering') ? ROAD.pavedStepCost : ROAD.stepCost) * romanBonus;
+  return (knows(state, civId, 'engineering') ? ROAD.pavedStepCost : ROAD.stepCost) * romanBonus * terrainCost;
 }
 /** Maximum number of trade agreements a nation can hold. */
 export function tradeCapacity(state, civId) {
@@ -496,6 +499,9 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25;
   if (army && !naval && !air && army.lowSupply) pct -= 20;
   if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
+  if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
+    pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
+  }
   if (army && !naval && !air && army.battlePlan && BATTLE_PLANS[army.battlePlan]) {
     const bp = BATTLE_PLANS[army.battlePlan];
     pct += attacking ? bp.atkPct : bp.defPct;

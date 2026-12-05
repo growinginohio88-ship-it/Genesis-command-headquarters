@@ -70,9 +70,7 @@ export function taxTolerance(state, civId, cm = civMods(state, civId)) {
   return t;
 }
 /** Stability and growth effect of the tax rate: { stability, growthPct, tolerance, rate } */
-export function taxEffects(state, civId, cm = civMods(state, civId)) {
-  const civ = state.civilizations[civId];
-  const rate = civ?.taxRate ?? TAX.neutral;
+export function taxEffects(state, civId, cm = civMods(state, civId), rate = state.civilizations[civId]?.taxRate ?? TAX.neutral) {
   const tolerance = taxTolerance(state, civId, cm);
   if (rate <= TAX.neutral) return { stability: round1((TAX.neutral - rate) * TAX.lowBonusPerPoint), growthPct: 0, tolerance, rate };
   const excess = Math.max(0, rate - TAX.neutral - tolerance);

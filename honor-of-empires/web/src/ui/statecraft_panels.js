@@ -6,6 +6,7 @@
  * Central UI wiring (which tab shows which panel) belongs to the UI owner: each builder takes the state, the
  * player's civ id and a `probe(order)` function (GameUI.probe) and returns a string.
  */
+import { optionHelp } from './option_help.js';
 import { TRAIT_BY_ID } from '../data/cultures.js';
 import { GP_BALANCE } from '../data/great_people.js';
 import { COUNCIL_SEATS } from '../data/council.js';
@@ -54,6 +55,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
       <p class="note">Governor: ${fx(trait?.governor)} · General: ${fx(trait?.general)} · Adviser: ${fx(trait?.leader)}</p>
       <div class="acts">
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'leader' }, 'ADVISER', probe)}
+        ${g.role === 'clergy' ? '' : orderBtn({ type: 'assign_gp', gpId: g.id, role: 'clergy' }, 'APPOINT TO CLERGY', probe)}
         <button class="act" data-a="gov-pick" data-gp="${esc(g.id)}">GOVERNOR…</button>
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
         <button class="act" data-a="rename" data-kind="gp" data-id="${esc(g.id)}">RENAME</button>
@@ -111,7 +113,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
       const why = on ? true : canEnactLaw(state, civId, l.id);
       const o = { type: 'toggle_law', lawId: l.id, on: !on };
       const tags = [l.group ? `group: ${l.group.replace(/_/g, ' ')}` : '', l.govs ? `only ${l.govs.map(g => g.replace(/_/g, ' ')).join(' / ')}` : ''].filter(Boolean).join(' · ');
-      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b><span>${esc(l.text)}</span>${tags ? `<span class="cost">${esc(tags)}</span>` : ''}${!on && why !== true ? `<span class="why">${esc(why)}</span>` : ''}</div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}</div>`;
+      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b></div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}${optionHelp(l.name, l.text, tags, why !== true && why, probe?.(o) !== true && probe?.(o))}</div>`;
     }
   }
   return h;
@@ -129,7 +131,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
+      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -173,7 +175,7 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
 }
 
 /** R06b — land tax, tariffs and tithe, exemptions, loans, inflation and law upkeep. */
-export function treasuryPanelHtml(state, civId, { probe } = {}) {
+export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const ry = realmYield(state, civId); const gross = Math.max(0, ry.gold * civPace(state, civId));
   const T = treasurySummary(state, civId, ry);
@@ -186,13 +188,18 @@ export function treasuryPanelHtml(state, civId, { probe } = {}) {
   ];
   for (const [kind, text] of rows) {
     const rate = T.taxes[kind]; const can = canSetTax(state, civId, kind, rate);
-    const btn = (d, label) => orderBtn({ type: 'set_tax', kind, rate: Math.max(0, Math.min(100, rate + d)) }, label, probe);
-    h += `<div class="row ${can === true ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${rate}%</b><span>${esc(text)}</span>${can !== true ? `<span class="why">${esc(can)}</span>` : ''}</div>${btn(-10, '−10')}${btn(10, '+10')}</div>`;
+    const queued = pending.findLast(o => o.civId === civId && o.type === 'set_tax' && (o.kind || 'land') === kind);
+    const rates = [...new Set([rate, ...Array.from({ length: 21 }, (_, i) => i * 5)])].sort((a, b) => a - b);
+    const changeable = rates.some(next => next !== rate && canSetTax(state, civId, kind, next) === true);
+    const control = queued
+      ? `<button class="act sm" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>`
+      : `<select aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" ${changeable ? '' : 'disabled'}>${rates.map(next => `<option value="${next}" ${next === rate ? 'selected' : ''} ${canSetTax(state, civId, kind, next) === true ? '' : 'disabled'}>${next}%</option>`).join('')}</select>`;
+    h += `<div class="row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${rate}%${queued ? ` → ${queued.rate}%` : ''}</b></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
   }
   h += `<div class="sec">EXEMPTIONS</div>`;
   for (const e of EXEMPTIONS) {
     const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);
-    h += `<div class="row ${on || can === true ? '' : 'locked'}"><div class="main"><b>${esc(e.name.toUpperCase())}${on ? ' <span class="pill">GRANTED</span>' : ''}</b><span>${esc(e.text)}</span>${can !== true ? `<span class="why">${esc(can)}</span>` : ''}</div>${orderBtn({ type: 'set_tax_exemption', exemptionId: e.id, on: !on }, on ? 'REVOKE' : 'GRANT', probe)}</div>`;
+    h += `<div class="row ${on || can === true ? '' : 'locked'}"><div class="main"><b>${esc(e.name.toUpperCase())}${on ? ' <span class="pill">GRANTED</span>' : ''}</b></div>${orderBtn({ type: 'set_tax_exemption', exemptionId: e.id, on: !on }, on ? 'REVOKE' : 'GRANT', probe)}${optionHelp(e.name, e.text, can !== true && can)}</div>`;
   }
   const lim = loanLimit(state, civId, gross);
   h += `<div class="sec">LOANS</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold, ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'No debt. '}Interest: ${Math.round(T.rate * 100)}% over ${LOANS.term} turns (lower with Banking, Banking Houses, Accounting, Economics). You can borrow up to ${lim} gold. A missed payment is a default: ${LOANS.defaultStability} stability fading over ${LOANS.defaultTurns} turns and no credit for ${LOANS.creditBan} turns. Borrowing raises inflation.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` No credit until turn ${T.creditBanUntil}.` : ''}</p>`;

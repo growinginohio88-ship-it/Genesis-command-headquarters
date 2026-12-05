@@ -8,11 +8,12 @@
  * The current legacy ordering is phase, civilization hash for the turn, submitted sequence,
  * then orderId. This comment documents implementation only; it is not a policy approval.
  */
-import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, TACTICS, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
+import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactor, realmYield } from './effects.js';
+import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
@@ -222,9 +223,8 @@ function validateBody(o, state, civ, dup) {
     }
     case 'leave_org': { const g = state.organisations?.[o.orgId]; return g?.members.includes(o.civId) ? true : 'Not a member'; }
     case 'set_tactic': {
-      const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId || isFleet(a)) return 'Unknown army';
-      if (!TACTICS[o.tactic]) return 'Unknown tactic';
-      return knows(state, o.civId, 'chivalry') ? true : 'Battle tactics require Chivalry';
+      const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
+      return tacticEligibility(state, a, o.tactic);
     }
     case 'integrate': { const t = state.territories[o.territoryId]; if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory'; if ((t.integration ?? 100) >= 100) return 'Already fully integrated'; if (dup(p => p.territoryId === o.territoryId)) return 'Already ordered this turn'; return true; }
     case 'seek_great_person': {
