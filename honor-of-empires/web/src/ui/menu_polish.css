@@ -98,3 +98,61 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 #stage-people .backrow .btn{min-width:0;letter-spacing:.05em;text-indent:0;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:.85rem;}
 @media(min-width:650px){#stage-people #people-grid{grid-template-columns:repeat(6,minmax(0,1fr));}#stage-people .nation-hero{min-height:160px;}}
 @media(orientation:landscape) and (max-height:620px){#stage-people #people-grid .people{min-height:62px;padding:5px 3px;}#stage-people .nation-hero{min-height:110px;}}
+
+/* Opening presentation, scoped to setup/Turn 0. Original title art and HUD remain intact. */
+#panel-loading{width:min(92vw,540px);max-height:92dvh;text-align:center;padding:clamp(12px,3vw,24px);background:linear-gradient(155deg,#172a46,#081224);border:1px solid #bb9b5e;}
+#panel-loading h2{letter-spacing:.09em;text-indent:0;font-size:clamp(1rem,3.4vw,1.35rem);line-height:1.3;}
+.opening-kicker{display:block;color:#d7bd86;font:600 .7rem/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
+.opening-era-art{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:center;border:1px solid #a98b4e70;border-radius:4px;background:#0b1729;}
+#panel-loading .opening-era-art{margin:10px 0 12px;}
+.opening-loading-track{height:4px;background:#46526a66;overflow:hidden;border-radius:3px;margin:10px 0;}
+.opening-loading-track i{display:block;width:35%;height:100%;background:linear-gradient(90deg,transparent,#e8c477,transparent);animation:opening-progress 1.65s ease-in-out infinite;}
+@keyframes opening-progress{from{transform:translateX(-100%)}to{transform:translateX(390%)}}
+#panel-loading .lede{margin:8px 0 0;font:500 .9rem/1.3 system-ui,sans-serif;color:#d8dce4;}
+#game.opening-map{background:#102235;}
+#opening-map-header{position:absolute;inset:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) auto calc(8px + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;z-index:6;padding:10px 12px;background:linear-gradient(145deg,#162b48f5,#091426f7);border:1px solid #b79a5a;border-radius:5px;box-shadow:0 4px 16px #0007;}
+.opening-map-title{min-width:0;}
+#opening-map-header h2{margin:3px 0 2px;color:#efd398;font:700 clamp(.88rem,3.2vw,1.1rem)/1.2 "Cinzel","HOE Caps",Georgia,serif;letter-spacing:.06em;overflow-wrap:anywhere;}
+#opening-map-header p{margin:0;color:#d5dbe4;font:500 .8rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere;}
+#opening-map-header .act,.opening-confirm .act{min-height:44px;white-space:normal;letter-spacing:.06em;line-height:1.2;border-radius:3px;}
+.opening-legend{display:flex;flex-wrap:wrap;gap:4px 12px;grid-column:1/-1;font:500 .72rem/1.3 system-ui,sans-serif;color:#d8dbe1;}
+.opening-legend span{display:flex;gap:5px;align-items:center;white-space:nowrap;}
+.opening-legend i{width:9px;height:9px;border:1px solid #e9e0cb88;border-radius:2px;display:block;}
+.legend-home{background:#bd9650}.legend-rival{background:linear-gradient(90deg,#ad5557 33%,#66829f 33% 66%,#73966a 66%)}.legend-neutral{background:#9b9284}
+#game .opening-map-controls{top:calc(130px + env(safe-area-inset-top));}
+#game .opening-map-controls .fab{width:44px;height:44px;font-size:19px;}
+.opening-confirm{position:absolute;z-index:6;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(145deg,#172c47f8,#091426f8);border:1px solid #bc9a57;border-radius:5px;box-shadow:0 5px 20px #0009;box-sizing:border-box;}
+.opening-confirm-info{flex:1;min-width:0;}
+.opening-confirm h3{margin:4px 0;color:#f3db9e;font:700 1rem/1.2 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
+.opening-confirm p,.opening-confirm-hint{margin:0;font:500 .8rem/1.3 system-ui,sans-serif;color:#d7dce3;overflow-wrap:anywhere;}
+.opening-confirm-hint{display:block;margin-top:4px;color:#aeb8c8;font-size:.73rem;}
+.opening-confirm .act{flex:0 1 140px;max-width:45%;padding:8px 10px;}
+#game.opening-enter .modal:has(.opening-intro){animation:opening-fade .24s ease-out;}
+@keyframes opening-fade{from{opacity:0}to{opacity:1}}
+#game .modal:has(.opening-intro) .card{width:min(550px,100%);max-height:92%;padding:clamp(12px,2.5vw,20px);cursor:default;overflow-x:hidden;background:linear-gradient(155deg,#162943,#081222);border:1px solid #c2a260;border-radius:6px;}
+#game .modal:has(.opening-intro) h2{font-size:clamp(1.02rem,3.3vw,1.35rem);line-height:1.25;letter-spacing:.08em;text-indent:0;overflow-wrap:anywhere;}
+#game .modal:has(.opening-intro) .yr{letter-spacing:.1em;font-size:.73rem;}
+.opening-intro .opening-era-art{aspect-ratio:16/6;}
+.opening-intro .opening-lead{margin:10px 0 4px;color:#d9dce2;font:500 .87rem/1.4 system-ui,sans-serif;text-align:center;}
+.opening-intro .opening-nation{margin:0 0 10px;color:#f2d99c;text-align:center;font:700 clamp(1rem,3.6vw,1.35rem)/1.25 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
+.opening-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0 0 10px;background:#a78a4b55;border:1px solid #a78a4b30;}
+.opening-facts div{min-width:0;background:#101d30;padding:8px;}
+.opening-facts dt{font:600 .7rem/1.2 system-ui,sans-serif;color:#cdb77d;}
+.opening-facts dd{margin:4px 0 0;font:600 .85rem/1.3 system-ui,sans-serif;color:#e5e6e8;overflow-wrap:anywhere;}
+.opening-intro .note,.opening-help{font:400 .84rem/1.4 system-ui,sans-serif;color:#d9dce3;margin:8px 0;text-align:left;}
+.opening-paused{margin:10px 0 3px;color:#e7c77d;font:700 .73rem/1.25 system-ui,sans-serif;letter-spacing:.09em;text-align:center;}
+.opening-help{font-size:.75rem;text-align:center;color:#b5c0ce;}
+#game .modal:has(.opening-intro) .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;}
+#game .modal:has(.opening-intro) .acts .act{flex:1;min-width:0;min-height:44px;padding:8px;letter-spacing:.05em;white-space:normal;overflow-wrap:anywhere;}
+@media(orientation:landscape) and (max-height:520px){
+ #opening-map-header{width:min(460px,calc(100% - 75px));right:auto;padding:7px 10px;}
+ #game .opening-map-controls{top:calc(8px + env(safe-area-inset-top));}
+ .opening-confirm{width:min(480px,calc(100% - 80px));padding:8px 10px;}
+ .opening-confirm-hint{display:none;}
+ #panel-loading .opening-era-art{max-height:135px;}
+ #game .modal:has(.opening-intro) .card{max-height:95%;}
+ .opening-intro .opening-era-art{max-height:85px;}
+}
+body.no-motion .opening-loading-track i{animation:none;width:100%;background:#b69a60;}
+body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
+@media(prefers-reduced-motion:reduce){.opening-loading-track i{animation:none;width:100%;background:#b69a60;}#game.opening-enter .modal:has(.opening-intro){animation:none;}}

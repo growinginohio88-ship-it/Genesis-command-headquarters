@@ -211,6 +211,7 @@ export class MapView {
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
     this.selected = null; this.selectedArmy = null; this.highlight = null; this.soft = null; this.good = null; this.dimOthers = false;
     this.preview = null; // {from, path, color}
+    this.campaignPreview = null;
     this.onTap = onTap; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
@@ -283,7 +284,7 @@ export class MapView {
   setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
   fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
-  era() { const st = this.state; return st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
+  era() { const st = this.state; return this.campaignPreview?.era || st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
   lodTier() { const z = this.cam.z; return z < LOD.ARMY_SPRITE_START ? 'strategic' : z < LOD.CITY_SPRITE_START ? 'mid' : 'tactical'; }
   /** A new turn: this turn's battles flare for a moment; works finished and troops raised rise as pop-ups. */
   onNewTurn(st) {
@@ -342,6 +343,14 @@ export class MapView {
     this.hit(x, y, Math.max(8, size * 0.5), { kind: 'status', tid, img, status: stt });
   }
   setMode(m) { this.mode = m; this.invalidate(); }
+  // Preview actual world generation without constructing a second simulation or exposing fog-of-war data.
+  setCampaignPreview({owners,civs,playerTerritories,era,playerColor='#bd9650'}){
+    const owned=new Map(owners),realms={...civs};
+    for(const id of playerTerritories||[])owned.set(id,'preview-player');
+    realms['preview-player']={isPlayer:true,displayName:'Your realm',previewColor:playerColor};
+    this.campaignPreview={owners:owned,civs:realms,era};
+    this.invalidate();
+  }
   fitTo(ids) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) { const g = GEO.byId.get(id); if (!g) continue; x0 = Math.min(x0, g.lx); y0 = Math.min(y0, g.ly); x1 = Math.max(x1, g.lx); y1 = Math.max(y1, g.ly); }
@@ -503,6 +512,7 @@ export class MapView {
   fillFor(g, tz) {
     const st = this.state; const t = this.knownTerritory(g.id);
     const terrainC = TERRAIN_COL[g.terrain];
+    if(this.campaignPreview){const p=this.campaignPreview,c=p.civs[p.owners.get(g.id)];return c?(c.previewColor||hsl(c.color)):UNOWNED;}
     if (this.dimOthers && this.highlight && !this.highlight.has(g.id)) return DARK;
     if (!st || !t) return this.intel && !this.isExplored(g.id) ? DARK : UNOWNED;
     const civ = t.owner ? st.civilizations[t.owner] : null;
@@ -669,6 +679,7 @@ export class MapView {
     this.drawLabels(ctx, vis, s);
     if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
     this.drawGood(ctx);
+    if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
     if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
     this.drawArmies(ctx, s);
     // a faint vignette in the era's tone frames the map (0.35)
@@ -810,6 +821,14 @@ export class MapView {
     ctx.restore();
   }
   /** Gold stars over the best sites (homeland choice; expansion sites in game). */
+  drawPreviewCapitals(ctx,vis){
+    const preview=this.campaignPreview;if(!preview||this.cam.z<2)return;
+    const visible=new Set(vis.map(g=>g.id)),placed=[];
+    ctx.save();ctx.font='700 13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const caps=Object.values(preview.civs).filter(c=>c.capitalId&&visible.has(c.capitalId));
+    for(const c of caps){const g=GEO.byId.get(c.capitalId),p=this.toScreenFlat(g.lx,g.ly);if(p.x<10||p.y<10||p.x>this.CW-10||p.y>this.CH-10||placed.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<30))continue;placed.push(p);ctx.strokeStyle='#101522';ctx.lineWidth=3;ctx.strokeText('★',p.x,p.y);ctx.fillStyle='#e2dfd7';ctx.fillText('★',p.x,p.y);}
+    ctx.restore();
+  }
   drawGood(ctx) {
     if (!this.good?.size) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.round(18 + Math.min(10, this.cam.z * 1.5))}px Georgia, serif`; ctx.lineJoin = 'round';
@@ -836,17 +855,19 @@ export class MapView {
     }
   }
   drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
-    const st = this.state; if (!st) return;
+    const st = this.state, preview=this.campaignPreview; if (!st&&!preview) return;
+    const owner=id=>preview?preview.owners.get(id):this.knownTerritory(id)?.owner;
+    const civs=preview?preview.civs:st.civilizations;
     ctx.lineWidth = Math.max(1.4 / s, 0.5);
     for (const g of vis) {
-      const own = this.knownTerritory(g.id)?.owner; if (!own) continue;
-      const civ = st.civilizations[own]; if (!civ) continue;
+      const own = owner(g.id); if (!own) continue;
+      const civ = civs[own]; if (!civ) continue;
       ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95);
       for (const off of wrapOffsets) {
         ctx.save(); if (off) ctx.translate(off, 0);
         ctx.beginPath();
         for (const [ax, ay, bx, by, other] of g.edges) {
-          if (other && this.knownTerritory(other)?.owner === own) continue;
+          if (other && owner(other) === own) continue;
           ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
         }
         ctx.stroke(); ctx.restore();
