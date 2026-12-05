@@ -1,6 +1,6 @@
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
-import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState } from './religion.js';
+import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
@@ -52,6 +52,8 @@ import { manpowerFactor } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv } from './legacy_score.js';
+import { syncShares, shiftFaith, shareOf as faithShareOf, setFaithWhole } from './faith_shares.js';
+import { SHARES } from '../data/religion_r07.js';
 export { armyPower } from './legacy_score.js';
 
 import { tacticEligibility, tacticsFor } from './tactics.js';
@@ -462,7 +464,7 @@ function faithFounding(s, r) {
     const c = s.civilizations[founders[r.int(founders.length)]];
     const lands = Object.values(s.territories).filter(t => t.owner === c.id && inHome(t));
     const site = lands.find(t => s.cities[t.id] && t.id !== c.capitalId && !t.holy) ?? lands.find(t => !t.holy); if (!site) continue;
-    site.faith = f.id; site.holy = f.id; s.faithsFounded[f.id] = s.turn + 1;
+    setFaithWhole(site, f.id); site.holy = f.id; s.faithsFounded[f.id] = s.turn + 1;
     // the Constantine / Ashoka moment: the ruler of a missionary faith's holy land may embrace it
     const cf = FAITH_BY_ID[c.faith];
     if ((f.missionary || f.effects?.conversion) && !c.isPlayer && (!cf || cf.folk || cf.family === 'pagan') && r.chance(0.5)) {
@@ -478,12 +480,13 @@ function faithSpread(s, r) {
   const mods = new Map();
   const cmOf = (id) => { if (!mods.has(id)) mods.set(id, civMods(s, id)); return mods.get(id); };
   for (const t of Object.values(s.territories)) {
+    syncShares(t); // R07: older code may have set the majority directly
     const owner = t.owner ? s.civilizations[t.owner] : null;
     if (t.holy && t.holy === t.faith && (!t.owner || s.civilizations[t.owner]?.faith !== t.faith)) {
       // a holy site keeps its faith under any ruler, and sends out missionaries
       missionaries(s, r, t, k * 2); continue;
     }
-    if (owner?.faith && t.faith !== owner.faith) {
+    if (owner?.faith && faithShareOf(t, owner.faith) < 1 && !(t.holy && t.holy === t.faith && t.faith !== owner.faith)) { // R07: also absorbs minorities
       const cm = cmOf(owner.id); const tm = territoryMods(s, t.id);
       const same = terr(t.id).adj.filter(n => s.territories[n].faith === owner.faith).length;
       let p = FAITH_RULES.conversionBase + FAITH_RULES.perBuildingFaith * (tm.faith || 0) + FAITH_RULES.perSameNeighbour * Math.min(3, same) + (cm.conversion || 0);
@@ -495,16 +498,20 @@ function faithSpread(s, r) {
         if (zealous && FAITH_BY_ID[owner.faith]?.family === 'pagan' && (ERA_BY_ID[owner.eraId]?.index ?? 0) >= 3) p *= 0.25; // the old gods cannot hold back a missionary faith
       }
       if (cm.tolerance) p *= 0.5;
-      if (r.chance(Math.min(0.6, p * k))) {
-        const was = t.faith; t.faith = owner.faith;
-        if (owner.isPlayer && was) news(s)({ kind: 'faith', text: `${s.cities[t.id]?.name ?? terr(t.id).name} converts to ${FAITH_BY_ID[owner.faith].name}.`, civIds: [owner.id], territoryId: t.id, importance: 1 });
+      if (t.faith === owner.faith) p *= 0.5; // minorities under a ruler of the majority faith hold on longer
+      if (r.chance(Math.min(0.6, p * k * SHARES.chanceMult))) {
+        const was = t.faith; const flipped = shiftFaith(t, owner.faith, SHARES.step); // R07: gradual, a majority flips after two
+        if (flipped && owner.isPlayer && was) news(s)({ kind: 'faith', text: `${s.cities[t.id]?.name ?? terr(t.id).name} converts to ${FAITH_BY_ID[owner.faith].name}.`, civIds: [owner.id], territoryId: t.id, importance: 1 });
       }
+      if (t.faith === owner.faith && FAITH_BY_ID[t.faith] && !FAITH_BY_ID[t.faith].folk) missionaries(s, r, t, k); // a majority still sends missionaries
     } else {
       if (!t.faith) { t.faith = REGION_FOLK[terr(t.id).cultureId] ?? 'REL_ANIMISM'; continue; } // saves from before 0.10
       // missionaries, merchants and marriages carry organised faiths across borders
       if (FAITH_BY_ID[t.faith] && !FAITH_BY_ID[t.faith].folk) missionaries(s, r, t, k);
     }
   }
+  religionPressure(s, news(s)); // R07: missions, clergy and institutions pull steadily
+  updateFaithHeads(s, news(s)); // R07: Pope, Caliph, Patriarch… follow the seats and the faithful
 }
 /** A land of an organised faith may win over a neighbour: folk lands easily, lands of another organised faith rarely
  *  (and never one whose ruler shares that other faith). Missionary faiths (Christianity, Islam, Buddhism) spread faster. */
@@ -519,7 +526,7 @@ function missionaries(s, r, t, k) {
     const pagan = theirs?.family === 'pagan' && (ERA_BY_ID[o?.eraId]?.index ?? 0) >= 3 && zeal > 1.5;
     if (o?.faith && o.faith === nt.faith && !theirs?.folk && !pagan) continue;
     const folk = !nt.faith || theirs?.folk;
-    if (r.chance(FAITH_RULES.foreignSpread * k * zeal * (folk ? 1 : pagan ? 0.4 : 0.15))) { nt.faith = f.id; return; }
+    if (r.chance(FAITH_RULES.foreignSpread * k * zeal * (folk ? 1 : pagan ? 0.4 : 0.15) * SHARES.chanceMult)) { shiftFaith(nt, f.id, SHARES.step); return; }
   }
 }
 function logistic(p, cap, rate, yrs) {
@@ -1960,6 +1967,7 @@ function aiStatecraft(s, civ, st) {
     if (inf() >= 50 && religiousUnity(s, id) < 70) runReligiousAction(s, id, 'send_inquisitors', {}, say);
     const atWarNow = Object.entries(s.diplomacy).some(([k, rel]) => rel.status === 'war' && k.split('|').includes(id));
     if (atWarNow && r.fervor >= 55 && inf() >= 50 && gold() >= 200) runReligiousAction(s, id, 'raise_holy_order', {}, say);
+    aiReligionR07(s, civ, say); // R07: missions, institutions, pilgrimages, blessings
   }
   // governance actions are taken by the AI in advanceGovernance (1.1 governance pass)
 }

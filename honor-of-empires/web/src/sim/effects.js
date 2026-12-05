@@ -29,6 +29,8 @@ import { councilEffects } from './council.js';
 import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
 import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from './taxation.js';
 import { projectEffects } from './projects.js';
+import { otherFaithWeight } from './faith_shares.js';
+import { INSTITUTIONS } from '../data/religion_r07.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
@@ -180,6 +182,7 @@ export function territoryMods(state, tid) {
   const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
   if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
   if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, scaledTraitEffects(gp, 'governor')); }
+  if (t?.faithInstitution) add(m, INSTITUTIONS[t.faithInstitution.kind]?.effects); // R07: monastery, madrasa, vihara…
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
   if (t?.owner && state.towns?.[tid]) add(m, territoryTownEffects(state, tid).mods); // satellite towns (5 Dec 2026)
   return m;
@@ -358,25 +361,21 @@ export function homeRegion(state, civ) {
 /** Can this nation adopt this faith? Realism: a faith must be born in your region, grow out of your own faith,
  *  or have reached you — in your own land, a neighbour, an ally or a trading partner. Returns true or a reason. */
 export function faithAvailable(state, civId, fid) {
+  // R07: adoption needs only the faith's technology (and, for a branch, that it has been founded or grows
+  // out of your own faith). Where faiths actually live still follows natural spread: holy sites, neighbours, missions.
   const f = FAITH_BY_ID[fid]; const civ = state.civilizations[civId];
   if (!f || !civ) return 'Unknown faith';
   if (f.requires && !knows(state, civId, f.requires)) return `Requires ${TECH_BY_ID[f.requires]?.name}`;
-  if (f.folk || f.origin.includes('*') || f.origin.includes(homeRegion(state, civ))) return true;
-  if (f.parent && civ.faith === f.parent) return true;
-  const ours = Object.values(state.territories).filter(t => t.owner === civId);
-  if (ours.some(t => t.faith === fid)) return true;
-  const met = new Set();
-  for (const t of ours) for (const n of terr(t.id).adj) { const o = state.territories[n]?.owner; if (o && o !== civId) met.add(o); }
-  for (const [k, r] of Object.entries(state.diplomacy)) if ((r.trade || r.status === 'alliance') && k.split('|').includes(civId)) met.add(k.split('|').find(x => x !== civId));
-  for (const o of met) if (state.civilizations[o]?.faith === fid) return true;
-  return f.parent ? `Grows out of ${FAITH_BY_ID[f.parent].name}, or must reach you from a neighbour` : `${f.name} has not reached your lands or your neighbours`;
+  if (f.parent && civ.faith !== f.parent && !state.faithsFounded?.[fid] && !Object.values(state.territories).some(t => t.faith === fid)) return `${f.name} grows out of ${FAITH_BY_ID[f.parent].name}: adopt that first, or wait until it is founded`;
+  return true;
 }
 /** Lands holding another organised faith than the state's grow restless (Religious Tolerance halves it).
  *  Folk beliefs give a third of the unrest; a kindred faith (same family) half. */
 export function faithUnrest(state, civId, cm = civMods(state, civId)) {
+  // R07: weighted by the share of each province's people who follow another faith
   const f = state.civilizations[civId]?.faith; if (!f) return 0;
   let n = 0, other = 0;
-  for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; if (t.faith && t.faith !== f) other += FAITH_BY_ID[t.faith]?.folk ? 0.33 : FAITH_BY_ID[t.faith]?.family === FAITH_BY_ID[f]?.family ? 0.5 : 1; }
+  for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; other += otherFaithWeight(t, f); }
   return n ? FAITH_RULES.unrest * other / n * (cm.tolerance ? 0.5 : 1) : 0;
 }
 

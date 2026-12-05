@@ -21,6 +21,10 @@ import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/t
 import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace } from '../sim/util.js';
+import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
+import { faithShares } from '../sim/faith_shares.js';
+import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
+import { FAITH_BY_ID } from '../data/faiths.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -204,5 +208,39 @@ export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
   h += `<div class="sec">INFLATION · ${T.inflation}</div><p class="note">${T.inflation ? `Gold income is ${Math.round(T.inflationLoss * 100)}% lower. ` : 'Prices are stable. '}Inflation rises with borrowing and with idle gold above ${INFLATION.hoardTurns} turns of income, and falls ${INFLATION.decay} a turn (faster with Banking, Banking Houses and Economics). Currency Reform cuts it by 15.</p>`;
   if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
   h += `<div class="sec">LAW UPKEEP</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'} The first law is free; Civil Service and Bureaucracy each cut upkeep by a quarter. Repeal laws you no longer need.</p>`;
+  return h;
+}
+
+/** R07 — the realm's faiths: shares by province, clergy ranks, the head of the faith, missions, institutions,
+ *  pilgrimages. Buttons use the existing data-a="rel-act" dispatch (data-ract, data-target). */
+export function religionPanelHtml(state, civId) {
+  const civ = state.civilizations[civId]; if (!civ) return '';
+  const f = FAITH_BY_ID[civ.faith];
+  if (!f) return `<p class="note">Adopt a state faith first. Any faith whose technology you know can be adopted; where it lives still depends on how it spreads.</p>`;
+  const act = (ract, label, target = '', title = '') => `<button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+  const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
+  let h = `<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`;
+  h += `<p class="note">${isMissionaryFaith(civ.faith) ? 'A missionary faith: your missions and clergy may work in foreign provinces.' : 'Not a missionary faith: your missions and clergy deepen the faith at home.'} Clergy ranks: ${clergyLadder(civ.faith).map(esc).join(' → ')}.</p>`;
+  const head = faithHeadOf(state, civ.faith); const H = FAITH_HEADS[civ.faith];
+  if (H) {
+    h += `<div class="sec">${esc(H.office.toUpperCase())}</div><p class="note">${head ? `${esc(state.civilizations[head]?.displayName)} name${head === civId ? '' : 's'} the ${esc(H.title)}.` : 'The office is vacant.'} It goes to the nation of the faith that holds ${H.seats?.length ? esc(H.seats.join(' or ')) : 'the most faithful'}, else to the one with the most faithful.${H.unique ? ' The papacy is unique: only the Pope can excommunicate.' : ''}</p>`;
+    if (head === civId) {
+      const same = Object.values(state.civilizations).filter(c => c.alive && c.id !== civId && c.faith === civ.faith);
+      for (const c of same.slice(0, 6)) h += `<div class="row"><div class="main"><b>${esc(c.displayName.toUpperCase())}</b></div>${act('head_blessing', 'BLESS', c.id)}${act('head_censure', 'CENSURE', c.id)}${H.unique ? act('excommunicate', 'EXCOMMUNICATE', c.id) : ''}</div>`;
+    }
+  }
+  const mine = Object.values(state.territories).filter(t => t.owner === civId);
+  const mixed = mine.map(t => ({ t, sh: faithShares(t) })).filter(o => (o.sh[civ.faith] || 0) < 0.98).sort((a, b) => (a.sh[civ.faith] || 0) - (b.sh[civ.faith] || 0)).slice(0, 8);
+  if (mixed.length) {
+    h += `<div class="sec">PROVINCES OF MANY FAITHS</div>`;
+    for (const { t, sh } of mixed) {
+      const mix = Object.entries(sh).sort((a, b) => b[1] - a[1]).map(([id, v]) => `${esc(FAITH_BY_ID[id]?.name ?? id)} ${Math.round(v * 100)}%`).join(' · ');
+      h += `<div class="row"><div class="main"><b>${esc(name(t.id).toUpperCase())}</b><span>${mix}</span>${t.mission ? `<span class="cost">Mission at work until turn ${t.mission.until}</span>` : ''}</div>${missionTargetOk(state, civId, t.id) === true ? act('send_mission', 'MISSION', t.id, REL_ACTIONS.send_mission.text) : ''}</div>`;
+    }
+  }
+  const kind = institutionKindFor(civ.faith);
+  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S</div><p class="note">${esc(REL_ACTIONS.found_institution.text)} Cost: 20 influence, 120 gold, 40 stone.</p>`;
+  const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
+  h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60g', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
 }
