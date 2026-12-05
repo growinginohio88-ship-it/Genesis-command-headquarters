@@ -1,32 +1,33 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05
+Last updated: 2026-12-05 — engineering consolidation
 
-## Current repository baseline
+## Canonical source
 
-Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. The current web runtime, Capacitor Android project, build workflow, engineering records, art deliveries, and acceptance materials are present in the repository.
+Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. Review and package this branch, not older work-order branches. The current web runtime, Capacitor Android project, build workflows, engineering records, art deliveries and acceptance materials are retained.
 
-Today’s merged work includes:
+## Integrated today
 
-- statecraft refinement: Great People talent pool and careers, government-specific councils, law capacity, expanded laws and decisions, taxes that affect stability, governing capacity, unrest/rebels/separatists, national projects, treasury/economic systems, era tactics, religion depth, faith shares, clergy progression, missions, diplomacy/espionage/civil-war depth, and contextual culture event chains;
-- opening and starting-era work: polished title/opening presentation, era-specific nation selection, historical later-era starts, world density/coverage controls, nation-size controls, and distinct starting infrastructure/forces/reserves;
-- military and map work already merged: persistent combat foundation, battle theater integration, army/air/naval progression, map effects, roads, satellite towns, city tiers, direct art routing, and the current art deliveries.
+- Opening and eight-era starts: polished title and nation selection, historical later-era territories, world density and nation size controls, distinct infrastructure and forces.
+- Statecraft: Great People careers and growing pools, government-specific councils, 119 laws and expanded decisions, capacity, taxes, unrest, rebellions, separatists, treasury, projects, religion and culture events.
+- #121: AI planning indexing, HUD, lifecycle, audio and landscape improvements.
+- #124 (538414c824694835ef64a154115daa952a7d560c): victory pacing and Legacy-score optimization, era-specific nation identity, 364-unit catalogue correction, unified tactical phase engine, air/orbital/frontline effects, diagnostics and Android export, eleven WO-028 event illustrations.
+- #127 (cc6d7f4214d04d3ede9b44e2e2e310e6f0910a57): reconciled diplomacy and espionage, claims, war goals, opinion and covert networks with dossier controls.
+- #126 (4904739192504612a5fd0613e00f24954067e877): siege morale, readiness, supply attrition, starvation reports, garrison resistance to raids and diminishing plunder.
+- Orbital acceptance fixtures aligned with research-legal units (fa7d5d65dc1e712570353ceacdd2789dbc15d647); reliability workflow updated to cover siege/raid regression and main pushes (3688e08b25c4e457922441a828534b76b81477c8).
 
-Claude’s statecraft refinement is still an active workstream. Today’s merges are recorded as current implementation, but the game is not being declared feature-complete until Claude’s remaining pass and the later gap scan are finished.
+## Repository housekeeping
 
-## Confirmed remaining gates
+Closed superseded PRs #118, #119, #120, #123, #122 and #76 in favor of #124; #116 and #117 in favor of #127. The old branches remain available as source history; #76 contains legacy media and #122 contains additional acceptance assertions, so do not blindly merge or delete those branches. The GitHub connector does not expose branch deletion. Future cleanup may delete only branches with verified reachable or fully reconciled content; retain unique art, source, releases, company records and approved masters.
 
-1. Four-phase tactical combat was reconciled against current main in PR #122 (replaces the overlapping combat portion of #76); integration checks and eight-era review remain open. AI owner indexing, HUD cleanup, background audio and landscape configuration merged in #121.
-2. A fresh Android/API 36 build must be produced from the current `main` head. The existing 1.1 manifest predates today’s merges; its AAB is unsigned and its test APK uses a debug certificate.
-3. Final Android/device visual review remains open for map zoom, phone layouts, combat presentation, art reachability, and representative eras/cultures.
-4. Remaining art decisions include additional named scholar/religious-leader portraits beyond the 16 integrated WO-025 identities, final treatment/sign-off for opaque WO-004/005 illustrations, and verification of the previously reported WO-026 cinematic delivery. All eight expansion-culture early and late quarry cutouts and all 144 WO-027 town sprites are present and routed. Dedicated cinematic coverage is not fully verified.
-5. The existing atlas fallback remains intentionally retained for legacy culture groups until direct per-people coverage and acceptance are complete.
-6. Historical art issues and holds must be reconciled with the current runtime before any new production package is treated as missing. ART-WO-022 remains on CEO hold.
+## Remaining gates — not release certification
 
-## Build record
+1. Unified engineering integration is merged as of the commits above. Review any new Claude work separately; do not assume a future or uncommitted change is present. Full CI, eight-era acceptance and complete gameplay/UI validation are not yet verified.
+2. Produce a new Android/API 36 build from current main. The previous 1.1 manifest is historical; its AAB is unsigned and its APK debug-signed. Review build identity and actual device behavior before beta.
+3. Final phone visual review: map zoom, layouts, all player controls and compact question-mark help, battle presentation, art reachability, representative eras and cultures.
+4. Art: 144 WO-027 town sprites, all 16 expansion early/late quarry cutouts, 16 WO-025 named portraits, 10 WO-025 cinematics and posters, 11 WO-028 event illustrations integrated. Verify the separately reported 30 WO-026 cinematics against the actual delivery before commissioning duplicates. Additional uncovered historical scholars/clergy and opaque WO-004/005 illustration treatment remain review items. WO-022 remains on CEO hold. Retain atlas fallback until direct coverage and acceptance.
+5. Master gap review, feature freeze, beta package and internal acceptance. No final release claim before these gates.
 
-The repository contains the 1.1 Android build workflow targeting SDK/API 36, Node 20, JDK 21, and Gradle 8.11.1. The recorded 1.1 build manifest is historical for the earlier build and is not a release certification for today’s `main`.
+## Build and retention
 
-## Retention rule
-
-Do not delete or trash non-duplicate source packages, masters, integrated source, or historical approved versions until the exact copy is in the repository/archive, reopened or downloaded and verified, and its role as current, historical, or superseded is recorded.
+Android workflow targets API 36, Node 20, JDK 21, Gradle 8.11.1. A prior build or a merged PR is not proof of current runtime reliability. Preserve approved assets and historical manifests; remove non-duplicate files only after their exact replacement/archive and checksums are verified. Do not rewrite history.
