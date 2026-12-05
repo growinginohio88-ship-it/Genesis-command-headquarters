@@ -6,6 +6,7 @@ import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registr
 import { TERRITORIES } from '../data/map_data.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
+import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
@@ -123,6 +124,7 @@ function applyRosterIdentity(civ, nation, eraId) {
 }
 
 export function historicalNationAnchor(nation) {
+  const explicit=ROSTER_HOMELANDS[nation?.id]; if(explicit)return explicit.slice();
   const label = `${nation?.name || ''} ${nation?.cultureGroup || ''}`.toLowerCase();
   const rules = [
     [/canada|canadian/, [-100, 55]], [/egypt|nile|nubia|kush|neo-egypt/, [31, 27]], [/mesopotam|sumer|akkad|babylon|assyria|elam|persia|iran|zagros/, [45, 32]],
