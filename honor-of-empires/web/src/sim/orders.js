@@ -28,6 +28,7 @@ import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression 
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
+import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
@@ -126,6 +127,7 @@ export function validateOrder(o, state, pending = []) {
   if (!civ || !civ.alive) return 'Civilization is not active';
   const dup = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p));
   dup.any = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && pred(p));
+  dup.count = (pred) => (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p)).length;
   const r = validateBody(o, state, civ, dup);
   if (r !== true) return r;
   const priorSettles = o.type === 'settle' ? (pending || []).filter(p => p.civId === o.civId && p.type === 'settle' && p.orderId !== o.orderId).length : 0;
@@ -158,7 +160,15 @@ function validateBody(o, state, civ, dup) {
       if (g.eras && !g.eras.includes(civ.eraId)) return `${g.name} belongs to another era`;
       if (g.minTerritories && Object.values(state.territories).filter(t => t.owner === o.civId).length < g.minTerritories) return `${g.name} needs ${g.minTerritories} territories`;
       return true; }
-    case 'toggle_law': { const l = LAW_BY_ID[o.lawId]; if (!l) return 'Unknown law'; const last = state.lawsAndDecisions[o.civId]?.changed?.[o.lawId]; if (last != null && state.turn - last < 5) return `Laws can change again on turn ${last + 5}`; if (o.on && l.requires && !knows(state, o.civId, l.requires) && !(l.alsoBy && knows(state, o.civId, l.alsoBy))) return `${l.name} requires ${TECH_BY_ID[l.requires].name}`; return true; }
+    case 'toggle_law': { // R04: capacity, government, prerequisites, exclusions and exclusive groups
+      const l = LAW_BY_ID[o.lawId]; if (!l) return 'Unknown law';
+      if (dup(p => p.lawId === o.lawId) || dup(p => l.group && LAW_BY_ID[p.lawId]?.group === l.group && p.on)) return 'Already changing this law this turn';
+      if (!o.on) { const last = state.lawsAndDecisions[o.civId]?.changed?.[o.lawId]; if (last != null && state.turn - last < 5) return `Laws can change again on turn ${last + 5}`; return state.lawsAndDecisions[o.civId]?.laws?.includes(o.lawId) ? true : 'Not in force'; }
+      const queued = dup.count(p => p.on);
+      const ok = canEnactLaw(state, o.civId, o.lawId); if (ok !== true) return ok;
+      if (queued && state.lawsAndDecisions[o.civId].laws.length + queued + 1 - lawsReplacedBy(state, o.civId, o.lawId).length > lawCapacity(state, o.civId).total) return 'No room for another law this turn';
+      return true;
+    }
     case 'transform': return canTransform(state, o.civId, o.nodeId);
     case 'set_faith': {
       const f = FAITH_BY_ID[o.faithId]; if (!f) return 'Unknown faith';
@@ -663,9 +673,10 @@ export function applyOrder(state, o, ctx) {
     case 'set_tax': civ.taxRate = Math.round(o.rate); break;
     case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
+      lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse
       if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
-    case 'toggle_law': { const LD = state.lawsAndDecisions[o.civId]; LD.changed = LD.changed || {}; LD.changed[o.lawId] = state.turn; const L = LD.laws; const i = L.indexOf(o.lawId); if (o.on && i < 0) L.push(o.lawId); if (!o.on && i >= 0) L.splice(i, 1); break; }
+    case 'toggle_law': applyLawToggle(state, o.civId, o.lawId, !!o.on); break;
     case 'integrate': { const t = state.territories[o.territoryId]; t.integration = Math.min(100, (t.integration ?? 100) + IC.integrateStep); break; }
     case 'seek_great_person': ctx.spawnGreatPerson(o.civId, o.candidate ?? null); break;
     case 'set_gp_automation': civ.gpAutomation = !!o.enabled; break;
