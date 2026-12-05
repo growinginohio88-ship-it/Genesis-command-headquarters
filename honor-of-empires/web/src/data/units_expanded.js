@@ -359,20 +359,20 @@ export const EXPANDED_UNITS = [
   EU('escort_destroyer', 'Torpedo Escort Destroyer', 'industrial', 'dreadnoughts', 'naval', 44, 36, 6, { gold: 310, stone: 85 }, { naval: true, needsHarbor: true, men: 450, text: 'Swift anti-submarine and torpedo-screen escort warship.' }),
   EU('aegis_cruiser', 'Guided-Missile Cruiser', 'modern', 'guided_missiles', 'naval', 78, 72, 6, { gold: 620, stone: 165 }, { naval: true, needsHarbor: true, men: 650, text: 'Fleet air-defence and cruise-missile strike cruiser.' }),
 
-  // Planes (+6)
+  // Planes (+6). R10: each era label matches the technology that unlocks the unit.
   EU('recon_biplane', 'Scout Recon Biplane', 'industrial', 'aviation', 'air', 16, 14, 4, { gold: 165, wood: 28 }, { air: true, radius: 130, men: 200, text: 'Artillery-spotting biplane lifting battlefield fog over enemy trenches.' }),
   EU('tactical_dive_bomber', 'Tactical Dive-Bomber', 'industrial', 'aviation', 'air', 38, 22, 4, { gold: 260, stone: 48 }, { air: true, bomber: true, radius: 140, men: 350, text: 'Pinpoint close-air-support dive-bomber shattering enemy armour.' }),
-  EU('torpedo_bomber', 'Naval Torpedo-Bomber', 'industrial', 'strategic_bombing', 'air', 42, 24, 4, { gold: 280, stone: 52 }, { air: true, bomber: true, radius: 155, men: 350, text: 'Low-altitude maritime strike aircraft built to sink capital ships.' }),
+  EU('torpedo_bomber', 'Naval Torpedo-Bomber', 'modern', 'strategic_bombing', 'air', 42, 24, 4, { gold: 280, stone: 52 }, { air: true, bomber: true, radius: 155, men: 350, text: 'Low-altitude maritime strike aircraft built to sink capital ships.' }),
   EU('interceptor_jet', 'Supersonic Interceptor', 'modern', 'jet_engines', 'air', 68, 52, 5, { gold: 460, stone: 95 }, { air: true, radius: 210, men: 400, text: 'High-altitude Mach-2 interceptor built to sweep enemy bombers.' }),
   EU('gunship_ac130', 'Heavy Spectre Gunship', 'modern', 'radar', 'air', 72, 46, 4, { gold: 520, stone: 105 }, { air: true, bomber: true, radius: 195, men: 500, text: 'Orbiting side-firing cannon gunship providing devastating ground support.' }),
   EU('orbital_gunship', 'Exo-Atmosphere Gunship', 'future', 'starfighters', 'air', 112, 84, 5, { gold: 780, stone: 160 }, { air: true, bomber: true, radius: 290, men: 600, text: 'Armoured orbital dropship-gunship saturating planetary fronts with plasma fire.' }),
 
-  // Artillery (+6)
+  // Artillery (+6). R10: guns use the shared 'art' role so counters and role bonuses reach them.
   EU('scorpion_ballista', 'Scorpion Bolt-Thrower', 'iron', 'siege_craft', 'siege', 13, 6, 1, { gold: 65, wood: 28 }, { siege: 14, men: 400, text: 'Precision torsion artillery skewering heavy infantry and battlements.' }),
-  EU('bombard_mortar', 'Great Siege Bombard', 'medieval', 'gunpowder', 'siege', 22, 8, 1, { gold: 130, stone: 38 }, { siege: 24, men: 500, text: 'Massive cast-iron mortar hurling stone shot through castle walls.' }),
-  EU('flying_horse_artillery', 'Flying Horse Artillery', 'renaissance', 'military_drill', 'arty', 28, 12, 2, { gold: 175, stone: 32 }, { mounted: true, siege: 14, men: 800, text: 'Fast horse-drawn field batteries galloping to support cavalry flanks.' }),
+  EU('bombard_mortar', 'Great Siege Bombard', 'renaissance', 'gunpowder', 'siege', 22, 8, 1, { gold: 130, stone: 38 }, { siege: 24, men: 500, text: 'Massive cast-iron mortar hurling stone shot through castle walls.' }),
+  EU('flying_horse_artillery', 'Flying Horse Artillery', 'renaissance', 'military_drill', 'art', 28, 12, 2, { gold: 175, stone: 32 }, { mounted: true, siege: 14, men: 800, text: 'Fast horse-drawn field batteries galloping to support cavalry flanks.' }),
   EU('railway_siege_gun', 'Super-Heavy Railway Siege Gun', 'industrial', 'railways', 'siege', 54, 16, 1, { gold: 380, stone: 95 }, { siege: 42, men: 1200, text: 'Colossal rail-mounted siege cannon crushing fortresses from miles away; heavier and more siege-focused than the field railway gun.' }),
-  EU('sp_howitzer', 'Self-Propelled Howitzer', 'modern', 'combined_arms', 'arty', 66, 28, 3, { gold: 460, stone: 95 }, { siege: 26, men: 1800, text: 'Tracked armoured howitzer keeping pace with modern tank spearheads.' }),
+  EU('sp_howitzer', 'Self-Propelled Howitzer', 'modern', 'combined_arms', 'art', 66, 28, 3, { gold: 460, stone: 95 }, { siege: 26, men: 1800, text: 'Tracked armoured howitzer keeping pace with modern tank spearheads.' }),
   EU('orbital_mass_driver', 'Kinetic Mass-Driver Battery', 'future', 'railguns', 'siege', 138, 56, 2, { gold: 980, stone: 240 }, { siege: 52, men: 1200, text: 'Electromagnetic hyper-velocity artillery punching through shield domes.' }),
 
   // Support Weapons (+6)

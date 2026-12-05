@@ -79,7 +79,16 @@ export const UPGRADES = {
   horse_archers: 'dragoons', dragoons: 'cavalry_division', war_elephants: 'cuirassiers',
   catapult: 'trebuchet', trebuchet: 'cannon', cannon: 'field_artillery', field_artillery: 'artillery_corps', artillery_corps: 'sp_artillery', sp_artillery: 'plasma_artillery',
   anti_tank_battalion: 'atgm_team', atgm_team: 'railgun_at', aa_battery: 'sam_battery', sam_battery: 'point_defense',
-  siege_engineers: 'engineer_battalion', field_surgeons: 'medical_corps', medical_corps: 'nanite_medics', recon_battalion: 'ew_battalion',
+  siege_engineers: 'engineer_battalion', field_surgeons: 'medical_corps', medical_corps: 'nanite_medics', recon_battalion: 'ai_command_node',
+  // R10 catalog pass: no line ends before the future era unless it is marked null, and no step is weaker
+  // (attack + defence) than the unit it replaces. Elite troops keep an elite heir where one exists.
+  billmen: 'halberdiers', halberdiers: 'pike_and_shot', tercio_pikemen: 'trench_infantry', musket_square: 'trench_infantry',
+  mamluk_cav: 'carabiniers', ghazi_riders: 'carabiniers', light_jaegers: 'alpine_jagers',
+  armoured_elephants: 'cuirassier_guard', winged_hussars: 'heavy_tank_bn', cuirassier_guard: 'heavy_tank_bn',
+  flying_horse_artillery: 'rocket_artillery_i', sp_howitzer: 'plasma_artillery', tank_destroyer: 'atgm_team',
+  war_wagons: 'armored_train', bombard_mortar: 'railway_siege_gun',
+  // Ground gunships have no ground successor and must never retrain into aircraft.
+  attack_helicopter: null,
   // Carrier progression: carrier hulls keep their naval identity while their embarked air wings scale with technology.
   fleet_carrier_i: 'supercarrier', supercarrier: 'carrier_dreadnought', amphib_assault_ship: null,
   // Six reviewed near-neighbour pairs. They remain separate units: their prerequisites, roles,

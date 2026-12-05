@@ -381,7 +381,8 @@ for (const u of UNITS) {
   for (let next = idx + 1; next < ERA_ORDER.length; next++) {
     const tgt = FLAGSHIP_BY_ERA_BRANCH[upgradeBranchKey({ ...u, era: ERA_ORDER[next] })] ||
       (u.branch === 'special' ? FLAGSHIP_BY_ERA_BRANCH[upgradeBranchKey({ ...u, era: ERA_ORDER[next] }, 'infantry')] : null);
-    if (tgt && tgt.id !== u.id) { u.upgradesTo = tgt.id; break; }
+    // R10: never retrain into a weaker unit; look one era further instead.
+    if (tgt && tgt.id !== u.id && tgt.attack + tgt.defense >= u.attack + u.defense) { u.upgradesTo = tgt.id; break; }
   }
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
