@@ -69,7 +69,7 @@ Before release:
 
 ## Integration state and holds
 
-**Acceptance follow-on:** PR #75 adds test-only peace-clause/reparations/territory-transfer coverage and reconciles the Claude handoff; it does not change game runtime behavior. PRs #72 and #74 are merged. PRs #63, #65, #66 and #67 remain merged; stale PRs #10, #18 and #37 are closed; PR #24 is merged as documentation only.
+**Acceptance follow-on:** PR #75 adds peace-clause/reparations/territory-transfer tests, emulator CI hardening and the Claude handoff reconciliation; it does not change game runtime behavior. PRs #72 and #74 are merged. PRs #63, #65, #66 and #67 remain merged; stale PRs #10, #18 and #37 are closed; PR #24 is merged as documentation only.
 
 **Engineering items still requiring master review or later acceptance:**
 - ENG-016: map-exchange and five-path victory acceptance pass; PR #75 closes key peace/reparations/territory-transfer edge-case coverage. AI personality balancing and extended-density campaign acceptance remain.
@@ -88,7 +88,7 @@ ART-WO-025 is maintained as a separate art-production work order under CEO direc
 - PR #72 merged historical map-exchange acceptance and corrected the reparations clause copy to match the existing 5%-per-turn calculation. It did not change the payment formula.
 - PR #74 merged deterministic Low/Medium/Full starting-footprint acceptance and enabled API 36 Android build/emulator validation on pull requests.
 - The API 36 build generated a debug-signed test APK and unsigned Play AAB. The emulator launched the app to its main menu, selected IndexedDB, retained the IndexedDB marker across force-stop/relaunch, and recorded no game ANR.
-- PR #75 (this update) strengthens peace acceptance: exactly ten reparations payments, vassalage/humiliation effects, capital transfer and elimination when a nation loses its final territory.
+- PR #75 (this update) strengthens peace acceptance: exactly ten reparations payments, vassalage/humiliation effects, capital transfer and elimination when a nation loses its final territory. It also hardens the emulator readiness check without changing the game runtime.
 - Physical-device gameplay, visual map-seam and hardware Back testing remain unverified and on the ENG-012 CEO hold. This candidate is ready for Claude's engineering master review, not release-certified.
 
 ## Verified CI evidence
