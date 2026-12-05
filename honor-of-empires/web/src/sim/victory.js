@@ -6,6 +6,7 @@
 import { ERA_BY_ID } from '../data/rules.js';
 import { SPACE } from '../data/future.js';
 import { legacyScoreForCiv } from './legacy_score.js';
+import { advanceVictoryWatch } from './victory_watch.js';
 
 /** Wonder & Legacy cannot be won before this era (index 5 = Industrial). */
 export const LEGACY_MIN_ERA = 5;
@@ -14,15 +15,11 @@ export const LEGACY_SCORE_TARGET = 2500;
 /** Build 1.1 (P0-1): Wonder & Legacy and World Hegemony wait until the median nation reaches this era (6 = Modern),
  *  so a runaway leader cannot end the campaign while the world is still medieval. */
 export const WORLD_MIN_ERA = 6;
-/** Galactic Hegemony is a race: once a nation has its colonies and megaproject, the world gets this many turns to stop it. */
-export const EXODUS_COUNTDOWN = 20;
-/** Holding any of these lets a rival at war with the launching nation stall the countdown (strike the launch). */
-export const EXODUS_COUNTER_TECHS = ['orbital_bombardment', 'orbital_battlestations', 'void_dreadnoughts'];
 
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
   { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
-  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject, then survive a 20-turn public launch countdown. Rivals stall it by taking your capital or striking you with orbital weapons.' },
+  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject.' },
   { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later, once the world has reached the Modern era.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence, once the world has reached the Modern era.' },
 ];
@@ -64,7 +61,6 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const eraIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
   const worldEra = _cache ? _cache.medianEra : medianEraOf(state);
   const worldOk = worldEra >= WORLD_MIN_ERA;
-  const countdown = state.exodusCountdown?.[civId];
   const legacyEraOk = eraIdx >= LEGACY_MIN_ERA;
   const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
 
@@ -89,10 +85,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'exodus',
       name: 'Galactic Hegemony',
       icon: '🚀',
-      pct: countdown ? 99 : Math.min(98, Math.round(((Math.min(3, activeColonies) / 3) * 60) + (Math.min(1, megas) * 40))),
-      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject${countdown ? ` · LAUNCH IN ${Math.max(0, countdown.at - (state.turn || 0))} TURNS${countdown.stalled ? ' (stalled: under attack)' : ''}` : ''}`,
-      ready: activeColonies >= 3 && megas >= 1,
-      won: !!countdown && activeColonies >= 3 && megas >= 1 && (state.turn || 0) >= countdown.at,
+      pct: Math.min(100, Math.round(((Math.min(3, activeColonies) / 3) * 60) + (Math.min(1, megas) * 40))),
+      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject`,
+      won: activeColonies >= 3 && megas >= 1,
     },
     {
       id: 'cultural',
@@ -170,33 +165,10 @@ export function medianEraOf(state) {
   return idx.length ? idx[idx.length >> 1] : 0;
 }
 
-/** The Galactic Hegemony race: start, stall or cancel each nation's launch countdown, and warn the world. */
-export function advanceExodusCountdowns(state, newsFn) {
-  state.exodusCountdown ??= {};
-  const _cache = victoryCache(state);
-  for (const civ of _cache.livingNonTribe) {
-    const v = evaluateVictoryProgress(state, civ.id, _cache);
-    const ready = v.paths.find(p => p.id === 'exodus')?.ready;
-    const cd = state.exodusCountdown[civ.id];
-    if (!ready) { if (cd) { delete state.exodusCountdown[civ.id]; newsFn?.({ kind: 'victory', text: `${civ.displayName}'s launch to the stars is broken off.`, civIds: [civ.id], importance: 3, public: true }); } continue; }
-    if (!cd) {
-      state.exodusCountdown[civ.id] = { at: (state.turn || 0) + EXODUS_COUNTDOWN, started: state.turn || 0 };
-      newsFn?.({ kind: 'victory', text: `${civ.displayName} begin${civ.isPlayer ? '' : 's'} the final launch to the stars: Galactic Hegemony in ${EXODUS_COUNTDOWN} turns unless the launch is stopped. Break their colonies or megaproject, or strike them with orbital weapons while at war.`, civIds: Object.keys(state.civilizations), importance: 3, public: true });
-      continue;
-    }
-    // rivals at war with the launching nation who hold an orbital counter-weapon stall the clock a turn
-    const stalled = Object.entries(state.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civ.id)
-      && EXODUS_COUNTER_TECHS.some(t => state.research?.[k.split('|').find(x => x !== civ.id)]?.known?.includes(t)));
-    const capitalLost = civ.capitalId && state.territories?.[civ.capitalId]?.owner !== civ.id;
-    cd.stalled = stalled || capitalLost;
-    if (cd.stalled) cd.at += 1;
-  }
-}
-
 export function applyVictoryCheck(state, newsFn) {
   if (state.campaignRetired) return null;
   if (state.victoryRecord || state.victoryStatus?.outcome !== 'undetermined') return null;
-  advanceExodusCountdowns(state, newsFn);
+  advanceVictoryWatch(state, newsFn);
   const w = findVictor(state);
   if (!w) return null;
   const turn = (state.turn || 0) + 1;

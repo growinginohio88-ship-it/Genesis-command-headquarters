@@ -4,7 +4,8 @@
  *  - The space programme: launches to orbit, the planets and the stars; colonies grow and ship goods home.
  *  - Megaprojects, WMD strikes and disarmament treaties.
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
-import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
+import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
+import { victoryClockPressure } from './victory_watch.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods } from './effects.js';
 import { terr, makeCiv } from './world.js';
@@ -26,7 +27,8 @@ export function trackHolders(s, track) {
   const T = DOOM_TRACKS[track]; const holders = [], unprotected = [];
   for (const c of alive(s)) {
     if (track === 'wmd' && c.nuclearDisarmed) continue;
-    if (!T.techs.some(t => knows(s, c.id, t))) continue;
+    // Build 1.1: a nation with nuclear weapons (the Nuclear Deterrent, or the bomb from Fusion Warheads) is a WMD threat from the Modern era
+    if (!T.techs.some(t => knows(s, c.id, t)) && !(track === 'wmd' && c.nuclear)) continue;
     holders.push(c.id); if (!knows(s, c.id, T.counter) && !(track === 'ai' && c.isMachine)) unprotected.push(c.id);
   }
   return { holders, unprotected };
@@ -46,6 +48,8 @@ export function clockDrift(s) {
   const assembly = Object.values(s.organisations || {}).some(g => g.kind === 'world');
   const armsReductionCount = Object.values(s.diplomacy || {}).filter(r => r?.armsReduction && r.status !== 'war').length;
   const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
+  // Build 1.1: a nation marching toward victory raises world tension
+  const marching = victoryClockPressure(s, DOOM.victoryMax); parts.victory = marching; rise += marching;
   const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }
@@ -180,6 +184,7 @@ export function applyFuture(s, o, ctx) {
       D.clock = clamp(D.clock + DOOM.cyber.clock, 0, DOOM.midnight);
       if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
       target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
+      if (s.space?.[target.id]?.project) s.space[target.id].project.turnsLeft += 1; // Build 1.1: delays a Megaproject under way
       const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.cyber.opinion, -100, 100);
       ctx.news({ kind: 'war', text: `Cyber & electronic warfare disrupts ${target.displayName}'s networks and research (${DOOM.cyber.turns} turns).`, civIds: [o.civId, target.id], importance: 1 });
       break;
@@ -261,9 +266,16 @@ export function onTechLearned(s, civId, tech) {
 
 /* ---------- per-turn ---------- */
 export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
-  const anyFuture = alive(s).some(c => c.eraId === 'future') || s.doomsday || s.space;
+  // Build 1.1: the Clock starts the first time any nation researches an endgame technology (Modern or Future)
+  const starter = s.doomsday ? null : alive(s).find(c => DOOM_START_TECHS.some(t => knows(s, c.id, t)));
+  const anyFuture = alive(s).some(c => c.eraId === 'future') || s.doomsday || s.space || starter;
   if (!anyFuture) return;
+  const fresh = !s.doomsday;
   const D = doomW(s);
+  if (fresh && starter) {
+    const t = DOOM_START_TECHS.find(x => knows(s, starter.id, x));
+    news({ kind: 'doom', text: `THE DOOMSDAY CLOCK STARTS: ${starter.displayName} master${starter.isPlayer ? '' : 's'} ${TECH_BY_ID[t]?.name ?? t}. From now on weapons of mass destruction, doomsday technologies and nations marching toward victory push the world toward midnight; counter-technologies, treaties, arms reduction and the World Assembly pull it back.`, civIds: alive(s).map(c => c.id), importance: 3 });
+  }
   for (const c of alive(s)) if (!c.nuclear && !c.nuclearDisarmed && knows(s, c.id, 'fusion_warheads')) c.nuclear = true; // the bomb is its own deterrent unless disarmed by treaty
   spaceProgramme(s, news);
   // new holders of a doomsday technology make the world jump

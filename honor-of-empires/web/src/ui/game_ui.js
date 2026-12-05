@@ -24,13 +24,14 @@ import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreB
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTIVES, DIRECTIVE_BY_ID, runGovernanceAction, electionChance } from '../sim/governance.js';
-import { evaluateVictoryProgress } from '../sim/victory.js';
+import { evaluateVictoryProgress, victoryRace } from '../sim/victory.js';
+import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { FIELD_WORKS, buildFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
-import { makePeace, capture } from '../sim/systems.js';
+import { makePeace, capture, declareWar } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID, greatPersonRosterTitle } from '../data/cultures.js';
@@ -53,7 +54,7 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWa
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
-import { researchPath, techEraAvailable } from '../sim/research.js';
+import { researchPath, techEraAvailable, breakthroughShortfall } from '../sim/research.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP } from '../sim/future.js';
 import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, popScale, unitManpower } from '../sim/effects.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
@@ -287,7 +288,7 @@ export class GameUI {
     }
     const era = ERA_BY_ID[st.calendar.eraId];
     const pend = this.s.pending.length;
-    const D = st.doomsday; const doom = D && (this.player().eraId === 'future' || D.clock > 0) ? `<button class="doom-pill ${D.clock >= 75 ? 'hot' : D.clock >= 50 ? 'warm' : ''}" data-doom title="The Doomsday Clock">◷ ${minutesToMidnight(D.clock)} MIN</button>` : '';
+    const D = st.doomsday; const doom = D ? `<button class="doom-pill ${D.clock >= 75 ? 'hot' : D.clock >= 50 ? 'warm' : ''}" data-doom title="The Doomsday Clock">◷ ${minutesToMidnight(D.clock)} MIN</button>` : '';
     this.$('date').innerHTML = `<b>${yearLabel(st.calendar)}</b><span>${era.name.toUpperCase()} · TURN ${st.turn} · ${turnSpanLabel(st.calendar) || (calendarYears(st.calendar.worldEra ?? era.id) + 'Y')}</span>${doom}${pend ? ` <span class="pending-pill">${pend} ORDER${pend > 1 ? 'S' : ''}</span>` : ''}`;
     const db = this.$('date').querySelector('[data-doom]'); if (db) db.onclick = () => { this.tab.realm = 'doomsday'; this.openPanel('realm'); };
     if (st.victoryStatus.outcome === 'extinction' && !this.defeatShown) { this.defeatShown = true; this.setPlay(0); this.modal('MIDNIGHT', yearLabel(st.calendar), `<p class="note">The Doomsday Clock struck midnight. The Extinction Event swept the Earth, and ${esc(this.player().displayName)} had no colony beyond it. Its story ends here — with everyone else's.</p><p class="note">Legacy score: <b>${this.player().score}</b></p>`, [['MAIN MENU', () => this.onExitToMenu()]]); }
@@ -1648,7 +1649,10 @@ export class GameUI {
       return `<div class="sec">CAMPAIGN RETIRED</div><p class="note">Final Legacy rank: <b>#${r.rank} of ${r.totalCivs}</b> · Score <b>${fmt(r.score)}</b></p><button class="act primary" data-a="retirement-report">VIEW FINAL LEGACY RANKING</button>`;
     }
     const vp = evaluateVictoryProgress(this.st, this.s.playerId);
-    return `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div><div class="acts" style="margin-top:12px"><button class="act" data-a="retire-campaign">RETIRE & RECORD LEGACY</button></div>`;
+    // Build 1.1 victory watch: who is marching toward victory, and how to stop them
+    const rivals = [...victoryRace(this.st)].filter(([cid]) => cid !== this.s.playerId).map(([cid, v]) => [cid, v.paths.filter(p => p.id !== 'ascension').sort((a, b) => b.pct - a.pct)[0]]).filter(([, p]) => p && p.pct >= 50).sort((a, b) => b[1].pct - a[1].pct).slice(0, 3);
+    const watch = rivals.length ? `<div class="sec">MARCHING TOWARD VICTORY</div>` + rivals.map(([cid, p]) => `<div class="row"><div class="main"><b>${p.icon} ${esc(this.st.civilizations[cid].displayName)} · ${esc(p.name)} ${p.pct}%</b><span>${esc(p.detail)}</span><span class="why">To stop them: ${esc(HOW_TO_STOP[p.id] || '')}</span></div></div>`).join('') : '';
+    return watch + `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div><div class="acts" style="margin-top:12px"><button class="act" data-a="retire-campaign">RETIRE & RECORD LEGACY</button></div>`;
   }
   retireCampaign() {
     const st = this.st, pid = this.s.playerId;
@@ -1735,7 +1739,7 @@ export class GameUI {
     h += `<dl class="kv"><dt>TREND</dt><dd>${dr.net >= 0 ? '<span class="why">toward midnight</span>' : 'away from midnight'} · ${dr.net >= 0 ? '+' : ''}${dr.net.toFixed(1)} a turn (threats +${dr.rise.toFixed(1)}, calm −${dr.fall.toFixed(1)})</dd>`;
     const active = [D.winterUntil > turn ? `Nuclear Winter (until turn ${D.winterUntil})` : '', D.climateUntil > turn ? `Runaway Climate (until turn ${D.climateUntil})` : '', D.plague ? `Pandemic in ${D.plague.tids.length} lands (until turn ${D.plague.until})` : '', D.tide ? `The Grey Tide in ${D.tide.tids.length} lands (until turn ${D.tide.until})` : ''].filter(Boolean);
     h += `<dt>UNDER WAY</dt><dd>${active.length ? active.map(esc).join(' · ') : 'No catastrophe'}</dd>${D.extinct ? `<dt>EXTINCTION</dt><dd>Turn ${D.extinct}${D.exodus ? ' · your Exodus' : ''}</dd>` : ''}</dl>`;
-    h += `<p class="note">Every nation that holds a doomsday technology without its counter pushes the Clock forward each turn and risks a catastrophe — more often the closer it is to midnight. Counters, treaties, the World Assembly and time pull it back. At midnight only nations with colonies beyond Earth survive.</p>`;
+    h += `<p class="note">The Clock started when the first nation researched an endgame technology (Nuclear Fission or a doomsday technology). Nuclear-armed nations count as a weapons-of-mass-destruction threat. Every nation that holds a doomsday technology without its counter pushes the Clock forward each turn and risks a catastrophe — more often the closer it is to midnight. Counters, treaties, the World Assembly and time pull it back. At midnight only nations with colonies beyond Earth survive. A nation marching toward victory also pushes the Clock (${(dr.parts.victory || 0).toFixed(1)} a turn now).</p>`;
     h += `<div class="sec">THE SIX THREATS</div>` + Object.entries(DOOM_TRACKS).map(([k, T]) => {
       const { holders, unprotected } = trackHolders(st, k); const mine = T.techs.filter(t => knows(st, pid, t)); const safe = knows(st, pid, T.counter);
       const o = { type: 'sponsor_treaty', track: k }; const v = D.treaties[k] ? null : this.probe(o);
@@ -1978,11 +1982,11 @@ export class GameUI {
     // ── the era's technologies, grouped by branch (0.21: replaces the wide graph; prerequisites now show in the tap-open popup)
     const list = TECHS.filter(t => t.era === tab && !t.locked);
     const lanes = BRANCHES.filter(l => list.some(t => t.branch === l.id));
-    const state = (t) => known.has(t.id) && !t.repeatable ? 'known' : !techEraAvailable(st, pid, t.id) ? 'locked' : queue[0] === t.id ? 'current' : queue.includes(t.id) ? 'queued' : t.requires.every(r => known.has(r)) ? 'open' : 'locked';
+    const state = (t) => known.has(t.id) && !t.repeatable ? 'known' : !techEraAvailable(st, pid, t.id) ? 'locked' : queue[0] === t.id ? 'current' : queue.includes(t.id) ? 'queued' : t.requires.every(r => known.has(r)) && !breakthroughShortfall(st, pid, t.id) ? 'open' : 'locked';
     const chip = (t) => {
       const s0 = state(t), qi = queue.indexOf(t.id), lane = BRANCHES.find(l => l.id === t.branch);
       const unmet = t.requires.filter(r => !known.has(r));
-      const sub = s0 === 'known' ? '✓ known' : !techEraAvailable(st, pid, t.id) ? `unlocks in ${esc(ERA_BY_ID[t.era]?.name || t.era)} Era` : s0 === 'locked' && unmet.length ? `needs ${esc(TECH_BY_ID[unmet[0]].name)}${unmet.length > 1 ? ` +${unmet.length - 1}` : ''}` : `${turnsOf(t)} turn${turnsOf(t) === 1 ? '' : 's'}`;
+      const sub = s0 === 'known' ? '✓ known' : !techEraAvailable(st, pid, t.id) ? `unlocks in ${esc(ERA_BY_ID[t.era]?.name || t.era)} Era` : s0 === 'locked' && unmet.length ? `needs ${esc(TECH_BY_ID[unmet[0]].name)}${unmet.length > 1 ? ` +${unmet.length - 1}` : ''}` : s0 === 'locked' && breakthroughShortfall(st, pid, t.id) ? `needs ${breakthroughShortfall(st, pid, t.id)} more ${esc(ERA_BY_ID[t.era]?.name || t.era)} techs` : `${turnsOf(t)} turn${turnsOf(t) === 1 ? '' : 's'}`;
       const uInfo = techUnlockSummary(t.id, st, pid);
       const uIcons = (uInfo.cultural.length ? '👑' : '') + (uInfo.systems.length ? '⚙' : '') + (uInfo.support.length ? '🛡' : '') + (uInfo.laws.length || uInfo.govs.length ? '⚖' : '');
       const tag = t.breakthrough ? '<em class="tg era">ERA</em>' : t.gate ? '<em class="tg gate">KEY</em>' : t.doomsday ? `<em class="tg doom">${DOOM_TRACKS[t.doomsday].icon}</em>` : t.counter ? `<em class="tg ctr">${DOOM_TRACKS[t.counter].icon}</em>` : (uIcons ? `<em class="tg" title="Unlocks">${uIcons}</em>` : '');
@@ -2169,7 +2173,7 @@ export class GameUI {
     if (a === 'rel-act') {
       const ract = b.dataset.ract;
       const payload = { stance: b.dataset.stance, targetId: b.dataset.target };
-      const res = this.s.commitImmediate(draft => runReligiousAction(draft, this.s.playerId, ract, payload, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
+      const res = this.s.commitImmediate(draft => runReligiousAction(draft, this.s.playerId, ract, payload, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }, { declareWar }));
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
       if (res.ok) {
         if (ract === 'call_holy_war') {

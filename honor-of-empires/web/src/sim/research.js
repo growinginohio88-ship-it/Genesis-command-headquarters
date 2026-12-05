@@ -1,6 +1,27 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 
+/** Era pacing (CEO directive 5 Dec 2026): an era's breakthrough also needs this share of the era's other
+ *  technologies. Racing straight for the next era stays a little quicker, but it still means learning most of the age. */
+export const BREAKTHROUGH_SHARE = 0.6;
+const ERA_TECH_COUNT = {};
+for (const t of Object.values(TECH_BY_ID)) if (!t.repeatable) ERA_TECH_COUNT[t.era] = (ERA_TECH_COUNT[t.era] || 0) + 1;
+/** Number of (non-repeatable) technologies in an era. */
+export const eraTechCount = (eraId) => ERA_TECH_COUNT[eraId] || 0;
+/** How many of an era's technologies a nation knows. */
+export function knownInEra(state, civId, eraId) {
+  let n = 0; for (const id of state?.research?.[civId]?.known || []) if (TECH_BY_ID[id]?.era === eraId) n++;
+  return n;
+}
+/** Technologies of its era a breakthrough needs known first (excluding the breakthrough itself). */
+export const breakthroughNeed = (eraId) => Math.ceil(BREAKTHROUGH_SHARE * Math.max(0, eraTechCount(eraId) - 1));
+/** 0 when the tech may be researched as far as the era-share rule goes; otherwise how many more techs of its era are needed. */
+export function breakthroughShortfall(state, civId, techId) {
+  const t = TECH_BY_ID[techId];
+  if (!t?.breakthrough) return 0;
+  return Math.max(0, breakthroughNeed(t.era) - knownInEra(state, civId, t.era));
+}
+
 /** A technology is researchable only once its civilization has entered the technology's era. */
 export function techEraAvailable(state, civId, techId) {
   const tech = TECH_BY_ID[techId];
@@ -41,6 +62,13 @@ export function nextFromQueue(R, state = null, civId = null) {
     // again after the civilization reaches that era. Future tech is preview-only meanwhile.
     if (state && civId && !techEraAvailable(state, civId, id)) { R.queue.shift(); continue; }
     if (!t.requires.every(x => R.known.includes(x))) { R.queue = []; return null; }
+    // a breakthrough waits until enough of its era is known: research the rest of the queue first
+    if (state && civId && breakthroughShortfall(state, civId, id) > 0) {
+      const rest = R.queue.slice(1).find(q => !R.known.includes(q) && TECH_BY_ID[q] && TECH_BY_ID[q].requires.every(x => R.known.includes(x)) && techEraAvailable(state, civId, q) && !breakthroughShortfall(state, civId, q));
+      if (!rest) return null;
+      R.queue = [rest, ...R.queue.filter(q => q !== rest)];
+      continue;
+    }
     R.queue.shift();
     setResearch(R, id);
     return id;
