@@ -86,3 +86,27 @@ test('explicit expansion art identities route before geographic fallback', () =>
   for (const cultureId of EXPANSION) assert.equal(artCulture({cultureId}), cultureId);
   assert.equal(artCulture({cultureId:'andean',people:'Woodland People'}),'woodland');
 });
+
+
+test('early quarry is a distinct transparent direct file, not a reused mine sprite', () => {
+  const hashes = new Set();
+  for (const culture of EXPANSION) {
+    const path = expansionSpritePath('exp_01_improvements_early', culture, 'quarry_early');
+    const mine = expansionSpritePath('era_01_ancient', culture, 'mine');
+    assert.equal(path, `./src/assets/map_sprites/cultures/${culture}/exp_01_improvements_early_quarry.webp`);
+    assert.notEqual(path,mine);
+    const local = `honor-of-empires/web/${path.replace(/^\.\//, '')}`;
+    requireWebp(local);
+    const data = readFileSync(local);
+    assert.equal(data.toString('ascii',12,16),'VP8X');
+    assert.ok(data[20] & 0x10);
+    assert.equal(1+data.readUIntLE(24,3),512);
+    assert.equal(1+data.readUIntLE(27,3),512);
+    const hash = createHash('sha256').update(data).digest('hex');
+    hashes.add(hash);
+    const mineLocal = `honor-of-empires/web/${mine.replace(/^\.\//, '')}`;
+    requireWebp(mineLocal);
+    assert.notEqual(hash,createHash('sha256').update(readFileSync(mineLocal)).digest('hex'));
+  }
+  assert.equal(hashes.size,EXPANSION.length);
+});
