@@ -381,11 +381,24 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
     capitalPoints.set(key,[t.lon,t.lat]);
     frontier.set(key,new Set(t.adj.filter(a=>poolSet.has(a)&&!reserved.has(a)&&!owners.has(a))));
   }
-  for(let i=0;i<count;i++){
+  function growOne(key,id){
+    frontier.get(key).delete(id);owners.set(id,key);used.add(id);sizes.set(key,sizes.get(key)+1);
+    for(const a of terr(id).adj)if(poolSet.has(a)&&!reserved.has(a)&&!owners.has(a))frontier.get(key).add(a);
+  }
+  for(let i=0;i<count&&owners.size<limit;i++){
     const nation=roster[i]||null;
     const anchor=placement==='Historical'&&nation?historicalNationAnchor(nation):null;
-    const id=anchor?available.filter(x=>!used.has(x)).sort((a,b)=>distance(a,anchor)-distance(b,anchor)||a.localeCompare(b))[0]:shuffled.find(x=>!used.has(x));
-    if(id)addCiv(id,nation);
+    const open=shuffled.filter(x=>!used.has(x));
+    const pairOpen=nationSize!=='Single'&&owners.size+2<=limit?open.filter(x=>terr(x).adj.some(a=>poolSet.has(a)&&!used.has(a))):[];
+    const candidates=pairOpen.length?pairOpen:open;
+    const id=anchor?candidates.slice().sort((a,b)=>distance(a,anchor)-distance(b,anchor)||a.localeCompare(b))[0]:candidates[0];
+    if(!id)continue;
+    addCiv(id,nation);
+    if(nationSize!=='Single'&&owners.size<limit){
+      const key=owners.get(id),pt=capitalPoints.get(key);
+      const next=[...frontier.get(key)].sort((a,b)=>distance(a,pt)-distance(b,pt)||a.localeCompare(b))[0];
+      if(next)growOne(key,next);
+    }
   }
   if(nationSize!=='Single'){
     // Grow connected territories, prioritizing the least-filled realm relative to its size.
@@ -397,13 +410,12 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
       if(!key){const id=shuffled.find(x=>!used.has(x));if(!id)break;addCiv(id,roster.find(n=>!usedNames.has(n.name))||null);continue;}
       const pt=capitalPoints.get(key),f=frontier.get(key);
       const id=[...f].sort((a,b)=>distance(a,pt)-distance(b,pt)||a.localeCompare(b))[0];
-      f.delete(id);owners.set(id,key);used.add(id);sizes.set(key,sizes.get(key)+1);
-      for(const a of terr(id).adj)if(poolSet.has(a)&&!reserved.has(a)&&!owners.has(a))f.add(a);
+      growOne(key,id);
     }
   }
   // A named/cultural homeland is a geographic approximation, not an exact-date boundary.
   const eligible=[...reserved].filter(id=>!p.coastal||terr(id).coastal);
-  return {civs,owners,playerTerritories:[...reserved],eligible:eligible.length?eligible:[home],generation:{nationSize,placement,requestedAiTerritories:limit,actualAiTerritories:owners.size,proceduralRealms:Object.values(civs).filter(c=>c.proceduralRealm).length}};
+  return {civs,owners,playerTerritories:[...reserved],eligible:eligible.length?eligible:[home],generation:{nationSize,placement,requestedAiTerritories:limit,actualAiTerritories:owners.size,proceduralRealms:Object.values(civs).filter(c=>c.proceduralRealm).length,singleTerritoryRealms:[...sizes.values()].filter(v=>v===1).length}};
 }
 
 export function makeCiv({ id, displayName, cultureId, hue, sat = 50, light = 50, isPlayer = false, isTribe = false, people = null, rng, difficulty = 'Classic' }) {
