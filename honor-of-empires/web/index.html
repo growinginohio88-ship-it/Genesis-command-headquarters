@@ -752,13 +752,32 @@ body::before {
           <p class="idline" id="diff-note">An even contest: rivals start, fight and research as you do.</p>
           </div>
           <div class="setup-block">
-          <h3>AI NATIONS</h3>
+          <h3>AI MAP COVERAGE</h3>
           <div class="seg" id="density-seg">
-            <button aria-pressed="false" data-density="Low">LOW</button>
-            <button aria-pressed="true" data-density="Medium">MEDIUM</button>
+            <button aria-pressed="false" data-density="Low">SPREAD OUT</button>
+            <button aria-pressed="true" data-density="Medium">HALF</button>
             <button aria-pressed="false" data-density="Full">FULL</button>
           </div>
-          <p class="idline" id="density-note">Many rival nations, each starting with a single province, as you do.</p>
+          <p class="idline" id="density-note">Approximately half the world is occupied.</p>
+          </div>
+          <div class="setup-block">
+          <h3>STARTING NATION SIZE</h3>
+          <div class="seg" id="nation-size-seg" role="group" aria-label="Starting nation size">
+            <button aria-pressed="false" data-size="Single">SINGLE</button>
+            <button aria-pressed="true" data-size="Multiple">MULTIPLE</button>
+            <button aria-pressed="false" data-size="Historical">REGIONAL</button>
+          </div>
+          <p class="idline" id="nation-size-note">Established nations with several connected territories.</p>
+          </div>
+          <div class="setup-block">
+          <h3>NATION PLACEMENT</h3>
+          <div class="seg" id="placement-seg" role="group" aria-label="Nation placement">
+            <button aria-pressed="false" data-placement="Random">RANDOM</button>
+            <button aria-pressed="true" data-placement="Historical">HOMELANDS</button>
+            <button aria-pressed="false" data-placement="Dated">DATED MAP</button>
+          </div>
+          <p class="idline" id="placement-note">Approximate geographic homelands, not exact historical borders.</p>
+          <p class="idline" id="world-load-note" role="status"></p>
           </div>
           <div class="setup-block">
           <h3>WORLD RULES</h3>
@@ -957,7 +976,8 @@ body::before {
               <span class="pname">ARCTIC</span>
             </button>
           </div>
-          <div class="chosen" id="chosen">
+          <div class="nation-browser"><label for="era-nation-select">BROWSE ALL NATIONS</label><select id="era-nation-select" aria-label="Browse all nations in the selected era"></select></div>
+          <div class="chosen" id="chosen" aria-live="polite">
             <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
             <div class="chosen-mid">
               <p class="chosen-name" id="chosen-name">CHOOSE YOUR PEOPLE</p>

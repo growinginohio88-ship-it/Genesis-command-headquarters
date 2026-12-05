@@ -67,7 +67,7 @@ jobs:
       - name: ART-WO-012/014 and roads renderer regression
         run: node --experimental-default-type=module --test tests/art_wo_012_014_map_render.test.mjs
       - name: Eight-era historical start acceptance
-        run: node --experimental-default-type=module tests/historical_start_acceptance.test.mjs
+        run: node --experimental-default-type=module --test tests/historical_start_acceptance.test.mjs tests/era_start_distinction.test.mjs
       - name: Six foundational people assignment and art routing
         run: node --experimental-default-type=module --test tests/foundational_people_art_routing.test.mjs
       - name: Building placeholder replacement routes
