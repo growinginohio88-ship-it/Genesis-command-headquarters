@@ -1,6 +1,6 @@
 # Honor of Empires 1.1 (versionCode 3)
 
-**Status updated 2026-12-05:** Today’s merged statecraft work is on `main`, including Great People careers, government councils, law capacity, taxes/stability, unrest and rebels, national projects, treasury/economic systems, religion depth, diplomacy/espionage/civil wars, and contextual culture events. Claude’s broader refinement pass is still continuing; this repository is not yet the final release candidate.
+**Status updated 2026-12-05:** Main is the canonical integrated 1.1 source. PRs #124, #127 and #126 consolidate tactical battles, nation identity, unit upgrades, diplomacy/espionage, siege/raid mechanics, victory pacing, diagnostics and event art. Older overlapping PRs were closed rather than remerged. Beta certification remains pending; see [current project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md).
 
 - `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
@@ -38,9 +38,9 @@ jarsigner -keystore honor_of_empires_upload.jks -sigalg SHA384withRSA -digestalg
 
 ## Current release gates
 
-- Rebuild from the current `main` head after Claude’s remaining refinement work.
+- Rebuild from current `main`; separately integrate any new, unmerged work.
 - Run the Android API 36/device visual review.
-- Resolve the open four-phase tactical combat review.
+- Validate the integrated four-phase tactical combat, diplomacy, espionage, sieges and raids; merged source is not release acceptance.
 - Complete remaining art approvals and animation coverage before release certification.
 
 ## Google Play
