@@ -38,6 +38,9 @@ import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 
 import { isEncircled } from '../sim/military_xp.js';   // merged from Release 1.0
 import { RIVERS, riverPoints } from '../data/rivers.js';
 import { roadLine, followRoads } from '../sim/roadnet.js';
+import { townSites } from '../sim/towns.js';
+import { townArtImages } from './map_sprites.js';
+import { townWidth, townCrop } from './town_art.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine } from './map_vfx.js';
@@ -671,6 +674,7 @@ export class MapView {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.selPos = null;
     this.drawRoads(ctx, vis);
+    this.drawTowns(ctx, vis, s);
     this.drawFronts(ctx);
     this.drawTrade(ctx);
     this.drawArrows(ctx);
@@ -993,6 +997,61 @@ export class MapView {
     }
   }
   /** Roads (0.32 map package): dirt tracks, paved roads once the owner knows Engineering, railways; drawn once zoomed in. */
+  /** Satellite towns on the roads (5 Dec 2026): founded towns in sight, and your own open sites as rings, close in. */
+  drawTowns(ctx, vis, s) {
+    const st = this.state, z = this.cam.z;
+    if (!st || z < 2.4 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
+    const pid = st.playerCivilizationId, names = z >= 4.2, r0 = Math.min(5, 1.6 + z * 0.35);
+    const plans = new Map();
+    for (const o of this.pending ?? []) if (o.type === 'found_town' || o.type === 'upgrade_town') plans.set(`${o.territoryId}:${o.site}`,o);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+    ctx.font = `600 ${Math.round(Math.min(13, 8 + z * 0.5))}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;
+    for (const g of vis) {
+      const sites = townSites(g.id); if (!sites.length || !this.isVisible(g.id)) continue;
+      const t = st.territories[g.id], towns = st.towns?.[g.id] ?? [], mine = t?.owner === pid;
+      const civ = t?.owner ? st.civilizations[t.owner] : null;
+      sites.forEach((site, i) => {
+        const town = towns.find(x => x.site === i), plan = mine ? plans.get(`${g.id}:${i}`) : null;
+        const ruin = !town && !plan ? st.townArtRuins?.[g.id]?.[i] : null;
+        if (!town && !plan && !ruin && !(mine && z >= 3.2)) return;
+        const p = this.toScreenFlat(site.x, site.y);
+        if (p.x < -45 || p.x > this.CW + 45 || p.y < -45 || p.y > this.CH + 45) return;
+        const shown = town || (plan ? {level:1,focus:plan.focus} : ruin);
+        if (shown) {
+          const status = plan ? 'under_construction' : ruin ? 'burned_ruined' : null;
+          const owner = ruin ? st.civilizations[ruin.ownerId] || civ : civ;
+          const art = townArtImages(owner, g.id, shown, status, z < 3.2);
+          const r = r0 * (0.75 + 0.25 * shown.level);
+          const city = st.cities?.[g.id];
+          const parentWidth = z < 3.2 ? 2*this.cityIconR(city || {level:1},civ?.capitalId === g.id) : this.cityWidth(g,city,s);
+          const w = townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
+          ctx.save();
+          // Preserve a small owner-color road marker, including while art loads.
+          ctx.beginPath(); ctx.ellipse(x,y,Math.max(3,w*.30),Math.max(2,w*.11),0,0,Math.PI*2);
+          ctx.fillStyle = ruin ? '#766e60' : owner ? hsl(owner.color) : '#cfc6a8'; ctx.fill();
+          ctx.strokeStyle = 'rgba(25,16,4,.9)'; ctx.lineWidth = 1; ctx.stroke();
+          if (art.base) {
+            const [sx,sy,sw,sh]=townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=y-h+2;
+            ctx.globalAlpha = ruin ? .48 : plan && !town ? .62 : 1;
+            ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
+            if (art.overlay) { const os=z<3.2 ? Math.max(10,w*.65) : w; ctx.drawImage(art.overlay,x-os/2,y-os*.68,os,os); }
+            if (art.badge && !ruin) {const b=Math.max(9,Math.min(16,w*.42));ctx.drawImage(art.badge,x+w*.28-b/2,by-b*.25,b,b);}
+          } else {
+            ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+            if(shown.level>=2){ctx.beginPath();ctx.arc(x,y,r*.42,0,Math.PI*2);ctx.fillStyle='rgba(255,240,200,.85)';ctx.fill();}
+          }
+          ctx.restore();
+          if (names) { const label=site.n;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.fillStyle='#f3e6c4';ctx.strokeText(label,x,y+3);ctx.fillText(label,x,y+3); }
+          this.hit(x,y-w*.22,Math.max(7,w*.54),{kind:'town',tid:g.id,site:i,img:art.base||undefined,townArtStatus:status});
+        } else {
+          ctx.beginPath(); ctx.arc(p.x,p.y,r0*.8,0,Math.PI*2);
+          ctx.setLineDash([2,2]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(243,230,196,.75)';ctx.stroke();ctx.setLineDash([]);
+          this.hit(p.x,p.y,6,{kind:'town',tid:g.id,site:i});
+        }
+      });
+    }
+    ctx.restore();
+  }
   drawRoads(ctx, vis) {
     const st = this.state; if (!st || this.cam.z < 2.0 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const rd = (id) => this.isExplored(id) ? (this.knownTerritory(id)?.roads || 0) : 0;
