@@ -22,7 +22,7 @@ export const TOWN_FOCUS_COOLDOWN = 5; // turns between changes of a town's focus
 /**
  * Each focus: `perLevel` effects multiplied by the town's level, `needs` per level (taken from the territory's
  * yield each year), and `bonus` effects unlocked at levels 2 and 3. Effect keys are the territory modifier keys the
- * economy already reads (see effects.territoryMods), plus `manpower` (flat, per year) and `tradeRoutes`.
+ * economy already reads (see effects.territoryMods), plus `tradeRoutes`.
  */
 export const TOWN_FOCI = {
   farming: { name: 'Farming', icon: '🌾', text: 'Fields and pasture: more food and room to grow.',
@@ -41,7 +41,7 @@ export const TOWN_FOCI = {
     perLevel: { influence: 0.06, stability: 1 }, needs: { gold: 0.05 },
     bonus: { 2: { name: 'Pilgrim road', effects: { gold: 0.1 } }, 3: { name: 'Holy city', effects: { stability: 3, influence: 0.1 } } } },
   military: { name: 'Military', icon: '⚔', text: 'A garrison town: recruits, drill grounds and forts.',
-    perLevel: { manpower: 0.04, recruitSpeed: 8 }, needs: { food: 0.2, gold: 0.06 },
+    perLevel: { manpowerPct: 5, recruitSpeed: 8 }, needs: { food: 0.2, gold: 0.06 },
     bonus: { 2: { name: 'Fort', effects: { unitStrength: 5 } }, 3: { name: 'Military academy', effects: { unitStrength: 5, startRank: 1 } } } },
   naval: { name: 'Port', icon: '⚓', text: 'Fishing fleets, shipwrights and harbour trade. Coastal land only.', coastal: true,
     perLevel: { foodPct: 3, gold: 0.1 }, needs: { wood: 0.08 },

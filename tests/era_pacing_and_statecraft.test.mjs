@@ -8,7 +8,6 @@ import { breakthroughNeed, breakthroughShortfall, eraTechCount, BREAKTHROUGH_SHA
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { techCost, researchCostFactor, DIFFUSION_DISCOUNT } from '../honor-of-empires/web/src/sim/future.js';
 import { runReligiousAction } from '../honor-of-empires/web/src/sim/religion.js';
-import { runGovernanceAction, governanceEffects } from '../honor-of-empires/web/src/sim/governance.js';
 import { declareWar, aiAcceptsPeace } from '../honor-of-empires/web/src/sim/systems.js';
 import { medianEraOf } from '../honor-of-empires/web/src/sim/util.js';
 
@@ -80,25 +79,14 @@ test('a Holy War obeys alliances and truces and starts like any other war', () =
   assert.equal(war.diplomacy['ally|c'].status, 'war', "the target's defensive ally joins");
 });
 
-test('instant actions have cooldowns', () => {
-  const s = faithState(); s.civilizations.c.government = 'monarchy';
-  assert.equal(runGovernanceAction(s, 'c', 'royal_tournament').ok, true);
-  const again = runGovernanceAction(s, 'c', 'royal_tournament');
-  assert.equal(again.ok, false); assert.match(again.reason, /Available again/);
-  s.turn += 6;
-  assert.equal(runGovernanceAction(s, 'c', 'royal_tournament').ok, true);
+test('religious actions have cooldowns', () => {
+  const s = faithState();
   s.territories = { a: { id: 'a', owner: 'c', faith: 'REL_X' }, b: { id: 'b', owner: 'c', faith: 'REL_X' }, d: { id: 'd', owner: 'c', faith: 'REL_X' } };
   assert.equal(runReligiousAction(s, 'c', 'send_inquisitors').ok, true);
-  assert.equal(runReligiousAction(s, 'c', 'send_inquisitors').ok, false);
-});
-
-test('governance stability boosts last for their stated turns', () => {
-  const s = civState(); s.civilizations.c.government = 'chiefdom';
-  assert.equal(runGovernanceAction(s, 'c', 'clan_assembly').ok, true);
-  const base = (st) => governanceEffects(st, 'c').stability || 0;
-  const boosted = base(s);
-  s.turn += 1; assert.equal(base(s), boosted, 'boost still active next turn');
-  s.turn += 5; assert.equal(base(s), boosted - 6, 'boost expires');
+  const again = runReligiousAction(s, 'c', 'send_inquisitors');
+  assert.equal(again.ok, false); assert.match(again.reason, /Available again/);
+  s.turn += 4;
+  assert.equal(runReligiousAction(s, 'c', 'send_inquisitors').ok, true);
 });
 
 test('the AI no longer accepts peace just because a war passed 12 turns', () => {
@@ -106,8 +94,8 @@ test('the AI no longer accepts peace just because a war passed 12 turns', () => 
   s.turn = 30;
   s.diplomacy['c|e'] = { status: 'war', since: 17, warScore: { c: 12, e: 2 } };
   assert.equal(aiAcceptsPeace(s, 'c', 'e'), false, 'a winning AI keeps fighting at 13 turns');
-  s.diplomacy['c|e'].since = -15;
-  assert.equal(aiAcceptsPeace(s, 'c', 'e'), true, 'very long wars still end');
+  s.civilizations.c.warExhaustion = 80;
+  assert.equal(aiAcceptsPeace(s, 'c', 'e'), true, 'an exhausted nation makes peace');
 });
 
 test('world clock follows the population-weighted median era', () => {

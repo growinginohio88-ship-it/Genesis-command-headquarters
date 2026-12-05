@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Future antimatter containment reactor">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#131f3b"/><stop offset=".72" stop-color="#708699"/><stop offset="1" stop-color="#d7bd8c"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#647783"/><stop offset="1" stop-color="#273b4a"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#f9e5af" stop-opacity=".8"/><stop offset="1" stop-color="#f9e5af" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette"><stop offset=".55" stop-color="#0d1720" stop-opacity="0"/><stop offset="1" stop-color="#0b1623" stop-opacity=".52"/></radialGradient>
+<radialGradient id="energy"><stop stop-color="#ffffdf"/><stop offset=".22" stop-color="#bdfff1"/><stop offset=".62" stop-color="#67c3c8" stop-opacity=".8"/><stop offset="1" stop-color="#376f8f" stop-opacity="0"/></radialGradient>
+<filter id="shadow"><feGaussianBlur stdDeviation="15"/></filter>
+<filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
+<pattern id="texture" width="53" height="41" patternUnits="userSpaceOnUse"><path d="M3 7l5 1m20 12l7-2m8 14l4-1m-34 4l5-3" stroke="#e9e0ca" opacity=".1"/><circle cx="17" cy="17" r="1.2" fill="#172731" opacity=".16"/><circle cx="38" cy="6" r=".9" fill="#fff" opacity=".12"/></pattern>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="795" cy="163" r="245" fill="url(#light)"/>
+<path d="M0 371L130 244 216 303 350 201 481 340 582 268 682 345 827 219 1024 345V568H0Z" fill="#455761" opacity=".48"/>
+<path d="M0 414L119 349 242 415 351 301 492 404 630 334 746 414 870 323 1024 407V615H0Z" fill="#596c6c" opacity=".72"/>
+<rect y="481" width="1024" height="287" fill="url(#earth)"/>
+<path d="M0 563Q230 512 439 556T1024 542V768H0Z" fill="#39474a" opacity=".27"/>
+<ellipse cx="516" cy="629" rx="390" ry="52" fill="#0c1b24" opacity=".38" filter="url(#shadow)"/>
+<path d="M107 598L244 522 784 522 920 598 789 672H235Z" fill="url(#dark)" stroke="#8496a0" stroke-width="5"/><path d="M266 553L514 632 760 553V596L514 676 266 596Z" fill="#283d4b" stroke="#b1a582" stroke-width="5"/><path d="M330 557V290L399 230 453 275V557ZM575 557V275L630 230 699 290V557Z" fill="url(#dark)" stroke="#98a6a8" stroke-width="6"/><path d="M345 290L398 245 434 278M591 278L630 245 685 290" fill="none" stroke="#dac39b" stroke-width="7"/><path d="M373 323V526M650 323V526" stroke="#8ec8d2" stroke-width="8" opacity=".7"/><ellipse cx="514" cy="426" rx="163" ry="201" fill="#142d47" stroke="#667c91" stroke-width="10"/><ellipse cx="514" cy="426" rx="118" ry="168" fill="#12213e" stroke="#ad94da" stroke-width="5"/><circle cx="514" cy="426" r="119" fill="url(#energy)" opacity=".65"/><g fill="none" stroke="#ceb2f1" opacity=".8"><ellipse cx="514" cy="426" rx="87" ry="34" transform="rotate(-29 514 426)" stroke-width="5"/><ellipse cx="514" cy="426" rx="87" ry="34" transform="rotate(58 514 426)" stroke-width="5"/><ellipse cx="514" cy="426" rx="87" ry="34" transform="rotate(119 514 426)" stroke-width="5"/></g><circle cx="514" cy="426" r="25" fill="#fff6d8"/><path d="M488 218L514 180 540 218v43h-52zM488 594v-43h52v43l-26 38z" fill="url(#metal)" stroke="#425566" stroke-width="5"/><path d="M254 587l-61-60V394h65v143m512 50l61-60V394h-65v143" fill="url(#dark)" stroke="#96a6a7" stroke-width="5"/><path d="M217 426h25m540 0h25" stroke="#e6cb85" stroke-width="8"/>
+<rect width="1024" height="768" fill="url(#texture)"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>

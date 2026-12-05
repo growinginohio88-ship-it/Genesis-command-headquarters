@@ -13,6 +13,7 @@ import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/fai
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost } from './orders.js';
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
+import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage } from './sea.js';
 import { COLONY } from '../data/rules.js';
@@ -300,7 +301,11 @@ export function planAI(s, expectedTurn) {
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
     const threat = enemies.reduce((n, e) => n + knownPower(s, e, id), 0);
     const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
-    if (P(id) < desired && st.gold > 35 && st.manpower >= 1) {
+    // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
+    const menNow = (armiesByOwner.get(id) || []).reduce((n, a) => n + menOf(a.units), 0);
+    const wantMen = (enemies.length ? 0.4 : 0.1) * ((st.manpower || 0) * 1000 + menNow);
+    const lateEra = (ERA_BY_ID[civ.eraId]?.index ?? 0) >= 5;
+    if ((P(id) < desired || menNow < wantMen) && st.gold > 35 && st.manpower >= 1) {
       const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air);
       let pick = chooseUnit(s, id, units.filter(u => !u.levy), enemies, jitter, turnIdx);
       // facing walls: bring siege engines
@@ -310,12 +315,14 @@ export function planAI(s, expectedTurn) {
         const engine = units.filter(u => u.siege && u.role !== 'inf').sort((a, b) => b.siege * b.attack - a.siege * a.attack)[0];
         if (walledFoes && engines < 4 && engine) pick = engine;
       }
-      const where = mine.filter(t => !s.cities[t.id]?.ruins && !s.cities[t.id]?.siege).sort((a, b) => (s.cities[b.id]?.buildings.includes('barracks') ? 1 : 0) - (s.cities[a.id]?.buildings.includes('barracks') ? 1 : 0) || b.pop - a.pop)[0];
+      // Build 1.1: recruit where the production queue is shortest, so troops do not wait behind long building projects
+      const qLen = (tid) => (s.production[tid]?.queue || []).reduce((n, q) => n + (q.yearsLeft || 0), 0);
+      const where = mine.filter(t => !s.cities[t.id]?.ruins && !s.cities[t.id]?.siege).sort((a, b) => qLen(a.id) - qLen(b.id) || (s.cities[b.id]?.buildings.includes('barracks') ? 1 : 0) - (s.cities[a.id]?.buildings.includes('barracks') ? 1 : 0) || b.pop - a.pop)[0];
       // size the order by every resource it needs (sizing by gold alone silently failed every unit that costs stone)
-      const afford = (u) => { const c = unitCost(s, id, u.id); let n = Math.min(rich ? 8 : 4, Math.floor(st.manpower / (u.manpower || 0.5))); for (const [k, v] of Object.entries(c)) if (v > 0) n = Math.min(n, Math.floor((st[k] || 0) * (k === 'gold' ? 0.5 : 0.8) / v)); return n; };
+      const afford = (u) => { const c = unitCost(s, id, u.id); let n = Math.min((rich ? 8 : 4) * (lateEra ? 2 : 1), Math.floor(st.manpower / unitManpower(u.id))); for (const [k, v] of Object.entries(c)) if (v > 0) n = Math.min(n, Math.floor((st[k] || 0) * (k === 'gold' ? (lateEra && enemies.length ? 0.8 : 0.5) : 0.8) / v)); return n; };
       if (pick && afford(pick) < 1) pick = chooseUnit(s, id, units.filter(u => !u.levy && afford(u) >= 1), enemies, jitter, turnIdx);
       if (where && pick && afford(pick) >= 1) emit({ type: 'recruit', territoryId: where.id, unitId: pick.id, count: afford(pick) });
-      if (rich && pick) { const second = mine.find(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege); if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
+      if ((rich || (lateEra && enemies.length)) && pick) { const second = mine.filter(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege).sort((a, b) => qLen(a.id) - qLen(b.id))[0]; if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
     }
     // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
     const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a));

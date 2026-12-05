@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Strategic reserve bunker dug into a mountain">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#4c6474"/><stop offset="1" stop-color="#cfc6ae"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="brick" x2="100%" y2="100%"><stop stop-color="#c47a52"/><stop offset=".55" stop-color="#8a4a33"/><stop offset="1" stop-color="#4b2a22"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="0%"><stop stop-color="#7b5534"/><stop offset=".5" stop-color="#b98a57"/><stop offset="1" stop-color="#5a3c25"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="green"><stop stop-color="#b8ffcf" stop-opacity=".95"/><stop offset="1" stop-color="#2fbf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<path d="M0 520 C180 460 340 500 520 470 S860 510 1024 480 V768 H0Z" fill="url(#earth)"/>
+<path d="M0 600 L220 260 L420 380 L620 200 L1024 560 V768 H0Z" fill="#5d665f" stroke="#1d2a30" stroke-width="3"/><path d="M380 620 V500 Q480 420 580 500 V620Z" fill="url(#metal)" stroke="#1d2a30" stroke-width="5"/><path d="M410 620 V510 Q480 455 550 510 V620Z" fill="#1d2a30"/><rect x="700" y="550" width="120" height="110" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="760" cy="550" rx="60" ry="16.8" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="760" cy="660" rx="60" ry="16.8" fill="none" stroke="#1d2a30" stroke-width="3"/><rect x="830" y="570" width="120" height="90" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="890" cy="570" rx="60" ry="16.8" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="890" cy="660" rx="60" ry="16.8" fill="none" stroke="#1d2a30" stroke-width="3"/><polyline points="580,600 700,600" fill="none" stroke="#1d2a30" stroke-width="15"/><polyline points="580,600 700,600" fill="none" stroke="#7a898a" stroke-width="10"/><rect x="0" y="620" width="1024" height="148" fill="#4d4a40" opacity=".55"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>
