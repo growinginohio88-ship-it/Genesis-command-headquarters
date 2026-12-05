@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — master-review baseline preparation
+Last updated: 2026-12-05 — CEO-directed rewarding systems refinement
 
 ## Canonical source
 
@@ -23,6 +23,31 @@ Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. Review a
 ## Review checkpoint
 
 The earlier combined baseline passed [reliability CI](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47579115376). The newer AI/UI changes and [fresh Android build](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47579628826) need their own results; do not infer a pass from earlier commits. The seven Claude packages R02/R03/R04/R06/R07/R08/R10 have integrated implementations; R04's original aspirational 160+/120+ catalog targets are not established by the 119-law/expanded-decision delivery. No filler content is authorized to meet a count. All 30 WO-026 source clips recovered from both CEO uploads and technically inspected; CIN-017–030 normalized to five seconds with reduced-motion posters. Binary runtime transfer, routing and visual acceptance remain open; see honor-of-empires/docs/WO026_CINEMATIC_DELIVERY_STATUS.md. Master review can begin with this integrated baseline and CEO notes, but beta acceptance remains open. No long-campaign or physical-device testing under the existing ENG-012 hold.
+
+## CEO-directed refinement (2026-12-05)
+
+- Principle: needs create choices and opportunities, not arbitrary burdens. Successful infrastructure, laws, institutions, leadership and research make administration easier. Preserve the 807-territory map, eight eras, map-first compact controls, offline play and player authorization of consequential actions.
+- Influence: eight optional national decisions (realm assembly, home-front relief, veterans/families, arts patronage, national renewal, industrial investment, scientific endowment and international congress); higher aggressive-war and denouncement costs; legitimate claims and ordinary diplomacy remain accessible. No new mandatory influence tax.
+- Resources: advanced nuclear/helium-3 equipment costs and operational burn, reactor demand, reduced garrison standby burn, strategic-strike material costs and preserved fractional consumption. Existing trade, production and efficiency routes remain available.
+- Automation: paid validated integration, training, trade and reconnaissance; ordinary missionary costs and cooldowns; reconstruction decision; manpower-backed logistics; no free healing or training bypass. Exact era-adjusted decision and claim costs visible. No autonomous declaration of war or nuclear launch added.
+- Reliability: [economy/automation CI passed](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47583784710); [Android build and emulator workflow passed](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47583720062) for the preceding gameplay batch. Subsequent commits must establish their own acceptance.
+- Sound: 9819389988b71cf8c8663b085f550332f2260b4d records participating equipment IDs for battle sound-era selection; naval and early siege cues; correct order types; compressor; no duplicate report sound; reduced-motion map shake. Procedural quality and physical-device listening remain unverified.
+- Packaging: 2eed5ca4997f73661347a97b08dd577e28b2c621 adds optional compact offline Opus profile, retains original files and track durations, adopts only smaller encodes, logs each file and exact APK/AAB sizes with 100,000,000-byte target warning. Manual compact workflow not dispatched; no claim of achieved size. WO-026 runtime binaries remain untransferred.
+
+### Vision-sensitive choices for exploration (not yet adopted)
+
+| Need | Preferred alternatives and limits |
+|---|---|
+| Large nations | Expand governing capacity through offices, infrastructure, government and law; bounded local pressure rather than escalating blanket penalties. |
+| War exhaustion | Relief, veterans programs, faith, diplomacy and peace; avoid compulsory recovery actions. |
+| Long battles | Retain continuing fronts and allow meaningful withdrawal, morale failure or collapse; examine contested final-phase renewal versus automatic conclusion. |
+| Population | Gradual demographic scaling; preserve historical force-size identities and save compatibility. |
+| Faith | Voluntary missionary, charitable and diplomatic approaches; optional delegated missions, protected resources and tolerance. |
+| Nuclear economy | Material costs in equipment, power, and operations; avoid a second compulsory arsenal-accounting screen. |
+| Replayability | Test distinct trade, research, faith, expansion and military paths; avoid one dominant policy package. |
+| Mobile quality | Compact high-quality local assets, optional motion/performance settings, no mandatory online download; do not sacrifice approved visual/audio identity merely to pass size. |
+
+Open gates: complete eight-era scenario and campaign balance validation, phone layouts and automation coverage, historical population scaling and tactical renewal decision, art/cinematic runtime integration, audio listening, actual compact-size measurement and beta acceptance. No new map geometry or unapproved feature redesign. 
 
 ## Repository housekeeping
 
