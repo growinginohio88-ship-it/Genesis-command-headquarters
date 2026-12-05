@@ -1,7 +1,7 @@
 import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
-import { terr } from '../sim/world.js';
+import { terr, datedScenarioNations } from '../sim/world.js';
 import { PEOPLES, ERAS } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
@@ -85,8 +85,18 @@ const peopleGrid = $('people-grid');
 const ancientPeopleMarkup = peopleGrid.innerHTML;
 const DENSITY_NOTE = { Low: 'About 18% of all land starts under AI control.', Medium: 'About half the land starts under AI control.', Full: 'All land outside your reserved homeland begins occupied.' };
 const SIZE_NOTE={Single:'Everyone starts with exactly one territory. Dense maps may create hundreds of local AI realms.',Multiple:'Several connected territories per nation; remote islands may form smaller realms.',Historical:'Era-inspired regional sizes and flagship nation weights; not exact historical borders.'};
-const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Named nations begin near geographic homeland anchors when possible.'};
-function refreshWorldNote(){ $('world-load-note').textContent=setup.nationSize==='Single'&&setup.aiDensity!=='Low'?'High AI count: this configuration may be slow on phones. Additional nations use procedural local identities.':''; }
+const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Named nations begin near geographic homeland anchors when possible.',Dated:'Source-derived polity territories at the starting year; coverage and nation size are fixed by available historical data.'};
+function refreshWorldNote(){
+ const datedAvailable=datedScenarioNations(setup.startEra).length>0;
+ const datedButton=document.querySelector('#placement-seg [data-placement="Dated"]');
+ datedButton.disabled=!datedAvailable;
+ if(setup.placement==='Dated'&&!datedAvailable)setup.placement='Historical';
+ document.querySelectorAll('#placement-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.placement===setup.placement)));
+ const dated=setup.placement==='Dated';
+ document.querySelectorAll('#density-seg button,#nation-size-seg button').forEach(x=>x.disabled=dated);
+ $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
+ $('world-load-note').textContent=dated?'Recorded historical polities only. Unmapped regions stay neutral. Boundaries and capital placement are coarse approximations.':!datedAvailable?'Dated map unavailable at this start year. Homeland and random modes remain available.':setup.nationSize==='Single'&&setup.aiDensity!=='Low'?'High AI count: this configuration may be slow on phones. Additional nations use procedural local identities.':'';
+}
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
 const eraLabel = id => yearLabel(fromSigned(START_YEAR_BY_ERA[id] ?? -4500));
@@ -107,6 +117,7 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
   $('era-note').textContent = ERA_NOTE[setup.startEra] || '';
+  refreshWorldNote();
   renderNationChoices();
   $('people-next').disabled = true; $('chosen').classList.remove('has');
   chime(700);
@@ -120,7 +131,7 @@ const DIFF_NOTE = {
 seg('difficulty-seg', 'data-diff', v => { setup.difficulty = v; const n = $('diff-note'); if (n) n.textContent = DIFF_NOTE[v] || ''; });
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
 seg('nation-size-seg','data-size',v=>{setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
-seg('placement-seg','data-placement',v=>{setup.placement=v;$('placement-note').textContent=PLACEMENT_NOTE[v];});
+seg('placement-seg','data-placement',v=>{setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
 refreshWorldNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });
@@ -160,22 +171,22 @@ function resetNationDossier() {
 function renderNationChoices() {
   const era = setup.startEra;
   const select = nationSelect();
-  select.innerHTML = nationOptionsHtml(era);
+  select.innerHTML = nationOptionsHtml(era,setup.placement);
   if (era === 'ancient') {
     peopleGrid.innerHTML = ancientPeopleMarkup;
     peopleGrid.setAttribute('aria-label', 'Six founding peoples');
     $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
   } else {
     peopleGrid.setAttribute('aria-label', 'Six featured nations');
-    peopleGrid.innerHTML = featuredNations(era).map(featuredCardHtml).join('');
-    $('people-stage-lede').textContent = 'Choose a featured nation or explore all '+eraNations(era).length+' realms of the '+(ERAS.find(e => e.id === era)?.name || era)+'.';
+    peopleGrid.innerHTML = featuredNations(era,setup.placement).map(featuredCardHtml).join('');
+    $('people-stage-lede').textContent = (setup.placement==='Dated'?'Choose a source-mapped polity from the dated map. ':'Choose a featured nation or explore all ')+eraNations(era,setup.placement).length+' realms of the '+(ERAS.find(e => e.id === era)?.name || era)+'.';
   }
   const selected = setup.selectedNationId || (era === 'ancient' && people ? 'people:'+people : '');
   if (selected && [...select.options].some(o=>o.value===selected)) chooseNation(selected, false);
   else { select.value=''; resetNationDossier(); }
 }
 function chooseNation(value, sound=true) {
-  const nation = eraNations(setup.startEra).find(n=>n.id===value);
+  const nation = eraNations(setup.startEra,setup.placement).find(n=>n.id===value);
   const founder = setup.startEra === 'ancient' && value.startsWith('people:') ? value.slice(7) : null;
   if (!nation && !FOUNDING_PEOPLES.includes(founder)) {
     people=null; setup.selectedNationId=null; setup.selectedNationName=null;
