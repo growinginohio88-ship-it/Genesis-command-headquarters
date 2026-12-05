@@ -13,6 +13,7 @@ import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
 import { LANDMARK_BY_TID, LANDMARK_TYPES } from '../data/landmarks.js';
 import { difficultyOf, BUILDING_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, PEOPLES, BALANCE, UNIT_BY_ID, CITY_LEVELS, TECH_BY_ID, DECISION_BY_ID, ROAD, TRADE, SIEGE, COLONY, RAIL } from '../data/rules.js';
 import { TRAIT_BY_ID } from '../data/cultures.js';
+import { scaledTraitEffects } from './great_people.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
@@ -156,7 +157,7 @@ function computeCivMods(state, civId) {
   for (const d of state.lawsAndDecisions[civId]?.active ?? []) if (d.until > state.turn) add(m, DECISION_BY_ID[d.id]?.effects);
   if (civ.leaderGpId) {
     const gp = state.greatPeople[civ.leaderGpId];
-    if (gp) add(m, TRAIT_BY_ID[gp.trait]?.leader);
+    if (gp?.alive !== false && gp) add(m, scaledTraitEffects(gp, 'leader'));
   }
   if (knows(state, civId, 'philosophy')) m.researchPct = (m.researchPct || 0) + 15;
   if (knows(state, civId, 'mining')) { m.stonePct = (m.stonePct || 0) + 25; m.goldPct = (m.goldPct || 0) + 10; }
@@ -170,7 +171,7 @@ export function territoryMods(state, tid) {
   const t = state.territories[tid];
   const short = t?.owner ? state.civilizations[t.owner]?.shortages : null;
   if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
-  if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, TRAIT_BY_ID[gp.trait]?.governor); }
+  if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, scaledTraitEffects(gp, 'governor')); }
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
   if (t?.owner && state.towns?.[tid]) add(m, territoryTownEffects(state, tid).mods); // satellite towns (5 Dec 2026)
   return m;

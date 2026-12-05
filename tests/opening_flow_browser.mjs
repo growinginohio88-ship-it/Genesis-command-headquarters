@@ -57,6 +57,31 @@ try{
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-end').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
+
+  if (era === 'future' || (w === 780 && h === 360)) {
+    await page.evaluate(async () => {
+      const {growTalent} = await import('./src/sim/great_people.js');
+      const session = window.__ui.s;
+      session.commitImmediate(draft => {
+        draft.resources[session.playerId].influence = 2000;
+        for (let step = 0; step < 24; step++) growTalent(draft, session.playerId, 5);
+      });
+    });
+    await page.locator('#hud-flag').click();
+    await page.locator('#sheet-tabs [data-tab="society"]').click();
+    await page.locator('#talent-pool').waitFor();
+    const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
+    await manage.locator('summary').click();
+    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    await page.locator('[data-a="talent-page"]').filter({hasText:'NEXT'}).click();
+    const recruit = page.locator('[data-a="order"]:enabled').filter({hasText:/^RECRUIT ✶/}).first();
+    const serial = JSON.parse(await recruit.getAttribute('data-o')).candidate;
+    await recruit.click();
+    assert.ok(await page.evaluate(id => window.__ui.s.pending.some(o => o.type === 'seek_great_person' && o.candidate === id), serial));
+    const sheet = await page.locator('#sheet-b').evaluate(e => ({scroll:e.scrollWidth, width:e.clientWidth}));
+    assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
+    await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
+  }
   assert.deepEqual(errors,[],tag+' runtime errors');
   console.log(tag+' complete opening flow passed');
   await page.close();
