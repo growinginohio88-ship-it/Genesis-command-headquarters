@@ -4,6 +4,7 @@ import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
 import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
+import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11, LAW_WE_11 } from './expansion_11.js';
 /**
  * Honor of Empires — Core Build rules data.
  * Owner: Chief Engineer (Claude). Values are first-pass balance for the core build
@@ -214,6 +215,7 @@ for (const _t of TECHS) {
   const _sc = _ERA_COST_SCALE_37[_t.era];
   if (_sc && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _sc) / 5) * 5);
 }
+for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
 /** City development levels (one city per territory in the core build). */
@@ -276,7 +278,7 @@ export const BUILDINGS = [
   { id: 'antimatter_reactor', name: 'Antimatter Reactor', requires: 'antimatter_power', replaces: 'fusion_reactor', cost: { stone: 400, gold: 900 }, years: 10, effects: { gold: 12, buildSpeed: 50 }, text: '+12 gold/yr; +50% build speed. Needs a Fusion Reactor.' },
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
-BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS);
+BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 
@@ -400,6 +402,7 @@ export const GOVERNMENTS = [
   { id: 'synth_collective', bundle: 'GOV_SYNTH_COLLECTIVE', name: 'Neural / AI-Guided Consensus', eras: ['future'], requires: 'neural_networks', effects: { researchPct: 30, stability: 10, manpowerPct: -20 }, text: 'An AI-guided consensus: +30% research, +10 stability, -20% manpower.' },
   { id: 'feudal_monarchy', bundle: 'GOV_FEUDAL', name: 'Feudal Monarchy', eras: ['bronze', 'iron', 'medieval', 'renaissance'], requires: 'feudalism', effects: { manpowerPct: 20, stability: 10, goldPct: -10, leviesPct: 50 }, text: '+20% manpower, +10 stability, -10% gold; banners raise 50% more levies.' },
 ];
+for (const g of GOVERNMENTS) { const w = GOVERNMENT_WE_11[g.id]; if (!w) continue; g.effects = { ...g.effects, warExhaustionPct: w }; if (g.text) g.text = `${g.text} War exhaustion builds ${Math.abs(w)}% ${w < 0 ? 'slower' : 'faster'}.`; }
 export const GOVERNMENT_BY_ID = Object.fromEntries(GOVERNMENTS.map(g => [g.id, g]));
 
 export const LAWS = [
@@ -423,6 +426,8 @@ export const LAWS = [
   { id: 'harsh_rule', name: 'Harsh Rule', requires: 'code_of_laws', effects: { integration: 2, stability: -5 }, text: 'Conquered lands integrate faster; -5 stability.' },
 ];
 LAWS.push(...EXTRA_TECH_LAWS);
+LAWS.push(...LAWS_11);
+for (const l of LAWS) if (LAW_WE_11[l.id]) { l.effects = { ...l.effects, warExhaustionPct: LAW_WE_11[l.id] }; l.text = `${l.text} War exhaustion builds ${Math.abs(LAW_WE_11[l.id])}% slower.`; }
 export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
 /** The six starting peoples from Muse's menu. Each favours its home terrain. */
@@ -524,4 +529,5 @@ export const DECISIONS = [
   { id: 'nuclear_deterrent', name: 'Build a Nuclear Deterrent', requires: 'nuclear_fission', cost: { gold: 600, influence: 60, uranium: 20 }, cooldown: 9999, deterrent: true, text: 'Permanent. No nation without its own deterrent will declare war on you. +5 stability.' },
   { id: 'great_feast', name: 'Feast of Unity', requires: 'code_of_laws', cost: { influence: 40, food: 80 }, turns: 6, cooldown: 15, effects: { stability: 8, growthPct: 15 }, text: '+8 stability and +15% growth for 6 turns.' },
 ];
+DECISIONS.push(...DECISIONS_11);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

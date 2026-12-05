@@ -12,6 +12,7 @@ import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
 import { LANDMARK_BY_TID, LANDMARK_TYPES } from '../data/landmarks.js';
 import { difficultyOf, BUILDING_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, PEOPLES, BALANCE, UNIT_BY_ID, CITY_LEVELS, TECH_BY_ID, DECISION_BY_ID, ROAD, TRADE, SIEGE, COLONY, RAIL } from '../data/rules.js';
 import { TRAIT_BY_ID } from '../data/cultures.js';
+import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
@@ -25,6 +26,7 @@ import { eventEffects } from './events.js';
 import { councilEffects } from './council.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
+export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
 const add = (acc, eff) => { for (const [k, v] of Object.entries(eff || {})) if (typeof v === 'number') acc[k] = (acc[k] || 0) + v; return acc; };
 
 /** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
@@ -137,6 +139,9 @@ function computeCivMods(state, civId) {
   if (civ.faith) add(m, FAITH_BY_ID[civ.faith]?.effects);
   if (civ.ideology) add(m, IDEOLOGY_BY_ID[civ.ideology]?.effects);
   if (civ.nuclear) add(m, { stability: 5 });
+  // Build 1.1 war economy: from the Industrial era a nation at war mobilises its whole economy, so mass armies
+  // become affordable in wartime (cheaper divisions, lower pay and upkeep) while peacetime armies stay lean
+  if ((ERA_INDEX[civ.eraId] ?? 0) >= 5 && Object.entries(state.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId))) add(m, WAR_ECONOMY);
   add(m, futureMods(state, civId));
   for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
   if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
@@ -192,6 +197,21 @@ export function capacity(state, tid) {
 }
 
 /** Per-YEAR yields of one owned territory, before nation-wide upkeep. */
+/** People (thousands) represented by one unit of territory population in this era. */
+export const popScale = (eraId) => POP_SCALE[eraId] ?? 1;
+/** Manpower relative to the old flat 8% rule: more people per unit of land, a smaller share called up. */
+export const manpowerFactor = (eraId) => popScale(eraId) * (MOBILISABLE[eraId] ?? 0.05) / BALANCE.manpowerCapShare;
+/** Real people (thousands) in a nation. */
+export function peopleOf(state, civId) {
+  let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) pop += t.pop;
+  return pop * popScale(state.civilizations?.[civId]?.eraId);
+}
+/** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
+export function unitManpower(unitId) {
+  const d = UNIT_BY_ID[unitId]; if (!d) return 0.5;
+  if (d.naval || d.air) return d.manpower ?? 0.5;
+  return Math.max(d.manpower ?? 0.5, menPerUnit(unitId) / 1000);
+}
 export function territoryYield(state, tid) {
   const t = state.territories[tid];
   const civId = t.owner;
@@ -211,9 +231,9 @@ export function territoryYield(state, tid) {
   food *= 1 + foodPct / 100;
   const foodUse = pop * BALANCE.foodPerPopPerYear;
   let wood = BALANCE.woodBasePerYear + (tm.wood || 0) + (mt.terrain === 'woodland' ? 0.35 + (tm.wood ? 0.8 : 0) : mt.terrain === 'jungle' ? 0.25 + (tm.wood ? 0.6 : 0) : 0);
-  wood *= 1 + (cm.woodPct || 0) / 100;
+  wood *= 1 + ((cm.woodPct || 0) + (tm.woodPct || 0)) / 100;
   let stone = BALANCE.stoneBasePerYear + (tm.stone || 0) + (mt.terrain === 'mountains' ? 0.3 + (tm.stone ? 0.6 : 0) : 0);
-  stone *= 1 + (cm.stonePct || 0) / 100;
+  stone *= 1 + ((cm.stonePct || 0) + (tm.stonePct || 0)) / 100;
   const tax = (civ?.taxRate ?? 50) / 50; // 50% is neutral
   const blockaded = !!t.blockadedBy;
   const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
@@ -223,7 +243,8 @@ export function territoryYield(state, tid) {
   return {
     food: food * prod, foodUse, wood: wood * prod, stone: stone * prod, gold: gold * prod,
     research: research * prod, influence: influence * prod,
-    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + (cm.manpowerPct || 0) / 100) * prod,
+    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + ((cm.manpowerPct || 0) + (tm.manpowerPct || 0)) / 100) * prod * manpowerFactor(civ?.eraId),
+    manpowerPop: pop * (1 + (tm.manpowerPct || 0) / 100),
     stability: (tm.stability || 0),
   };
 }
@@ -238,7 +259,7 @@ export function realmYield(state, civId) {
   return y;
 }
 function computeRealmYield(state, civId) {
-  const tot = { food: 0, foodUse: 0, wood: 0, stone: 0, gold: 0, research: 0, influence: 0, manpower: 0, upkeepGold: 0, upkeepFood: 0, trade: 0, pop: 0 };
+  const tot = { food: 0, foodUse: 0, wood: 0, stone: 0, gold: 0, research: 0, influence: 0, manpower: 0, upkeepGold: 0, upkeepFood: 0, trade: 0, pop: 0, manpowerPop: 0 };
   for (const t of Object.values(state.territories)) {
     if (t.owner !== civId) continue;
     const y = territoryYield(state, t.id);
@@ -257,6 +278,11 @@ function computeRealmYield(state, civId) {
     tot.gold *= 1 + (eraIdx - 3) * 0.28;
     tot.stone *= 1 + (eraIdx - 3) * 0.35;
   }
+  // Build 1.1: from the Industrial era, industry turns a working population into materials
+  if (eraIdx >= 5) {
+    tot.stone += tot.pop * 0.02 * (eraIdx - 4) * (1 + (cm.stonePct || 0) / 100);
+    tot.gold += tot.pop * 0.05 * (1 + (cm.goldPct || 0) / 100);
+  }
   const _weGold = _civ?.warExhaustion || 0;
   if (_weGold >= 25) tot.gold *= Math.max(0.75, 1 - Math.floor(_weGold / 10) / 100);
   const wonderCount = Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
@@ -269,6 +295,7 @@ function computeRealmYield(state, civId) {
     if (r.cut || (r.a !== civId && r.b !== civId)) continue;
     let v = r.value;
     if (knows(state, civId, 'trade_networks')) v *= TRADE.networksMult;
+    if (r.kind === 'sea') { const lv = state.piracy?.byCiv?.[civId] || 0; if (lv >= 40) v *= 1 - Math.min(0.5, lv / 150); } // pirates prey on sea lanes
     v *= 1 + (cm.tradePct || 0) / 100;
     tot.trade += v;
   }
@@ -357,13 +384,23 @@ export function strategicIncome(state, civId) {
       const ext = city && !city.ruins && city.buildings.includes(r.extract);
       out[id] += RES.perDeposit * (ext ? RES.extractMult : 1) * ((t.integration ?? 100) >= 50 ? 1 : 0.5);
     }
+    // plants that make strategic resources (synthetic fuel, breeder reactors, helium refineries); idle if starved of their own fuel
+    if (city && !city.ruins) for (const b of city.buildings) {
+      const d = BUILDING_BY_ID[b]; if (!d?.effects?.produce) continue;
+      if (d.fuel && Object.keys(d.fuel).some(k => state.civilizations[civId]?.shortages?.[k])) continue;
+      for (const [k, v] of Object.entries(d.effects.produce)) out[k] = (out[k] || 0) + v;
+    }
   }
   for (const r of STRATEGIC) if (r.trickle && known(r)) out[r.id] += r.trickle; // local smiths, scrap and herds
   for (const c of state.space?.[civId]?.colonies ?? []) { const y = RES.space[c.body]; if (y && c.arriveTurn <= state.turn) for (const [k, v] of Object.entries(y)) out[k] += v * c.level; }
   const burn = {};
   for (const a of Object.values(state.armies)) if (a.owner === civId) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
-  const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id]]));
+  const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
+  for (const k of Object.keys(burn)) burn[k] *= burnMult;
+  let extraCap = 0;
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
+  const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
   return { income: out, deposits, burn, cap, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
 /** Share of each combat role in a force (by unit count; support, ships and aircraft excluded). */
@@ -539,5 +576,6 @@ export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];
   const cm = civMods(state, civId);
   const f = u.mounted && cm.mountedCostPct ? 1 + cm.mountedCostPct / 100 : 1;
-  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f)]));
+  const g = !u.naval && !u.air && cm.recruitCostPct ? Math.max(0.4, 1 + cm.recruitCostPct / 100) : 1;
+  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * (k === 'gold' || k === 'stone' ? g : 1))]));
 }

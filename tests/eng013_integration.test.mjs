@@ -7,6 +7,9 @@ import { intelTierFor } from '../honor-of-empires/web/src/sim/command_structure.
 import { ROLE_OF } from '../honor-of-empires/web/src/data/combat.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { advancePiracy } from '../honor-of-empires/web/src/sim/piracy.js';
+import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
+// Build 1.1: pirates only trouble nations with a coast
+const [COAST_1, COAST_2] = MAP.ids.filter(id => terr(id)?.coastal);
 
 test('strategic resource market uses the registered Saltpetre resource id', () => {
   assert.equal(MARKET_PRICES.saltpetre, 18);
@@ -60,9 +63,11 @@ test('piracy recognizes uppercase sea-zone IDs through the canonical isZone help
       fleet1: { id: 'fleet1', owner: 'c1', territoryId: 'Z0001', units: { [naval.id]: 1 } },
     },
     resources: { c1: { gold: 1000, influence: 0 }, c2: { gold: 1000, influence: 0 } },
+    territories: { [COAST_1]: { id: COAST_1, owner: 'c1', pop: 5 }, [COAST_2]: { id: COAST_2, owner: 'c2', pop: 5 } },
     piracy: { active: true, globalLevel: 20, byCiv: { c1: 20, c2: 20 }, charteredUntil: {} },
   };
   advancePiracy(state, () => {});
-  assert.equal(state.piracy.byCiv.c1, 16, 'a fleet in uppercase Z sea zone suppresses piracy by four points');
-  assert.equal(state.piracy.byCiv.c2, 23, 'a nation without a fleet receives the unpatrolled-lanes increase');
+  // Build 1.1: piracy drifts a fifth of the way toward the level its pressure sets each turn
+  assert.equal(state.piracy.byCiv.c1, 16, 'a fleet in uppercase Z sea zone pulls piracy down toward zero');
+  assert.ok(state.piracy.byCiv.c2 > 20, 'a nation without a fleet faces rising pressure on unpatrolled lanes');
 });

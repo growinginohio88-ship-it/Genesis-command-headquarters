@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Synthetic fuel plant turning coal into oil">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#2b3442"/><stop offset="1" stop-color="#b79a6a"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="brick" x2="100%" y2="100%"><stop stop-color="#c47a52"/><stop offset=".55" stop-color="#8a4a33"/><stop offset="1" stop-color="#4b2a22"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="0%"><stop stop-color="#7b5534"/><stop offset=".5" stop-color="#b98a57"/><stop offset="1" stop-color="#5a3c25"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="green"><stop stop-color="#b8ffcf" stop-opacity=".95"/><stop offset="1" stop-color="#2fbf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<path d="M0 520 C180 460 340 500 520 470 S860 510 1024 480 V768 H0Z" fill="url(#earth)"/>
+<rect x="0" y="610" width="1024" height="158" fill="#45403a" opacity=".55"/><path d="M80 640 Q170 520 260 640Z" fill="#16181a" stroke="#1d2a30" stroke-width="3"/><rect x="360" y="260" width="44" height="360" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><circle cx="382" cy="260" r="22" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><rect x="440" y="290" width="44" height="330" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><circle cx="462" cy="290" r="22" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><rect x="520" y="320" width="44" height="300" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><circle cx="542" cy="320" r="22" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><rect x="600" y="350" width="44" height="270" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><circle cx="622" cy="350" r="22" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><polyline points="260,600 360,560" fill="none" stroke="#1d2a30" stroke-width="15"/><polyline points="260,600 360,560" fill="none" stroke="#7a898a" stroke-width="10"/><polyline points="650,520 760,520 760,600" fill="none" stroke="#1d2a30" stroke-width="15"/><polyline points="650,520 760,520 760,600" fill="none" stroke="#7a898a" stroke-width="10"/><rect x="780" y="520" width="120" height="120" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="840" cy="520" rx="60" ry="16.8" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="840" cy="640" rx="60" ry="16.8" fill="none" stroke="#1d2a30" stroke-width="3"/><circle cx="400" cy="230" r="22" fill="#a7a49a" opacity="0.55"/><circle cx="418" cy="192" r="31" fill="#a7a49a" opacity="0.45"/><circle cx="436" cy="154" r="40" fill="#a7a49a" opacity="0.35"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>

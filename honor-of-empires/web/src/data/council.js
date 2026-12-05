@@ -29,7 +29,7 @@ export const COUNCIL_SEATS = [
     titles: { ancient: 'War Chieftain', medieval: 'Lord Marshal', modern: 'Minister of Defense', future: 'Fleet High Commander' },
     unlockEra: 'ancient', unlockTech: null,
     area: 'Armed Forces & Front Automation',
-    baseEffects: { attackPct: 8, defensePct: 8, manpowerPct: 10 },
+    baseEffects: { attackPct: 8, defensePct: 8, manpowerPct: 10, warExhaustionPct: -10 },
     preferredTraits: ['tactician', 'conqueror', 'engineer'],
     text: 'Strengthens armies and sharpens automated generals and fronts.'
   },
