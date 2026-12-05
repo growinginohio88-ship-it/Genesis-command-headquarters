@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — engineering consolidation
+Last updated: 2026-12-05 — master-review baseline preparation
 
 ## Canonical source
 
@@ -15,6 +15,14 @@ Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. Review a
 - #127 (cc6d7f4214d04d3ede9b44e2e2e310e6f0910a57): reconciled diplomacy and espionage, claims, war goals, opinion and covert networks with dossier controls.
 - #126 (4904739192504612a5fd0613e00f24954067e877): siege morale, readiness, supply attrition, starvation reports, garrison resistance to raids and diminishing plunder.
 - Orbital acceptance fixtures aligned with research-legal units (fa7d5d65dc1e712570353ceacdd2789dbc15d647); reliability workflow updated to cover siege/raid regression and main pushes (3688e08b25c4e457922441a828534b76b81477c8).
+
+- Claude R10c follow-through: AI raids consider visible garrison strength, mounted defenders, supply, morale and previous devastation (c2cc34ce342905d115200c45c07231f883647884).
+- Battle reports show the recorded phase losses, resolve, delegated command and the actual resolution reason, retaining old-report fallback (01722c9a140264235bc579f0e5d4f8cb1200eeed).
+- Main now triggers Android API 36 artifact builds; automated prerelease publishing is limited to private repositories and dedicated release branches (f1f76c5e3a6ab5d8f9f3f05f7504452b15c5c7a4). No public prerelease publication is authorized by this change.
+
+## Review checkpoint
+
+The earlier combined baseline passed [reliability CI](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47579115376). The newer AI/UI changes and [fresh Android build](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47579628826) need their own results; do not infer a pass from earlier commits. The seven Claude packages R02/R03/R04/R06/R07/R08/R10 have integrated implementations; R04's original aspirational 160+/120+ catalog targets are not established by the 119-law/expanded-decision delivery. No filler content is authorized to meet a count. The 30 WO-026 clips could not be located in the current runtime tree or accessible Library search; preserve the outstanding reconciliation gate. Master review can begin with this integrated baseline and CEO notes, but beta acceptance remains open. No long-campaign or physical-device testing under the existing ENG-012 hold.
 
 ## Repository housekeeping
 
