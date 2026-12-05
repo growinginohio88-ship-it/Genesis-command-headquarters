@@ -53,11 +53,16 @@ export function airMissionCombatMultipliers(attackerPower, defenderPower, attack
   const defenderSky = attackerSky > 0 ? 1 / attackerSky : 1;
   const attackerMission = AIR_MISSIONS[attackerMissionId] || AIR_MISSIONS.superiority;
   const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
-  const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) : 0;
-  const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) : 0;
+  const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) * contestedAirSupportMultiplier(a,d) : 0;
+  const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) * contestedAirSupportMultiplier(d,a) : 0;
   return { attacker: attackerSky + attackerCAS, defender: defenderSky + defenderCAS };
 }
 
+/** CAS is constrained by contested skies. Equal air power retains existing baseline. */
+export function contestedAirSupportMultiplier(ownPower, enemyPower) {
+  const a=Math.max(0,Number(ownPower)||0), b=Math.max(0,Number(enemyPower)||0);
+  return a>0 ? Math.min(1,2*a/Math.max(1,a+b)) : 0;
+}
 export const INDUSTRIAL_DOCTRINES = {
   trench_attrition: {
     id: 'trench_attrition',
