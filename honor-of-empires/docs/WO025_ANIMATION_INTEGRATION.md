@@ -19,3 +19,7 @@ Dedicated Future-era, air, other-era naval and per-era city cinematics are not s
 ## Current status reconciliation — 2026-12-05
 
 The approved WO-025 runtime integration is present on `main`. Concept sheets remain concepts; they do not count as final animated battle, city construction/capture, air-combat, or naval-combat coverage. Those dedicated animation gates remain open for the later review.
+
+
+### Delivery distinction — 2026-12-05
+Main contains all ten WO-025 clips and posters. The separately reported 30-clip WO-026 delivery is not verified in this runtime tree; recover its exact archives and manifest before commissioning duplicates. Existing future vector scenes provide functional coverage, not proof of dedicated cinematic footage.

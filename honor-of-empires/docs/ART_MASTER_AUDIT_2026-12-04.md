@@ -244,3 +244,25 @@ This section is the current record for the art/runtime boundary after today’s 
 - Expansion cultures without dedicated late-quarry masters retain the documented legacy fallback. The atlas fallback remains compatibility material and must not be removed before direct coverage and acceptance.
 - The current remaining art gates are: WO-003 portraits; final WO-004/005 treatment/sign-off; any unapproved source-art package; dedicated battle, city construction/capture, air and naval animation coverage; and in-game Android visual acceptance.
 - Today’s Claude statecraft merges changed gameplay scope and should be reviewed against art reachability after Claude’s remaining work is complete. Do not treat this audit as a final whole-game gap scan.
+
+
+## Superseding runtime reconciliation — 2026-12-05 (engineering/art closure)
+
+Verified directly from the main tree and runtime source (baseline d6a136d2d2364304a0d2a962072a357eef87096b). Counts refer to physical files and distinct Git blob IDs, not a visual certification.
+
+| Asset group | Verified runtime coverage | Disposition |
+|---|---|---|
+| WO-027 satellite towns | 144/144 era × people × tier sprites, 144 distinct blobs; seven focus badges and eight status overlays | Integrated through town_art.js and map_sprites.js. Do not reorder. |
+| Expansion-culture quarries | 8/8 early and 8/8 late cutouts, all 16 distinct; direct expansionSpritePath routing | Closed as a missing asset claim; retain legacy fallback for load failure only. |
+| WO-025 historical portraits | 16/16 distinct named portrait files, direct historical-only resolver in portrait_forge.js | Closed for those 16 identities. The six 17-face generic pools (102 active files) and five legacy files remain. Do not reorder the existing 16. |
+| WO-025 approved cinematics | 10/10 MP4 and 10/10 matching WebP posters under cinematics/wo025; routed by wo025_cinematics.js | Integrated; do not duplicate media paths from stale tactical branch. |
+| Future visuals | future_visuals.js has ten offline schematic scene IDs including land, air, naval, orbital, city development/capture and four orbital operations | Functional vector coverage; not bespoke painted cinematic footage. |
+| WO-004/005 unit/ship art and WO-006 ancient buildings | Prior runtime routes retained; existing art catalog and resolver tests remain | No blanket re-commission. Opaque backgrounds and visual quality sign-off remain. |
+
+### Narrow remaining gates
+- WO-003: compare *additional* historical scholars/clergy in the final roster against the 16 existing named portraits, then commission only genuinely uncovered approved identities. No claim that all historical faces are done.
+- WO-026: CEO previously reported 30 completed clips, but the main runtime contains the 10 WO-025 clips, not a verified 30-clip WO-026 manifest. Search of currently accessible Library/Drive did not return the original WO-026 archives. Recover and reconcile the exact prior delivery before requesting any replacement artwork. Dedicated era/domain animation coverage remains unverified.
+- WO-004/005: final background treatment and art approval; ART-WO-022 remains held by CEO. Preserve existing direct-file art and fallback compatibility.
+- Retain real-device verification and art reachability after Claude's final game changes; no new asset order for already verified groups.
+
+Engineering #121 merged; tactical conflict is reconciled on #122 against main and awaits successful integration checks. The older #76 contains overlapping historical media changes and must not be merged wholesale. No artwork or approved masters deleted.

@@ -16,10 +16,10 @@ Claude’s statecraft refinement is still an active workstream. Today’s merges
 
 ## Confirmed remaining gates
 
-1. Four-phase tactical combat remains in an open integration PR and still needs final review across all eight eras.
+1. Four-phase tactical combat was reconciled against current main in PR #122 (replaces the overlapping combat portion of #76); integration checks and eight-era review remain open. AI owner indexing, HUD cleanup, background audio and landscape configuration merged in #121.
 2. A fresh Android/API 36 build must be produced from the current `main` head. The existing 1.1 manifest predates today’s merges; its AAB is unsigned and its test APK uses a debug certificate.
 3. Final Android/device visual review remains open for map zoom, phone layouts, combat presentation, art reachability, and representative eras/cultures.
-4. Remaining art decisions include WO-003 named scholar/religious-leader portraits, final treatment/sign-off for the opaque WO-004/005 unit and naval illustrations, expansion-culture late-quarry coverage, and dedicated combat/city/air/naval animation coverage.
+4. Remaining art decisions include additional named scholar/religious-leader portraits beyond the 16 integrated WO-025 identities, final treatment/sign-off for opaque WO-004/005 illustrations, and verification of the previously reported WO-026 cinematic delivery. All eight expansion-culture early and late quarry cutouts and all 144 WO-027 town sprites are present and routed. Dedicated cinematic coverage is not fully verified.
 5. The existing atlas fallback remains intentionally retained for legacy culture groups until direct per-people coverage and acceptance are complete.
 6. Historical art issues and holds must be reconciled with the current runtime before any new production package is treated as missing. ART-WO-022 remains on CEO hold.
 
