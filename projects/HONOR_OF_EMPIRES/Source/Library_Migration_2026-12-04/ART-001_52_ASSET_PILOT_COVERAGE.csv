@@ -1,0 +1,55 @@
+<PARSED TEXT FOR SHEET: 1 / 1 TABS
+TAB NAME: ART-001_52_Asset_Pilot_Coverage.csv>index,pilot_id,category,subject,candidate_file,status,review_note
+0,HOE_PORTRAIT_GREAT_PERSON_001,Portrait,Woodland Elder — civic,woodland_02.webp,NEW DRAFT MASTER,New Woodland Elder master in package; existing woodland_02 is reference
+1,HOE_PORTRAIT_GREAT_PERSON_002,Portrait,Woodland War-Leader — military,woodland_08.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+2,HOE_PORTRAIT_GREAT_PERSON_003,Portrait,Mountain Lawkeeper — civic,mountain_12.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+3,HOE_PORTRAIT_GREAT_PERSON_004,Portrait,Mountain Shield-Captain — military,mountain_10.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+4,HOE_PORTRAIT_GREAT_PERSON_005,Portrait,Plains Harvest-Master — civic,plains_01.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+5,HOE_PORTRAIT_GREAT_PERSON_006,Portrait,Plains Horse-Lord — military,plains_13.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+6,HOE_PORTRAIT_GREAT_PERSON_007,Portrait,Coastal Harbor-Master — civic,coastal_02.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+7,HOE_PORTRAIT_GREAT_PERSON_008,Portrait,Coastal Sea-Captain — military,coastal_05.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+8,HOE_PORTRAIT_GREAT_PERSON_009,Portrait,Desert Water-Keeper — civic,desert_07.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+9,HOE_PORTRAIT_GREAT_PERSON_010,Portrait,Desert Sand-Captain — military,desert_10.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+10,HOE_PORTRAIT_GREAT_PERSON_011,Portrait,Arctic Story-Keeper — civic,arctic_04.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+11,HOE_PORTRAIT_GREAT_PERSON_012,Portrait,Arctic Hunt-Leader — military,arctic_01.webp,EXISTING THUMBNAIL — REWORK,Existing 160x160 reference; master replacement required
+12,HOE_UNIT_SPEARMAN_ANCIENT,Unit,Spearman,masters/units/HOE_UNIT_SPEARMAN_ANCIENT_01.png,PROPOSED SAMPLE,Parchment background remains; alpha isolation pending
+13,HOE_UNIT_SLINGER_ANCIENT,Unit,Slinger,,MISSING,No exact Ancient Slinger art found
+14,HOE_UNIT_CHARIOT_ANCIENT,Unit,Chariot,../src/assets/units/chariot.webp,EXISTING CANDIDATE,256x256; verify historical look and source master
+15,HOE_UNIT_AXEMAN_ANCIENT,Unit,Axeman,,MISSING,No exact axeman file identified
+16,HOE_UNIT_ARCHER_ANCIENT,Unit,Archer,../src/assets/units/archer.webp,EXISTING CANDIDATE,256x256; verify period/culture and framing
+17,HOE_UNIT_SCOUT_ANCIENT,Unit,Scout,,MISSING,No exact scout file identified
+18,HOE_BUILDING_GRANARY_ANCIENT,Building,Granary,../src/assets/buildings/granary.webp,EXISTING CANDIDATE,256x256; standardize to 4:3 master
+19,HOE_BUILDING_BARRACKS_ANCIENT,Building,Barracks,../src/assets/buildings/barracks.webp,EXISTING CANDIDATE,256x256; standardize to 4:3 master
+20,HOE_BUILDING_TEMPLE_ANCIENT,Building,Temple,../src/assets/buildings/cathedral.webp,REWORK REQUIRED,Cathedral is later-period; not acceptable as Ancient temple
+21,HOE_BUILDING_WORKSHOP_ANCIENT,Building,Workshop,,MISSING,No exact workshop art identified
+22,HOE_BUILDING_COUNCIL_HALL_ANCIENT,Building,Council Hall,,MISSING,No exact civic hall art identified
+23,HOE_BUILDING_FARMSTEAD_ANCIENT,Building,Farmstead,../src/assets/buildings/stud_farm.webp,REWORK REQUIRED,Stud farm is not a farmstead; reuse only as material reference
+24,HOE_BUILDING_PALISADE_ANCIENT,Building,Palisade,../src/assets/buildings/palisade.webp,EXISTING CANDIDATE,256x256; verify ancient construction and frame
+25,HOE_BUILDING_MARKETPLACE_ANCIENT,Building,Marketplace,../src/assets/buildings/bazaar.webp,EXISTING CANDIDATE,256x256; verify Ancient period fit
+26,HOE_ICON_RESOURCE_FOOD,Resource Icon,Food,masters/resources/HOE_ICON_RESOURCE_FOOD_01.png,EXISTING SAMPLE + MASKED,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+27,HOE_ICON_RESOURCE_WOOD,Resource Icon,Wood,masters/resources/HOE_ICON_RESOURCE_WOOD_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+28,HOE_ICON_RESOURCE_STONE,Resource Icon,Stone,masters/resources/HOE_ICON_RESOURCE_STONE_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+29,HOE_ICON_RESOURCE_GOLD,Resource Icon,Gold,masters/resources/HOE_ICON_RESOURCE_GOLD_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+30,HOE_ICON_RESOURCE_CLAY,Resource Icon,Clay,masters/resources/HOE_ICON_RESOURCE_CLAY_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+31,HOE_ICON_RESOURCE_BRONZE,Resource Icon,Bronze,masters/resources/HOE_ICON_RESOURCE_BRONZE_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+32,HOE_ICON_RESOURCE_HORSES,Resource Icon,Horses,masters/resources/HOE_ICON_RESOURCE_HORSES_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+33,HOE_ICON_RESOURCE_FISH,Resource Icon,Fish,masters/resources/HOE_ICON_RESOURCE_FISH_01.png,NEW DRAFT,1024px master and 256/128/64/48 derivatives in package; draft pending approval.
+34,HOE_ICON_TECH_MASONRY,Technology Icon,Masonry,../src/assets/tech/masonry.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+35,HOE_ICON_TECH_IRRIGATION,Technology Icon,Irrigation,masters/technology/HOE_ICON_TECH_IRRIGATION_01.png,NEW DRAFT,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+36,HOE_ICON_TECH_WHEEL,Technology Icon,Wheel,../src/assets/tech/wheel.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+37,HOE_ICON_TECH_BRONZE_WORKING,Technology Icon,Bronze Working,masters/technology/HOE_ICON_TECH_BRONZE_WORKING_01.png,EXISTING SAMPLE + MASKED,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+38,HOE_ICON_TECH_ARCHERY,Technology Icon,Archery,../src/assets/tech/archery.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+39,HOE_ICON_TECH_CHARIOTRY,Technology Icon,Chariotry,masters/technology/HOE_ICON_TECH_CHARIOTRY_01.png,NEW DRAFT,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+40,HOE_ICON_TECH_AGRICULTURE,Technology Icon,Agriculture,../src/assets/tech/agriculture.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+41,HOE_ICON_TECH_MINING,Technology Icon,Mining,masters/technology/HOE_ICON_TECH_MINING_01.png,NEW DRAFT,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+42,HOE_ICON_TECH_TRADE,Technology Icon,Trade,masters/technology/HOE_ICON_TECH_TRADE_01.png,NEW DRAFT,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+43,HOE_ICON_TECH_SAILING,Technology Icon,Sailing,../src/assets/tech/navigation.webp,EXISTING CANDIDATE — navigation substitute,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+44,HOE_ICON_TECH_POTTERY,Technology Icon,Pottery,../src/assets/tech/pottery.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+45,HOE_ICON_TECH_WRITING,Technology Icon,Writing,../src/assets/tech/writing.webp,EXISTING CANDIDATE,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+46,HOE_ICON_TECH_PRIESTHOOD,Technology Icon,Priesthood,masters/technology/HOE_ICON_TECH_PRIESTHOOD_01.png,NEW DRAFT,Existing candidate or new vector medallion; check exact research node mapping and historical branch.
+47,HOE_EMBLEM_CULTURE_WOODLAND,Culture Emblem,Woodland,masters/emblems/HOE_EMBLEM_CULTURE_WOODLAND.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
+48,HOE_EMBLEM_CULTURE_MOUNTAIN,Culture Emblem,Mountain,masters/emblems/HOE_EMBLEM_CULTURE_MOUNTAIN.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
+49,HOE_EMBLEM_CULTURE_PLAINS,Culture Emblem,Plains,masters/emblems/HOE_EMBLEM_CULTURE_PLAINS.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
+50,HOE_EMBLEM_CULTURE_COASTAL,Culture Emblem,Coastal,masters/emblems/HOE_EMBLEM_CULTURE_COASTAL.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
+51,HOE_EMBLEM_CULTURE_DESERT,Culture Emblem,Desert,masters/emblems/HOE_EMBLEM_CULTURE_DESERT.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
+52,HOE_EMBLEM_CULTURE_ARCTIC,Culture Emblem,Arctic,masters/emblems/HOE_EMBLEM_CULTURE_ARCTIC.png,NEW DRAFT,PNG master plus editable SVG; verify field division and charge against Art Bible §6.
