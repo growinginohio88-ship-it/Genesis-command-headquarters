@@ -71,7 +71,10 @@ test('land engagements persist across campaign turns and a player retreat resolv
   assert.equal(engagement.phase, 'engagement', 'Ancient battles retain the simple tactical baseline');
 
   state.turn += 1;
+  attacker.order = { stance: 'move', targetId: border.friendly };
   systems.militaryUpdates(state);
+  assert.equal(attacker.territoryId, border.enemy, 'ordinary movement cannot silently disengage a fighting army');
+  assert.ok(state.activeEngagements[engagement.key]?.lastRound, 'combat telemetry persists with the engagement');
   assert.equal(state.activeEngagements[engagement.key]?.rounds, 2,
     'the engagement must continue into the next campaign turn rather than resolve immediately');
 
