@@ -19,6 +19,7 @@ import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
+import { delegatedBattlePlan, tacticalCommandExecution } from '../sim/combat_operations.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTIVES, DIRECTIVE_BY_ID, runGovernanceAction } from '../sim/governance.js';
@@ -893,11 +894,10 @@ export class GameUI {
     const fmtN = n => Math.round(n || 0).toLocaleString();
     const att = rep.att || {}, def = rep.def || {};
     const attDep = Math.max(1, att.deployed || 1), defDep = Math.max(1, def.deployed || 1);
-    const attRemPct = Math.max(4, Math.min(96, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
-    const defRemPct = Math.max(4, Math.min(96, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
-    const finalAttShare = attWins
-      ? Math.min(88, 52 + Math.round((1 - (def.remaining ?? 0) / defDep) * 36))
-      : Math.max(12, 48 - Math.round((1 - (att.remaining ?? 0) / attDep) * 36));
+    const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
+    const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
+    const pressure = rep.combatRounds?.at(-1)?.attackerPressure;
+    const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
     const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
     const defGen = attWins ? rep.loserGeneral : rep.winnerGeneral;
     const sideCol = (label, name, gen, stats, isWin) =>
@@ -937,7 +937,7 @@ export class GameUI {
           '<div class="bt-gen ' + (attWins ? 'win' : 'lose') + '"><div class="portrait">⚔</div><div><b>' + esc(attGen || 'Field Command') + '</b><span>Attacker</span></div></div>' +
           '<div class="bt-gen ' + (!attWins ? 'win' : 'lose') + '"><div class="portrait">⛨</div><div><b>' + esc(defGen || 'Field Command') + '</b><span>Defender</span></div></div>' +
         '</div>' +
-        '<div class="bt-ground"><div class="bt-ground-label"><span>GROUND HELD</span><span>FRONT LINE</span></div>' +
+        '<div class="bt-ground"><div class="bt-ground-label"><span>LAST ROUND STRENGTH SHARE</span><span>NOT TERRITORY CONTROL</span></div>' +
           '<div class="bt-front" id="bt-front"><div class="bt-front-att" style="width:50%" data-final="' + finalAttShare + '"></div>' +
           '<div class="bt-front-def" style="width:50%" data-final="' + (100 - finalAttShare) + '"></div>' +
           '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
@@ -2584,7 +2584,7 @@ export class GameUI {
       ${history.length ? `<div class="sec">RECENT PHASES</div><table class="eng-history"><thead><tr><th>Round / phase</th><th>Attacker left</th><th>Defender left</th></tr></thead><tbody>${history.map(r=>`<tr><td>${r.round} · ${esc(phaseLabels[r.phase] || r.phase)}</td><td>${r.attackerRemaining.toLocaleString()}</td><td>${r.defenderRemaining.toLocaleString()}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
-      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${army.auto ? 'Delegated · saved plan: ' : 'Direct command · current plan: '}${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan => !plan.requires || knows(st, pid, plan.requires)).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
+      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${army.auto ? 'Delegated · next plan: ' : 'Direct command · current plan: '}${esc(army.auto ? BATTLE_PLANS[delegatedBattlePlan(st, army, engagement.nextPhase || engagement.phase)]?.name || 'Standard' : BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')} · Command execution ${Math.round(tacticalCommandExecution(st, army)*100)}%</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan => !plan.requires || knows(st, pid, plan.requires)).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
       ${!engagement.naval && knows(st, pid, 'chivalry') ? `<div class="sec">PHASE TACTICS · CHIVALRY</div><p class="note">These commands counter the opposing formation and take effect in the next combat round.</p>` + attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current tactic: ${esc(TACTICS[army.tactic]?.name || 'Commander default')}</span><div class="acts">${Object.entries(TACTICS).map(([id, tactic]) => `<button class="act sm ${army.tactic === id ? 'primary' : ''}" data-engage-tactic="${army.id}" data-tactic="${id}" title="${esc(tactic.text)}">${esc(tactic.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') : ''}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;

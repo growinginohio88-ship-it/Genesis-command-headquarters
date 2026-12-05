@@ -1201,8 +1201,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const before = countArmiesMen([army]);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
-    applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
+    const loss = before > 0 ? Math.max(0, (before - countArmiesMen([army])) / before) : 0;
+    applyCombatOutcome(s, army, { casualtyShare: loss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
       grantArmyExperience(army, attackerAhead, 0.7 + ratio);
       grantCommanderExperience(s, army, attackerAhead);
@@ -1210,8 +1212,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   }
   for (const army of def) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const before = countArmiesMen([army]);
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
-    applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
+    const loss = before > 0 ? Math.max(0, (before - countArmiesMen([army])) / before) : 0;
+    applyCombatOutcome(s, army, { casualtyShare: loss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
       grantArmyExperience(army, !attackerAhead, 0.7 + ratio);
       grantCommanderExperience(s, army, !attackerAhead);
