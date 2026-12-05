@@ -147,3 +147,38 @@ test('AI government priorities adapt to archetype, war pressure, prosperity, fai
   assert.ok(religious.indexOf('theocracy') < religious.indexOf('republic'));
   assert.ok(diplomatic.indexOf('democratic_republic') < diplomatic.indexOf('vanguard_state'));
 });
+
+
+test('Low, Medium and Full AI density produce ordered, deterministic starting footprints', () => {
+  const footprints = ['Low', 'Medium', 'Full'].map((aiDensity) => {
+    const first = generateWorld({
+      seed: 20261204,
+      startEra: 'ancient',
+      selectedNationId: ROSTER.find(n => n.era === 'ancient').id,
+      aiDensity,
+      difficulty: 'Classic',
+    });
+    const second = generateWorld({
+      seed: 20261204,
+      startEra: 'ancient',
+      selectedNationId: ROSTER.find(n => n.era === 'ancient').id,
+      aiDensity,
+      difficulty: 'Classic',
+    });
+    assert.deepEqual([...second.owners.entries()], [...first.owners.entries()],
+      `${aiDensity} density must be deterministic for a fixed seed`);
+    return {
+      density: aiDensity,
+      aiNations: Object.keys(first.civilizations).length,
+      occupiedTerritories: first.owners.size,
+    };
+  });
+  assert.ok(footprints[0].occupiedTerritories < footprints[1].occupiedTerritories,
+    'Low density must begin with fewer occupied territories than Medium');
+  assert.ok(footprints[1].occupiedTerritories < footprints[2].occupiedTerritories,
+    'Medium density must begin with fewer occupied territories than Full');
+  assert.ok(footprints[0].aiNations < footprints[1].aiNations,
+    'Low density must begin with fewer AI nations than Medium');
+  assert.ok(footprints[1].aiNations < footprints[2].aiNations,
+    'Medium density must begin with fewer AI nations than Full');
+});
