@@ -19,6 +19,7 @@ import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
 import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
+import { futureSceneHtml, futureBattleKind, futureCityKind } from './future_visuals.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
@@ -425,7 +426,8 @@ export class GameUI {
     // At most one completed player-involved city event in the existing turn report.
     const cityEvent = (this.st.newsLog || []).find(n => n.turn === this.st.turn && (n.civIds || []).includes(pid) && cityClipId(n, this.st.civilizations?.[this.st.territories?.[n.territoryId]?.owner]?.eraId, !!this.st.cities?.[n.territoryId]));
     const citySceneId = cityEvent && cityClipId(cityEvent, this.st.civilizations?.[this.st.territories?.[cityEvent.territoryId]?.owner]?.eraId, !!this.st.cities?.[cityEvent.territoryId]);
-    const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development');
+    const futureCity = (this.st.newsLog || []).find(n => n.turn === this.st.turn && (n.civIds || []).includes(pid) && futureCityKind(n, this.st.civilizations?.[this.st.territories?.[n.territoryId]?.owner]?.eraId, !!this.st.cities?.[n.territoryId]));
+    const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development') || (futureCity ? futureSceneHtml(futureCityKind(futureCity, this.st.civilizations?.[this.st.territories?.[futureCity.territoryId]?.owner]?.eraId, true), this.prefs, reducedMotion()) : '');
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
     else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
   }
@@ -928,7 +930,7 @@ export class GameUI {
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
     const battleSceneId = battleClipId(rep);
-    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield');
+    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
     const fallbackEra = eraKey(rep.eraId);
     const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =
@@ -1840,7 +1842,7 @@ export class GameUI {
       .filter(report => report.attackerId === pid || report.defenderId === pid)
       .slice(-5).reverse();
     if (orbitalReports.length) {
-      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + orbitalReports.map(report => {
+      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + futureSceneHtml('orbital', this.prefs, reducedMotion()) + orbitalReports.map(report => {
         const ownAttacking = report.attackerId === pid;
         const enemyId = ownAttacking ? report.defenderId : report.attackerId;
         const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
@@ -2149,13 +2151,6 @@ export class GameUI {
       if (res.ok) this.refresh();
       return;
     }
-    if (a === 'galactic-op') {
-      const targetId = b.dataset.t, opId = b.dataset.op;
-      const result = this.s.commitImmediate(draft => executeGalacticOp(draft, pid, targetId, opId, item => pushNews(draft, { ...item, turn: draft.turn + 1 })));
-      this.toast(result.ok ? result.summary : result.reason, !result.ok);
-      if (result.ok) this.refresh();
-      return;
-    }
     if (a === 'retire-campaign') { this.retireCampaign(); return; }
     if (a === 'retirement-report') { this.showRetirementFinale(st.retirementRecord); return; }
     if (a === 'event-art-view') {
@@ -2208,17 +2203,11 @@ export class GameUI {
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
       if (res.ok) {
         this.playCue('orbital');
-        this.shakeMap();
-        this.map.animateTo(tid, Math.max(4.5, this.map.cam.z), 500);
-        this.map.triggerEffect(opId === 'turbolaser_barrage' ? 'turbolaser' : opId, tid);
+        if (!reducedMotion() && !this.prefs?.motion) this.shakeMap();
         this.refresh();
-        this.showCinematic({
-          video: 'src/assets/cinematics/orbital_strike.mp4',
-          art: 'src/assets/eras/future_space.webp',
-          kicker: 'ORBITAL THEATRE OPERATION',
-          title: opId.replace(/_/g, ' ').toUpperCase(),
-          body: res.summary,
-        });
+        this.map.triggerEffect(opId, tid);
+        const scene = futureSceneHtml(opId, this.prefs, reducedMotion());
+        if (scene) this.modal('ORBITAL THEATRE OPERATION', GALACTIC_OPS.find(o => o.id === opId)?.name || 'Operation', scene + '<p class="note">' + esc(res.summary) + '</p>', [['CONTINUE', null]]);
       }
       return;
     }
