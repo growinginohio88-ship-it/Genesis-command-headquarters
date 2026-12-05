@@ -27,17 +27,43 @@ export function preserveCampaignHistory(previous, next) {
     if (current[g.id]?.alive || (!current[g.id] && !old)) continue;
     const served = Math.max(g.turnsServed || 0, old?.turnsServed || 0);
     // A distinguished career, historical figure, or demonstrated service merits remembrance.
-    if (!g.historical && served < 5 && !(g.stats?.wins || old?.stats?.wins)) continue;
-    archive.people.push({ id: g.id, name: g.name, trait: g.trait, historical: !!g.historical, served, born: g.born ?? null, role: old?.role && old.role !== 'none' ? old.role : g.role || 'none', wins: g.stats?.wins || old?.stats?.wins || 0, rank: g.commanderRank || old?.commanderRank || null, recordedTurn: next.turn });
+    if (!g.historical && (g.tier || 1) < 4 && served < 5 && !(g.stats?.wins || old?.stats?.wins)) continue;
+    archive.people.push({ id: g.id, name: g.name, trait: g.trait, tier: g.tier ?? null, historical: !!g.historical, served, born: g.born ?? null, role: old?.role && old.role !== 'none' ? old.role : g.role || 'none', wins: g.stats?.wins || old?.stats?.wins || 0, rank: g.commanderRank || old?.commanderRank || null, recordedTurn: next.turn });
     people.add(g.id);
   }
+  archive.people = withNotableCareers(archive.people, next.gpLegacy?.[pid]);
+
+}
+// Earlier Hall of Heroes records have no person ID and date retirement before the turn counter advances.
+function withNotableCareers(people, notable = []) {
+  if (!notable.length) return people;
+  const combined = [...people];
+  const byId = new Map(combined.map((p, i) => [p.id, i]));
+  for (const entry of notable) {
+    const legacyId = JSON.stringify([entry.name, entry.trait, entry.turn]);
+    const id = entry.id ?? legacyId;
+    let index = byId.get(id);
+    if (index == null && !entry.id) {
+      index = combined.findIndex(p => p.name === entry.name && p.trait === entry.trait &&
+        (p.recordedTurn === entry.turn || p.recordedTurn === entry.turn + 1));
+      if (index < 0) index = undefined;
+    }
+    if (index != null) {
+      const person = combined[index];
+      if (entry.tier && !person.tier) combined[index] = { ...person, tier: entry.tier };
+    } else {
+      byId.set(id, combined.length);
+      combined.push({ id, name: entry.name, trait: entry.trait, historical: !!entry.historical, tier: entry.tier,
+        wins: entry.wins || 0, role: entry.role, served: entry.served, recordedTurn: entry.turn });
+    }
+  }
+  return combined;
 }
 export function campaignHistoryOf(state, civId) {
   const own = (state.newsLog || []).filter(n => (n.civIds || []).includes(civId) && important(n));
   if (civId !== state.playerCivilizationId) return { events: own, people: [] };
   const history = state.campaignHistory;
-  if (!history) return { events: own, people: [] };
   const byKey = new Map();
-  for (const n of [...(history.events || []), ...own]) byKey.set(key(n), n);
-  return { events: [...byKey.values()].sort((a,b) => (a.turn || 0) - (b.turn || 0)), people: history.people || [] };
+  for (const n of [...(history?.events || []), ...own]) byKey.set(key(n), n);
+  return { events: [...byKey.values()].sort((a,b) => (a.turn || 0) - (b.turn || 0)), people: withNotableCareers(history?.people || [], state.gpLegacy?.[civId]) };
 }

@@ -1,4 +1,5 @@
 import { peopleOfLand } from './transform.js';
+import { seedStartingPeople, withGreatPeopleIndex } from './great_people.js';
 import { townSlots, townLevelCap, aiTownFocus } from './towns.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
 /** Static map index, world generation and the initial CampaignState. */
@@ -689,6 +690,8 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   }
   state.meta.nextIds = { army: armySeq, gp: 1, civ: Object.keys(state.civilizations).length + 1, news: 1 };
   state.meta.lastCommittedTurn = 0;
+  // R02: every playable nation begins with a useful handful of basic people and a pool of candidates to choose from
+  withGreatPeopleIndex(state, () => { for (const id of Object.keys(state.civilizations)) seedStartingPeople(state, id, { assign: true }); });
   pushNews(state, { kind: 'founding', text: `${player.displayName} is founded in ${pTerr.name}.`, civIds: [player.id], territoryId: homelandId, importance: 3 });
   return state;
 }

@@ -1,0 +1,471 @@
+/**
+ * R02 — Great People: talent pool, unified cap, careers, culture names and automation (Claude, 5 Dec 2026).
+ *
+ * Two numbers, kept apart on purpose (CEO, 5 Dec):
+ *  - The TALENT POOL is the list of candidates a nation can choose from. It grows from population, education,
+ *    temples, institutions and technology toward an era target (20 Ancient ... 200 Future, GP_BALANCE.poolTargets).
+ *  - The people IN SERVICE are tied to real posts: the ruler, unlocked council seats, governors, generals,
+ *    junior commanders, clergy posts and a small reserve. canGainGreatPerson() is the one cap used by natural rise,
+ *    Seek Great Person and battlefield promotion.
+ *
+ * State (all optional, so older saves load and are topped up on their next turn):
+ *  state.talent[civId] = { pool: [serial...], next, acc, legends: { serial: name }, seeded: true }
+ *  gp.careerXp, gp.tier (1..5), gp.track         — careers (gp.xp stays the military commander XP it already was)
+ *  state.gpLegacy[civId] = [{ name, trait, tier, historical, turn }] — notable people who passed into history
+ *  civ.gpAutomation = true                        — the player lets the court fill vacant posts each turn
+ *
+ * Candidates are compact: an ordinary candidate is just a serial number, and everything about them (name, trait,
+ * starting tier) is derived from the campaign seed. Only legendary candidates store their name.
+ */
+import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, CULTURE_NAMES, eraBand, historicalTraitFor } from '../data/great_people.js';
+import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
+import { ERA_BY_ID } from '../data/rules.js';
+import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
+import { COUNCIL_SEATS } from '../data/council.js';
+import { isSeatUnlocked, ensureCouncil } from './council.js';
+import { maxJuniorCommanders } from './command_structure.js';
+import { terr } from './world.js';
+
+/* ---------- deterministic helpers ---------- */
+function h32(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13;
+  return h >>> 0;
+}
+const pickH = (arr, h) => arr[h % arr.length];
+const unit = (h) => (h % 100000) / 100000;
+
+/* A batch index for the once-a-turn pass over every nation (see withGreatPeopleIndex). Outside a batch, plain scans. */
+let BATCH = null;
+const aliveOf = (state, civId) => (BATCH?.state === state ? (BATCH.gp.get(civId) || []) : Object.values(state.greatPeople || {})).filter(g => g.civId === civId && g.alive);
+const ownedTerritories = (state, civId) => BATCH?.state === state ? (BATCH.terr.get(civId) || []).filter(t => t.owner === civId) : Object.values(state.territories || {}).filter(t => t.owner === civId);
+/** Run fn with per-nation lists built once. People recruited inside the batch are added to the index as they appear. */
+export function withGreatPeopleIndex(state, fn) {
+  const gp = new Map(), terr = new Map();
+  for (const g of Object.values(state.greatPeople || {})) { if (!gp.has(g.civId)) gp.set(g.civId, []); gp.get(g.civId).push(g); }
+  for (const t of Object.values(state.territories || {})) if (t.owner) { if (!terr.has(t.owner)) terr.set(t.owner, []); terr.get(t.owner).push(t); }
+  const prev = BATCH; BATCH = { state, gp, terr };
+  try { return fn(); } finally { BATCH = prev; }
+}
+const knowsTech = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
+const eraIdOf = (state, civId) => state.civilizations?.[civId]?.eraId || 'ancient';
+
+export function cultureOfGpCiv(state, civId) {
+  const c = state.civilizations?.[civId];
+  const capT = c?.capitalId ? terr(c.capitalId) : null;
+  return CULTURE_BY_ID[c?.cultureId] ?? CULTURE_BY_ID[capT?.cultureId] ?? CULTURE_BY_ID[state.territories?.[c?.capitalId]?.cultureId] ?? CULTURE_BY_ID.oceanian;
+}
+
+/* ---------- pool size and growth ---------- */
+export function poolTarget(state, civId) {
+  return GP_BALANCE.poolTargets[eraIdOf(state, civId)] ?? GP_BALANCE.poolTargets.ancient;
+}
+
+const SCHOOL = /library|university|academy|school|college|laborator|research|institute|observatory|museum|archive/;
+const SHRINE = /temple|monastery|cathedral|shrine|mosque|church|abbey|pagoda|sanctuary|ziggurat/;
+/** Talent sources: what makes candidates appear. Returned as a breakdown so the UI can explain the rate. */
+export function talentSources(state, civId) {
+  const terrs = ownedTerritories(state, civId);
+  let pop = 0, schools = 0, shrines = 0, cities = 0;
+  for (const t of terrs) {
+    pop += t.pop || 0;
+    const c = state.cities?.[t.id];
+    if (!c || c.ruins) continue;
+    cities++;
+    for (const b of c.buildings || []) { if (SCHOOL.test(b)) schools++; else if (SHRINE.test(b)) shrines++; }
+  }
+  const known = state.research?.[civId]?.known?.length || 0;
+  const laws = (state.lawsAndDecisions?.[civId]?.laws || []).length;
+  const rows = [
+    { id: 'base', label: 'Court and households', value: 0.3 },
+    { id: 'population', label: 'Population', value: Math.min(1.5, pop / 150) },
+    { id: 'cities', label: 'Cities', value: Math.min(0.8, cities * 0.04) },
+    { id: 'education', label: 'Libraries, schools, universities', value: Math.min(1.5, schools * 0.15) },
+    { id: 'temples', label: 'Temples and monasteries', value: Math.min(0.8, shrines * 0.1) },
+    { id: 'knowledge', label: 'Technologies known', value: Math.min(1.2, known * 0.012) },
+    { id: 'institutions', label: 'Laws and institutions', value: Math.min(0.5, laws * 0.05) },
+  ];
+  if (knowsTech(state, civId, 'philosophy')) rows.push({ id: 'philosophy', label: 'Philosophy', value: 0.3 });
+  if (knowsTech(state, civId, 'printing_press') || knowsTech(state, civId, 'printing')) rows.push({ id: 'printing', label: 'Printing', value: 0.3 });
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  return { rows, total: Math.round(total * 100) / 100 };
+}
+
+export function talentOf(state, civId) {
+  state.talent ??= {};
+  const t = state.talent[civId] ??= { pool: [], next: 1, acc: 0, legends: {} };
+  t.pool ??= []; t.legends ??= {}; t.next ??= 1; t.acc ??= 0;
+  return t;
+}
+
+/** Names already in use anywhere (living or remembered), so a legend is never duplicated. */
+function usedNames(state) {
+  if (BATCH?.state === state && BATCH.used) return BATCH.used;
+  const used = new Set(Object.values(state.greatPeople || {}).map(g => g.name));
+  for (const t of Object.values(state.talent || {})) for (const n of Object.values(t.legends || {})) used.add(n);
+  if (BATCH?.state === state) BATCH.used = used;
+  return used;
+}
+
+function addCandidate(state, civId, used) {
+  const T = talentOf(state, civId);
+  const serial = T.next++;
+  const seed = state.meta?.seed ?? 0;
+  const h = h32(`cand:${seed}:${civId}:${serial}`);
+  if (unit(h) < GP_BALANCE.legendaryChance) {
+    const civ = state.civilizations[civId];
+    const culture = cultureOfGpCiv(state, civId);
+    const roster = (TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current]?.greatPeople || []).filter(n => !used.has(n));
+    const local = (culture?.people || []).filter(n => !used.has(n));
+    const src = roster.length && unit(h32(`r:${h}`)) < GP_BALANCE.rosterLegendaryShare ? roster : local.length ? local : roster;
+    if (src.length && civ) { const name = pickH(src, h32(`n:${h}`)); T.legends[serial] = name; used.add(name); }
+  }
+  T.pool.push(serial);
+  return serial;
+}
+
+/** Grow the pool by this turn's talent rate; a full pool slowly refreshes (the longest-waiting ordinary candidate moves on). */
+export function growTalent(state, civId, years = 1) {
+  const T = talentOf(state, civId);
+  const target = poolTarget(state, civId);
+  T.acc += talentSources(state, civId).total * Math.max(0.25, Math.min(2, years / 5));
+  const used = usedNames(state);
+  const added = [];
+  while (T.acc >= 1) {
+    T.acc -= 1;
+    if (T.pool.length >= target) {
+      const i = T.pool.findIndex(s => !T.legends[s]);
+      if (i < 0) break;
+      T.pool.splice(i, 1);
+    }
+    added.push(addCandidate(state, civId, used));
+  }
+  while (T.pool.length > target) { // era caps never shrink a pool by force except after a downgrade (loaded saves)
+    const i = T.pool.findIndex(s => !T.legends[s]); if (i < 0) break; T.pool.splice(i, 1);
+  }
+  return added;
+}
+
+/* ---------- candidates ---------- */
+const TRAIT_IDS = GREAT_PERSON_TRAITS.map(t => t.id);
+function generatedTrait(state, civId, h) {
+  // weight toward what the nation's era actually needs: clergy and builders early, scholars and industry later
+  const idx = ERA_BY_ID[eraIdOf(state, civId)]?.index ?? 0;
+  const weights = TRAIT_IDS.map(id => {
+    let w = 1;
+    if (id === 'cleric') w = idx <= 3 ? 1.6 : 1.1;
+    if (id === 'industrialist' || id === 'visionary') w = idx >= 5 ? 1.4 : 0.5;
+    if (id === 'horselord') w = idx >= 6 ? 0.3 : 1;
+    if (id === 'admiral') w = state.civilizations?.[civId]?.people === 'Coastal People' ? 1.5 : 0.8;
+    return w;
+  });
+  const sum = weights.reduce((a, b) => a + b, 0);
+  let x = unit(h) * sum;
+  for (let i = 0; i < weights.length; i++) { x -= weights[i]; if (x <= 0) return TRAIT_IDS[i]; }
+  return TRAIT_IDS[TRAIT_IDS.length - 1];
+}
+
+/** Culture-correct generated name from curated lists (data/great_people.js). */
+export function generatedNameFor(cultureId, h) {
+  const L = CULTURE_NAMES[cultureId] || CULTURE_NAMES.oceanian;
+  const g = pickH(L.given, h), f = pickH(L.family, h32(`f:${h}`));
+  return L.order === 'fg' ? `${f} ${g}` : `${g} ${f}`;
+}
+
+/** A candidate as the player sees it. Ordinary candidates are derived from the seed; legends carry their stored name. */
+export function candidateOf(state, civId, serial, sources = null) {
+  const T = state.talent?.[civId];
+  const seed = state.meta?.seed ?? 0;
+  const h = h32(`cand:${seed}:${civId}:${serial}`);
+  const legend = T?.legends?.[serial];
+  const culture = cultureOfGpCiv(state, civId);
+  if (legend) return { serial, name: legend, trait: historicalTraitFor(legend), tier: 3, historical: true, track: TRACK_OF_TRAIT[historicalTraitFor(legend)] };
+  const trait = generatedTrait(state, civId, h32(`t:${h}`));
+  const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
+  const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
+  return { serial, name: generatedNameFor(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
+}
+
+export function listCandidates(state, civId) {
+  const sources = talentSources(state, civId);
+  return (state.talent?.[civId]?.pool || []).map(serial => candidateOf(state, civId, serial, sources));
+}
+
+/* ---------- posts and the one cap ---------- */
+/** Real posts a nation can fill. The number of people in service is tied to these (CEO, 5 Dec). */
+export function postsOf(state, civId) {
+  const civ = state.civilizations?.[civId];
+  if (!civ) return { total: 0, rows: [] };
+  const seats = COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)).length + (state.councilExtraSeats?.[civId] || 0);
+  const cities = ownedTerritories(state, civId).filter(t => state.cities?.[t.id] && !state.cities[t.id].ruins).length;
+  const armies = Object.values(state.armies || {}).filter(a => a.owner === civId).length;
+  const juniors = Math.min(armies, 4) * maxJuniorCommanders(state, civId);
+  const clergy = clergyPosts(state, civId);
+  const rows = [
+    { id: 'leader', label: 'Ruler\'s chief adviser', value: 1 },
+    { id: 'council', label: 'Council seats', value: seats },
+    { id: 'governors', label: 'Governorships', value: Math.min(GP_BALANCE.maxGovernorPosts, cities) },
+    { id: 'generals', label: 'Army and fleet commands', value: Math.min(GP_BALANCE.maxGeneralPosts, armies) },
+    { id: 'juniors', label: 'Junior commands', value: juniors },
+    { id: 'clergy', label: 'Clergy posts', value: clergy },
+    { id: 'reserve', label: 'Reserve', value: GP_BALANCE.reserveSlots },
+  ];
+  return { total: rows.reduce((a, r) => a + r.value, 0), rows };
+}
+
+/** Clergy posts: one per two temples (or similar), more with a state faith; R07 adds missionary and head-of-faith offices. */
+export function clergyPosts(state, civId) {
+  let shrines = 0;
+  for (const t of ownedTerritories(state, civId)) for (const b of state.cities?.[t.id]?.buildings || []) if (SHRINE.test(b)) shrines++;
+  const civ = state.civilizations?.[civId];
+  return Math.min(10, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + (state.clergyExtraPosts?.[civId] || 0));
+}
+
+export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
+
+/** The single cap used by natural rise, Seek Great Person and battlefield promotion. */
+export function canGainGreatPerson(state, civId) {
+  return aliveOf(state, civId).length < activePeopleCap(state, civId);
+}
+
+/* ---------- careers ---------- */
+export function careerTier(gp) {
+  if (!gp) return 1;
+  const xp = gp.careerXp || 0;
+  let tier = 1;
+  GP_BALANCE.tierXp.forEach((need, i) => { if (xp >= need) tier = i + 1; });
+  return Math.max(tier, gp.tier || 1);
+}
+export function tierMultiplier(gp) { return 1 + (careerTier(gp) - 1) * GP_BALANCE.tierEffect; }
+
+export function trackOf(gp) { return gp?.track || TRACK_OF_TRAIT[gp?.trait] || 'civil'; }
+
+/** Rank title by track, tier, era band and culture (e.g. a Roman Legate, a Mongol Tumen Leader, a medieval Bishop). */
+export function careerRankTitle(state, gp) {
+  const track = trackOf(gp);
+  const civ = state.civilizations?.[gp.civId];
+  const band = eraBand(civ?.eraId);
+  const culture = cultureOfGpCiv(state, gp.civId)?.id;
+  const ladder = CULTURE_RANKS[culture]?.[track]?.[band] || CAREER_TRACKS[track]?.ranks?.[band] || CAREER_TRACKS.civil.ranks[band];
+  return ladder[careerTier(gp) - 1];
+}
+
+/** Next tier progress for the UI. */
+export function careerProgress(gp) {
+  const tier = careerTier(gp), xp = gp.careerXp || 0;
+  const next = GP_BALANCE.tierXp[tier];
+  return { tier, xp: Math.floor(xp), next: next ?? null, max: tier >= 5 };
+}
+
+function postMatches(gp) {
+  const want = PREFERRED_POST[gp.trait];
+  if (!want) return false;
+  if (want === 'clergy') return gp.role === 'clergy' || (gp.role === 'council' && /steward|diplomacy/.test(gp.assignment || '')) || gp.role === 'governor';
+  return gp.role === want || (want === 'council' && gp.role === 'leader');
+}
+
+/** One turn of service: experience, tier-ups (which lengthen service), and news for the player's notable promotions. */
+export function careerTick(state, pushNews) {
+  for (const gp of Object.values(state.greatPeople || {})) {
+    if (!gp.alive) continue;
+    const before = careerTier(gp);
+    const serving = gp.role && gp.role !== 'none';
+    gp.careerXp = (gp.careerXp || 0) + (serving ? GP_BALANCE.xpPerTurn + (postMatches(gp) ? GP_BALANCE.xpTraitMatch : 0) : GP_BALANCE.xpReserve);
+    // battlefield experience counts toward a military career too
+    if ((gp.role === 'general' || gp.role === 'junior_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
+    const after = careerTier(gp);
+    if (after > before) {
+      gp.tier = after;
+      gp.lifespanTurns = (gp.lifespanTurns || 20) + GP_BALANCE.tierLifespan * (after - before);
+      if (state.civilizations?.[gp.civId]?.isPlayer && after >= 3 && pushNews) pushNews({ kind: 'greatperson', text: `${gp.name} rises to ${careerRankTitle(state, gp)} (career tier ${after}).`, civIds: [gp.civId], importance: after >= 4 ? 2 : 1 });
+    }
+  }
+}
+
+/* ---------- recruiting ---------- */
+export function recruitCost(state, civId, serial = null) {
+  const living = aliveOf(state, civId).length;
+  const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
+  const extra = c ? (c.historical ? GP_BALANCE.recruitLegendary : (c.tier - 1) * GP_BALANCE.recruitPerTier) : 0;
+  return GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living + extra;
+}
+
+/** Which post is most in need of someone, and which traits fit it. */
+export function neededTraits(state, civId) {
+  const civ = state.civilizations[civId];
+  const need = [];
+  if (!civ.leaderGpId || !state.greatPeople?.[civ.leaderGpId]?.alive) need.push('administrator', 'unifier', 'diplomat');
+  const council = state.councils?.[civId] || {};
+  for (const seat of COUNCIL_SEATS) if (isSeatUnlocked(state, civId, seat) && !council[seat.id]) need.push(...(seat.preferredTraits || []));
+  if (Object.values(state.armies || {}).some(a => a.owner === civId && !a.generalId)) need.push('tactician', 'defender', 'conqueror');
+  if (clergyPosts(state, civId) > aliveOf(state, civId).filter(g => g.role === 'clergy').length) need.push('cleric');
+  need.push('administrator', 'builder', 'merchant');
+  return need;
+}
+
+export function bestCandidate(state, civId) {
+  const list = listCandidates(state, civId);
+  if (!list.length) return null;
+  const need = neededTraits(state, civId);
+  const score = (c) => (c.historical ? 100 : 0) + c.tier * 10 + Math.max(0, 8 - (need.indexOf(c.trait) < 0 ? 9 : need.indexOf(c.trait)));
+  return list.slice().sort((a, b) => score(b) - score(a) || a.serial - b.serial)[0];
+}
+
+/** Turn a candidate into a serving Great Person (no cost is charged here: orders and the AI pay before calling). */
+export function recruitCandidate(state, civId, serial = null) {
+  const T = talentOf(state, civId);
+  const c = serial != null && T.pool.includes(serial) ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
+  if (!c) return null;
+  T.pool = T.pool.filter(s => s !== c.serial);
+  delete T.legends[c.serial];
+  state.meta.nextIds ??= {};
+  let n = Number(state.meta.nextIds.gp) || 1;
+  while (state.greatPeople[`gp-${String(n).padStart(4, '0')}`]) n++;
+  state.meta.nextIds.gp = n + 1;
+  const id = `gp-${String(n).padStart(4, '0')}`;
+  const lifeH = h32(`life:${state.meta?.seed ?? 0}:${civId}:${c.serial}`);
+  if (!c.historical) { // no two living people of one nation share a generated name
+    const taken = new Set(aliveOf(state, civId).map(g => g.name));
+    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedNameFor(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`));
+  }
+  const gp = {
+    id, civId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
+    track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
+  };
+  state.greatPeople[id] = gp;
+  if (BATCH?.state === state) { if (!BATCH.gp.has(civId)) BATCH.gp.set(civId, []); BATCH.gp.get(civId).push(gp); }
+  return gp;
+}
+
+/* ---------- appointment and automation ---------- */
+function clearRole(state, gp) {
+  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
+  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
+  if (gp.role === 'leader' && state.civilizations?.[gp.civId]?.leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
+  if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; }
+  gp.role = 'none'; gp.assignment = null;
+}
+
+/** Fill vacant posts with unassigned people, best fit first. Used for the AI every turn and for the player when automation is on. */
+export function autoAppoint(state, civId) {
+  const civ = state.civilizations?.[civId];
+  if (!civ?.alive) return 0;
+  let free = aliveOf(state, civId).filter(g => !g.role || g.role === 'none');
+  if (!free.length) return 0;
+  let made = 0;
+  const take = (pred, sortKey) => {
+    const cands = free.filter(pred).sort(sortKey || ((a, b) => careerTier(b) - careerTier(a)));
+    const g = cands[0]; if (g) free = free.filter(x => x !== g);
+    return g;
+  };
+  const prefer = (traits) => (g) => traits.includes(g.trait);
+  // ruler's chief adviser
+  if (!civ.leaderGpId || !state.greatPeople?.[civ.leaderGpId]?.alive) {
+    const g = take(prefer(['administrator', 'unifier', 'diplomat', 'philosopher'])) || take(() => true);
+    if (g) { g.role = 'leader'; g.assignment = civ.id; civ.leaderGpId = g.id; made++; }
+  }
+  // council seats
+  const council = ensureCouncil(state, civId);
+  for (const seat of COUNCIL_SEATS) {
+    if (!free.length) break;
+    if (!isSeatUnlocked(state, civId, seat) || (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive)) continue;
+    const g = take(prefer(seat.preferredTraits || []));
+    if (g) { council[seat.id] = g.id; g.role = 'council'; g.assignment = seat.id; made++; }
+  }
+  // generals for the largest armies without one
+  const armies = Object.values(state.armies || {}).filter(a => a.owner === civId && !a.generalId)
+    .sort((a, b) => Object.values(b.units || {}).reduce((x, y) => x + y, 0) - Object.values(a.units || {}).reduce((x, y) => x + y, 0));
+  for (const a of armies) {
+    const g = take(prefer(['tactician', 'defender', 'conqueror', 'horselord', 'admiral', 'zealot']));
+    if (!g) break;
+    g.role = 'general'; g.assignment = a.id; a.generalId = g.id; made++;
+  }
+  // clergy posts
+  let clergyOpen = clergyPosts(state, civId) - aliveOf(state, civId).filter(g => g.role === 'clergy').length;
+  while (clergyOpen-- > 0) {
+    const g = take(prefer(['cleric', 'zealot'])); if (!g) break;
+    g.role = 'clergy'; g.assignment = civ.capitalId || null; made++;
+  }
+  // governors for the most populous territories
+  const terrs = ownedTerritories(state, civId).filter(t => !t.governorId && state.cities?.[t.id] && !state.cities[t.id].ruins).sort((a, b) => (b.pop || 0) - (a.pop || 0));
+  for (const t of terrs) {
+    if (!free.length) break;
+    const g = take(prefer(['administrator', 'builder', 'merchant', 'agrarian', 'engineer', 'industrialist', 'unifier', 'zealot', 'scholar', 'philosopher', 'visionary', 'spymaster', 'diplomat', 'cleric'])) || take(() => true);
+    if (!g) break;
+    g.role = 'governor'; g.assignment = t.id; t.governorId = g.id; made++;
+  }
+  return made;
+}
+
+/** Start every nation with a useful handful of basic people and a waiting pool. Safe to call every turn (runs once per nation). */
+export function seedStartingPeople(state, civId, { assign = true } = {}) {
+  const civ = state.civilizations?.[civId];
+  if (!civ?.alive || civ.isTribe) return 0;
+  const T = talentOf(state, civId);
+  if (T.seeded) return 0;
+  T.seeded = true;
+  state.greatPeople ??= {};
+  const used = usedNames(state);
+  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
+  const [lo, hi] = GP_BALANCE.startingPeople;
+  const want = lo + (h32(`start:${state.meta?.seed ?? 0}:${civId}`) % (hi - lo + 1));
+  // a basic court: an administrator, a commander, a cleric, a scholar and a builder or merchant, then the best of the rest
+  const roles = ['administrator', 'tactician', 'cleric', 'scholar', 'builder', 'merchant', 'defender', 'diplomat'];
+  let made = 0, i = 0;
+  while (aliveOf(state, civId).length < want && made < hi) {
+    const role = roles[i++ % roles.length];
+    // starting people are basic, never ready-made legends: draw an ordinary candidate (adding one if needed)
+    let serial = T.pool.find(sr => !T.legends[sr]);
+    if (serial == null) serial = addCandidate(state, civId, new Set([...used, ...Object.values(T.legends)]));
+    if (T.legends[serial]) break;
+    const gp = recruitCandidate(state, civId, serial);
+    if (!gp) break;
+    gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
+    made++;
+  }
+  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
+  if (assign) autoAppoint(state, civId);
+  return made;
+}
+
+/** Remember notable people when they pass (for a Hall of Heroes / Chronicle legacy display, R12). */
+export function recordLegacy(state, gp) {
+  if (!gp || !(gp.historical || careerTier(gp) >= 4 || (gp.stats?.wins || 0) >= 5)) return;
+  state.gpLegacy ??= {};
+  const list = state.gpLegacy[gp.civId] ??= [];
+  list.push({ id: gp.id, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
+  if (list.length > 60) list.splice(0, list.length - 60);
+}
+
+/** Retire someone from their post when they die or leave service. */
+export function releaseFromPost(state, gp) { clearRole(state, gp); }
+
+/** Scaled trait effects for a person in a post: higher career tiers make the same trait count for more. */
+export function scaledTraitEffects(gp, slot) {
+  const base = TRAIT_BY_ID[gp?.trait]?.[slot];
+  if (!base) return null;
+  const k = tierMultiplier(gp);
+  if (k === 1) return base;
+  const out = {};
+  for (const [key, v] of Object.entries(base)) out[key] = typeof v === 'number' ? Math.round(v * k * 100) / 100 : v;
+  return out;
+}
+
+/** AI and automated-player court: recruit at most one candidate a turn when a post is empty and influence allows. */
+export function aiRecruit(state, civId) {
+  const civ = state.civilizations?.[civId];
+  if (!civ?.alive || civ.isTribe) return null;
+  const stock = state.resources?.[civId];
+  const living = aliveOf(state, civId);
+  if (!stock || stock.influence < GP_BALANCE.recruitBase + GP_BALANCE.recruitPerLiving * living.length + 25) return null;
+  if (!talentOf(state, civId).pool.length) return null;
+  if (living.some(g => !g.role || g.role === 'none')) return null;
+  if (!canGainGreatPerson(state, civId)) return null;
+  const cost = recruitCost(state, civId);
+  if (!stock || stock.influence < cost + 25) return null;
+  const gp = recruitCandidate(state, civId, null);
+  if (gp) stock.influence -= cost;
+  return gp;
+}
