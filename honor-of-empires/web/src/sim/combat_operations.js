@@ -19,7 +19,10 @@ const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || 
 /** Capability gates intentionally reference existing technology IDs. */
 export const COMBAT_CAPABILITIES = Object.freeze({
   land_tactics: { requires: ['chivalry'], label: 'Commanded battle tactics' },
-  army_fronts: { requires: ['telegraph'], label: 'Persistent fronts and army groups' },
+  army_fronts: { requires: ['telegraph'], label: 'Defensive army groups and coordinated fronts' },
+  total_defense: { requires: ['trench_warfare'], label: 'Total defense: trench lines, bunkers and defensive doctrine' },
+  total_war: { requires: ['total_war'], label: 'Total war: sustained offensive frontline operations' },
+  mechanized_breakthrough: { requires: ['total_war','mechanized_warfare'], label: 'Mechanized spearhead and breakthrough operations' },
   naval_fleets: { requires: ['sailing'], label: 'Naval fleets and sea engagements' },
   deep_ocean_operations: { requires: ['ocean_navigation'], label: 'Deep-ocean naval operations' },
   air_wings: { requires: ['aviation'], label: 'Air wings and air missions' },
@@ -51,8 +54,112 @@ export function availableCombatCapabilities(state, civId) {
 /** Resolve the visible tactical phase from round count and researched depth. */
 export function engagementPhaseForRound(round, phaseDepth) {
   if (phaseDepth <= 1) return 'engagement';
-  if (round <= 1) return 'opening';
-  return round % 2 === 0 ? 'main_engagement' : 'maneuver';
+  const phases = phaseDepth >= 4
+    ? ['opening', 'main_engagement', 'maneuver', 'assessment']
+    : ['opening', 'main_engagement', 'maneuver'];
+  return phases[(Math.max(1, Math.floor(Number(round) || 1)) - 1) % phases.length];
+}
+
+/** Phase intensity applies to the existing casualty resolver, never a second engine. */
+export function engagementPhaseIntensity(phase) {
+  return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75, naval_contact:.7,naval_exchange:1.2,naval_position:1,naval_reorganize:.75,preparation:.8,offensive:1.2,exploitation:1.05,consolidation:.7,network_contest:.75,precision_strike:1.2,multi_domain_maneuver:1.05,systems_recovery:.7,orbital_detection:.65,orbital_contest:1,orbital_strike:1.2,orbital_recovery:.7 })[phase] ?? 1;
+}
+
+/** Command execution scales with existing commander competence; unled forces still attempt orders. */
+export function tacticalCommandExecution(state, army) {
+  return 0.65 + commanderBonus(state, army) / 16 * 0.35;
+}
+
+/** Stable, research-gated AI plan choice from the same plans used by direct commands. */
+export function delegatedBattlePlan(state, army, phase = 'engagement') {
+  const known = knownTechs(state, army?.owner);
+  if (!known.has('chivalry')) return 'standard';
+  if (army.lowSupply || (army.morale ?? 70) < 45 || (army.fatigue ?? 0) > 65 || ['assessment','consolidation','systems_recovery','naval_reorganize'].includes(phase)) return 'hold_line';
+  if (['main_engagement','offensive','precision_strike'].includes(phase) && known.has('total_war') && (army.morale ?? 70) >= 70) return 'shock_assault';
+  if (['maneuver','exploitation','multi_domain_maneuver'].includes(phase)) return 'flank_encircle';
+  return 'standard';
+}
+
+/** Domain-specific phases share the same persistent combat resolver. No era/date grants capability. */
+export const COMBAT_PHASE_LABELS = Object.freeze({
+  engagement:'Engagement',opening:'Opening',main_engagement:'Engage',maneuver:'Maneuver',assessment:'Assess',
+  naval_contact:'Contact',naval_exchange:'Exchange',naval_position:'Position',naval_reorganize:'Reorganize',
+  preparation:'Preparation',offensive:'Offensive',exploitation:'Exploitation',consolidation:'Consolidation',
+  network_contest:'Network contest',precision_strike:'Precision strike',multi_domain_maneuver:'Multi-domain maneuver',systems_recovery:'Systems recovery',
+  air_detection:'Detection',air_interception:'Interception',air_engagement:'Engagement',air_recovery:'Return to base',
+  orbital_detection:'Tracking',orbital_contest:'Supremacy contest',orbital_strike:'Fleet exchange',orbital_recovery:'Recovery'
+});
+export function combatProfile(state, civId, domain = 'land') {
+  const k = knownTechs(state,civId);
+  if (domain === 'naval') {
+    if (k.has('guided_missiles') || k.has('radar') || k.has('railguns')) return 'naval_advanced';
+    if (k.has('ocean_navigation')) return 'naval_ocean';
+    return 'simple';
+  }
+  if (domain === 'air') return k.has('aviation') ? 'air' : 'simple';
+  if (domain === 'orbital') return k.has('orbital_mechanics') ? 'orbital' : 'simple';
+  if (k.has('neural_networks') || k.has('drone_warfare')) return 'networked';
+  if (k.has('telegraph') || k.has('combined_arms') || k.has('mechanized_warfare')) return 'industrial';
+  if (k.has('chivalry')) return 'commanded';
+  return 'simple';
+}
+const PROFILE_PHASES = {
+  simple:['engagement'],commanded:['opening','main_engagement','maneuver'],
+  industrial:['preparation','offensive','exploitation','consolidation'],
+  networked:['network_contest','precision_strike','multi_domain_maneuver','systems_recovery'],
+  naval_ocean:['naval_contact','naval_exchange','naval_position'],
+  naval_advanced:['naval_contact','naval_exchange','naval_position','naval_reorganize'],
+  air:['air_detection','air_interception','air_engagement','air_recovery'],
+  orbital:['orbital_detection','orbital_contest','orbital_strike','orbital_recovery']
+};
+export function combatPhases(profile) { return (PROFILE_PHASES[profile] || PROFILE_PHASES.simple).slice(); }
+export function domainPhase(profile, round) {
+  const phases = combatPhases(profile);
+  return phases[(Math.max(1,Math.floor(Number(round)||1))-1)%phases.length];
+}
+export function sharedCombatProfile(state, a, b, domain) {
+  const x=combatProfile(state,a,domain), y=combatProfile(state,b,domain);
+  const rank=['simple','commanded','industrial','networked','naval_ocean','naval_advanced','air','orbital'];
+  return rank.indexOf(x)>=rank.indexOf(y)?x:y;
+}
+/** Only actually fielded, research-legal equipment contributes to the specialized phase modifier. */
+export function domainForceProfile(state, civId, units = {}) {
+  const known=knownTechs(state,civId);
+  const result={ total:0,armor:0,artillery:0,screen:0,subsurface:0,carrier:0,standoff:0,unmanned:0,network:0 };
+  for (const [id,count] of Object.entries(units)) {
+    const u=UNIT_BY_ID[id]; const n=Math.max(0,Number(count)||0);
+    if (!u || !n || (u.requires && !known.has(u.requires))) continue;
+    const power=n*Math.max(1, (Number(u.attack)||0)+(Number(u.defense)||0));
+    result.total+=power;
+    if (/tank|armou?red|armor|walker|mech_infantry|hover/.test(id) || u.role==='armor') result.armor+=power;
+    if (u.role==='art' || u.role==='arty' || /artillery|howitzer|rocket_battery/.test(id)) result.artillery+=power;
+    if (u.naval && /destroyer|frigate|corvette|escort/.test(id)) result.screen+=power;
+    if (u.naval && /submarine|submersible/.test(id)) result.subsurface+=power;
+    if (u.naval && /carrier/.test(id)) result.carrier+=power;
+    if (u.naval && /missile|railgun|laser|battleship|dreadnought/.test(id)) result.standoff+=power;
+    if (/drone|ucav/.test(id)) result.unmanned+=power;
+    if (/ew_battalion|ai_command_node/.test(id)) result.network+=power;
+  }
+  for (const key of Object.keys(result)) if(key!=='total') result[key]/=Math.max(1,result.total);
+  return result;
+}
+export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',options={}) {
+  const k=knownTechs(state,civId), a=own||{}, b=enemy||{};
+  const n=(v)=>Number(v)||0; let bonus=0;
+  if(domain==='naval'){
+    if(k.has('ocean_navigation') && phase==='naval_contact') bonus+=.12*n(a.screen);
+    if(k.has('submarines') && phase==='naval_position') bonus+=.22*n(a.subsurface)*(1-n(b.screen));
+    if(k.has('guided_missiles') && phase==='naval_exchange') bonus+=.14*n(a.standoff);
+    if(k.has('radar')) bonus+=.12*n(a.screen)*n(b.subsurface);
+  }else{
+    if(k.has('field_artillery') && ['preparation','offensive'].includes(phase)) bonus+=.18*n(a.artillery);
+    if(k.has('mechanized_warfare') && phase==='exploitation') bonus+=.2*n(a.armor);
+    if(k.has('combined_arms') && ['offensive','exploitation','multi_domain_maneuver'].includes(phase)) bonus+=.16*Math.min(1,2*Math.min(n(a.armor),n(a.artillery)));
+    if(k.has('computers') && phase==='network_contest') bonus+=.18*Math.min(1,n(a.network)*3)*n(b.unmanned);
+    if(k.has('neural_networks') && ['precision_strike','multi_domain_maneuver'].includes(phase)) bonus+=.14*Math.min(1,n(a.network)*3);
+  }
+  if(options.lowSupply) bonus*=.45;
+  return 1+clamp(bonus,0,.25);
 }
 
 /** Early-collapse rule shared by land and naval engagements. */
