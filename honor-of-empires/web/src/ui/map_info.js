@@ -1,5 +1,6 @@
 /* Core Build 0.32: map pop-ups — tap a city, a work, a camp or a battle on the map to see its art and what it does.
  * Numbers come from the economy itself: a building's share is the territory's yield with it minus without it. */
+import { townSites, townAt, TOWN_FOCI, TOWN_LEVELS } from '../sim/towns.js';
 import { territoryYield, cityLevelInfo } from '../sim/effects.js';
 import { yearsPerTurn } from '../sim/util.js';
 import { BUILDING_BY_ID, UNIT_BY_ID, RAIL, ROAD } from '../data/rules.js';
@@ -59,6 +60,15 @@ export function mapInfo(st, hit) {
   const where = `${esc(nameOf(st, tid))}${civ ? ' · ' + esc(civ.displayName) : ''}`;
   const rows = [];
   switch (hit.kind) {
+    case 'town': {
+      const site = townSites(tid)[hit.site], town = townAt(st, tid, hit.site);
+      if (!site) return { title: 'Town site', sub: where, rows, tid };
+      if (!town) return { title: esc(site.n), sub: `Open town site · ${where}`, rows: [['Road', site.r ? `to ${esc(nameOf(st, site.r))}` : 'by the shore']], note: 'Found a village here from the city panel. It grows along the road and takes the focus you choose.', tid };
+      const f = TOWN_FOCI[town.focus];
+      rows.push(['Focus', `${f.icon} ${esc(f.name)}`]);
+      for (const l of [2, 3]) if (f.bonus[l]) rows.push([`${town.level >= l ? '✓' : '○'} ${esc(f.bonus[l].name)}`, `at ${esc(TOWN_LEVELS[l - 1].name)}`]);
+      return { title: esc(site.n), sub: `${esc(TOWN_LEVELS[town.level - 1].name)} · ${where}`, rows, tid };
+    }
     case 'city': {
       if (city.ruins) return { title: `Ruins of ${esc(city.name)}`, sub: where, rows: [['State', 'Burned to the ground']], note: 'Nothing is produced here until the city is rebuilt.', tid };
       const lv = cityLevelInfo(city.level);

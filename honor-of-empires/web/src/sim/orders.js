@@ -21,6 +21,7 @@ import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
 import { FUTURE_ORDERS, futureCost, validateFuture, applyFuture } from './future.js';
+import { TOWN_ORDERS, townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
@@ -36,7 +37,7 @@ const PHASE = {
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
 };
-Object.assign(PHASE, FUTURE_ORDERS);
+Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS);
 export const ORDER_TYPES = Object.keys(PHASE);
 
 export function compareOrders(a, b) {
@@ -77,7 +78,7 @@ export function orderCost(state, o) {
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
     case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
-    default: return FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
+    default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }
 }
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
@@ -553,7 +554,7 @@ function validateBody(o, state, civ, dup) {
       }
     }
     case 'accept_offer': case 'decline_offer': return civ.offers?.some(x => x.id === o.offerId) ? true : 'Offer has expired';
-    default: return FUTURE_ORDERS[o.type] != null ? validateFuture(state, o, civ, dup) : 'Unhandled order';
+    default: return TOWN_ORDERS[o.type] != null ? validateTownOrder(state, o, civ, dup) : FUTURE_ORDERS[o.type] != null ? validateFuture(state, o, civ, dup) : 'Unhandled order';
   }
 }
 
@@ -812,7 +813,7 @@ export function applyOrder(state, o, ctx) {
     case 'covert_op': ctx.covertOp(o); break;
     case 'diplomacy': ctx.diplomacy(o); break;
     case 'accept_offer': case 'decline_offer': ctx.offer(o); break;
-    default: if (FUTURE_ORDERS[o.type] != null) applyFuture(state, o, ctx);
+    default: if (TOWN_ORDERS[o.type] != null) applyTownOrder(state, o, ctx); else if (FUTURE_ORDERS[o.type] != null) applyFuture(state, o, ctx);
   }
 }
 

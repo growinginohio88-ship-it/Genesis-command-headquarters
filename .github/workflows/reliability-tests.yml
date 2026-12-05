@@ -42,6 +42,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/eng013_integration.test.mjs
       - name: ENG-014 era availability regression
         run: node --experimental-default-type=module --test tests/research_era_gates.test.mjs
+      - name: Satellite road towns
+        run: node --experimental-default-type=module --test tests/satellite_towns.test.mjs
       - name: ENG-015 Legacy score regression
         run: node --experimental-default-type=module --test tests/legacy_score.test.mjs
       - name: Galactic Operations regression
