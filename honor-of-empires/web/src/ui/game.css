@@ -881,3 +881,25 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
 .centered-chooser { left:50%; top:15%; transform:translateX(-50%); max-height:75%; max-width:92%; }
 .centered-chooser .chooser-options { display:flex; flex-direction:column; overflow:auto; min-height:0; }
 .centered-chooser input { font:inherit; padding:8px; }
+.option-help {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.tactic-action { display: inline-flex; align-items: center; }
+.tactic-group > summary { cursor: pointer; padding: 7px 0; }
+.option-help span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+}

@@ -1,6 +1,8 @@
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
 import { DECISIONS_R06 } from './administration.js';
+import { DECISIONS_R06B } from './taxation.js';
+import { PROJECTS_R04B } from './projects_r04b.js';
 import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './units_expanded.js';
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText } from './tech_tree.js';
@@ -472,6 +474,17 @@ export const TACTICS = {
   hold: { name: 'Hold the Line', beats: 'charge', text: 'Shields locked. Beats Charge; outflanked by Flank. Stronger when defending.' },
   flank: { name: 'Flank', beats: 'hold', text: 'Strike the sides. Beats Hold the Line; picked apart by Skirmish.' },
   skirmish: { name: 'Skirmish', beats: 'flank', text: 'Missiles at range. Beats Flank; ridden down by Charge. Stronger with archers.' },
+  loose_formation: { name: 'Loose Formation', era: 'ancient', group: 'Defense', defPct: 12, beats: 'skirmish', text: 'Spread out under missile fire. Counters Skirmish and adds 12% defending strength.' },
+  spear_wall: { name: 'Spear Wall', era: 'bronze', group: 'Defense', defPct: 16, beats: 'charge', text: 'Form a spear wall. Counters Charge and adds 16% defending strength.' },
+  shield_wall: { name: 'Shield Wall', era: 'iron', group: 'Defense', defPct: 16, beats: 'skirmish', text: 'Overlap shields. Counters Skirmish and adds 16% defending strength.' },
+  feigned_retreat: { name: 'Feigned Retreat', era: 'medieval', requires: 'chivalry', group: 'Maneuver', atkPct: 8, beats: 'charge', text: 'Draw a charge out of formation. Adds 8% attacking strength.' },
+  volley_fire: { name: 'Volley Fire', era: 'renaissance', requires: 'gunpowder', group: 'Assault', rangedPct: 26, beats: 'hold', text: 'Concentrate fire to break Hold the Line. Adds up to 26% strength according to the share of ranged troops.' },
+  trench_defense: { name: 'Trench Defense', era: 'industrial', group: 'Defense', defPct: 20, beats: 'charge', text: 'Dig in. Counters Charge and adds 20% defending strength.' },
+  armored_breakthrough: { name: 'Armored Breakthrough', era: 'modern', requires: 'combined_arms', group: 'Assault', armorPct: 28, beats: 'hold', text: 'Concentrate armor to break Hold the Line. Adds up to 28% strength according to the share of armored troops.' },
+  dispersed_cells: { name: 'Dispersed Cells', era: 'future', group: 'Maneuver', defPct: 14, beats: 'armored_breakthrough', text: 'Disperse forces against concentrated assaults. Adds 14% defending strength and counters Armored Breakthrough.' },
+  boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
+  escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
+  standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% attacking strength and counters Boarding Action.' },
 };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
 export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };
@@ -538,5 +551,5 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

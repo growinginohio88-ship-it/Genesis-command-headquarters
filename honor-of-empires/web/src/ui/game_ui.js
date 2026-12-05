@@ -34,9 +34,10 @@ import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { taxEffects } from '../sim/administration.js';
+import { tacticEligibility, tacticsFor } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
-import { greatPeoplePanelHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml } from './statecraft_panels.js';
+import { greatPeoplePanelHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml } from './statecraft_panels.js';
+import { optionHelp } from './option_help.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
@@ -201,6 +202,12 @@ export class GameUI {
 
   /* ---------- wiring ---------- */
   bind() {
+    this.root.addEventListener('click', e => {
+      const help = e.target.closest('[data-option-details]');
+      if (!help) return;
+      e.stopPropagation();
+      this.modal(help.dataset.optionLabel, '', `<p class="note">${esc(help.dataset.optionDetails)}</p>`, [['CLOSE', () => help.focus()]]);
+    }, true);
     this.root.addEventListener('pointerdown', e => { const b = e.target.closest('button, .act, .tc, [data-nav], [data-tab], [data-mode]'); if (b && !b.disabled) this.playCue('click'); }, { passive: true });
     this.$('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const k = b.dataset.nav; if (k === 'diplomacy') this.selCiv = null; this.panel === k ? this.closeSheet() : this.openPanel(k); });
     this.$('sheet-x').addEventListener('click', () => this.closeSheet());
@@ -232,10 +239,6 @@ export class GameUI {
     }, true);
     this.$('sheet-b').addEventListener('click', e => this.onSheetClick(e));
     this.$('sheet-b').addEventListener('input', e => {
-      if (e.target.matches('[data-tax]')) {
-        this.$('tax-preview').textContent = this.taxPreview(Number(e.target.value));
-        return;
-      }
       if (e.target && e.target.id === 'rec-search') {
         const pos = e.target.selectionStart;
         this.recruitQuery = e.target.value;
@@ -1376,8 +1379,8 @@ export class GameUI {
         const targets = (terr(a.territoryId)?.adj || []).filter(nid => { const nt = st.territories[nid]; return nt?.owner && nt.owner !== pid && atWar(st, pid, nt.owner); });
         if (targets.length) h += `<div class="acts">${targets.map(nid => `<button class="act sm danger" data-a="art-barrage" data-id="${a.id}" data-t="${nid}">💥 BARRAGE ${esc((st.cities[nid]?.name || terr(nid)?.name || nid).toUpperCase())}</button>`).join('')}</div>`;
       }
-      h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}" title="${esc(os.text)}">${os.icon} ${os.name.toUpperCase()}</button>`).join('')}</div>`;
-      if (knows(st, pid, 'chivalry')) h += `<div class="acts">${Object.entries(TACTICS).map(([k, tt]) => `<button class="act sm ${(a.tactic || 'hold') === k ? 'primary' : ''}" data-a="order" data-o='${JSON.stringify({ type: 'set_tactic', armyId: a.id, tactic: k })}' title="${esc(tt.text)}">${tt.name.toUpperCase()}</button>`).join('')}</div>`;
+      h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}">${os.icon} ${os.name.toUpperCase()}</button>${optionHelp(os.name, os.text)}`).join('')}</div>`;
+      h += this.tacticButtons(a);
       h += `<div class="slider compact"><label>CAPTURE</label><select data-fate>${['occupy', 'sack', 'raze'].map(f => `<option value="${f}" ${this.fate === f ? 'selected' : ''}>${f[0].toUpperCase() + f.slice(1)}</option>`).join('')}</select>${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] && !a.levyUntil ? `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>🏰 GARRISON</button>` : ''}<button class="act sm" data-a="rename" data-kind="army" data-id="${a.id}">✎</button><button class="act sm danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>✕</button></div>`;
       h += this.autoRow('army', a.id);
       return [a.name, h];
@@ -1562,7 +1565,7 @@ export class GameUI {
     const liftUsed = a.transportUsedTurn === st.turn ? Math.max(0, Number(a.transportUsed) || 0) : 0;
     h += `<div class="sec">COMMAND</div><p class="note">Transport lift: <b>${liftUsed}/${lift}</b> land unit stacks committed this turn. Armies can cross water only when a friendly transport fleet with enough spare lift is stationed along the route. Escort fleets also contest enemy waters and blockade ports.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
       <div class="acts">${a.order ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>HOLD</button>` : ''}${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>DOCK IN PORT</button>` : ''}${Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && isFleet(x)).map(x => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>MERGE INTO ${esc(x.name.toUpperCase())}</button>`).join('')}<button class="act" data-a="rename" data-kind="army" data-id="${a.id}">RENAME</button><button class="act danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>SCUTTLE</button></div>`;
-    return h;
+    return h + this.tacticButtons(a);
   }
   policyPanel(kind) {
     const laws = kind === 'laws';
@@ -1573,9 +1576,24 @@ export class GameUI {
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
     return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
   }
-  taxPreview(rate) {
-    const tax = taxEffects(this.st, this.s.playerId, undefined, rate);
-    return `At ${rate}% tax: ${tax.stability > 0 ? '+' : ''}${tax.stability} stability, ${tax.growthPct}% growth adjustment. Tolerance: ${tax.tolerance} points above 50%.`;
+  tacticButtons(army, immediate = false) {
+    const groups = { charge: 'Assault', hold: 'Defense', flank: 'Maneuver', skirmish: 'Maneuver' };
+    const current = this.pendingFor(o => o.type === 'set_tactic' && o.armyId === army.id).at(-1)?.tactic || army.tactic;
+    const byGroup = new Map();
+    for (const [id, tactic] of tacticsFor(this.st, army)) {
+      const name = tactic.group || groups[id];
+      if (!byGroup.has(name)) byGroup.set(name, []);
+      const order = { type: 'set_tactic', armyId: army.id, tactic: id };
+      const allowed = immediate ? tacticEligibility(this.st, army, id) : this.probe(order);
+      const action = immediate
+        ? `data-engage-tactic="${esc(army.id)}" data-tactic="${id}"`
+        : `data-a="order" data-o='${esc(JSON.stringify(order))}'`;
+      byGroup.get(name).push(`<span class="tactic-action"><button class="act sm ${current === id ? 'primary' : ''}" ${action} ${allowed === true ? '' : 'disabled'}>${esc(tactic.name)}</button>${optionHelp(tactic.name, tactic.text, allowed !== true && allowed)}</span>`);
+    }
+    return [...byGroup].map(([name, buttons]) => `<details class="tactic-group"><summary>${name}</summary><div class="acts">${buttons.join('')}</div></details>`).join('');
+  }
+  treasuryHtml() {
+    return treasuryPanelHtml(this.st, this.s.playerId, { probe: o => this.probe(o), pending: this.s.pending });
   }
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
@@ -1610,7 +1628,7 @@ export class GameUI {
         ${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + '</dd>').join('') + '</dl>' : ''}
         ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true, si)} ${marketButton(x.id, 5, false, si)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
         ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b>. At 25%+ they skim your treasury, at 40%+ they cut sea-trade income, at 60%+ they raid your coast. Pressure grows with sea trade, ports and unrest; fleets at sea, harbours, Hunt the Pirates and Letters of Marque (Decisions), the Coastal Watch law and naval techs push them back. <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
-        <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label for="realm-tax">Tax rate</label><input type="range" min="0" max="100" step="5" id="realm-tax" value="${this.pendingFor(o => o.type === 'set_tax').at(-1)?.rate ?? civ.taxRate}" data-tax></div><p class="note" id="tax-preview">${this.taxPreview(this.pendingFor(o => o.type === 'set_tax').at(-1)?.rate ?? civ.taxRate)}</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
+        ${this.treasuryHtml()}`;
     } else if (tab === 'council') h = this.vCouncil();
     else if (tab === 'stability') h = stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
     else if (tab === 'wonders') h = this.vWonders();
@@ -1856,8 +1874,7 @@ export class GameUI {
     const rivalFaiths = civ.faith ? Object.values(st.civilizations).filter(c => c.alive && !c.isTribe && c.id !== pid && c.faith !== civ.faith).slice(0, 6) : [];
     let h = civ.faith ? `<div class="gov-card"><div class="gc-kicker">LIVING FAITH · ${esc(FAITH_BY_ID[civ.faith].name.toUpperCase())}</div>
       <div class="gc-meta">Fervor: <b>${rs.fervor}%</b>${rs.fervor >= 78 && rs.stance !== 'tolerance' ? ' <span class="pill war">ZEALOTRY (−8% RESEARCH)</span>' : ''} · Religious Unity: <b>${unity}%</b> (${same}/${lands.length} lands) · Blessings: ${fx(FAITH_BY_ID[civ.faith].effects)}</div>
-      <div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}" title="${esc(s.text)}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>`).join('')}</div>
-      <p class="note">${esc(RELIGIOUS_STANCES[rs.stance || 'balanced'].text)}</p>
+      <div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>${optionHelp(s.name, s.text)}`).join('')}</div>
       <div class="sec">RELIGIOUS ACTIONS</div>
       <div class="acts">
         <button class="act primary" data-a="rel-act" data-ract="raise_holy_order">⚔ RAISE ${esc((hOrd?.name || 'HOLY ORDER').toUpperCase())} · ✶15, 60g</button>
@@ -2121,7 +2138,7 @@ export class GameUI {
       ${pend.length ? pend.map(o => `<div class="row"><div class="main"><b>${o.action.replace('_', ' ').toUpperCase()} <span class="pill queued">END TURN</span></b></div><button class="act" data-a="cancel" data-id="${o.orderId}">UNDO</button></div>`).join('') : ''}
       <div class="sec">DIPLOMACY</div><div class="acts compact-bar">${r.status === 'war' ? `<button class="act sm primary" data-a="peace-conf" data-c="${cid}">${dipIcon('peace')} PEACE (${peaceBudget(st, pid, cid)} pts)</button>` : btn('declare_war', `${dipIcon('war')} WAR ✶5`, 'sm danger') + (r.status === 'peace' ? btn('denounce', `${dipIcon('denounce')} DENOUNCE`, 'sm') : '')}${r.trade ? btn('cancel_trade', `${dipIcon('end_trade')} END TRADE`, 'sm') : btn('propose_trade', `${dipIcon('trade')} TRADE`, 'sm')}${r.status === 'war' ? '' : btn('propose_map_exchange', `${dipIcon('maps')} ${r.mapExchange ? 'UPDATE MAPS' : 'MAPS'}`, 'sm')}${r.status === 'war' || r.status === 'alliance' ? '' : r.intelligenceSharing ? btn('end_intelligence_sharing', `${dipIcon('end_intel')} END INTEL`, 'sm') : btn('propose_intelligence_sharing', `${dipIcon('intel')} INTEL`, 'sm')}${r.status === 'alliance' ? btn('break_alliance', `${dipIcon('break_alliance')} BREAK ALLY`, 'sm') : btn('propose_alliance', `${dipIcon('alliance')} ALLY ✶5`, 'sm')}</div>
       ${knows(st, pid, 'fusion_warheads') && knows(st, cid, 'fusion_warheads') ? `<div class="sec">NUCLEAR ARMS CONTROL</div><p class="note">Bilateral arms-reduction agreements lower global tension. Disarmament stands down both signatories' nuclear arsenals until they jointly withdraw.</p><div class="acts">${r.armsReduction ? btn('end_arms_reduction', 'END ARMS REDUCTION', 'sm') : btn('propose_arms_reduction', 'PROPOSE ARMS REDUCTION · ✶10', 'sm')}${r.disarmament ? btn('withdraw_disarmament', 'PROPOSE JOINT WITHDRAWAL', 'sm danger') : btn('propose_disarmament', 'PROPOSE DISARMAMENT · ✶20', 'sm')}</div>` : ''}
-      ${(() => { const maxG = Math.max(25, Math.min(500, Math.floor(st.resources[pid]?.gold || 0))); const defG = Math.min(50, maxG); const estOp = Math.min(18, Math.max(1, Math.round(defG / 15))); return `<div class="slider-card compact"><div class="sl-h"><span>${dipIcon('gift')} SEND GOLD GIFT</span><b id="gift-gold-val">🪙${defG} (+${estOp} op)</b></div><div class="sl-row"><input id="gift-gold-sl" type="range" min="10" max="${maxG}" step="5" value="${defG}"><button id="gift-gold-btn" class="act sm primary" data-a="order" data-o='${JSON.stringify({ type: 'diplomacy', action: 'gift_gold', targetCivId: cid, amount: defG })}' >${dipIcon('gift')} SEND ${defG}g</button></div></div>`; })()}${Object.values(st.organisations || {}).filter(g => g.members.includes(pid) && !g.members.includes(cid)).map(g => btn('invite_org', `INVITE TO ${g.name.toUpperCase()}`, '', { orgId: g.id })).join('') ? `<div class="sec">ORGANISATIONS</div><div class="acts">${Object.values(st.organisations || {}).filter(g => g.members.includes(pid) && !g.members.includes(cid)).map(g => btn('invite_org', `INVITE TO ${g.name.toUpperCase()}`, '', { orgId: g.id })).join('')}</div>` : ''}<div class="sec">ESPIONAGE &amp; COVERT OPS ${spyBonus(st, pid) > 0 ? '<span class="pill ally">SPYMASTER BONUS</span>' : ''}</div><div class="acts">${COVERT_OPS.map(op => { const c = covertOpCost(st, pid, op.id); return `<button class="act" data-a="covert-op" data-c="${cid}" data-op="${op.id}" title="${esc(op.text)}">${dipIcon(op.id)} ${esc(op.name.toUpperCase())} (${c.gold}g · ✶${c.influence})</button>`; }).join('')}</div>` + `${knows(st, pid, 'feudalism') ? `<div class="sec">FEUDAL DIPLOMACY</div><div class="acts">${r.overlord === pid ? btn('release_vassal', 'RELEASE VASSAL') : ''}${!r.marriage && r.status !== 'war' ? btn('royal_marriage', `${dipIcon('marriage')} ROYAL MARRIAGE ✶20`) : ''}</div><p class="note">A vassal pays a fifth of its income as tribute and marches to your wars. Win the war first (war score ${Math.round((r.warScore?.[pid] || 0) - (r.warScore?.[cid] || 0))}; 10 needed). Marriages warm relations and make alliances easier (opinion 20).</p>` : ''}
+      ${(() => { const maxG = Math.max(25, Math.min(500, Math.floor(st.resources[pid]?.gold || 0))); const defG = Math.min(50, maxG); const estOp = Math.min(18, Math.max(1, Math.round(defG / 15))); return `<div class="slider-card compact"><div class="sl-h"><span>${dipIcon('gift')} SEND GOLD GIFT</span><b id="gift-gold-val">🪙${defG} (+${estOp} op)</b></div><div class="sl-row"><input id="gift-gold-sl" type="range" min="10" max="${maxG}" step="5" value="${defG}"><button id="gift-gold-btn" class="act sm primary" data-a="order" data-o='${JSON.stringify({ type: 'diplomacy', action: 'gift_gold', targetCivId: cid, amount: defG })}' >${dipIcon('gift')} SEND ${defG}g</button></div></div>`; })()}${Object.values(st.organisations || {}).filter(g => g.members.includes(pid) && !g.members.includes(cid)).map(g => btn('invite_org', `INVITE TO ${g.name.toUpperCase()}`, '', { orgId: g.id })).join('') ? `<div class="sec">ORGANISATIONS</div><div class="acts">${Object.values(st.organisations || {}).filter(g => g.members.includes(pid) && !g.members.includes(cid)).map(g => btn('invite_org', `INVITE TO ${g.name.toUpperCase()}`, '', { orgId: g.id })).join('')}</div>` : ''}<div class="sec">ESPIONAGE &amp; COVERT OPS ${spyBonus(st, pid) > 0 ? '<span class="pill ally">SPYMASTER BONUS</span>' : ''}</div><div class="acts">${COVERT_OPS.map(op => { const c = covertOpCost(st, pid, op.id); return `<button class="act" data-a="covert-op" data-c="${cid}" data-op="${op.id}">${dipIcon(op.id)} ${esc(op.name.toUpperCase())} (${c.gold}g · ✶${c.influence})</button>${optionHelp(op.name, op.text, !knows(st, pid, 'statecraft') && 'Requires Statecraft.')}`; }).join('')}</div>` + `${knows(st, pid, 'feudalism') ? `<div class="sec">FEUDAL DIPLOMACY</div><div class="acts">${r.overlord === pid ? btn('release_vassal', 'RELEASE VASSAL') : ''}${!r.marriage && r.status !== 'war' ? btn('royal_marriage', `${dipIcon('marriage')} ROYAL MARRIAGE ✶20`) : ''}</div><p class="note">A vassal pays a fifth of its income as tribute and marches to your wars. Win the war first (war score ${Math.round((r.warScore?.[pid] || 0) - (r.warScore?.[cid] || 0))}; 10 needed). Marriages warm relations and make alliances easier (opinion 20).</p>` : ''}
       ${(knows(st, pid, 'mass_media') || knows(st, pid, 'computers') || knows(st, pid, 'orbital_mechanics')) ? (() => {
         const ops = [];
         if (knows(st, pid, 'computers')) { const o = { type: 'cyber_strike', targetCivId: cid }; const v = this.probe(o); ops.push(`<button class="act danger" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : ''}>CYBER STRIKE · 🪙${DOOM.cyber.cost.gold}</button>`); }
@@ -2431,8 +2448,12 @@ export class GameUI {
   }
   onSheetChange(e) {
     const t = e.target;
+    if (t.matches('[data-treasury-rate]')) {
+      this.order({ type: 'set_tax', kind: t.dataset.treasuryRate, rate: Number(t.value) });
+      this.renderSheet();
+      return;
+    }
     if (t.matches('[data-policy-category]')) { this.tab[t.dataset.policyCategory + 'Category'] = t.value; this.renderSheet(); return; }
-    if (t.matches('[data-tax]')) { this.order({ type: 'set_tax', rate: Number(t.value) }, `Tax rate set to ${t.value}% at End Turn.`); }
     if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: true, priorities: cur }); }
     if (t.matches('[data-fate]')) this.fate = t.value;
   }
@@ -2720,11 +2741,11 @@ export class GameUI {
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
       <div class="eng-stage"><div class="eng-sprite left">${stageArt(attacker)}</div><span class="clash">${effect}</span><div class="eng-sprite right">${stageArt(defender)}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      <p class="note">Each completed campaign turn advances one deterministic combat round. Set a battle plan now to shape the next phase; research expands the depth of available tactical phases. You may command directly, delegate to your generals, or observe.</p>
+      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Plans and tactics take effect in the next round.')}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
-      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan => !plan.requires || knows(st, pid, plan.requires)).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
-      ${!engagement.naval && knows(st, pid, 'chivalry') ? `<div class="sec">PHASE TACTICS · CHIVALRY</div><p class="note">These commands counter the opposing formation and take effect in the next combat round.</p>` + attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current tactic: ${esc(TACTICS[army.tactic]?.name || 'Commander default')}</span><div class="acts">${Object.entries(TACTICS).map(([id, tactic]) => `<button class="act sm ${army.tactic === id ? 'primary' : ''}" data-engage-tactic="${army.id}" data-tactic="${id}" title="${esc(tactic.text)}">${esc(tactic.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') : ''}
+      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
+      <div class="sec">TACTICS</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-close>CLOSE</button></div>
     </div>`;
     m.addEventListener('click', e => {
@@ -2740,9 +2761,9 @@ export class GameUI {
         const armyId = tacticButton.dataset.engageTactic, tacticId = tacticButton.dataset.tactic;
         const res = this.s.commitImmediate(draft => {
           const army = draft.armies?.[armyId];
-          if (!army || army.owner !== pid || isFleet(army)) return { ok: false, reason: 'That land army is no longer available.' };
-          if (!knows(draft, pid, 'chivalry')) return { ok: false, reason: 'Battle tactics require Chivalry.' };
-          if (!TACTICS[tacticId]) return { ok: false, reason: 'Unknown battlefield tactic.' };
+          if (!army || army.owner !== pid) return { ok: false, reason: 'That force is no longer available.' };
+          const allowed = tacticEligibility(draft, army, tacticId);
+          if (allowed !== true) return { ok: false, reason: allowed };
           army.tactic = tacticId;
           return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
         });
@@ -2814,7 +2835,7 @@ export class GameUI {
           ${activeEngagement ? `<dt>ACTIVE ENGAGEMENT</dt><dd>Round ${activeEngagement.rounds} · ${esc((activeEngagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${activeEngagement.naval ? 'NAVAL' : 'LAND'} · ${activeEngagement.phaseDepth || 1}-stage depth</dd>` : ''}
           <dt>MORALE</dt><dd>${Math.round(curA.morale ?? 70)} / 100</dd><dt>COMBAT RESOLVE</dt><dd>${Math.round(curA.combatResolve ?? 70)} / 100</dd><dt>FATIGUE</dt><dd>${Math.round(curA.fatigue ?? 0)} / 100</dd><dt>WITHDRAWAL</dt><dd>${Math.round(curA.withdrawalCapability ?? 50)} / 100</dd><dt>MANPOWER</dt><dd>${menOf(curA.units, curA.hp).toLocaleString()} soldiers · Strength ${Math.round(unitsStrength(this.st, curA.owner, curA.units, { attacking: true, army: curA }))}</dd>
         </dl>
-        ${isMine ? `<div class="sec">TACTICAL BATTLE PLAN</div><div class="acts">${Object.values(BATTLE_PLANS).filter(bp => !bp.requires || knows(this.st, pid, bp.requires)).map(bp => `<button class="act ${(curA.battlePlan || 'standard') === bp.id ? 'primary' : ''}" data-bplan="${bp.id}" title="${esc(bp.desc)}">${bp.icon} ${esc(bp.name.toUpperCase())}</button>`).join('')}</div><p class="note">${esc(activePlan?.desc || '')}</p>` : ''}
+        ${isMine ? `<div class="sec">TACTICAL BATTLE PLAN</div><div class="acts">${Object.values(BATTLE_PLANS).filter(bp => !bp.requires || knows(this.st, pid, bp.requires)).map(bp => `<button class="act ${(curA.battlePlan || 'standard') === bp.id ? 'primary' : ''}" data-bplan="${bp.id}" title="${esc(bp.desc)}">${bp.icon} ${esc(bp.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}`).join('')}</div><p class="note">${esc(activePlan?.desc || '')}</p>` : ''}
         ${isMine ? `<div class="sec">WITHDRAWAL ROUTES</div><div class="acts">${(isFleet(curA) ? fleetNeighbors(this.st, pid, curA.territoryId, friendlyPort(this.st, pid)) : (terr(curA.territoryId)?.adj || [])).filter(tid => { if (isFleet(curA)) return isZone(tid) ? !Object.values(this.st.armies || {}).some(enemy => enemy.id !== curA.id && isFleet(enemy) && enemy.territoryId === tid && atWar(this.st, pid, enemy.owner)) : friendlyPort(this.st, pid)(tid); const owner = this.st.territories[tid]?.owner; return !owner || owner === pid || allied(this.st, pid, owner); }).slice(0, 5).map(tid => `<button class="act" data-retreat="${tid}">↩ RETREAT TO ${esc(placeName(this.st, tid).toUpperCase())}</button>`).join('') || '<p class="note">No safe adjacent retreat route.</p>'}</div>` : ''}
         <div class="sec">JUNIOR COMMANDERS (${curJrs.length}/${jrCap})</div>${jrHtml || '<p class="note">No junior commanders assigned.</p>'}
         <div class="sec">REGIMENTS &amp; RANKS</div>${armyUnitStripHtml(curA.units, civ, UNIT_BY_ID, (u) => uniqueUnitFor(this.st, curA.owner, u), curA, menPerUnit)}
@@ -2884,9 +2905,7 @@ export class GameUI {
           <dt>📜 RESEARCH</dt><dd>${arrow(y.research)} <b>+${fmt(y.research * pace)}/turn</b> (${st.research[pid]?.known?.length || 0} techs known)</dd>
           <dt>✶ INFLUENCE</dt><dd>${arrow(y.influence)} Stock <b>${fmt(res.influence)}</b> · +${fmt(y.influence * pace)}/turn</dd>
         </dl>`
-        + (knows(st, pid, 'currency')
-          ? `<div class="sec">TAX BRACKETS (CURRENT: ${civ.taxRate}%)</div><div class="acts">${[[25, 'LOW 25% (+Stab)'], [50, 'STANDARD 50%'], [70, 'HIGH 70% (+Gold)'], [90, 'WAR TAX 90%']].map(([r, lbl]) => `<button class="act ${civ.taxRate === r ? 'primary' : ''}" data-settax="${r}">${lbl}</button>`).join('')}</div>`
-          : `<p class="note">Research <b>Currency</b> to adjust national tax brackets.</p>`);
+        + this.treasuryHtml();
       } else if (tab === 'nation') {
         const s = civ.stats || { wins: 0, defeats: 0, kiaInflicted: 0, kiaSuffered: 0, captives: 0 };
         const totB = s.wins + s.defeats;
@@ -2939,9 +2958,20 @@ export class GameUI {
         <div class="acts" style="justify-content:center;margin-top:10px"><button class="act" data-x="handbook">HANDBOOK</button><button class="act primary" data-x="close">CLOSE</button></div></div>`;
     };
     render();
+    m.addEventListener('change', e => {
+      const t = e.target;
+      if (!t.matches('[data-treasury-rate]')) return;
+      this.order({ type: 'set_tax', kind: t.dataset.treasuryRate, rate: Number(t.value) });
+      render();
+    });
     m.addEventListener('click', e => {
       const lt = e.target.closest('[data-ltab]'); if (lt) { tab = lt.dataset.ltab; render(); return; }
-      const tx = e.target.closest('[data-settax]'); if (tx) { this.order({ type: 'set_tax', rate: Number(tx.dataset.settax) }, `Tax rate set to ${tx.dataset.settax}% at End Turn.`); render(); return; }
+      const cancel = e.target.closest('[data-a="cancel"]');
+      if (cancel) { this.s.cancel(cancel.dataset.id); this.refresh(); render(); return; }
+      const treasuryOrder = e.target.closest('[data-a="order"]');
+      if (treasuryOrder && !treasuryOrder.disabled) {
+        this.order(JSON.parse(treasuryOrder.dataset.o)); render(); return;
+      }
       const ad = e.target.closest('[data-adet]'); if (ad) { m.remove(); this.openArmyDetailsModal(ad.dataset.adet); return; }
       const x = e.target.closest('[data-x]'); if (!x) return;
       m.remove();

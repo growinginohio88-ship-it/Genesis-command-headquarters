@@ -12,6 +12,7 @@ import { unlockedGovernmentSeats } from './government_councils.js';
 import { growTalent } from './great_people.js';
 import { terr } from './world.js';
 import { aiAdminDecisionValue } from './administration.js';
+import { aiProjectValue } from './projects.js';
 
 const knows = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
 const lawsOf = (state, civId) => state.lawsAndDecisions?.[civId]?.laws || [];
@@ -207,7 +208,10 @@ export function aiDecisionChoice(state, civId, affordable) {
     if (d.special === 'rebuild_lands') v = Object.values(state.territories).filter(t => t.owner === civId && (t.devastation || 0) > 20).length * 6;
     if (d.special === 'integration_drive') v = Object.values(state.territories).filter(t => t.owner === civId && (t.integration ?? 100) < 70).length * 4;
     if (d.special === 'research_grant') v = (st.gold || 0) > 1500 ? 30 : 0;
+    if (d.special === 'currency_reform') v = (civ.inflation || 0) >= 12 ? civ.inflation : 0; // R06b
+    if (d.special === 'debt_consolidation') v = (civ.debt?.owed || 0) > 300 ? 15 : 0;
     if (d.special === 'talent_search') v = 6;
+    const pv = aiProjectValue(state, civId, d, v); if (pv != null) v = pv; // R04b: great works and old-resource drives
     const av = aiAdminDecisionValue(state, civId, d); // R06: amnesty, martial law and autonomy answer revolts
     if (av != null) v = d.special === 'amnesty' ? Math.max(v, av) : av;
     if (d.instant?.gold) v += (st.gold || 0) < 200 ? 18 : 2;

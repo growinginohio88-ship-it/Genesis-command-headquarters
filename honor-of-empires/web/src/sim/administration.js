@@ -8,6 +8,7 @@ import { ERA_BY_ID, GOVERNMENT_BY_ID } from '../data/rules.js';
 import { civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { releaseFromPost } from './great_people.js';
+import { tariffEffects, titheStability, taxesOf } from './taxation.js';
 
 const eraIndex = (civ) => ERA_BY_ID[civ?.eraId]?.index ?? 0;
 const round1 = (x) => Math.round(x * 10) / 10;
@@ -116,7 +117,9 @@ export function stabilityBreakdown(state, civId) {
   const admin = adminCapacity(state, civId, cm);
   if (admin.penalty) push(`Governing capacity exceeded (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
   const tax = taxEffects(state, civId, cm);
-  if (tax.stability) push(`Taxes at ${tax.rate}%`, tax.stability, 'tax');
+  if (tax.stability) push(`Land tax at ${tax.rate}%`, tax.stability, 'tax');
+  const tariffs = tariffEffects(civ).stability; if (tariffs) push(`Tariffs at ${taxesOf(civ).trade}%`, tariffs, 'tax');
+  const tithe = titheStability(civ); if (tithe) push(`Tithe at ${taxesOf(civ).church}%`, tithe, 'tax');
   const wars = atWarWith(state, civId);
   if (wars) push(`At war (${wars})`, -Math.min(ADMIN.warCap, wars * ADMIN.warEach), 'war');
   const we = civ?.warExhaustion || 0;
