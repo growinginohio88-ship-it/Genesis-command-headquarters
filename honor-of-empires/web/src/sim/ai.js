@@ -5,6 +5,7 @@
  * Economy and construction come from the governor logic in production (the AI's territories are
  * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
  */
+import { breakthroughShortfall } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -24,8 +25,8 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost } from './future.js';
 import { isVisibleToCiv } from './intelligence.js';
-import { victoryRace } from './victory.js';
-import { techEraAvailable, breakthroughShortfall } from './research.js';
+import { victoryRace, EXODUS_COUNTER_TECHS } from './victory.js';
+import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
@@ -378,7 +379,9 @@ export function planAI(s, expectedTurn) {
     // Build 3.9: AI acts within diplomatic reason — wars require genuine diplomatic breakdown (or warlike personality + soured relations),
     // and nations denounce rivals to telegraph hostility before attacking.
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
-    const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
+    // Build 1.1: a nation counting down to Galactic Hegemony can be fought from anywhere by those with orbital weapons
+    const orbitalReach = !!s.exodusCountdown?.[frontRunner] && EXODUS_COUNTER_TECHS.some(t => knows(s, id, t));
+    const canContestLeader = frontRunner && frontRunner !== id && (neigh.has(frontRunner) || orbitalReach) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
       && knownPower(s, frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {

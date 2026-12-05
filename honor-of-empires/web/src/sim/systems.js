@@ -37,7 +37,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, rei
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { nextFromQueue, techEraAvailable, breakthroughShortfall, knownInEra, eraTechCount } from './research.js';
+import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
@@ -50,7 +50,7 @@ export { armyPower } from './legacy_score.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
 const ownedBy = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
-/** Each nation runs on its own era's clock (no civId → the median era of the living nations, for world-wide effects). */
+/** Each nation runs on its own era's clock (no civId → the world's leading age, for world-wide effects). */
 const years = (s, civId) => civYears(s, civId);
 const pace = (s, civId) => civPace(s, civId);
 function rngOf(s) { const r = createRng(Number(s.rngState)); return r; }
@@ -844,7 +844,9 @@ function researchAndEraChecks(s) {
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
     const myEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const gap = medianEra - myEra;
-    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.15, gap * 0.06) : (gap <= -2 ? 0.95 : 1));
+    // Build 1.1 (P1-2): stronger catch-up for laggards and a drag on nations ahead of the world, so the leader
+    // stays within reach and eras keep their length (was +6% an era behind, capped at +15%; −5% two eras ahead)
+    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.6, gap * 0.2) : gap === -1 ? 0.7 : gap <= -2 ? 0.45 : 1);
     R.progress += realmYield(s, id).research * y * diffusion;
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
@@ -1934,6 +1936,7 @@ function advanceAiEvolution(s) {
         if (res.ok) break;
       }
     }
+        if (civ.stability < 90) civ.stability = Math.min(95, civ.stability + 1);
     aiStatecraft(s, civ, st);
     // Wealthy AI nations invest gold surpluses into R&D grants and civic prosperity instead of hoarding.
     // The threshold grows with the nation's age, so a treasury stays meaningful without piling up forever.

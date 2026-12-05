@@ -6,10 +6,8 @@ import { ERA_BASE_COST } from '../honor-of-empires/web/src/data/tech_tree.js';
 import { canLearn } from '../honor-of-empires/web/src/sim/tech.js';
 import { breakthroughNeed, breakthroughShortfall, eraTechCount, BREAKTHROUGH_SHARE } from '../honor-of-empires/web/src/sim/research.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
-import { techCost, researchCostFactor, DIFFUSION_DISCOUNT } from '../honor-of-empires/web/src/sim/future.js';
 import { runReligiousAction } from '../honor-of-empires/web/src/sim/religion.js';
 import { declareWar, aiAcceptsPeace } from '../honor-of-empires/web/src/sim/systems.js';
-import { medianEraOf } from '../honor-of-empires/web/src/sim/util.js';
 
 const ancient = TECHS.filter(t => t.era === 'ancient' && !t.repeatable);
 const closure = (id, out = new Set()) => { const t = TECH_BY_ID[id]; if (!t || out.has(id)) return out; out.add(id); t.requires.forEach(r => closure(r, out)); return out; };
@@ -45,16 +43,6 @@ test('a breakthrough needs most of its era known, not just its prerequisites', (
   for (const id of prereqs) if (!state.research.c.known.includes(id)) state.research.c.known.push(id);
   assert.equal(breakthroughShortfall(state, 'c', bt.id), 0);
   assert.equal(canLearn(state, 'c', bt.id), true);
-});
-
-test('technology known abroad is cheaper; the pioneer pays full price', () => {
-  const t = ancient.find(x => x.cost > 0 && x.requires.length === 0);
-  const civs = Object.fromEntries(['a', 'b', 'd'].map(id => [id, { id, alive: true, eraId: 'ancient' }]));
-  const pioneer = civState([], { civs, research: { a: { known: [] }, b: { known: [] }, d: { known: [] } } });
-  const follower = civState([], { civs, research: { a: { known: [t.id] }, b: { known: [t.id] }, d: { known: [t.id] } } });
-  assert.equal(researchCostFactor(pioneer, 'c', t.id), 1);
-  assert.ok(Math.abs(researchCostFactor(follower, 'c', t.id) - (1 - DIFFUSION_DISCOUNT)) < 1e-9);
-  assert.ok(techCost(follower, 'c', t) < techCost(pioneer, 'c', t));
 });
 
 function faithState() {
@@ -96,10 +84,4 @@ test('the AI no longer accepts peace just because a war passed 12 turns', () => 
   assert.equal(aiAcceptsPeace(s, 'c', 'e'), false, 'a winning AI keeps fighting at 13 turns');
   s.civilizations.c.warExhaustion = 80;
   assert.equal(aiAcceptsPeace(s, 'c', 'e'), true, 'an exhausted nation makes peace');
-});
-
-test('world clock follows the population-weighted median era', () => {
-  const s = civState([], { civs: { big: { id: 'big', alive: true, eraId: 'iron' }, s1: { id: 's1', alive: true, eraId: 'ancient' }, s2: { id: 's2', alive: true, eraId: 'ancient' } } });
-  s.territories = { a: { id: 'a', owner: 'big', pop: 100 }, b: { id: 'b', owner: 's1', pop: 5 }, d: { id: 'd', owner: 's2', pop: 5 }, e: { id: 'e', owner: 'c', pop: 5 } };
-  assert.equal(medianEraOf(s), 'iron');
 });
