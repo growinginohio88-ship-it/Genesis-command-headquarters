@@ -77,6 +77,10 @@ export function disasterExposure(s, tid, kind) {
 
 /** Each turn: a few lands are struck. Harm is softened by buildings, laws and techs, capped so a run of bad
  *  luck cannot gut a nation, and can be largely repaired by relief and foreign aid. */
+export function advanceConfiguredDisasters(s, r, years, say) {
+  if ((s.settings?.naturalDisasters ?? s.meta?.settings?.naturalDisasters) === true) runDisasters(s,r,years,say);
+}
+
 export function runDisasters(s, r, years, say) {
   s.disasterLosses ??= {};
   for (const t of Object.values(s.territories)) {
