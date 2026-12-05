@@ -1,5 +1,5 @@
 import { applyVictoryCheck, victoryRace } from './victory.js';
-import { townsOnCapture, townsOnRaid } from './towns.js';
+import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -724,6 +724,7 @@ function productionAndConstruction(s) {
     const city = s.cities[t.id]; if (!city || city.ruins) continue;
     const pq = s.production[t.id] || (s.production[t.id] = { queue: [] });
     if (t.automation && pq.queue.length === 0 && (t.governorId || !s.civilizations[t.owner]?.isPlayer)) governorChoose(s, t);   // your own land is automatic only under a leader (0.22)
+    if (t.automation && t.governorId && s.civilizations[t.owner]?.isPlayer) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
     const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
     let speed = 1 + ((tm.buildSpeed || 0) + (cm.buildSpeed || 0) + (knows(s, t.owner, 'construction') ? 20 : 0)) / 100;
     if (city.siege) speed *= 0.3;
