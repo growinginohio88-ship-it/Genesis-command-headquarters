@@ -38,14 +38,14 @@ test('WO-020 registers all 310 manifest IDs and routes each to its exact card di
   assert.equal(WO020_SHIP_CARD_IDS.size, 47);
   assert.equal(WO020_CARD_COUNT, 310);
   const deliveredUnitArt = {
-    cavalry: 'hoe_iron_cataphract.webp', horsemen: 'hoe_iron_horse_archer.webp',
-    spearmen: 'hoe_iron_phalanx.webp', swordsmen: 'hoe_iron_swordsman.webp',
+    cavalry: 'cavalry.webp', horsemen: 'horsemen.webp',
+    spearmen: 'spearmen.webp', swordsmen: 'hoe_iron_swordsman.webp',
     crossbowmen: 'hoe_medieval_crossbowman.webp', knights: 'hoe_medieval_knight.webp',
     men_at_arms: 'hoe_medieval_man_at_arms.webp', trebuchet: 'hoe_medieval_trebuchet.webp',
     cannon: 'hoe_renaissance_cannon.webp', cuirassiers: 'hoe_renaissance_cuirassier.webp',
     musketeers: 'hoe_renaissance_musketeer.webp', pike_and_shot: 'hoe_renaissance_pike_and_shot.webp',
     artillery_corps: 'hoe_industrial_artillery.webp', fighter_wing: 'hoe_industrial_interceptor.webp',
-    jet_fighter: 'hoe_modern_stealth_fighter.webp', rifle_division: 'hoe_industrial_rifle_division.webp',
+    jet_fighter: 'jet_fighter.webp', rifle_division: 'hoe_industrial_rifle_division.webp',
     armored_division: 'hoe_industrial_tank.webp', drone_swarm: 'hoe_modern_drone_swarm.webp',
     main_battle_tank: 'hoe_modern_mbt.webp', mech_infantry: 'hoe_modern_mech_infantry.webp',
     orbital_drop_support: 'hoe_future_drop_pod.webp', powered_armour: 'hoe_future_exosuit.webp',
@@ -53,7 +53,7 @@ test('WO-020 registers all 310 manifest IDs and routes each to its exact card di
     galley: 'hoe_bronze_galley.webp', trireme: 'hoe_iron_trireme.webp', cog: 'hoe_medieval_cog.webp',
     galleon: 'hoe_renaissance_galleon.webp', battleship: 'hoe_industrial_battleship.webp',
     missile_cruiser: 'hoe_modern_missile_cruiser.webp', void_dreadnought: 'hoe_future_void_dreadnought.webp',
-    longship: 'hoe_ancient_war_canoe.webp',
+    longship: 'longship.webp',
   };
   for (const id of WO020_UNIT_CARD_IDS) {
     assert.ok(UNIT_BY_ID[id], `missing game unit definition: ${id}`);

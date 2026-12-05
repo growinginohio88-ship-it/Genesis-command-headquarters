@@ -11,7 +11,7 @@ for(const era of ['ancient','bronze','iron','medieval','renaissance','industrial
  assert.equal(live(e).length,1,era+' begins with only projectile');
  assert.equal(live(e,'impact').length,0);
  for(let i=0;i<10;i++)e.updateAndDraw(ctx,.05,vp);
- assert.ok(live(e,'impact').some(p=>p.x===80&&p.y===70),era+' impact is at target');
+ assert.ok(live(e,era==='future'?'future_contact':'impact').some(p=>p.x===80&&p.y===70),era+' impact is at target');
  assert.equal(live(e,'beam').length,0,era+' no implicit orbital strike');
  for(let i=0;i<40;i++)e.updateAndDraw(ctx,.05,vp);
  assert.equal(e.active,false);
@@ -20,7 +20,7 @@ const e=new MapVFXEngine();
 e.spawnCombatBurst(5,5,5,5,'ancient',vp);
 assert.equal(e.active,false);
 e.spawnClash(80,70,'future',vp);
-assert.equal(live(e,'impact').length,1);
+assert.equal(live(e,'future_contact').length,1);
 assert.equal(live(e,'beam').length,0);
 e.spawnDevelopment(80,70,vp);
 assert.equal(live(e,'development').length,1);
@@ -31,3 +31,12 @@ e.spawnClash(80,70,'future',vp);
 e.spawnDevelopment(80,70,vp);
 assert.equal(e.active,false);
 console.log('Map VFX target, era, LOD, and reduced-motion checks passed');
+
+for(const kind of ['capture','air','naval']){
+ const fx=new MapVFXEngine(); fx.spawnCampaignEvent(80,70,kind,vp);
+ assert.equal(live(fx,'campaign_event').length,1);
+ assert.equal(live(fx,'campaign_event')[0].eventKind,kind);
+ fx.updateAndDraw(ctx,.05,vp); fx.setPerfMode('minimal');
+ fx.spawnCampaignEvent(80,70,kind,vp);
+ assert.equal(fx.active,false);
+}

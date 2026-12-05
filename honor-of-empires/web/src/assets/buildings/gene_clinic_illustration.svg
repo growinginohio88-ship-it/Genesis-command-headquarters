@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Future gene therapy clinic and biomedicine center">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#1d334b"/><stop offset=".72" stop-color="#819ca4"/><stop offset="1" stop-color="#d7bd8c"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#f9e5af" stop-opacity=".8"/><stop offset="1" stop-color="#f9e5af" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette"><stop offset=".55" stop-color="#0d1720" stop-opacity="0"/><stop offset="1" stop-color="#0b1623" stop-opacity=".52"/></radialGradient>
+<radialGradient id="energy"><stop stop-color="#ffffdf"/><stop offset=".22" stop-color="#bdfff1"/><stop offset=".62" stop-color="#67c3c8" stop-opacity=".8"/><stop offset="1" stop-color="#376f8f" stop-opacity="0"/></radialGradient>
+<filter id="shadow"><feGaussianBlur stdDeviation="15"/></filter>
+<filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
+<pattern id="texture" width="53" height="41" patternUnits="userSpaceOnUse"><path d="M3 7l5 1m20 12l7-2m8 14l4-1m-34 4l5-3" stroke="#e9e0ca" opacity=".1"/><circle cx="17" cy="17" r="1.2" fill="#172731" opacity=".16"/><circle cx="38" cy="6" r=".9" fill="#fff" opacity=".12"/></pattern>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="795" cy="163" r="245" fill="url(#light)"/>
+<path d="M0 371L130 244 216 303 350 201 481 340 582 268 682 345 827 219 1024 345V568H0Z" fill="#455761" opacity=".48"/>
+<path d="M0 414L119 349 242 415 351 301 492 404 630 334 746 414 870 323 1024 407V615H0Z" fill="#596c6c" opacity=".72"/>
+<rect y="481" width="1024" height="287" fill="url(#earth)"/>
+<path d="M0 563Q230 512 439 556T1024 542V768H0Z" fill="#39474a" opacity=".27"/>
+<ellipse cx="516" cy="629" rx="390" ry="52" fill="#0c1b24" opacity=".38" filter="url(#shadow)"/>
+<path d="M100 602L276 507 762 507 930 602 804 660H223Z" fill="#6d8c85" stroke="#3d5d63" stroke-width="5"/><path d="M198 569V362Q198 291 271 271H749Q823 291 823 362V569L750 609H272Z" fill="url(#stone)" stroke="#536b70" stroke-width="6"/><path d="M198 362Q198 291 271 271H749Q823 291 823 362L749 403H272Z" fill="#d6ddcb" stroke="#6b8988" stroke-width="5"/><path d="M272 403H749V609H272Z" fill="#47717a" stroke="#9cb9b2" stroke-width="6"/><path d="M198 362L272 403V609L198 569ZM749 403L823 362V569L749 609Z" fill="#648b8b"/><path d="M327 609V463Q327 422 365 422H657Q695 422 695 463V609" fill="#244b55" stroke="#c4d4c2" stroke-width="8"/><path d="M368 432V603" stroke="#8eaba4" stroke-width="5"/><path d="M440 432V603" stroke="#8eaba4" stroke-width="5"/><path d="M512 432V603" stroke="#8eaba4" stroke-width="5"/><path d="M584 432V603" stroke="#8eaba4" stroke-width="5"/><path d="M656 432V603" stroke="#8eaba4" stroke-width="5"/><path d="M449 608V499h126v109M449 499h126" fill="#537980" stroke="#d0d9c6" stroke-width="5"/><path d="M480 320q60 30 0 61m60-61q-60 30 0 61M485 327h50m-37 12h25m-26 22h27m-41 13h54" fill="none" stroke="#497e81" stroke-width="7"/><path d="M299 440h18m-18 28h18m-18 28h18m-18 28h18m392-84h18m-18 28h18m-18 28h18m-18 28h18" stroke="#c6e8d6" stroke-width="5"/><g fill="#52766b" stroke="#c5bf9a" stroke-width="4"><ellipse cx="175" cy="604" rx="46" ry="22"/><ellipse cx="850" cy="604" rx="46" ry="22"/></g><path d="M156 598l20-44 17 44m637 0l20-44 17 44" fill="#819678" stroke="#50736a" stroke-width="4"/>
+<rect width="1024" height="768" fill="url(#texture)"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>

@@ -10,7 +10,7 @@ import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation } from './council_auto.js';
-import { advanceGovernance, runGovernanceAction, ensureGovernance } from './governance.js';
+import { advanceGovernance } from './governance.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
@@ -39,6 +39,9 @@ import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport 
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall, knownInEra, eraTechCount } from './research.js';
 import { learnTech } from './tech.js';
+import { eraCalendarStep } from './calendar.js';
+import { runDisasters, casualtiesToPopulation } from './statecraft.js';
+import { manpowerFactor } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv } from './legacy_score.js';
@@ -157,7 +160,7 @@ function civilizationAndCityUpdates(s) {
     if (qualifies && c.assimilation.turns === ASSIMILATION.turns && c.isPlayer) news(s)({ kind: 'decision', text: `Your people have lived among the ${top} lands for ${ASSIMILATION.turns} turns. You may now adopt their ways (Realm › Decisions).`, civIds: [id], importance: 2 });
   }
   // natural disasters (setting)
-  if (s.meta.settings?.naturalDisasters) disasters(s, r);
+  if (s.meta.settings?.naturalDisasters) runDisasters(s, r, (st, id) => pace(st, id), news(s));
   // expired decisions
   for (const id of civIds(s)) { const LD = s.lawsAndDecisions[id]; if (LD?.active) LD.active = LD.active.filter(d => d.until > s.turn + 1); }
   // offers expire
@@ -579,22 +582,6 @@ export function autoAssignGreatPerson(s, gp) {
   const t = ownedBy(s, c.id).filter(x => !x.governorId).sort((a, b) => b.pop - a.pop)[0];
   if (t) { gp.role = 'governor'; gp.assignment = t.id; t.governorId = gp.id; }
 }
-function disasters(s, r) {
-  const y = pace(s);
-  for (const t of Object.values(s.territories)) {
-    if (!t.owner || !r.chance(0.00012 * y)) continue;
-    const mt = terr(t.id);
-    const kinds = mt.terrain === 'mountains' ? ['earthquake', 'plague'] : mt.terrain === 'desert' ? ['drought', 'plague'] : mt.fertility > 1.2 ? ['flood', 'plague', 'drought'] : ['drought', 'plague', 'flood'];
-    const k = r.pick(kinds);
-    const loss = { earthquake: 0.06, plague: 0.1, drought: 0.05, flood: 0.07 }[k];
-    t.pop = Math.max(0.3, t.pop * (1 - loss));
-    if (k === 'earthquake' && s.cities[t.id]) s.cities[t.id].damage = Math.min(100, s.cities[t.id].damage + 25);
-    if (k === 'drought' || k === 'flood') s.resources[t.owner].food = Math.max(0, s.resources[t.owner].food - 20);
-    const c = s.civilizations[t.owner];
-    news(s)({ kind: 'disaster', text: `${{ earthquake: 'An earthquake', plague: 'Plague', drought: 'Drought', flood: 'A great flood' }[k]} strikes ${mt.name}${c.isPlayer ? '' : ` in ${c.displayName}`}.`, civIds: [t.owner], territoryId: t.id, importance: c.isPlayer ? 2 : 0 });
-  }
-}
-
 /* ---------- 6. economy and upkeep ---------- */
 function economyAndUpkeep(s) {
   updateTradeRoutes(s);
@@ -608,7 +595,8 @@ function economyAndUpkeep(s) {
     st.gold += (ry.gold - ry.upkeepGold) * y;
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
-    st.manpower = Math.min(pop * BALANCE.manpowerCapShare * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
+    // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
+    st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactor(s.civilizations[id].eraId) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
     // granaries cap stored food; starvation and bankruptcy have consequences
     const foodCap = 60 + pop * 1.2;
     st.food = Math.min(st.food, foodCap);
@@ -650,9 +638,12 @@ export function storeCap(s, civId) {
   const territories = ownedBy(s, civId);
   const storehouseBonus = territories.reduce((sum, t) => {
     const city = s.cities[t.id];
-    return sum + (city && !city.ruins && city.buildings?.includes('storehouse') ? (BUILDING_BY_ID.storehouse?.effects?.storeCap || 0) : 0);
+    if (!city || city.ruins) return sum;
+    return sum + (city.buildings || []).reduce((a, b) => a + (BUILDING_BY_ID[b]?.effects?.storeCap || 0), 0);
   }, 0);
-  return BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length + storehouseBonus;
+  // larger stores in later ages, as costs grow
+  const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
+  return (BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length) * (1 + 0.3 * ei) + storehouseBonus;
 }
 export function influenceCap(s, civId) { const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0; return 200 + 15 * ownedBy(s, civId).length + 30 * ei; }
 function desertion(s, civId, share) {
@@ -788,6 +779,10 @@ export function governorChoose(s, t) {
     v += ((e.gold || 0) + (e.goldPct || 0) / 10) * (pr.wealth || 0) + (e.research || 0) * 2 * (pr.wealth || 0) / 2;
     v += ((e.walls || 0) * 0.5 + (e.recruitSpeed ? 0.8 : 0) + (e.unitStrength ? 0.5 : 0)) * (pr.military || 0) * (city.siege || atWarNow ? 2.5 : 1);
     if (e.stone && (stock.stone || 0) < 120) v += 3;
+    // Build 1.1: manpower, fuel plants and storage
+    v += (e.manpowerPct || 0) / 10 * (pr.military || 0);
+    if (e.produce) v += 3 * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
+    if (e.fuelCap || e.storeCap) v += (pr.industry ?? 3) / 3;
     // extraction: mines, stud farms and refineries on a revealed deposit of the resource they double
     const dep = depositsOf(mt).filter(id => STRATEGIC_BY_ID[id].extract === b.id && knows(s, civId, STRATEGIC_BY_ID[id].reveal));
     if (dep.length) v += 4 * dep.length * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
@@ -824,8 +819,11 @@ export function governorChoose(s, t) {
   }
 }
 function keepsReserve(s, civId, cost) {
-  const st = s.resources[civId]; const reserve = s.civilizations[civId].isPlayer ? 0.35 : 0.25;
-  return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1);
+  const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? 0.35 : 0.25;
+  // Build 1.1: an AI nation at war keeps materials and gold back for its armies before it builds
+  const war = !civ.isPlayer && Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
+  const floor = war ? { stone: 150, gold: 200 } : {};
+  return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1 && (st[k] - v) >= (floor[k] || 0));
 }
 
 /* ---------- 8. research and era checks ---------- */
@@ -1086,7 +1084,9 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     captives: Math.round((attackerWins ? defLost : attLost) * 0.22),
   });
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  casualtiesToPopulation(s, engagement.attackerId, attLost);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
+  casualtiesToPopulation(s, engagement.defenderId, defLost);
   const aCiv = engagement.attackerId, dCiv = engagement.defenderId;
   const name = placeName(s, engagement.territoryId);
   const attGeneral = att[0] ? gpOf(s, att[0])?.name || null : null;
@@ -1235,7 +1235,9 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
   const attLost = Math.max(0, engagement.deployedAttacker - attRemaining);
   const defLost = Math.max(0, engagement.deployedDefender - defRemaining);
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  casualtiesToPopulation(s, engagement.attackerId, attLost);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
+  casualtiesToPopulation(s, engagement.defenderId, defLost);
   s.engagementHistory ??= [];
   s.engagementHistory.push({
     key: engagement.key, territoryId: engagement.territoryId,
@@ -1751,13 +1753,12 @@ export function aiAcceptsPeace(s, civId, otherId) {
   const mine = rel.warScore?.[civId] || 0, theirs = rel.warScore?.[otherId] || 0;
   const turns = s.turn - (rel.since || 0);
   const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
-  // P1-7 (5 Dec 2026): a long war alone no longer forces peace. The AI makes peace when it is losing, deadlocked,
-  // exhausted, or far ahead (and can dictate terms); a winning AI keeps fighting until the war drags past 40 turns.
-  const exhausted = (s.civilizations[civId]?.warExhaustion || 0) >= 60;
-  const losing = theirs > mine + 3 || myStr < theirStr * 0.6;
-  const deadlock = turns > 5 && Math.abs(mine - theirs) < 3;
-  const notWinning = turns > 12 && mine <= theirs + 8;
-  return losing || deadlock || exhausted || notWinning || turns > 40 || (turns > 6 && mine > theirs + 15);
+  // Build 1.1 (P1-7): peace is weighed, not automatic. War score (battles and captured land) says who is winning;
+  // war exhaustion, a weaker army and the length of the war push toward peace. A clear winner keeps fighting.
+  const margin = mine - theirs;
+  const we = s.civilizations[civId]?.warExhaustion || 0;
+  const pressure = turns / 4 + we / 5 + (myStr < theirStr * 0.6 ? 10 : 0) - (myStr > theirStr * 1.5 ? 5 : 0);
+  return pressure > margin + 6;
 }
 function diplomacyUpdates(s) {
   tickReparations(s);
@@ -1804,10 +1805,10 @@ function diplomacyUpdates(s) {
 /* ---------- 11. calendar ---------- */
 function calendarAdvances(s) {
   const player = s.civilizations[s.playerCivilizationId];
-  // CEO decision 15 / ENG-022: the shared calendar advances by the player's configured
-  // yearsPerTurn. Era changes alter the next turn's step but never reset or snap the date.
+  // Decision 15 (amended) / ENG-022: the shared calendar follows the player's research toward
+  // the core tech of their era (see calendar.js). It never goes backward.
   const anchorEra = (player?.alive ? player.eraId : null) ?? s.calendar.eraId ?? 'ancient';
-  const step = calendarStep(s, anchorEra, player?.alive ? player.id : null);
+  const step = eraCalendarStep(s, s.playerCivilizationId, anchorEra, paceMult(s));
   const cal = advanceCalendar(s.calendar, step);
   s.calendar = { ...cal, step: Math.round(step * 1000) / 1000, worldEra: anchorEra, eraId: anchorEra };
   // Build 1.7: Apply Scorched Earth operational stance on hostile territories
@@ -1823,34 +1824,6 @@ function calendarAdvances(s) {
   }
   // Build 1.7: Record compact World History Timelapse frame
   recordHistoryFrame(s);
-}
-/* CEO directive 5 Dec 2026 (amends decision 15): one continuous date that never resets or jumps, but each era now
- * begins near its historic date. A turn's length is the era's historic span spread over its expected length in turns
- * (EXPECTED_TURNS_PER_TECH for each of its technologies), steered gently toward where the player's research says
- * the age has reached. Racing ahead brings the next era a little early; lingering lets the date wait near the era's end. */
-export const EXPECTED_TURNS_PER_TECH = 3.5;
-export const CALENDAR_FALLBACK_START = -4500;
-const FUTURE_SPAN = 250;
-export function eraStartYear(eraId) { const e = ERA_BY_ID[eraId]; return e?.startYear ?? (e?.index === 0 ? CALENDAR_FALLBACK_START : null); }
-export function calendarStep(s, eraId, civId = null) {
-  const era = ERA_BY_ID[eraId] ?? ERA_BY_ID.ancient;
-  const start = eraStartYear(era.id) ?? CALENDAR_FALLBACK_START;
-  const nextEra = ERAS.find(e => e.index === era.index + 1);
-  const end = nextEra ? (eraStartYear(nextEra.id) ?? start + FUTURE_SPAN) : start + FUTURE_SPAN;
-  const span = Math.max(1, end - start);
-  const base = span / Math.max(1, eraTechCount(era.id) * EXPECTED_TURNS_PER_TECH) * paceMult(s);
-  const now = toSigned(s.calendar) + (s.calendar.part || 0);
-  let factor = 1;
-  if (civId && s.research?.[civId]) {
-    // share of the era a typical nation has learned when it breaks through (most of it); a faster race arrives a little early
-    const progress = clamp(knownInEra(s, civId, era.id) / Math.max(1, eraTechCount(era.id)) / 0.95, 0, 1);
-    const target = start + span * Math.pow(progress, 0.6);
-    factor = clamp(1 + (target - now) / base / 15, 0.35, 2.5);
-  }
-  let step = base * factor;
-  // wait near the era's end for the breakthrough: the date closes in on the next era's start but does not pass it
-  if (nextEra && now + step > end - base) step = Math.min(step, Math.max(end - base - now, (end - now) * 0.25));
-  return Math.max(1 / 12, step);
 }
 function recordHistoryFrame(s) {
   s.historyLog ??= [];
@@ -1977,7 +1950,7 @@ function advanceAiEvolution(s) {
   }
 }
 
-/** P1-6 (5 Dec 2026): AI nations use the same religion and governance actions as the player, paying the same costs and
+/** P1-6 (5 Dec 2026): AI nations use the same religion actions as the player, paying the same costs and
  *  observing the same cooldowns (sim/action_limits.js). Holy Wars stay with the AI's war planner. */
 const AI_STANCE = { religious: 'orthodoxy', militaristic: 'orthodoxy', scientific: 'tolerance', economic: 'tolerance', diplomatic: 'balanced', balanced: 'balanced' };
 function aiStatecraft(s, civ, st) {
@@ -1992,15 +1965,5 @@ function aiStatecraft(s, civ, st) {
     const atWarNow = Object.entries(s.diplomacy).some(([k, rel]) => rel.status === 'war' && k.split('|').includes(id));
     if (atWarNow && r.fervor >= 55 && inf() >= 50 && gold() >= 200) runReligiousAction(s, id, 'raise_holy_order', {}, say);
   }
-  const g = ensureGovernance(s, id); if (!g) return;
-  if (g.system === 'dynasty') {
-    if ((g.heirs || []).length < 2 && inf() >= 40) runGovernanceAction(s, id, 'royal_match');
-    else if ((g.legitimacy || 0) < 70 && gold() >= 200) runGovernanceAction(s, id, 'royal_tournament');
-  } else if (g.system === 'clan') {
-    if ((g.unity || 0) < 60 && inf() >= 30) runGovernanceAction(s, id, 'clan_assembly');
-  } else if (g.system === 'democracy') {
-    if ((g.approval ?? 70) < 55 && gold() >= 150) runGovernanceAction(s, id, 'public_rally');
-  } else if (g.system === 'regime' || g.system === 'galactic') {
-    if ((civ.stability ?? 60) < 40 && inf() >= 40) runGovernanceAction(s, id, 'party_purge');
-  }
+  // governance actions are taken by the AI in advanceGovernance (1.1 governance pass)
 }

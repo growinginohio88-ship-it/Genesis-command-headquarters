@@ -4,11 +4,8 @@
  * turn (P1-5, 5 Dec 2026 review). The record lives in CampaignState so it is saved, loaded and shared by the AI.
  */
 export const ACTION_COOLDOWNS = {
-  // religion
+  // religion (governance actions keep their own cooldowns in governance.js)
   set_rel_stance: 10, send_inquisitors: 4, raise_holy_order: 3, call_holy_war: 20,
-  // governance
-  royal_match: 6, adopt_gp: 10, clan_assembly: 5, set_directive: 8, campaign_speech: 3, public_rally: 5,
-  nominate_gp: 3, royal_tournament: 6, party_purge: 10, five_year_plan: 10,
 };
 
 /** null when the action may be used now, else the reason it cannot. */

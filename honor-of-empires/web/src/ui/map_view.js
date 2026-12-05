@@ -281,7 +281,7 @@ export class MapView {
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
   setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
-  fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion'); }
+  fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
   era() { const st = this.state; return st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
   lodTier() { const z = this.cam.z; return z < LOD.ARMY_SPRITE_START ? 'strategic' : z < LOD.CITY_SPRITE_START ? 'mid' : 'tactical'; }
@@ -294,8 +294,8 @@ export class MapView {
       if (n.turn !== st.turn || !n.territoryId || !(n.civIds || []).includes(pid)) continue;
       const text = n.kind === 'built' ? '✓ ' + (n.text.match(/^(.+?) completed/)?.[1] ?? (/railway/.test(n.text) ? 'Railway' : /road/.test(n.text) ? 'Road' : 'Built'))
         : n.kind === 'recruited' ? '+ ' + (n.text.match(/^(.+?) ready/)?.[1] ?? 'Troops')
-        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : null;
-      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind) });
+        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : n.kind === 'conquest' ? '⚑ Control changed' : n.kind === 'air' ? 'Air engagement' : null;
+      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind), eventKind: n.kind === 'conquest' ? 'capture' : n.kind === 'air' ? 'air' : null });
     }
   }
   /** Something on the effects layer is moving (only in Full mode; pop-ups always finish). */
@@ -325,7 +325,7 @@ export class MapView {
       }
     }
     // pop-ups for this turn's works and recruits, over their cities
-    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
+    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
   }
@@ -1294,10 +1294,12 @@ export class MapView {
     if (!territoryId || !this.fxOn?.()) return;
     const pt = pointOf(territoryId); if (!pt) return;
     const p = this.toScreenFlat(pt.x, pt.y), vp = { minX: 0, minY: 0, maxX: this.CW, maxY: this.CH }, lod = this.lodTier(), era = this.era();
-    if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
+    if (kind === 'naval' || kind === 'air' || kind === 'capture') this.vfx.spawnCampaignEvent(p.x,p.y,kind,vp,lod);
+    else if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
-    else if (/turbolaser|ion_cannon|orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
+    else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod);
+    else if (/orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {
       const f = fromTid && pointOf(fromTid);

@@ -177,6 +177,8 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
   }
 
   if (action === 'send_inquisitors') {
+    const wait = (r.lastInquisitionTurn ?? -99) + 3 - (state.turn || 0);
+    if (wait > 0) return { ok: false, reason: `The inquisitors are still at work. Available again in ${wait} turn${wait === 1 ? '' : 's'}.` };
     if ((res.influence || 0) < 10) return { ok: false, reason: 'Need 10 Influence.' };
     const unconverted = Object.values(state.territories || {}).filter(t => t.owner === civId && t.faith !== civ.faith);
     if (!unconverted.length) return { ok: false, reason: 'All your provinces already follow your state faith!' };
@@ -187,6 +189,7 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
       t.devastation = Math.min(60, (t.devastation || 0) + 6);
     }
     r.fervor = Math.min(100, r.fervor + 6);
+    r.lastInquisitionTurn = state.turn || 0;
     return { ok: true, summary: `Missionaries & Inquisitors converted ${picked.length} province(s) to ${FAITH_BY_ID[civ.faith]?.name}.` };
   }
 

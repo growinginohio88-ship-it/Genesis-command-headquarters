@@ -1,87 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ERAS, TECHS } from '../honor-of-empires/web/src/data/rules.js';
-import { createSystems, calendarStep, eraStartYear, EXPECTED_TURNS_PER_TECH } from '../honor-of-empires/web/src/sim/systems.js';
-import { eraTechCount } from '../honor-of-empires/web/src/sim/research.js';
+import { ERAS, TECHS, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { createSystems } from '../honor-of-empires/web/src/sim/systems.js';
+import { researchPath } from '../honor-of-empires/web/src/sim/research.js';
 import { fromSigned, toSigned } from '../honor-of-empires/web/src/sim/util.js';
 
-// CEO directive 5 Dec 2026 (amends decision 15): one continuous date that never resets or jumps, but each era
-// begins near its historic date; a race through the era arrives a little early.
-function campaign(eraId = 'ancient', pace = 'Standard', known = []) {
+const startOf = (i) => ERAS[i].startYear ?? -4500;
+const coreOf = (era) => TECHS.find(t => t.era === era && t.breakthrough && t.advancesTo);
+const pathOf = (era) => researchPath({ research: { x: { known: [] } } }, 'x', coreOf(era).id).filter(id => TECH_BY_ID[id].era === era);
+
+function campaign(i) {
   return {
-    turn: 0,
-    playerCivilizationId: 'player',
-    civilizations: { player: { id: 'player', alive: true, eraId } },
-    research: { player: { known: [...known] } },
-    calendar: { ...fromSigned(eraStartYear(eraId)), eraId, part: 0 },
-    settings: { pace },
-    territories: {},
-    armies: {},
-    cities: {},
-    historyLog: [],
+    turn: 0, playerCivilizationId: 'player',
+    civilizations: { player: { id: 'player', alive: true, eraId: ERAS[i].id } },
+    research: { player: { known: [], current: null, progress: 0 } },
+    calendar: { ...fromSigned(startOf(i)), eraId: ERAS[i].id, part: 0 },
+    settings: { pace: 'Standard' }, territories: {}, armies: {}, cities: {}, historyLog: [],
   };
 }
-const now = (st) => toSigned(st.calendar) + (st.calendar.part || 0);
-const techsOf = (eraId) => TECHS.filter(t => t.era === eraId && !t.repeatable).map(t => t.id);
+const tick = (s) => createSystems().calendarAdvances(s);
 
-test('every turn moves the date forward by the reported step, never backward', () => {
-  for (const era of ERAS) {
-    const state = campaign(era.id);
-    const systems = createSystems();
-    for (let i = 0; i < 25; i++) {
-      const before = now(state);
-      systems.calendarAdvances(state);
-      assert.ok(state.calendar.step > 0, era.id + ' step is positive');
-      assert.ok(Math.abs(now(state) - before - state.calendar.step) < 0.01, era.id + ' date moves by the step');
+test('reaching the next era lands on its historical date, fast or slow', () => {
+  ERAS.slice(0, -1).forEach((era, i) => {
+    for (const idle of [0, 20]) {
+      const s = campaign(i);
+      let last = startOf(i);
+      for (const id of pathOf(era.id).slice(0, -1)) {
+        for (let t = 0; t <= idle; t++) tick(s);
+        s.research.player.known.push(id); tick(s);
+        assert.ok(toSigned(s.calendar) >= last && toSigned(s.calendar) < ERAS[i + 1].startYear, era.id);
+        last = toSigned(s.calendar);
+      }
+      s.civilizations.player.eraId = ERAS[i + 1].id;
+      s.research.player.known.push(coreOf(era.id).id);
+      tick(s);
+      assert.equal(toSigned(s.calendar), ERAS[i + 1].startYear, era.id);
     }
-  }
+  });
 });
 
-test('an era change alters the next step without snapping the continuous date', () => {
-  const state = campaign('ancient');
-  const systems = createSystems();
-  systems.calendarAdvances(state);
-  const afterAncient = now(state);
-  state.civilizations.player.eraId = 'bronze';
-  systems.calendarAdvances(state);
-  assert.ok(now(state) > afterAncient, 'date keeps moving forward');
-  assert.ok(now(state) < -4400, 'Bronze reference start (3300 BC) must not reset campaign time');
-});
-
-test('world pace scales the step with research speed', () => {
-  const step = (pace) => calendarStep(campaign('iron', pace), 'iron', null);
-  assert.ok(step('Quick') > step('Standard'));
-  assert.ok(step('Standard') > step('Slow'));
-});
-
-test('an era researched at the expected pace ends near its historic date', () => {
-  for (const era of ERAS.filter(e => e.index < 7)) {
-    const next = ERAS.find(e => e.index === era.index + 1);
-    const state = campaign(era.id);
-    const systems = createSystems();
-    const ids = techsOf(era.id), turns = Math.round(eraTechCount(era.id) * EXPECTED_TURNS_PER_TECH);
-    for (let t = 0; t < turns; t++) {
-      const want = Math.floor((t + 1) / turns * ids.length);
-      state.research.player.known = ids.slice(0, want);
-      systems.calendarAdvances(state);
-    }
-    const span = eraStartYear(next.id) - eraStartYear(era.id);
-    const gap = eraStartYear(next.id) - now(state);
-    assert.ok(gap >= -2 && gap < span * 0.12, `${era.id}: ends ${Math.round(gap)} years before ${next.id} begins (span ${span})`);
-  }
-});
-
-test('racing through an era arrives a little early, never after the historic date', () => {
-  const era = ERAS.find(e => e.id === 'medieval'), next = ERAS.find(e => e.id === 'renaissance');
-  const state = campaign(era.id);
-  const systems = createSystems();
-  const ids = techsOf(era.id), share = 0.62, turns = Math.round(ids.length * share * 3);
-  for (let t = 0; t < turns; t++) {
-    state.research.player.known = ids.slice(0, Math.floor((t + 1) / turns * ids.length * share));
-    systems.calendarAdvances(state);
-  }
-  const span = eraStartYear(next.id) - eraStartYear(era.id);
-  const early = eraStartYear(next.id) - now(state);
-  assert.ok(early > 0 && early < span * 0.45, `arrives ${Math.round(early)} years early (span ${span})`);
+test('time alone never reaches the next era date', () => {
+  const s = campaign(2);
+  for (let t = 0; t < 3000; t++) tick(s);
+  assert.ok(toSigned(s.calendar) < ERAS[3].startYear);
+  assert.equal(s.civilizations.player.eraId, 'iron');
 });

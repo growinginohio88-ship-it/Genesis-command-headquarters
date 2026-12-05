@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Earthen flood levees and a sluice gate along a river">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#1d334b"/><stop offset="1" stop-color="#d7bd8c"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="brick" x2="100%" y2="100%"><stop stop-color="#c47a52"/><stop offset=".55" stop-color="#8a4a33"/><stop offset="1" stop-color="#4b2a22"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="0%"><stop stop-color="#7b5534"/><stop offset=".5" stop-color="#b98a57"/><stop offset="1" stop-color="#5a3c25"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="green"><stop stop-color="#b8ffcf" stop-opacity=".95"/><stop offset="1" stop-color="#2fbf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<path d="M0 520 C180 460 340 500 520 470 S860 510 1024 480 V768 H0Z" fill="url(#earth)"/>
+<path d="M0 560 C300 540 700 580 1024 550 V650 C700 670 300 640 0 660Z" fill="url(#water)"/><path d="M0 560 C300 540 700 580 1024 550 L1024 520 C700 548 300 510 0 530Z" fill="#7b8f58" stroke="#1d2a30" stroke-width="3"/><path d="M0 660 C300 640 700 670 1024 650 L1024 690 C700 710 300 680 0 700Z" fill="#7b8f58" stroke="#1d2a30" stroke-width="3"/><rect x="470" y="500" width="90" height="190" fill="url(#stone)" stroke="#1d2a30" stroke-width="3"/><rect x="490" y="540" width="50" height="110" fill="url(#wood)"/><rect x="760" y="410" width="160" height="110" fill="url(#stone)" stroke="#1d2a30" stroke-width="3"/><path d="M746 410 L840.0 350 L934 410Z" fill="url(#roof)" stroke="#1d2a30" stroke-width="3"/><rect x="0" y="700" width="1024" height="68" fill="#5e6b44" opacity=".55"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>

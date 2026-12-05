@@ -6,6 +6,8 @@
  */
 import { UNIT_BY_ID } from '../data/rules.js';
 import { isZone } from './sea.js';
+import { terr } from './world.js';
+import { civMods } from './effects.js';
 
 const PIRATE_ERAS = {
   ancient:     { name: 'Coastal Sea Raiders',    icon: '🏴‍☠️' },
@@ -44,6 +46,12 @@ export function advancePiracy(state, newsFn) {
     }
   }
   let globalSum = 0;
+  const coastOf = new Map();
+  for (const t of Object.values(state.territories || {})) if (t.owner && terr(t.id)?.coastal) { if (!coastOf.has(t.owner)) coastOf.set(t.owner, []); coastOf.get(t.owner).push(t); }
+  const seaRoutes = new Map();
+  for (const r of Object.values(state.trade?.routes || {})) if (r.kind === 'sea' && !r.cut) for (const c of [r.a, r.b]) seaRoutes.set(c, (seaRoutes.get(c) || 0) + 1);
+  const marque = state.piracy.marque || {};
+  const allied = (a, b) => state.diplomacy?.[a < b ? `${a}|${b}` : `${b}|${a}`]?.status === 'alliance';
   for (const civ of living) {
     const id = civ.id;
     let chartered = (state.piracy.charteredUntil?.[id] || 0) > (state.turn || 0);
@@ -53,14 +61,29 @@ export function advancePiracy(state, newsFn) {
     const we = civ.warExhaustion || 0;
     let lv = state.piracy.byCiv[id] || 0;
 
-    // Pressure increases from low stability, high war exhaustion, or unpatrolled waters
-    let delta = 0;
-    if (stab < 45) delta += 6;
-    if (we > 50) delta += 5;
-    if (fleets === 0 && state.research?.[id]?.known?.includes('sailing')) delta += 3;
-    // Suppressed by fleets, Coastal Grand Arsenal, or Anti-Piracy Charter
-    delta -= fleets * 4 + (hasArsenal ? 5 : 0) + (chartered ? 12 : 0);
-
+    // Build 1.1: pirates need a coast to raid and grow with the prey: sea trade, many ports, unpatrolled waters
+    const coast = coastOf.get(id) || [];
+    if (!coast.length) { state.piracy.byCiv[id] = Math.max(0, lv - 5); continue; }
+    // Pressure sets the level pirates drift toward (a fifth of the gap each turn), so piracy rises and falls
+    // with your choices instead of piling up: unrest, war-weariness, sea trade and open coast feed it.
+    let pressure = 0;
+    if (stab < 45) pressure += 25;
+    if (we > 50) pressure += 20;
+    if (fleets === 0 && state.research?.[id]?.known?.includes('sailing')) pressure += 20;
+    pressure += Math.min(25, (seaRoutes.get(id) || 0) * 5) + Math.min(10, coast.length / 2);
+    // rivals' privateers (Letters of Marque) raid your shipping
+    for (const [cid, until] of Object.entries(marque)) if (cid !== id && until > (state.turn || 0) && !allied(cid, id)) pressure += 10;
+    // laws, techs and leaders that guard the coast (piracyPct)
+    const cm = state.lawsAndDecisions ? civMods(state, id) : {};
+    pressure *= Math.max(0.2, 1 + (cm.piracyPct || 0) / 100);
+    // fleets at sea, ports, a recent hunt, the Coastal Grand Arsenal, an Anti-Piracy Charter or your own privateers
+    const harbors = coast.filter(t => state.cities?.[t.id]?.buildings?.includes('harbor')).length;
+    const hunted = (state.piracy.huntedUntil?.[id] || 0) > (state.turn || 0);
+    const privateer = (marque[id] || 0) > (state.turn || 0);
+    pressure -= fleets * 15 + Math.min(15, harbors * 3) + (hunted ? 30 : 0) + (hasArsenal ? 20 : 0) + (chartered ? 60 : 0) + (privateer ? 25 : 0);
+    const target = Math.max(0, Math.min(100, pressure));
+    const gap = target - lv;
+    const delta = Math.sign(gap) * Math.min(Math.abs(gap), Math.max(1, Math.abs(gap) * 0.2));
     lv = Math.max(0, Math.min(100, lv + delta));
     // Build 3.7: Wealthy AI nations actively enact Anti-Piracy Charters when piracy pressures their lanes
     if (!civ.isPlayer && !chartered && lv >= 28 && state.resources?.[id]) {
@@ -73,6 +96,22 @@ export function advancePiracy(state, newsFn) {
     }
     state.piracy.byCiv[id] = Math.round(lv);
     globalSum += lv;
+    // AI admiralties hunt pirates once they bite
+    if (!civ.isPlayer && lv >= 40 && (state.resources?.[id]?.gold || 0) > 200 && (state.piracy.huntedUntil?.[id] || 0) < (state.turn || 0) - 5) {
+      state.piracy.byCiv[id] = lv = Math.max(0, lv - (fleets ? 40 : 20)); state.piracy.huntedUntil ??= {}; state.piracy.huntedUntil[id] = (state.turn || 0) + 5;
+    }
+    // privateers bring home prize money while their letters run
+    if (privateer && state.resources?.[id]) state.resources[id].gold += Math.round((3 + fleets * 4) * (1 + (eraIdxOf(civ) * 0.5)));
+    // a strong pirate presence raids the coast itself
+    if (lv >= 60 && state.resources?.[id]) {
+      const roll = hash01(`${state.meta?.seed ?? ''}|raid|${id}|${state.turn}`);
+      if (roll < (lv - 40) / 100) {
+        const t = coast[Math.floor(hash01(`${id}|${state.turn}|where`) * coast.length)];
+        const res = state.resources[id]; const loot = Math.min(res.gold || 0, Math.round(15 + lv * 0.5));
+        res.gold -= loot; t.devastation = Math.min(60, (t.devastation || 0) + 15); t.pop = Math.max(0.3, t.pop * 0.985);
+        if (civ.isPlayer) newsFn?.({ kind: 'navy', text: `${info.icon} ${info.name} raid ${terr(t.id).name}: ${loot} gold carried off and the coast burned. Hunt the Pirates (Realm › Decisions), patrol with fleets or enact a Coastal Watch.`, civIds: [id], territoryId: t.id, importance: 3 });
+      }
+    }
 
     // Skim gold from piracy if active (> 25)
     if (lv >= 25 && state.resources?.[id]) {
@@ -89,6 +128,10 @@ export function advancePiracy(state, newsFn) {
     state.piracy.active = false;
   }
 }
+
+const ERA_IDX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, modern: 6, future: 7 };
+const eraIdxOf = (civ) => ERA_IDX[civ?.eraId] ?? 0;
+function hash01(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
 
 /** 1-tap Anti-Piracy Charter (suppresses piracy for 15 turns via commitImmediate). */
 export function enactAntiPiracyCharter(state, civId, newsFn) {
