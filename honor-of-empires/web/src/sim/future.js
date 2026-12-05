@@ -247,6 +247,11 @@ export const KNOWN_STEP = 0.022;
 export const DIFFUSION_DISCOUNT = 0.3;
 /** Realm size (5 Dec 2026): research costs rise this much per territory beyond REALM_FREE_TERRITORIES, capped at REALM_COST_CAP. */
 export const REALM_COST_STEP = 0.006, REALM_FREE_TERRITORIES = 15, REALM_COST_CAP = 0.35;
+/** The frontier (5 Dec 2026): a technology of an era beyond the one most nations live in costs this much more for each
+ *  era it lies ahead, up to FRONTIER_CAP. Racing far ahead of the world gets slow, so a leader cannot reach the
+ *  Modern era while most of the world is still medieval. */
+export const FRONTIER_STEP = 0.35, FRONTIER_CAP = 1.2;
+const ERA_IDX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, modern: 6, future: 7 };
 const _worldKnowledge = new WeakMap(); // research map -> { living, knowers: Map techId -> nations knowing it, owned: Map civId -> territories }
 function worldKnowledge(s) {
   const key = s.research; if (!key || typeof key !== 'object') return null;
@@ -254,13 +259,14 @@ function worldKnowledge(s) {
   const frozen = Object.isFrozen(key);
   let w = frozen ? _worldKnowledge.get(key) : null;
   if (!w) {
-    const knowers = new Map(); let living = 0;
+    const knowers = new Map(); let living = 0; const eras = [];
     for (const c of Object.values(s.civilizations || {})) {
-      if (!c?.alive || c.isTribe) continue; living++;
+      if (!c?.alive || c.isTribe) continue; living++; eras.push(ERA_IDX[c.eraId] ?? 0);
       for (const id of s.research[c.id]?.known || []) knowers.set(id, (knowers.get(id) || 0) + 1);
     }
     const owned = new Map(); for (const t of Object.values(s.territories || {})) if (t.owner) owned.set(t.owner, (owned.get(t.owner) || 0) + 1);
-    w = { living, knowers, owned };
+    eras.sort((a, b) => a - b);
+    w = { living, knowers, owned, medianEra: eras.length ? eras[eras.length >> 1] : 0 };
     if (frozen) _worldKnowledge.set(key, w);
   }
   return w;
@@ -273,7 +279,8 @@ export function researchCostFactor(s, civId, techId) {
   const others = Math.max(0, w.living - (civ?.alive && !civ.isTribe ? 1 : 0));
   const share = others ? Math.min(1, Math.max(0, (w.knowers.get(techId) || 0) - self) / others) : 0;
   const size = Math.min(REALM_COST_CAP, Math.max(0, (w.owned.get(civId) || 0) - REALM_FREE_TERRITORIES) * REALM_COST_STEP);
-  return (1 - DIFFUSION_DISCOUNT * share) * (1 + size);
+  const ahead = Math.max(0, (ERA_IDX[ERA_OF[techId]] ?? 0) - w.medianEra);
+  return (1 - DIFFUSION_DISCOUNT * share) * (1 + size) * (1 + Math.min(FRONTIER_CAP, ahead * FRONTIER_STEP));
 }
 const ERA_OF = {}; for (const t of TECHS) ERA_OF[t.id] = t.era;
 const _eraCounts = new WeakMap(); // known array -> { n, counts by era }
