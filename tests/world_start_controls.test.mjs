@@ -54,7 +54,7 @@ test('preview carries choices, reserve and player ownership; repeat seed is dete
  assert.ok(!p.world.owners.has(p.eligible[0]));
 });
 test('events off, wonders off and pace values are respected',()=>{
- const state={settings:{eventsMode:'Off',wondersEnabled:false},meta:{settings:{pace:'Standard'}},playerCivilizationId:'civ-player',turn:100,civilizations:{'civ-player':{alive:true,eraId:'ancient'}}};
+ const state={settings:{eventsMode:'Off',wondersEnabled:false},meta:{settings:{pace:'Standard'}},playerCivilizationId:'civ-player',turn:100,civilizations:{'civ-player':{alive:true,eraId:'ancient'}},resources:{'civ-player':{gold:1000}}};
  advanceHistoricalEvents(state,()=>0,()=>{throw Error('event fired when disabled')});
  assert.equal(state.histEvents,undefined);
  assert.match(validateWonderOrder(state,'civ-player','missing','missing'),/disabled/i);
