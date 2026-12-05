@@ -2754,7 +2754,7 @@ export class GameUI {
     const phase = (engagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase();
     const phaseIds = engagement.combatProfile ? combatPhases(engagement.combatProfile) : (engagement.phaseDepth || 1) <= 1 ? ['engagement'] : ['opening','main_engagement','maneuver',...((engagement.phaseDepth || 1) >= 4 ? ['assessment'] : [])];
     const phaseNumber = phaseIds.indexOf(engagement.phase) + 1;
-    const motion = this.prefs?.motion !== false && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const motion = !this.prefs?.motion && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const phaseStrip = phaseIds.map(id => `<span class="pill ${id === engagement.phase ? 'ally' : ''}">${esc(COMBAT_PHASE_LABELS[id] || id)}${id === engagement.nextPhase ? ' · NEXT' : ''}</span>`).join(' ');
     const history = (engagement.roundHistory || []).slice(-5).reverse();
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
