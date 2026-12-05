@@ -1,0 +1,44 @@
+/**
+ * Statecraft panels (Claude, R02–R07 refinement, 5 Dec 2026).
+ *
+ * Self-contained HTML builders for the new statecraft systems. They use the same row / button / data-a="order"
+ * conventions as ui/game_ui.js, so the existing click handler dispatches their orders unchanged.
+ * Central UI wiring (which tab shows which panel) belongs to the UI owner: each builder takes the state, the
+ * player's civ id and a `probe(order)` function (GameUI.probe) and returns a string.
+ */
+import { TRAIT_BY_ID } from '../data/cultures.js';
+import { GP_BALANCE } from '../data/great_people.js';
+import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, careerProgress, recruitCost, activePeopleCap } from '../sim/great_people.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
+const orderBtn = (o, label, probe, primary = false) => {
+  const v = probe ? probe(o) : true;
+  return `<button class="act${primary ? ' primary' : ''}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
+};
+
+/** R02 — talent pool, people in service, careers, posts and automation. */
+export function greatPeoplePanelHtml(state, civId, { probe, portraitArt } = {}) {
+  const civ = state.civilizations[civId];
+  const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
+  const posts = postsOf(state, civId), cap = activePeopleCap(state, civId);
+  const src = talentSources(state, civId);
+  const cands = listCandidates(state, civId).sort((a, b) => (b.historical - a.historical) || (b.tier - a.tier) || a.serial - b.serial);
+  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
+  h += `<p class="note">People in service are tied to real posts: ${posts.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p>`;
+  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On: empty posts are filled with the best-suited person at the end of each turn.' : 'Off: you appoint every post yourself.'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
+  for (const g of people.sort((a, b) => (b.tier || 1) - (a.tier || 1))) {
+    const p = careerProgress(g);
+    const where = g.role === 'none' || !g.role ? 'in reserve' : g.role === 'governor' ? `governor of ${esc(state.cities[g.assignment]?.name ?? g.assignment)}` : g.role === 'general' ? `commands ${esc(state.armies[g.assignment]?.name ?? '')}` : g.role === 'council' ? `council: ${esc(g.assignment)}` : g.role === 'clergy' ? 'serves the faith' : g.role === 'leader' ? "ruler's chief adviser" : esc(g.role);
+    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
+  }
+  h += `<div class="sec">TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES</div>`;
+  h += `<p class="note">New candidates each turn: ${src.total.toFixed(2)} (${src.rows.filter(r => r.value > 0).map(r => `${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p>`;
+  for (const c of cands.slice(0, 40)) {
+    const t = TRAIT_BY_ID[c.trait];
+    h += `<div class="row"><div class="main"><b>${esc(c.name)}${c.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(t?.name || c.trait)} · starts at career tier ${c.tier}</span><span class="cost">Governor: ${fx(t?.governor)} · General: ${fx(t?.general)} · Adviser: ${fx(t?.leader)}</span></div>${orderBtn({ type: 'seek_great_person', candidate: c.serial }, `RECRUIT ✶${recruitCost(state, civId, c.serial)}`, probe)}</div>`;
+  }
+  if (cands.length > 40) h += `<p class="note">${cands.length - 40} more candidates wait in the pool.</p>`;
+  h += `<p class="note">Careers: people gain experience every turn they serve (more in a post that suits them) and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect * 100)}% to their effects and lengthens their service.</p>`;
+  return h;
+}

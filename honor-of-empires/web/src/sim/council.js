@@ -6,6 +6,7 @@
 import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } from '../data/council.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { armyAvgRank } from './military_xp.js';
+import { activePeopleCap, tierMultiplier, generatedNameFor, cultureOfGpCiv } from './great_people.js';
 
 export function councilOf(state, civId) {
   return state.councils?.[civId] || {};
@@ -29,11 +30,13 @@ export function isSeatUnlocked(state, civId, seat) {
   return false;
 }
 
-/** Max active Great People pool size scales up across eras as the realm & council grow. */
+/**
+ * R02: the one cap on Great People in service, shared by natural rise, Seek Great Person and battlefield promotion.
+ * It is tied to real posts (ruler, council seats, governors, commands, clergy, reserve); the much larger talent pool
+ * to choose from lives in sim/great_people.js (20 Ancient ... 200 Future).
+ */
 export function maxGreatPeopleCap(state, civId) {
-  const civ = state.civilizations?.[civId];
-  const idx = ERA_BY_ID[civ?.eraId]?.index ?? 0;
-  return 12 + idx * 6; // 300% expanded pool: 12 Ancient -> 18 Bronze -> 24 Iron -> 30 Medieval -> 36 Ren -> 42 Ind -> 48 Mod -> 54 Future
+  return activePeopleCap(state, civId);
 }
 
 /** Great Person tier/level (1..3): grows with era, techs, or battlefield promotion. */
@@ -56,7 +59,7 @@ export function councilEffects(state, civId) {
     if (!seat || !isSeatUnlocked(state, civId, seat)) continue;
     const lv = gpLevel(gp, state, civId);
     const traitMatch = seat.preferredTraits?.includes(gp.trait) ? 1.3 : 1.0;
-    const mult = (1 + (lv - 1) * 0.25) * traitMatch;
+    const mult = (1 + (lv - 1) * 0.25) * traitMatch * tierMultiplier(gp);
     for (const [k, v] of Object.entries(seat.baseEffects || {})) {
       if (typeof v === 'number') out[k] = (out[k] || 0) + Math.round(v * mult);
     }
@@ -99,9 +102,6 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
   return true;
 }
 
-const OFFICER_FIRST = ['Marcus', 'Valerius', 'Tariq', 'Kenji', 'Freya', 'Amina', 'Diego', 'Soren', 'Mei', 'Viktor', 'Nadia', 'Kofi', 'Helena', 'Arjun', 'Rohan', 'Camille'];
-const OFFICER_TITLE = ['the Steadfast', 'Ironhand', 'of the Vanguard', 'Stormbreaker', 'the Bold', 'Shieldbearer', 'the Undaunted', 'of the Line'];
-
 /** Promote a veteran officer directly from an experienced army into a Great General. */
 export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   const army = state.armies?.[armyId];
@@ -114,8 +114,8 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   while (state.greatPeople[`gp-${String(nextId).padStart(4, '0')}`]) nextId++;
   if (state.meta?.nextIds) state.meta.nextIds.gp = nextId + 1;
   const id = `gp-${String(nextId).padStart(4, '0')}`;
-  const seed = (nextId * 37 + state.turn * 13) % 997;
-  const name = `${OFFICER_FIRST[seed % OFFICER_FIRST.length]} ${OFFICER_TITLE[(seed >> 2) % OFFICER_TITLE.length]}`;
+  const seed = (nextId * 2654435761 + state.turn * 40503 + (state.meta?.seed ?? 0)) >>> 0;
+  const name = generatedNameFor(cultureOfGpCiv(state, civId)?.id, seed);
   const level = rk >= 7 ? 3 : rk >= 4 ? 2 : 1;
   const gp = {
     id,
@@ -128,6 +128,9 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
     historical: false,
     promoted: true,
     level,
+    track: 'military',
+    tier: Math.min(5, level + 1),
+    careerXp: [0, 10, 25, 45, 75][Math.min(4, level)],
     era: civ.eraId,
     bornTurn: state.turn,
     turnsServed: 0,

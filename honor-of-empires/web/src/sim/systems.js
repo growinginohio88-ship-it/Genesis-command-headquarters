@@ -19,7 +19,7 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
  * Every system mutates only the working state GameCore hands it.
  */
 import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
-import { CULTURE_BY_ID, GREAT_PERSON_TRAITS } from '../data/cultures.js';
+import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
@@ -38,6 +38,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, rei
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
+import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
@@ -68,7 +69,7 @@ const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => 
 /* ---------- 4. orders ---------- */
 let REJECTED = []; // per-turn diagnostics, kept outside CampaignState (baseline §5)
 function resolveOrders(s, orders) {
-  const ctx = { news: news(s), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid) };
+  const ctx = { news: news(s), diplomacy: (o) => resolveDiplomacy(s, o), covertOp: (o) => executeCovertOp(s, o.civId, o.targetCivId, o.opId, news(s), true), peaceDeal: (o) => { const target = s.civilizations[o.targetCivId]; if (target?.isPlayer) pushOffer(s, target.id, { kind: 'peace_deal', fromCivId: o.civId, deal: o.deal || {} }); else executePeaceDeal(s, o.civId, o.targetCivId, o.deal || {}, makePeace, news(s), capture); }, offer: (o) => resolveOffer(s, o), spawnGreatPerson: (civId, serial = null) => { const r = rngOf(s); spawnGreatPerson(s, civId, r, true, serial); saveRng(s, r); }, raiseLevies: (civId, turns) => raiseLevies(s, civId, turns), charterColony: (civId, tid) => charterColony(s, civId, tid) };
   REJECTED = [];
   for (const o of orders) {
     const ok = validateOrder(o, s, []); // revalidated against the working state just before execution
@@ -125,20 +126,8 @@ function civilizationAndCityUpdates(s) {
     const c = s.civilizations[id];
     if (c.isTribe && ownedBy(s, id).length >= 3) { c.isTribe = false; c.displayName = c.displayName.replace(/ Tribe$/, ''); news(s)({ kind: 'nation', text: `The ${c.displayName} have grown from a tribe into a nation.`, civIds: [id], importance: 1 }); }
   }
-  // Great People
-  for (const id of civIds(s)) {
-    const c = s.civilizations[id]; if (c.isTribe) continue;
-    const pop = popOf(s, id);
-    let chance = (pace(s, id) / BALANCE.greatPersonEveryYears) * Math.min(1.5, 0.25 + pop / 120);
-    if (knows(s, id, 'philosophy')) chance *= 1.5;
-    if (r.chance(chance)) spawnGreatPerson(s, id, r);
-  }
-  for (const gp of Object.values(s.greatPeople)) {
-    if (!gp.alive) continue;
-    gp.turnsServed = (gp.turnsServed || 0) + 1;
-    if (gp.turnsServed >= gp.lifespanTurns) retireGreatPerson(s, gp);
-  }
-  for (const gp of Object.values(s.greatPeople)) if (!gp.alive && s.turn - (gp.born + gp.turnsServed) > (s.civilizations[gp.civId]?.isPlayer ? 20 : 5)) delete s.greatPeople[gp.id];
+  // Great People (R02): every nation keeps a talent pool to choose from; people in service are tied to real posts
+  withGreatPeopleIndex(s, () => greatPeopleTurn(s));
   // stability
   for (const id of civIds(s)) s.civilizations[id].stability = nationStability(s, id);
   faithSpread(s, r);
@@ -542,46 +531,49 @@ function spawnTribe(s, tid, r) {
   s.cities[tid].garrison = { militia: 2, warriors: 1 };
   news(s)({ kind: 'tribe', text: `A new tribe, the ${c.displayName.replace(/ Tribe$/, '')}, emerges in ${mt.name}.`, civIds: [id], territoryId: tid, importance: 1 });
 }
-function spawnGreatPerson(s, civId, r, sought = false) {
+/** Seek Great Person (R02): recruit a chosen candidate, or the best fit for the nation's empty posts, from the talent pool. */
+function spawnGreatPerson(s, civId, r, sought = false, serial = null) {
   const c = s.civilizations[civId];
-  const capT = c.capitalId ? terr(c.capitalId) : null;
-  const culture = CULTURE_BY_ID[c.cultureId] ?? (capT ? CULTURE_BY_ID[capT.cultureId] : null) ?? CULTURE_BY_ID.oceanian;
-  // rare historical figures (charter §8): 1 in 8; otherwise a culture-flavoured generated name
-  const used = new Set(Object.values(s.greatPeople).map(g => g.name));
-  let name; let historical = false;
-  // the roster's great people of the nation you have become come first (master bundle), then rare historical figures
-  const rosterGP = (TRANSFORMATION_BY_ID[s.nationTransformations[civId]?.current]?.greatPeople || []).filter(n => !used.has(n));
-  if (rosterGP.length && r.chance(0.5)) { name = r.pick(rosterGP); historical = true; }
-  else if (r.chance(0.125)) { const free = culture.people.filter(n => !used.has(n)); if (free.length) { name = r.pick(free); historical = true; } }
-  if (!name) name = generatedName(culture, r);
-  const trait = r.pick(GREAT_PERSON_TRAITS).id;
-  const id = `gp-${String(s.meta.nextIds.gp++).padStart(4, '0')}`;
-  s.greatPeople[id] = { id, civId, name, trait, historical, role: 'none', assignment: null, alive: true, born: s.turn + 1, turnsServed: 0, lifespanTurns: 18 + r.int(14) };
-  if (c.isPlayer) news(s)({ kind: 'greatperson', text: `${historical ? 'The legendary ' : ''}${name} (${GREAT_PERSON_TRAITS.find(t => t.id === trait).name}) ${sought ? 'answers your call and joins' : 'rises among'} ${c.displayName}.`, civIds: [civId], importance: 2 });
-  else autoAssignGreatPerson(s, s.greatPeople[id]);
-}
-const SYL = ['ar', 'an', 'el', 'is', 'or', 'us', 'ka', 'ta', 'ri', 'mo', 'na', 'lu', 'de', 'sa', 'ho', 'zi', 'ba', 'ne', 'ku', 'ra'];
-function generatedName(culture, r) {
-  const seedNames = culture.people;
-  const stem = r.pick(seedNames).replace(/[^A-Za-z]/g, '').slice(0, 3 + r.int(2));
-  let n = stem + r.pick(SYL) + (r.chance(0.5) ? r.pick(SYL) : '');
-  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+  const gp = recruitCandidate(s, civId, serial);
+  if (!gp) return null;
+  if (c.isPlayer) news(s)({ kind: 'greatperson', text: `${gp.historical ? 'The legendary ' : ''}${gp.name} (${TRAIT_BY_ID[gp.trait]?.name || gp.trait}) ${sought ? 'answers your call and joins' : 'rises among'} ${c.displayName}.`, civIds: [civId], importance: 2 });
+  if (!c.isPlayer || c.gpAutomation) autoAssignGreatPerson(s, gp);
+  return gp;
 }
 function retireGreatPerson(s, gp) {
   gp.alive = false;
-  if (gp.role === 'governor' && s.territories[gp.assignment]) s.territories[gp.assignment].governorId = null;
-  if (gp.role === 'general' && s.armies[gp.assignment]) s.armies[gp.assignment].generalId = null;
-  if (gp.role === 'leader' && s.civilizations[gp.civId]?.leaderGpId === gp.id) s.civilizations[gp.civId].leaderGpId = null;
-  gp.role = 'none'; gp.assignment = null;
+  recordLegacy(s, gp);
+  releaseFromPost(s, gp); // clears governor, general, ruler's adviser and council seat alike
   if (s.civilizations[gp.civId]?.isPlayer) news(s)({ kind: 'greatperson', text: `${gp.name} has passed into history.`, civIds: [gp.civId], importance: 1 });
 }
+/** Place one person in the best open post (kept for existing callers; R02 autoAppoint fills every vacancy). */
 export function autoAssignGreatPerson(s, gp) {
-  const c = s.civilizations[gp.civId];
-  if (!c.leaderGpId) { gp.role = 'leader'; gp.assignment = c.id; c.leaderGpId = gp.id; return; }
-  const army = Object.values(s.armies).filter(a => a.owner === c.id && !a.generalId).sort((a, b) => unitCount(b.units) - unitCount(a.units))[0];
-  if (army && /tactician|defender|horselord|zealot/.test(gp.trait)) { gp.role = 'general'; gp.assignment = army.id; army.generalId = gp.id; return; }
-  const t = ownedBy(s, c.id).filter(x => !x.governorId).sort((a, b) => b.pop - a.pop)[0];
-  if (t) { gp.role = 'governor'; gp.assignment = t.id; t.governorId = gp.id; }
+  if (!gp || (gp.role && gp.role !== 'none')) return;
+  autoAppoint(s, gp.civId);
+}
+function greatPeopleTurn(s) {
+  for (const id of civIds(s)) {
+    const c = s.civilizations[id]; if (c.isTribe) continue;
+    seedStartingPeople(s, id, { assign: true });
+    const added = growTalent(s, id, pace(s, id));
+    if (c.isPlayer) for (const serial of added) {
+      const cand = candidateOf(s, id, serial);
+      if (cand.historical) news(s)({ kind: 'greatperson', text: `The legendary ${cand.name} (${TRAIT_BY_ID[cand.trait]?.name || cand.trait}) is among your candidates. Recruit them from the Great People pool.`, civIds: [id], importance: 2 });
+    }
+  }
+  careerTick(s, news(s));
+  for (const gp of Object.values(s.greatPeople)) {
+    if (!gp.alive) continue;
+    gp.turnsServed = (gp.turnsServed || 0) + 1;
+    if (gp.turnsServed >= gp.lifespanTurns) retireGreatPerson(s, gp);
+  }
+  for (const gp of Object.values(s.greatPeople)) if (!gp.alive && s.turn - ((gp.born ?? gp.bornTurn ?? 0) + (gp.turnsServed || 0)) > (s.civilizations[gp.civId]?.isPlayer ? 20 : 5)) delete s.greatPeople[gp.id];
+  // the AI (and a player who hands appointments to the court) recruits for empty posts and fills them
+  for (const id of civIds(s)) {
+    const c = s.civilizations[id]; if (c.isTribe) continue;
+    if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
+    else if (c.gpAutomation) autoAppoint(s, id);
+  }
 }
 /* ---------- 6. economy and upkeep ---------- */
 function economyAndUpkeep(s) {

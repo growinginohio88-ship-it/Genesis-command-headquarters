@@ -100,6 +100,8 @@ export const GREAT_PERSON_TRAITS = [
   { id: 'industrialist', name: 'Industrialist', governor: { goldPct: 20, buildSpeed: 25 }, general: {}, leader: { goldPct: 12, stonePct: 15 } },
   { id: 'spymaster', name: 'Spymaster', governor: { stability: 8 }, general: { defensePct: 15, speed: 1 }, leader: { influence: 0.6, defensePct: 8 } },
   { id: 'visionary', name: 'Visionary', governor: { research: 0.8, buildSpeed: 20 }, general: {}, leader: { researchPct: 15, spacePct: 20 } },
+  // R02: clergy are their own people, not only zealots; their pastoral work keeps provinces calm and integrates converts
+  { id: 'cleric', name: 'Cleric', governor: { stability: 8, integration: 2 }, general: { defensePct: 8 }, leader: { stability: 6, influence: 0.4 } },
 ];
 export const TRAIT_BY_ID = Object.fromEntries(GREAT_PERSON_TRAITS.map(t => [t.id, t]));
 
@@ -124,6 +126,7 @@ export const CIVILIAN_GP_TITLES = {
  horselord:{ancient:'Horse Master',medieval:'Stable Lord',modern:'Cavalry Inspector',future:'Mobility Director'},
  admiral:{ancient:'Harbour Master',medieval:'Admiral of the Coast',modern:'Naval Director',future:'Fleet Systems Lead'},
  conqueror:{ancient:'War Chief',medieval:'Warlord',modern:'Campaign Director',future:'Theatre Commander'},
+ cleric:{ancient:'Priest',medieval:'Bishop',modern:'Chaplain General',future:'Spiritual Director'},
 };
 const CIVILIAN_TITLE_ERA={ancient:'ancient',bronze:'ancient',iron:'ancient',medieval:'medieval',renaissance:'medieval',industrial:'modern',modern:'modern',future:'future'};
 export function civilianTitleFor(traitId,eraId='ancient'){

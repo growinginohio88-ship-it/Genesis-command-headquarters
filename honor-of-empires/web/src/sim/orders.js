@@ -26,6 +26,7 @@ import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
+import { recruitCost, talentOf, canGainGreatPerson, clergyPosts } from './great_people.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
@@ -33,7 +34,7 @@ import { evaluatePeaceDeal } from './peace.js';
 
 const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
-  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, integrate: 2,
+  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
 };
@@ -74,7 +75,7 @@ export function orderCost(state, o) {
     case 'found_org': return { ...ORG.foundCost };
     case 'integrate': return { influence: IC.integrate };
     case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
-    case 'seek_great_person': return { influence: greatPersonCost(state, o.civId) };
+    case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
     case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
@@ -204,7 +205,15 @@ function validateBody(o, state, civ, dup) {
       return knows(state, o.civId, 'chivalry') ? true : 'Battle tactics require Chivalry';
     }
     case 'integrate': { const t = state.territories[o.territoryId]; if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory'; if ((t.integration ?? 100) >= 100) return 'Already fully integrated'; if (dup(p => p.territoryId === o.territoryId)) return 'Already ordered this turn'; return true; }
-    case 'seek_great_person': return dup(() => true) ? 'Already seeking one this turn' : true;
+    case 'seek_great_person': {
+      if (dup(() => true)) return 'Already recruiting one this turn';
+      const pool = talentOf(state, o.civId).pool;
+      if (!pool.length) return 'No candidates in your talent pool yet. Population, schools, temples and learning bring more.';
+      if (o.candidate != null && !pool.includes(o.candidate)) return 'That candidate is no longer available';
+      if (!canGainGreatPerson(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army, found a city or release someone first.`;
+      return true;
+    }
+    case 'set_gp_automation': return true;
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; if (!d || d.hidden) return 'Unknown decision';
       if (d.requires && !knows(state, o.civId, d.requires)) return `Requires ${TECH_BY_ID[d.requires].name}`;
@@ -429,6 +438,7 @@ function validateBody(o, state, civ, dup) {
       if (o.role === 'governor') return ownsT(state, o.civId, o.targetId) ? true : 'Not your territory';
       if (o.role === 'general') return state.armies[o.targetId]?.owner === o.civId ? true : 'Unknown army';
       if (o.role === 'leader' || o.role === 'none') return true;
+      if (o.role === 'clergy') return clergyPosts(state, o.civId) > Object.values(state.greatPeople).filter(g => g.civId === o.civId && g.alive && g.role === 'clergy' && g.id !== gp.id).length ? true : 'No free clergy post (build temples or adopt a state faith)';
       return 'Unknown role';
     }
     case 'set_automation': {
@@ -469,7 +479,7 @@ function validateBody(o, state, civ, dup) {
       if (!a || a.owner !== o.civId) return 'Not your army';
       if (armyAvgRank(a) < 2) return 'Army must reach at least Rank 2 (2 Bronze Chevrons) to promote an officer';
       const aliveGps = Object.values(state.greatPeople || {}).filter(g => g.civId === o.civId && g.alive).length;
-      if (aliveGps >= maxGreatPeopleCap(state, o.civId)) return `Great People pool full (${maxGreatPeopleCap(state, o.civId)} max in this era)`;
+      if (aliveGps >= maxGreatPeopleCap(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service)`;
       if ((state.resources[o.civId]?.influence || 0) < 15) return 'Need 15 influence';
       return true;
     }
@@ -654,7 +664,8 @@ export function applyOrder(state, o, ctx) {
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
     case 'toggle_law': { const LD = state.lawsAndDecisions[o.civId]; LD.changed = LD.changed || {}; LD.changed[o.lawId] = state.turn; const L = LD.laws; const i = L.indexOf(o.lawId); if (o.on && i < 0) L.push(o.lawId); if (!o.on && i >= 0) L.splice(i, 1); break; }
     case 'integrate': { const t = state.territories[o.territoryId]; t.integration = Math.min(100, (t.integration ?? 100) + IC.integrateStep); break; }
-    case 'seek_great_person': ctx.spawnGreatPerson(o.civId); break;
+    case 'seek_great_person': ctx.spawnGreatPerson(o.civId, o.candidate ?? null); break;
+    case 'set_gp_automation': civ.gpAutomation = !!o.enabled; break;
     case 'decision': {
       const d = DECISION_BY_ID[o.decisionId]; const LD = state.lawsAndDecisions[o.civId];
       LD.lastUsed = LD.lastUsed || {}; LD.lastUsed[d.id] = state.turn;
@@ -834,7 +845,9 @@ export function assignGreatPerson(state, o) {
   if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
   if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
   if (gp.role === 'leader' && state.civilizations[gp.civId].leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
+  if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; } // R02: a seat no longer points at someone who left it
   gp.role = o.role; gp.assignment = null;
+  if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
   if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; gp.assignment = o.targetId; }
   if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; gp.assignment = o.targetId; }
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
@@ -849,7 +862,7 @@ export function colonyCluster(state, civId, tid) {
 }
 export function nextQid(state) { state.meta.nextIds.q = (state.meta.nextIds.q || 0) + 1; return `q${state.meta.nextIds.q}`; }
 
-export function greatPersonCost(state, civId) {
-  const living = Object.values(state.greatPeople).filter(g => g.civId === civId && g.alive).length;
-  return IC.greatPersonBase + IC.greatPersonPerLiving * living;
+/** R02: recruiting from the talent pool. The price rises gently with people in service and with the candidate's tier. */
+export function greatPersonCost(state, civId, serial = null) {
+  return recruitCost(state, civId, serial);
 }
