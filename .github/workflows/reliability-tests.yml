@@ -92,6 +92,10 @@ jobs:
         run: node --experimental-default-type=module --test tests/military/unit_upgrade_paths_acceptance.test.mjs
       - name: Diplomacy and intelligence acceptance
         run: node --experimental-default-type=module tests/intelligence/diplomacy_intelligence_acceptance.test.mjs
+      - name: Strategic resource flow acceptance
+        run: node --experimental-default-type=module --test tests/economy/resource_flow.test.mjs
+      - name: Permanent campaign history acceptance
+        run: node --experimental-default-type=module --test tests/economy/campaign_history.test.mjs
       - name: Economy and governance acceptance
         run: node --experimental-default-type=module tests/economy/economy_governance_acceptance.test.mjs
       - name: Endgame and victory acceptance
