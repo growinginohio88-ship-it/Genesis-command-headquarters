@@ -37,8 +37,34 @@ export function cultureGroupFor(gp, civ) {
  * Deterministic portrait descriptor for any Great Person:
  * 16 distinct oil-painted faces per culture × 8 lighting/framing/mirror variants = 128 unique faces per culture (768 total).
  */
+export const NAMED_WO025_PORTRAITS=Object.freeze({
+  "wu_ding": "gp01_wu_ding_512x683.webp",
+  "fu_hao": "gp02_fu_hao_512x683.webp",
+  "chandragupta_maurya": "gp03_chandragupta_maurya_512x683.webp",
+  "ashoka": "gp04_ashoka_512x683.webp",
+  "pericles": "gp05_pericles_512x683.webp",
+  "songtsen_gampo": "gp06_songtsen_gampo_512x683.webp",
+  "lalibela": "gp07_lalibela_512x683.webp",
+  "ulugh_beg": "gp08_ulugh_beg_512x683.webp",
+  "al_khwarizmi": "gp09_al_khwarizmi_512x683.webp",
+  "ibn_khaldun": "gp10_ibn_khaldun_512x683.webp",
+  "justinian_i": "gp11_justinian_i_512x683.webp",
+  "nicolaus_copernicus": "gp12_nicolaus_copernicus_512x683.webp",
+  "cardinal_richelieu": "gp13_cardinal_richelieu_512x683.webp",
+  "marie_curie": "gp14_marie_curie_512x683.webp",
+  "maryam_mirzakhani": "gp15_maryam_mirzakhani_512x683.webp",
+  "yang_liwei": "gp16_yang_liwei_512x683.webp"
+});
+export function namedPortraitFor(gp){
+  const key=String(gp?.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const aliases={al_khwarizmi:'al_khwarizmi',al_khwarismi:'al_khwarizmi',copernicus:'nicolaus_copernicus',richelieu:'cardinal_richelieu',justinian:'justinian_i',songtsen_gampo:'songtsen_gampo'};
+  const file=NAMED_WO025_PORTRAITS[aliases[key]||key];
+  return file?'./src/assets/portraits/wo025/'+file:null;
+}
 export function forgedPortraitFor(gp, civ) {
   const group = cultureGroupFor(gp, civ);
+  const named=namedPortraitFor(gp);
+  if(named)return {src:named,group,faceIdx:0,variant:0,uniqueIndex:0,style:'',named:true};
   const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.role || ''}|${group}`;
   const h = hash32(key);
   const faceIdx = (h % 17) + 1;

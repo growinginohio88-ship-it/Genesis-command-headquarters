@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {existsSync} from 'node:fs';
+import {forgedPortraitFor,NAMED_WO025_PORTRAITS} from '../../honor-of-empires/web/src/ui/portrait_forge.js';
+import {regionalQuarryArt,buildingCardArt} from '../../honor-of-empires/web/src/ui/art.js';
+const exists=path=>existsSync('honor-of-empires/web/'+path.replace(/^\.\//,''));
+test('all sixteen named portraits exist and are used without random variant transforms',()=>{for(const name of Object.keys(NAMED_WO025_PORTRAITS)){const p=forgedPortraitFor({name:name.replaceAll('_',' ')},{});assert.equal(p.named,true,name);assert.ok(exists(p.src),p.src);assert.equal(p.style,'');}assert.ok(!forgedPortraitFor({name:'Original fictional commander'},{}).named);});
+test('regional quarry illustrations are distinct, accessible, and do not replace map sprites',()=>{const paths=['bantu','indic','steppe','arctic','austronesian','american','andean','slavic'].map(cultureId=>regionalQuarryArt(null,{cultureId}));assert.equal(new Set(paths).size,8);assert.ok(paths.every(exists));assert.equal(buildingCardArt({id:'quarry'},null,{cultureId:'andean'}),paths[6]);assert.ok(exists(buildingCardArt({id:'quarry'})));});
