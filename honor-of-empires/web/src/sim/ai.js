@@ -731,7 +731,7 @@ export function planAI(s, expectedTurn) {
       if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
       const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
       if(free.length<2) continue;
-      if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold'})) for(const a of free) assigned.add(a.id);
+      if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
     for (const a of (armiesByOwner.get(id) || [])) {
       if (assigned.has(a.id) || a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;

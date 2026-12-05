@@ -241,7 +241,7 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const A = airAt(s, a, tid) / (1 + (bu ? supportOf(bu).airDefPct : 0) / 100);
   const B = airAt(s, b, tid) / (1 + (au ? supportOf(au).airDefPct : 0) / 100);
   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
-  return airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax);
+  return {...airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax), attackerPower: A, defenderPower: B, attackerMission:mission(a), defenderMission:mission(b)};
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0};
@@ -372,6 +372,12 @@ export function planFronts(s) {
     const owner = s.civilizations[f.owner], enemy = s.civilizations[f.enemy];
     if (!owner?.alive || !enemy?.alive) { delete s.fronts[f.id]; if (owner?.isPlayer) news(s)({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner && !isFleet(s.armies[id]));
+    if (f.delegated && owner.isPlayer) {
+      const released=f.armies.filter(id=>!s.armies[id]?.auto || !s.greatPeople?.[s.armies[id]?.generalId]?.alive);
+      for(const id of released) if(s.armies[id]?.order?.stance!=='retreat') s.armies[id].order=null;
+      f.armies=f.armies.filter(id=>!released.includes(id));
+      if(!f.armies.length){delete s.fronts[f.id];continue;}
+    }
     if (!f.armies.length) continue;
     const own = ownedBy(s, f.owner); const mineSet = new Set(own.map(t => t.id));
     const enemyLine = [], frontLine = [];
@@ -999,6 +1005,11 @@ function militaryUpdates(s) {
   // remove empty armies, then close engagements interrupted by withdrawal or peace
   for (const a of Object.values(s.armies)) if (!unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
   pruneActiveEngagements(s);
+  AIRMAP=airBases(s);
+  for(const f of Object.values(s.fronts||{})) {
+    if(!s.civilizations[f.owner]?.isPlayer) continue;
+    f.airCoverage = atWar(s,f.owner,f.enemy) && knows(s,f.owner,'aviation') ? (f.line||[]).map(tid=>{const own=airAt(s,f.owner,tid), enemy=airAt(s,f.enemy,tid);return {tid,power:Math.round(own),mission:effectiveAirMission(s,f.owner),superiority:own>enemy};}).filter(x=>x.power>0) : [];
+  }
   clearStaleOrders(s);
   saveRng(s, r);
 }
@@ -1223,10 +1234,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
   const winLoss = (0.025 + 0.08 * ratio) * intensity, loseLoss = (0.05 + 0.12 * (1 - ratio)) * intensity;
   const aSup = supportOf(au), dSup = supportOf(du);
-  const trenchLv = s.territories?.[tid]?.fieldWorks?.trenches || 0;
+  const trenchLv = !naval && s.territories?.[tid]?.owner===dCiv ? (s.territories[tid].fieldWorks?.trenches || 0) : 0;
   const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
-  const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
+  const dMed = (1 + dSup.casualtyPct / 100) / (1 + 0.14 * trenchLv);
   for (const army of att) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s,army.owner,'trench_warfare') && knows(s,army.owner,'telegraph') ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     const before = countArmiesMen([army]);
@@ -1270,7 +1281,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
-  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
+  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
+  engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
   engagement.updatedTurn = s.turn;
   engagement.roundHistory ??= [];
   engagement.roundHistory.push({round: engagement.rounds, turn:s.turn, phase, attackerRemaining:engagement.attackerRemaining, defenderRemaining:engagement.defenderRemaining, attackerResolve:engagement.attackerResolve, defenderResolve:engagement.defenderResolve, attackerPressure:engagement.attackerPressure});
