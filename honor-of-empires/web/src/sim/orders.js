@@ -33,6 +33,7 @@ import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
+import { addStabilityModifier } from './administration.js';
 
 const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
@@ -671,7 +672,7 @@ export function applyOrder(state, o, ctx) {
     case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
     case 'set_tax': civ.taxRate = Math.round(o.rate); break;
-    case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
+    case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true }); // R06: lasts, fading over 5 turns
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
       lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse
       if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }

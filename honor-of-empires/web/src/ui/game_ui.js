@@ -34,7 +34,9 @@ import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { greatPeoplePanelHtml } from './statecraft_panels.js';
+import { taxEffects } from '../sim/administration.js';
+import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
+import { greatPeoplePanelHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml } from './statecraft_panels.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
@@ -230,6 +232,10 @@ export class GameUI {
     }, true);
     this.$('sheet-b').addEventListener('click', e => this.onSheetClick(e));
     this.$('sheet-b').addEventListener('input', e => {
+      if (e.target.matches('[data-tax]')) {
+        this.$('tax-preview').textContent = this.taxPreview(Number(e.target.value));
+        return;
+      }
       if (e.target && e.target.id === 'rec-search') {
         const pos = e.target.selectionStart;
         this.recruitQuery = e.target.value;
@@ -690,6 +696,7 @@ export class GameUI {
     if (mine && tTab === 'actions') {
       const y = territoryYield(st, tid), pace = civPace(st, this.s.playerId);
       let h = summaryStrip + quickBar;
+      if (t.revolt) h += `<div class="sec">PROVINCE IN REVOLT</div><p class="note">Rebel strength: ${fmt(t.revolt.strength)} units. ${esc((t.revolt.causes || []).join(' · '))}</p>`;
       h += `<div class="yield-strip"><span>${ICON.food}${fmt((y.food - y.foodUse) * pace)}</span><span>${ICON.wood}${fmt(y.wood * pace)}</span><span>${ICON.stone}${fmt(y.stone * pace)}</span><span>${ICON.gold}${fmt(y.gold * pace)}</span></div>`;
       if (city?.siege) h += siegeBox(st, city, t);
       if ((t.integration ?? 100) < 100) { const o = { type: 'integrate', territoryId: tid }; const v = this.probe(o); h += `<div class="row"><div class="main"><b>INTEGRATE · ${Math.round(t.integration)}%</b><span class="cost">✶${INFLUENCE_COSTS.integrate} · +${INFLUENCE_COSTS.integrateStep}%</span></div><button class="act sm primary" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>INTEGRATE</button></div>`; }
@@ -1557,10 +1564,23 @@ export class GameUI {
       <div class="acts">${a.order ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>HOLD</button>` : ''}${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>DOCK IN PORT</button>` : ''}${Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && isFleet(x)).map(x => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>MERGE INTO ${esc(x.name.toUpperCase())}</button>`).join('')}<button class="act" data-a="rename" data-kind="army" data-id="${a.id}">RENAME</button><button class="act danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>SCUTTLE</button></div>`;
     return h;
   }
+  policyPanel(kind) {
+    const laws = kind === 'laws';
+    const groups = laws ? lawsByCategory() : decisionsByCategory();
+    const options = Object.keys(groups).filter(key => groups[key].length);
+    const category = this.tab[kind + 'Category'] || options[0];
+    const select = `<label>Category <select data-policy-category="${kind}">${options.map(key => `<option value="${esc(key)}" ${key === category ? 'selected' : ''}>${esc(key.toUpperCase())}</option>`).join('')}</select></label>`;
+    const render = laws ? lawsPanelHtml : decisionsPanelHtml;
+    return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
+  }
+  taxPreview(rate) {
+    const tax = taxEffects(this.st, this.s.playerId, undefined, rate);
+    return `At ${rate}% tax: ${tax.stability > 0 ? '+' : ''}${tax.stability} stability, ${tax.growthPct}% growth adjustment. Tolerance: ${tax.tolerance} points above 50%.`;
+  }
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const groups = {
-      state: [['overview', 'OVERVIEW'], ['gov', 'GOV'], ['laws', 'LAWS'], ['decisions', 'DECREES'], ['council', 'COUNCIL']],
+      state: [['overview', 'OVERVIEW'], ['gov', 'GOV'], ['stability', 'STABILITY'], ['laws', 'LAWS'], ['decisions', 'DECREES'], ['council', 'COUNCIL']],
       society: [['people', 'GREAT PEOPLE'], ['path', 'PATH'], ...(knows(st, pid, 'polytheism') || civ.faith ? [['faith', 'FAITH']] : []), ...(knows(st, pid, 'mass_media') ? [['ideology', 'IDEOLOGY']] : [])],
       projects: [['wonders', 'WONDERS'], ['ambitions', 'GOALS'], ...(knows(st, pid, 'cartography') || Object.values(st.territories).some(t => t.owner === pid && t.colony) ? [['colonies', 'COLONIES']] : [])],
       era: [['ages', 'AGES'], ['chronicle', 'HISTORY'], ...(knows(st, pid, 'orbital_mechanics') || st.space?.[pid] ? [['space', 'SPACE']] : []), ...(civ.eraId === 'future' || st.doomsday ? [['doomsday', 'DOOMSDAY']] : [])],
@@ -1590,8 +1610,9 @@ export class GameUI {
         ${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + '</dd>').join('') + '</dl>' : ''}
         ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true, si)} ${marketButton(x.id, 5, false, si)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
         ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b>. At 25%+ they skim your treasury, at 40%+ they cut sea-trade income, at 60%+ they raid your coast. Pressure grows with sea trade, ports and unrest; fleets at sea, harbours, Hunt the Pirates and Letters of Marque (Decisions), the Coastal Watch law and naval techs push them back. <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
-        <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label>TAX ${civ.taxRate}%</label><input type="range" min="0" max="100" step="5" value="${civ.taxRate}" data-tax></div><p class="note">Above 50% raises gold but lowers stability.</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
+        <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label for="realm-tax">Tax rate</label><input type="range" min="0" max="100" step="5" id="realm-tax" value="${this.pendingFor(o => o.type === 'set_tax').at(-1)?.rate ?? civ.taxRate}" data-tax></div><p class="note" id="tax-preview">${this.taxPreview(this.pendingFor(o => o.type === 'set_tax').at(-1)?.rate ?? civ.taxRate)}</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
     } else if (tab === 'council') h = this.vCouncil();
+    else if (tab === 'stability') h = stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
     else if (tab === 'wonders') h = this.vWonders();
     else if (tab === 'ambitions') h = this.vAmbitions();
     else if (tab === 'chronicle') h = this.vChronicle();
@@ -1606,11 +1627,11 @@ export class GameUI {
       const LD = st.lawsAndDecisions[pid]; const active = (LD.active || []).filter(d => d.until > st.turn);
       h = `<p class="note">Influence (✶${fmt(st.resources[pid].influence)} / ${influenceCap(st, pid)}) fuels Laws, Decisions, Council/Dynasty actions, Covert Ops, Holy Wars, and Orbital Ops. Earn more through Era growth, World Wonders, Alliances &amp; Trade, High Stability (80%+), High Faith Fervor, Grand Sanctuaries, Council Ministers, and Battlefield Victories.</p>`;
       if (active.length) h += `<div class="sec">IN EFFECT</div>` + active.filter(a => DECISIONS.some(d => d.id === a.id)).map(a => `<div class="row"><div class="main"><b>${esc(DECISIONS.find(d => d.id === a.id).name.toUpperCase())}</b><span>${esc(DECISIONS.find(d => d.id === a.id).text)} Ends turn ${a.until}.</span></div></div>`).join('');
-      h += `<div class="sec">DECISIONS</div>` + DECISIONS.filter(d => !d.hidden).map(d => { const o = { type: 'decision', decisionId: d.id }; const v = this.probe(o); return `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${costText(d.cost)} · cooldown ${d.cooldown} turns</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>PROCLAIM</button></div>`; }).join('');
+      h += this.policyPanel('decisions');
       h += '<div class="acts"><button class="act" data-a="realm-sub" data-sub="people">BROWSE GREAT PEOPLE</button></div>';
     }
     else if (tab === 'gov') h = this.vGovernancePanel() + this.vVictoryProgress() + `<div class="sec">CHANGE GOVERNMENT</div>` + GOVERNMENTS.filter(g => civ.government === g.id || !g.eras || g.eras.some(e => ERA_BY_ID[e].index >= ERA_BY_ID[civ.eraId].index)).map(g => { const ok = (!g.requires || knows(st, pid, g.requires)) && (!g.eras || g.eras.includes(civ.eraId)); const cur = civ.government === g.id; return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${govIcon(g.id)} ${g.name.toUpperCase()}${cur ? ' <span class="pill">CURRENT</span>' : ''}</b><span>${esc(g.text)}</span><span class="cost">${g.eras ? g.eras.map(e => ERA_BY_ID[e].name).join(' · ') : ''}</span>${!ok ? `<span class="why">${g.requires && !knows(st, pid, g.requires) ? `Requires ${TECH_BY_ID[g.requires].name}` : 'Adopted in a later age'}</span>` : ''}</div>${!cur ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_government', govId: g.id })}' ${ok && this.probe({ type: 'set_government', govId: g.id }) === true ? '' : 'disabled'}>ADOPT ✶${INFLUENCE_COSTS.government}</button>` : ''}</div>`; }).join('') + '<p class="note">Changing government costs influence and 10 stability for a while.</p>';
-    else if (tab === 'laws') { const L = st.lawsAndDecisions[pid].laws; h = '<p class="note">Laws are your decisions. Several also open new branches on your Nation Path.</p>' + LAWS.map(l => { const on = L.includes(l.id); const ok = !l.requires || knows(st, pid, l.requires) || (l.alsoBy && knows(st, pid, l.alsoBy)); return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${l.name.toUpperCase()}${on ? ' <span class="pill">ENACTED</span>' : ''}</b><span>${esc(l.text)}</span>${!ok ? `<span class="why">Requires ${TECH_BY_ID[l.requires]?.name}</span>` : ''}</div>${(() => { const o = { type: 'toggle_law', lawId: l.id, on: !on }; const v = this.probe(o); return `${v !== true && (ok || on) ? `<span class="why" style="max-width:40%">${esc(v)}</span>` : ''}<button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v === true ? '' : 'disabled'}>${on ? 'REPEAL ✶' + INFLUENCE_COSTS.repealLaw : 'ENACT ✶' + INFLUENCE_COSTS.enactLaw}</button>`; })()}</div>`; }).join(''); }
+    else if (tab === 'laws') h = this.policyPanel('laws');
     else if (tab === 'people') {
       const gps = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive);
       if (this.pickLeader) h = this.vPickLeader(gps);
@@ -2410,6 +2431,7 @@ export class GameUI {
   }
   onSheetChange(e) {
     const t = e.target;
+    if (t.matches('[data-policy-category]')) { this.tab[t.dataset.policyCategory + 'Category'] = t.value; this.renderSheet(); return; }
     if (t.matches('[data-tax]')) { this.order({ type: 'set_tax', rate: Number(t.value) }, `Tax rate set to ${t.value}% at End Turn.`); }
     if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: true, priorities: cur }); }
     if (t.matches('[data-fate]')) this.fate = t.value;

@@ -1,0 +1,320 @@
+/**
+ * R06 — Governing capacity, the stability breakdown, taxes, timed stability modifiers and the graduated
+ * consequences of low stability (unrest, rebels, separatists). Data and the design rule live in
+ * data/administration.js.
+ */
+import { ADMIN, ADMIN_GOVERNMENT, ADMIN_TECHS, TAX, TAX_TOLERANCE_TECHS, TAX_TOLERANCE_GOVERNMENT, UNREST, REBELS, SEPARATISTS, STABILITY_MODS } from '../data/administration.js';
+import { ERA_BY_ID, GOVERNMENT_BY_ID } from '../data/rules.js';
+import { civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
+import { terr, makeCiv } from './world.js';
+import { releaseFromPost } from './great_people.js';
+
+const eraIndex = (civ) => ERA_BY_ID[civ?.eraId]?.index ?? 0;
+const round1 = (x) => Math.round(x * 10) / 10;
+function h32(...parts) {
+  let h = 2166136261 >>> 0; const s = parts.join('|');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+const ownedOf = (state, civId) => Object.values(state.territories).filter(t => t.owner === civId);
+const atWarWith = (state, civId) => Object.entries(state.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).length;
+
+/* ---------- Governing capacity ---------- */
+/** Load of one province: roads, rail, colonies and granted autonomy all lighten it. */
+export function territoryLoad(state, t) {
+  let w = ADMIN.load.base;
+  if (t.colony) w = ADMIN.load.colony;
+  if (t.roads >= 2) w *= ADMIN.load.rail; else if (t.roads > 0) w *= ADMIN.load.road;
+  if ((t.autonomyUntil || 0) > (state.turn || 0)) w *= 0.5;
+  return w;
+}
+/** Governing capacity and load, with a row for every source so the panel can show them.
+ *  { capacity, load, over, penalty, rows: [{label, value}], loadRows } */
+export function adminCapacity(state, civId, cm = civMods(state, civId)) {
+  const civ = state.civilizations[civId];
+  const rows = [];
+  const push = (label, value) => { if (value) rows.push({ label, value: round1(value) }); };
+  push('Base', ADMIN.base);
+  push(`Era (${ERA_BY_ID[civ?.eraId]?.name ?? 'Ancient'})`, eraIndex(civ) * ADMIN.perEra);
+  push(`Government (${GOVERNMENT_BY_ID[civ?.government]?.name ?? '—'})`, ADMIN_GOVERNMENT[civ?.government] || 0);
+  let tech = 0; for (const [id, v] of Object.entries(ADMIN_TECHS)) if (knows(state, civId, id)) tech += v;
+  push('Technology', tech);
+  push('Laws, decisions and council', cm.adminCapacity || 0);
+  const owned = ownedOf(state, civId);
+  let gov = 0, cities = 0, load = 0, roads = 0, colonies = 0, autonomous = 0;
+  for (const t of owned) {
+    const l = territoryLoad(state, t); load += l;
+    if (t.colony) colonies++; else if (t.roads > 0) roads++;
+    if ((t.autonomyUntil || 0) > (state.turn || 0)) autonomous++;
+    if (t.governorId) { const gp = state.greatPeople?.[t.governorId]; if (gp && gp.alive !== false) gov += ADMIN.governor + (ADMIN.governorTrait[gp.trait] || 0); }
+    const c = state.cities[t.id]; if (c && !c.ruins && (c.level || 1) >= ADMIN.cityLevel) cities += ADMIN.perCity;
+  }
+  push('Governors', Math.min(ADMIN.governorCap, gov));
+  push('Regional cities', Math.min(ADMIN.cityCap, cities));
+  const capacity = rows.reduce((a, r) => a + r.value, 0);
+  const over = Math.max(0, load - capacity);
+  const penalty = Math.min(ADMIN.overloadCap, over * ADMIN.overloadPenalty);
+  const loadRows = [{ label: 'Provinces', value: owned.length }];
+  if (roads) loadRows.push({ label: 'On roads or rail (lighter)', value: roads });
+  if (colonies) loadRows.push({ label: 'Colonies (half weight)', value: colonies });
+  if (autonomous) loadRows.push({ label: 'Autonomous (half weight)', value: autonomous });
+  return { capacity: round1(capacity), load: round1(load), over: round1(over), penalty: round1(penalty), rows, loadRows };
+}
+
+/* ---------- Taxes ---------- */
+export function taxTolerance(state, civId, cm = civMods(state, civId)) {
+  const civ = state.civilizations[civId];
+  let t = (TAX_TOLERANCE_GOVERNMENT[civ?.government] || 0) + (cm.taxTolerance || 0);
+  for (const [id, v] of Object.entries(TAX_TOLERANCE_TECHS)) if (knows(state, civId, id)) t += v;
+  return t;
+}
+/** Stability and growth effect of the tax rate: { stability, growthPct, tolerance, rate } */
+export function taxEffects(state, civId, cm = civMods(state, civId), rate = state.civilizations[civId]?.taxRate ?? TAX.neutral) {
+  const tolerance = taxTolerance(state, civId, cm);
+  if (rate <= TAX.neutral) return { stability: round1((TAX.neutral - rate) * TAX.lowBonusPerPoint), growthPct: 0, tolerance, rate };
+  const excess = Math.max(0, rate - TAX.neutral - tolerance);
+  return { stability: -round1(excess * TAX.stabilityPerPoint), growthPct: -round1(excess * TAX.growthPerPoint), tolerance, rate };
+}
+/** Growth change from taxes, for the population step. */
+export const taxGrowthPct = (state, civId) => taxEffects(state, civId).growthPct;
+
+/* ---------- Timed stability modifiers ---------- */
+/** Add (or refresh) a timed stability modifier. `fade` makes it shrink evenly to nothing. */
+export function addStabilityModifier(state, civId, { id, label, amount, turns, fade = false }) {
+  const civ = state.civilizations?.[civId]; if (!civ || !amount || !turns) return;
+  const now = state.turn || 0;
+  civ.stabilityMods = (civ.stabilityMods || []).filter(m => m.until > now && m.id !== id);
+  civ.stabilityMods.push({ id, label, amount, from: now, until: now + turns, fade: !!fade });
+}
+function modValue(m, now) {
+  if (m.until <= now) return 0;
+  return m.fade ? m.amount * (m.until - now) / Math.max(1, m.until - m.from) : m.amount;
+}
+export function stabilityModifierRows(state, civId) {
+  const now = state.turn || 0;
+  return (state.civilizations[civId]?.stabilityMods || []).filter(m => m.until > now).map(m => ({ label: `${m.label} (${m.until - now} turn${m.until - now === 1 ? '' : 's'})`, value: round1(modValue(m, now)) }));
+}
+
+/* ---------- The stability breakdown ---------- */
+/** Every term of a nation's stability, so the number is never a mystery. nationStability returns .total. */
+export function stabilityBreakdown(state, civId) {
+  const civ = state.civilizations[civId];
+  const cm = civMods(state, civId);
+  const rows = [];
+  const push = (label, value, kind) => rows.push({ label, value: round1(value), kind });
+  push('Base', 50, 'base');
+  // stability bonuses from laws, techs, wonders and leaders have diminishing returns (up to +35)
+  const cs = cm.stability || 0;
+  push('Government, laws, faith, council, leader and wonders', cs > 0 ? 35 * (1 - Math.exp(-cs / 40)) : cs, 'mods');
+  let n = 0, local = 0, unint = 0;
+  for (const t of Object.values(state.territories)) if (t.owner === civId) {
+    n++; local += territoryMods(state, t.id).stability || 0;
+    if ((t.integration ?? 100) < 100) unint += (100 - t.integration) / 25;
+  }
+  if (n) push('Temples, governors and local buildings', local / n, 'local');
+  if (unint) push('Unintegrated provinces', -Math.min(ADMIN.unintegratedCap, unint), 'integration');
+  const admin = adminCapacity(state, civId, cm);
+  if (admin.penalty) push(`Governing capacity exceeded (${admin.load} of ${admin.capacity})`, -admin.penalty, 'admin');
+  const tax = taxEffects(state, civId, cm);
+  if (tax.stability) push(`Taxes at ${tax.rate}%`, tax.stability, 'tax');
+  const wars = atWarWith(state, civId);
+  if (wars) push(`At war (${wars})`, -Math.min(ADMIN.warCap, wars * ADMIN.warEach), 'war');
+  const we = civ?.warExhaustion || 0;
+  if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
+  const fu = faithUnrest(state, civId, cm);
+  if (fu) push('Provinces of another faith', -fu, 'faith');
+  const modRows = stabilityModifierRows(state, civId);
+  if (modRows.length) {
+    const sum = modRows.reduce((a, r) => a + r.value, 0);
+    const clamped = Math.max(STABILITY_MODS.floor, Math.min(STABILITY_MODS.ceiling, sum));
+    for (const r of modRows) rows.push({ ...r, kind: 'recent' });
+    if (clamped !== sum) push('Recent events (limit)', clamped - sum, 'recent');
+  }
+  const raw = rows.reduce((a, r) => a + r.value, 0);
+  return { total: Math.max(0, Math.min(100, Math.round(raw))), raw: round1(raw), rows, admin, tax };
+}
+
+/* ---------- Consequences ---------- */
+/** Output lost to unrest (0..0.2), from the stability stored at the start of the turn. */
+export function unrestLoss(state, civId) {
+  const civ = state.civilizations?.[civId]; if (!civ || civ.isTribe) return 0;
+  const s = civ.stability ?? 60;
+  if (s >= UNREST.threshold) return 0;
+  let loss = Math.min(UNREST.maxLoss, (UNREST.threshold - s) * UNREST.lossPerPoint) / 100;
+  if ((civ.martialLawUntil || 0) > (state.turn || 0)) loss *= UNREST.martialLawRelief;
+  return loss;
+}
+/** Output factor of a province in revolt. */
+export const revoltYieldFactor = (t) => (t?.revolt ? REBELS.yieldFactor : 1);
+
+function troopsIn(state, t) {
+  let n = unitCount(state.cities[t.id]?.garrison);
+  for (const a of Object.values(state.armies)) if (a.owner === t.owner && a.territoryId === t.id) n += unitCount(a.units);
+  return n;
+}
+/** Why a province is restless, one row per cause (the panel lists them). Empty for the capital. */
+export function restlessnessCauses(state, t, civ) {
+  if (!civ || t.id === civ.capitalId) return [];
+  const capCulture = state.territories[civ.capitalId]?.cultureId ?? terr(civ.capitalId)?.cultureId;
+  const rows = [];
+  if ((t.integration ?? 100) < 100) rows.push({ label: `Not yet integrated (${Math.round(t.integration ?? 100)}%)`, value: round1((100 - (t.integration ?? 100)) / 20) });
+  if (t.cultureId && capCulture && t.cultureId !== capCulture) rows.push({ label: 'Another culture than the capital', value: 2 });
+  if (civ.faith && t.faith && t.faith !== civ.faith) rows.push({ label: 'Another faith than the state', value: 1.5 });
+  if (!troopsIn(state, t)) rows.push({ label: 'No troops or garrison', value: 2 });
+  if (!t.governorId) rows.push({ label: 'No governor', value: 1 });
+  if (t.devastation) rows.push({ label: `Devastation (${Math.round(t.devastation)})`, value: round1(t.devastation / 20) });
+  return rows;
+}
+/** How restless a province is (higher rises first). Below REBELS.minScore it never rises. */
+export function restlessness(state, t, civ) {
+  return restlessnessCauses(state, t, civ).reduce((a, r) => a + r.value, 0);
+}
+/** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
+export function rebelStrength(t) {
+  const base = Math.max(REBELS.minStrength, Math.min(REBELS.maxStrength, REBELS.minStrength + Math.round((t.pop || 0) / REBELS.popPerUnit)));
+  return Math.min(REBELS.maxStrength + 3, base + (t.revolt?.idle || 0)); // unopposed rebels recruit
+}
+/** Can this province secede? Core lands of the ruler's own culture, fully integrated, never do. */
+export function canSecede(state, t, civ) {
+  if (t.id === civ.capitalId) return false;
+  const capCulture = state.territories[civ.capitalId]?.cultureId ?? terr(civ.capitalId)?.cultureId;
+  return (t.integration ?? 100) < 100 || (t.cultureId && capCulture && t.cultureId !== capCulture);
+}
+
+/** End a revolt. */
+function endRevolt(t) { delete t.revolt; }
+
+/** Each turn, after stability is set: prune timed modifiers, then run revolts and secessions.
+ *  helpers: { say, relation } from the turn system. */
+export function unrestTurn(state, { say, relation } = {}) {
+  const now = state.turn || 0;
+  for (const civ of Object.values(state.civilizations)) {
+    if (!civ.alive) continue;
+    if (civ.stabilityMods?.length) civ.stabilityMods = civ.stabilityMods.filter(m => m.until > now);
+  }
+  // revolts that outlived their owner's rule end
+  for (const t of Object.values(state.territories)) if (t.revolt && t.revolt.civId !== t.owner) endRevolt(t);
+  for (const civ of Object.values(state.civilizations)) {
+    if (!civ.alive || civ.isTribe) continue;
+    const id = civ.id; const stab = civ.stability ?? 60;
+    const owned = ownedOf(state, id); if (owned.length < 2) continue;
+    const martial = (civ.martialLawUntil || 0) > now;
+    const mine = civ.isPlayer;
+    // 1. existing revolts: recovery, suppression, devastation
+    for (const t of owned) {
+      if (!t.revolt) continue;
+      const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
+      if (stab >= REBELS.endAbove) { endRevolt(t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      const troops = troopsIn(state, t);
+      t.revolt.strength = rebelStrength(t);
+      let step = (troops ? 1 : 0) + (troops >= t.revolt.strength ? 1 : 0) + (t.governorId ? 1 : 0) + (martial ? 1 : 0);
+      t.revolt.progress = (t.revolt.progress || 0) + step;
+      t.revolt.turns = (t.revolt.turns || 0) + 1;
+      if (t.revolt.progress >= REBELS.suppressTurns) { endRevolt(t); if (mine) say?.({ kind: 'stability', text: `The revolt in ${name} has been put down.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (!step) t.revolt.idle = (t.revolt.idle || 0) + 1;
+      t.devastation = Math.min(80, (t.devastation || 0) + REBELS.devastationPerTurn);
+      if (mine && stab < SEPARATISTS.threshold && canSecede(state, t, civ) && t.revolt.idle === SEPARATISTS.warnAt) {
+        say?.({ kind: 'stability', text: `Separatists in ${name} will declare independence in ${SEPARATISTS.revoltTurns - SEPARATISTS.warnAt} turns unless troops, a governor, an amnesty, martial law or regional autonomy stop them, or stability rises above ${SEPARATISTS.threshold}.`, civIds: [id], territoryId: t.id, importance: 3 });
+      }
+    }
+    // 2. new revolts
+    const revolting = owned.filter(t => t.revolt).length;
+    if (stab < REBELS.threshold && !martial && now - (civ.lastRevolt ?? -99) >= REBELS.cooldown && revolting < Math.max(1, Math.floor(owned.length * REBELS.maxShare))) {
+      const chance = REBELS.baseChance + (REBELS.threshold - stab) / REBELS.threshold * REBELS.extraChance;
+      if (h32(state.meta?.seed ?? 0, now, id, 'revolt') < chance) {
+        const pick = owned.filter(t => !t.revolt).map(t => ({ t, s: restlessness(state, t, civ) })).filter(x => x.s >= REBELS.minScore).sort((a, b) => b.s - a.s || (a.t.id < b.t.id ? -1 : 1))[0];
+        if (pick) {
+          pick.t.revolt = { civId: id, since: now, turns: 0, progress: 0, idle: 0, causes: restlessnessCauses(state, pick.t, civ).map(r => r.label) };
+          pick.t.revolt.strength = rebelStrength(pick.t);
+          civ.lastRevolt = now;
+          const name = state.cities[pick.t.id]?.name ?? terr(pick.t.id)?.name ?? pick.t.id;
+          say?.({ kind: 'stability', text: `${pick.t.revolt.strength} units of rebels rise in ${name} (${civ.displayName}): ${pick.t.revolt.causes.slice(0, 3).join(', ').toLowerCase()}. ${mine ? 'Send troops or a governor, proclaim an amnesty or martial law, or raise stability above ' + REBELS.endAbove + ' to end it.' : ''}`.trim(), civIds: [id], territoryId: pick.t.id, importance: mine ? 2 : 0 });
+        }
+      }
+    }
+    // 3. secession: long revolts in lands that are not core break away
+    if (stab < SEPARATISTS.threshold && now - (civ.lastSecession ?? -99) >= SEPARATISTS.cooldown) {
+      const ripe = owned.filter(t => t.revolt && (t.revolt.idle || 0) >= SEPARATISTS.revoltTurns && canSecede(state, t, civ));
+      if (ripe.length) secede(state, civ, ripe, { say, relation });
+    }
+  }
+}
+
+/** A cluster of revolting provinces becomes a new nation. */
+function secede(state, civ, ripe, { say, relation }) {
+  const seed = ripe.sort((a, b) => (b.pop || 0) - (a.pop || 0))[0];
+  const culture = seed.cultureId;
+  // the seed and any adjacent revolting provinces of the same culture leave together
+  const group = new Set([seed.id]); const queue = [seed.id];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const n of terr(cur)?.adj || []) {
+      const t = state.territories[n];
+      if (t && !group.has(n) && t.owner === civ.id && t.revolt && t.cultureId === culture && canSecede(state, t, civ)) { group.add(n); queue.push(n); }
+    }
+  }
+  const meta = state.meta; meta.nextIds ??= {}; meta.nextIds.civ ??= 1;
+  const id = `civ-sep-${String(meta.nextIds.civ++).padStart(3, '0')}`;
+  const placeName = state.cities[seed.id]?.name ?? terr(seed.id)?.name ?? 'the Provinces';
+  const c = makeCiv({ id, displayName: `Free ${placeName}`, cultureId: culture ?? civ.cultureId, hue: ((civ.color?.h ?? 0) + 140) % 360, sat: 45, light: 50, people: civ.people, rng: null });
+  const gov = GOVERNMENT_BY_ID[civ.government]?.eras?.includes(civ.eraId) ? civ.government : 'chiefdom';
+  Object.assign(c, { capitalId: seed.id, foundedTurn: (state.turn || 0) + 1, eraId: civ.eraId, faith: seed.faith || civ.faith, government: gov, separatistOf: civ.id, taxRate: 50 });
+  state.civilizations[id] = c;
+  state.resources[id] = { food: 80, wood: 40, stone: 30, gold: 80, influence: 15, manpower: 1 };
+  state.research[id] = { known: (state.research[civ.id]?.known || []).slice(), current: null, progress: 0 };
+  state.lawsAndDecisions[id] = { laws: [] };
+  for (const tid of group) {
+    const t = state.territories[tid];
+    const gp = t.governorId && state.greatPeople?.[t.governorId]; if (gp) releaseFromPost(state, gp);
+    t.owner = id; t.governorId = null; t.integration = 100; t.colony = undefined; endRevolt(t);
+  }
+  // loyal troops in the lost provinces fall back to the capital
+  for (const a of Object.values(state.armies)) if (a.owner === civ.id && group.has(a.territoryId) && civ.capitalId) { a.territoryId = civ.capitalId; a.order = null; }
+  if (relation) { const rel = relation(state, civ.id, id); rel.opinion = -30; rel.since = state.turn; }
+  civ.lastSecession = state.turn || 0;
+  say?.({ kind: 'diplomacy', text: `${group.size} province${group.size === 1 ? '' : 's'} of ${civ.displayName} break${group.size === 1 ? 's' : ''} away as ${c.displayName}.`, civIds: [civ.id, id], territoryId: seed.id, importance: civ.isPlayer ? 3 : 1, public: true });
+  return id;
+}
+
+/* ---------- Decision specials ---------- */
+/** Specials added by R06. Returns true when handled. */
+export function applyAdminDecisionSpecial(state, civId, d, say) {
+  const civ = state.civilizations[civId]; const now = state.turn || 0;
+  const owned = ownedOf(state, civId);
+  switch (d.special) {
+    case 'amnesty': {
+      const n = owned.filter(t => t.revolt).length;
+      for (const t of owned) if (t.revolt) endRevolt(t);
+      civ.lastRevolt = now; // a grace period before anyone rises again
+      if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `The amnesty is accepted: ${n} revolt${n === 1 ? '' : 's'} end${n === 1 ? 's' : ''}.` : 'A general amnesty is proclaimed.', civIds: [civId], importance: 1 });
+      return true;
+    }
+    case 'martial_law': { civ.martialLawUntil = now + (d.turns || 6); return true; }
+    case 'regional_autonomy': {
+      let n = 0;
+      for (const t of owned) if (t.revolt) { endRevolt(t); t.autonomyUntil = now + 20; n++; }
+      civ.lastRevolt = now;
+      if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `${n} province${n === 1 ? '' : 's'} accept${n === 1 ? 's' : ''} self-rule and lay${n === 1 ? 's' : ''} down arms.` : 'Regional autonomy is offered, but no province is in revolt.', civIds: [civId], importance: 1 });
+      return true;
+    }
+    default: return false;
+  }
+}
+/** How much the AI wants an R06 decision right now (0 = not at all). */
+export function aiAdminDecisionValue(state, civId, d) {
+  const owned = ownedOf(state, civId); const revolts = owned.filter(t => t.revolt).length;
+  const civ = state.civilizations[civId];
+  if (d.special === 'amnesty') return revolts ? 12 * revolts : 0;
+  if (d.special === 'regional_autonomy') return revolts >= 2 ? 10 * revolts : 0;
+  if (d.special === 'martial_law') return (civ?.stability ?? 60) < REBELS.threshold ? 14 + 6 * revolts : 0;
+  return null;
+}
+
+/* ---------- Ways to counter (for the panel) ---------- */
+export const COUNTERS = {
+  admin: ['Research administration techs (Writing, Code of Laws, Civil Service, Bureaucracy, Telegraph, Computers…)', 'Adopt a more centralised government', 'Enact laws such as Provincial Administration or Regional Capitals', 'Proclaim a Land Survey or Bureaucratic Reform', 'Appoint governors (administrators count double)', 'Grow cities to level 3', 'Build roads and railways', 'Charter colonies or release vassals'],
+  tax: ['Lower the tax rate', 'Research Tax Surveys, Accounting, Banking Houses or Economics', 'Enact Progressive Taxation', 'Appoint a Treasurer to the council'],
+  unrest: ['Raise stability by any means', 'Proclaim Martial Law (halves the loss)'],
+  rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],
+  separatists: ['Everything that ends a revolt', 'Integrate conquered provinces (core lands never secede)', 'Raise stability above 10'],
+};

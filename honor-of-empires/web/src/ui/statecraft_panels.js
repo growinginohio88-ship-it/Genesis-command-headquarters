@@ -13,6 +13,9 @@ import { isSeatUnlocked } from '../sim/council.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
 import { lawCapacity, canEnactLaw, lawsByCategory, decisionsByCategory } from '../sim/laws.js';
 import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, careerProgress, recruitCost, activePeopleCap } from '../sim/great_people.js';
+import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
+import { UNREST, REBELS, SEPARATISTS, TAX } from '../data/administration.js';
+import { terr } from '../sim/world.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -121,6 +124,43 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const last = LD.lastUsed?.[d.id];
       h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · cooldown ${d.cooldown} turns${last != null ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
     }
+  }
+  return h;
+}
+
+/** R06 — where stability comes from, governing capacity, taxes, unrest, revolts and how to counter each. */
+export function stabilityPanelHtml(state, civId, { probe } = {}) {
+  const civ = state.civilizations[civId]; if (!civ) return '';
+  const b = stabilityBreakdown(state, civId);
+  const sign = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
+  const tone = (v) => (v > 0 ? 'good' : v < 0 ? 'bad' : '');
+  let h = `<div class="sec">STABILITY · ${b.total}</div>`;
+  for (const r of b.rows) h += `<div class="row"><div class="main"><span>${esc(r.label)}</span></div><b class="${tone(r.kind === 'base' ? 0 : r.value)}">${r.kind === 'base' ? r.value : sign(r.value)}</b></div>`;
+  const a = b.admin;
+  h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity}</div><p class="note">Only provinces beyond your capacity cost stability (${a.penalty ? `now −${a.penalty}` : 'none now'}, never more than 15).</p>`;
+  h += `<p class="note">Capacity: ${a.rows.map(r => `${esc(r.label)} ${sign(r.value)}`).join(' · ')}.<br>Load: ${a.loadRows.map(r => `${esc(r.label)} ${r.value}`).join(' · ')}.</p>`;
+  h += `<p class="note">Ways to raise it: ${COUNTERS.admin.map(esc).join('; ')}.</p>`;
+  const t = b.tax;
+  h += `<div class="sec">TAXES · ${t.rate}%</div><p class="note">${t.rate > TAX.neutral ? `Taxes above 50% cost stability and growth. Your tolerance lets ${t.tolerance} points pass free; now ${sign(t.stability)} stability, ${sign(t.growthPct)}% growth.` : t.rate < TAX.neutral ? `Light taxes buy calm: ${sign(t.stability)} stability.` : 'Taxes at 50% are neutral.'} Counters: ${COUNTERS.tax.map(esc).join('; ')}.</p>`;
+  const loss = unrestLoss(state, civId);
+  h += `<div class="sec">CONSEQUENCES</div>`;
+  h += `<div class="row ${civ.stability < UNREST.threshold ? '' : 'locked'}"><div class="main"><b>UNREST (BELOW ${UNREST.threshold})</b><span>${loss ? `Gold, research and influence are ${Math.round(loss * 100)}% lower.` : 'Up to 20% less gold, research and influence.'}</span><span class="cost">${COUNTERS.unrest.map(esc).join('; ')}</span></div></div>`;
+  h += `<div class="row ${civ.stability < REBELS.threshold ? '' : 'locked'}"><div class="main"><b>REBELS (BELOW ${REBELS.threshold})</b><span>A restless province may rise and keep only 30% of its output until the revolt ends.</span><span class="cost">${COUNTERS.rebels.map(esc).join('; ')}</span></div></div>`;
+  h += `<div class="row ${civ.stability < SEPARATISTS.threshold ? '' : 'locked'}"><div class="main"><b>SEPARATISTS (BELOW ${SEPARATISTS.threshold})</b><span>A revolt left alone for ${SEPARATISTS.revoltTurns} turns in a province of another culture, or not yet integrated, breaks away as a new nation. Core lands never do.</span><span class="cost">${COUNTERS.separatists.map(esc).join('; ')}</span></div></div>`;
+  const owned = Object.values(state.territories).filter(x => x.owner === civId);
+  const revolts = owned.filter(x => x.revolt);
+  if (revolts.length) {
+    h += `<div class="sec">PROVINCES IN REVOLT · ${revolts.length}</div>`;
+    for (const x of revolts) {
+      const left = SEPARATISTS.revoltTurns - (x.revolt.idle || 0);
+      h += `<div class="row"><div class="main"><b>${esc((state.cities[x.id]?.name ?? terr(x.id)?.name ?? x.id).toUpperCase())}</b><span>${rebelStrength(x)} units of rebels · suppression ${x.revolt.progress || 0}/${REBELS.suppressTurns}</span><span class="cost">Causes: ${esc((x.revolt.causes || []).join(', ') || 'unknown')}</span>${civ.stability < SEPARATISTS.threshold && canSecede(state, x, civ) ? `<span class="why">Breaks away in ${Math.max(0, left)} turn${left === 1 ? '' : 's'} if left alone</span>` : ''}</div></div>`;
+    }
+    for (const id of ['amnesty', 'martial_law', 'regional_autonomy']) h += orderBtn({ type: 'decision', decisionId: id }, id === 'amnesty' ? 'AMNESTY' : id === 'martial_law' ? 'MARTIAL LAW' : 'AUTONOMY', probe);
+  }
+  const restless = owned.map(x => ({ x, c: restlessnessCauses(state, x, civ) })).map(o => ({ ...o, s: o.c.reduce((n, r) => n + r.value, 0) })).filter(o => o.s >= REBELS.minScore && !o.x.revolt).sort((p, q) => q.s - p.s).slice(0, 5);
+  if (restless.length) {
+    h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;
+    for (const o of restless) h += `<div class="row"><div class="main"><b>${esc((state.cities[o.x.id]?.name ?? terr(o.x.id)?.name ?? o.x.id).toUpperCase())}</b><span>${o.c.map(r => `${esc(r.label)} (${sign(r.value)})`).join(' · ')}</span></div></div>`;
   }
   return h;
 }

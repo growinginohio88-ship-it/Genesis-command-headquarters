@@ -41,6 +41,7 @@ import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
+import { unrestTurn, taxGrowthPct } from './administration.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { learnTech } from './tech.js';
@@ -86,6 +87,7 @@ function civilizationAndCityUpdates(s) {
   const y = years(s); const r = rngOf(s);
   const armyMen = new Map(); for (const a of Object.values(s.armies)) armyMen.set(`${a.territoryId}|${a.owner}`, (armyMen.get(`${a.territoryId}|${a.owner}`) || 0) + unitCount(a.units));
   const armyHere = new Set(Object.values(s.armies).map(a => a.territoryId));
+  const taxGrowth = new Map();
   for (const t of Object.values(s.territories)) {
     const cap = capacity(s, t.id);
     if (t.owner) {
@@ -93,7 +95,8 @@ function civilizationAndCityUpdates(s) {
       const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
       const fed = (s.resources[t.owner]?.food ?? 0) > 0;
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
-      rate *= 1 + ((cm.growthPct || 0)) / 100;
+      if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
+      rate *= 1 + ((cm.growthPct || 0) + (rate > 0 ? taxGrowth.get(t.owner) : 0)) / 100;
       const siegePenalty = s.cities[t.id]?.siege ? 0.5 : 1;
       t.pop = logistic(t.pop, cap, rate * siegePenalty, y);
       if ((t.integration ?? 100) < 100) {
@@ -133,6 +136,8 @@ function civilizationAndCityUpdates(s) {
   withGreatPeopleIndex(s, () => greatPeopleTurn(s));
   // stability
   for (const id of civIds(s)) s.civilizations[id].stability = nationStability(s, id);
+  // R06: unrest, rebels and separatists, each with several counters (sim/administration.js)
+  unrestTurn(s, { say: news(s), relation });
   faithSpread(s, r);
   // AI founders charter large overseas colonies as colonial nations
   for (const id of civIds(s)) {
@@ -1926,20 +1931,9 @@ function advanceAiEvolution(s) {
         if (res.ok) break;
       }
     }
-        if (civ.stability < 90) civ.stability = Math.min(95, civ.stability + 1);
     aiStatecraft(s, civ, st);
-    // Wealthy AI nations invest gold surpluses into R&D grants and civic prosperity instead of hoarding.
-    // The threshold grows with the nation's age, so a treasury stays meaningful without piling up forever.
-    const eraI37 = ERA_BY_ID[civ.eraId]?.index ?? 0, hoard = 4000 * (1 + eraI37);
-    if ((st.gold || 0) > hoard) {
-      const grant = Math.min(2500 * (1 + eraI37), Math.round((st.gold - hoard * 0.8) * 0.2));
-      if (grant >= 500) {
-        st.gold -= grant;
-        const R = s.research?.[id];
-        if (R && R.current) R.progress = (R.progress || 0) + Math.round(grant * 0.025);
-        st.influence = (st.influence || 0) + Math.min(8, Math.round(grant / 600));
-      }
-    }
+    // R06: the hidden gold-to-research grant is gone. AI nations now spend surpluses on the same visible
+    // Research Grant decision as the player (planStatecraftAI, sim/laws.js aiDecisionChoice).
   }
 }
 

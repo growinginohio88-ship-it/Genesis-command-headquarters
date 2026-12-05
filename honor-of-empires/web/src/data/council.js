@@ -38,9 +38,9 @@ export const COUNCIL_SEATS = [
     titles: { ancient: 'Master of Stores', medieval: 'High Treasurer', modern: 'Minister of Finance', future: 'Director of Economics' },
     unlockEra: 'bronze', unlockTech: 'currency',
     area: 'Treasury, Trade & Markets',
-    baseEffects: { goldPct: 14, tradePct: 18 },
+    baseEffects: { goldPct: 14, tradePct: 18, taxTolerance: 5 },
     preferredTraits: ['merchant', 'administrator'],
-    text: 'Expands trade revenue and national treasury efficiency.'
+    text: 'Expands trade revenue and national treasury efficiency, and lets taxes run 5 points higher without unrest.'
   },
   {
     id: 'science',

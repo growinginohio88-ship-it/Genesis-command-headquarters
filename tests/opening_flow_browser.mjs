@@ -101,6 +101,19 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    for (const sub of ['laws', 'decisions']) {
+      await page.locator(`[data-sub="${sub}"]`).click();
+      const categories = page.locator('[data-policy-category]');
+      await categories.selectOption({index:1});
+      assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
+    }
+    await page.locator('[data-sub="stability"]').click();
+    assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
+    await page.locator('[data-sub="overview"]').click();
+    const tax = page.locator('[data-tax]');
+    await tax.evaluate(slider => { slider.value = '90'; slider.dispatchEvent(new Event('input', {bubbles:true})); });
+    assert.match(await page.locator('#tax-preview').innerText(), /90% tax/);
+    await page.locator('[data-sub="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
       for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});

@@ -3,6 +3,7 @@
  * Prisoner Disposition & Legendary Battle Map Monuments.
  */
 import { UNIT_BY_ID } from '../data/rules.js';
+import { addStabilityModifier } from './administration.js';
 
 const ERA_LEGENDARY_MEN = {
   ancient: 2000,
@@ -303,13 +304,13 @@ export function resolveCaptiveDisposition(state, civId, battleId, action) {
     if (res) res.influence = (res.influence || 0) + inf;
     if (enemyRes) enemyRes.manpower = Number(((enemyRes.manpower || 0) + (caps * 0.7) / 1000).toFixed(3));
     if (dip) dip.opinion = Math.min(100, (dip.opinion || 0) + 12);
-    if (civ) civ.stability = Math.min(100, (civ.stability ?? 70) + 2);
+    if (civ) { civ.stability = Math.min(100, (civ.stability ?? 70) + 2); addStabilityModifier(state, civ.id, { id: 'captives_released', label: 'Captives released with honour', amount: 2, turns: 5 }); }
     rep.captiveFate = `Released (+${inf} Influence)`;
     summary = `Released ${caps.toLocaleString()} captives with honour (+${inf} Influence, +12 Opinion).`;
   } else if (action === 'conscript') {
     const mp = Number(((caps * 0.6) / 1000).toFixed(3));
     if (res) res.manpower = Number(((res.manpower || 0) + mp).toFixed(3));
-    if (civ) civ.stability = Math.max(0, (civ.stability ?? 70) - 2);
+    if (civ) { civ.stability = Math.max(0, (civ.stability ?? 70) - 2); addStabilityModifier(state, civ.id, { id: 'captives_conscripted', label: 'Captives pressed into service', amount: -2, turns: 5 }); }
     rep.captiveFate = `Conscripted (+${Math.round(caps * 0.6).toLocaleString()} Manpower)`;
     summary = `Conscripted ${Math.round(caps * 0.6).toLocaleString()} captives into your Manpower pool (−2 Stability).`;
   } else if (action === 'execute') {

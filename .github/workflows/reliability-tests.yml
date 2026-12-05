@@ -25,7 +25,7 @@ jobs:
           node --experimental-default-type=module --test tests/art_wo025_cinematics.test.mjs tests/art_d14_per_people_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/art_future_visuals.test.mjs
           node honor-of-empires/tests/map-vfx-polish.test.mjs
       - name: ENG-017 people and Great Person titles
-        run: node --experimental-default-type=module --test tests/people_traits_titles.test.mjs tests/great_people_r02.test.mjs tests/government_councils_r03.test.mjs
+        run: node --experimental-default-type=module --test tests/people_traits_titles.test.mjs tests/great_people_r02.test.mjs tests/government_councils_r03.test.mjs tests/laws_decisions_r04.test.mjs tests/administration_stability_r06.test.mjs
       - name: Diplomacy offer lifetime and Android Back confirmation
         run: node --experimental-default-type=module --test tests/diplomacy_navigation.test.mjs
       - name: Horizontal world wrap geometry
