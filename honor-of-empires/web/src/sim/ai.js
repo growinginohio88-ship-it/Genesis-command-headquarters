@@ -5,6 +5,7 @@
  * Economy and construction come from the governor logic in production (the AI's territories are
  * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
  */
+import { breakthroughShortfall } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -207,7 +208,7 @@ export function planAI(s, expectedTurn) {
     // research
     const R = s.research[id];
     if (!R.current) {
-      const avail = TECHS.filter(t => !t.locked && techEraAvailable(s, id, t.id) && !R.known.includes(t.id) && t.requires.every(x => R.known.includes(x)));
+      const avail = TECHS.filter(t => !t.locked && techEraAvailable(s, id, t.id) && !R.known.includes(t.id) && t.requires.every(x => R.known.includes(x)) && !breakthroughShortfall(s, id, t.id));
       if (avail.length) {
         // Future Era: doomsday technology grows less tempting as the Clock nears midnight; counters more urgent once others hold the threat
         const clock = s.doomsday?.clock || 0;

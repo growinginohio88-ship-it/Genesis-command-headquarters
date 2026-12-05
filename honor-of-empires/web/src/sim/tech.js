@@ -2,7 +2,7 @@
  *  the same consequences: the era breakthrough, Future-era hooks, and a clean research queue. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { onTechLearned } from './future.js';
-import { nextFromQueue, techEraAvailable } from './research.js';
+import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { invalidateMods } from './effects.js';
 
 const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
@@ -13,6 +13,7 @@ export function canLearn(state, civId, techId) {
   if (!t || !R || !civ?.alive || t.locked || !Array.isArray(R.known)) return false;
   if (!techEraAvailable(state, civId, techId)) return false;
   if (!t.repeatable && R.known.includes(techId)) return false;
+  if (breakthroughShortfall(state, civId, techId) > 0) return false;
   return t.requires.every(x => R.known.includes(x));
 }
 
