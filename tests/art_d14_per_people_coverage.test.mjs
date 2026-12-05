@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   ERA_SHEET,
+  artCulture,
   expansionSpritePath,
   foundationalArmyStackSpritePath,
   foundationalCitySpritePath,
@@ -78,4 +79,10 @@ test('eight expansion late quarries are distinct transparent direct files, separ
     hashes.add(createHash('sha256').update(data).digest('hex'));
   }
   assert.equal(hashes.size, EXPANSION.length);
+});
+
+
+test('explicit expansion art identities route before geographic fallback', () => {
+  for (const cultureId of EXPANSION) assert.equal(artCulture({cultureId}), cultureId);
+  assert.equal(artCulture({cultureId:'andean',people:'Woodland People'}),'woodland');
 });
