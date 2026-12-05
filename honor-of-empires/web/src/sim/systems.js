@@ -874,12 +874,15 @@ function militaryUpdates(s) {
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));
   clearStaleOrders(s);
+  const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id => s.armies[id]?.territoryId === e.territoryId)));
   // who stands where (land armies), kept up to date as armies march — avoids scanning every army at every step
   const occ = new Map(); const place = (a, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(a); };
   for (const a of Object.values(s.armies)) if (!isFleet(a)) place(a, a.territoryId);
   const moveTo = (a, tid) => { occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
   for (const a of armies) {
     if (!s.armies[a.id] || !a.order) continue;
+    // An unresolved battle pins participants; explicit withdrawal remains legal.
+    if (engagedIds.has(a.id) && a.order.stance !== 'retreat') continue;
     if (isFleet(a)) { moveFleet(s, a); continue; }
     const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
     if (!path) { a.order = null; continue; }
@@ -917,6 +920,8 @@ function militaryUpdates(s) {
     }
     if (a.territoryId === a.order.targetId && a.order.stance !== 'attack' && a.order.stance !== 'raid') a.order = null;
   }
+  // Movement can break or restore supply; use actual post-march logistics in combat.
+  for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   // Resolve air interceptions after movement so aircraft fight from their current campaign positions.
   AIRMAP = airBases(s);
   airCombatUpdates(s, r);
@@ -926,11 +931,11 @@ function militaryUpdates(s) {
   for (const a of Object.values(s.armies)) { if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
   for (const [tid, all] of byTerr) for (const naval of [true, false]) {
     if (!naval && isZone(tid)) { for (const a of all) if (!isFleet(a) && !unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; } continue; } // no land battles at sea; drop emptied hulls
-    const list = all.filter(a => isFleet(a) === naval && unitCount(a.units) > 0);
+    const list = all.filter(a => s.armies[a.id] && a.territoryId === tid && isFleet(a) === naval && unitCount(a.units) > 0);
     const owners = [...new Set(list.map(a => a.owner))];
     for (let i = 0; i < owners.length; i++) for (let j = i + 1; j < owners.length; j++) {
       if (!atWar(s, owners[i], owners[j])) continue;
-      const A = list.filter(a => a.owner === owners[i] && s.armies[a.id]); const B = list.filter(a => a.owner === owners[j] && s.armies[a.id]);
+      const A = list.filter(a => a.owner === owners[i] && s.armies[a.id] && a.territoryId === tid && unitCount(a.units)); const B = list.filter(a => a.owner === owners[j] && s.armies[a.id] && a.territoryId === tid && unitCount(a.units));
       if (!A.length || !B.length) continue;
       const landOwner = s.territories[tid]?.owner;
       const [att, def] = landOwner === owners[j] ? [A, B] : landOwner === owners[i] ? [B, A] : (Math.max(...A.map(a => a.order ? 1 : 0)) >= Math.max(...B.map(b => b.order ? 1 : 0)) ? [A, B] : [B, A]);
@@ -1219,6 +1224,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
+  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.updatedTurn = s.turn;
   const attCollapsed = !att.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.attackerRemaining, deployed: engagement.deployedAttacker, resolve: engagement.attackerResolve });
   const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
