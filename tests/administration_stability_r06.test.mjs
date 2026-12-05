@@ -145,6 +145,8 @@ test('rebels: the most restless province rises, with its causes; troops, a gover
   let rose = null;
   for (let i = 0; i < 40 && !rose; i++) { s.turn++; s.civilizations.c.lastRevolt = -99; unrestTurn(s, {}); rose = Object.values(s.territories).find(t => t.revolt); }
   assert.ok(rose, 'a revolt starts at low stability');
+  assert.ok(rose.revolt.armyId && s.armies[rose.revolt.armyId]?.rebelArmy, 'rebels take the field as a real army');
+  assert.equal(s.diplomacy[[s.armies[rose.revolt.armyId].owner, 'c'].sort().join('|')].status, 'war', 'the uprising is a civil war');
   assert.equal(rose.id, far, 'the most restless province rises first');
   assert.ok(rose.revolt.causes.includes('Another culture than the capital'));
   assert.notEqual(rose.id, s.civilizations.c.capitalId);

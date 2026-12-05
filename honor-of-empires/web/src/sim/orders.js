@@ -14,6 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactor, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
+import { validWarGoal } from './diplomacy_depth.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
@@ -542,7 +543,7 @@ function validateBody(o, state, civ, dup) {
       const rel = state.diplomacy[pairKey(o.civId, o.targetCivId)] || { status: 'peace' };
       if (dup(p => p.targetCivId === o.targetCivId)) return 'One proposal per nation per turn';
       switch (o.action) {
-        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : true;
+        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : !validWarGoal(state, o.civId, o.targetCivId, o.warGoal || 'conquest', o.goalTerritoryId || null) ? 'That war goal is unavailable' : true;
         case 'denounce': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : (rel.denouncedTurn != null && state.turn - rel.denouncedTurn < 10) ? `Already denounced recently (turn ${rel.denouncedTurn})` : true;
         case 'propose_peace': return rel.status === 'war' ? true : 'Not at war';
         case 'propose_arms_reduction':
