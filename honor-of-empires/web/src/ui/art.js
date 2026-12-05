@@ -71,6 +71,7 @@ const WO_RUNTIME_BUILDING_ART = Object.freeze({
   storehouse: 'buildings/hoe_ancient_storehouse.webp',
   barracks: 'buildings/hoe_ancient_barracks.webp',
   fishing_huts: 'buildings/fishing_huts_illustration.svg',
+  harbor: 'buildings/harbor.webp',
   refinery: 'buildings/refinery_illustration.svg',
   guild_hall: 'buildings/guild_hall_illustration.svg',
   fusion_reactor: 'buildings/fusion_reactor_illustration.svg',
