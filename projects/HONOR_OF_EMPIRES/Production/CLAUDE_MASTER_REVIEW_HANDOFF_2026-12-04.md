@@ -9,7 +9,7 @@
 
 ## 1. Purpose and scope
 
-The December 4 engineering integration batches and December 5 acceptance additions are consolidated on the current `main` branch. The current follow-on acceptance PR #75 contains tests and handoff documentation only; it does not change runtime behavior. This handoff asks Claude to review the integrated game as one coherent 1.1 engineering candidate—not to review disconnected feature branches or repeat already-closed implementation work.
+The December 4 engineering integration batches and December 5 acceptance additions are consolidated on the current `main` branch. The current follow-on acceptance PR #75 contains tests, emulator CI hardening and handoff documentation only; it does not change runtime behavior. This handoff asks Claude to review the integrated game as one coherent 1.1 engineering candidate—not to review disconnected feature branches or repeat already-closed implementation work.
 
 **This is a game-systems and engineering review only. Art production and art sign-off are a separate CEO-managed workstream and are explicitly excluded.** Do not start another art audit, commission duplicate assets, or make art-production work a prerequisite for this engineering review.
 
@@ -31,7 +31,7 @@ There are no active integration PRs. The current `main` branch is the single sou
 | #67 | ENG-019 AI amphibious transport support | Merged; reliability and offline web-build QA passed |
 | #72 | Map-exchange historical memory/visibility acceptance; reparations UI copy aligned with existing payment calculation | Merged; reliability and web build passed |
 | #74 | Deterministic Low/Medium/Full AI starting footprints; API 36 Android PR-build/emulator workflow | Merged; reliability, Android build and emulator persistence passed |
-| #75 | Ten-turn reparations, vassalage/humiliation, capital transfer/elimination acceptance; status/handoff reconciliation | Test/docs-only acceptance batch; no runtime behavior change |
+| #75 | Ten-turn reparations, vassalage/humiliation, capital transfer/elimination acceptance; status/handoff reconciliation | Test/CI/docs-only acceptance batch; no runtime behavior change |
 
 ### Latest verification evidence
 
