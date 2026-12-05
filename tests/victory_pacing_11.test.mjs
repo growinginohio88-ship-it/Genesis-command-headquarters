@@ -26,3 +26,16 @@ test('Wonder & Legacy and World Hegemony wait for the world to reach the Modern 
 test('era index lookup is consistent for the median', () => {
   assert.equal(ERA_BY_ID.modern.index, WORLD_MIN_ERA);
 });
+
+
+test('Galactic Hegemony needs Future era, three distinct non-station colonies, a real megaproject, and later-start pacing', () => {
+  const st = structuredClone(session('modern').state), id = st.playerCivilizationId;
+  st.turn = 200;
+  st.space = {[id]: {colonies: ['orbit','moon','mars','asteroids'].map(body => ({body, arriveTurn:1})), done:['orbital_ring']}};
+  const path = () => evaluateVictoryProgress(st,id).paths.find(p=>p.id==='exodus');
+  assert.equal(path().won,false);
+  st.civilizations[id].eraId='future';
+  st.turn=120; assert.equal(path().won,false);
+  st.turn=150; assert.equal(path().won,true);
+  st.space[id].colonies.pop(); assert.equal(path().won,false);
+});

@@ -211,3 +211,13 @@ test('live campaign: stability, revolts and the panel work end to end', async ()
   const html = stabilityPanelHtml(st, s.playerId, { probe: () => true }) + stabilityPanelHtml(st, victim, { probe: () => true });
   assert.match(html, /GOVERNING CAPACITY/); assert.match(html, /TAXES/); assert.match(html, /SEPARATISTS/);
 });
+
+
+test('severe provincial grievances can cause a localized revolt despite national stability of 52', () => {
+  const s = world({n:10, stability:52});
+  const far = Object.keys(s.territories).find(id=>id!==s.civilizations.c.capitalId);
+  s.territories[far].integration=10;
+  s.territories[far].devastation=60;
+  for(let i=0;i<50&&!s.territories[far].revolt;i++){s.turn++;unrestTurn(s,{});}
+  assert.ok(s.territories[far].revolt?.local);
+});

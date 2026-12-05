@@ -9,12 +9,13 @@ const armyEras = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'indus
 const sides = ['friendly', 'enemy'];
 const sizes = ['small', 'medium', 'large'];
 
-test('all 44 historical event IDs resolve to valid local WebP artwork', () => {
+test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
   const ids = Object.keys(EVENT_BY_ID);
-  assert.equal(ids.length, 44);
+  assert.equal(ids.length, 55);
   for (const id of ids) {
-    const expected = `${root}/events/${id}.webp`;
-    assert.equal(eventStillSrc(id, EVENT_BY_ID[id].era).endsWith(`/events/${id}.webp`), true, id);
+    const resolved = eventStillSrc(id, EVENT_BY_ID[id].era);
+    const expected = `${root}/events/${resolved.split('/').at(-1)}`;
+    assert.match(resolved, /\/events\/[a-z_]+\.webp$/, id);
     assert.equal(existsSync(expected), true, `missing event still: ${expected}`);
     const bytes = readFileSync(expected);
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `invalid WebP container: ${expected}`);

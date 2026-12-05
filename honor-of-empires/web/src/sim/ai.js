@@ -245,7 +245,10 @@ export function planAI(s, expectedTurn) {
     // Respond to shortages without imposing indiscriminate tax increases.
     if (!civ.isTribe && knows(s, id, 'currency')) {
       const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
-      const target = financialStress && stability >= 60 ? Math.min(70, tax + 5) : stability < 45 && !financialStress ? Math.max(25, tax - 5) : tax > 50 && !atWarNow && !financialStress ? tax - 5 : tax;
+      const reserve = (st.gold || 0) / Math.max(1, mine.length);
+      // Wartime and expansion need revenue; prosperous and unstable realms buy calm.
+      const desired = stability < 40 ? 30 : stability < 50 ? 40 : financialStress ? (stability >= 60 ? 75 : 60) : atWarNow && reserve < 120 && stability >= 55 ? 70 : reserve > 220 ? 40 : civ.aiArchetype === 'militaristic' && stability >= 65 ? 60 : 50;
+      const target = tax + Math.max(-5, Math.min(5, desired - tax));
       if (target !== tax) emit({ type: 'set_tax', rate: target });
     }
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)

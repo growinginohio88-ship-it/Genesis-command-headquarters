@@ -172,6 +172,15 @@ export function restlessnessCauses(state, t, civ) {
 export function restlessness(state, t, civ) {
   return restlessnessCauses(state, t, civ).reduce((a, r) => a + r.value, 0);
 }
+/** Severe local grievances can trigger a revolt even when the capital is stable. Unstaffed core land alone never qualifies. */
+export function localRevoltPressure(state, t, civ) {
+  if (!t || t.id === civ.capitalId || t.owner !== civ.id) return 0;
+  const capCulture = state.territories[civ.capitalId]?.cultureId ?? terr(civ.capitalId)?.cultureId;
+  const grievance = (t.integration ?? 100) < 80 || (t.cultureId && capCulture && t.cultureId !== capCulture) || (civ.faith && t.faith && t.faith !== civ.faith) || (t.devastation || 0) >= 30;
+  if (!grievance || (t.autonomyUntil || 0) > (state.turn || 0)) return 0;
+  const score = restlessness(state, t, civ);
+  return score >= 5 ? Math.min(35, score * 5) : 0;
+}
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
 export function rebelStrength(t) {
   const base = Math.max(REBELS.minStrength, Math.min(REBELS.maxStrength, REBELS.minStrength + Math.round((t.pop || 0) / REBELS.popPerUnit)));
@@ -241,7 +250,7 @@ export function unrestTurn(state, { say, relation } = {}) {
     for (const t of owned) {
       if (!t.revolt) continue;
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
-      if (stab >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
       t.revolt.strength = rebelStrength(t);
       raiseRebelArmy(state, civ, t);
@@ -257,17 +266,23 @@ export function unrestTurn(state, { say, relation } = {}) {
     }
     // 2. new revolts
     const revolting = owned.filter(t => t.revolt).length;
-    if (stab < REBELS.threshold && !martial && now - (civ.lastRevolt ?? -99) >= REBELS.cooldown && revolting < Math.max(1, Math.floor(owned.length * REBELS.maxShare))) {
-      const chance = REBELS.baseChance + (REBELS.threshold - stab) / REBELS.threshold * REBELS.extraChance;
-      if (h32(state.meta?.seed ?? 0, now, id, 'revolt') < chance) {
-        const pick = owned.filter(t => !t.revolt).map(t => ({ t, s: restlessness(state, t, civ) })).filter(x => x.s >= REBELS.minScore).sort((a, b) => b.s - a.s || (a.t.id < b.t.id ? -1 : 1))[0];
-        if (pick) {
-          pick.t.revolt = { civId: id, since: now, turns: 0, progress: 0, idle: 0, causes: restlessnessCauses(state, pick.t, civ).map(r => r.label) };
+    if (!martial && now - (civ.lastRevolt ?? -99) >= REBELS.cooldown && revolting < Math.max(1, Math.floor(owned.length * REBELS.maxShare))) {
+      const pick = owned.filter(t => !t.revolt).map(t => {
+        const score = restlessness(state, t, civ), pressure = localRevoltPressure(state, t, civ);
+        const local = stab >= REBELS.threshold && pressure > 0 && stab - pressure < 35;
+        return { t, s: score, local, effective: local ? stab - pressure : stab };
+      }).filter(x => x.s >= REBELS.minScore && (stab < REBELS.threshold || x.local))
+        .sort((a,b) => a.effective - b.effective || b.s - a.s || a.t.id.localeCompare(b.t.id))[0];
+      if (pick) {
+        const threshold = pick.local ? 35 : REBELS.threshold;
+        const chance = Math.min(.5, REBELS.baseChance + (threshold - pick.effective) / threshold * REBELS.extraChance);
+        if (h32(state.meta?.seed ?? 0, now, id, 'revolt') < chance) {
+          pick.t.revolt = { civId: id, since: now, turns: 0, progress: 0, idle: 0, local: pick.local, causes: restlessnessCauses(state, pick.t, civ).map(r => r.label) };
           pick.t.revolt.strength = rebelStrength(pick.t);
           raiseRebelArmy(state, civ, pick.t);
           civ.lastRevolt = now;
           const name = state.cities[pick.t.id]?.name ?? terr(pick.t.id)?.name ?? pick.t.id;
-          say?.({ kind: 'stability', text: `${pick.t.revolt.strength} units of rebels rise in ${name} (${civ.displayName}): ${pick.t.revolt.causes.slice(0, 3).join(', ').toLowerCase()}. ${mine ? 'Send troops or a governor, proclaim an amnesty or martial law, or raise stability above ' + REBELS.endAbove + ' to end it.' : ''}`.trim(), civIds: [id], territoryId: pick.t.id, importance: mine ? 2 : 0 });
+          say?.({ kind: 'stability', text: `${pick.t.revolt.strength} units of rebels rise in ${name} (${civ.displayName}): ${pick.t.revolt.causes.slice(0, 3).join(', ').toLowerCase()}. ${mine ? 'Send troops or a governor, proclaim an amnesty or martial law, or address local grievances.' : ''}`.trim(), civIds: [id], territoryId: pick.t.id, importance: mine ? 2 : 0 });
         }
       }
     }
