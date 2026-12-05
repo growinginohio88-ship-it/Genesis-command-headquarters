@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { ATLAS } from '../honor-of-empires/web/src/ui/map_atlas.js';
 import { ERA_SHEET } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MENU_TRACK, PLAYLISTS } from '../honor-of-empires/web/src/ui/music.js';
-import { eventStillSrc, CHAIN_STILL_FALLBACK } from '../honor-of-empires/web/src/ui/event_art.js';
+import { eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
 import { TECH_ICON_PATH_BY_ID, ANCIENT_FLAG_PATH_BY_ROSTER_ID, ANCIENT_EMBLEM_PATH_BY_ROSTER_ID } from '../honor-of-empires/web/src/data/art_asset_paths.js';
 
@@ -61,9 +61,14 @@ test('legacy regional map-sprite files remain intact while normal cities use the
 test('every historical and chain event resolves to a valid local still', () => {
   const ids = Object.keys(EVENT_BY_ID);
   assert.equal(ids.length, 55);
-  assert.equal(Object.keys(CHAIN_STILL_FALLBACK).length, 11);
+  assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ids) requireWebp(`${ASSETS}/events/${eventStillSrc(id, EVENT_BY_ID[id].era).split('/').at(-1)}`);
+  const paths = ids.map(id => eventStillSrc(id, EVENT_BY_ID[id].era));
+  assert.equal(new Set(paths).size, 55, 'each event must have dedicated artwork');
+  for (const id of ids) {
+    assert.equal(eventStillSrc(id, EVENT_BY_ID[id].era), `./src/assets/events/${id}.webp`);
+    requireWebp(`${ASSETS}/events/${id}.webp`);
+  }
 });
 
 test('all menu and era playlist music references resolve to local WebM files', () => {
