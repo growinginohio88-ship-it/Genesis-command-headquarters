@@ -237,20 +237,21 @@ export function airAt(s, civId, tid, bases = AIRMAP) {
   return sum;
 }
 /** Symmetric air modifiers respect each nation's currently technology-legal mission. */
-function airCombatMults(s, tid, a, b, au = null, bu = null) {
+function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const A = airAt(s, a, tid) / (1 + (bu ? supportOf(bu).airDefPct : 0) / 100);
   const B = airAt(s, b, tid) / (1 + (au ? supportOf(au).airDefPct : 0) / 100);
-  return airMissionCombatMultipliers(A, B, effectiveAirMission(s, a), effectiveAirMission(s, b), AIR.superiorityMax);
+  const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
+  return airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax);
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
-  if (lossShare <= 0) return 0;
+  if (lossShare <= 0) return {lost:0,unmanned:0};
   const holders = [];
   if (s.cities?.[base.id] && s.territories?.[base.id]?.owner === civId) holders.push(s.cities[base.id].garrison);
   for (const army of Object.values(s.armies || {})) if (army.owner === civId && army.territoryId === base.id) holders.push(army.units);
-  let lost = 0;
+  let lost = 0, unmanned = 0;
   for (const units of holders) for (const [unitId, count] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[unitId];
-    if (!def?.air || def.bomber || count <= 0) continue;
+    if (!def?.air || def.bomber || count <= 0 || (def.requires && !knows(s,civId,def.requires))) continue;
     const total = Math.max(0, Math.floor(count));
     let casualties = 0;
     for (let i = 0; i < total; i++) if (r.chance(lossShare)) casualties++;
@@ -258,13 +259,15 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
       units[unitId] = Math.max(0, count - casualties);
       if (!units[unitId]) delete units[unitId];
       lost += casualties;
+      if (isDroneUnit(unitId)) unmanned += casualties;
     }
   }
   for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
-  return lost;
+  return {lost,unmanned};
 }
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
 function airCombatUpdates(s, r) {
+  s.airBattleReports ??= [];
   const civs = [...AIRMAP.keys()].sort();
   for (let i = 0; i < civs.length; i++) for (let j = i + 1; j < civs.length; j++) {
     const aCiv = civs[i], bCiv = civs[j];
@@ -302,12 +305,16 @@ function airCombatUpdates(s, r) {
       const bLossShare = airCombatLossShare(bPower, aPower, AIR.fighterLoss);
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
-      if (lostA + lostB > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
+      if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
+        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        if(s.airBattleReports.length>50) s.airBattleReports.shift();
+      }
+      if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
         news(s)({
           kind: 'air',
           text: 'Fighter engagement near ' + placeName(s, aBase.id) + ': ' +
-            (s.civilizations[aCiv]?.displayName || aCiv) + ' lost ' + lostA +
-            ' aircraft; ' + (s.civilizations[bCiv]?.displayName || bCiv) + ' lost ' + lostB + '.',
+            (s.civilizations[aCiv]?.displayName || aCiv) + ' lost ' + lostA.lost +
+            ' aircraft; ' + (s.civilizations[bCiv]?.displayName || bCiv) + ' lost ' + lostB.lost + '.',
           civIds: [aCiv, bCiv], territoryId: aBase.id, importance: 2,
         });
       }
@@ -1189,7 +1196,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
-  const sky = airCombatMults(s, tid, aCiv, dCiv, au, du);
+  const sky = airCombatMults(s, tid, aCiv, dCiv, au, du, naval);
   const aProfile = domainForceProfile(s,aCiv,au), dProfile = domainForceProfile(s,dCiv,du);
   const aDomain = domainPhaseModifier(s,aCiv,aProfile,dProfile,phase,domain,{lowSupply:att.every(a=>a.lowSupply)});
   const dDomain = domainPhaseModifier(s,dCiv,dProfile,aProfile,phase,domain,{lowSupply:def.every(a=>a.lowSupply)});
