@@ -11,11 +11,20 @@ export function wo026Clip(id,prefs,reduced=false,label='Campaign illustration') 
 }
 export function wo026Scene(kind,prefs,reduced,label){return wo026Clip(ids[kind],prefs,reduced,label);}
 export function wo026BattleScene(rep,prefs,reduced) {
- if(!rep||rep.eraId==='future'||rep.orbital)return '';
+ if(!rep||rep.orbital)return '';
+ if(rep.eraId==='future')return rep.siege?wo026Scene('siege',prefs,reduced,'Future siege'):'';
  const e=rep.eraId==='world_wars'?'industrial':rep.eraId;
  let id=null;
  if(rep.naval)id= ['ancient','bronze','iron'].includes(e)?'CIN-022':e==='renaissance'?'CIN-024':e==='industrial'?'CIN-026':e==='modern'?'CIN-029':null;
  else if(rep.air)id=e==='industrial'?'CIN-027':e==='modern'?'CIN-030':null;
  else if(rep.siege&&e==='medieval')id='CIN-023';
- return wo026Clip(id,prefs,reduced,rep.naval?'Naval engagement':rep.air?'Air engagement':'Siege');
+ else if(!rep.siege&&e==='industrial')id='CIN-025';
+ else if(!rep.siege&&e==='modern')id='CIN-028';
+ return wo026Clip(id,prefs,reduced,rep.naval?'Naval engagement':rep.air?'Air engagement':rep.siege?'Siege':'Battlefield');
+}
+
+// Only structured completed/accepted space news is eligible; old saves remain safe.
+export function wo026SpaceScene(event,prefs,reduced){
+ if(event?.kind!=='space'||!event.cinematic)return '';
+ return wo026Scene(event.cinematic,prefs,reduced,'Space programme');
 }

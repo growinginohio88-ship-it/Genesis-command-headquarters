@@ -156,7 +156,7 @@ export function applyFuture(s, o, ctx) {
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId];
       spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
-      ctx.news({ kind: 'space', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
+      ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
       break;
     }
     case 'build_megaproject': {
@@ -312,7 +312,7 @@ function spaceProgramme(s, news) {
     const c = s.civilizations[civId]; if (!c?.alive) continue;
     for (const col of S.colonies) {
       const b = SPACE_BODY_BY_ID[col.body];
-      if (col.arriveTurn === s.turn + 1) news({ kind: 'space', text: `${b.name}: ${c.displayName}${b.station ? '’s station reaches orbit' : '’s colonists land'}.`, civIds: [civId], importance: c.isPlayer ? 3 : (b.interstellar ? 1 : 0) });
+      if (col.arriveTurn === s.turn + 1) news({ kind: 'space', cinematic: b.id==='moon'?'moon':b.id==='asteroids'?'asteroids':b.interstellar?'hyperspace':b.station?'launch':'planet', text: `${b.name}: ${c.displayName}${b.station ? '’s station reaches orbit' : '’s colonists land'}.`, civIds: [civId], importance: c.isPlayer ? 3 : (b.interstellar ? 1 : 0) });
       if (col.arriveTurn <= s.turn && col.level < SPACE.maxLevel && s.turn - col.arriveTurn >= SPACE.growTurns * col.level) {
         col.level++;
         if (c.isPlayer) news({ kind: 'space', text: `${b.name} grows (level ${col.level}).`, civIds: [civId], importance: 2 });
@@ -320,7 +320,7 @@ function spaceProgramme(s, news) {
     }
     if (S.project && --S.project.turnsLeft <= 0) {
       const p = MEGAPROJECT_BY_ID[S.project.id]; S.done.push(p.id); S.project = null;
-      news({ kind: 'space', text: `${c.displayName} complete${c.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civId], importance: c.isPlayer ? 3 : 1 });
+      news({ kind: 'space', cinematic: p.id, text: `${c.displayName} complete${c.isPlayer ? '' : 's'} the ${p.name}.`, civIds: [civId], importance: c.isPlayer ? 3 : 1 });
       if (p.ark) {
         const star = SPACE_BODIES.find(b => b.interstellar && !S.colonies.some(x => x.body === b.id));
         if (star) { S.colonies.push({ body: star.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + 1, ark: true }); news({ kind: 'space', text: `The Generation Ark of ${c.displayName} reaches ${star.name}.`, civIds: [civId], importance: c.isPlayer ? 3 : 1 }); }
