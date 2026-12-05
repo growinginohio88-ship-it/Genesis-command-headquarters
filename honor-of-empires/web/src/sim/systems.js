@@ -1542,27 +1542,31 @@ function siegeTurn(s, t, city, besiegers, r) {
     // townspeople take up arms: a levy of the population defends alongside the garrison
     const levy = { militia: Math.max(1, Math.round(t.pop / 6)) };
     const w = effectiveWalls(city);
-    const gS = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level;
-    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2;
+    // R10: a starving garrison fights weaker, and the stormers' morale, fatigue and supply count.
+    const stores = clamp((city.foodStore ?? foodStoreCap(city)) / Math.max(1, foodStoreCap(city)), 0, 1);
+    const hunger = stores < SIEGE.hungryStores ? 0.85 + 0.15 * stores / SIEGE.hungryStores : 1;
+    const gS = (unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level) * hunger;
+    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2 * combatReadinessMultiplier(s, besiegers);
     const need = walled ? (standing ? 1 : 0.9) : 1.1;
     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
+    const siegeDuration = { durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')) };
     if (aRoll > dRoll) {
       const aLoss = standing ? 0.22 : 0.14;
-      for (const a of besiegers) applyArmyCasualties(a, aLoss);
+      for (const a of besiegers) { applyArmyCasualties(a, aLoss); applyCombatOutcome(s, a, { casualtyShare: aLoss, won: true }); }
       const attRem = countArmiesMen(besiegers);
       const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: true, medSavePct: supportOf(au).casualtyPct, decisive: true });
       const defStats = breakdownCasualties({ deployed: defDep, remaining: 0, isWinner: false, encircled: true, decisive: true });
-      recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true });
+      recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
       city.garrison = {}; capture(s, t, att, besiegers[0].order.fate, r); return;
     }
     const loss = standing ? 0.35 : 0.25;
-    for (const a of besiegers) { applyArmyCasualties(a, loss); if (a.order) a.order.assault = false; }
+    for (const a of besiegers) { applyArmyCasualties(a, loss); applyCombatOutcome(s, a, { casualtyShare: loss, won: false }); if (a.order) a.order.assault = false; }
     casualties(city.garrison, 0.15);
     const attRem = countArmiesMen(besiegers), defRem = countUnitsMen(city.garrison) + Math.round(countUnitsMen(levy) * 0.85);
     const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: false, medSavePct: supportOf(au).casualtyPct });
     const defStats = breakdownCasualties({ deployed: defDep, remaining: defRem, isWinner: true });
-    recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault' });
+    recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
     say({ kind: 'siege', text: `${walled ? 'The storming of' : 'The assault on'} ${city.name} is thrown back.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
     return;
   }
@@ -1576,9 +1580,30 @@ function siegeTurn(s, t, city, besiegers, r) {
   const eat = (3 + t.pop * 0.15) * clamp(y / 2, 0.5, 2) * (supplied ? SIEGE.seaSupplyMult : (t.blockadedBy || orbitalBlockaded) ? SIEGE.blockadeMult : 1);
   city.foodStore = (city.foodStore ?? foodStoreCap(city)) - eat;
   city.damage = Math.min(100, (city.damage || 0) + 2);
+  // R10: disease and short rations thin the besieging camp. Staying in supply, medical support and a
+  // quicker end (engines, a blockade, a storm) all reduce it. Small shares accumulate until they bite.
+  const medical = clamp(1 + supportOf(au).casualtyPct / 100, 0.4, 1);
+  for (const a of besiegers) {
+    a.siegeAttrition = (Number(a.siegeAttrition) || 0) + SIEGE.besiegerAttrition * clamp(y / 2, 0.5, 2) * (a.lowSupply ? SIEGE.outOfSupplyAttrition : 1) * medical;
+    if (a.siegeAttrition < 0.02) continue;
+    const before = countArmiesMen([a]);
+    applyArmyCasualties(a, a.siegeAttrition);
+    a.siegeAttrition = 0;
+    city.siege.attritionLost = (city.siege.attritionLost || 0) + Math.max(0, before - countArmiesMen([a]));
+  }
   if (city.foodStore <= 0) {
+    const garrisonMen = countUnitsMen(city.garrison);
     casualties(city.garrison, 0.3);
     say({ kind: 'siege', text: `${city.name} surrenders from starvation.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 3 : 1 });
+    // R10: a siege that ends in surrender is reported like a storm, with the camp's losses to disease.
+    const attNow = countArmiesMen(besiegers), lostToCamp = city.siege.attritionLost || 0;
+    recordBattleReport(s, {
+      territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true,
+      attStats: breakdownCasualties({ deployed: attNow + lostToCamp, remaining: attNow, isWinner: true, medSavePct: supportOf(au).casualtyPct }),
+      defStats: breakdownCasualties({ deployed: garrisonMen, remaining: 0, isWinner: false, encircled: true }),
+      ratio: 0.3, attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Starved Into Surrender', encircled: true,
+      durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')),
+    });
     city.garrison = {};
     capture(s, t, att, besiegers[0].order.fate, r);
   } else if (city.wallHp <= 0 && dmg > 0 && city.wallHp + dmg > 0) {
@@ -1587,8 +1612,29 @@ function siegeTurn(s, t, city, besiegers, r) {
 }
 function raid(s, t, raiders, r) {
   const att = raiders[0].owner;
-  const walled = effectiveWalls(s.cities[t.id]) > 0; // walls keep the town safe; only the countryside is plundered
-  const share = walled ? 0.5 : 1;
+  const city = s.cities[t.id];
+  const walled = effectiveWalls(city) > 0; // walls keep the town safe; only the countryside is plundered
+  const involved = s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer;
+  // R10: the garrison rides out against the raiders. Mounted garrisons run raiders down, while mounted
+  // raiders strike and get away; the raiders' morale and supply count. A garrison stronger than the
+  // raiding party drives it off; a weaker one still cuts the plunder. Land already stripped by earlier
+  // raids yields less.
+  const garrison = city?.garrison || {};
+  const mounted = units => shareOf(units, d => d.mounted || d.role === 'lightcav');
+  const guard = unitCount(garrison) ? unitsStrength(s, t.owner, garrison, { attacking: false, terrainId: t.id }) * (0.6 + 0.8 * mounted(garrison)) : 0;
+  const raidPower = armyGroupStrength(s, att, raiders, { attacking: true, vs: garrison }) * (0.8 + 0.4 * mounted(merge(raiders))) * combatReadinessMultiplier(s, raiders);
+  const resistance = guard > 0 ? guard / Math.max(1, raidPower) * r.range(0.85, 1.15) : 0;
+  if (resistance >= 1) {
+    for (const a of raiders) { applyArmyCasualties(a, 0.08); applyCombatOutcome(s, a, { casualtyShare: 0.08, won: false }); a.order = null; }
+    casualties(garrison, 0.04);
+    news(s)({ kind: 'raid', text: `The garrison of ${city?.name || terr(t.id).name} drives off ${s.civilizations[att].displayName} raiders.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
+    return;
+  }
+  if (guard > 0) {
+    const cost = 0.02 + 0.04 * resistance;
+    for (const a of raiders) { applyArmyCasualties(a, cost); applyCombatOutcome(s, a, { casualtyShare: cost, won: true }); }
+  }
+  const share = (walled ? 0.5 : 1) * (1 - 0.5 * resistance) * (1 - clamp(t.devastation || 0, 0, 60) / 100);
   const loot = Math.min(s.resources[t.owner].gold * 0.15, 5 + t.pop * 0.8) * share;
   const food = Math.min(s.resources[t.owner].food * 0.15, 5 + t.pop) * share;
   s.resources[t.owner].gold -= loot; s.resources[att].gold += loot;
@@ -1599,7 +1645,7 @@ function raid(s, t, raiders, r) {
   for (const a of raiders) a.order = null;
   const burned = townsOnRaid(s, t.id);
   if (burned) news(s)({ kind: 'raid', text: `Raiders burn ${burned}.`, civIds: [att, t.owner], territoryId: t.id, importance: (s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer) ? 2 : 0 });
-  news(s)({ kind: 'raid', text: `${s.civilizations[att].displayName} raid ${terr(t.id).name}, carrying off ${Math.round(loot)} gold.`, civIds: [att, t.owner], territoryId: t.id, importance: (s.civilizations[att].isPlayer || s.civilizations[t.owner].isPlayer) ? 2 : 0 });
+  news(s)({ kind: 'raid', text: `${s.civilizations[att].displayName} raid ${terr(t.id).name}, carrying off ${Math.round(loot)} gold${guard > 0 ? ' despite the garrison' : ''}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   if (s.cities[t.id]?.damage >= 100) { s.cities[t.id].ruins = true; s.cities[t.id].buildings = []; s.cities[t.id].walls = 0; news(s)({ kind: 'raid', text: `${s.cities[t.id].name} is burned to the ground.`, civIds: [att, t.owner], territoryId: t.id, importance: 2 }); }
 }
 /** Conquest: ownership transfers immediately; a different culture starts at 50% productivity (charter §10). */
