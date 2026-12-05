@@ -13,6 +13,13 @@ on:
       - "honor-of-empires/native/**"
       - "tests/**"
       - ".github/workflows/build-honor-apk.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "honor-of-empires/web/**"
+      - "honor-of-empires/native/**"
+      - "tests/**"
+      - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -149,6 +156,7 @@ jobs:
             logcat-final.txt
 
   publish:
+    if: github.event_name == 'push'
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
