@@ -18,5 +18,16 @@ test('all current building card routes are backed by existing assets and remaini
  const byPath=new Map();
  for(const b of BUILDINGS){const path=buildingCardArt(b);assert.ok(readFileSync(root+path.slice(2)).length>0);if(!byPath.has(path))byPath.set(path,[]);byPath.get(path).push(b.id)}
  const shared=[...byPath.values()].filter(x=>x.length>1).map(x=>x.sort().join(',')).sort();
- assert.deepEqual(shared,['antimatter_reactor,fusion_reactor,nuclear_plant','armory,nanoforge','gene_clinic,hospital','power_grid,quantum_vault','research_lab,university'].sort());
+ assert.deepEqual(shared,[],'each building must have an individually routed illustration');
+});
+
+test('nine specialized building cards select distinct original 4:3 vector illustrations',()=>{
+ const ids=["fishing_huts","refinery","guild_hall","fusion_reactor","antimatter_reactor","quantum_vault","research_lab","gene_clinic","nanoforge"];
+ const all=BUILDINGS.map(b=>buildingCardArt(b));const hashes=new Set();
+ for(const id of ids){const b=BUILDINGS.find(b=>b.id===id);assert.ok(b,id);const path=buildingCardArt(b);assert.equal(path,'./src/assets/buildings/'+id+'_illustration.svg');assert.equal(all.filter(x=>x===path).length,1);const svg=readFileSync(root+path.slice(2),'utf8');assert.match(svg,/viewBox="0 0 1024 768"/);assert.match(svg,/<svg[\s>]/);hashes.add(createHash('sha256').update(svg).digest('hex'));}
+ assert.equal(hashes.size,ids.length);
+});
+
+test('Harbor selects its original dedicated harbor artwork, not a shipyard or fishing hut',()=>{
+ assert.equal(buildingCardArt(BUILDINGS.find(b=>b.id==='harbor')),'./src/assets/buildings/harbor.webp');
 });

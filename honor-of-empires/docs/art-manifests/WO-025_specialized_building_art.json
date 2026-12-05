@@ -1,0 +1,90 @@
+{
+  "work_order": "ART-WO-025 specialized building graphics",
+  "date": "2026-12-05",
+  "assets": [
+    {
+      "building_id": "fishing_huts",
+      "previous": "harbor.webp",
+      "subject": "Ancient fishing village and boats",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/fishing_huts_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "refinery",
+      "previous": "oil_derrick.webp",
+      "subject": "Industrial distillation towers and storage tanks",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/refinery_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "guild_hall",
+      "previous": "hoe_ancient_council_hall.webp",
+      "subject": "Medieval merchant guild architecture",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/guild_hall_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "fusion_reactor",
+      "previous": "nuclear_plant.webp",
+      "subject": "Toroidal fusion facility",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/fusion_reactor_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "antimatter_reactor",
+      "previous": "nuclear_plant.webp",
+      "subject": "Speculative antimatter containment facility",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/antimatter_reactor_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "quantum_vault",
+      "previous": "power_grid_illustration.svg",
+      "subject": "Speculative cryogenic quantum server facility",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/quantum_vault_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "research_lab",
+      "previous": "university.webp",
+      "subject": "Modern scientific research laboratory",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/research_lab_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "gene_clinic",
+      "previous": "hospital.webp",
+      "subject": "Future medical gene therapy clinic",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/gene_clinic_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    },
+    {
+      "building_id": "nanoforge",
+      "previous": "armory_illustration.svg",
+      "subject": "Future robotic nanofabrication facility",
+      "runtime_path": "honor-of-empires/web/src/assets/buildings/nanoforge_illustration.svg",
+      "format": "SVG",
+      "viewBox": "0 0 1024 768",
+      "source": "Original editable vector illustration; not a raster painting"
+    }
+  ],
+  "source_preservation": "All former routes retained on disk; exact ID routes supersede shared art.",
+  "visual_acceptance": "Pending actual in-game/device visual review; no claim of painterly or AAA final sign-off.",
+  "simulation_changes": false
+}
