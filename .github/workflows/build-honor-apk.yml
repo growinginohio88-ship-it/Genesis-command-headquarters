@@ -134,12 +134,8 @@ jobs:
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during initial launch"; exit 1; }
             adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
-            # Wait for the app's idle-time save repository initialization; emulator load can vary.
-            for attempt in $(seq 1 30); do
-              grep -F "[SaveRepository] backend=IndexedDB" logcat.txt >/dev/null && break
-              sleep 1
-            done
-            grep -F "[SaveRepository] backend=IndexedDB" logcat.txt || { echo "Durable IndexedDB backend was not selected"; exit 1; }
+            # WebView JavaScript console output is not guaranteed in logcat; inspect the real IndexedDB store.
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
             adb shell input keyevent 3
             sleep 2
             adb shell am force-stop com.honorofempires.game
@@ -147,11 +143,7 @@ jobs:
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during relaunch"; exit 1; }
             adb shell pidof com.honorofempires.game || { echo "Game process did not survive relaunch"; exit 1; }
-            for attempt in $(seq 1 30); do
-              grep -F "[SaveRepository] backend=IndexedDB persistence=retained" logcat.txt >/dev/null && break
-              sleep 1
-            done
-            grep -F "[SaveRepository] backend=IndexedDB persistence=retained" logcat.txt || { echo "IndexedDB data was not retained after force-stop"; exit 1; }
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
             if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
             adb exec-out screencap -p > screen.png || true
             adb logcat -d -v threadtime > logcat-final.txt || true

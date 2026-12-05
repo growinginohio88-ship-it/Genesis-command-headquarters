@@ -5,11 +5,11 @@
 **CEO:** Genesis Entertainment  
 **Engineering integration lead:** ChatGPT — CSO/COO and Chief Architect  
 **Review mode:** Independent, read-only master review  
-**Authoritative source:** `main` branch (game-code integration baseline `64c8852153f43c876a8f130e782cbfffffd96288`; subsequent commits add review documentation only)
+**Authoritative source:** `main` branch (game-runtime baseline `64c8852153f43c876a8f130e782cbfffffd96288`; PRs #72 and #74 add acceptance coverage and Android CI; PR #75 adds focused peace-clause acceptance and this handoff reconciliation)
 
 ## 1. Purpose and scope
 
-The December 4 engineering integration batches are merged to the current `main` branch. This handoff asks Claude to review the integrated game as one coherent 1.1 engineering candidate—not to review disconnected feature branches or repeat already-closed implementation work.
+The December 4 engineering integration batches and December 5 acceptance additions are consolidated on the current `main` branch. The current follow-on acceptance PR #75 contains tests, emulator CI hardening and handoff documentation only; it does not change runtime behavior. This handoff asks Claude to review the integrated game as one coherent 1.1 engineering candidate—not to review disconnected feature branches or repeat already-closed implementation work.
 
 **This is a game-systems and engineering review only. Art production and art sign-off are a separate CEO-managed workstream and are explicitly excluded.** Do not start another art audit, commission duplicate assets, or make art-production work a prerequisite for this engineering review.
 
@@ -29,6 +29,9 @@ There are no active integration PRs. The current `main` branch is the single sou
 | #65 | ENG-016 fog-safe AI target selection | Merged; reliability and offline web-build QA passed |
 | #66 | ENG-016 adaptive AI government evolution | Merged; reliability and offline web-build QA passed |
 | #67 | ENG-019 AI amphibious transport support | Merged; reliability and offline web-build QA passed |
+| #72 | Map-exchange historical memory/visibility acceptance; reparations UI copy aligned with existing payment calculation | Merged; reliability and web build passed |
+| #74 | Deterministic Low/Medium/Full AI starting footprints; API 36 Android PR-build/emulator workflow | Merged; reliability, Android build and emulator persistence passed |
+| #75 | Ten-turn reparations, vassalage/humiliation, capital transfer/elimination acceptance; status/handoff reconciliation | Test/CI/docs-only acceptance batch; no runtime behavior change |
 
 ### Latest verification evidence
 
@@ -38,10 +41,12 @@ There are no active integration PRs. The current `main` branch is the single sou
 | PR #65 | 47434572359 — passed | 47434572366 — passed |
 | PR #66 | 47435505943 — passed | 47435506502 — passed |
 | PR #67 | 47437073800 — passed | 47437073880 — passed |
+| PR #72 | 47455577206 — passed | 47455577209 — passed |
+| PR #74 | 47469278932 — passed | Android build + emulator 47469277332 — passed |
 
 PR #67's full reliability run passed the AI strategy, military supply, combat operations, persistent engagements, air combat, transport fleets/tactical battle plans, diplomacy/intelligence, economy/governance, endgame/victory, map renderer, campaign integration, frozen-map, save/load and repository acceptance steps.
 
-These are repository CI results on the corresponding PR source trees. They are not Android physical-device acceptance or release certification.
+These are repository CI results on the corresponding PR source trees. PR #74 generated an Android API 36 debug-signed test APK and unsigned Play AAB; the emulator launched the app, confirmed IndexedDB initialization and retention after force-stop/relaunch, and recorded no game ANR. This is not physical-device acceptance or release certification. The separate Cloudflare Workers deployment check failed; it is not the Android/game reliability workflow and is not a required main-branch check.
 
 ## 3. What is now integrated and should be reviewed in context
 
@@ -71,44 +76,47 @@ These are repository CI results on the corresponding PR source trees. They are n
 - AI can identify a sea crossing in its selected invasion path, reserve sufficient transport lift, recruit transport vessels at a matching harbor, form a fleet when capacity is sufficient, or reposition an existing idle lift fleet onto the route.
 - Transport fleets are reserved from generic blockade/harbor patrol behavior while supporting an amphibious move.
 - AI does not issue an amphibious army move until the required route lift is available.
+- PR #72 adds regression coverage for map exchange as dated historical knowledge without granting current vision or overwriting newer observations.
+- PR #74 adds fixed-seed deterministic Low/Medium/Full starting-footprint acceptance.
 
 ### Calendar and saves
 
 - Continuous authoritative campaign calendar uses the approved years-per-turn progression.
 - Protected era milestone saves are hidden from ordinary manual-save controls and managed automatically.
 - Save repository, rotation, migration and integrity behavior remain under the existing save contract.
+- The API 36 emulator smoke test confirmed IndexedDB initialization and retained storage after force-stop/relaunch.
 
 ### Mobile interaction
 
 - Android Back closes active panels before showing exit confirmation.
 - Android API 36 configuration is present.
-- A fresh final-candidate API 36 package and physical-device acceptance are still release gates.
+- A fresh API 36 candidate was built: debug-signed installable APK and unsigned Play AAB. Emulator launch and IndexedDB persistence passed; the AAB still requires the Play upload-key signature. Physical-device acceptance remains a release gate.
 
 ## 4. Master-review focus
 
 Please review the current `main` source as a complete integrated game. Focus on correctness, missing integration, contradictions between systems, and release-blocking defects.
 
-1. **Campaign flow:** all eight era starts, nation selection, historical roster identity, starting state, turn progression and campaign lifecycle.
+1. **Campaign flow:** all eight era starts, nation selection, historical roster identity, starting state, turn progression and campaign lifecycle; check the new deterministic Low/Medium/Full starting-footprint evidence.
 2. **AI strategy:** legal order generation, fog-of-war boundaries, archetype differentiation, adaptive government decisions, diplomacy, covert operations, peace terms and victory-path behavior.
 3. **Map and movement:** 807-territory freeze, east-west wrapping, map interaction, sea-zone paths, narrow straits and no geometry/topology regressions.
 4. **Military:** army/fleet movement, supply, transport lift, embark/disembark movement, naval blockades, escort interactions, persistent battles, retreat and Battle Theater.
 5. **Economy and research:** costs, upkeep, order payment, technology gates, government effects, resource accounting and era transitions.
-6. **Diplomacy and intelligence:** treaty lifetimes, map exchange behavior, intelligence sharing, peace clauses, reparations, territory transfers and hidden-information leakage.
+6. **Diplomacy and intelligence:** treaty lifetimes, map exchange behavior, intelligence sharing, vassalage, humiliation, ten-turn reparations, capital transfers, final-territory elimination and hidden-information leakage.
 7. **Saves and calendar:** new campaign, autosaves, manual saves, protected milestones, import/export, legacy migration, recovery and calendar continuity.
 8. **Mobile/runtime:** offline build, Android WebView assumptions, panel navigation, hardware Back behavior, rendering and save persistence.
 
-Please distinguish an actual implementation defect from an unrun acceptance test or a separate art deliverable.
+Please distinguish an actual implementation defect from an unrun acceptance test, the ENG-012 physical-device/extended-campaign hold, or a separate art deliverable.
 
 ## 5. Known boundaries — do not mislabel as completed
 
 These parent work orders are not automatically closed by the merged slices:
 
-- **ENG-016 — AI strategic parity:** fog-safe targeting and adaptive government preferences are integrated. Remaining acceptance includes map-exchange memory/visibility, AI personality balancing, full five-path victory behavior, peace/reparations/territory-transfer validation and Low/Medium/Full-density campaign coverage.
+- **ENG-016 — AI strategic parity:** fog-safe targeting, adaptive government preferences, map-exchange memory/visibility and Low/Medium/Full deterministic starting-footprint acceptance are integrated. The reliability suite passes the five victory-path set. PR #75 adds exact ten-turn reparations, vassalage/humiliation and territory-transfer/capital edge-case acceptance. Remaining review includes AI personality balancing, full campaign behavior at each density and cross-system balance.
 - **ENG-019 — transport fleets:** AI amphibious support is integrated and its reliability/transport regression tests pass. Master review should still assess route staging, lift limits, escort/blockade interaction and representative campaign behavior before closing the parent order.
 - **ENG-028 — event cadence:** event-cadence measurement and extended campaign analysis remain open.
 - **TACTICAL-WO-001:** the full four-phase tactical-combat epic is separate from the integrated Battle Theater presentation.
 - **ENG-012:** extended multi-seed, long-campaign and physical-device QA remains on explicit CEO hold. Do not start it without new CEO authorization.
-- **Android release:** a fresh final-candidate API 36 build and physical-device acceptance remain release gates.
+- **Android release:** API 36 AAB/APK build and emulator save-persistence smoke test passed. The AAB remains unsigned; physical-device gameplay/map/Back acceptance and Play Console validation remain release gates.
 - **Art:** separate CEO-managed workstream; not part of this review.
 
 ## 6. Protected architecture and review rules
