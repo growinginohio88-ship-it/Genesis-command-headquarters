@@ -169,7 +169,7 @@ test('Low, Medium and Full AI density produce ordered, deterministic starting fo
       `${aiDensity} density must be deterministic for a fixed seed`);
     return {
       density: aiDensity,
-      aiNations: Object.keys(first.civilizations).length,
+      aiNations: Object.keys(first.civs).length,
       occupiedTerritories: first.owners.size,
     };
   });
