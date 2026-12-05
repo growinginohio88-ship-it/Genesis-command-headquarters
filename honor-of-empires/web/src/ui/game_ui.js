@@ -38,6 +38,7 @@ import { TRAIT_BY_ID, CULTURE_BY_ID, greatPersonRosterTitle } from '../data/cult
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
+import { campaignHistoryOf } from '../sim/campaign_history.js';
 import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, canEnter, neighbors, orderCost, greatPersonCost } from '../sim/orders.js';
@@ -2394,9 +2395,13 @@ export class GameUI {
   }
   vChronicle() {
     const st = this.st, pid = this.s.playerId, L = legacyOf(st, pid);
-    const items = (st.newsLog || []).filter(n => (n.civIds || []).includes(pid) && n.importance >= 2);
-    const rows = items.slice(-60).reverse().map(n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`).join('') || '<p class="note">Your chronicle begins with the first great deeds. Found, build, learn and fight, and they will be written here.</p>';
-    return `<div class="sec">LEGACY</div><dl class="kv"><dt>TERRITORIES</dt><dd>${L.territories}</dd><dt>CITIES</dt><dd>${L.cities}</dd><dt>KNOWLEDGE</dt><dd>${L.techs} technologies</dd><dt>PEOPLE</dt><dd>${fmt(L.pop)}k</dd><dt>LEGACY</dt><dd><b>${fmt(L.score)}</b></dd></dl><p class="note">${esc(yearLabel(st.calendar))} · turn ${st.turn}. This is a tally, not a score to beat.</p><div class="sec">GREAT DEEDS</div><div class="paper ${st.calendar.eraId}">${rows}</div>`;
+    const history = campaignHistoryOf(st, pid);
+    const groups = new Map();
+    for (const n of history.events) { const group = Math.floor((n.turn || 0) / 25); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(n); }
+    const row = n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`;
+    const timeline = [...groups.entries()].reverse().map(([g, events], i) => `<details class="tbr" ${i === 0 ? 'open' : ''}><summary><b>TURNS ${g * 25}–${g * 25 + 24}</b><small>${events.length} events</small></summary><div class="paper ${esc(st.calendar.eraId)}">${events.slice().reverse().map(row).join('')}</div></details>`).join('') || '<p class="note">Your chronicle begins with your first great deeds.</p>';
+    const careers = history.people.slice().reverse().map(g => `<div class="row"><div class="main"><b>${esc(g.name)}${g.historical ? ' ★' : ''}</b><span>${esc(TRAIT_BY_ID[g.trait]?.name || g.trait || 'Great Person')} · ${esc(g.role)} · ${g.served} turns of service${g.wins ? ' · ' + g.wins + ' victories' : ''}</span><small>Remembered from turn ${g.recordedTurn}</small></div></div>`).join('') || '<p class="note">Distinguished careers will be remembered here after service ends.</p>';
+    return `<div class="sec">LEGACY</div><dl class="kv"><dt>TERRITORIES</dt><dd>${L.territories}</dd><dt>CITIES</dt><dd>${L.cities}</dd><dt>KNOWLEDGE</dt><dd>${L.techs} technologies</dd><dt>PEOPLE</dt><dd>${fmt(L.pop)}k</dd><dt>LEGACY</dt><dd><b>${fmt(L.score)}</b></dd></dl><p class="note">${esc(yearLabel(st.calendar))} · turn ${st.turn}. Your civilization's story is preserved across eras.</p><div class="sec">NATIONAL TIMELINE · ${history.events.length} EVENTS</div>${timeline}<div class="sec">DISTINGUISHED CAREERS · ${history.people.length}</div>${careers}`;
   }
   /** Empire Handbook: every topic, searchable; opens at the topic for the screen you were on. */
   handbook(topic) {
