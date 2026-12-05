@@ -95,7 +95,10 @@ function refreshWorldNote(){
  const dated=setup.placement==='Dated';
  document.querySelectorAll('#density-seg button,#nation-size-seg button').forEach(x=>x.disabled=dated);
  $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
- $('world-load-note').textContent=dated?'Recorded historical polities only. Unmapped regions stay neutral. Boundaries and capital placement are coarse approximations.':!datedAvailable?'Dated map unavailable at this start year. Homeland and random modes remain available.':setup.nationSize==='Single'&&setup.aiDensity!=='Low'?'High AI count: this configuration may be slow on phones. Additional nations use procedural local identities.':'';
+ $('world-load-note').textContent=dated?'Recorded historical polities only. Unmapped regions stay neutral. Boundaries and capital placement are coarse approximations.':[
+ !datedAvailable?'Dated map unavailable at this start year. Homeland and random modes remain available.':'',
+ setup.nationSize==='Single'?'Single-territory worlds create many AI nations; additional local identities are procedural. '+(setup.aiDensity!=='Low'?'High AI count may be slow on phones.':''):''
+ ].filter(Boolean).join(' ');
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); chime(700); })); }
 const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
@@ -235,7 +238,7 @@ function beginSettlement() {
     settleMap.highlight = new Set(pv.eligible); settleMap.dimOthers = true; settleMap.tiltOn = false; settleMap.dirty = true;
     settleMap.fitTo(pv.eligible);
     const card = document.createElement('div'); card.className = 'modal'; card.id = 'settle-welcome';
-    card.innerHTML = `<div class="card"><h2>CHOOSE YOUR HOMELAND</h2><div class="yr">${esc(eraLabel(settings.startEra))} · ${esc(ERAS.find(e => e.id === settings.startEra)?.name.toUpperCase() || "ANCIENT ERA")}</div><p class="note">Your ${esc(people)} must choose land to settle. The highlighted territories are open to you. Pinch to zoom, drag to look around, and tap one — or press ★ for suggestions. Gold-starred land is the best for a first home, and the best is already chosen for you.</p><div class="acts" style="justify-content:center"><button class="act primary">TO THE MAP</button></div></div>`;
+    card.innerHTML = `<div class="card"><h2>${settings.placement==='Dated'?'CONFIRM YOUR CAPITAL':'CHOOSE YOUR HOMELAND'}</h2><div class="yr">${esc(eraLabel(settings.startEra))} · ${esc(ERAS.find(e => e.id === settings.startEra)?.name.toUpperCase() || "ANCIENT ERA")}</div><p class="note">Your ${esc(people)} must choose land to settle. The highlighted territories are open to you. Pinch to zoom, drag to look around, and tap one — or press ★ for suggestions. Gold-starred land is the best for a first home, and the best is already chosen for you.</p><div class="acts" style="justify-content:center"><button class="act primary">TO THE MAP</button></div></div>`;
     card.querySelector('button').onclick = () => card.remove(); root.append(card);
     // cycle through suggested homelands, best land first; the best few glow gold with a star, the best is pre-selected
     const score = id => terr(id).fertility * terr(id).pop * (terr(id).coastal ? 1.15 : 1);
