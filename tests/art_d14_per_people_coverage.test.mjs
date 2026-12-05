@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
   ERA_SHEET,
+  artCulture,
   expansionSpritePath,
   foundationalArmyStackSpritePath,
   foundationalCitySpritePath,
@@ -57,4 +59,30 @@ test('six foundational peoples retain the complete eight-era three-tier city pat
     }
   }
   assert.equal(count, 240);
+});
+
+
+test('eight expansion late quarries are distinct transparent direct files, separate from early mine/quarry art', () => {
+  const hashes = new Set();
+  for (const culture of EXPANSION) {
+    const path = expansionSpritePath('exp_02_improvements_late', culture, 'quarry_late', { eraId: 'industrial' });
+    assert.equal(path, `./src/assets/map_sprites/cultures/${culture}/exp_02_improvements_late_quarry.webp`);
+    assert.notEqual(path, expansionSpritePath('era_06_industrial_ww2', culture, 'mine'));
+    assert.notEqual(path, expansionSpritePath('exp_01_improvements_early', culture, 'quarry_early'));
+    const local = `honor-of-empires/web/${path.replace(/^\.\//, '')}`;
+    requireWebp(local);
+    const data = readFileSync(local);
+    assert.equal(data.toString('ascii', 12, 16), 'VP8X');
+    assert.ok(data[20] & 0x10, 'WebP must declare alpha');
+    assert.equal(1 + data.readUIntLE(24, 3), 512);
+    assert.equal(1 + data.readUIntLE(27, 3), 512);
+    hashes.add(createHash('sha256').update(data).digest('hex'));
+  }
+  assert.equal(hashes.size, EXPANSION.length);
+});
+
+
+test('explicit expansion art identities route before geographic fallback', () => {
+  for (const cultureId of EXPANSION) assert.equal(artCulture({cultureId}), cultureId);
+  assert.equal(artCulture({cultureId:'andean',people:'Woodland People'}),'woodland');
 });

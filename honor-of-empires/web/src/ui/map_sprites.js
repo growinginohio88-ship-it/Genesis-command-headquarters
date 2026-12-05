@@ -50,7 +50,7 @@ const NEW_CULTURES = new Set(['sub_saharan', 'south_asian', 'slavic', 'steppe', 
 const NEW_TYPE = {
   city: [null, 'city'], army_small: [null, 'army_stack'], army_large: [null, 'army_stack'], mine: ['mine', null],
   farm_early: ['exp_01_improvements_early', 'farm_pasture'], lumber_early: ['exp_01_improvements_early', 'lumber_camp'],
-  port_early: ['exp_01_improvements_early', 'fishing_wharf'], quarry_early: ['exp_01_improvements_early', 'mine_quarry'],
+  port_early: ['exp_01_improvements_early', 'fishing_wharf'], quarry_early: ['exp_01_improvements_early', 'mine_quarry'], quarry_late: ['exp_02_improvements_late', 'quarry'],
   farm_late: ['exp_02_improvements_late', 'mechanised_farm'], lumber_late: ['exp_01_improvements_early', 'lumber_camp'],
   port_late: ['exp_04_naval_units', 'port_dock'], power_refinery: ['exp_02_improvements_late', 'power_plant'],
   border_fort: ['exp_03_forts_bridges_trade', 'fortification'], bridge: ['exp_03_forts_bridges_trade', 'bridge'],
@@ -75,6 +75,8 @@ const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern',
 export function artCulture(civ, territoryId) {
   const peopleName = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
   if (FOUNDATIONAL_PEOPLE[peopleName]) return FOUNDATIONAL_PEOPLE[peopleName];
+  // Explicit canonical expansion art identities must not be swallowed by terrain inference.
+  if (NEW_CULTURES.has(civ?.cultureId)) return civ.cultureId;
   // Unowned resource nodes retain the map's coastal-first art treatment.
   if (!civ && territoryId) {
     const nodeLand = MAP.byId.get(territoryId);
@@ -126,7 +128,7 @@ function fileSprite(path) {
   if (!rec) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
     img.onload = () => { rec.ready = true; notifySpriteLoad(); };
-    img.onerror = () => { rec.failed = true; };
+    img.onerror = () => { rec.failed = true; notifySpriteLoad(); };
     img.src = path; FILES.set(path, rec);
   }
   return rec.ready ? rec.img : null;
@@ -212,22 +214,28 @@ export function expansionSpritePath(sheet, culture, type, opts = {}) {
 }
 function newCultureSprite(sheet, culture, type, opts) {
   const path = expansionSpritePath(sheet, culture, type, opts);
-  if (!path) return sprite(sheet, OLD_LOOK[culture], type);
-  return fileSprite(path) || null;
+  if (!path) return sprite(sheet, OLD_LOOK[culture], type, opts);
+  const direct = fileSprite(path);
+  if (direct) return direct;
+  // A load failure must not make an improvement disappear. Preserve legacy compatibility.
+  if (FILES.get(path)?.failed) return sprite(sheet, OLD_LOOK[culture], type, opts);
+  return null;
 }
 export function sprite(sheet, culture, type, opts = {}) {
   if (FOUNDATION_OLD_LOOK[culture]) {
     // Keep the late-quarry key intact so six-people art can select its industrial quarry file.
     const direct = foundationalSprite(sheet, culture, type, opts);
     if (direct) return direct;
-    return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type === 'quarry_late' ? 'quarry_early' : type, opts);
+    return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type, opts);
   }
-  // Expansion cultures have no separate late-quarry asset yet; retain their legacy quarry fallback.
+  // All eight expansion cultures have direct late-quarry cutouts; keep legacy fallback on failure.
   if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
+  // Legacy atlases only contain an early quarry. Both the cache key and lookup must use that sheet.
   const atlasType = type === 'quarry_late' ? 'quarry_early' : type;
+  if (type === 'quarry_late') sheet = 'exp_01_improvements_early';
   const key = `${sheet}|${culture}_${atlasType}`;
   const hit = CUTS.get(key); if (hit) return hit;
-  const r = ATLAS[sheet]?.[`${culture}_${type}`]; if (!r) return null;
+  const r = ATLAS[sheet]?.[`${culture}_${atlasType}`]; if (!r) return null;
   const img = sheetImage(sheet); if (!img) return null;
   const c = document.createElement('canvas'); c.width = r[2]; c.height = r[3];
   c.getContext('2d').drawImage(img, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
