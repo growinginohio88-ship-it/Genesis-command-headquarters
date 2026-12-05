@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { TECHS, TECH_BY_ID, ERA_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { WONDERS } from '../honor-of-empires/web/src/sim/wonders.js';
-import { techEraAvailable, researchPath, nextFromQueue } from '../honor-of-empires/web/src/sim/research.js';
+import { techEraAvailable, researchPath, nextFromQueue, knownInEra, breakthroughNeed } from '../honor-of-empires/web/src/sim/research.js';
 import { canLearn, learnTech } from '../honor-of-empires/web/src/sim/tech.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { validateWonderOrder } from '../honor-of-empires/web/src/sim/wonders.js';
@@ -84,4 +84,32 @@ test('faith and ideology availability use technology gates, not descriptive era 
     'Industrial-era descriptive metadata must not override the technology prerequisite');
   assert.equal(validateOrder({ type: 'set_ideology', civId: 'c', ideologyId: 'IDEO_LIBERALISM' }, state, []), true,
     'an ideology is governed by its technology requirements, not a separate era check');
+});
+
+test('era research totals count distinct non-repeatable technologies only', () => {
+  const ordinary = TECHS.find(t => t.era === 'ancient' && !t.repeatable);
+  assert.ok(ordinary);
+  const state = baseState('ancient', [ordinary.id, ordinary.id, 'missing_legacy_tech']);
+  assert.equal(knownInEra(state, 'c', 'ancient'), 1);
+  const repeatable = TECHS.find(t => t.repeatable);
+  if (repeatable) {
+    const repeatState = baseState(repeatable.era, [repeatable.id, repeatable.id]);
+    assert.equal(knownInEra(repeatState, 'c', repeatable.era), 0);
+  }
+});
+
+test('research path satisfies the era breadth requirement without bypassing prerequisites', () => {
+  const bt = TECHS.find(t => t.era === 'ancient' && t.breakthrough);
+  assert.ok(bt);
+  const state = baseState('ancient');
+  const path = researchPath(state, 'c', bt.id);
+  assert.equal(path.at(-1), bt.id);
+  const seen = new Set();
+  for (const id of path) {
+    assert.ok(!seen.has(id), 'a plan must not repeat technologies');
+    assert.ok(TECH_BY_ID[id].requires.every(req => seen.has(req)), id + ' prerequisites must precede it');
+    seen.add(id);
+  }
+  assert.ok(path.slice(0, -1).filter(id => TECH_BY_ID[id].era === bt.era && !TECH_BY_ID[id].repeatable).length >= breakthroughNeed(bt.era));
+  assert.equal(validateOrder({ type: 'research', civId: 'c', techId: bt.id, path: true }, state, []), true);
 });

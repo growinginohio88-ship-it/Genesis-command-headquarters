@@ -220,3 +220,19 @@ test('player is prioritized in simultaneous victory checks and victory is record
   assert.equal(first.civId, 'player');
   assert.equal(applyVictoryCheck(state), null);
 });
+
+test('victory thresholds use exact shares and influence, not rounded display values', () => {
+  const state = victoryState();
+  state.turn = 20;
+  state.territories = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: i < 59 ? 'player' : 'rival', pop: 10 }]));
+  const path = id => evaluateVictoryProgress(state, 'player').paths.find(p => p.id === id);
+  assert.equal(path('domination').won, false, '29.5% is below the 30% threshold');
+  assert.ok(path('domination').pct < 100);
+  state.territories.t59.owner = 'player';
+  assert.equal(path('domination').won, true);
+  state.resources.player.influence = 119.5;
+  state.diplomacy['player|rival'] = { status: 'alliance' };
+  assert.equal(path('diplomatic').won, false, '119.5 influence is below 120');
+  state.resources.player.influence = 120;
+  assert.equal(path('diplomatic').won, true);
+});

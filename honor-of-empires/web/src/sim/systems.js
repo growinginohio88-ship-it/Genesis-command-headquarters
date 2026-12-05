@@ -20,11 +20,13 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
  */
 import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
-import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
+import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
+import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
+import { medianResearchEra, researchPaceMultiplier } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { withModsCache, strategicIncome, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
@@ -591,39 +593,17 @@ function economyAndUpkeep(s) {
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
     st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactor(s.civilizations[id].eraId) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
     // granaries cap stored food; starvation and bankruptcy have consequences
-    const foodCap = 60 + pop * 1.2;
+    const foodCap = nationalFoodCap(s, id, pop);
     st.food = Math.min(st.food, foodCap);
     const vassalOf = overlordOf(s, id);
     if (vassalOf) { const tribute = Math.max(0, (ry.gold - ry.upkeepGold) * y * FEUDAL.tribute); st.gold -= tribute; s.resources[vassalOf].gold += tribute; s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10; }
     if (st.gold < 0) { desertion(s, id, 0.15); st.gold = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'The treasury is empty — unpaid troops desert.', civIds: [id], importance: 3 }); }
     if (st.food < 0) { st.food = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'Food stores are exhausted — the population shrinks.', civIds: [id], importance: 3 }); }
-    strategicEconomy(s, id, st);
     for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.round(st[k] * 10) / 10;
     st.manpower = Math.round(st.manpower * 100) / 100;
   }
-}
-/** Strategic resources each turn: deposits, imports from trading partners, fuel burned, shortages. */
-function strategicEconomy(s, id, st) {
-  const civ = s.civilizations[id]; if (civ.isTribe) return;
-  const si = strategicIncome(s, id); const was = civ.shortages || {}; const short = {};
-  for (const r of STRATEGIC) {
-    const k = r.id; if (!si.revealed.includes(k) && !(st[k] > 0) && !si.burn[k]) continue;
-    let v = (st[k] || 0) + si.income[k];
-    // imports: a trading partner that holds deposits sells a share, if we are running low
-    if (v < si.cap[k] / 2) for (const [key, rel] of Object.entries(s.diplomacy)) {
-      if (!rel.trade || rel.status === 'war' || !key.split('|').includes(id)) continue;
-      const p = key.split('|').find(x => x !== id); const ps = s.resources[p];
-      if (!s.civilizations[p]?.alive || !((ps?.[k] || 0) > 5)) continue;
-      const q = Math.min(RES.importPerPartner, ps[k] - 5, Math.floor(st.gold / RES.importPrice));
-      if (q <= 0) continue;
-      ps[k] -= q; v += q; st.gold -= q * RES.importPrice; ps.gold = (ps.gold || 0) + q * RES.importPrice;
-    }
-    v -= si.burn[k] || 0;
-    if (v < 0) { short[k] = true; v = 0; }
-    st[k] = Math.round(Math.min(Math.max(si.cap[k], 0), v) * 10) / 10;
-    if (short[k] && !was[k] && civ.isPlayer) news(s)({ kind: 'warning', text: `Out of ${r.name.toLowerCase()}! ${k === 'oil' || k === 'helium3' ? 'Engines stall: tanks, aircraft and ships fight at 60%.' : 'Buildings that burn it stand idle.'} Hold more deposits, build ${r.extract === 'refinery' ? 'refineries' : r.extract === 'stud_farm' ? 'stud farms' : 'mines'}, or trade for it.`, civIds: [id], importance: 3 });
-  }
-  civ.shortages = Object.keys(short).length ? short : undefined;
+  // Resolve treaty imports after every nation has produced and paid domestic costs.
+  resolveStrategicEconomy(s, news(s));
 }
 export function overlordOf(s, civId) { for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== civId && k.split('|').includes(civId)) return r.overlord; return null; }
 export function vassalsOf(s, civId) { return Object.entries(s.diplomacy).filter(([k, r]) => r.overlord === civId).map(([k]) => k.split('|').find(x => x !== civId)); }
@@ -822,9 +802,8 @@ function keepsReserve(s, civId, cost) {
 
 /* ---------- 8. research and era checks ---------- */
 function researchAndEraChecks(s) {
-  // Minor tech diffusion / soft rubber-band across living non-tribe nations so no nation drifts wildly out of sync
-  const eraIndices = Object.values(s.civilizations).filter(c => c.alive && !c.isTribe).map(c => ERA_BY_ID[c.eraId]?.index ?? 0).sort((a, b) => a - b);
-  const medianEra = eraIndices.length ? eraIndices[Math.floor(eraIndices.length / 2)] : 0;
+  // Help lagging civilizations catch up without taxing the leader's research investment.
+  const medianEra = medianResearchEra(s);
   for (const id of civIds(s)) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
@@ -836,11 +815,7 @@ function researchAndEraChecks(s) {
       R.current = null;
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
-    const myEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
-    const gap = medianEra - myEra;
-    // Build 1.1 (P1-2): stronger catch-up for laggards and a drag on nations ahead of the world, so the leader
-    // stays within reach and eras keep their length (was +6% an era behind, capped at +15%; −5% two eras ahead)
-    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.6, gap * 0.2) : gap === -1 ? 0.7 : gap <= -2 ? 0.45 : 1);
+    const diffusion = researchPaceMultiplier(s, id, medianEra);
     R.progress += realmYield(s, id).research * y * diffusion;
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);

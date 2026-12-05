@@ -25,7 +25,8 @@ import { WONDERS } from '../data/wonders.js';
 import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost } from './future.js';
-import { isVisibleToCiv } from './intelligence.js';
+import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
+import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
@@ -191,6 +192,13 @@ export function planAI(s, expectedTurn) {
     const mine = owned.get(id) || [];
     if (!mine.length) continue;
     const st = s.resources[id];
+    const visible = visibleSetForCiv(s, id);
+    const spyTargets = new Set(activeSpyTargets(s, id));
+    const atWarNow = enemiesNow(s, id).length > 0;
+    const population = mine.reduce((sum, t) => sum + (t.pop || 0), 0);
+    const foodStress = (st.food || 0) < Math.max(12, population * 0.25);
+    const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5);
+    const fuelReady = u => Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
     const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
     const warMult = Math.max(0.5, Number(arch.warMult) || 1);
     const allyBias = Number(arch.allyBias) || 0;
@@ -213,7 +221,7 @@ export function planAI(s, expectedTurn) {
       if (avail.length) {
         // Future Era: doomsday technology grows less tempting as the Clock nears midnight; counters more urgent once others hold the threat
         const clock = s.doomsday?.clock || 0;
-        const threat = (track) => Object.keys(s.civilizations).some(o => o !== id && s.civilizations[o].alive && DOOM_TRACKS[track].techs.some(t => s.research[o]?.known.includes(t)));
+        const threat = (track) => (s.doomsday?.clock || 0) >= 30 || [...spyTargets].some(o => o !== id && s.civilizations[o]?.alive && DOOM_TRACKS[track].techs.some(t => s.research[o]?.known.includes(t)));
         const fw = (t) => t.doomsday ? (1.1 + clock / 30) * (civ.isMachine ? 0.5 : 1.3 - civ.ai.aggression * 0.6) : t.counter ? (threat(t.counter) ? 0.6 + Math.max(0, civ.ai.aggression - 0.5) * 1.6 : 1.1) : t.repeatable ? 1.6 : 1;
         const archW = (t) => (arch.techBranches.includes(t.branch) ? 0.65 : 1.05) * (arch.victoryGoal === 'exodus' && (t.era === 'modern' || t.era === 'future') && (t.branch === 'science' || t.branch === 'naval') ? 0.72 : 1);
         const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * (0.8 + jitter(t.id) * 0.4);
@@ -221,6 +229,12 @@ export function planAI(s, expectedTurn) {
         avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
         emit({ type: 'research', techId: avail[0].id });
       }
+    }
+    // Respond to shortages without imposing indiscriminate tax increases.
+    if (!civ.isTribe && knows(s, id, 'currency')) {
+      const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
+      const target = financialStress && stability >= 60 ? Math.min(70, tax + 5) : stability < 45 && !financialStress ? Math.max(25, tax - 5) : tax > 50 && !atWarNow && !financialStress ? tax - 5 : tax;
+      if (target !== tax) emit({ type: 'set_tax', rate: target });
     }
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
     if (!civ.isTribe) {
@@ -292,7 +306,7 @@ export function planAI(s, expectedTurn) {
       for (const t of towned.slice(0, 4)) {
         const used = new Set(townsOf(s, t.id).map(x => x.site));
         const site = townSites(t.id).findIndex((_, i) => !used.has(i));
-        if (site >= 0 && emit({ type: 'found_town', territoryId: t.id, site, focus: aiTownFocus(s, civ, t.id, site) })) { done = true; break; }
+        if (site >= 0 && emit({ type: 'found_town', territoryId: t.id, site, focus: foodStress ? 'farming' : financialStress ? 'trade' : aiTownFocus(s, civ, t.id, site) })) { done = true; break; }
       }
       if (!done) for (const t of mine) { const tw = townsOf(s, t.id).find(x => x.level < townLevelCap(s, t.id)); if (tw && emit({ type: 'upgrade_town', territoryId: t.id, site: tw.site })) break; }
     }
@@ -306,12 +320,12 @@ export function planAI(s, expectedTurn) {
     const menNow = (armiesByOwner.get(id) || []).reduce((n, a) => n + menOf(a.units), 0);
     const wantMen = (enemies.length ? 0.4 : 0.1) * ((st.manpower || 0) * 1000 + menNow);
     const lateEra = (ERA_BY_ID[civ.eraId]?.index ?? 0) >= 5;
-    if ((P(id) < desired || menNow < wantMen) && st.gold > 35 && st.manpower >= 1) {
-      const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air);
+    if ((P(id) < desired || menNow < wantMen) && st.gold > 35 && st.manpower >= 1 && (atWarNow || (!foodStress && !financialStress))) {
+      const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air && fuelReady(u));
       let pick = chooseUnit(s, id, units.filter(u => !u.levy), enemies, jitter, turnIdx);
       // facing walls: bring siege engines
       if (enemies.length && knows(s, id, 'siege_craft') && jitter('engines') < 0.5) {
-        const walledFoes = enemies.some(e => (citiesByOwner.get(e) || []).some(c => c.walls));
+        const walledFoes = enemies.some(e => (citiesByOwner.get(e) || []).some(c => visible.has(c.territoryId) && c.walls));
         const engines = (armiesByOwner.get(id) || []).reduce((n, a) => n + Object.entries(a.units).reduce((k, [u, c]) => k + (UNIT_BY_ID[u]?.siege ? c : 0), 0), 0);
         const engine = units.filter(u => u.siege && u.role !== 'inf').sort((a, b) => b.siege * b.attack - a.siege * a.attack)[0];
         if (walledFoes && engines < 4 && engine) pick = engine;
@@ -330,7 +344,7 @@ export function planAI(s, expectedTurn) {
     // Amphibious support is planned from the same snapshot as land orders. A transport
     // fleet must be on the actual sea-zone route and have enough lift for the whole army.
     const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
-    const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
+    const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
     const bestShip = navalAvail[0];
     const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
     const transportDemandByPort = new Map();
@@ -381,7 +395,7 @@ export function planAI(s, expectedTurn) {
     // resource hunger (0.11): revealed strategic resources we hold no deposit of and are running low on — fight or trade for them
     const held = new Set(mine.flatMap(t => depositsOf(terr(t.id))));
     const hunger = civ.isTribe ? [] : STRATEGIC.filter(x => !x.space && knows(s, id, x.reveal) && !held.has(x.id) && (st[x.id] || 0) < 15).map(x => x.id);
-    const prize = (tid) => hunger.filter(k => depositsOf(terr(tid)).includes(k)).length;
+    const prize = (tid) => visible.has(tid) ? hunger.filter(k => depositsOf(terr(tid)).includes(k)).length : 0;
     const myArmies = myArmiesNow.filter(a => !frontOf(s, a.id));
     const recentlyAtWar = Object.entries(s.diplomacy).some(([k, r]) => k.split('|').includes(id) && (r.status === 'war' || (r.truceUntil || -1) > expectedTurn - 6));
     const temper = civ.ai.aggression + D.aggression + (goal === 'domination' ? 0.12 : 0);
@@ -399,7 +413,7 @@ export function planAI(s, expectedTurn) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
       else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
-    } else if (!enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
+    } else if (!foodStress && !financialStress && !enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
@@ -442,12 +456,12 @@ export function planAI(s, expectedTurn) {
       if (targetId) {
         const target = s.civilizations[targetId];
         const ownTechs = s.research[id]?.known?.length || 0;
-        const targetTechs = s.research[targetId]?.known?.length || 0;
+        const targetTechs = spyTargets.has(targetId) ? (s.research[targetId]?.known?.length || 0) : 0;
         const hasPort = Object.values(s.cities || {}).some(city =>
-          s.territories[city.territoryId]?.owner === targetId && hasHarbor(s, city.territoryId));
+          s.territories[city.territoryId]?.owner === targetId && visible.has(city.territoryId) && hasHarbor(s, city.territoryId));
         const opId = targetTechs >= ownTechs + 3 ? 'steal_tech'
           : enemies.includes(targetId) ? 'sabotage'
-          : (target.stability ?? 70) < 50 ? 'incite_rebels'
+          : spyTargets.has(targetId) && (target.stability ?? 70) < 50 ? 'incite_rebels'
           : civ.aiArchetype === 'economic' && hasPort ? 'sponsor_privateers'
           : 'recon';
         emit({ type: 'covert_op', targetCivId: targetId, opId });
@@ -466,7 +480,7 @@ export function planAI(s, expectedTurn) {
         if (remaining >= 45 && (enemyLand.length <= 6 || knownPower(s, e, id) < P(id) * 0.45)) {
           deal.vassalize = true; remaining -= 45;
         } else {
-          if (remaining >= 15 && (s.resources[e]?.gold || 0) >= 100) { deal.reparations = true; remaining -= 15; }
+          if (remaining >= 15 && (!spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100)) { deal.reparations = true; remaining -= 15; }
           if (remaining >= 12 && (armiesByOwner.get(e) || []).length > 0) { deal.humiliate = true; remaining -= 12; }
           const candidates = annexableTerritories(s, id, e, terr).filter(t => t.border && !t.isCapital);
           deal.annex = [];
@@ -653,8 +667,8 @@ export function planAI(s, expectedTurn) {
     }
     if (enemies.length && civ.capitalId && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
       const cap = s.cities[civ.capitalId]; const air = Object.entries(cap.garrison).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.air ? k : 0), 0);
-      const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
-      const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
       if (bombAvail[0] && air < 6 && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
     }
@@ -730,7 +744,10 @@ export function planAI(s, expectedTurn) {
       for (const t of mine) for (const n of [...terr(t.id).adj, ...terr(t.id).sea]) { if (!isVisibleToCiv(s, id, n)) continue; const o = s.territories[n].owner; if (o && o !== id) neigh.add(o); }
       // partners holding resources we lack come first (strategic imports, 0.11)
       const lack = STRATEGIC.filter(x => knows(s, id, x.reveal) && !((st[x.id] || 0) > 10)).map(x => x.id);
-      const order = [...neigh].sort((a, b) => lack.filter(k => (s.resources[b]?.[k] || 0) > 5).length - lack.filter(k => (s.resources[a]?.[k] || 0) > 5).length || a.localeCompare(b));
+      const visibleDeposits = new Map();
+      for (const tid of visible) { const owner = s.territories[tid]?.owner; if (!neigh.has(owner)) continue; if (!visibleDeposits.has(owner)) visibleDeposits.set(owner, new Set()); for (const k of depositsOf(terr(tid))) visibleDeposits.get(owner).add(k); }
+      const potential = o => lack.filter(k => visibleDeposits.get(o)?.has(k)).length;
+      const order = [...neigh].sort((a, b) => potential(b) - potential(a) || a.localeCompare(b));
       for (const o of order) { const r = rel(s, id, o); if (r.status !== 'war' && !r.trade && r.opinion >= -5 && !s.civilizations[o].isTribe && knows(s, o, 'currency')) { if (emit({ type: 'diplomacy', action: 'propose_trade', targetCivId: o })) break; } }
     }
     // friendly neighbours of the player now and then offer to swap maps or share what their scouts see (0.30)
