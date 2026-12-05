@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {existsSync} from 'node:fs';
+import { BATTLE_MEDIA, chooseBattleMedia, chooseCityMedia, battleMediaHtml } from '../../honor-of-empires/web/src/ui/battle_media.js';
+const army=(owner,units)=>({owner,units});
+const s={research:{a:{known:['bronze_working','sailing','gunpowder','combined_arms']},b:{known:['bronze_working','sailing','gunpowder','combined_arms']}},civilizations:{a:{eraId:'future'},b:{eraId:'future'}}};
+test('all approved media and posters are physically packaged',()=>{for(const m of Object.values(BATTLE_MEDIA)){assert.ok(existsSync('honor-of-empires/web/'+m.video),m.video);assert.ok(existsSync('honor-of-empires/web/'+m.poster),m.poster);}});
+test('media selection follows actual researched deployed units, not era label',()=>{const a=army('a',{spearmen:2}),b=army('b',{spearmen:2});assert.equal(chooseBattleMedia(s,{},[a],[b])?.id,'land_ancient');assert.equal(chooseBattleMedia(s,{visualCues:{trenches:1}},[a],[b]),null);assert.equal(chooseBattleMedia(s,{naval:true},[army('a',{galley:1})],[army('b',{galley:1})])?.id,'naval');assert.equal(chooseBattleMedia(s,{naval:true},[army('a',{missile_cruiser:1})],[army('b',{missile_cruiser:1})]),null);});
+test('reduced motion uses static poster and no video element',()=>{assert.match(battleMediaHtml(BATTLE_MEDIA.land_ancient,{motion:false}),/<img/);assert.doesNotMatch(battleMediaHtml(BATTLE_MEDIA.land_ancient,{motion:false}),/<video/);assert.equal(battleMediaHtml(BATTLE_MEDIA.land_ancient,{enabled:false}),'');});

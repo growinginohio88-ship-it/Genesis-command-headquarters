@@ -4,8 +4,9 @@
  */
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry } from './map_view.js';
+import { chooseBattleMedia, chooseCityMedia, battleMediaHtml, bindBattleMedia } from './battle_media.js';
 import { TECHS, TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
-import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition } from '../sim/battle_reports.js';
+import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, spyBonus, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
@@ -414,7 +415,13 @@ export class GameUI {
         this.showCinematic({ video: 'src/assets/cinematics/wonder_built.mp4', art: wonderArt(w), kicker: 'WORLD WONDER COMPLETED', title: w.name, quote: w.quote, body: `${w.text} (+${w.legacy} Legacy)`, onDone: afterVictory });
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
-    const afterReport = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+    const afterCity = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+    const afterReport = () => {
+      const newsItem=!auto && (this.st.newsLog||[]).find(n=>n.turn===this.st.turn && (n.civIds||[]).includes(pid) && chooseCityMedia(this.st,n));
+      const media=newsItem&&chooseCityMedia(this.st,newsItem);
+      if(media && this.prefs?.cinematics!==false) this.showCinematic({video:media.video,art:media.poster,kicker:newsItem.kind==='conquest'?'CITY CAPTURED':'CITY DEVELOPED',title:this.st.cities[newsItem.territoryId]?.name||'City',body:newsItem.text,onDone:afterCity});
+      else afterCity();
+    };
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
     else this.modal(`TURN ${rep.turn}`, rep.year, `<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
   }
@@ -2538,7 +2545,7 @@ export class GameUI {
       const armies = (ids || []).map(id => st.armies?.[id]).filter(army => army && army.territoryId === engagement.territoryId && unitCount(army.units) > 0);
       const civ = st.civilizations[civId];
       const deployed = isAttacker ? engagement.deployedAttacker : engagement.deployedDefender;
-      const remaining = armies.reduce((n, army) => n + menOf(army.units, army.hp), 0);
+      const remaining = countArmiesMen(armies);
       const resolve = armies.length ? Math.round(armies.reduce((n, army) => n + (army.combatResolve ?? 70), 0) / armies.length) : 0;
       const morale = armies.length ? Math.round(armies.reduce((n, army) => n + (army.morale ?? 70), 0) / armies.length) : 0;
       const fatigue = armies.length ? Math.round(armies.reduce((n, army) => n + (army.fatigue ?? 0), 0) / armies.length) : 0;
@@ -2558,7 +2565,11 @@ export class GameUI {
     const phaseNumber = engagement.combatProfile ? combatPhases(engagement.combatProfile).indexOf(engagement.phase)+1 : engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
     const eraId = st.civilizations[engagement.attackerId]?.eraId || 'ancient';
-    const effectKind = engagement.naval ? 'naval' : eraId === 'future' ? 'energy' : ['industrial','modern','renaissance'].includes(eraId) ? 'fire' : 'arrow';
+    const cue = engagement.visualCues || {};
+    const effectKind = engagement.naval ? 'naval' : cue.energy ? 'energy' : cue.artillery ? 'fire' : cue.ranged ? 'arrow' : 'melee';
+    const media=chooseBattleMedia(st,engagement,attacker.armies,defender.armies);
+    const motion= !this.prefs?.motion && !document.body.classList.contains('no-motion') && !(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const film=battleMediaHtml(media,{motion,enabled:this.prefs?.cinematics!==false});
     const phaseIds = engagement.combatProfile ? combatPhases(engagement.combatProfile) : (engagement.phaseDepth || 1) <= 1 ? ['engagement'] : ['opening','main_engagement','maneuver',...((engagement.phaseDepth || 1) >= 4 ? ['assessment'] : [])];
     const phaseLabels = COMBAT_PHASE_LABELS;
     const phaseStrip = phaseIds.map(id => `<span class="eng-phase ${id === engagement.phase ? 'current' : ''} ${id === engagement.nextPhase ? 'next' : ''}">${phaseLabels[id]}</span>`).join('');
@@ -2578,11 +2589,13 @@ export class GameUI {
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
       .eng-phase-strip{display:flex;gap:4px;margin:12px 0}.eng-phase{flex:1;padding:7px 3px;border:1px solid #675b46;color:#c8baa1;text-align:center;font-size:11px;border-radius:3px}.eng-phase.current{background:#644d28;border-color:#e5c47a;color:#fff1ce}.eng-phase.next:not(.current){border-style:dashed;border-color:#c3a56c}
       .eng-stage{position:relative;background:radial-gradient(ellipse at 50% 80%,#544b35,#282d2b 55%,#141a20);border:1px solid #8b7753;min-height:92px}.eng-stage .eng-sprite.left,.eng-stage .eng-sprite.right{animation:none;z-index:1}.eng-crossfire{position:absolute;left:31%;right:31%;top:25%;bottom:25%;pointer-events:none;overflow:hidden}.eng-crossfire i{position:absolute;display:block;width:17%;height:2px;top:25%;background:#dfc28a;animation:engShot 1.8s linear infinite;opacity:0}.eng-crossfire i:nth-child(2){top:48%;animation-delay:.45s;animation-direction:reverse}.eng-crossfire i:nth-child(3){top:65%;animation-delay:.8s}.eng-crossfire i:nth-child(4){top:38%;animation-delay:1.1s;animation-direction:reverse}.eng-fire .eng-crossfire i,.eng-naval .eng-crossfire i{background:#f5bc6b;height:3px;box-shadow:0 0 5px #f8a347;animation-duration:1.1s}.eng-energy .eng-crossfire i{background:#83dcff;height:3px;box-shadow:0 0 8px #43baff;animation-duration:.8s}@keyframes engShot{0%{left:0;opacity:0}10%{opacity:1}85%{opacity:1}100%{left:83%;opacity:0}}.eng-stage-caption{text-align:center;margin-top:-7px}.eng-history{font-size:11px;width:100%;border-collapse:collapse}.eng-history th,.eng-history td{padding:5px 3px;text-align:right;border-bottom:1px solid #554b3b}.eng-history th:first-child,.eng-history td:first-child{text-align:left}
+      .eng-film{aspect-ratio:16/9;max-height:220px;overflow:hidden;background:#171c1c;border:1px solid #907b53;border-radius:6px;margin:10px 0;position:relative}.eng-film video,.eng-film img{display:block;width:100%;height:100%;object-fit:cover}.eng-film [hidden]{display:none}.eng-melee .eng-crossfire i{display:none}.no-motion .eng-crossfire i{animation:none}
       @media(prefers-reduced-motion:reduce){.eng-stage .eng-sprite.left,.eng-stage .eng-sprite.right,.eng-stage .clash,.eng-crossfire i{animation:none}}
       @media(max-width:600px){.eng-sides{grid-template-columns:1fr}.eng-stage{padding:10px}.eng-stage .force{font-size:25px}}
     </style><div class="card engagement-modal"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : 'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
       <div class="eng-phase-strip" aria-label="Tactical phases">${phaseStrip}</div>
+      ${film}
       <div class="eng-stage eng-${effectKind}" aria-label="Illustrative battlefield overview"><div class="eng-sprite left">${stageArt(attacker)}</div><div class="eng-crossfire" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="eng-sprite right">${stageArt(defender)}</div></div>
       <p class="note eng-stage-caption">${engagement.naval ? 'Naval engagement' : esc(ERA_BY_ID[eraId]?.name || eraId)} · Visual overview, not a unit-by-unit simulation</p>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
@@ -2646,6 +2659,7 @@ export class GameUI {
       if (e.target.closest('[data-engage-advance]')) { m.remove(); this.reviewThenEnd(); }
     });
     this.root.append(m);
+    bindBattleMedia(m);
   }
 
   /** Build 3.2: Army Details Modal — full stats, 5-stage size tier, unit ranks/gear, and 2->4 Tech-Unlocked Junior Commanders! */
