@@ -5,7 +5,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultip
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel, sharedCombatProfile, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagedArmies, applyDisengagementLosses, logBattleRound } from './battle_command.js';
 import { ROUGH } from '../data/combat.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
@@ -1253,8 +1253,14 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
   const sky = airCombatMults(s, tid, aCiv, dCiv, au, du, naval);
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
+  const domain = naval ? 'naval' : 'land';
+  const profile = sharedCombatProfile(s,aCiv,dCiv,domain);
+  const domainPhaseId = domainPhase(profile, phaseId === 'opening' ? 1 : phaseId === 'main_engagement' ? 2 : phaseId === 'maneuver' ? 3 : phaseId === 'resolution' ? 4 : 1);
+  const ap = domainForceProfile(s,aCiv,au), dp = domainForceProfile(s,dCiv,du);
+  const aDomain = domainPhaseModifier(s,aCiv,ap,dp,domainPhaseId,domain,{lowSupply:att.every(a=>a.lowSupply)});
+  const dDomain = domainPhaseModifier(s,dCiv,dp,ap,domainPhaseId,domain,{lowSupply:def.every(a=>a.lowSupply)});
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * aDomain * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * dDomain * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
