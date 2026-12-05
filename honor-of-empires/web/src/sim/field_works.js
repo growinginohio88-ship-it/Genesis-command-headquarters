@@ -43,7 +43,7 @@ export const FIELD_WORKS = [
     name: 'Field Trench Line & Bunkers',
     icon: '🪖',
     minEra: 'industrial',
-    requires: 'machine_guns',
+    requires: 'trench_warfare',
     maxLevel: 3,
     cost: { gold: 80, stone: 40 },
     defPctPerLevel: 15, // Lv1 +15%, Lv2 +30%, Lv3 +45%
@@ -65,7 +65,7 @@ export const FIELD_WORKS = [
     name: 'Hardened Orbital Bunker',
     icon: '🛡',
     minEra: 'future',
-    requires: 'orbital_mechanics',
+    requires: 'planetary_shield',
     cost: { gold: 220, stone: 90 },
     defPct: 40,
     airDefPct: 80,
@@ -101,10 +101,6 @@ export function buildFieldWork(state, civId, tid, workId) {
   if (!w) return { ok: false, reason: 'Unknown fortification.' };
   const t = state.territories?.[tid];
   if (!t || t.owner !== civId) return { ok: false, reason: 'You must own this territory.' };
-  const civ = state.civilizations?.[civId];
-  const curEra = ERA_BY_ID[civ?.eraId]?.index ?? 0;
-  const minEra = ERA_BY_ID[w.minEra]?.index ?? 0;
-  if (curEra < minEra) return { ok: false, reason: `Requires ${ERA_BY_ID[w.minEra]?.name || w.minEra}.` };
   if (w.requires && !state.research?.[civId]?.known?.includes(w.requires)) {
     return { ok: false, reason: `Requires technology: ${TECH_BY_ID[w.requires]?.name || w.requires}.` };
   }

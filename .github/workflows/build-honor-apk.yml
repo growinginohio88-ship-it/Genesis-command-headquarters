@@ -60,6 +60,19 @@ jobs:
           cp android-templates/variables.gradle android/variables.gradle
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           npx cap sync android
+          # Lock the actual generated Capacitor activity to sensor landscape.
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p = 'android/app/src/main/AndroidManifest.xml'
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(p)
+          activities = [a for a in tree.findall('./application/activity') if a.get('{'+ns+'}name', '').endswith('MainActivity')]
+          if len(activities) != 1:
+              raise SystemExit('Expected exactly one Capacitor MainActivity')
+          activities[0].set('{'+ns+'}screenOrientation', 'sensorLandscape')
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
           grep -E "applicationId|versionCode|versionName|minSdk|targetSdk" android/app/build.gradle
           grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }

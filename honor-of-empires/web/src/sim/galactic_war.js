@@ -6,6 +6,7 @@
  */
 import { UNIT_BY_ID } from '../data/rules.js';
 import { applyArmyCasualties } from './military_xp.js';
+import { domainPhase, engagementPhaseIntensity } from './combat_operations.js';
 
 export const GALACTIC_DOCTRINES = {
   imperial_armada: {
@@ -88,6 +89,8 @@ const ORBITAL_IDS = new Set([
 ]);
 
 const ORBITAL_CACHE = new WeakMap();
+const hasTech=(state,civ,id)=>(state.research?.[civ]?.known || []).includes(id);
+const orbitalUnitLegal=(state,civ,id)=>ORBITAL_IDS.has(id) && hasTech(state,civ,'orbital_mechanics') && !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || hasTech(state,civ,UNIT_BY_ID[id].requires));
 /** Compute a nation's total Orbital / Space Fleet Power (cached per state & turn for fast Future turns). */
 export function orbitalPower(state, civId) {
   let c = ORBITAL_CACHE.get(state);
@@ -97,7 +100,7 @@ export function orbitalPower(state, civId) {
       if (!owner || !units) return;
       let sum = 0;
       for (const [u, n] of Object.entries(units)) {
-        if (n <= 0 || !ORBITAL_IDS.has(u)) continue;
+        if (n <= 0 || !orbitalUnitLegal(state,owner,u)) continue;
         const d = UNIT_BY_ID[u];
         if (d) sum += (d.attack + d.defense) * n;
       }
@@ -109,6 +112,7 @@ export function orbitalPower(state, civId) {
       if (ow) addUnits(ow, city.garrison);
     }
     for (const [id, sp] of Object.entries(state.space || {})) {
+      if (!hasTech(state,id,'orbital_mechanics')) continue;
       let b = (sp?.colonies?.length || 0) * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
@@ -124,13 +128,13 @@ export function orbitalPower(state, civId) {
  */
 export function orbitalFleetPower(state, civId) {
   const civ = state.civilizations?.[civId];
-  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return 0;
+  if (!civ?.alive || !hasTech(state,civId,'orbital_mechanics')) return 0;
   const doctrine = GALACTIC_DOCTRINES[civ.galacticDoctrine];
   const unitBonus = doctrine?.unitBonusPct || 0;
   let power = 0;
   const add = (units, hp = {}, xp = {}) => {
     for (const [id, count] of Object.entries(units || {})) {
-      if (count <= 0 || !ORBITAL_IDS.has(id)) continue;
+      if (count <= 0 || !orbitalUnitLegal(state,civId,id)) continue;
       const unit = UNIT_BY_ID[id];
       if (!unit) continue;
       const health = Math.max(0.05, Math.min(1, Number(hp[id] ?? 1) || 1));
@@ -148,10 +152,10 @@ export function orbitalFleetPower(state, civId) {
   return Math.round(power);
 }
 
-function applyOrbitalUnitLoss(holder, unitsKey, share) {
+function applyOrbitalUnitLoss(state,civId,holder, unitsKey, share) {
   const units = holder?.[unitsKey];
   if (!units) return;
-  const orbital = Object.fromEntries(Object.entries(units).filter(([id, count]) => count > 0 && ORBITAL_IDS.has(id)));
+  const orbital = Object.fromEntries(Object.entries(units).filter(([id, count]) => count > 0 && orbitalUnitLegal(state,civId,id)));
   if (!Object.keys(orbital).length) return;
   const temporary = { units: orbital, hp: { ...(holder.hp || {}) }, xp: { ...(holder.xp || {}) } };
   applyArmyCasualties(temporary, share);
@@ -175,7 +179,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
   if (state.lastOrbitalCombatTurn === turn) return 0;
   state.lastOrbitalCombatTurn = turn;
   const powers = Object.values(state.civilizations || {})
-    .filter(civ => civ.alive && civ.eraId === 'future' && state.research?.[civ.id]?.known?.includes('orbital_mechanics'))
+    .filter(civ => civ.alive && hasTech(state,civ.id,'orbital_mechanics'))
     .map(civ => ({ id: civ.id, name: civ.displayName || civ.id, power: orbitalFleetPower(state, civ.id) }))
     .filter(civ => civ.power > 0);
   let resolved = 0;
@@ -185,22 +189,27 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
       const a = powers[i], b = powers[j];
       const relationKey = [a.id, b.id].sort().join('|');
       if (state.diplomacy?.[relationKey]?.status !== 'war') continue;
-      const total = a.power + b.power;
-      const lossA = 0.025 + 0.12 * (b.power / total);
-      const lossB = 0.025 + 0.12 * (a.power / total);
+      const powerA=orbitalFleetPower(state,a.id), powerB=orbitalFleetPower(state,b.id);
+      if (!powerA || !powerB) continue;
+      const previous=state.orbitalBattleReports.findLast(r=>[r.attackerId,r.defenderId].sort().join('|')===relationKey && r.turn===turn-1);
+      const round=(previous?.round||0)+1;
+      const phase=domainPhase('orbital',round), intensity=engagementPhaseIntensity(phase);
+      const total=powerA+powerB;
+      const lossA=(0.025+0.12*(powerB/total))*intensity;
+      const lossB=(0.025+0.12*(powerA/total))*intensity;
       for (const army of Object.values(state.armies || {})) {
-        if (army.owner === a.id) applyOrbitalUnitLoss(army, 'units', lossA);
-        else if (army.owner === b.id) applyOrbitalUnitLoss(army, 'units', lossB);
+        if (army.owner === a.id) applyOrbitalUnitLoss(state,a.id,army, 'units', lossA);
+        else if (army.owner === b.id) applyOrbitalUnitLoss(state,b.id,army, 'units', lossB);
       }
       for (const city of Object.values(state.cities || {})) {
         const owner = state.territories?.[city.territoryId]?.owner;
-        if (owner === a.id) applyOrbitalUnitLoss(city, 'garrison', lossA);
-        else if (owner === b.id) applyOrbitalUnitLoss(city, 'garrison', lossB);
+        if (owner === a.id) applyOrbitalUnitLoss(state,a.id,city, 'garrison', lossA);
+        else if (owner === b.id) applyOrbitalUnitLoss(state,b.id,city, 'garrison', lossB);
       }
-      const winnerId = a.power > b.power * 1.15 ? a.id : b.power > a.power * 1.15 ? b.id : null;
+      const winnerId = powerA > powerB * 1.15 ? a.id : powerB > powerA * 1.15 ? b.id : null;
       const report = {
         turn, attackerId: a.id, defenderId: b.id,
-        attackerPower: a.power, defenderPower: b.power,
+        attackerPower: powerA, defenderPower: powerB, round, phase, nextPhase:domainPhase('orbital',round+1),
         attackerLossShare: Number(lossA.toFixed(3)),
         defenderLossShare: Number(lossB.toFixed(3)),
         winnerId,
@@ -256,7 +265,7 @@ export function setGalacticDoctrine(state, civId, doctrineId) {
   const doc = GALACTIC_DOCTRINES[doctrineId];
   if (!doc) return { ok: false, reason: 'Unknown doctrine.' };
   const civ = state.civilizations?.[civId];
-  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics (Future Era).' };
+  if (!civ?.alive || !hasTech(state,civId,'orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics.' };
   if (civ.galacticDoctrine === doctrineId) return { ok: false, reason: 'Already adopted.' };
   const res = state.resources?.[civId];
   if ((res?.influence || 0) < doc.cost) return { ok: false, reason: `Need ${doc.cost} Influence.` };
@@ -270,8 +279,8 @@ export function galacticOpEligibility(state, civId, tid, opId) {
   const op = GALACTIC_OP_BY_ID[opId];
   if (!op) return 'Unknown orbital operation.';
   const civ = state.civilizations?.[civId];
-  if (!civ?.alive || civ.eraId !== 'future' || !state.research?.[civId]?.known?.includes('orbital_mechanics')) {
-    return 'Requires an active civilization with Orbital Mechanics (Future Era).';
+  if (!civ?.alive || !hasTech(state,civId,'orbital_mechanics')) {
+    return 'Requires an active civilization with Orbital Mechanics.';
   }
   const target = state.territories?.[tid];
   if (!target || !target.owner || target.owner === civId || !state.civilizations?.[target.owner]?.alive) {
@@ -285,6 +294,9 @@ export function galacticOpEligibility(state, civId, tid, opId) {
   if (opId === 'orbital_drop' && dropUnits.some(id => !UNIT_BY_ID[id])) {
     return 'Orbital drop roster is incomplete; required unit definitions are missing.';
   }
+  const requires = opId==='orbital_drop' ? dropUnits.map(id=>UNIT_BY_ID[id]?.requires).filter(Boolean) : opId==='orbital_blockade' ? ['orbital_logistics'] : ['laser_weapons'];
+  const missing=requires.find(id=>!hasTech(state,civId,id));
+  if(missing) return 'Requires researched technology: '+missing.replaceAll('_',' ');
   const cost = galacticOpCost(state, civId, opId);
   const resources = state.resources?.[civId];
   if (!resources || (resources.gold || 0) < cost.gold || (resources.influence || 0) < cost.influence) {
