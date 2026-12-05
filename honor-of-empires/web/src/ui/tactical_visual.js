@@ -4,7 +4,16 @@
  * reported/deployed capabilities, not a fictional unit count or simulated footage.
  */
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
-import { legalFieldUnits } from './battle_media.js';
+// Keep tactical diagrams independent from cinematic files and their asset routing.
+function legalFieldUnits(state, armies, naval = false) {
+  const result = [];
+  for (const a of armies || []) for (const [id, n] of Object.entries(a.units || {})) {
+    const u = UNIT_BY_ID[id];
+    if (!u || n <= 0 || !!u.naval !== naval || u.air || u.role === 'support' || (u.requires && !(state.research?.[a.owner]?.known || []).includes(u.requires))) continue;
+    result.push({ id, owner: a.owner, era: TECH_BY_ID[u.requires]?.era || 'ancient', count: n });
+  }
+  return result;
+}
 const safe=(x)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICONS={
  infantry:'<path d="M-6 11L-5-1 -2-5 3-5 7 0 8 11 3 11 1 3 -1 11Z"/><circle cx="0" cy="-9" r="4"/><path d="M-7-2L-12 6 -9 8 -3 2M7-2L11 4 9 7 3 2" stroke-width="1.5"/>',
