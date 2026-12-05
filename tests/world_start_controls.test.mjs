@@ -127,3 +127,16 @@ for(const [era,placement] of [['ancient','Random'],['bronze','Historical'],['iro
   const result=await session.endTurn();assert.equal(result.advanced,true,JSON.stringify(result));assert.equal(session.state.turn,1);
  });
 }
+
+test('full-map single-territory campaign commits a real first turn', {timeout:120000}, async()=>{
+ const n=ROSTER.find(x=>x.id==='nat_modern_191');
+ const settings={seed:731,aiDensity:'Full',nationSize:'Single',placement:'Historical',startEra:'modern',selectedNationId:n.id,people:n.people,difficulty:'Classic',startingResources:'Standard',naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Standard'};
+ const p=previewWorld(settings);
+ assert.equal(p.world.owners.size,MAP.ids.length-1);
+ const start=Date.now();
+ const session=Session.newGame({settings,people:n.people,playerName:n.name,homelandId:p.eligible[0],seed:p.seed,world:p.world});
+ const result=await session.endTurn();
+ assert.equal(result.advanced,true,JSON.stringify(result));
+ assert.equal(session.state.turn,1);
+ console.log('FULL_SINGLE_SMOKE '+JSON.stringify({territories:MAP.ids.length,civs:Object.keys(session.state.civilizations).length,desktopRunnerMilliseconds:Date.now()-start}));
+});
