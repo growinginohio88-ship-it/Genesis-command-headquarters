@@ -180,10 +180,13 @@ test('all five victory paths evaluate their defining conditions', () => {
   const exodus = victoryState();
   exodus.space.player.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
   exodus.space.player.done = ['orbital_ring'];
+  assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, false, 'Build 1.1: the launch needs its public countdown first');
+  exodus.exodusCountdown = { player: { at: 0 } };
   assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, true);
 
   const cultural = victoryState();
   cultural.civilizations.player.eraId = 'industrial';
+  for (const c of Object.values(cultural.civilizations)) if (c.id !== 'player') c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
   cultural.research = { player: { known: Array(300).fill('calibration_tech'), futureLevel: 10 } };
@@ -195,6 +198,7 @@ test('all five victory paths evaluate their defining conditions', () => {
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;
+  for (const c of Object.values(diplomatic.civilizations)) c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   diplomatic.resources.player.influence = 120;
   diplomatic.diplomacy['player|rival'] = { status: 'alliance' };
   assert.equal(evaluateVictoryProgress(diplomatic, 'player').paths.find(p => p.id === 'diplomatic').won, true);
@@ -212,6 +216,7 @@ test('player is prioritized in simultaneous victory checks and victory is record
   state.space.player.done = ['orbital_ring'];
   state.space.rival.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
   state.space.rival.done = ['orbital_ring'];
+  state.exodusCountdown = { player: { at: 0 }, rival: { at: 0 } }; // Build 1.1: both launches have counted down
   const victor = findVictor(state);
   assert.equal(victor.civId, 'player');
   const first = applyVictoryCheck(state);

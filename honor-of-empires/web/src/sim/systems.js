@@ -844,7 +844,9 @@ function researchAndEraChecks(s) {
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
     const myEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const gap = medianEra - myEra;
-    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.15, gap * 0.06) : (gap <= -2 ? 0.95 : 1));
+    // Build 1.1 (P1-2): stronger catch-up for laggards and a drag on nations ahead of the world, so the leader
+    // stays within reach and eras keep their length (was +6% an era behind, capped at +15%; −5% two eras ahead)
+    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.6, gap * 0.2) : gap === -1 ? 0.7 : gap <= -2 ? 0.45 : 1);
     R.progress += realmYield(s, id).research * y * diffusion;
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);

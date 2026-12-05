@@ -324,7 +324,10 @@ export function popOf(state, civId) { let p = 0; for (const t of Object.values(s
 
 export function nationStability(state, civId) {
   const cm = civMods(state, civId);
-  let s = 55 + (cm.stability || 0);
+  // Build 1.1: stability bonuses from laws, techs, wonders and leaders have diminishing returns (up to +35), so
+  // late-game nations no longer all sit at 100 and stability actions and threats still matter
+  const cs = cm.stability || 0;
+  let s = 50 + (cs > 0 ? 35 * (1 - Math.exp(-cs / 40)) : cs);
   let n = 0, sum = 0;
   for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; sum += territoryMods(state, t.id).stability || 0; if ((t.integration ?? 100) < 100) s -= (100 - t.integration) / 25; }
   s += n ? sum / n : 0;
