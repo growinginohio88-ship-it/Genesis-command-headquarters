@@ -75,6 +75,8 @@ const OLD_LOOK = { sub_saharan: 'middle_eastern', south_asian: 'middle_eastern',
 export function artCulture(civ, territoryId) {
   const peopleName = typeof civ?.people === 'string' ? civ.people : civ?.people?.name;
   if (FOUNDATIONAL_PEOPLE[peopleName]) return FOUNDATIONAL_PEOPLE[peopleName];
+  // Explicit canonical expansion art identities must not be swallowed by terrain inference.
+  if (NEW_CULTURES.has(civ?.cultureId)) return civ.cultureId;
   // Unowned resource nodes retain the map's coastal-first art treatment.
   if (!civ && territoryId) {
     const nodeLand = MAP.byId.get(territoryId);
