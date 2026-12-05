@@ -360,6 +360,7 @@ function pruneFronts(s) {
   }
 }
 export function planFronts(s) {
+  const pinned = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s,e.attackerId,e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id => s.armies[id]?.territoryId === e.territoryId)));
   for (const f of Object.values(s.fronts || {})) {
     const owner = s.civilizations[f.owner], enemy = s.civilizations[f.enemy];
     if (!owner?.alive || !enemy?.alive) { delete s.fronts[f.id]; if (owner?.isPlayer) news(s)({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
@@ -370,7 +371,7 @@ export function planFronts(s) {
     for (const t of own) { let touches = false; for (const n of terr(t.id).adj) if (s.territories[n].owner === f.enemy) { touches = true; if (!enemyLine.includes(n)) enemyLine.push(n); } if (touches) frontLine.push(t.id); }
     f.line = frontLine; f.enemyLine = enemyLine;
     const war = atWar(s, f.owner, f.enemy);
-    const armies = f.armies.map(id => s.armies[id]).sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
+    const armies = f.armies.map(id => s.armies[id]).filter(a => !pinned.has(a.id) && a.order?.stance !== 'retreat').sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
     const at = (id) => terr(id);
     const near = (a, list) => list.slice().sort((x, y) => Math.hypot(at(x).lx - at(a.territoryId).lx, at(x).ly - at(a.territoryId).ly) - Math.hypot(at(y).lx - at(a.territoryId).lx, at(y).ly - at(a.territoryId).ly));
     if (f.stance === 'spearhead' && war && enemyLine.length) {
@@ -887,7 +888,7 @@ function militaryUpdates(s) {
       const target = a.order.targetId;
       const before = a.territoryId;
       const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
-      const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner)));
+      const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
       if (!safe) { a.order = null; continue; }
       retreat(s, a, target);
       if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
@@ -1114,6 +1115,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     encircled: attackerWins ? defEnc : attEnc,
     durationTurns: Math.max(1, engagement.rounds || 1),
     durationYears: Math.max(0, Number(engagement.elapsedYears || 0)),
+    combatRounds: engagement.roundHistory || [],
   });
   const winner = attackerWins ? s.civilizations[aCiv] : s.civilizations[dCiv];
   const loser = attackerWins ? s.civilizations[dCiv] : s.civilizations[aCiv];
@@ -1236,6 +1238,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
   engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.updatedTurn = s.turn;
+  engagement.roundHistory ??= [];
+  engagement.roundHistory.push({round: engagement.rounds, turn:s.turn, phase, attackerRemaining:engagement.attackerRemaining, defenderRemaining:engagement.defenderRemaining, attackerResolve:engagement.attackerResolve, defenderResolve:engagement.defenderResolve, attackerPressure:engagement.attackerPressure});
+  // Keep the most recent operational history bounded in saves; the cumulative round count is preserved.
+  if (engagement.roundHistory.length > 24) engagement.roundHistory.shift();
   const attCollapsed = !att.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.attackerRemaining, deployed: engagement.deployedAttacker, resolve: engagement.attackerResolve });
   const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
   if (attCollapsed || defCollapsed) {
