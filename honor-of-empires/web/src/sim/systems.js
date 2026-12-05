@@ -22,6 +22,7 @@ import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TA
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
+import { medianResearchEra, researchPaceMultiplier } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
@@ -809,9 +810,8 @@ function keepsReserve(s, civId, cost) {
 
 /* ---------- 8. research and era checks ---------- */
 function researchAndEraChecks(s) {
-  // Minor tech diffusion / soft rubber-band across living non-tribe nations so no nation drifts wildly out of sync
-  const eraIndices = Object.values(s.civilizations).filter(c => c.alive && !c.isTribe).map(c => ERA_BY_ID[c.eraId]?.index ?? 0).sort((a, b) => a - b);
-  const medianEra = eraIndices.length ? eraIndices[Math.floor(eraIndices.length / 2)] : 0;
+  // Help lagging civilizations catch up without taxing the leader's research investment.
+  const medianEra = medianResearchEra(s);
   for (const id of civIds(s)) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
@@ -823,11 +823,7 @@ function researchAndEraChecks(s) {
       R.current = null;
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
-    const myEra = ERA_BY_ID[civ.eraId]?.index ?? 0;
-    const gap = medianEra - myEra;
-    // Build 1.1 (P1-2): stronger catch-up for laggards and a drag on nations ahead of the world, so the leader
-    // stays within reach and eras keep their length (was +6% an era behind, capped at +15%; −5% two eras ahead)
-    const diffusion = civ.isTribe ? 1 : (gap > 0 ? 1 + Math.min(0.6, gap * 0.2) : gap === -1 ? 0.7 : gap <= -2 ? 0.45 : 1);
+    const diffusion = researchPaceMultiplier(s, id, medianEra);
     R.progress += realmYield(s, id).research * y * diffusion;
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
