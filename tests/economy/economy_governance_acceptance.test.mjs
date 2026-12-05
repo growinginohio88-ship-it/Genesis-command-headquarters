@@ -177,9 +177,9 @@ test('surplus market preserves resources needed for committed construction order
   assert.equal(sellResource(state, 'c', 'wood', 100).ok, false);
   assert.equal(quoteResourceSale(state, 'c', 'gold', 10).ok, false);
   assert.equal(quoteStrategicPurchase(state, 'c', 'uranium', 5).ok, false);
-  const before = structuredClone(state.resources.c);
-  assert.equal(sellResource(state, 'c', 'stone', 10, [{ type: 'settle', civId: 'c', territoryId: 't' }]).ok, false);
-  assert.deepEqual(state.resources.c, before);
+  assert.equal(sellResource(state, 'c', 'wood', 40, [{ orderId: 'reserved-build', type: 'build', civId: 'c', territoryId: 't', buildingId: 'granary' }]).ok, true, 'remaining 30 wood can fund a granary');
+  assert.equal(sellResource(state, 'c', 'wood', 1, [{ orderId: 'reserved-build', type: 'build', civId: 'c', territoryId: 't', buildingId: 'granary' }]).ok, false);
+  assert.equal(state.resources.c.wood, 30);
   state.civilizations.c.alive = false;
   assert.equal(sellResource(state, 'c', 'food', 10).ok, false);
 });
