@@ -43,6 +43,24 @@ export function researchPath(state, civId, techId) {
     out.push(id);
   };
   visit(techId);
+  // A breakthrough has a breadth requirement in addition to its prerequisite graph.
+  // Complete the plan with useful, currently reachable technologies in that era,
+  // rather than offering a path that the order validator must reject.
+  const target = TECH_BY_ID[techId];
+  if (!target?.breakthrough || known.has(techId) || !techEraAvailable(state, civId, techId)) return out;
+  const idx = out.indexOf(techId);
+  if (idx < 0) return out;
+  out.splice(idx, 1);
+  const projected = new Set([...known, ...out]);
+  const count = () => [...projected].filter(id => TECH_BY_ID[id]?.era === target.era && !TECH_BY_ID[id]?.repeatable && id !== techId).length;
+  while (count() < breakthroughNeed(target.era)) {
+    const next = Object.values(TECH_BY_ID).filter(t => t.era === target.era && !t.locked && !t.repeatable && !t.breakthrough && !projected.has(t.id) && t.requires.every(id => projected.has(id)))
+      .sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id))[0];
+    if (!next) break; // validation reports an impossible/incomplete plan
+    projected.add(next.id);
+    out.push(next.id);
+  }
+  out.push(techId);
   return out;
 }
 /** Switch what a nation is researching; progress on the old tech is kept for later (as in Civilization). */

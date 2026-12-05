@@ -8,6 +8,8 @@
  * remains unchanged; its future sequencing policy is pending the CEO decision.
  */
 
+import { preserveCampaignHistory } from '../sim/campaign_history.js';
+
 export const CORE_SCHEMA_VERSION = 1;
 
 export function createCampaignState({ campaignId, rngState = "seed-pending", playerCivilizationId = null } = {}) {
@@ -131,6 +133,7 @@ export class GameCore {
     const draft = clone(this.#committed);
     const result = mutator(draft);
     if (result && result.ok === false) return result;
+    preserveCampaignHistory(this.#committed, draft);
     const errors = validateCampaignState(draft);
     if (errors.length) return { ok: false, reason: `CampaignState validation failed: ${errors.join("; ")}` };
     this.#committed = deepFreeze(draft);
@@ -207,6 +210,7 @@ export class GameCore {
 
       working.turn = startingState.turn + 1;
       working.meta.lastCommittedTurn = working.turn;
+      preserveCampaignHistory(this.#committed, working);
       const errors = validateCampaignState(working);
       if (errors.length) throw new Error(`CampaignState validation failed: ${errors.join("; ")}`);
       // the report builder is a pure reader of the working state: no copy needed
