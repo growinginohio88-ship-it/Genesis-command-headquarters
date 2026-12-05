@@ -5,6 +5,7 @@
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry } from './map_view.js';
 import { chooseBattleMedia, chooseCityMedia, battleMediaHtml, bindBattleMedia } from './battle_media.js';
+import { renderTacticalVisual, renderDomainReportVisual } from './tactical_visual.js';
 import { TECHS, TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
 import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
@@ -1831,15 +1832,15 @@ export class GameUI {
     const unlocked=availableCombatCapabilities(st,pid);
     if(unlocked.length) h += '<details class="note"><summary>RESEARCHED WARFARE CAPABILITIES ('+unlocked.length+')</summary><p>'+unlocked.map(id=>esc(COMBAT_CAPABILITIES[id].label)).join(' · ')+'</p></details>';
     const airReports=(st.airBattleReports||[]).filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse();
-    if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map(r=>{
+    if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map((r,idx)=>{
       const a=r.attackerId===pid, enemy=st.civilizations[a?r.defenderId:r.attackerId]?.displayName||'Rival';
-      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div></div>`;
+      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div><button class="act" data-a="domain-report" data-domain="air" data-idx="${idx}">VIEW</button></div>`;
     }).join('');
     const orbitalReports = (st.orbitalBattleReports || [])
       .filter(report => report.attackerId === pid || report.defenderId === pid)
       .slice(-5).reverse();
     if (orbitalReports.length) {
-      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + orbitalReports.map(report => {
+      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + orbitalReports.map((report,idx) => {
         const ownAttacking = report.attackerId === pid;
         const enemyId = ownAttacking ? report.defenderId : report.attackerId;
         const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
@@ -1848,7 +1849,7 @@ export class GameUI {
         const ownLoss = Math.round((ownAttacking ? report.attackerLossShare : report.defenderLossShare) * 100);
         const enemyLoss = Math.round((ownAttacking ? report.defenderLossShare : report.attackerLossShare) * 100);
         const outcome = report.winnerId === pid ? 'ADVANTAGE' : report.winnerId ? 'DISADVANTAGE' : 'CONTESTED';
-        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn}${report.phase ? ' · '+esc(COMBAT_PHASE_LABELS[report.phase] || report.phase) : ''} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span></div>`;
+        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn}${report.phase ? ' · '+esc(COMBAT_PHASE_LABELS[report.phase] || report.phase) : ''} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span><button class="act" data-a="domain-report" data-domain="orbital" data-idx="${idx}">VIEW</button></div>`;
       }).join('');
     }
     const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
@@ -2173,6 +2174,19 @@ export class GameUI {
     if (a === 'inline-addjr') { const res = this.s.commitImmediate(d => assignJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'inline-rmjr') { const res = this.s.commitImmediate(d => removeJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'open-ledger') { this.openLedgerModal(b.dataset.ltab || 'resources'); return; }
+    if (a === 'domain-report') {
+      const domain=b.dataset.domain,pid=this.s.playerId;
+      if(!['air','orbital'].includes(domain))return;
+      const reports=(domain==='air'?st.airBattleReports:st.orbitalBattleReports)||[];
+      const r=reports.filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse()[Number(b.dataset.idx)];
+      if(!r)return;
+      const motion=!this.prefs?.motion && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      this.setPlay(0);
+      const names=[r.attackerId,r.defenderId].map(id=>esc(st.civilizations[id]?.displayName||id));
+      const loss=domain==='air'?`Aircraft losses: ${r.attackerLost} / ${r.defenderLost} · Unmanned: ${r.attackerUnmannedLost||0} / ${r.defenderUnmannedLost||0}`:`Fleet losses: ${Math.round(r.attackerLossShare*100)}% / ${Math.round(r.defenderLossShare*100)}%`;
+      this.modal(domain==='air'?'AIR OPERATIONS':'ORBITAL ENGAGEMENT','Campaign turn '+r.turn,renderDomainReportVisual(r,domain,motion)+`<p class="note">${names[0]} vs ${names[1]} · ${r.attackerPower} / ${r.defenderPower} combat power</p><p class="note">${loss}</p><p class="note">Schematic replay of recorded results, not a simulation of individual craft.</p>`,[['CLOSE',null]]);
+      return;
+    }
     if (a === 'set-air-mission') {
       const mid = b.dataset.mission;
       const res = this.s.commitImmediate(draft => setAirMission(draft, this.s.playerId, mid));
@@ -2596,7 +2610,7 @@ export class GameUI {
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
       <div class="eng-phase-strip" aria-label="Tactical phases">${phaseStrip}</div>
       ${film}
-      <div class="eng-stage eng-${effectKind}" aria-label="Illustrative battlefield overview"><div class="eng-sprite left">${stageArt(attacker)}</div><div class="eng-crossfire" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="eng-sprite right">${stageArt(defender)}</div></div>
+      ${renderTacticalVisual(st,engagement,attacker.armies,defender.armies,motion)}
       <p class="note eng-stage-caption">${engagement.naval ? 'Naval engagement' : esc(ERA_BY_ID[eraId]?.name || eraId)} · Visual overview, not a unit-by-unit simulation</p>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
       ${engagement.lastRound ? `<div class="sec">LAST COMBAT ROUND</div><p class="note">Relative combat strength: ${engagement.lastRound.attackerStrength.toLocaleString()} / ${engagement.lastRound.defenderStrength.toLocaleString()}${` · Air cover ×${Number(engagement.lastRound.attackerAir).toFixed(2)} / ×${Number(engagement.lastRound.defenderAir).toFixed(2)} · Domain modifier ×${Number(engagement.lastRound.attackerDomain ?? 1).toFixed(2)} / ×${Number(engagement.lastRound.defenderDomain ?? 1).toFixed(2)}`}</p>` : ''}
