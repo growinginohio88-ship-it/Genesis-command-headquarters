@@ -1,3 +1,4 @@
+import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { terr } from '../sim/world.js';
@@ -101,6 +102,7 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   b.setAttribute('aria-pressed', 'true');
   setup.startEra = b.dataset.era;
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
+  if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
   $('era-note').textContent = ERA_NOTE[setup.startEra] || '';
   renderNationChoices();
   $('people-next').disabled = true; $('chosen').classList.remove('has');
@@ -140,37 +142,63 @@ function showStage(n) {
   panels['panel-new'].scrollTop = 0;
 }
 $('setup-next').addEventListener('click', () => { renderNationChoices(); chime(); showStage(2); });
-renderNationChoices();
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { chime(440); showStage(Number(b.dataset.back)); }));
-function renderNationChoices() {
-  if (setup.startEra === 'ancient') {
-    peopleGrid.innerHTML = ancientPeopleMarkup;
-    peopleGrid.setAttribute('aria-label', 'Starting peoples');
-    $('people-stage-lede').textContent = 'Choose one of the six founding peoples. They will evolve into nations and empires through your laws, decisions and discoveries.';
-    return;
-  }
-  const eraNations = ROSTER.filter(n => n.era === setup.startEra);
-  peopleGrid.setAttribute('aria-label', `${setup.startEra} historical nation roster`);
-  peopleGrid.innerHTML = eraNations.map(n => `<button class="people nation-roster-card" data-nation-id="${esc(n.id)}" data-people="${esc(n.people)}" aria-pressed="false" aria-label="Choose ${esc(n.name)}"><span class="nation-crest" style="--nation-color:${esc(n.color || '#b99a54')}">${flagSvg(n, 'md')}${emblemSvg(n, 'md')}</span><span class="pname">${esc(n.name.toUpperCase())}</span><span class="nation-sub">${esc(n.cultureGroup || n.people || '')}</span></button>`).join('');
-  $('people-stage-lede').textContent = `Choose a nation of the ${ERAS.find(e => e.id === setup.startEra)?.name || setup.startEra}. This roster replaces the six Ancient founding peoples for later starts.`;
+const nationSelect = () => $('era-nation-select');
+function resetNationDossier() {
+  $('chosen-name').textContent = setup.startEra === 'ancient' ? 'CHOOSE YOUR PEOPLE' : 'CHOOSE YOUR NATION';
+  $('chosen-cap').textContent = setup.startEra === 'ancient' ? 'Begin with a founding people or choose an optional named Ancient realm.' : 'Select a featured nation or browse the complete era roster.';
+  $('chosen').classList.remove('has');
+  $('chosen-collage').innerHTML = '';
+  $('people-next').disabled = true;
 }
+function renderNationChoices() {
+  const era = setup.startEra;
+  const select = nationSelect();
+  select.innerHTML = nationOptionsHtml(era);
+  if (era === 'ancient') {
+    peopleGrid.innerHTML = ancientPeopleMarkup;
+    peopleGrid.setAttribute('aria-label', 'Six founding peoples');
+    $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
+  } else {
+    peopleGrid.setAttribute('aria-label', 'Six featured nations');
+    peopleGrid.innerHTML = featuredNations(era).map(featuredCardHtml).join('');
+    $('people-stage-lede').textContent = 'Choose a featured nation or explore all '+eraNations(era).length+' realms of the '+(ERAS.find(e => e.id === era)?.name || era)+'.';
+  }
+  const selected = setup.selectedNationId || (era === 'ancient' && people ? 'people:'+people : '');
+  if (selected && [...select.options].some(o=>o.value===selected)) chooseNation(selected, false);
+  else { select.value=''; resetNationDossier(); }
+}
+function chooseNation(value, sound=true) {
+  const nation = eraNations(setup.startEra).find(n=>n.id===value);
+  const founder = setup.startEra === 'ancient' && value.startsWith('people:') ? value.slice(7) : null;
+  if (!nation && !FOUNDING_PEOPLES.includes(founder)) {
+    people=null; setup.selectedNationId=null; setup.selectedNationName=null;
+    if ($('nation-name').dataset.auto==='1') { $('nation-name').value=''; $('nation-name').dataset.auto=''; }
+    peopleGrid.querySelectorAll('.people').forEach(c=>c.setAttribute('aria-pressed','false'));
+    nationSelect().value=''; resetNationDossier(); return;
+  }
+  people = nation?.people || founder;
+  setup.selectedNationId = nation?.id ?? null;
+  setup.selectedNationName = nation?.name ?? null;
+  peopleGrid.querySelectorAll('.people').forEach(c=>c.setAttribute('aria-pressed',String(nation ? c.dataset.nationId===nation.id : !c.dataset.nationId && c.dataset.people===founder)));
+  nationSelect().value=value;
+  const nn = $('nation-name');
+  if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
+  $('chosen-name').textContent = (nation?.name ?? people).toUpperCase();
+  $('chosen').classList.add('has');
+  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : (PEOPLES[people]?.text ?? '');
+  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people);
+  $('people-next').disabled = false;
+  if(sound)chime(720);
+}
+nationSelect().addEventListener('change', e=>chooseNation(e.target.value));
 peopleGrid.addEventListener('click', event => {
   const card = event.target.closest('.people');
   if (!card || !peopleGrid.contains(card)) return;
-  peopleGrid.querySelectorAll('.people').forEach(c => c.setAttribute('aria-pressed', 'false'));
-  card.setAttribute('aria-pressed', 'true');
-  people = card.dataset.people;
-  const nation = card.dataset.nationId ? ROSTER.find(n => n.id === card.dataset.nationId) : null;
-  setup.selectedNationId = nation?.id ?? null;
-  setup.selectedNationName = nation?.name ?? null;
-  // keep a name the player typed; offer the roster name only when the field is empty or still shows a roster name
-  const nn = $('nation-name'); if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
-  $('chosen-name').textContent = (nation?.name ?? people).toUpperCase(); $('chosen').classList.add('has');
-  $('chosen-cap').textContent = nation ? `${nation.cultureGroup} · ${nation.terrain.replace('TERRAIN_', '').replaceAll('_', ' ').toLowerCase()} homeland${nation.uniqueUnit ? ` · Unique unit: ${nation.uniqueUnit.name} (${nation.uniqueUnit.effect_summary})` : ''}.` : (PEOPLES[people]?.text ?? '');
-  const cc = $('chosen-collage'); if (cc) cc.innerHTML = nation ? `<div class="nation-selected-mark" style="--nation-color:${esc(nation.color)}">${flagSvg(nation, 'lg')}${emblemSvg(nation, 'lg')}<span>${esc(nation.flag || nation.name)}</span></div>` : peopleCollageHtml(people);
-  $('people-next').disabled = false; chime(720);
+  chooseNation(card.dataset.nationId || 'people:'+card.dataset.people);
 });
 $('people-next').addEventListener('click', () => { if (!people) return; chime(520); beginSettlement(); });
+renderNationChoices();
 
 /* ---------- settlement sequence (charter §3) ---------- */
 let game = null, settleMap = null;
