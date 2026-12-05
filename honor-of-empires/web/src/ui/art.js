@@ -565,7 +565,15 @@ export function techSquareArtFallback(tech) {
 }
 
 /* ── Province Building Cards ── */
-export function buildingCardArt(b) {
+export function regionalQuarryArt(civ,territory){
+  const region=String(territory?.cultureId||civ?.cultureId||'').toLowerCase();
+  const country=territory?.country||'';
+  const slavic=new Set(['Russia','Ukraine','Belarus','Poland','Czech Republic','Czechia','Slovakia','Serbia','Croatia','Bosnia and Herzegovina','Slovenia','Montenegro','North Macedonia','Macedonia','Bulgaria','Kosovo']);
+  const group=slavic.has(country)?(territory?.terrain==='arctic'?'circumpolar':'slavic'):({bantu:'sub_saharan',sub_saharan:'sub_saharan',indic:'south_asian',south_asian:'south_asian',steppe:'steppe',arctic:'circumpolar',circumpolar:'circumpolar',austronesian:'austronesian_pacific',austronesian_pacific:'austronesian_pacific',american:'first_nations',first_nations:'first_nations',andean:'andean',slavic:'slavic'})[region];
+  return group?`${A}buildings/wo025/quarry_${group}_512x512.webp`:null;
+}
+export function buildingCardArt(b,civ=null,territory=null) {
+  if(b?.id==='quarry'){const regional=regionalQuarryArt(civ,territory);if(regional)return regional;}
   const direct = WO_RUNTIME_BUILDING_ART[b?.id];
   if (direct) return `${A}${direct}`;
   const s = ((b?.id || '') + ' ' + (b?.name || '')).toLowerCase();

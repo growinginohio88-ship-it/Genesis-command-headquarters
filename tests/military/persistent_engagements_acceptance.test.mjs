@@ -71,7 +71,10 @@ test('land engagements persist across campaign turns and a player retreat resolv
   assert.equal(engagement.phase, 'engagement', 'Ancient battles retain the simple tactical baseline');
 
   state.turn += 1;
+  attacker.order = { stance: 'move', targetId: border.friendly };
   systems.militaryUpdates(state);
+  assert.equal(attacker.territoryId, border.enemy, 'ordinary movement cannot silently disengage a fighting army');
+  assert.ok(state.activeEngagements[engagement.key]?.lastRound, 'combat telemetry persists with the engagement');
   assert.equal(state.activeEngagements[engagement.key]?.rounds, 2,
     'the engagement must continue into the next campaign turn rather than resolve immediately');
 
@@ -85,6 +88,9 @@ test('land engagements persist across campaign turns and a player retreat resolv
   assert.equal(report.attackerWins, false);
   assert.ok(report.durationTurns >= 2, 'battle report must retain its multi-turn duration');
   assert.ok(report.durationYears > 0, 'battle report must use the campaign calendar for elapsed time');
+  assert.equal(report.combatRounds.length, 2, 'completed report retains the actual combat chronology');
+  assert.deepEqual(report.combatRounds.map(r => r.round), [1, 2]);
+  assert.ok(attacker.lastWithdrawalTurn === state.turn, 'voluntary withdrawal uses the existing retreat resolver');
 });
 
 test('multi-army combat strength is independent of army ordering and preserves each army profile', () => {

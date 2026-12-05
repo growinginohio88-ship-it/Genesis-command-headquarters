@@ -158,6 +158,7 @@ export function recordBattleReport(state, {
   encircled = false,
   durationTurns = 1,
   durationYears = 0,
+  combatRounds = [],
 }) {
   state.battleReports ??= [];
   state.pendingBattleReports ??= [];
@@ -197,6 +198,7 @@ export function recordBattleReport(state, {
     turn: state.turn,
     durationTurns: Math.max(1, Math.round(durationTurns || 1)),
     durationYears: Math.max(0, Number(durationYears || 0)),
+    combatRounds: combatRounds.slice(-24).map(round => ({ ...round })),
     year: yr,
     eraId,
     naval,

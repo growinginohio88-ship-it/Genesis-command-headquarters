@@ -136,7 +136,7 @@ function computeCivMods(state, civId) {
   if ((civ.postWarBoomUntil || 0) > (state.turn || 0)) m.growthPct = (m.growthPct || 0) + 15;
   for (const tid of civ.customTraits || []) add(m, SANDBOX_TRAIT_BY_ID[tid]?.effects);
   if (civ.galacticDoctrine) add(m, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
-  if (civ.industrialDoctrine && ['industrial', 'modern', 'future'].includes(civ.eraId)) add(m, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  if (civ.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) add(m, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
   if (civ.faith) add(m, FAITH_BY_ID[civ.faith]?.effects);
   if (civ.ideology) add(m, IDEOLOGY_BY_ID[civ.ideology]?.effects);
   if (civ.nuclear) add(m, { stability: 5 });
@@ -469,7 +469,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
     if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct / 100;
-    if (civ?.industrialDoctrine && ['industrial', 'modern', 'future'].includes(civ.eraId)) {
+    if (civ?.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) {
       const idoc = INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
       if (attacking && idoc?.armorAttackPct && isArmorUnit(d, u)) v *= 1 + idoc.armorAttackPct / 100;
       if (attacking && idoc?.artAirAttackPct && isArtilleryOrAirUnit(d, u)) v *= 1 + idoc.artAirAttackPct / 100;
@@ -540,7 +540,7 @@ export const armySpeed = (state, army) => {
   if (gp && TRAIT_BY_ID[gp.trait]?.general?.speed) sp += TRAIT_BY_ID[gp.trait].general.speed;
   let docSpeed = 0;
   const civ = state.civilizations?.[army.owner];
-  if (civ?.industrialDoctrine === 'blitzkrieg' && ['industrial', 'modern', 'future'].includes(civ.eraId)) {
+  if (civ?.industrialDoctrine === 'blitzkrieg' && INDUSTRIAL_DOCTRINES.blitzkrieg.requires.every(id=>knows(state,army.owner,id))) {
     if (Object.entries(army.units || {}).some(([u, n]) => n > 0 && isArmorUnit(UNIT_BY_ID[u], u))) docSpeed = 1;
   }
   const _sp = (sp); return Math.max(1, _sp + docSpeed + (army?.opStance === 'forced_march' ? 1 : army?.opStance === 'ambush' ? -1 : 0));

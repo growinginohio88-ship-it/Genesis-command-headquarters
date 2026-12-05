@@ -80,6 +80,8 @@ jobs:
         run: node --experimental-default-type=module tests/military/military_supply_acceptance.test.mjs
       - name: Combat operations and technology gates acceptance
         run: node --experimental-default-type=module --test tests/military/combat_operations_acceptance.test.mjs
+      - name: Tactical visuals, media and art acceptance
+        run: node --experimental-default-type=module --test tests/military/tactical_visual_acceptance.test.mjs tests/military/battle_media_acceptance.test.mjs tests/military/wo025_art_acceptance.test.mjs tests/military/wo025_full_card_coverage.test.mjs
       - name: Persistent engagements and retreat acceptance
         run: node --experimental-default-type=module --test tests/military/persistent_engagements_acceptance.test.mjs
       - name: Military air combat and retraining regression
