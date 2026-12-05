@@ -14,8 +14,15 @@
 
 let _ac = null;
 let _noiseBuf = null;
+// Never play or resume sounds while the application is backgrounded.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (!_ac) return;
+  if (document.hidden) _ac.suspend().catch(() => {});
+  // Resume on the next audible user/game action, respecting autoplay restrictions.
+});
 
 function getCtx() {
+  if (typeof document !== 'undefined' && document.hidden) return null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;

@@ -138,12 +138,14 @@ export class GameUI {
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
     this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z) });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
-    if (typeof window !== 'undefined') window.__mapView = this.map; window.__ui = this; // for the QA harness
+    if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     this.bind();
     // keep the map buttons clear of the HUD, which wraps to several rows in portrait
     const hud = root.querySelector('.hud-top');
     const place = () => { const r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - root.getBoundingClientRect().top); root.style.setProperty('--hud-b', `${b}px`); for (const el of root.querySelectorAll('.map-ctl, .modes')) el.style.top = `${b + 8}px`; };
-    new ResizeObserver(place).observe(hud); window.addEventListener('resize', place);
+    this._placeHud = place;
+    if (typeof ResizeObserver !== 'undefined') { this._hudObserver = new ResizeObserver(place); this._hudObserver.observe(hud); }
+    window.addEventListener('resize', place);
     this.unsub = session.onChange((kind, data) => this.onSession(kind, data));
     this.refresh();
     if (this.st.campaignRetired && this.st.retirementRecord) { this.setPlay(0); this.showRetirementFinale(this.st.retirementRecord); }
@@ -166,7 +168,7 @@ export class GameUI {
     window.addEventListener('pagehide', this._saveOnHide);
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
   }
-  destroy() { document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
