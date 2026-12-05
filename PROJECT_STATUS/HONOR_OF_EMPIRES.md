@@ -1,39 +1,32 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
-## Repository baseline
+## Current repository baseline
 
-The repository already contains Honor of Empires project directories, engineering work-order areas, tests, and the runtime package:
-- `Honor_of_Empires_WO019_WO020_WO021c_Runtime_Assets.zip`
+Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. The current web runtime, Capacitor Android project, build workflow, engineering records, art deliveries, and acceptance materials are present in the repository.
 
-## Verified records transferred on 2026-12-04
+Today’s merged work includes:
 
-- 1.1 build manifest
-- ART-WO-025 delivery README
-- ART-WO-025 QA report
-- ART-WO-025 asset manifest
-- ART-WO-025 research notes
+- statecraft refinement: Great People talent pool and careers, government-specific councils, law capacity, expanded laws and decisions, taxes that affect stability, governing capacity, unrest/rebels/separatists, national projects, treasury/economic systems, era tactics, religion depth, faith shares, clergy progression, missions, diplomacy/espionage/civil-war depth, and contextual culture event chains;
+- opening and starting-era work: polished title/opening presentation, era-specific nation selection, historical later-era starts, world density/coverage controls, nation-size controls, and distinct starting infrastructure/forces/reserves;
+- military and map work already merged: persistent combat foundation, battle theater integration, army/air/naval progression, map effects, roads, satellite towns, city tiers, direct art routing, and the current art deliveries.
 
-These records are stored under `honor-of-empires/builds/1.1/` and `honor-of-empires/deliveries/2026-12-04/ART-WO-025/`.
+Claude’s statecraft refinement is still an active workstream. Today’s merges are recorded as current implementation, but the game is not being declared feature-complete until Claude’s remaining pass and the later gap scan are finished.
 
-## ART-WO-025 status
+## Confirmed remaining gates
 
-The delivery report records:
-- 16 Great Person portrait assets
-- 8 expansion late-quarry assets
-- 4 animation concept sheets
-
-The report explicitly says the animation sheets are concepts, not final MP4 loops. It also says existing runtime unit/ship art and ancient buildings were not included in that delivery and therefore were not verified there. Runtime integration, integration testing, Grok QA, and CEO approval/release certification remain separate gates.
+1. Four-phase tactical combat remains in an open integration PR and still needs final review across all eight eras.
+2. A fresh Android/API 36 build must be produced from the current `main` head. The existing 1.1 manifest predates today’s merges; its AAB is unsigned and its test APK uses a debug certificate.
+3. Final Android/device visual review remains open for map zoom, phone layouts, combat presentation, art reachability, and representative eras/cultures.
+4. Remaining art decisions include WO-003 named scholar/religious-leader portraits, final treatment/sign-off for the opaque WO-004/005 unit and naval illustrations, expansion-culture late-quarry coverage, and dedicated combat/city/air/naval animation coverage.
+5. The existing atlas fallback remains intentionally retained for legacy culture groups until direct per-people coverage and acceptance are complete.
+6. Historical art issues and holds must be reconciled with the current runtime before any new production package is treated as missing. ART-WO-022 remains on CEO hold.
 
 ## Build record
 
-The transferred 1.1 build manifest records Android SDK platform 36 and build-tools 36.0.0, plus checksums for the unsigned AAB and test APK. A manifest is not proof that the app has passed final release certification.
+The repository contains the 1.1 Android build workflow targeting SDK/API 36, Node 20, JDK 21, and Gradle 8.11.1. The recorded 1.1 build manifest is historical for the earlier build and is not a release certification for today’s `main`.
 
-## Transfer and retention rule
+## Retention rule
 
-The ChatGPT Library remains the staging source for files not yet transferred. Do not delete or trash any non-duplicate source package, master artwork, current integrated source, or historical approved version until:
-1. the exact file has been copied to this repository or an appropriate release/archive location;
-2. the copy has been reopened or downloaded and verified;
-3. its manifest/checksum is recorded; and
-4. its role as current, historical, or superseded is clear.
+Do not delete or trash non-duplicate source packages, masters, integrated source, or historical approved versions until the exact copy is in the repository/archive, reopened or downloaded and verified, and its role as current, historical, or superseded is recorded.
