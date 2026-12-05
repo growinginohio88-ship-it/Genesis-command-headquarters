@@ -9,6 +9,9 @@
 import { terr } from './world.js';
 import { zonesOf, isZone } from './sea.js';
 import { UNIT_BY_ID } from '../data/rules.js';
+import { civMods } from './effects.js';
+/** How fast war exhaustion builds for this nation (governments, laws, leaders, techs: warExhaustionPct). */
+export function weGainMult(state, civId) { return Math.max(0.25, 1 + (civMods(state, civId).warExhaustionPct || 0) / 100); }
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 
 export const BATTLE_PLANS = {
@@ -172,9 +175,10 @@ export function updateWarDepthTurn(state) {
     if (atWarNow) {
       const hasMedia = Object.values(state.cities || {}).some(c => state.territories?.[c.territoryId]?.owner === civ.id && c.buildings?.includes('media_network'));
       const highFervor = (state.religion?.[civ.id]?.fervor || 0) >= 70;
-      we = Math.min(100, we + (hasMedia ? 1.5 : 2.5) * (highFervor ? 0.5 : 1));
+      we = Math.min(100, we + (hasMedia ? 1.5 : 2.5) * (highFervor ? 0.5 : 1) * weGainMult(state, civ.id));
     } else {
-      we = Math.max(0, we - 5);
+      // the same things that steady a nation at war help it recover in peace
+      we = Math.max(0, we - 5 * Math.min(2, 2 - weGainMult(state, civ.id)));
     }
     civ.warExhaustion = Math.round(we * 10) / 10;
   }
@@ -186,6 +190,6 @@ export function addBattleWarExhaustion(state, civId, kia) {
   if (!civ || !kia) return;
   const late = ['industrial', 'modern', 'future'].includes(civ.eraId);
   const divisor = late ? 22000 : 3500;
-  const delta = Math.min(12, kia / divisor);
+  const delta = Math.min(12, kia / divisor) * weGainMult(state, civId);
   civ.warExhaustion = Math.min(100, Math.round(((civ.warExhaustion || 0) + delta) * 10) / 10);
 }

@@ -8,7 +8,7 @@ const ASSET_DIR = 'honor-of-empires/web/src/assets/buildings';
 const EXPECTED_UNASSIGNED = ['airfield.webp', 'armory.webp', 'media_network.webp', 'power_grid.webp', 'proving_grounds.webp', 'rail_depot.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
-  assert.equal(BUILDINGS.length, 56);
+  assert.equal(BUILDINGS.length, 75); // 56 + 19 added in Build 1.1 (data/expansion_11.js)
   const used = new Set();
   for (const building of BUILDINGS) {
     const path = buildingCardArt(building);

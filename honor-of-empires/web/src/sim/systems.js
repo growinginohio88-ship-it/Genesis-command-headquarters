@@ -39,6 +39,9 @@ import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport 
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { nextFromQueue, techEraAvailable } from './research.js';
 import { learnTech } from './tech.js';
+import { eraCalendarStep } from './calendar.js';
+import { runDisasters, casualtiesToPopulation } from './statecraft.js';
+import { manpowerFactor } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv } from './legacy_score.js';
@@ -157,7 +160,7 @@ function civilizationAndCityUpdates(s) {
     if (qualifies && c.assimilation.turns === ASSIMILATION.turns && c.isPlayer) news(s)({ kind: 'decision', text: `Your people have lived among the ${top} lands for ${ASSIMILATION.turns} turns. You may now adopt their ways (Realm › Decisions).`, civIds: [id], importance: 2 });
   }
   // natural disasters (setting)
-  if (s.meta.settings?.naturalDisasters) disasters(s, r);
+  if (s.meta.settings?.naturalDisasters) runDisasters(s, r, (st, id) => pace(st, id), news(s));
   // expired decisions
   for (const id of civIds(s)) { const LD = s.lawsAndDecisions[id]; if (LD?.active) LD.active = LD.active.filter(d => d.until > s.turn + 1); }
   // offers expire
@@ -579,22 +582,6 @@ export function autoAssignGreatPerson(s, gp) {
   const t = ownedBy(s, c.id).filter(x => !x.governorId).sort((a, b) => b.pop - a.pop)[0];
   if (t) { gp.role = 'governor'; gp.assignment = t.id; t.governorId = gp.id; }
 }
-function disasters(s, r) {
-  const y = pace(s);
-  for (const t of Object.values(s.territories)) {
-    if (!t.owner || !r.chance(0.00012 * y)) continue;
-    const mt = terr(t.id);
-    const kinds = mt.terrain === 'mountains' ? ['earthquake', 'plague'] : mt.terrain === 'desert' ? ['drought', 'plague'] : mt.fertility > 1.2 ? ['flood', 'plague', 'drought'] : ['drought', 'plague', 'flood'];
-    const k = r.pick(kinds);
-    const loss = { earthquake: 0.06, plague: 0.1, drought: 0.05, flood: 0.07 }[k];
-    t.pop = Math.max(0.3, t.pop * (1 - loss));
-    if (k === 'earthquake' && s.cities[t.id]) s.cities[t.id].damage = Math.min(100, s.cities[t.id].damage + 25);
-    if (k === 'drought' || k === 'flood') s.resources[t.owner].food = Math.max(0, s.resources[t.owner].food - 20);
-    const c = s.civilizations[t.owner];
-    news(s)({ kind: 'disaster', text: `${{ earthquake: 'An earthquake', plague: 'Plague', drought: 'Drought', flood: 'A great flood' }[k]} strikes ${mt.name}${c.isPlayer ? '' : ` in ${c.displayName}`}.`, civIds: [t.owner], territoryId: t.id, importance: c.isPlayer ? 2 : 0 });
-  }
-}
-
 /* ---------- 6. economy and upkeep ---------- */
 function economyAndUpkeep(s) {
   updateTradeRoutes(s);
@@ -608,7 +595,8 @@ function economyAndUpkeep(s) {
     st.gold += (ry.gold - ry.upkeepGold) * y;
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
-    st.manpower = Math.min(pop * BALANCE.manpowerCapShare * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
+    // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
+    st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactor(s.civilizations[id].eraId) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
     // granaries cap stored food; starvation and bankruptcy have consequences
     const foodCap = 60 + pop * 1.2;
     st.food = Math.min(st.food, foodCap);
@@ -650,9 +638,12 @@ export function storeCap(s, civId) {
   const territories = ownedBy(s, civId);
   const storehouseBonus = territories.reduce((sum, t) => {
     const city = s.cities[t.id];
-    return sum + (city && !city.ruins && city.buildings?.includes('storehouse') ? (BUILDING_BY_ID.storehouse?.effects?.storeCap || 0) : 0);
+    if (!city || city.ruins) return sum;
+    return sum + (city.buildings || []).reduce((a, b) => a + (BUILDING_BY_ID[b]?.effects?.storeCap || 0), 0);
   }, 0);
-  return BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length + storehouseBonus;
+  // larger stores in later ages, as costs grow
+  const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
+  return (BALANCE.storeCapBase + BALANCE.storeCapPerTerritory * territories.length) * (1 + 0.3 * ei) + storehouseBonus;
 }
 export function influenceCap(s, civId) { const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0; return 200 + 15 * ownedBy(s, civId).length + 30 * ei; }
 function desertion(s, civId, share) {
@@ -788,6 +779,10 @@ export function governorChoose(s, t) {
     v += ((e.gold || 0) + (e.goldPct || 0) / 10) * (pr.wealth || 0) + (e.research || 0) * 2 * (pr.wealth || 0) / 2;
     v += ((e.walls || 0) * 0.5 + (e.recruitSpeed ? 0.8 : 0) + (e.unitStrength ? 0.5 : 0)) * (pr.military || 0) * (city.siege || atWarNow ? 2.5 : 1);
     if (e.stone && (stock.stone || 0) < 120) v += 3;
+    // Build 1.1: manpower, fuel plants and storage
+    v += (e.manpowerPct || 0) / 10 * (pr.military || 0);
+    if (e.produce) v += 3 * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
+    if (e.fuelCap || e.storeCap) v += (pr.industry ?? 3) / 3;
     // extraction: mines, stud farms and refineries on a revealed deposit of the resource they double
     const dep = depositsOf(mt).filter(id => STRATEGIC_BY_ID[id].extract === b.id && knows(s, civId, STRATEGIC_BY_ID[id].reveal));
     if (dep.length) v += 4 * dep.length * (((pr.industry ?? 3) + (pr.military ?? 2)) / 5);
@@ -824,8 +819,11 @@ export function governorChoose(s, t) {
   }
 }
 function keepsReserve(s, civId, cost) {
-  const st = s.resources[civId]; const reserve = s.civilizations[civId].isPlayer ? 0.35 : 0.25;
-  return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1);
+  const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? 0.35 : 0.25;
+  // Build 1.1: an AI nation at war keeps materials and gold back for its armies before it builds
+  const war = !civ.isPlayer && Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
+  const floor = war ? { stone: 150, gold: 200 } : {};
+  return Object.entries(cost).every(([k, v]) => (st[k] - v) >= 0 && (st[k] - v) >= st[k] * reserve - 1 && (st[k] - v) >= (floor[k] || 0));
 }
 
 /* ---------- 8. research and era checks ---------- */
@@ -1086,7 +1084,9 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     captives: Math.round((attackerWins ? defLost : attLost) * 0.22),
   });
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  casualtiesToPopulation(s, engagement.attackerId, attLost);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
+  casualtiesToPopulation(s, engagement.defenderId, defLost);
   const aCiv = engagement.attackerId, dCiv = engagement.defenderId;
   const name = placeName(s, engagement.territoryId);
   const attGeneral = att[0] ? gpOf(s, att[0])?.name || null : null;
@@ -1235,7 +1235,9 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
   const attLost = Math.max(0, engagement.deployedAttacker - attRemaining);
   const defLost = Math.max(0, engagement.deployedDefender - defRemaining);
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
+  casualtiesToPopulation(s, engagement.attackerId, attLost);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
+  casualtiesToPopulation(s, engagement.defenderId, defLost);
   s.engagementHistory ??= [];
   s.engagementHistory.push({
     key: engagement.key, territoryId: engagement.territoryId,
@@ -1745,7 +1747,12 @@ export function aiAcceptsPeace(s, civId, otherId) {
   const mine = rel.warScore?.[civId] || 0, theirs = rel.warScore?.[otherId] || 0;
   const turns = s.turn - (rel.since || 0);
   const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
-  return theirs > mine + 3 || turns > 12 || myStr < theirStr * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+  // Build 1.1 (P1-7): peace is weighed, not automatic. War score (battles and captured land) says who is winning;
+  // war exhaustion, a weaker army and the length of the war push toward peace. A clear winner keeps fighting.
+  const margin = mine - theirs;
+  const we = s.civilizations[civId]?.warExhaustion || 0;
+  const pressure = turns / 4 + we / 5 + (myStr < theirStr * 0.6 ? 10 : 0) - (myStr > theirStr * 1.5 ? 5 : 0);
+  return pressure > margin + 6;
 }
 function diplomacyUpdates(s) {
   tickReparations(s);
@@ -1792,10 +1799,10 @@ function diplomacyUpdates(s) {
 /* ---------- 11. calendar ---------- */
 function calendarAdvances(s) {
   const player = s.civilizations[s.playerCivilizationId];
-  // CEO decision 15 / ENG-022: the shared calendar advances by the player's configured
-  // yearsPerTurn. Era changes alter the next turn's step but never reset or snap the date.
+  // Decision 15 (amended) / ENG-022: the shared calendar follows the player's research toward
+  // the core tech of their era (see calendar.js). It never goes backward.
   const anchorEra = (player?.alive ? player.eraId : null) ?? s.calendar.eraId ?? 'ancient';
-  const step = Math.max(1 / 12, yearsPerTurn(anchorEra) * paceMult(s));
+  const step = eraCalendarStep(s, s.playerCivilizationId, anchorEra, paceMult(s));
   const cal = advanceCalendar(s.calendar, step);
   s.calendar = { ...cal, step: Math.round(step * 1000) / 1000, worldEra: anchorEra, eraId: anchorEra };
   // Build 1.7: Apply Scorched Earth operational stance on hostile territories

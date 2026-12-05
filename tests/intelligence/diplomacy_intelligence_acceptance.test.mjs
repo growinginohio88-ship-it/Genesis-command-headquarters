@@ -263,13 +263,17 @@ test('last-known enemy army reports expire after the established 12-turn retenti
 test('piracy pressure counts active naval fleets, not land units or zero stacks in sea zones', () => {
   const state = covertState();
   state.piracy = { active: true, globalLevel: 0, byCiv: {}, charteredUntil: {} };
+  // Build 1.1: pirates only trouble nations with a coast
+  const [ca, cb] = MAP.ids.filter(id => terr(id)?.coastal);
+  state.territories = { ...state.territories, [ca]: { id: ca, owner: 'a', pop: 5 }, [cb]: { id: cb, owner: 'b', pop: 5 } };
   state.armies = {
     fakeFleet: { id: 'fakeFleet', owner: 'a', territoryId: 'z-test-sea', units: { spearmen: 20 } },
     emptyFleet: { id: 'emptyFleet', owner: 'b', territoryId: 'z-test-sea-2', units: { trireme: 0 } },
   };
   advancePiracy(state, () => {});
-  assert.equal(state.piracy.byCiv.a, 3);
-  assert.equal(state.piracy.byCiv.b, 3);
+  // land units and empty stacks in sea zones do not patrol: both nations face the same pressure
+  assert.ok(state.piracy.byCiv.a > 0);
+  assert.equal(state.piracy.byCiv.a, state.piracy.byCiv.b);
 });
 
 test('dead civilizations cannot enact charters or sponsor privateers', () => {

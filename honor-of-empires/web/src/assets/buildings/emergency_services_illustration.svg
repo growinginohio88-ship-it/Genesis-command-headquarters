@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Modern emergency services station with siren tower">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#5d7d99"/><stop offset="1" stop-color="#e7e1cf"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="brick" x2="100%" y2="100%"><stop stop-color="#c47a52"/><stop offset=".55" stop-color="#8a4a33"/><stop offset="1" stop-color="#4b2a22"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="0%"><stop stop-color="#7b5534"/><stop offset=".5" stop-color="#b98a57"/><stop offset="1" stop-color="#5a3c25"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="green"><stop stop-color="#b8ffcf" stop-opacity=".95"/><stop offset="1" stop-color="#2fbf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<path d="M0 520 C180 460 340 500 520 470 S860 510 1024 480 V768 H0Z" fill="url(#earth)"/>
+<rect x="0" y="620" width="1024" height="148" fill="#77756d" opacity=".55"/><rect x="240" y="400" width="480" height="220" fill="#d8d2c2" stroke="#1d2a30" stroke-width="4"/><rect x="270" y="490" width="120" height="130" fill="#3b4148" stroke="#1d2a30" stroke-width="3"/><rect x="420" y="490" width="120" height="130" fill="#3b4148" stroke="#1d2a30" stroke-width="3"/><rect x="570" y="490" width="120" height="130" fill="#3b4148" stroke="#1d2a30" stroke-width="3"/><rect x="240" y="400" width="480" height="30" fill="#d9a33a"/><rect x="780" y="260" width="30" height="360" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="795" cy="250" rx="34" ry="20" fill="#d9a33a" stroke="#1d2a30" stroke-width="3"/><rect x="60" y="644" width="90" height="40" fill="#d9a33a" stroke="#1d2a30" stroke-width="3"/><rect x="150" y="656" width="38" height="28" fill="#d9a33a" stroke="#1d2a30" stroke-width="3"/><circle cx="82" cy="686" r="12" fill="#1d2a30"/><circle cx="168" cy="686" r="12" fill="#1d2a30"/><rect x="860" y="644" width="90" height="40" fill="#2f6fa3" stroke="#1d2a30" stroke-width="3"/><rect x="950" y="656" width="38" height="28" fill="#2f6fa3" stroke="#1d2a30" stroke-width="3"/><circle cx="882" cy="686" r="12" fill="#1d2a30"/><circle cx="968" cy="686" r="12" fill="#1d2a30"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>
