@@ -6,9 +6,8 @@
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
 - `build-workflow/build-honor-apk.yml` (in the repo: `.github/workflows/`) builds the app natively with Gradle on every
-  push to an `honor-of-empires/**` branch, launches it on an Android emulator, and fails unless it stays open.
-  It publishes `HonorOfEmpires-1.1-UNSIGNED.aab` and `HonorOfEmpires-1.1-test.apk` to the private pre-release
-  **honor-of-empires-test**.
+  relevant push to `main` or an `honor-of-empires/**` branch, launches it on an Android emulator, and fails unless it stays open.
+  Review builds retain the unsigned AAB and debug-signed APK as Actions artifacts. Automated prerelease publishing is restricted to a private repository and dedicated release branches.
 
 ## Build it yourself
 Node 20, JDK 21 and the Android SDK (platform 36):
