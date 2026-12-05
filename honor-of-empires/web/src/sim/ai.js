@@ -24,7 +24,7 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost } from './future.js';
 import { isVisibleToCiv } from './intelligence.js';
-import { victoryRace, EXODUS_COUNTER_TECHS } from './victory.js';
+import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
@@ -378,9 +378,7 @@ export function planAI(s, expectedTurn) {
     // Build 3.9: AI acts within diplomatic reason — wars require genuine diplomatic breakdown (or warlike personality + soured relations),
     // and nations denounce rivals to telegraph hostility before attacking.
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
-    // Build 1.1: a nation counting down to Galactic Hegemony can be fought from anywhere by those with orbital weapons
-    const orbitalReach = !!s.exodusCountdown?.[frontRunner] && EXODUS_COUNTER_TECHS.some(t => knows(s, id, t));
-    const canContestLeader = frontRunner && frontRunner !== id && (neigh.has(frontRunner) || orbitalReach) && !atWar(s, id, frontRunner) && !civ.isTribe
+    const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
       && knownPower(s, frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {
