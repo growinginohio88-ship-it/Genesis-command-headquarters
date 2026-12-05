@@ -1,5 +1,7 @@
 # Honor of Empires 1.1 (versionCode 3)
 
+**Status updated 2026-12-05:** Today’s merged statecraft work is on `main`, including Great People careers, government councils, law capacity, taxes/stability, unrest and rebels, national projects, treasury/economic systems, religion depth, diplomacy/espionage/civil wars, and contextual culture events. Claude’s broader refinement pass is still continuing; this repository is not yet the final release candidate.
+
 - `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
@@ -33,6 +35,13 @@ jarsigner -keystore honor_of_empires_upload.jks -sigalg SHA384withRSA -digestalg
 - New: jungle is Woodland People land except island and sea coasts (no Coastal land inland); 36 boreal territories in Russia, Canada, Alaska and Scandinavia are now arctic; peoples: Coastal 163, Woodland 158, Mountain 154, Plains 154, Desert 108, Arctic 70.
 - Fixed: national borders glowing along internal territory lines (unmatched shared edges).
 - Art (Gemini round 3): 47 unit and 7 ship cards by exact unit id; map art for 8 more cultures (Sub-Saharan, South Asian, Slavic, Steppe, Pacific, First Nations, Circumpolar, Andean), with three city sizes.
+
+## Current release gates
+
+- Rebuild from the current `main` head after Claude’s remaining refinement work.
+- Run the Android API 36/device visual review.
+- Resolve the open four-phase tactical combat review.
+- Complete remaining art approvals and animation coverage before release certification.
 
 ## Google Play
 Sign the bundle with the upload key that signed 1.0 (`honor_of_empires_upload.jks`, alias `upload`,

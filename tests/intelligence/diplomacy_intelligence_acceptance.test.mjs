@@ -18,7 +18,7 @@ function covertState(rngState = 'eng006-seed') {
       b: { id: 'b', alive: true, displayName: 'Boreal', stability: 70, isPlayer: true },
       dead: { id: 'dead', alive: false, displayName: 'Fallen', stability: 70 },
     },
-    research: { a: { known: ['statecraft', 'sailing'] }, b: { known: ['sailing'] }, dead: { known: ['statecraft'] } },
+    research: { a: { known: ['statecraft', 'sailing', 'ocean_navigation'] }, b: { known: ['sailing'] }, dead: { known: ['statecraft'] } },
     resources: { a: { gold: 1000, influence: 100 }, b: { gold: 100, influence: 20 }, dead: { gold: 1000, influence: 100 } },
     greatPeople: {},
     council: {},
@@ -27,6 +27,7 @@ function covertState(rngState = 'eng006-seed') {
     cities: {},
     armies: {},
     piracy: { active: true, globalLevel: 0, byCiv: {}, charteredUntil: {} },
+    spyNetworks: { a: { b: { strength: 100 } } },
   };
 }
 

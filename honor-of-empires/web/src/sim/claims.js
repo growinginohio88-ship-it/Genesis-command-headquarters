@@ -40,6 +40,11 @@ function holySites(state, faith) {
   return out;
 }
 
+/** Stored claims from the first claims build ({ targetId, createdTurn, source }) were forged by spies and never
+ *  expired: they read as forged claims that run out like any other. */
+const kindOf = (c) => c.kind || 'forged';
+const sinceOf = (c) => c.since ?? c.createdTurn ?? 0;
+const untilOf = (c) => c.until !== undefined ? c.until : c.kind ? null : sinceOf(c) + CLAIMS.forgedTurns;
 function silenced(state, civId, holder) { return (state.claimRenounced?.[civId]?.[holder] || 0) > (state.turn || 0); }
 function vassalPair(state, a, b) { return !!state.diplomacy?.[pairKey(a, b)]?.overlord; }
 
@@ -50,8 +55,9 @@ export function claimsOf(state, civId, { holder = null, owned = null } = {}) {
   const live = (h) => h && h !== civId && state.civilizations[h]?.alive && (!holder || h === holder) && !vassalPair(state, civId, h);
   for (const [tid, c] of Object.entries(state.claims?.[civId] || {})) {
     const h = state.territories?.[tid]?.owner;
-    if (!live(h) || (c.until != null && c.until <= now)) continue;
-    out.push({ tid, kind: c.kind, holder: h, since: c.since, until: c.until }); seen.add(tid);
+    const until = untilOf(c);
+    if (!live(h) || (until != null && until <= now)) continue;
+    out.push({ tid, kind: kindOf(c), holder: h, since: sinceOf(c), until }); seen.add(tid);
   }
   const culture = cultureOf(civ);
   const mine = owned || Object.values(state.territories || {}).filter(t => t.owner === civId);
@@ -93,9 +99,9 @@ export function addClaim(state, civId, tid, kind, turns) {
   if (!state.civilizations?.[civId]?.alive) return;
   state.claims ??= {}; state.claims[civId] ??= {};
   const now = state.turn || 0; const prev = state.claims[civId][tid];
-  const until = turns == null ? null : now + turns;
-  if (prev && (prev.until == null || (until != null && prev.until >= until))) return;
-  state.claims[civId][tid] = { kind, since: prev?.since ?? now, until };
+  const until = turns == null ? null : now + turns; const prevUntil = prev ? untilOf(prev) : 0;
+  if (prev && (prevUntil == null || prevUntil > now) && (prevUntil == null || (until != null && prevUntil >= until))) return;
+  state.claims[civId][tid] = { kind, since: prev && (prevUntil == null || prevUntil > now) ? sinceOf(prev) : now, until };
 }
 export function dropClaim(state, civId, tid) { if (state.claims?.[civId]) delete state.claims[civId][tid]; }
 
@@ -148,7 +154,7 @@ export function claimsTurn(state, say) {
   const now = state.turn || 0;
   for (const [civId, map] of Object.entries(state.claims || {})) {
     if (!state.civilizations[civId]?.alive) { delete state.claims[civId]; continue; }
-    for (const [tid, c] of Object.entries(map)) if ((c.until != null && c.until <= now) || state.territories[tid]?.owner === civId) delete map[tid];
+    for (const [tid, c] of Object.entries(map)) { const u = untilOf(c); if ((u != null && u <= now) || state.territories[tid]?.owner === civId) delete map[tid]; }
     if (!Object.keys(map).length) delete state.claims[civId];
   }
   for (const [civId, f] of Object.entries(state.claimForge || {})) {

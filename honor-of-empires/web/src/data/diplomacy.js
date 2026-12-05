@@ -55,6 +55,7 @@ export const MEMORIES = {
   maps: 'Exchanged maps',
   wedding: 'Royal wedding',
   released: 'Released us from vassalage',
+  liberated: 'Freed us from our overlord',
   independence: 'Threw off our rule',
   secession: 'Broke away from us',
   former_rulers: 'Our former rulers',
@@ -120,17 +121,19 @@ export const CLAIM_KINDS = {
  *  justified:  a just cause: the war weighs half as much on stability
  */
 export const WAR_GOALS = {
-  press_claim: { id: 'press_claim', name: 'Press our claim', needs: 'A claim on one of their provinces', aggression: null /* from the claim */, victim: 0, justified: true, territorial: true, scorePerTurn: 1, scoreCap: 15, text: 'Take one claimed province. Holding it adds war score every turn, and claimed provinces cost 40% less at the peace table.' },
+  claim: { id: 'claim', name: 'Press our claim', needs: 'A claim on one of their provinces', aggression: null /* from the claim */, victim: 0, justified: true, territorial: true, scorePerTurn: 1, scoreCap: 15, text: 'Take one claimed province. Holding it adds war score every turn, and claimed provinces cost 40% less at the peace table.' },
   retaliation: { id: 'retaliation', name: 'Retaliation', needs: 'A grievance they gave you (denounced you, spied on you, broke an alliance, attacked you…)', aggression: 2, victim: 0, justified: true, text: 'Answer a wrong. Reparations and humiliation cost half at the peace table.' },
+  liberation: { id: 'liberation', name: 'Liberation', needs: 'They hold other nations as vassals', aggression: 3, victim: -5, justified: true, text: 'Free the nations they hold as vassals. Win the war and every one of them goes free and remembers who freed it.' },
   humiliate: { id: 'humiliate', name: 'Humiliate a rival', needs: 'Open hostility (opinion −25 or worse on either side)', aggression: 5, victim: -5, justified: false, text: 'Win the war and make them admit it. Humiliation costs half at the peace table.' },
   subjugate: { id: 'subjugate', name: 'Make them our vassal', needs: 'Feudalism, and a nation at most half your size', aggression: 8, victim: -10, stability: -2, justified: false, text: 'Bend them to your rule. Vassalage costs 40% less at the peace table.' },
   conquest: { id: 'conquest', name: 'Conquest', needs: 'Nothing: always available', aggression: 10, victim: -15, stability: -4, justified: false, text: 'War for land without a cause. Neighbours and the victim resent it, and your people feel it for a while.' },
   // goals set by other systems, never chosen at the declare-war screen
   holy_war: { id: 'holy_war', name: 'Holy war', internal: true, aggression: 2, victim: 0, justified: true, text: 'A war of faith, proclaimed through religion.' },
   independence: { id: 'independence', name: 'Independence', internal: true, aggression: 0, victim: 0, justified: true, noAllies: true, text: 'Breakaway provinces fight for their freedom. Peace means independence; their old rulers keep a claim on them.' },
+  civil_war: { id: 'civil_war', name: 'Civil war', internal: true, aggression: 0, victim: 0, justified: true, noAllies: true, text: 'Rebels take the field against their own rulers. It ends when the revolt does, or at a peace.' },
   uprising: { id: 'uprising', name: 'Machine uprising', internal: true, aggression: 0, victim: 0, justified: false, noAllies: true, text: 'The machines rise.' },
 };
-export const CHOOSABLE_GOALS = ['press_claim', 'retaliation', 'humiliate', 'subjugate', 'conquest'];
+export const CHOOSABLE_GOALS = ['claim', 'retaliation', 'liberation', 'humiliate', 'subjugate', 'conquest'];
 /** Governments that go to war without needing a cause at home. */
 export const MILITARIST_GOVERNMENTS = ['tribal_horde', 'tribal_despotism', 'military_junta', 'despotic_empire', 'vanguard_state'];
 

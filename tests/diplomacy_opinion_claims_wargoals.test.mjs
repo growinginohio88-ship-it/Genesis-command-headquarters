@@ -91,7 +91,7 @@ test('war goals: a just cause is lighter at home and abroad, holding the claim s
   const s = world(); const { border } = s._ids;
   s.claims = { c: { [border[1]]: { kind: 'forged', since: 30, until: 80 } } };
   const goals = availableWarGoals(s, 'c', 'd');
-  assert.ok(goals.find(g => g.id === 'press_claim' && g.target === border[1]).ok === true);
+  assert.ok(goals.find(g => g.id === 'claim' && g.target === border[1]).ok === true);
   assert.equal(goals.find(g => g.id === 'conquest').ok, true, 'conquest is always open');
   assert.match(String(goals.find(g => g.id === 'retaliation').ok), /grievance/);
   assert.equal(validateOrder({ orderId: 'w', expectedTurn: s.turn, civId: 'c', type: 'diplomacy', action: 'declare_war', targetCivId: 'd', warGoal: 'retaliation' }, s, []) === true, false);
@@ -104,7 +104,7 @@ test('war goals: a just cause is lighter at home and abroad, holding the claim s
   // the same war pressing a claim: no stability hit, a lighter look abroad, and it weighs half on stability
   declareWar(s, 'c', 'd', () => {}); // no goal given: the best just cause is picked
   const rel = s.diplomacy['c|d'];
-  assert.equal(rel.warGoal.id, 'press_claim'); assert.equal(rel.warGoal.target, border[1]);
+  assert.equal(rel.warGoal.id, 'claim'); assert.equal(rel.warGoal.target, border[1]);
   assert.ok(!(s.civilizations.c.stabilityMods || []).some(m => m.amount < 0));
   assert.ok(opinionOf(s, 'e', 'c') > opinionOf(u, 'e', 'c'));
   assert.match(stabilityBreakdown(s, 'c').rows.find(r => r.kind === 'war').label, /just cause/);
@@ -144,5 +144,25 @@ test('the dossier panel shows both opinions with reasons, claims and the war goa
   addOpinion(s, 'd', 'c', 'denounced', -25);
   const h = diplomacyPanelHtml(s, 'c', 'd', { probe: () => true });
   for (const want of ['THEIR OPINION OF YOU', 'YOUR OPINION OF THEM', 'Denounced us', 'CLAIMS', 'DECLARE WAR · CHOOSE A GOAL', 'RETAKE', 'CONQUEST', 'RENOUNCE CLAIMS']) assert.ok(h.includes(want), want);
-  assert.ok(h.includes('"warGoal":"press_claim"') || h.includes('&quot;warGoal&quot;:&quot;press_claim&quot;'), 'goal buttons carry the goal in the order');
+  assert.ok(h.includes('"warGoal":"claim"') || h.includes('&quot;warGoal&quot;:&quot;claim&quot;'), 'goal buttons carry the goal in the order');
+});
+
+test('saves from the first directional build carry over: per-side reasons, spy-forged claims and old war goals', async () => {
+  const { warGoalOf } = await import('../honor-of-empires/web/src/sim/war_goals.js');
+  const { diplomaticView } = await import('../honor-of-empires/web/src/sim/diplomacy_depth.js');
+  const s = world(); const { border } = s._ids;
+  s.diplomacy['c|d'] = { status: 'war', opinion: -20, _directionalBase: -20, since: 30, warScore: {},
+    views: { d: { base: -10, reasons: { 'war:30': { label: 'Declared war on us', value: -40, until: 60 } } }, c: { base: -30, reasons: {} } },
+    warGoal: { aggressorId: 'c', targetId: 'd', id: 'claim', territoryId: border[1], declaredTurn: 30 } };
+  s.claims = { c: { [border[1]]: { targetId: 'd', createdTurn: 30, source: 'espionage' } } };
+  assert.equal(opinionOf(s, 'd', 'c'), -20, 'unmigrated pairs read the shared number');
+  addOpinion(s, 'd', 'c', 'gifts', 5);
+  assert.equal(opinionOf(s, 'd', 'c'), -45, 'd keeps its own base and war reason, plus the gift');
+  assert.equal(opinionOf(s, 'c', 'd'), -30);
+  assert.ok(diplomaticView(s, 'd', 'c').reasons.some(r => r.id === 'war_declared' && r.value === -40));
+  assert.deepEqual(claimOn(s, 'c', border[1]), { tid: border[1], kind: 'forged', holder: 'd', since: 30, until: 30 + CLAIMS.forgedTurns });
+  const g = warGoalOf(s.diplomacy['c|d']);
+  assert.equal(g.by, 'c'); assert.equal(g.target, border[1]); assert.equal(g.claimKind, 'forged');
+  s.territories[border[1]].owner = 'c';
+  assert.ok(goalHeld(s, s.diplomacy['c|d']));
 });

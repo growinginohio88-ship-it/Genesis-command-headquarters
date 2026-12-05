@@ -8,7 +8,7 @@
  */
 import { terr } from './world.js';
 import { zonesOf, isZone } from './sea.js';
-import { UNIT_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { civMods } from './effects.js';
 /** How fast war exhaustion builds for this nation (governments, laws, leaders, techs: warExhaustionPct). */
 export function weGainMult(state, civId) { return Math.max(0.25, 1 + (civMods(state, civId).warExhaustionPct || 0) / 100); }
@@ -79,7 +79,8 @@ export function isArmyInSupply(state, army) {
   const hasLog = Object.keys(units).some(u => units[u] > 0 && LOGISTICS_IDS.has(u));
   const roadBonus = (state.territories?.[army.territoryId]?.roads || 0) >= 1 ? 1 : 0;
   const yamBonus = CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach || 0;
-  const maxSteps = (hasLog ? 4 : 2) + roadBonus + yamBonus;
+  const enemyWoodland = territory?.terrain === 'woodland' && PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
+  const maxSteps = ((hasLog ? 4 : 2) + roadBonus + yamBonus) * (enemyWoodland && territory.owner !== cid ? 0.8 : 1);
   const visited = new Set([army.territoryId]);
   let frontier = [army.territoryId];
   for (let step = 0; step < maxSteps && frontier.length; step++) {

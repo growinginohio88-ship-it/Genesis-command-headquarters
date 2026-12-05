@@ -52,11 +52,25 @@ export function ensureViews(rel, a, b) {
     if (Math.abs(pending) > 1e-6) { for (const x of [a, b]) rel.views[x].other = (rel.views[x].other || 0) + pending; settle(rel, a, b); }
     return rel.views;
   }
+  const old = rel.views || {};
   rel.views = { [a]: {}, [b]: {} };
-  if (rel.opinion) { rel.views[a].past = rel.opinion; rel.views[b].past = rel.opinion; }
+  // the first directional build kept { base, reasons: { 'war:12': { value } } } per side, with outside changes to the
+  // shared number pending against _directionalBase: carried over reason by reason
+  const pending = (rel.opinion || 0) - (rel._directionalBase ?? rel.opinion ?? 0);
+  for (const x of [a, b]) {
+    const o = old[x];
+    if (o && typeof o === 'object' && ('base' in o || 'reasons' in o)) {
+      const v = rel.views[x];
+      if (o.base) v.past = o.base;
+      if (pending) v.other = pending;
+      for (const [id, r] of Object.entries(o.reasons || {})) { const k = FIRST_BUILD[String(id).split(':')[0]] || 'other'; if (r?.value) v[k] = (v[k] || 0) + r.value; }
+    } else if (rel.opinion) rel.views[x].past = rel.opinion;
+  }
+  delete rel._directionalBase;
   settle(rel, a, b);
   return rel.views;
 }
+const FIRST_BUILD = { war: 'war_declared', denounced: 'denounced', gift: 'gifts' };
 
 /** `from`'s opinion of `to`. Relations that never had reasons read the old shared number. */
 export function opinionOf(state, from, to) {

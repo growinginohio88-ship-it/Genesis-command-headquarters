@@ -543,7 +543,7 @@ function validateBody(o, state, civ, dup) {
       const rel = state.diplomacy[pairKey(o.civId, o.targetCivId)] || { status: 'peace' };
       if (dup(p => p.targetCivId === o.targetCivId)) return 'One proposal per nation per turn';
       switch (o.action) {
-        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : o.warGoal ? checkWarGoal(state, o.civId, o.targetCivId, o.warGoal, o.goalTarget ?? null) : true;
+        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : o.warGoal ? checkWarGoal(state, o.civId, o.targetCivId, o.warGoal, o.goalTarget ?? o.goalTerritoryId ?? null) : true;
         case 'fabricate_claim': return state.territories[o.territoryId]?.owner !== o.targetCivId ? 'Choose one of their provinces' : dup(p => p.action === 'fabricate_claim') ? 'Your chancery forges one claim at a time' : canForgeClaim(state, o.civId, o.territoryId);
         case 'renounce_claims': return canRenounce(state, o.civId, o.targetCivId);
         case 'denounce': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : (rel.denouncedTurn != null && state.turn - rel.denouncedTurn < 10) ? `Already denounced recently (turn ${rel.denouncedTurn})` : true;

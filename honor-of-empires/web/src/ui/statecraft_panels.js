@@ -27,7 +27,7 @@ import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js'
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { opinionOf, opinionReasons, opinionContext } from '../sim/opinion.js';
 import { claimsOf, canForgeClaim, forgeCost, claimKindName } from '../sim/claims.js';
-import { availableWarGoals, goalName, goalHeld } from '../sim/war_goals.js';
+import { availableWarGoals, goalName, goalHeld, warGoalOf } from '../sim/war_goals.js';
 import { WAR_GOALS, CLAIMS, DIPLOMACY_COUNTERS } from '../data/diplomacy.js';
 import { pairKey } from '../sim/util.js';
 import { COVERT_OPS, covertOpReady, covertOdds, covertOpCost, networkLevel, networksOf, networkSlots, networkGrowth, tradecraft, counterIntel } from '../sim/espionage.js';
@@ -224,10 +224,10 @@ export function religionPanelHtml(state, civId) {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const f = FAITH_BY_ID[civ.faith];
   if (!f) return `<p class="note">Adopt a state faith first. Any faith whose technology you know can be adopted; where it lives still depends on how it spreads.</p>`;
-  const act = (ract, label, target = '', title = '') => `<button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+  const act = (ract, label, target = '', help = '') => `<span class="tactic-action"><button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}>${label}</button>${help ? optionHelp(label, help) : ''}</span>`;
   const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
   let h = `<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`;
-  h += `<p class="note">${isMissionaryFaith(civ.faith) ? 'A missionary faith: your missions and clergy may work in foreign provinces.' : 'Not a missionary faith: your missions and clergy deepen the faith at home.'} Clergy ranks: ${clergyLadder(civ.faith).map(esc).join(' → ')}.</p>`;
+  h += optionHelp(f.name, isMissionaryFaith(civ.faith) ? 'Missions and clergy may work in foreign provinces.' : 'Missions and clergy work within your own realm.', `Clergy ranks: ${clergyLadder(civ.faith).join(' → ')}.`);
   const head = faithHeadOf(state, civ.faith); const H = FAITH_HEADS[civ.faith];
   if (H) {
     h += `<div class="sec">${esc(H.office.toUpperCase())}</div><p class="note">${head ? `${esc(state.civilizations[head]?.displayName)} name${head === civId ? '' : 's'} the ${esc(H.title)}.` : 'The office is vacant.'} It goes to the nation of the faith that holds ${H.seats?.length ? esc(H.seats.join(' or ')) : 'the most faithful'}, else to the one with the most faithful.${H.unique ? ' The papacy is unique: only the Pope can excommunicate.' : ''}</p>`;
@@ -246,7 +246,7 @@ export function religionPanelHtml(state, civId) {
     }
   }
   const kind = institutionKindFor(civ.faith);
-  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S</div><p class="note">${esc(REL_ACTIONS.found_institution.text)} Cost: 20 influence, 120 gold, 40 stone.</p>`;
+  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
   const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
   h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60g', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
@@ -294,7 +294,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
 
   // war goals
   if (rel.status === 'war') {
-    const g = rel.warGoal;
+    const g = warGoalOf(rel);
     h += `<div class="sec">WAR GOAL</div>`;
     if (!g) h += '<p class="note">This war began without a stated goal.</p>';
     else {
@@ -325,11 +325,11 @@ export function espionagePanelHtml(state, civId, targetId) {
   const lvl = networkLevel(state, civId, targetId);
   const pct = (x) => `${Math.round(x * 100)}%`;
   let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap}</div>`;
-  h += `<p class="note">${lvl ? `Grows ${networkGrowth(state, civId, targetId)} a turn (your tradecraft ${tradecraft(state, civId)}, their counter-intelligence ${counterIntel(state, targetId)}).${lvl >= NETWORK.revealAt ? ' Deep enough to keep their lands in view.' : ` At ${NETWORK.revealAt} it keeps their lands in view.`}` : 'No network yet: plant one, and it grows every turn.'} Networks in use: ${networksOf(state, civId).length} of ${networkSlots(state, civId)}.</p>`;
+  h += `<p class="note">${lvl ? `Grows ${networkGrowth(state, civId, targetId)} a turn (your tradecraft ${tradecraft(state, civId)}, their counter-intelligence ${counterIntel(state, targetId)}).${lvl >= NETWORK.revealAt ? ' Deep enough to keep their lands in view.' : ` At ${NETWORK.revealAt} it keeps their lands in view.`}` : 'No network yet: establish one, and it grows every turn.'} Networks in use: ${networksOf(state, civId).length} of ${networkSlots(state, civId)}.</p>`;
   h += COVERT_OPS.map(op => {
     const ok = covertOpReady(state, civId, targetId, op.id);
     const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
-    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.minNetwork ? ` · needs network ${op.minNetwork}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
+    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.network ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
   }).join('');
   h += `<p class="note">Against spies in your own lands: ${ESPIONAGE_COUNTERS.foreign_spies.map(esc).join('; ')}.</p>`;
   return h;
