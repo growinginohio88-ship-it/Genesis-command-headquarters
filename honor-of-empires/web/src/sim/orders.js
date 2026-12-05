@@ -27,6 +27,7 @@ import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, talentOf, canGainGreatPerson, clergyPosts } from './great_people.js';
+import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
@@ -465,8 +466,8 @@ function validateBody(o, state, civ, dup) {
     case 'build_wonder': return dup(p => p.wonderId === o.wonderId || p.territoryId === o.territoryId) ? 'Wonder construction already queued' : validateWonderOrder(state, o.civId, o.territoryId, o.wonderId, []);
     case 'resolve_event': return validateEventChoice(state, o.civId, o.eventId, o.choiceIdx);
     case 'assign_council': {
-      const seat = COUNCIL_SEAT_BY_ID[o.seatId];
-      if (!seat) return 'Unknown council seat';
+      const seat = seatDef(state, o.civId, o.seatId);
+      if (!seat) return 'Unknown council seat for this government';
       if (!isSeatUnlocked(state, o.civId, seat)) return `Unlocks in ${seat.unlockEra} era`;
       if (o.gpId) {
         const gp = state.greatPeople?.[o.gpId];
@@ -660,7 +661,9 @@ export function applyOrder(state, o, ctx) {
     case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
     case 'set_tax': civ.taxRate = Math.round(o.rate); break;
-    case 'set_government': civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
+    case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10);
+      const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
+      if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }
       if (!civ.isTribe) ctx.news({ kind: 'government', text: `${civ.displayName} adopts ${GOVERNMENT_BY_ID[o.govId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : 1 }); break;
     case 'toggle_law': { const LD = state.lawsAndDecisions[o.civId]; LD.changed = LD.changed || {}; LD.changed[o.lawId] = state.turn; const L = LD.laws; const i = L.indexOf(o.lawId); if (o.on && i < 0) L.push(o.lawId); if (!o.on && i >= 0) L.splice(i, 1); break; }
     case 'integrate': { const t = state.territories[o.territoryId]; t.integration = Math.min(100, (t.integration ?? 100) + IC.integrateStep); break; }

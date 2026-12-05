@@ -8,6 +8,9 @@
  */
 import { TRAIT_BY_ID } from '../data/cultures.js';
 import { GP_BALANCE } from '../data/great_people.js';
+import { COUNCIL_SEATS } from '../data/council.js';
+import { isSeatUnlocked } from '../sim/council.js';
+import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
 import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, careerProgress, recruitCost, activePeopleCap } from '../sim/great_people.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,5 +43,24 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt } = {}) 
   }
   if (cands.length > 40) h += `<p class="note">${cands.length - 40} more candidates wait in the pool.</p>`;
   h += `<p class="note">Careers: people gain experience every turn they serve (more in a post that suits them) and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect * 100)}% to their effects and lengthens their service.</p>`;
+  return h;
+}
+
+/** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
+export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
+  const civ = state.civilizations[civId];
+  const council = state.councils?.[civId] || {};
+  const def = councilDefFor(civ.government);
+  const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
+  const seats = [...COUNCIL_SEATS.filter(s => isSeatUnlocked(state, civId, s)), ...unlockedGovernmentSeats(state, civId)];
+  const locked = governmentSeats(civ.government).filter(s => !isSeatUnlocked(state, civId, s));
+  let h = `<div class="sec">${esc(councilNameFor(state, civId).toUpperCase())}</div>`;
+  if (def) h += `<p class="note">Under this government: ${Object.entries(def.functionBonus || {}).map(([k, v]) => `${esc(councilSeatTitle(state, civId, k))} adds ${fx(v)}`).join(' · ')}. Appointees keep their seat if the government changes; holders of this government's own seats move to a fitting new seat or return to the reserve.</p>`;
+  for (const seat of seats) {
+    const holder = state.greatPeople?.[council[seat.id]];
+    const fits = people.filter(g => g.id !== holder?.id && (seat.preferredTraits || []).includes(g.trait)).slice(0, 3);
+    h += `<div class="row"><div class="main"><b>${esc(councilSeatTitle(state, civId, seat.id).toUpperCase())}${seat.unique ? ' <span class="pill">' + esc(civ.government?.replace(/_/g, ' ').toUpperCase()) + '</span>' : ''}</b><span>${esc(seat.area || '')}${seat.text ? ' · ' + esc(seat.text) : ''}</span><span class="cost">${holder?.alive ? `Held by ${esc(holder.name)} (${esc(TRAIT_BY_ID[holder.trait]?.name || holder.trait)})` : 'Vacant'} · best suited: ${(seat.preferredTraits || []).map(t => esc(TRAIT_BY_ID[t]?.name || t)).join(', ')}</span></div><div class="acts">${fits.map(g => orderBtn({ type: 'assign_council', seatId: seat.id, gpId: g.id }, `APPOINT ${esc(g.name.split(' ')[0].toUpperCase())}`, probe)).join('')}${holder?.alive ? orderBtn({ type: 'assign_council', seatId: seat.id, gpId: null }, 'RELIEVE', probe) : ''}</div></div>`;
+  }
+  if (locked.length) h += `<p class="note">Seats still to come: ${locked.map(s => `${esc(councilSeatTitle(state, civId, s.id))} (${esc(s.unlockTech ? s.unlockTech.replace(/_/g, ' ') + ' or ' : '')}${esc(s.unlockEra)} era)`).join(' · ')}.</p>`;
   return h;
 }
