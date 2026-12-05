@@ -39,7 +39,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     inhabited = Math.max(1, allTerrs.filter(t => t.owner).length);
     rivalsAlive = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId).length;
   }
-  const domPct = Math.round((owned / inhabited) * 100);
+  const domPct = (owned / Math.max(1, inhabited)) * 100;
 
   const sp = state.space?.[civId] || { colonies: [], done: [] };
   const activeColonies = (sp.colonies || []).filter(c => (c.arriveTurn || 0) <= (state.turn || 0)).length;
@@ -55,8 +55,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     const rel = state.diplomacy?.[[civId, o.id].sort().join('|')];
     if (rel && (rel.status === 'alliance' || rel.overlord === civId)) partners++;
   }
-  const dipPct = living.length ? Math.round((partners / living.length) * 100) : 100;
-  const inf = Math.round(state.resources?.[civId]?.influence || 0);
+  const dipPct = living.length ? (partners / living.length) * 100 : 100;
+  const inf = state.resources?.[civId]?.influence || 0;
 
   const eraIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
   const worldEra = _cache ? _cache.medianEra : medianEraOf(state);
@@ -77,8 +77,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: rivalsAlive === 0 && state.turn > 5 ? 100 : Math.min(100, Math.round((domPct / 30) * 100)),
-      detail: `${owned} provinces (${domPct}% / 30% goal)`,
+      pct: rivalsAlive === 0 && state.turn > 5 ? 100 : Math.min(state.turn > 5 && domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
+      detail: `${owned} provinces (${domPct.toFixed(1)}% / 30% goal)`,
       won: (state.turn > 5 && (domPct >= 30 || rivalsAlive === 0)),
     },
     {
@@ -101,8 +101,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: Math.min(100, Math.round(((Math.min(45, dipPct) / 45) * 70) + ((Math.min(120, inf) / 120) * 30))),
-      detail: `${dipPct}%/45% allies & vassals · ${inf}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
+      pct: Math.min(worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120 ? 100 : 99, Math.round(((Math.min(45, dipPct) / 45) * 70) + ((Math.min(120, inf) / 120) * 30))),
+      detail: `${dipPct.toFixed(1)}%/45% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
       won: worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120,
     },
   ];
