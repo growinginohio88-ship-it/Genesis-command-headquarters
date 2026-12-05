@@ -552,7 +552,7 @@ export const DECISIONS = [
   { id: 'crusade_preaching', name: 'Preach the Faith', requires: 'theology', cost: { influence: 30 }, turns: 8, cooldown: 14, effects: { conversion: 0.06 }, text: 'Lands in and around your realm convert to your faith faster for 8 turns.' },
   { id: 'faith_upheaval', hidden: true, name: 'Religious Upheaval', cost: {}, cooldown: 0, effects: { stability: -15 }, text: 'The realm changed its faith.' },
   { id: 'trading_company', name: 'Charter a Trading Company', requires: 'mercantilism', cost: { influence: 30, gold: 100 }, turns: 10, cooldown: 20, effects: { tradePct: 30, colonialPct: 25 }, text: '+30% trade and +25% colonial goods for 10 turns.' },
-  { id: 'nuclear_deterrent', name: 'Build a Nuclear Deterrent', requires: 'nuclear_fission', cost: { gold: 600, influence: 60, uranium: 20 }, cooldown: 9999, deterrent: true, text: 'Permanent. No nation without its own deterrent will declare war on you. +5 stability.' },
+  { id: 'nuclear_deterrent', name: 'Build a Nuclear Deterrent', requires: 'nuclear_fission', cost: { gold: 600, influence: 60, uranium: 20 }, cooldown: 9999, deterrent: true, text: 'Establish a nuclear deterrent and gain +5 stability. Conventional war remains possible; rival AI weighs the risk.' },
   { id: 'great_feast', name: 'Feast of Unity', requires: 'code_of_laws', cost: { influence: 40, food: 80 }, turns: 6, cooldown: 15, effects: { stability: 8, growthPct: 15 }, text: '+8 stability and +15% growth for 6 turns.' },
 ];
 DECISIONS.push(...DECISIONS_11);

@@ -407,6 +407,8 @@ export function strategicIncome(state, civId) {
   const burn = {};
   for (const a of Object.values(state.armies)) if (a.owner === civId) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
+  // Powered equipment in garrison consumes a smaller standby fuel allowance.
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner===civId&&!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
   const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
   for (const k of Object.keys(burn)) burn[k] *= burnMult;
   let extraCap = 0;

@@ -142,7 +142,7 @@ export function applyR04DecisionSpecial(state, civId, d, say) {
     }
     case 'grand_tour': { for (const g of Object.values(state.greatPeople || {})) if (g.civId === civId && g.alive && g.role && g.role !== 'none') g.careerXp = (g.careerXp || 0) + (d.amount || 6); return true; }
     case 'integration_drive': { for (const t of owned) if ((t.integration ?? 100) < 100) t.integration = Math.min(100, (t.integration ?? 100) + (d.amount || 15)); return true; }
-    case 'rebuild_lands': { for (const t of owned) if (t.devastation) t.devastation = Math.max(0, t.devastation - 40); return true; }
+    case 'rebuild_lands': { for (const t of owned) { const city=state.cities?.[t.id]; if (city?.siege) continue; if (t.devastation) t.devastation=Math.max(0,t.devastation-40); if (city&&!city.ruins&&city.damage) city.damage=Math.max(0,city.damage-25); } return true; }
     default: return false;
   }
 }
@@ -211,6 +211,7 @@ export function aiDecisionChoice(state, civId, affordable) {
     if (d.special === 'currency_reform') v = (civ.inflation || 0) >= 12 ? civ.inflation : 0; // R06b
     if (d.special === 'debt_consolidation') v = (civ.debt?.owed || 0) > 300 ? 15 : 0;
     if (d.special === 'talent_search') v = 6;
+    if (d.special === 'reduce_war_exhaustion') v += Math.min(civ.warExhaustion||0,d.amount||15)*((civ.warExhaustion||0)>=30?1.2:0.3);
     const pv = aiProjectValue(state, civId, d, v); if (pv != null) v = pv; // R04b: great works and old-resource drives
     const av = aiAdminDecisionValue(state, civId, d); // R06: amnesty, martial law and autonomy answer revolts
     if (av != null) v = d.special === 'amnesty' ? Math.max(v, av) : av;

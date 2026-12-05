@@ -40,6 +40,7 @@ export function depositsOf(mt) {
 
 /** What each unit and building of the ages costs in strategic resources (merged into their costs in rules.mjs). */
 export const UNIT_RES = {
+  nuclear_sub: { iron: 6, uranium: 3 }, supercarrier: { iron: 10, uranium: 5, oil: 3 }, titan_walker: { iron: 8, helium3: 5 }, carrier_dreadnought: { iron: 12, helium3: 7 }, antimatter_siege: { helium3: 4 },
   spearmen: { bronze: 1 }, hoplites: { bronze: 2 }, chariots: { bronze: 2 }, composite_archers: { bronze: 1 },
   swordsmen: { iron: 2 }, legionaries: { iron: 2 }, cavalry: { iron: 1 }, catapult: { iron: 2 }, horse_archers: { iron: 1 }, war_elephants: { iron: 1 }, siege_engineers: { iron: 1 },
   men_at_arms: { iron: 2 }, knights: { iron: 2, horses: 2 }, crossbowmen: { iron: 1 }, pikemen: { iron: 1 }, longbowmen: {}, trebuchet: { iron: 2 }, cog: { iron: 1 },
@@ -56,6 +57,7 @@ export const UNIT_RES = {
 };
 /** Fuel burned per unit per turn. */
 export const UNIT_FUEL = {
+  nuclear_sub: { uranium: 0.12 }, supercarrier: { uranium: 0.25, oil: 0.1 }, titan_walker: { helium3: 0.3 }, carrier_dreadnought: { helium3: 0.45 }, antimatter_siege: { helium3: 0.2 },
   motorised_infantry: { oil: 0.1 }, armored_division: { oil: 0.25 }, fighter_wing: { oil: 0.2 }, submarine: { oil: 0.15 }, battleship: { coal: 0.3 },
   mech_infantry: { oil: 0.15 }, main_battle_tank: { oil: 0.3 }, jet_fighter: { oil: 0.3 }, strategic_bomber: { oil: 0.4 }, missile_cruiser: { oil: 0.3 }, attack_helicopter: { oil: 0.25 }, sp_artillery: { oil: 0.15 }, drone_swarm: { oil: 0.1 },
   hover_tank: { helium3: 0.15 }, assault_walker: { helium3: 0.2 }, starfighter_wing: { helium3: 0.2 }, void_dreadnought: { helium3: 0.5 }, orbital_battlestation: { helium3: 0.3 },
@@ -64,7 +66,7 @@ export const BUILDING_RES = {
   smithy: { bronze: 2 }, castle: { iron: 4 }, star_fort: { iron: 4, saltpetre: 2 }, factory: { iron: 6, coal: 4 }, fortified_line: { iron: 8 },
   nuclear_plant: { uranium: 6 }, fusion_reactor: { helium3: 4 }, antimatter_reactor: { helium3: 6 },
 };
-export const BUILDING_FUEL = { factory: { coal: 0.4 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 } };
+export const BUILDING_FUEL = { factory: { coal: 0.4 }, refinery: {}, nuclear_plant: { uranium: 0.15 }, fusion_reactor: { helium3: 0.15 }, antimatter_reactor: { helium3: 0.2 } };
 /** Extraction buildings (new in 0.11; the Refinery already exists). */
 export const EXTRACTION_BUILDINGS = [
   { id: 'mine', name: 'Mine', requires: 'bronze_working', free: true, cost: { wood: 40, stone: 20, gold: 30 }, years: 10, effects: { stone: 0.2 }, text: 'Doubles the bronze, iron, saltpetre, coal or uranium of this land. Takes no building slot.' },

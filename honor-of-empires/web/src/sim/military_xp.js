@@ -9,7 +9,7 @@
  */
 import { townEffects } from './towns.js';
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
-import { ensureGoldCommanderSkill } from './war_depth.js';
+import { ensureGoldCommanderSkill, isArmyInSupply } from './war_depth.js';
 import { zonesOf } from './sea.js';
 import { isArmorUnit } from './warfare_24.js';
 
@@ -194,7 +194,7 @@ export function grantArmyExperience(army, won, intensity = 1) {
  * Heal/reinforce damaged armies in friendly territory by pulling living soldiers from national manpower.
  * (1.0 manpower unit = 1,000 recruits). Dilutes veteran XP slightly if massive rookie replacements arrive.
  */
-export function reinforceArmiesFromManpower(state, menPerUnitFn) {
+export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0) {
   for (const army of Object.values(state.armies || {})) {
     if (!army?.hp || !army.units) continue;
     const t = state.territories?.[army.territoryId];
@@ -205,7 +205,8 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn) {
     if (!res || (res.manpower || 0) <= 0.01) continue;
 
     const hasBarracks = !!city?.buildings?.includes('barracks');
-    const healRate = hasBarracks ? 0.35 : 0.22;
+    const bonus = Math.max(0,Math.min(0.12,Number(bonusRate(army))||0));
+    const healRate = (hasBarracks ? 0.35 : 0.22) + (bonus && isArmyInSupply(state,army) ? bonus : 0);
 
     for (const [u, n] of Object.entries(army.units)) {
       if (n <= 0) continue;
