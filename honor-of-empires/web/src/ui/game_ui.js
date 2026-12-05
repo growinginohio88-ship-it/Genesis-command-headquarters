@@ -392,7 +392,7 @@ export class GameUI {
       const bid = pendBats[idx];
       const br = reports.find(x => x.id === bid);
       const battleEra = br?.eraId || this.player()?.eraId || 'ancient';
-      if (br?.territoryId) this.map.triggerEffect('clash', br.territoryId);
+      if (br?.territoryId) this.map.triggerEffect(br.naval ? 'naval' : 'clash', br.territoryId);
       if (idx === 0 || !auto) this.playCue('battle', battleEra);
       if (auto) {
         if (br) this.toast(`${br.name}: ${br.winnerId === pid ? br.winRankLabel : br.loseRankLabel}`);
