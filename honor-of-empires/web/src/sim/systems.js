@@ -870,10 +870,26 @@ function researchAndEraChecks(s) {
 }
 
 /* ---------- 9. military: movement, battles, sieges, raids, conquest ---------- */
+/** Player fortification automation is opt-in per commanded army, never a research side effect. */
+export function buildDelegatedTrenches(s) {
+  const built=new Set();
+  for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
+    const civ=s.civilizations?.[army.owner], tid=army.territoryId, tile=s.territories?.[tid];
+    if(!civ?.isPlayer || !civ.alive || !army.auto || !army.generalId || !s.greatPeople?.[army.generalId]?.alive || isFleet(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
+    if(army.order && !['defend','hold'].includes(army.order.stance)) continue;
+    if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner && atWar(s,army.owner,s.territories[n].owner))) continue;
+    const res=s.resources?.[army.owner], level=tile.fieldWorks?.trenches||0;
+    if(level>=3 || (res?.gold||0)<160*(1+level*.45) || (res?.stone||0)<80*(1+level*.45)) continue;
+    const result=buildFieldWork(s,army.owner,tid,'trenches');
+    if(result.ok){built.add(army.owner);news(s)({kind:'front',text:army.name+' constructs a defensive trench line.',civIds:[army.owner],territoryId:tid,importance:1});}
+  }
+  return built.size;
+}
 function militaryUpdates(s) {
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
+  buildDelegatedTrenches(s);
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
@@ -1223,7 +1239,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   for (const army of def) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s,army.owner,"trench_warfare") && knows(s,army.owner,"telegraph") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     const before = countArmiesMen([army]);
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     const loss = before > 0 ? Math.max(0, (before - countArmiesMen([army])) / before) : 0;
@@ -1952,7 +1968,7 @@ function advanceAiEvolution(s) {
     if (known.includes('aviation') && civ.airMission !== arch.airMission) {
       setAirMission(s, id, arch.airMission || 'superiority');
     }
-    if (civ.eraId === 'future' && !civ.galacticDoctrine && known.includes('orbital_mechanics') && (st.influence || 0) >= 25) {
+    if (!civ.galacticDoctrine && known.includes('orbital_mechanics') && (st.influence || 0) >= 25) {
       setGalacticDoctrine(s, id, arch.galDoctrine || 'imperial_armada');
     }
     if (known.includes('currency') && civ.shortages && (st.gold || 0) > 260) {

@@ -21,6 +21,7 @@ import {
   engagementPhaseIntensity,
   tacticalCommandExecution,
   delegatedBattlePlan,
+  combatProfile, combatPhases, domainPhase, domainForceProfile, domainPhaseModifier, sharedCombatProfile,
   engagementShouldCollapse,
   airCombatLossShare,
 } from '../../honor-of-empires/web/src/sim/combat_operations.js';
@@ -152,10 +153,10 @@ test('strategic bombing mission stays locked until its own technology is researc
 });
 
 test('future orbital fleets fight at war and damage only orbital unit stacks', () => {
-  const s = state(['orbital_mechanics']);
+  const s = state(['orbital_mechanics','starfighters']);
   s.civilizations.c.eraId = 'future';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
-  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.research.enemy = { known: ['orbital_mechanics','starfighters'] };
   s.diplomacy ??= {};
   s.diplomacy['c|enemy'] = { status: 'war' };
   s.armies = {
@@ -183,11 +184,11 @@ test('future orbital fleets fight at war and damage only orbital unit stacks', (
   assert.equal(messages[0].kind, 'battle');
 });
 
-test('orbital fleet combat requires future-era Orbital Mechanics and a declared war', () => {
+test('orbital fleet combat requires researched unit technology and declared war, not era', () => {
   const s = state(['orbital_mechanics']);
   s.civilizations.c.eraId = 'modern';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
-  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.research.enemy = { known: ['orbital_mechanics','starfighters'] };
   s.diplomacy ??= {};
   s.armies = {
     own: { id: 'own', owner: 'c', units: { starfighter_wing: 2 } },
@@ -195,7 +196,8 @@ test('orbital fleet combat requires future-era Orbital Mechanics and a declared 
   };
   assert.equal(orbitalFleetPower(s, 'c'), 0);
   assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
-  s.civilizations.c.eraId = 'future';
+  s.research.c.known.push('starfighters');
+  assert.ok(orbitalFleetPower(s,'c') > 0);
   s.diplomacy['c|enemy'] = { status: 'peace' };
   s.turn += 1;
   assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
@@ -241,4 +243,27 @@ test('delegated plans respect research and condition; direct command always has 
   assert.equal(delegatedBattlePlan(s, army, 'assessment'), 'hold_line');
   assert.ok(tacticalCommandExecution(s, army) > 0);
   assert.ok(tacticalCommandExecution(s, {...army, generalId: 'g'}) > tacticalCommandExecution(s, army));
+});
+
+
+test('domain phases and specialized equipment are gated by research, not the era label',()=>{
+  const s=state([]);s.civilizations.c.eraId='future';
+  assert.equal(combatProfile(s,'c','land'),'simple');
+  assert.equal(combatProfile(s,'c','naval'),'simple');
+  assert.equal(domainPhase('simple',12),'engagement');
+  s.research.c.known.push('telegraph','mechanized_warfare','field_artillery','ocean_navigation');
+  assert.equal(combatProfile(s,'c','land'),'industrial');
+  assert.deepEqual(combatPhases('industrial'),['preparation','offensive','exploitation','consolidation']);
+  assert.equal(combatProfile(s,'c','naval'),'naval_ocean');
+  const armor=domainForceProfile(s,'c',{armored_division:3});
+  assert.ok(domainPhaseModifier(s,'c',armor,{},'exploitation')>1);
+  assert.equal(domainPhaseModifier(s,'c',armor,{},'preparation'),1);
+  assert.ok(domainPhaseModifier(s,'c',armor,{},'exploitation','land',{lowSupply:true})<domainPhaseModifier(s,'c',armor,{},'exploitation'));
+  assert.equal(domainForceProfile(s,'c',{starfighter_wing:10}).total,0);
+  assert.equal(combatCapabilityUnlocked(s,'c','total_defense'),false);
+  assert.equal(combatCapabilityUnlocked(s,'c','total_war'),false);
+  s.research.c.known.push('trench_warfare','total_war');
+  assert.equal(combatCapabilityUnlocked(s,'c','total_defense'),true);
+  assert.equal(combatCapabilityUnlocked(s,'c','total_war'),true);
+  assert.equal(combatCapabilityUnlocked(s,'c','mechanized_breakthrough'),true);
 });

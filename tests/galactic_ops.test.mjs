@@ -12,7 +12,7 @@ function state() {
       c: { id: 'c', displayName: 'Player', alive: true, eraId: 'future', galacticDoctrine: 'imperial_armada' },
       e: { id: 'e', displayName: 'Enemy', alive: true, eraId: 'future' },
     },
-    research: { c: { known: ['orbital_mechanics'] } },
+    research: { c: { known: ['orbital_mechanics','starfighters','powered_armour','laser_weapons','orbital_logistics'] } },
     territories: { t: { id: 't', owner: 'e', devastation: 0 } },
     cities: { t: { territoryId: 't', name: 'Enemy City', wallHp: 100, damage: 0, buildings: [], garrison: {}, ruins: false } },
     diplomacy: { 'c|e': { status: 'war' } },
@@ -45,7 +45,9 @@ test('all four Galactic Operations execute, charge exact cost and publish a news
 
 test('Galactic Operations eligibility explains era, technology, target, war, cost, cooldown, orbit and shield restrictions', () => {
   let s = state(); s.civilizations.c.eraId = 'modern';
-  assert.match(galacticOpEligibility(s, 'c', 't', 'orbital_drop'), /Future Era/);
+  assert.equal(galacticOpEligibility(s, 'c', 't', 'orbital_drop'), true, 'technology not era label controls eligibility');
+  s = state(); s.research.c.known = ['orbital_mechanics'];
+  assert.match(galacticOpEligibility(s,'c','t','ion_cannon'), /laser weapons/);
   s = state(); s.research.c.known = [];
   assert.match(galacticOpEligibility(s, 'c', 't', 'orbital_drop'), /Orbital Mechanics/);
   s = state(); s.territories.t.owner = 'c';

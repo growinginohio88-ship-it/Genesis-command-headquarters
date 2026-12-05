@@ -349,7 +349,7 @@ export function planAI(s, expectedTurn) {
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
         const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
-        const want = P(id) > knownPower(s, e, id) * 1.2 ? 'advance' : 'hold';
+        const want = knows(s,id,'total_war') && P(id) > knownPower(s, e, id) * 1.2 ? 'advance' : 'hold';
         if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
         const free = Object.values(s.armies).filter(a => a.owner === id && !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
@@ -726,8 +726,15 @@ export function planAI(s, expectedTurn) {
     if (!enemies.length) continue;
     const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
     const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
+    const assigned = new Set();
+    if(knows(s,id,'telegraph')) for(const enemy of enemies.sort()){
+      if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
+      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
+      if(free.length<2) continue;
+      if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold'})) for(const a of free) assigned.add(a.id);
+    }
     for (const a of (armiesByOwner.get(id) || [])) {
-      if (a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      if (assigned.has(a.id) || a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
       // storm a breached city we are besieging
