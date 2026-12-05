@@ -126,7 +126,7 @@ function fileSprite(path) {
   if (!rec) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
     img.onload = () => { rec.ready = true; notifySpriteLoad(); };
-    img.onerror = () => { rec.failed = true; };
+    img.onerror = () => { rec.failed = true; notifySpriteLoad(); };
     img.src = path; FILES.set(path, rec);
   }
   return rec.ready ? rec.img : null;
@@ -224,11 +224,13 @@ export function sprite(sheet, culture, type, opts = {}) {
     // Keep the late-quarry key intact so six-people art can select its industrial quarry file.
     const direct = foundationalSprite(sheet, culture, type, opts);
     if (direct) return direct;
-    return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type === 'quarry_late' ? 'quarry_early' : type, opts);
+    return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type, opts);
   }
   // All eight expansion cultures have direct late-quarry cutouts; keep legacy fallback on failure.
   if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
+  // Legacy atlases only contain an early quarry. Both the cache key and lookup must use that sheet.
   const atlasType = type === 'quarry_late' ? 'quarry_early' : type;
+  if (type === 'quarry_late') sheet = 'exp_01_improvements_early';
   const key = `${sheet}|${culture}_${atlasType}`;
   const hit = CUTS.get(key); if (hit) return hit;
   const r = ATLAS[sheet]?.[`${culture}_${atlasType}`]; if (!r) return null;
