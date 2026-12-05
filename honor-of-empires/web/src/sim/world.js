@@ -332,7 +332,8 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
   const rng=createRng(hashString('configured-world:'+seed));
   const ids=MAP.ids.slice(), owners=new Map(),civs={},reserved=new Set(),usedNames=new Set();
   const full=aiDensity==='Full';
-  const pool=ids.filter(id=>full||terr(id).terrain!=='arctic');
+  // Explicit coverage counts all canonical land; Arctic homelands remain selectable at any density.
+  const pool=ids.slice();
   const poolSet=new Set(pool);
   const desiredPeople=selected?.people||people||'Plains People';
   const p=PEOPLES[desiredPeople]||PEOPLES['Plains People'];
