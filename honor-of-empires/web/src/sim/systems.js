@@ -51,7 +51,7 @@ import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft
 import { manpowerFactor } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
-import { armyPower, legacyScoreForCiv } from './legacy_score.js';
+import { armyPower, legacyScoreForCiv, withLegacyCache } from './legacy_score.js';
 import { syncShares, shiftFaith, shareOf as faithShareOf, setFaithWhole } from './faith_shares.js';
 import { SHARES } from '../data/religion_r07.js';
 import { advanceDirectionalOpinion, recordOpinionReason } from './diplomacy_depth.js';
@@ -61,6 +61,9 @@ import { tacticEligibility, tacticsFor } from './tactics.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
 const ownedBy = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
+/** Legacy scores and nation modifiers computed once for everything fn reads (the world must not change inside):
+ *  the score update and the victory checks evaluate every nation several times a turn. */
+const scoredOnce = (s, fn) => withModsCache(s, () => withLegacyCache(s, fn));
 /** Each nation runs on its own era's clock (no civId → the world's leading age, for world-wide effects). */
 const years = (s, civId) => civYears(s, civId);
 const pace = (s, civId) => civPace(s, civId);
@@ -1796,7 +1799,7 @@ function diplomacyUpdates(s) {
   // a nation close to victory is resented: the world's opinion of it sours each turn (harder at higher difficulty)
   if (s.turn % 2 === 0) { // checked every other turn (the race moves slowly), at double strength
     const D = difficultyOf(s); let lead = null, best = 0;
-    for (const [cid, v] of victoryRace(s)) if (v.pct > best) { best = v.pct; lead = cid; }
+    for (const [cid, v] of scoredOnce(s, () => victoryRace(s))) if (v.pct > best) { best = v.pct; lead = cid; }
     if (lead && best >= Math.max(40, Math.min(90, 70 / D.rivalry))) {
       for (const [k, rel] of Object.entries(s.diplomacy)) {
         if (!k.split('|').includes(lead) || rel.overlord) continue;
@@ -1910,7 +1913,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); advanceSpyNetworks(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); advanceSpyNetworks(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };
