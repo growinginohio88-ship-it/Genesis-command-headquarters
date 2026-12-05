@@ -385,7 +385,13 @@ function validateBody(o, state, civ, dup) {
       if (!['move', 'attack', 'defend', 'raid', 'retreat'].includes(o.stance)) return 'Unknown command';
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
       if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
-      if (frontOf(state, o.armyId)) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
+      const engaged = Object.values(state.activeEngagements || {}).some(e => e.territoryId === a.territoryId && [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].includes(a.id));
+      if (frontOf(state, o.armyId) && !(engaged && o.stance === 'retreat')) return `${a.name} serves on ${frontOf(state, o.armyId).name}: release it from the front first`;
+      if (engaged && o.stance === 'retreat') {
+        const routes = isFleet(a) ? fleetNeighbors(state, a.owner, a.territoryId, friendlyPort(state,a.owner)) : (terr(a.territoryId)?.adj || []);
+        if (!routes.includes(o.targetId)) return 'Choose an adjacent withdrawal route';
+        if (Object.values(state.armies).some(enemy => enemy.territoryId === o.targetId && isFleet(enemy) === isFleet(a) && atWar(state,a.owner,enemy.owner))) return 'Enemy forces block that withdrawal route';
+      }
       if (dup.any(p => p.type === 'create_front' && p.armyIds?.includes(o.armyId))) return `${a.name} is joining a front`;
       if (isFleet(a)) {
         if (!['move', 'attack', 'retreat'].includes(o.stance)) return 'Fleets can sail, blockade, or withdraw';
