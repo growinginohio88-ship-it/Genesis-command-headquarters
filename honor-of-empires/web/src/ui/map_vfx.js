@@ -60,7 +60,7 @@ export class MapVFXEngine {
     if(this.perfMode==='minimal'||lodTier!=='tactical'||!inBounds(x,y,viewport,40))return;
     const e=normalizeEra(era), early=['ancient','bronze','iron','medieval'].includes(e);
     const p=this._allocParticle();
-    Object.assign(p,{active:true,kind:'impact',x,y,age:0,life:0.42,size:early?4:6,
+    Object.assign(p,{active:true,kind:e==='future'?'future_contact':'impact',x,y,age:0,life:e==='future'?0.65:0.42,size:early?4:6,
       color:e==='future'?'#81d8ef':early?'#d7bb88':'#e8b875',alpha:0.65});
     if(!early&&e!=='future'){
       const s=this._allocParticle();
@@ -80,6 +80,13 @@ export class MapVFXEngine {
     const p=this._allocParticle();
     Object.assign(p,{active:true,kind:'campaign_event',eventKind:kind,x,y,age:0,life:1.1,size:14,
       color:kind==='capture'?'#e2c081':kind==='air'?'#b8daef':'#81b9d2',alpha:0.8});
+  }
+  spawnFutureOperation(x,y,operation,viewport,lodTier='tactical') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,60))return;
+    if(!['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(operation))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:'future_operation',operation,x,y,age:0,life:1.65,size:18,
+      color:operation==='turbolaser_barrage'?'#e3b18a':operation==='orbital_blockade'?'#e0c68c':'#88dedf',alpha:0.8});
   }
   spawnOrbitalStrike(x, y, viewport, lodTier = 'tactical', color = '#3ce6ff') {
     if (this.perfMode === 'minimal' || lodTier === 'strategic' || !inBounds(x, y, viewport, 80)) return;
@@ -191,6 +198,25 @@ export class MapVFXEngine {
         } else if (p.kind === 'smoke') {
           p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = p.alpha * fade; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + t * 1.4), 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === 'future_contact') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.lineWidth=1.5;
+          for(let j=0;j<2;j++){const r=4+t*13+j*4;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
+          for(let j=0;j<4;j++){const a=j*Math.PI/2;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*5,p.y+Math.sin(a)*5);ctx.lineTo(p.x+Math.cos(a)*(9+t*9),p.y+Math.sin(a)*(9+t*9));ctx.stroke();}
+        } else if (p.kind === 'future_operation') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.fillStyle=p.color;ctx.lineWidth=2;
+          const r=10+t*16;
+          if(p.operation==='orbital_drop'){
+            const y=p.y-44*(1-t);ctx.beginPath();ctx.moveTo(p.x,y-8);ctx.lineTo(p.x+5,y+5);ctx.lineTo(p.x-5,y+5);ctx.closePath();ctx.fill();
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+          }else if(p.operation==='turbolaser_barrage'){
+            ctx.beginPath();ctx.moveTo(p.x,p.y-45);ctx.lineTo(p.x,p.y);ctx.stroke();
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+          }else if(p.operation==='ion_cannon'){
+            ctx.beginPath();for(let j=0;j<9;j++){const a=j*Math.PI/4,rr=j%2?r*.68:r;const x=p.x+Math.cos(a)*rr,y=p.y+Math.sin(a)*rr;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+          }else{
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,r+5,0,Math.PI*2);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(p.x-6,p.y);ctx.lineTo(p.x+6,p.y);ctx.stroke();
+          }
         } else if (p.kind === 'impact' || p.kind === 'development') {
           ctx.globalAlpha=p.alpha*fade; ctx.strokeStyle=p.color; ctx.lineWidth=1.5;
           ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(0.4+t),0,Math.PI*2); ctx.stroke();
