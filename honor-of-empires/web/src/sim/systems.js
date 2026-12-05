@@ -4,7 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultip
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, tacticalCommandExecution, delegatedBattlePlan } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, tacticalCommandExecution, delegatedBattlePlan, sharedCombatProfile, combatPhases, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
@@ -1181,15 +1181,20 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
   if (engagement.lastAdvancedTurn === s.turn) return;
-  const depth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
-  const phase = engagementPhaseForRound(engagement.rounds + 1, depth);
+  const domain = naval ? 'naval' : 'land';
+  const profile = sharedCombatProfile(s,aCiv,dCiv,domain);
+  const depth = combatPhases(profile).length;
+  const phase = domainPhase(profile, engagement.rounds + 1);
   const intensity = engagementPhaseIntensity(phase);
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
-  const sky = naval ? { attacker: 1, defender: 1 } : airCombatMults(s, tid, aCiv, dCiv, au, du);
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
+  const sky = airCombatMults(s, tid, aCiv, dCiv, au, du);
+  const aProfile = domainForceProfile(s,aCiv,au), dProfile = domainForceProfile(s,dCiv,du);
+  const aDomain = domainPhaseModifier(s,aCiv,aProfile,dProfile,phase,domain,{lowSupply:att.every(a=>a.lowSupply)});
+  const dDomain = domainPhaseModifier(s,dCiv,dProfile,aProfile,phase,domain,{lowSupply:def.every(a=>a.lowSupply)});
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * aDomain * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * dDomain * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
@@ -1229,8 +1234,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerEncircled = aEnc;
   engagement.defenderEncircled = dEnc;
   engagement.phaseDepth = depth;
+  engagement.domain = domain;
+  engagement.combatProfile = profile;
   engagement.phase = phase;
-  engagement.nextPhase = engagementPhaseForRound(engagement.rounds + 1, depth);
+  engagement.nextPhase = domainPhase(profile,engagement.rounds + 1);
   const tacticLabel = armies => [...new Set(armies.map(army => tacticOf(s, army, army.units)).filter(Boolean))]
     .map(id => TACTICS[id]?.name).filter(Boolean).join(" / ");
   const attackerTactics = tacticLabel(att), defenderTactics = tacticLabel(def);
@@ -1240,7 +1247,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
-  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
+  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.updatedTurn = s.turn;
   engagement.roundHistory ??= [];
   engagement.roundHistory.push({round: engagement.rounds, turn:s.turn, phase, attackerRemaining:engagement.attackerRemaining, defenderRemaining:engagement.defenderRemaining, attackerResolve:engagement.attackerResolve, defenderResolve:engagement.defenderResolve, attackerPressure:engagement.attackerPressure});
