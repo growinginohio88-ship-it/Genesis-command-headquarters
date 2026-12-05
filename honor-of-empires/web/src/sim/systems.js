@@ -1033,7 +1033,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
       (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
     const planMultiplier = Math.max(0.5, 1 + planPct / 100);
-    total += strength * planMultiplier * (strengthOptions.air || !opposingArmies.length
+    total += strength * planMultiplier * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
@@ -1303,8 +1303,9 @@ export function tacticMult(mine, theirs, units, defending) {
 export function armyTacticMultiplier(s, army, opposingArmies, defending = false) {
   const enemy = (opposingArmies || []).filter(a => unitCount(a?.units) > 0);
   const enemyTotal = enemy.reduce((n, a) => n + unitCount(a.units), 0);
-  if (!army || !enemyTotal) return 1;
+  if (!army) return 1;
   const mine = tacticOf(s, army, army.units);
+  if (!enemyTotal) return tacticMult(mine, null, army.units, defending);
   let weighted = 0;
   for (const opponent of enemy) {
     const enemyWeight = unitCount(opponent.units) / enemyTotal;
