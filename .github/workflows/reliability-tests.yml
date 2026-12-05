@@ -3,6 +3,7 @@ name: Honor of Empires Reliability Tests
 on:
   push:
     branches:
+      - main
       - work/reliability-wo017-019-021-016
   pull_request:
     branches:
@@ -81,7 +82,7 @@ jobs:
       - name: Military supply and casualty acceptance
         run: node --experimental-default-type=module tests/military/military_supply_acceptance.test.mjs
       - name: Combat operations and technology gates acceptance
-        run: node --experimental-default-type=module --test tests/military/combat_operations_acceptance.test.mjs tests/battle_phases_r10.test.mjs tests/nation_identity_r08.test.mjs tests/unit_catalog_r10.test.mjs tests/victory_pacing_11.test.mjs
+        run: node --experimental-default-type=module --test tests/military/combat_operations_acceptance.test.mjs tests/battle_phases_r10.test.mjs tests/nation_identity_r08.test.mjs tests/unit_catalog_r10.test.mjs tests/victory_pacing_11.test.mjs tests/sieges_raids_r10.test.mjs
       - name: Persistent engagements and retreat acceptance
         run: node --experimental-default-type=module --test tests/military/persistent_engagements_acceptance.test.mjs
       - name: Military air combat and retraining regression
