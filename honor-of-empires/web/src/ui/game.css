@@ -870,3 +870,10 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
 .act.primary .gi .ink{fill:#1b1303;}
 /* WO-021c C8: dim glyphs with their locked row labels. */
 .row.locked .gi{opacity:.45;}
+
+/* Approved WO-025 cinematic panel. The poster remains visible if decoding fails. */
+.wo025-scene{position:relative;isolation:isolate;margin:8px 0 12px;aspect-ratio:16/9;overflow:hidden;border:1px solid #8f7444;border-radius:8px;background:#101721;box-shadow:0 4px 14px #0007}
+.wo025-scene>img,.wo025-scene>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.wo025-scene>figcaption{position:absolute;z-index:2;inset:auto 0 0;padding:15px 8px 6px;background:linear-gradient(transparent,#081019e8);color:#e4d2af;text-transform:uppercase;letter-spacing:.07em;font-size:10px;text-align:center;pointer-events:none}
+.no-motion .wo025-scene>video{display:none}
+@media(prefers-reduced-motion:reduce){.wo025-scene>video{display:none}}

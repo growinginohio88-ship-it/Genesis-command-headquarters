@@ -73,6 +73,14 @@ export class MapVFXEngine {
     const p=this._allocParticle();
     Object.assign(p,{active:true,kind:'development',x,y,age:0,life:1.05,size:13,color:'#e2c081',alpha:0.72});
   }
+  // Event markers are symbolic, not invented flight paths or fabricated damage.
+  spawnCampaignEvent(x,y,kind,viewport,lodTier='mid') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40))return;
+    if(!['capture','air','naval'].includes(kind))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:'campaign_event',eventKind:kind,x,y,age:0,life:1.1,size:14,
+      color:kind==='capture'?'#e2c081':kind==='air'?'#b8daef':'#81b9d2',alpha:0.8});
+  }
   spawnOrbitalStrike(x, y, viewport, lodTier = 'tactical', color = '#3ce6ff') {
     if (this.perfMode === 'minimal' || lodTier === 'strategic' || !inBounds(x, y, viewport, 80)) return;
     const b = this._allocParticle();
@@ -188,6 +196,14 @@ export class MapVFXEngine {
           ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(0.4+t),0,Math.PI*2); ctx.stroke();
           if(p.kind==='impact') { ctx.globalAlpha=p.alpha*fade*0.65;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*0.32*fade,0,Math.PI*2);ctx.fill(); }
           else {ctx.beginPath();ctx.moveTo(p.x-4,p.y-4-t*8);ctx.lineTo(p.x,p.y-8-t*8);ctx.lineTo(p.x+4,p.y-4-t*8);ctx.stroke();}
+        } else if(p.kind === 'campaign_event') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.lineWidth=1.5;
+          const r=p.size*(0.6+t*0.8);
+          ctx.beginPath();
+          if(p.eventKind==='air') {ctx.moveTo(p.x-r,p.y-4);ctx.lineTo(p.x,p.y-r);ctx.lineTo(p.x+r,p.y-4);ctx.moveTo(p.x,p.y-r);ctx.lineTo(p.x,p.y+3);}
+          else if(p.eventKind==='naval') {for(let j=0;j<2;j++){ctx.moveTo(p.x-r,p.y+j*5);ctx.quadraticCurveTo(p.x-r/2,p.y-5+j*5,p.x,p.y+j*5);ctx.quadraticCurveTo(p.x+r/2,p.y+5+j*5,p.x+r,p.y+j*5);}}
+          else {ctx.moveTo(p.x-4,p.y+8);ctx.lineTo(p.x-4,p.y-r);ctx.lineTo(p.x+9,p.y-r+4);ctx.lineTo(p.x-4,p.y-r+8);}
+          ctx.stroke();
         } else if (p.kind === 'flash') {
           ctx.globalAlpha = p.alpha * fade; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + t * 0.8), 0, Math.PI * 2); ctx.fill();

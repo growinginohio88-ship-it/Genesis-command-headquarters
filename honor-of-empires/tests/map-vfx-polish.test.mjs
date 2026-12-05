@@ -31,3 +31,12 @@ e.spawnClash(80,70,'future',vp);
 e.spawnDevelopment(80,70,vp);
 assert.equal(e.active,false);
 console.log('Map VFX target, era, LOD, and reduced-motion checks passed');
+
+for(const kind of ['capture','air','naval']){
+ const fx=new MapVFXEngine(); fx.spawnCampaignEvent(80,70,kind,vp);
+ assert.equal(live(fx,'campaign_event').length,1);
+ assert.equal(live(fx,'campaign_event')[0].eventKind,kind);
+ fx.updateAndDraw(ctx,.05,vp); fx.setPerfMode('minimal');
+ fx.spawnCampaignEvent(80,70,kind,vp);
+ assert.equal(fx.active,false);
+}
