@@ -40,6 +40,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, rei
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
+import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { learnTech } from './tech.js';
@@ -576,6 +577,23 @@ function greatPeopleTurn(s) {
     if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
     else if (c.gpAutomation) autoAppoint(s, id);
   }
+}
+/**
+ * R04 AI parity: after the strategic AI has planned, each AI nation may change one law and proclaim one decision a
+ * turn, through the same validated, paid orders the player uses (sim/laws.js aiLawChoice / aiDecisionChoice).
+ */
+function planStatecraftAI(s, expectedTurn, orders) {
+  const out = orders.slice();
+  for (const id of civIds(s)) {
+    const c = s.civilizations[id]; if (c.isPlayer || c.isTribe) continue;
+    if ((hashString(`law:${id}:${expectedTurn}`) % 3) === 0) { // laws are reconsidered every few turns, not every turn
+      const law = aiLawChoice(s, id);
+      if (law) { const o = { orderId: `ai-${expectedTurn}-${id}-law`, expectedTurn, civId: id, type: 'toggle_law', ...law }; if (validateOrder(o, s, out) === true) out.push(o); }
+    }
+    const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, out));
+    if (dec && !out.some(p => p.civId === id && p.type === 'decision')) { const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec }; if (validateOrder(o, s, out) === true) out.push(o); }
+  }
+  return out;
 }
 /* ---------- 6. economy and upkeep ---------- */
 function economyAndUpkeep(s) {
@@ -1858,7 +1876,7 @@ export function scoreUpdate(s) {
 export function createSystems() {
   return {
     validateOrder: (order, state, pending) => validateOrder(order, state, pending),
-    planAI: (snapshot, { expectedTurn }) => planAI(snapshot.state ?? snapshot, expectedTurn),
+    planAI: (snapshot, { expectedTurn }) => { const st = snapshot.state ?? snapshot; return planStatecraftAI(st, expectedTurn, planAI(st, expectedTurn)); },
     resolveOrders: (s, orders) => resolveOrders(s, orders),
     civilizationAndCityUpdates,
     // stages that cannot change a nation's modifiers share one civMods cache (tech learned → that nation's entry is dropped)

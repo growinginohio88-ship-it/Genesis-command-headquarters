@@ -1,4 +1,5 @@
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
+import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
 import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './units_expanded.js';
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText } from './tech_tree.js';
@@ -430,6 +431,8 @@ export const LAWS = [
 ];
 LAWS.push(...EXTRA_TECH_LAWS);
 LAWS.push(...LAWS_11);
+for (const l of LAWS) Object.assign(l, { category: 'administration', ...EXISTING_LAW_META[l.id] }); // R04: categories and exclusive groups
+LAWS.push(...LAWS_R04);
 for (const l of LAWS) if (LAW_WE_11[l.id]) { l.effects = { ...l.effects, warExhaustionPct: LAW_WE_11[l.id] }; l.text = `${l.text} War exhaustion builds ${Math.abs(LAW_WE_11[l.id])}% slower.`; }
 export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
@@ -533,4 +536,6 @@ export const DECISIONS = [
   { id: 'great_feast', name: 'Feast of Unity', requires: 'code_of_laws', cost: { influence: 40, food: 80 }, turns: 6, cooldown: 15, effects: { stability: 8, growthPct: 15 }, text: '+8 stability and +15% growth for 6 turns.' },
 ];
 DECISIONS.push(...DECISIONS_11);
+for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
+DECISIONS.push(...DECISIONS_R04);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

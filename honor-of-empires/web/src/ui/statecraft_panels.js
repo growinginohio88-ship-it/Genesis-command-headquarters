@@ -11,6 +11,7 @@ import { GP_BALANCE } from '../data/great_people.js';
 import { COUNCIL_SEATS } from '../data/council.js';
 import { isSeatUnlocked } from '../sim/council.js';
 import { councilDefFor, councilNameFor, councilSeatTitle, unlockedGovernmentSeats, governmentSeats } from '../sim/government_councils.js';
+import { lawCapacity, canEnactLaw, lawsByCategory, decisionsByCategory } from '../sim/laws.js';
 import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, careerProgress, recruitCost, activePeopleCap } from '../sim/great_people.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,5 +63,46 @@ export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
     h += `<div class="row"><div class="main"><b>${esc(councilSeatTitle(state, civId, seat.id).toUpperCase())}${seat.unique ? ' <span class="pill">' + esc(civ.government?.replace(/_/g, ' ').toUpperCase()) + '</span>' : ''}</b><span>${esc(seat.area || '')}${seat.text ? ' · ' + esc(seat.text) : ''}</span><span class="cost">${holder?.alive ? `Held by ${esc(holder.name)} (${esc(TRAIT_BY_ID[holder.trait]?.name || holder.trait)})` : 'Vacant'} · best suited: ${(seat.preferredTraits || []).map(t => esc(TRAIT_BY_ID[t]?.name || t)).join(', ')}</span></div><div class="acts">${fits.map(g => orderBtn({ type: 'assign_council', seatId: seat.id, gpId: g.id }, `APPOINT ${esc(g.name.split(' ')[0].toUpperCase())}`, probe)).join('')}${holder?.alive ? orderBtn({ type: 'assign_council', seatId: seat.id, gpId: null }, 'RELIEVE', probe) : ''}</div></div>`;
   }
   if (locked.length) h += `<p class="note">Seats still to come: ${locked.map(s => `${esc(councilSeatTitle(state, civId, s.id))} (${esc(s.unlockTech ? s.unlockTech.replace(/_/g, ' ') + ' or ' : '')}${esc(s.unlockEra)} era)`).join(' · ')}.</p>`;
+  return h;
+}
+
+const costLine = (c) => Object.entries(c || {}).map(([k, v]) => `${v} ${k}`).join(', ') || 'free';
+
+/** R04 — laws by category with capacity, groups and the reason any law is unavailable. */
+export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
+  const cap = lawCapacity(state, civId);
+  const active = state.lawsAndDecisions?.[civId]?.laws || [];
+  let h = `<div class="sec">LAWS · ${active.length}/${cap.total} IN FORCE</div><p class="note">Capacity: ${cap.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Laws in one group (for example military service or trade policy) replace each other.</p>`;
+  const cats = lawsByCategory();
+  for (const [cat, list] of Object.entries(cats)) {
+    if (category && cat !== category) continue;
+    if (!list.length) continue;
+    h += `<div class="sec">${esc(cat.toUpperCase())}</div>`;
+    for (const l of list) {
+      const on = active.includes(l.id);
+      const why = on ? true : canEnactLaw(state, civId, l.id);
+      const o = { type: 'toggle_law', lawId: l.id, on: !on };
+      const tags = [l.group ? `group: ${l.group.replace(/_/g, ' ')}` : '', l.govs ? `only ${l.govs.map(g => g.replace(/_/g, ' ')).join(' / ')}` : ''].filter(Boolean).join(' · ');
+      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b><span>${esc(l.text)}</span>${tags ? `<span class="cost">${esc(tags)}</span>` : ''}${!on && why !== true ? `<span class="why">${esc(why)}</span>` : ''}</div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}</div>`;
+    }
+  }
+  return h;
+}
+
+/** R04 — decisions by category, with costs and cooldowns. */
+export function decisionsPanelHtml(state, civId, { probe, category = null } = {}) {
+  const LD = state.lawsAndDecisions?.[civId] || {};
+  let h = '';
+  for (const [cat, list] of Object.entries(decisionsByCategory())) {
+    if (category && cat !== category) continue;
+    if (!list.length) continue;
+    h += `<div class="sec">${esc(cat.toUpperCase())} DECISIONS</div>`;
+    for (const d of list) {
+      const o = { type: 'decision', decisionId: d.id };
+      const v = probe ? probe(o) : true;
+      const last = LD.lastUsed?.[d.id];
+      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · cooldown ${d.cooldown} turns${last != null ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
+    }
+  }
   return h;
 }
