@@ -1,13 +1,13 @@
 /** Offline national market: keep trade simple, protect committed orders and fuel reserves.
  * Prices are intentionally conservative initial tuning; no new currency or save schema. */
-import { STRATEGIC_BY_ID } from '../data/resources.js';
+import { STRATEGIC_BY_ID, RES } from '../data/resources.js';
 import { MARKET_PRICES, buyStrategicResource } from './warfare_24.js';
 import { strategicIncome } from './effects.js';
 import { affordable } from './orders.js';
 
 const BASIC_SALE = { food: 1, wood: 1, stone: 1 };
 export function marketSalePrice(id) {
-  return BASIC_SALE[id] ?? (STRATEGIC_BY_ID[id] ? Math.floor((MARKET_PRICES[id] ?? 20) * 0.4) : 0);
+  return BASIC_SALE[id] ?? (STRATEGIC_BY_ID[id] ? Math.min(RES.importPrice, Math.floor((MARKET_PRICES[id] ?? 20) * 0.4)) : 0);
 }
 function check(state, civId, id, amount) {
   const civ = state.civilizations?.[civId], stock = state.resources?.[civId];
@@ -23,6 +23,7 @@ function check(state, civId, id, amount) {
 export function quoteResourceSale(state, civId, id, amount = 5, pending = []) {
   const valid = check(state, civId, id, amount);
   if (valid !== true) return { ok: false, reason: valid };
+  // Prevent risk-free arbitrage against treaty imports (fixed RES.importPrice).
   // Keep two turns of fuel demand when exporting strategic reserves.
   const reserve = STRATEGIC_BY_ID[id] ? Math.ceil((strategicIncome(state, civId).burn[id] || 0) * 2) : 0;
   const allowed = affordable(state, civId, { [id]: amount + reserve }, pending);
