@@ -6,6 +6,7 @@ import { applyR04DecisionSpecial } from './laws.js';
 import { applyAdminDecisionSpecial } from './administration.js';
 import { applyTaxDecisionSpecial } from './taxation.js';
 import { applyProjectSpecial } from './projects.js';
+import { addOpinion, opinionOf } from './opinion.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { DISASTER_SHIELD } from '../data/expansion_11.js';
 import { terr } from './world.js';
@@ -156,7 +157,7 @@ function aidDonors(s, civId) {
     if (!k.split('|').includes(civId) || rel.status === 'war') continue;
     const other = k.split('|').find(x => x !== civId); const oc = s.civilizations[other];
     if (!oc?.alive || oc.isTribe) continue;
-    const warmth = rel.status === 'alliance' ? 1 : rel.trade ? 0.6 : (rel.opinion || 0) >= 20 ? 0.4 : 0;
+    const warmth = rel.status === 'alliance' ? 1 : rel.trade ? 0.6 : opinionOf(s, other, civId) >= 20 ? 0.4 : 0;
     if (warmth) out.push({ id: other, warmth, rel });
   }
   return out;
@@ -168,7 +169,7 @@ function sendAid(s, civId, donors, share, say, asked) {
     const g = Math.min(ds.gold * 0.1, 60 * k) * dn.warmth * share; const f = Math.min(Math.max(0, ds.food) * 0.1, 40 * k) * dn.warmth * share;
     if (g < 1 && f < 1) continue;
     ds.gold -= g; ds.food -= f; gold += g; food += f;
-    dn.rel.opinion = Math.min(100, (dn.rel.opinion || 0) + 5);
+    addOpinion(s, civId, dn.id, 'aid', 5); // the helped nation thinks better of its donors
   }
   if (gold < 1 && food < 1) return;
   s.resources[civId].gold += gold; s.resources[civId].food += food;

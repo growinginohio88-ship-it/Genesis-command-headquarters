@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Validate JavaScript module syntax
         run: find honor-of-empires/web/src -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --experimental-default-type=module --check
+      - name: R09 diplomacy, claims, war goals and espionage networks
+        run: node --experimental-default-type=module --test tests/diplomacy_opinion_claims_wargoals.test.mjs tests/espionage_networks.test.mjs
       - name: WO-025 cinematic, quarry and VFX regression
         run: |
           node --experimental-default-type=module --test tests/art_wo025_cinematics.test.mjs tests/art_d14_per_people_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/art_future_visuals.test.mjs

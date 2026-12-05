@@ -4,6 +4,9 @@
  * humiliate rivals, or liberate conquered lands.
  */
 
+import { peaceCostFactor } from './war_goals.js';
+import { claimOn } from './claims.js';
+
 export const PEACE_CLAUSES = {
   reparations: { id: 'reparations', name: 'War Reparations', cost: 15, text: '5% of the enemy treasury paid to you each turn for 10 turns.' },
   vassalize:   { id: 'vassalize',   name: 'Force Vassalage', cost: 45, text: 'Enemy becomes your tributary vassal.' },
@@ -23,8 +26,15 @@ export function peaceBudget(state, proposerId, targetId) {
   return Math.max(0, Math.min(200, raw));
 }
 
-/** War Score cost to annex a specific enemy territory in a Peace Conference. */
-export function territoryPeaceCost(state, tid, targetId) {
+/** War Score cost of a clause for this proposer: its war goal can make one cheaper (sim/war_goals.js). */
+export function clauseCost(state, proposerId, targetId, clauseId) {
+  const base = PEACE_CLAUSES[clauseId]?.cost ?? 0;
+  return proposerId ? Math.round(base * peaceCostFactor(state, proposerId, targetId, { clause: clauseId })) : base;
+}
+
+/** War Score cost to annex a specific enemy territory in a Peace Conference (claimed provinces cost less when the
+ *  proposer is given). */
+export function territoryPeaceCost(state, tid, targetId, proposerId = null) {
   const t = state.territories?.[tid];
   const city = state.cities?.[tid];
   const target = state.civilizations?.[targetId];
@@ -32,7 +42,8 @@ export function territoryPeaceCost(state, tid, targetId) {
   const isCap = target?.capitalId === tid;
   const lvl = city?.level || 1;
   const pop = t.pop || 1;
-  return Math.max(8, Math.round(7 + lvl * 4 + Math.min(18, pop * 0.22) + (isCap ? 14 : 0)));
+  const base = Math.max(8, Math.round(7 + lvl * 4 + Math.min(18, pop * 0.22) + (isCap ? 14 : 0)));
+  return proposerId ? Math.max(5, Math.round(base * peaceCostFactor(state, proposerId, targetId, { tid }))) : base;
 }
 
 /** List annexable enemy territories (preferring border or occupied/adjacent lands, sorted by cost). */
@@ -42,10 +53,11 @@ export function annexableTerritories(state, proposerId, targetId, terrFn) {
   return enemy.map(t => {
     const geo = terrFn ? terrFn(t.id) : null;
     const border = geo ? (geo.adj || []).some(n => mineIds.has(n)) : false;
-    const cost = territoryPeaceCost(state, t.id, targetId);
+    const cost = territoryPeaceCost(state, t.id, targetId, proposerId);
     const city = state.cities?.[t.id];
-    return { id: t.id, name: city?.name || geo?.name || t.id, level: city?.level || 1, pop: Math.round(t.pop || 0), border, isCapital: state.civilizations?.[targetId]?.capitalId === t.id, cost };
-  }).sort((a, b) => (b.border - a.border) || (a.cost - b.cost));
+    const claimed = claimOn(state, proposerId, t.id)?.kind || null;
+    return { id: t.id, name: city?.name || geo?.name || t.id, level: city?.level || 1, pop: Math.round(t.pop || 0), border, isCapital: state.civilizations?.[targetId]?.capitalId === t.id, cost, claimed };
+  }).sort((a, b) => (!!b.claimed - !!a.claimed) || (b.border - a.border) || (a.cost - b.cost));
 }
 
 /** Evaluate whether the target will accept a negotiated Peace Treaty deal. */
@@ -60,10 +72,8 @@ export function evaluatePeaceDeal(state, proposerId, targetId, deal = {}) {
   const budget = peaceBudget(state, proposerId, targetId);
   const annex = [...new Set(Array.isArray(deal.annex) ? deal.annex : [])];
   let totalCost = 0;
-  for (const tid of annex) totalCost += territoryPeaceCost(state, tid, targetId);
-  if (deal.reparations) totalCost += PEACE_CLAUSES.reparations.cost;
-  if (deal.vassalize) totalCost += PEACE_CLAUSES.vassalize.cost;
-  if (deal.humiliate) totalCost += PEACE_CLAUSES.humiliate.cost;
+  for (const tid of annex) totalCost += territoryPeaceCost(state, tid, targetId, proposerId);
+  for (const c of ['reparations', 'vassalize', 'humiliate']) if (deal[c]) totalCost += clauseCost(state, proposerId, targetId, c);
 
   const whitePeace = totalCost === 0;
   const turns = Math.max(0, (state.turn || 0) - (rel?.since || 0));
@@ -135,7 +145,9 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
     clauses.push(`Humiliated (+20 Influence${cut ? `, ${cut} regiments disbanded` : ''})`);
   }
 
-  // 5. Close the war cleanly (a nation annexed out of existence has no peace left to sign)
+  // 5. Close the war cleanly (a nation annexed out of existence has no peace left to sign). The treaty is noted on
+  // the pair first so that the war goal can be judged against it (sim/war_goals.js settleWarGoal).
+  if (rel) rel.treaty = { by: proposerId, annex, reparations: !!deal.reparations, vassalize: !!deal.vassalize, humiliate: !!deal.humiliate };
   if (makePeaceFn && tCiv?.alive) makePeaceFn(state, proposerId, targetId);
   // makePeace() clears the war status; restore the vassal relationship after it runs.
   if (deal.vassalize && tCiv?.alive) { rel.status = 'alliance'; rel.overlord = proposerId; }

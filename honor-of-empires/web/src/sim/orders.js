@@ -14,7 +14,6 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactor, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
-import { validWarGoal } from './diplomacy_depth.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
@@ -33,13 +32,16 @@ import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './gov
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
-import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
+import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
 import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
 import { checkProject, applyProjectSpecial } from './projects.js';
 import { shiftFaith, setFaithWhole } from './faith_shares.js';
 import { missionTargetOk } from './religion.js';
+import { opinionOf } from './opinion.js';
+import { canForgeClaim, canRenounce, forgeCost } from './claims.js';
+import { checkWarGoal } from './war_goals.js';
 /** Gross gold income per turn (before upkeep), for loan limits. */
 export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(state, civId).gold * civPace(state, civId)); }
 
@@ -89,7 +91,7 @@ export function orderCost(state, o) {
     case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
-    case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
+    case 'diplomacy': return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
     default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }
@@ -219,7 +221,7 @@ function validateBody(o, state, civ, dup) {
       if (g.members.includes(o.civId)) return 'Already a member';
       if (Object.values(state.organisations).some(x => x.kind === g.kind && x.members.includes(o.civId))) return `You already belong to a ${ORG.kinds[g.kind].name}`;
       if (g.members.some(m => atWar(state, o.civId, m))) return 'You are at war with a member';
-      if (g.kind !== 'world') { const op = state.diplomacy[[o.civId, g.founder].sort().join('|')]?.opinion ?? 0; if (op < 20) return `${state.civilizations[g.founder].displayName} must think well of you (opinion 20; now ${Math.round(op)})`; }
+      if (g.kind !== 'world') { const op = opinionOf(state, g.founder, o.civId); if (op < 20) return `${state.civilizations[g.founder].displayName} must think well of you (their opinion of you 20; now ${Math.round(op)})`; }
       return true;
     }
     case 'leave_org': { const g = state.organisations?.[o.orgId]; return g?.members.includes(o.civId) ? true : 'Not a member'; }
@@ -541,9 +543,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'covert_op': {
       if (!COVERT_OP_BY_ID[o.opId]) return 'Unknown covert operation';
-      if (!knows(state, o.civId, 'statecraft')) return 'Covert operations require Statecraft';
-      const target = state.civilizations[o.targetCivId];
-      if (!target?.alive || target.id === o.civId) return 'Choose a living foreign nation';
+      const ready = covertOpReady(state, o.civId, o.targetCivId, o.opId); if (ready !== true) return ready; // tech, network depth and target checks
       const cdKey = `${o.civId}>${o.targetCivId}`;
       if ((state.espionageCooldown?.[cdKey] ?? -1) >= state.turn) return 'Already ran a covert operation against this nation this turn';
       if (o.opId === 'steal_tech' && (state.espionageCooldown?.[`${o.civId}>steal_tech`] ?? -1) >= state.turn) return 'Only one technology theft may be attempted per turn';
@@ -556,7 +556,9 @@ function validateBody(o, state, civ, dup) {
       const rel = state.diplomacy[pairKey(o.civId, o.targetCivId)] || { status: 'peace' };
       if (dup(p => p.targetCivId === o.targetCivId)) return 'One proposal per nation per turn';
       switch (o.action) {
-        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : !validWarGoal(state, o.civId, o.targetCivId, o.warGoal || 'conquest', o.goalTerritoryId || null) ? 'That war goal is unavailable' : true;
+        case 'declare_war': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : rel.truceUntil > state.turn ? `Truce until turn ${rel.truceUntil}` : o.warGoal ? checkWarGoal(state, o.civId, o.targetCivId, o.warGoal, o.goalTarget ?? o.goalTerritoryId ?? null) : true;
+        case 'fabricate_claim': return state.territories[o.territoryId]?.owner !== o.targetCivId ? 'Choose one of their provinces' : dup(p => p.action === 'fabricate_claim') ? 'Your chancery forges one claim at a time' : canForgeClaim(state, o.civId, o.territoryId);
+        case 'renounce_claims': return canRenounce(state, o.civId, o.targetCivId);
         case 'denounce': return rel.status === 'war' ? 'Already at war' : rel.status === 'alliance' ? 'Break the alliance first' : (rel.denouncedTurn != null && state.turn - rel.denouncedTurn < 10) ? `Already denounced recently (turn ${rel.denouncedTurn})` : true;
         case 'propose_peace': return rel.status === 'war' ? true : 'Not at war';
         case 'propose_arms_reduction':
