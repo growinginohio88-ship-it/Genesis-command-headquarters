@@ -26,3 +26,13 @@ test('strategic allocation never exceeds a buyer budget, resource demand or sell
   assert.equal(limited.find(r => r.resource === 'oil').qty, 0.2);
   assert.equal(limited.find(r => r.resource === 'coal').qty, 0.3);
 });
+
+test('technologically advanced nations retain earned research output, while laggards receive capped diffusion', async () => {
+  const { researchPaceMultiplier, medianResearchEra } = await import('../../honor-of-empires/web/src/sim/research_pace.js');
+  const state = { civilizations: { a: { alive: true, eraId: 'ancient' }, b: { alive: true, eraId: 'industrial' }, c: { alive: true, eraId: 'future' }, t: { alive: true, isTribe: true, eraId: 'ancient' } } };
+  assert.equal(medianResearchEra(state), 5);
+  assert.equal(researchPaceMultiplier(state, 'a'), 1.6);
+  assert.equal(researchPaceMultiplier(state, 'b'), 1);
+  assert.equal(researchPaceMultiplier(state, 'c'), 1);
+  assert.equal(researchPaceMultiplier(state, 't'), 1);
+});
