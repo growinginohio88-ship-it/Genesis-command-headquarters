@@ -24,9 +24,9 @@ const A = './src/assets/';
 // ART-WO-002/004/005/006 runtime routes. These are archetype-level assignments,
 // not historical-person identity claims. Existing card routes remain the fallback.
 const WO_RUNTIME_UNIT_ART = Object.freeze({
-  cavalry: 'cards/units/hoe_iron_cataphract.webp',
-  horsemen: 'cards/units/hoe_iron_horse_archer.webp',
-  spearmen: 'cards/units/hoe_iron_phalanx.webp',
+  cavalry: 'cards/units/cavalry.webp',
+  horsemen: 'cards/units/horsemen.webp',
+  spearmen: 'cards/units/spearmen.webp',
   swordsmen: 'cards/units/hoe_iron_swordsman.webp',
   crossbowmen: 'cards/units/hoe_medieval_crossbowman.webp',
   knights: 'cards/units/hoe_medieval_knight.webp',
@@ -38,7 +38,7 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   pike_and_shot: 'cards/units/hoe_renaissance_pike_and_shot.webp',
   artillery_corps: 'cards/units/hoe_industrial_artillery.webp',
   fighter_wing: 'cards/units/hoe_industrial_interceptor.webp',
-  jet_fighter: 'cards/units/hoe_modern_stealth_fighter.webp',
+  jet_fighter: 'cards/units/jet_fighter.webp',
   rifle_division: 'cards/units/hoe_industrial_rifle_division.webp',
   armored_division: 'cards/units/hoe_industrial_tank.webp',
   drone_swarm: 'cards/units/hoe_modern_drone_swarm.webp',
@@ -55,9 +55,18 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   battleship: 'cards/ships/hoe_industrial_battleship.webp',
   missile_cruiser: 'cards/ships/hoe_modern_missile_cruiser.webp',
   void_dreadnought: 'cards/ships/hoe_future_void_dreadnought.webp',
-  longship: 'cards/ships/hoe_ancient_war_canoe.webp'
+  longship: 'cards/ships/longship.webp'
 });
 const WO_RUNTIME_BUILDING_ART = Object.freeze({
+  fortress_walls: 'buildings/wo025_fortress_walls.webp',
+  printing_house: 'buildings/wo025_printing_house.webp',
+  smithy: 'buildings/wo025_smithy.webp',
+  star_fort: 'buildings/wo025_star_fort.webp',
+  fortified_line: 'buildings/wo025_fortified_line.webp',
+  monastery: 'buildings/wo025_monastery.webp',
+  observatory: 'buildings/wo025_observatory.webp',
+  amphitheatre: 'buildings/wo025_amphitheatre.webp',
+  monument: 'buildings/wo025_monument.webp',
   farmstead: 'buildings/hoe_ancient_farmstead.webp',
   storehouse: 'buildings/hoe_ancient_storehouse.webp',
   barracks: 'buildings/hoe_ancient_barracks.webp',
