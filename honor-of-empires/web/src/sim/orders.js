@@ -272,12 +272,18 @@ function validateBody(o, state, civ, dup) {
       if (Object.values(state.fronts || {}).some(f => f.owner === o.civId && f.enemy === o.enemyCivId)) return 'You already have a front against them';
       if (!(o.armyIds || []).length) return 'Assign at least one army';
       for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a)) return 'Unknown army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
-      if (!['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold or advance';
+      if (!['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
+      if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
+      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
+
       return dup(p => p.type === 'create_front' && p.enemyCivId === o.enemyCivId) ? 'Already ordered' : true;
     }
     case 'set_front': {
       const f = state.fronts?.[o.frontId]; if (!f || f.owner !== o.civId) return 'Unknown front';
-      if (o.stance && !['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold or advance';
+      if (o.stance && !['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
+      if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
+      if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
+
       for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a)) return 'Unknown army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; }
       return true;
     }

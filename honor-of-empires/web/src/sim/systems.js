@@ -381,7 +381,7 @@ export function planFronts(s) {
     const armies = f.armies.map(id => s.armies[id]).filter(a => !pinned.has(a.id) && a.order?.stance !== 'retreat').sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
     const at = (id) => terr(id);
     const near = (a, list) => list.slice().sort((x, y) => Math.hypot(at(x).lx - at(a.territoryId).lx, at(x).ly - at(a.territoryId).ly) - Math.hypot(at(y).lx - at(a.territoryId).lx, at(y).ly - at(a.territoryId).ly));
-    if (f.stance === 'spearhead' && war && enemyLine.length) {
+    if (f.stance === 'spearhead' && knows(s,f.owner,'total_war') && knows(s,f.owner,'mechanized_warfare') && war && enemyLine.length) {
       // Eastern Front Spearhead / Blitzkrieg: concentrate fastest Armor/Mech/Cav on the single weakest breakthrough hinge!
       const def = (tid) => { const t = s.territories[tid], c = s.cities[tid]; let d = 1 + t.pop / 12 + (c ? unitsStrength(s, t.owner, c.garrison, { attacking: false, terrainId: tid, walls: effectiveWalls(c) }) : 0); for (const x of Object.values(s.armies)) if (x.territoryId === tid && !isFleet(x) && atWar(s, f.owner, x.owner)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: tid }); return d; };
       const sorted = enemyLine.slice().sort((x, y) => def(x) - def(y));
@@ -394,7 +394,7 @@ export function planFronts(s) {
           a.order = { stance: 'attack', targetId: tgt, fate: 'occupy', spearhead: fast };
         }
       }
-    } else if (f.stance === 'advance' && war && enemyLine.length) {
+    } else if (f.stance === 'advance' && knows(s,f.owner,'total_war') && war && enemyLine.length) {
       const def = (tid) => { const t = s.territories[tid], c = s.cities[tid]; let d = 1 + t.pop / 12 + (c ? unitsStrength(s, t.owner, c.garrison, { attacking: false, terrainId: tid, walls: effectiveWalls(c) }) : 0); for (const x of Object.values(s.armies)) if (x.territoryId === tid && !isFleet(x) && atWar(s, f.owner, x.owner)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: tid }); return d; };
       const need = new Map(enemyLine.map(t => [t, def(t) * FRONT.advanceRatio]));
       const targets = enemyLine.slice().sort((x, y) => need.get(x) - need.get(y));
@@ -1212,7 +1212,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s,army.owner,'trench_warfare') && knows(s,army.owner,'telegraph') ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     const before = countArmiesMen([army]);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     const loss = before > 0 ? Math.max(0, (before - countArmiesMen([army])) / before) : 0;

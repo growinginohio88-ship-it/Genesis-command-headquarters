@@ -66,6 +66,7 @@ export function contestedAirSupportMultiplier(ownPower, enemyPower) {
 export const INDUSTRIAL_DOCTRINES = {
   trench_attrition: {
     id: 'trench_attrition',
+    requires: ['telegraph','trench_warfare'],
     name: 'Grand Battleplan',
     icon: '🪖',
     short: '+20% Defense · −15% Casualties',
@@ -75,6 +76,7 @@ export const INDUSTRIAL_DOCTRINES = {
   },
   blitzkrieg: {
     id: 'blitzkrieg',
+    requires: ['total_war','mechanized_warfare'],
     name: 'Mobile Warfare (Blitzkrieg)',
     icon: '⚡',
     short: '+20% Armor Atk · +1 Armor Speed',
@@ -85,6 +87,7 @@ export const INDUSTRIAL_DOCTRINES = {
   },
   superior_firepower: {
     id: 'superior_firepower',
+    requires: ['telegraph','field_artillery'],
     name: 'Superior Firepower',
     icon: '💥',
     short: '+22% Artillery/Air · +20% Siege',
@@ -146,7 +149,8 @@ export function setAirMission(state, civId, missionId) {
 export function setIndustrialDoctrine(state, civId, doctrineId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !INDUSTRIAL_DOCTRINES[doctrineId]) return { ok: false, reason: 'Invalid doctrine' };
-  if (!state.research?.[civId]?.known?.includes('telegraph')) return { ok: false, reason: 'Requires technology: Telegraph' };
+  const missing=INDUSTRIAL_DOCTRINES[doctrineId].requires.find(id=>!state.research?.[civId]?.known?.includes(id));
+  if(missing) return {ok:false,reason:'Requires technology: '+missing.replaceAll('_',' ')};
   civ.industrialDoctrine = doctrineId;
   return { ok: true, doctrineId };
 }
