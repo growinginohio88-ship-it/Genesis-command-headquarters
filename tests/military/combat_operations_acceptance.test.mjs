@@ -18,6 +18,9 @@ import {
   advanceFrontOperations,
   combatReadinessMultiplier,
   engagementPhaseForRound,
+  engagementPhaseIntensity,
+  tacticalCommandExecution,
+  delegatedBattlePlan,
   engagementShouldCollapse,
   airCombatLossShare,
 } from '../../honor-of-empires/web/src/sim/combat_operations.js';
@@ -215,4 +218,27 @@ test('air interception attrition reflects relative fighter strength', () => {
   assert.ok(airCombatLossShare(100, 100) > 0);
   assert.ok(airCombatLossShare(200, 100) < airCombatLossShare(100, 100));
   assert.ok(airCombatLossShare(10, 100) <= 0.14);
+});
+
+
+test('advanced phases repeat without forcing a victor; lower-tech battles retain their depth', () => {
+  assert.deepEqual(Array.from({length: 8}, (_, i) => engagementPhaseForRound(i + 1, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'opening', 'main_engagement', 'maneuver', 'assessment']);
+  assert.equal(engagementPhaseForRound(4, 3), 'opening');
+  assert.equal(engagementPhaseIntensity('engagement'), 1);
+  assert.ok(engagementPhaseIntensity('main_engagement') > engagementPhaseIntensity('assessment'));
+});
+
+test('delegated plans respect research and condition; direct command always has positive execution', () => {
+  const s = state([]);
+  const army = { owner: 'c', morale: 80, fatigue: 10, units: { spearmen: 5 } };
+  assert.equal(delegatedBattlePlan(s, army, 'maneuver'), 'standard');
+  s.research.c.known.push('chivalry');
+  assert.equal(delegatedBattlePlan(s, army, 'maneuver'), 'flank_encircle');
+  assert.equal(delegatedBattlePlan(s, army, 'main_engagement'), 'standard');
+  s.research.c.known.push('total_war');
+  assert.equal(delegatedBattlePlan(s, army, 'main_engagement'), 'shock_assault');
+  assert.equal(delegatedBattlePlan(s, {...army, lowSupply: true}, 'main_engagement'), 'hold_line');
+  assert.equal(delegatedBattlePlan(s, army, 'assessment'), 'hold_line');
+  assert.ok(tacticalCommandExecution(s, army) > 0);
+  assert.ok(tacticalCommandExecution(s, {...army, generalId: 'g'}) > tacticalCommandExecution(s, army));
 });
