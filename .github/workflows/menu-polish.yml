@@ -7,6 +7,9 @@ on:
       - 'honor-of-empires/web/src/ui/menu_polish.css'
       - 'honor-of-empires/web/src/assets/ui/menu_velvet.svg'
       - 'tests/menu_polish*'
+      - 'tests/nation_selection.test.mjs'
+      - 'honor-of-empires/web/src/ui/nation_selection.js'
+      - 'honor-of-empires/web/src/ui/main.js'
       - '.github/workflows/menu-polish.yml'
 jobs:
   menu-layout:
@@ -16,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/menu_polish.test.mjs
+      - run: node --experimental-default-type=module --test tests/menu_polish.test.mjs tests/nation_selection.test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/menu_polish_browser.mjs
