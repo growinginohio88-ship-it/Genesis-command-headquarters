@@ -34,14 +34,15 @@ import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
-import { TRAIT_BY_ID, CULTURE_BY_ID, greatPersonRosterTitle } from '../data/cultures.js';
+import { greatPeoplePanelHtml } from './statecraft_panels.js';
+import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
 import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
-import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, canEnter, neighbors, orderCost, greatPersonCost } from '../sim/orders.js';
+import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, canEnter, neighbors, orderCost } from '../sim/orders.js';
 import { isZone, zonesOf, fleetNeighbors, fleetTransportCapacity, placeName } from '../sim/sea.js';
 import { transformOptions, currentNode } from '../sim/transform.js';
 import { yearLabel, fromSigned, paceOf, yearsPerTurn, calendarYears, pairKey, civPace, turnSpanLabel } from '../sim/util.js';
@@ -50,7 +51,8 @@ import { AMBITIONS, ambitionState, legacyOf, HANDBOOK, HANDBOOK_BY_ID, topicForP
 import { unitIcon, buildingIcon, resIcon, roleIcon, navIcon, dipIcon, govIcon, RES_IDS } from './icons.js';
 import { flagSvg, portraitArt, unitCardArt, techSquareArt, buildingCardArt, eraBannerArt, cityBannerArt, armyUnitStripHtml, wonderArt } from './art.js';
 import { WONDERS, WONDER_BY_ID, wondersOf, validateWonderOrder, wonderAtTerritory } from '../sim/wonders.js';
-import { COUNCIL_SEATS, COUNCIL_NAMES, councilOf, isSeatUnlocked, seatTitleForEra, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
+import { councilDefFor, councilNameFor, councilSeatTitle, governmentSeats } from '../sim/government_councils.js';
+import { COUNCIL_SEATS, councilOf, isSeatUnlocked, gpLevel, maxGreatPeopleCap } from '../sim/council.js';
 import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWarfareBonus, isEncircled } from '../sim/military_xp.js';
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
@@ -1553,7 +1555,7 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const groups = {
       state: [['overview', 'OVERVIEW'], ['gov', 'GOV'], ['laws', 'LAWS'], ['decisions', 'DECREES'], ['council', 'COUNCIL']],
-      society: [['people', 'LEADERS'], ['path', 'PATH'], ...(knows(st, pid, 'polytheism') || civ.faith ? [['faith', 'FAITH']] : []), ...(knows(st, pid, 'mass_media') ? [['ideology', 'IDEOLOGY']] : [])],
+      society: [['people', 'GREAT PEOPLE'], ['path', 'PATH'], ...(knows(st, pid, 'polytheism') || civ.faith ? [['faith', 'FAITH']] : []), ...(knows(st, pid, 'mass_media') ? [['ideology', 'IDEOLOGY']] : [])],
       projects: [['wonders', 'WONDERS'], ['ambitions', 'GOALS'], ...(knows(st, pid, 'cartography') || Object.values(st.territories).some(t => t.owner === pid && t.colony) ? [['colonies', 'COLONIES']] : [])],
       era: [['ages', 'AGES'], ['chronicle', 'HISTORY'], ...(knows(st, pid, 'orbital_mechanics') || st.space?.[pid] ? [['space', 'SPACE']] : []), ...(civ.eraId === 'future' || st.doomsday ? [['doomsday', 'DOOMSDAY']] : [])],
     };
@@ -1599,15 +1601,18 @@ export class GameUI {
       h = `<p class="note">Influence (✶${fmt(st.resources[pid].influence)} / ${influenceCap(st, pid)}) fuels Laws, Decisions, Council/Dynasty actions, Covert Ops, Holy Wars, and Orbital Ops. Earn more through Era growth, World Wonders, Alliances &amp; Trade, High Stability (80%+), High Faith Fervor, Grand Sanctuaries, Council Ministers, and Battlefield Victories.</p>`;
       if (active.length) h += `<div class="sec">IN EFFECT</div>` + active.filter(a => DECISIONS.some(d => d.id === a.id)).map(a => `<div class="row"><div class="main"><b>${esc(DECISIONS.find(d => d.id === a.id).name.toUpperCase())}</b><span>${esc(DECISIONS.find(d => d.id === a.id).text)} Ends turn ${a.until}.</span></div></div>`).join('');
       h += `<div class="sec">DECISIONS</div>` + DECISIONS.filter(d => !d.hidden).map(d => { const o = { type: 'decision', decisionId: d.id }; const v = this.probe(o); return `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${costText(d.cost)} · cooldown ${d.cooldown} turns</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>PROCLAIM</button></div>`; }).join('');
-      const gpo = { type: 'seek_great_person' }; const gv = this.probe(gpo);
-      h += `<div class="sec">GREAT PEOPLE</div><div class="row"><div class="main"><b>SEEK A GREAT PERSON</b><span>Summon a governor, general or leader now. The price rises with each living Great Person.</span><span class="cost">✶${greatPersonCost(st, pid)}</span>${gv !== true ? `<span class="why">${esc(gv)}</span>` : ''}</div><button class="act primary" data-a="order" data-o='${JSON.stringify(gpo)}' ${gv !== true ? 'disabled' : ''}>SEEK</button></div>`;
+      h += '<div class="acts"><button class="act" data-a="realm-sub" data-sub="people">BROWSE GREAT PEOPLE</button></div>';
     }
     else if (tab === 'gov') h = this.vGovernancePanel() + this.vVictoryProgress() + `<div class="sec">CHANGE GOVERNMENT</div>` + GOVERNMENTS.filter(g => civ.government === g.id || !g.eras || g.eras.some(e => ERA_BY_ID[e].index >= ERA_BY_ID[civ.eraId].index)).map(g => { const ok = (!g.requires || knows(st, pid, g.requires)) && (!g.eras || g.eras.includes(civ.eraId)); const cur = civ.government === g.id; return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${govIcon(g.id)} ${g.name.toUpperCase()}${cur ? ' <span class="pill">CURRENT</span>' : ''}</b><span>${esc(g.text)}</span><span class="cost">${g.eras ? g.eras.map(e => ERA_BY_ID[e].name).join(' · ') : ''}</span>${!ok ? `<span class="why">${g.requires && !knows(st, pid, g.requires) ? `Requires ${TECH_BY_ID[g.requires].name}` : 'Adopted in a later age'}</span>` : ''}</div>${!cur ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_government', govId: g.id })}' ${ok && this.probe({ type: 'set_government', govId: g.id }) === true ? '' : 'disabled'}>ADOPT ✶${INFLUENCE_COSTS.government}</button>` : ''}</div>`; }).join('') + '<p class="note">Changing government costs influence and 10 stability for a while.</p>';
     else if (tab === 'laws') { const L = st.lawsAndDecisions[pid].laws; h = '<p class="note">Laws are your decisions. Several also open new branches on your Nation Path.</p>' + LAWS.map(l => { const on = L.includes(l.id); const ok = !l.requires || knows(st, pid, l.requires) || (l.alsoBy && knows(st, pid, l.alsoBy)); return `<div class="row ${ok ? '' : 'locked'}"><div class="main"><b>${l.name.toUpperCase()}${on ? ' <span class="pill">ENACTED</span>' : ''}</b><span>${esc(l.text)}</span>${!ok ? `<span class="why">Requires ${TECH_BY_ID[l.requires]?.name}</span>` : ''}</div>${(() => { const o = { type: 'toggle_law', lawId: l.id, on: !on }; const v = this.probe(o); return `${v !== true && (ok || on) ? `<span class="why" style="max-width:40%">${esc(v)}</span>` : ''}<button class="act" data-a="order" data-o='${JSON.stringify(o)}' ${v === true ? '' : 'disabled'}>${on ? 'REPEAL ✶' + INFLUENCE_COSTS.repealLaw : 'ENACT ✶' + INFLUENCE_COSTS.enactLaw}</button>`; })()}</div>`; }).join(''); }
     else if (tab === 'people') {
       const gps = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive);
       if (this.pickLeader) h = this.vPickLeader(gps);
-      else h = gps.length ? gps.map(g => `<div class="row gp-row"><div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div><div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${greatPersonRosterTitle(g.trait, civ.eraId, g.role, civ.government)} · ${g.role === 'none' ? 'unassigned' : g.role === 'governor' ? `governor of ${esc(st.cities[g.assignment]?.name ?? terr(g.assignment).name)}` : g.role === 'general' ? `general of ${esc(st.armies[g.assignment]?.name)}` : 'national leader'} · serves ${Math.max(0, g.lifespanTurns - g.turnsServed)} more turns</span><span class="cost">Governor: ${fx(TRAIT_BY_ID[g.trait].governor)} · General: ${fx(TRAIT_BY_ID[g.trait].general)} · Leader: ${fx(TRAIT_BY_ID[g.trait].leader)}</span></div></div><div class="acts"><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_gp', gpId: g.id, role: 'leader' })}'>LEADER</button><button class="act" data-a="gov-pick" data-gp="${g.id}">GOVERNOR…</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_gp', gpId: g.id, role: 'none' })}'>RELIEVE</button><button class="act" data-a="rename" data-kind="gp" data-id="${g.id}">RENAME</button></div>`).join('') : '<p class="note">No Great People yet. They rise over time; Philosophy makes them more frequent. Appoint generals from an army\'s panel.</p>';
+      else h = greatPeoplePanelHtml(st, pid, {
+        probe: order => this.probe(order),
+        portraitArt,
+        page: this.talentPage || 0,
+      });
     }
     return ['Realm', subNav + h];
   }
@@ -2217,6 +2222,12 @@ export class GameUI {
       return;
     }
     if (a === 'news-turn') { this.newsIssueTurn = Number(b.dataset.nt); this.renderSheet(); return; }
+    if (a === 'talent-page') {
+      this.talentPage = Number(b.dataset.page);
+      this.renderSheet();
+      this.root.querySelector('#talent-pool')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     if (a === 'realm-sub') { this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
     if (a === 'army-details') { this.openArmyDetailsModal(b.dataset.id); return; }
@@ -2413,7 +2424,7 @@ export class GameUI {
     for (const n of history.events) { const group = Math.floor((n.turn || 0) / 25); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(n); }
     const row = n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`;
     const timeline = [...groups.entries()].reverse().map(([g, events], i) => `<details class="tbr" ${i === 0 ? 'open' : ''}><summary><b>TURNS ${g * 25}–${g * 25 + 24}</b><small>${events.length} events</small></summary><div class="paper ${esc(st.calendar.eraId)}">${events.slice().reverse().map(row).join('')}</div></details>`).join('') || '<p class="note">Your chronicle begins with your first great deeds.</p>';
-    const careers = history.people.slice().reverse().map(g => `<div class="row"><div class="main"><b>${esc(g.name)}${g.historical ? ' ★' : ''}</b><span>${esc(TRAIT_BY_ID[g.trait]?.name || g.trait || 'Great Person')} · ${esc(g.role)} · ${g.served} turns of service${g.wins ? ' · ' + g.wins + ' victories' : ''}</span><small>Remembered from turn ${g.recordedTurn}</small></div></div>`).join('') || '<p class="note">Distinguished careers will be remembered here after service ends.</p>';
+    const careers = history.people.slice().reverse().map(g => `<div class="row"><div class="main"><b>${esc(g.name)}${g.historical ? ' ★' : ''}</b><span>${esc(TRAIT_BY_ID[g.trait]?.name || g.trait || 'Great Person')} · ${g.tier ? 'Career tier ' + g.tier + ' · ' : ''}${esc(g.role || 'Retired')}${g.served != null ? ' · ' + g.served + ' turns of service' : ''}${g.wins ? ' · ' + g.wins + ' victories' : ''}</span><small>Remembered from turn ${g.recordedTurn}</small></div></div>`).join('') || '<p class="note">Distinguished careers will be remembered here after service ends.</p>';
     return `<div class="sec">LEGACY</div><dl class="kv"><dt>TERRITORIES</dt><dd>${L.territories}</dd><dt>CITIES</dt><dd>${L.cities}</dd><dt>KNOWLEDGE</dt><dd>${L.techs} technologies</dd><dt>PEOPLE</dt><dd>${fmt(L.pop)}k</dd><dt>LEGACY</dt><dd><b>${fmt(L.score)}</b></dd></dl><p class="note">${esc(yearLabel(st.calendar))} · turn ${st.turn}. Your civilization's story is preserved across eras.</p><div class="sec">NATIONAL TIMELINE · ${history.events.length} EVENTS</div>${timeline}<div class="sec">DISTINGUISHED CAREERS · ${history.people.length}</div>${careers}`;
   }
   /** Empire Handbook: every topic, searchable; opens at the topic for the screen you were on. */
@@ -2487,11 +2498,12 @@ export class GameUI {
     const seats = councilOf(st, pid);
     const gps = Object.values(st.greatPeople || {}).filter(g => g.civId === pid && g.alive);
     const cap = maxGreatPeopleCap(st, pid);
-    const title = COUNCIL_NAMES[civ.eraId] || 'State Council';
-    let h = `<div class="sec">${esc(title.toUpperCase())} · POOL ${gps.length}/${cap}</div><p class="note">Your council grows from an Elder Round Table into a full State Cabinet as your eras and technologies advance. Appoint Great People to boost their domain (+30% bonus when their trait fits the seat). Promote veteran officers from Rank 2+ armies or seek new Great People to expand your pool.</p>`;
-    for (const seat of COUNCIL_SEATS) {
+    const title = councilNameFor(st, pid);
+    const gov = councilDefFor(civ.government);
+    let h = `<div class="sec">${esc(title.toUpperCase())}</div><p class="note">${gps.length} of ${cap} Great People in service. A matching trait increases an office’s bonus by 30%. When government changes, officers keep shared posts. Other appointees move to a suitable new post or return to the reserve.</p>`;
+    for (const seat of [...COUNCIL_SEATS, ...governmentSeats(civ.government)]) {
       const open = isSeatUnlocked(st, pid, seat);
-      const seatName = seatTitleForEra(seat, civ.eraId);
+      const seatName = councilSeatTitle(st, pid, seat.id);
       const curId = seats[seat.id];
       const curGp = curId && st.greatPeople?.[curId]?.alive ? st.greatPeople[curId] : null;
       const lv = curGp ? gpLevel(curGp, st, pid) : 1;
@@ -2500,10 +2512,22 @@ export class GameUI {
         h += `<div class="row locked"><div class="main"><b>${esc(seatName.toUpperCase())} <span class="pill">LOCKED</span></b><span>${esc(seat.area)} — ${esc(seat.text)}</span><span class="why">Unlocks in ${esc(ERA_BY_ID[seat.unlockEra]?.name ?? seat.unlockEra)}${seat.unlockTech && TECH_BY_ID[seat.unlockTech] ? ` or with ${esc(TECH_BY_ID[seat.unlockTech].name)}` : ''}</span></div></div>`;
         continue;
       }
-      const candidates = gps.filter(g => g.id !== curId);
-      h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt=""></div>` : `<div class="gp-frame sm empty-cmd"><span>★</span></div>`}<div class="main"><b>${esc(seatName.toUpperCase())}${curGp ? ` · ${esc(curGp.name)}` : ' · VACANT'}</b><span>${esc(seat.text)}</span><span class="cost">${curGp ? `Tier ${lv}${match ? ' · ★ Trait Match (+30%)' : ''} · ${fx(seat.baseEffects)}` : `Base bonus: ${fx(seat.baseEffects)}`}</span></div>${curGp ? `<button class="act ${isCouncilAuto(st, pid, seat.id) ? 'primary' : ''}" data-a="council-auto" data-seat="${seat.id}" title="${esc(COUNCIL_AUTO_DESC[seat.id] || '')}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>${curGp && isCouncilAuto(st, pid, seat.id) ? `<p class="note" style="margin:-2px 0 6px"><b>Auto:</b> ${esc(COUNCIL_AUTO_DESC[seat.id] || '')}</p>` : ''}`;
+      const candidates = gps.filter(g => g.id !== curId)
+        .sort((a, b) => Number(seat.preferredTraits?.includes(b.trait)) - Number(seat.preferredTraits?.includes(a.trait)) || a.name.localeCompare(b.name));
+      const bonus = gov?.functionBonus?.[seat.id];
+      const autoAvailable = curGp && !seat.unique && COUNCIL_AUTO_DESC[seat.id];
+      h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt="" loading="lazy"></div>` : ''}
+        <div class="main"><b>${esc(seatName.toUpperCase())} · ${curGp ? esc(curGp.name) : 'VACANT'}</b>
+        <span>${esc(seat.text)}</span><span class="cost">Base bonus: ${fx(seat.baseEffects)}${bonus ? ' · Government bonus: ' + fx(bonus) : ''}</span>
+        ${curGp ? `<span>Office level ${lv}${match ? ' · Trait match (+30%)' : ''}</span>` : ''}</div>
+        ${autoAvailable ? `<button class="act" data-a="council-auto" data-seat="${seat.id}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button>` : ''}
+        ${curGp ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>`;
+      if (autoAvailable && isCouncilAuto(st, pid, seat.id)) h += `<p class="note">${esc(COUNCIL_AUTO_DESC[seat.id])}</p>`;
       if (candidates.length) {
-        h += `<div class="acts" style="margin:-2px 0 8px">${candidates.slice(0, 4).map(g => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: g.id })}'>APPOINT ${esc(g.name.toUpperCase())}${seat.preferredTraits?.includes(g.trait) ? ' ★' : ''}</button>`).join('')}</div>`;
+        h += `<details class="tbr"><summary>Appoint to ${esc(seatName)}</summary><div class="acts">${candidates.map(g => {
+          const order = { type: 'assign_council', seatId: seat.id, gpId: g.id };
+          return `<button class="act" data-a="order" data-o='${esc(JSON.stringify(order))}'>${esc(g.name)}${seat.preferredTraits?.includes(g.trait) ? ' ★' : ''}</button>`;
+        }).join('')}</div></details>`;
       }
     }
     return h;

@@ -177,21 +177,22 @@ export function generatedNameFor(cultureId, h) {
 }
 
 /** A candidate as the player sees it. Ordinary candidates are derived from the seed; legends carry their stored name. */
-export function candidateOf(state, civId, serial) {
-  const T = talentOf(state, civId);
+export function candidateOf(state, civId, serial, sources = null) {
+  const T = state.talent?.[civId];
   const seed = state.meta?.seed ?? 0;
   const h = h32(`cand:${seed}:${civId}:${serial}`);
-  const legend = T.legends[serial];
+  const legend = T?.legends?.[serial];
   const culture = cultureOfGpCiv(state, civId);
   if (legend) return { serial, name: legend, trait: historicalTraitFor(legend), tier: 3, historical: true, track: TRACK_OF_TRAIT[historicalTraitFor(legend)] };
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
-  const schooling = Math.min(0.5, talentSources(state, civId).rows.find(r => r.id === 'education')?.value / 3 || 0);
+  const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
   return { serial, name: generatedNameFor(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
 }
 
 export function listCandidates(state, civId) {
-  return talentOf(state, civId).pool.map(s => candidateOf(state, civId, s));
+  const sources = talentSources(state, civId);
+  return (state.talent?.[civId]?.pool || []).map(serial => candidateOf(state, civId, serial, sources));
 }
 
 /* ---------- posts and the one cap ---------- */
@@ -437,7 +438,7 @@ export function recordLegacy(state, gp) {
   if (!gp || !(gp.historical || careerTier(gp) >= 4 || (gp.stats?.wins || 0) >= 5)) return;
   state.gpLegacy ??= {};
   const list = state.gpLegacy[gp.civId] ??= [];
-  list.push({ name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
+  list.push({ id: gp.id, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
   if (list.length > 60) list.splice(0, list.length - 60);
 }
 

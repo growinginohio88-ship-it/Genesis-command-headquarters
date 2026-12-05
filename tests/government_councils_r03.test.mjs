@@ -115,3 +115,18 @@ test('a live campaign: AI councils fill unique seats and the panel renders', asy
   assert.match(governmentCouncilPanelHtml(st, s.playerId, { probe: () => true }), /assign_council/);
   assert.ok(governmentSeats('feudal_monarchy').every(x => x.id.startsWith('g:')));
 });
+
+test('Realm displays government offices, real appointment orders and automation on supported seats', async () => {
+  const { GameUI } = await import('../honor-of-empires/web/src/ui/game_ui.js');
+  const st = state('republic', 'future');
+  const seat = unlockedGovernmentSeats(st, 'c')[0];
+  assert.ok(seat);
+  const ui = { st, s: { playerId: 'c' }, player: () => st.civilizations.c };
+  const html = GameUI.prototype.vCouncil.call(ui);
+  assert.ok(html.includes(councilNameFor(st, 'c').toUpperCase()));
+  assert.ok(html.includes(councilSeatTitle(st, 'c', seat.id).toUpperCase()));
+  const orders = [...html.matchAll(/data-o='([^']+)'/g)].map(([, o]) => JSON.parse(o.replaceAll('&quot;', '"')));
+  assert.ok(orders.some(o => o.type === 'assign_council' && o.seatId === seat.id && o.gpId === 'b'));
+  assignCouncilSeat(st, 'c', seat.id, 'b');
+  assert.ok(!GameUI.prototype.vCouncil.call(ui).includes(`data-a="council-auto" data-seat="${seat.id}"`));
+});

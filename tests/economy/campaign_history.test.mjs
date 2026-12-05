@@ -17,3 +17,20 @@ test('campaign history preserves significant national events and retired people 
   assert.equal(history.people[0].role, 'council');
   assert.equal(history.people[0].served, 12);
 });
+
+test('Hall of Heroes tiers survive save migration and bounded legacy records rotating out', async () => {
+  const { preserveCampaignHistory, campaignHistoryOf } = await import('../../honor-of-empires/web/src/sim/campaign_history.js');
+  const state = { playerCivilizationId: 'p', turn: 21, newsLog: [], campaignHistory: { events: [], people: [
+    { id: 'gp-1', name: 'Scholar', trait: 'scholar', served: 12, recordedTurn: 21 }
+  ] }, gpLegacy: { p: [
+    { name: 'Scholar', trait: 'scholar', tier: 4, turn: 20 },
+    { id: 'gp-2', name: 'Scholar', trait: 'scholar', tier: 5, turn: 14, wins: 3 }
+  ], rival: [{ name: 'Foreign adviser', tier: 5 }] } };
+  assert.equal(campaignHistoryOf(state, 'p').people.length, 2);
+  preserveCampaignHistory(null, state);
+  preserveCampaignHistory(null, state);
+  delete state.gpLegacy;
+  const people = campaignHistoryOf(structuredClone(state), 'p').people;
+  assert.deepEqual(people.map(p => [p.id, p.tier]), [['gp-1', 4], ['gp-2', 5]]);
+  assert.equal(people[0].served, 12);
+});

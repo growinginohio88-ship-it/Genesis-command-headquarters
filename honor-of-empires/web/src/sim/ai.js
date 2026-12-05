@@ -285,9 +285,6 @@ export function planAI(s, expectedTurn) {
       if (enemiesNow(s, id).length) emit({ type: 'decision', decisionId: 'war_council' }) || emit({ type: 'decision', decisionId: 'call_levies' });
       else emit({ type: 'decision', decisionId: jitter('dec') < 0.5 ? 'patronage' : 'public_works' }) || emit({ type: 'decision', decisionId: 'festival' });
     }
-    const livingGP = Object.values(s.greatPeople).filter(g => g.civId === id && g.alive).length;
-    if (!civ.isTribe && livingGP < 3 && st.influence > 160 + 20 * livingGP) emit({ type: 'seek_great_person' });
-
     // expansion into empty land
     const settles = 1;
     const sc = settleCost(mine.length);

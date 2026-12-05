@@ -138,3 +138,48 @@ test('the statecraft panel renders people, the pool and recruit orders', () => {
   assert.match(html, /seek_great_person/);
   assert.match(html, /COURT AUTOMATION/);
 });
+
+test('Realm pages the whole candidate pool and dispatches the chosen recruit', async () => {
+  const { GameUI } = await import('../honor-of-empires/web/src/ui/game_ui.js');
+  const session = newSession('future');
+  const pid = session.playerId;
+  session.commitImmediate(draft => {
+    const talent = draft.talent[pid];
+    talent.pool = Array.from({ length: 200 }, (_, i) => i + 300);
+    talent.next = 500;
+    draft.resources[pid].influence = 1000;
+  });
+  const ui = Object.assign(Object.create(GameUI.prototype), {
+    s: session, tab: { realm: 'people' }, $: () => ({}),
+    root: { querySelector: () => null },
+    renderSheet() { this.html = this.vRealm()[1]; },
+    order(o) { this.result = session.order(o); },
+  });
+  const click = (dataset) => ui.onSheetClick({ target: { closest: () => ({ dataset }) } });
+  const ids = new Set();
+  let recruit;
+  for (let page = 0; page < 17; page++) {
+    click({ a: 'talent-page', page: String(page) });
+    assert.match(ui.html, /data-a="gov-pick"/);
+    assert.match(ui.html, /data-a="rename"/);
+    for (const [, json] of ui.html.matchAll(/data-o='([^']+)'/g)) {
+      const order = JSON.parse(json.replaceAll('&quot;', '"'));
+      if (order.type === 'seek_great_person') { ids.add(order.candidate); recruit = order; }
+    }
+  }
+  assert.equal(ids.size, 200);
+  click({ a: 'order', o: JSON.stringify(recruit) });
+  assert.equal(ui.result.accepted, true, ui.result.reason);
+  assert.equal(session.pending.at(-1).candidate, recruit.candidate);
+});
+
+test('the court opens on a restored pre-pool save before the next turn', () => {
+  const session = newSession();
+  const envelope = structuredClone(session.envelope());
+  delete envelope.committedState.talent;
+  const restored = Session.fromEnvelope(envelope).session;
+  const pid = restored.playerId;
+  assert.match(greatPeoplePanelHtml(restored.state, pid), /TALENT POOL · 0/);
+  assert.match(String(validateOrder({ type: 'seek_great_person', civId: pid, orderId: 'probe', expectedTurn: restored.state.turn }, restored.state, [])), /candidates/);
+  assert.equal(restored.state.talent, undefined);
+});

@@ -26,7 +26,7 @@ import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { recruitCost, talentOf, canGainGreatPerson, clergyPosts } from './great_people.js';
+import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
@@ -218,7 +218,7 @@ function validateBody(o, state, civ, dup) {
     case 'integrate': { const t = state.territories[o.territoryId]; if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory'; if ((t.integration ?? 100) >= 100) return 'Already fully integrated'; if (dup(p => p.territoryId === o.territoryId)) return 'Already ordered this turn'; return true; }
     case 'seek_great_person': {
       if (dup(() => true)) return 'Already recruiting one this turn';
-      const pool = talentOf(state, o.civId).pool;
+      const pool = state.talent?.[o.civId]?.pool || [];
       if (!pool.length) return 'No candidates in your talent pool yet. Population, schools, temples and learning bring more.';
       if (o.candidate != null && !pool.includes(o.candidate)) return 'That candidate is no longer available';
       if (!canGainGreatPerson(state, o.civId)) return `Every post is filled (${maxGreatPeopleCap(state, o.civId)} people in service). Unlock a council seat, raise an army, found a city or release someone first.`;
