@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MAP,terr,generateWorld,createInitialState,historicalNationAnchor,datedScenarioNations} from '../honor-of-empires/web/src/sim/world.js';
-import {previewWorld} from '../honor-of-empires/web/src/sim/session.js';
+import {previewWorld,Session} from '../honor-of-empires/web/src/sim/session.js';
 import {ROSTER} from '../honor-of-empires/web/src/data/roster.js';
 import {ROSTER_HOMELANDS} from '../honor-of-empires/web/src/data/roster_homelands.js';
 import {DATED_CROSSWALK} from '../honor-of-empires/web/src/data/dated_crosswalk.js';
 import {ERAS,AI_DENSITY} from '../honor-of-empires/web/src/data/rules.js';
+import {advanceConfiguredDisasters} from '../honor-of-empires/web/src/sim/statecraft.js';
 import {advanceHistoricalEvents} from '../honor-of-empires/web/src/sim/events.js';
 import {validateWonderOrder} from '../honor-of-empires/web/src/sim/wonders.js';
 import {paceMult} from '../honor-of-empires/web/src/sim/util.js';
@@ -100,3 +101,29 @@ test('starting resources and difficulty change actual opening stocks; custom nat
  assert.equal(standard.cities[c.capitalId].name,'Nova Roma');
  for(const k of ['naturalDisasters','wondersEnabled','eventsMode','pace'])assert.equal(standard.meta.settings[k],base[k]);
 });
+
+test('natural disasters toggle gates actual disaster mutation, and rich events trigger more often',()=>{
+ const settings={seed:12,aiDensity:'Low',nationSize:'Multiple',placement:'Random',startEra:'ancient',people:'Plains People',difficulty:'Classic',naturalDisasters:false};
+ const p=previewWorld(settings);
+ const base=createInitialState({seed:p.seed,settings,playerName:'Founders',people:settings.people,homelandId:p.eligible[0],world:p.world});
+ const off=structuredClone(base),on=structuredClone(base);
+ on.settings.naturalDisasters=true;on.meta.settings.naturalDisasters=true;
+ const rng=Object.assign(()=>0,{chance:()=>true,pick:a=>a[0]});
+ let count=0;
+ advanceConfiguredDisasters(off,rng,()=>1,()=>count++);
+ assert.equal(count,0);assert.equal(off.disasterLosses,undefined);
+ advanceConfiguredDisasters(on,rng,()=>1,()=>count++);
+ assert.ok(count>0);assert.ok(Object.values(on.territories).some(t=>t.disaster));
+ const normal=structuredClone(base),rich=structuredClone(base);normal.turn=rich.turn=12;
+ normal.settings.eventsMode='Standard';rich.settings.eventsMode='Rich';
+ advanceHistoricalEvents(normal,()=>.35,()=>{});advanceHistoricalEvents(rich,()=>.35,()=>{});
+ assert.equal(normal.histEvents.pending['civ-player'],undefined);assert.ok(rich.histEvents.pending['civ-player']);
+});
+for(const [era,placement] of [['ancient','Random'],['bronze','Historical'],['iron','Dated'],['medieval','Historical'],['renaissance','Dated'],['industrial','Historical'],['modern','Dated'],['future','Historical']]){
+ test('live first turn '+era+' '+placement,async()=>{
+  const n=placement==='Dated'?datedScenarioNations(era)[0]:ROSTER.find(x=>x.era===era);
+  const settings={seed:602,aiDensity:'Low',nationSize:'Multiple',placement,startEra:era,selectedNationId:era==='ancient'?null:n.id,people:n.people,difficulty:'Classic',startingResources:'Standard',naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Standard'};
+  const p=previewWorld(settings);const session=Session.newGame({settings,people:n.people,playerName:n.name,homelandId:p.eligible[0],seed:p.seed,world:p.world});
+  const result=await session.endTurn();assert.equal(result.advanced,true,JSON.stringify(result));assert.equal(session.state.turn,1);
+ });
+}
