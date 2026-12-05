@@ -1298,7 +1298,8 @@ export class MapView {
     else if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
-    else if (/turbolaser|ion_cannon|orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
+    else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod);
+    else if (/orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {
       const f = fromTid && pointOf(fromTid);
