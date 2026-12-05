@@ -32,7 +32,7 @@ import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capac
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
-import { executeCovertOp, advanceSpyNetworks } from './espionage.js';
+import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
@@ -649,6 +649,11 @@ function planStatecraftAI(s, expectedTurn, orders) {
     }
     let k = 0; // R06b: loans, repayment and the tithe, through the same orders as the player
     for (const t of aiTreasuryOrders(s, id, Math.max(0, realmYield(s, id).gold * pace(s, id)))) { const o = { orderId: `ai-${expectedTurn}-${id}-tre${k++}`, expectedTurn, civId: id, ...t }; if (validateOrder(o, s, out) === true) out.push(o); }
+    // Espionage: networks are planted and deepened where the nation trusts least; caught spies are rooted out
+    if ((hashString(`spy:${id}:${expectedTurn}`) % 5) === 0 && (s.resources[id]?.influence || 0) >= 40 && (s.resources[id]?.gold || 0) >= 80) {
+      const sp = aiSpyChoice(s, id);
+      if (sp) { const o = { orderId: `ai-${expectedTurn}-${id}-spy`, expectedTurn, civId: id, type: 'covert_op', targetCivId: sp.targetId, opId: sp.opId }; if (validateOrder(o, s, out) === true) out.push(o); }
+    }
     // Diplomacy: nations forge claims on neighbours they dislike, so that their wars can have a just cause
     if ((hashString(`claim:${id}:${expectedTurn}`) % 4) === 0 && (s.resources[id]?.influence || 0) >= 60) {
       const fc = aiForgeChoice(s, id, (a, b) => opinionOf(s, a, b));
@@ -1922,6 +1927,7 @@ function diplomacyUpdates(s) {
   const y = years(s);
   claimsTurn(s, news(s));
   warGoalTurn(s);
+  espionageTurn(s, news(s)); // spy networks grow, and some are uncovered
   for (const [k, rel] of Object.entries(s.diplomacy)) {
     const [a, b] = k.split('|');
     if (!s.civilizations[a]?.alive || !s.civilizations[b]?.alive) { releaseDisarmamentOnElimination(s, a, b, rel); delete s.diplomacy[k]; continue; }
@@ -2044,7 +2050,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); advanceSpyNetworks(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoredOnce(s, () => { scoreUpdate(s); applyVictoryCheck(s, news(s)); }); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };

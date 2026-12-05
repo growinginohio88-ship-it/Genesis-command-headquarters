@@ -32,7 +32,7 @@ import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './gov
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
-import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
+import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
 import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
@@ -543,9 +543,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'covert_op': {
       if (!COVERT_OP_BY_ID[o.opId]) return 'Unknown covert operation';
-      if (!knows(state, o.civId, 'statecraft')) return 'Covert operations require Statecraft';
-      const target = state.civilizations[o.targetCivId];
-      if (!target?.alive || target.id === o.civId) return 'Choose a living foreign nation';
+      const ready = covertOpReady(state, o.civId, o.targetCivId, o.opId); if (ready !== true) return ready; // tech, network depth and target checks
       const cdKey = `${o.civId}>${o.targetCivId}`;
       if ((state.espionageCooldown?.[cdKey] ?? -1) >= state.turn) return 'Already ran a covert operation against this nation this turn';
       if (o.opId === 'steal_tech' && (state.espionageCooldown?.[`${o.civId}>steal_tech`] ?? -1) >= state.turn) return 'Only one technology theft may be attempted per turn';

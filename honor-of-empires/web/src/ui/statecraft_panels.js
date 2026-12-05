@@ -30,6 +30,8 @@ import { claimsOf, canForgeClaim, forgeCost, claimKindName } from '../sim/claims
 import { availableWarGoals, goalName, goalHeld, warGoalOf } from '../sim/war_goals.js';
 import { WAR_GOALS, CLAIMS, DIPLOMACY_COUNTERS } from '../data/diplomacy.js';
 import { pairKey } from '../sim/util.js';
+import { COVERT_OPS, covertOpReady, covertOdds, covertOpCost, networkLevel, networksOf, networkSlots, networkGrowth, tradecraft, counterIntel } from '../sim/espionage.js';
+import { NETWORK, ESPIONAGE_COUNTERS } from '../data/espionage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -254,7 +256,7 @@ export function religionPanelHtml(state, civId) {
 /** Diplomacy refinement — each side's opinion with its reasons, claims both ways, the war goal of a war under way,
  *  and the war goals open to the player (each one a declare-war order). Meant for the nation dossier
  *  (game_ui.js vNation), between STATUS and the DIPLOMACY buttons. */
-export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
+export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = false } = {}) {
   const me = state.civilizations[viewerId], them = state.civilizations[otherId]; if (!me || !them) return '';
   const rel = state.diplomacy?.[pairKey(viewerId, otherId)] || { status: 'peace' };
   const ctx = opinionContext(state);
@@ -263,10 +265,13 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
   const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
   const reasons = (from, to) => opinionReasons(state, from, to, ctx).slice(0, 8).map(r =>
     `<div class="row"><div class="main"><span>${esc(r.label)}${r.active && r.perYear ? ` · ${r.perYear > 0 ? '+' : '−'}${Math.abs(Math.round(r.perYear * 100) / 100)} a year` : !r.standing || !r.active ? ' · fading' : ''}</span></div><b class="${tone(r.value)}">${sign(r.value)}</b></div>`).join('') || '<p class="note">No strong feelings either way.</p>';
-  let h = `<div class="sec">THEIR OPINION OF YOU · ${sign(opinionOf(state, otherId, viewerId))}</div>${reasons(otherId, viewerId)}`;
+  let h = '';
+  if (!compact) {
+  h = `<div class="sec">THEIR OPINION OF YOU · ${sign(opinionOf(state, otherId, viewerId))}</div>${reasons(otherId, viewerId)}`;
   h += `<div class="sec">YOUR OPINION OF THEM · ${sign(opinionOf(state, viewerId, otherId))}</div>${reasons(viewerId, otherId)}`;
   h += `<p class="note">Their opinion of you decides their answers (trade −10, maps −15, intelligence 10, alliance 35 or 20 with a royal marriage, disarmament 50). Ways to raise it: ${DIPLOMACY_COUNTERS.low_opinion.map(esc).join('; ')}.</p>`;
 
+  }
   // claims, both ways
   const mine = claimsOf(state, viewerId, { holder: otherId }), theirs = claimsOf(state, otherId, { holder: viewerId });
   const forging = state.claimForge?.[viewerId];
@@ -302,7 +307,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
       h += `<div class="row"><div class="main"><b>${esc(goalName(state, g).toUpperCase())}</b><span>${who}${g.joined ? '' : ` · ${held ? 'within reach' : 'not yet met'}`}${g.target && W?.scoreCap ? ` · holding it adds war score each turn (${g.score || 0} of ${W.scoreCap})` : ''}</span><span class="cost">${esc(W?.text || '')}</span></div></div>`;
       h += `<p class="note">Reaching a goal at the peace table brings influence and a lift to stability; a defender who sees the goal fail is heartened. Nobody is punished for failing.</p>`;
     }
-  } else if (rel.status !== 'alliance') {
+  } else if (!compact && rel.status !== 'alliance') {
     h += `<div class="sec">DECLARE WAR · CHOOSE A GOAL</div>`;
     for (const g of availableWarGoals(state, viewerId, otherId)) {
       const o = { type: 'diplomacy', action: 'declare_war', targetCivId: otherId, warGoal: g.id, ...(g.target ? { goalTarget: g.target } : {}) };
@@ -312,5 +317,23 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
     }
     h += `<p class="note">Without a cause: ${DIPLOMACY_COUNTERS.conquest.map(esc).join('; ')}.</p>`;
   }
+  return h;
+}
+
+
+/** Espionage refinement — your spy network in one nation, its growth, and every operation with its odds or the
+ *  reason it is closed. Buttons use the existing one-tap dispatch (data-a="covert-op" data-c data-op). */
+export function espionagePanelHtml(state, civId, targetId) {
+  const them = state.civilizations[targetId]; if (!them || !state.civilizations[civId]) return '';
+  const lvl = networkLevel(state, civId, targetId);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap}</div>`;
+  h += `<p class="note">${lvl ? `Grows ${networkGrowth(state, civId, targetId)} a turn (your tradecraft ${tradecraft(state, civId)}, their counter-intelligence ${counterIntel(state, targetId)}).${lvl >= NETWORK.revealAt ? ' Deep enough to keep their lands in view.' : ` At ${NETWORK.revealAt} it keeps their lands in view.`}` : 'No network yet: establish one, and it grows every turn.'} Networks in use: ${networksOf(state, civId).length} of ${networkSlots(state, civId)}.</p>`;
+  h += COVERT_OPS.map(op => {
+    const ok = covertOpReady(state, civId, targetId, op.id);
+    const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
+    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.network ? ` · needs network ${op.network}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
+  }).join('');
+  h += `<p class="note">Against spies in your own lands: ${ESPIONAGE_COUNTERS.foreign_spies.map(esc).join('; ')}.</p>`;
   return h;
 }

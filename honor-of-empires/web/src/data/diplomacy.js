@@ -82,6 +82,7 @@ export const MEMORIES = {
   claims_renounced: 'Renounced their claims',
   goal_achieved: 'Won the war against us',
   charter: 'Founded by charter',
+  discord: 'Rumours and forged letters',
 };
 
 /** Memories that count as a grievance: a nation holding one against another may declare a war of Retaliation. */
