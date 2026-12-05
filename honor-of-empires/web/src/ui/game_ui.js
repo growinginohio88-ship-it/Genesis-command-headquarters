@@ -985,7 +985,9 @@ export class GameUI {
     const attDep = Math.max(1, att.deployed || 1), defDep = Math.max(1, def.deployed || 1);
     const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
     const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
-    const pressure = rep.combatRounds?.at(-1)?.attackerPressure;
+    const phaseLog = (rep.phases || []).filter(r => r && r.phase && r.phase !== 'withdrawal');
+    const resolutionLabel = { collapse: 'Army collapse', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
+    const pressure = phaseLog.at(-1)?.pressure ?? rep.combatRounds?.at(-1)?.attackerPressure;
     const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
     const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
     const defGen = attWins ? rep.loserGeneral : rep.winnerGeneral;
@@ -1037,7 +1039,8 @@ export class GameUI {
           '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
           '<div class="bt-result-tag ' + (won ? 'win' : 'lose') + '" id="bt-result">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div></div>' +
       '</div>' +
-      (rep.combatRounds?.length ? '<div class="sec">RECORDED COMBAT PHASES</div><dl class="kv">' + rep.combatRounds.slice(-8).map(r => '<dt>ROUND ' + r.round + ' · ' + esc(r.phase.replaceAll('_',' ').toUpperCase()) + '</dt><dd>' + fmtN(r.attackerRemaining) + ' / ' + fmtN(r.defenderRemaining) + ' remaining</dd>').join('') + '</dl>' : '') +
+      (resolutionLabel ? '<div class="bb-meta">DECIDED BY · ' + esc(resolutionLabel) + '</div>' : '') +
+      (phaseLog.length ? '<details><summary>RECORDED COMBAT PHASES</summary><dl class="kv">' + phaseLog.slice(-8).map(r => '<dt>ROUND ' + fmtN(r.round) + ' · ' + esc(BATTLE_PHASES[r.phase]?.name || String(r.phase).replaceAll('_',' ')) + '</dt><dd>' + fmtN(r.attackerLost) + ' / ' + fmtN(r.defenderLost) + ' losses · resolve ' + fmtN(r.attackerResolve) + ' / ' + fmtN(r.defenderResolve) + (r.attackerDelegated || r.defenderDelegated ? ' · General commanded' : '') + '</dd>').join('') + '</dl></details>' : rep.combatRounds?.length ? '<div class="sec">RECORDED COMBAT PHASES</div><dl class="kv">' + rep.combatRounds.slice(-8).map(r => '<dt>ROUND ' + r.round + ' · ' + esc(r.phase.replaceAll('_',' ').toUpperCase()) + '</dt><dd>' + fmtN(r.attackerRemaining) + ' / ' + fmtN(r.defenderRemaining) + ' remaining</dd>').join('') + '</dl>' : '') +
       '<div class="battle-grid">' + sideCol('ATTACKER', rep.attackerName, attGen, att, attWins) + sideCol('DEFENDER', rep.defenderName, defGen, def, !attWins) + '</div>' +
       (canDecideCaps ? '<div class="captive-box"><div class="cb-title">FATE OF ' + fmtN(rep.captives) + ' CAPTIVES</div><div class="captive-acts">' +
         '<button class="act" data-cap="ransom">💰 RANSOM (+' + ransomGold + 'g)</button>' +
