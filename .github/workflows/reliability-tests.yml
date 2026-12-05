@@ -20,6 +20,10 @@ jobs:
           node-version: 22
       - name: Validate JavaScript module syntax
         run: find honor-of-empires/web/src -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --experimental-default-type=module --check
+      - name: WO-025 cinematic, quarry and VFX regression
+        run: |
+          node --experimental-default-type=module --test tests/art_wo025_cinematics.test.mjs tests/art_d14_per_people_coverage.test.mjs tests/art_wo025_building_card_identity.test.mjs tests/art_future_visuals.test.mjs
+          node honor-of-empires/tests/map-vfx-polish.test.mjs
       - name: ENG-017 people and Great Person titles
         run: node --experimental-default-type=module --test tests/people_traits_titles.test.mjs
       - name: Diplomacy offer lifetime and Android Back confirmation
@@ -38,6 +42,10 @@ jobs:
         run: node --experimental-default-type=module --test tests/eng013_integration.test.mjs
       - name: ENG-014 era availability regression
         run: node --experimental-default-type=module --test tests/research_era_gates.test.mjs
+      - name: Satellite road towns
+        run: node --experimental-default-type=module --test tests/satellite_towns.test.mjs tests/town_art_wo027.test.mjs
+      - name: Era pacing, breakthrough gating and statecraft regression
+        run: node --experimental-default-type=module --test tests/era_pacing_and_statecraft.test.mjs
       - name: ENG-015 Legacy score regression
         run: node --experimental-default-type=module --test tests/legacy_score.test.mjs
       - name: Galactic Operations regression
@@ -59,7 +67,7 @@ jobs:
       - name: ART-WO-012/014 and roads renderer regression
         run: node --experimental-default-type=module --test tests/art_wo_012_014_map_render.test.mjs
       - name: Eight-era historical start acceptance
-        run: node --experimental-default-type=module tests/historical_start_acceptance.test.mjs
+        run: node --experimental-default-type=module --test tests/historical_start_acceptance.test.mjs tests/era_start_distinction.test.mjs
       - name: Six foundational people assignment and art routing
         run: node --experimental-default-type=module --test tests/foundational_people_art_routing.test.mjs
       - name: Building placeholder replacement routes
@@ -72,6 +80,8 @@ jobs:
         run: node --experimental-default-type=module tests/military/military_supply_acceptance.test.mjs
       - name: Combat operations and technology gates acceptance
         run: node --experimental-default-type=module --test tests/military/combat_operations_acceptance.test.mjs
+      - name: Tactical visuals, media and art acceptance
+        run: node --experimental-default-type=module --test tests/military/tactical_visual_acceptance.test.mjs tests/military/battle_media_acceptance.test.mjs tests/military/wo025_art_acceptance.test.mjs tests/military/wo025_full_card_coverage.test.mjs
       - name: Persistent engagements and retreat acceptance
         run: node --experimental-default-type=module --test tests/military/persistent_engagements_acceptance.test.mjs
       - name: Military air combat and retraining regression

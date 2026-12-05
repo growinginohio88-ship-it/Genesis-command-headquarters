@@ -49,36 +49,50 @@ export class MapVFXEngine {
     this.particleCursor = (this.particleCursor + 1) % MAX_PARTICLES;
     return p;
   }
+  // A travel effect is separate from its impact. Only an actual target receives impact VFX.
   spawnCombatBurst(ax, ay, bx, by, era, viewport, lodTier = 'tactical') {
     if (this.perfMode === 'minimal' || lodTier !== 'tactical') return;
+    if (![ax, ay, bx, by].every(Number.isFinite) || Math.hypot(bx-ax, by-ay) < 3) return;
     if (!inBounds(ax, ay, viewport, 60) && !inBounds(bx, by, viewport, 60)) return;
-    const e = normalizeEra(era);
-    const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
-    if (e === 'ancient' || e === 'bronze' || e === 'iron' || e === 'medieval') {
-      const arrow = this._allocParticle();
-      arrow.active = true; arrow.kind = 'arrow'; arrow.x = ax; arrow.y = ay; arrow.tx = bx; arrow.ty = by;
-      arrow.age = 0; arrow.life = 0.45; arrow.size = 1.6; arrow.color = '#e8d8b0'; arrow.alpha = 0.9;
-      for (let i = 0; i < 3; i++) {
-        const s = this._allocParticle(), a = Math.random() * Math.PI * 2, spd = 14 + Math.random() * 22;
-        s.active = true; s.kind = 'spark'; s.x = mx; s.y = my; s.vx = Math.cos(a) * spd; s.vy = Math.sin(a) * spd;
-        s.age = 0; s.life = 0.28 + Math.random() * 0.16; s.size = 1.8; s.color = '#ffcf70'; s.alpha = 1;
-      }
-    } else if (e === 'renaissance' || e === 'industrial') {
-      const f = this._allocParticle();
-      f.active = true; f.kind = 'flash'; f.x = ax + (bx - ax) * 0.25; f.y = ay + (by - ay) * 0.25;
-      f.age = 0; f.life = 0.14; f.size = 6; f.color = '#ffb84d'; f.alpha = 0.95;
-      const sm = this._allocParticle();
-      sm.active = true; sm.kind = 'smoke'; sm.x = f.x; sm.y = f.y; sm.vx = (Math.random() - 0.5) * 6; sm.vy = -8 - Math.random() * 6;
-      sm.age = 0; sm.life = 0.95; sm.size = 5; sm.color = '#d8d8d4'; sm.alpha = 0.42;
-    } else if (e === 'modern') {
-      const bolt = this._allocParticle();
-      bolt.active = true; bolt.kind = 'bolt'; bolt.x = ax; bolt.y = ay; bolt.tx = bx; bolt.ty = by;
-      bolt.age = 0; bolt.life = 0.28; bolt.size = 2; bolt.color = '#ffae42'; bolt.alpha = 0.95;
-    } else {
-      const bolt = this._allocParticle();
-      bolt.active = true; bolt.kind = 'bolt'; bolt.x = ax; bolt.y = ay; bolt.tx = bx; bolt.ty = by;
-      bolt.age = 0; bolt.life = 0.24; bolt.size = 2.4; bolt.color = Math.random() > 0.5 ? '#3ce6ff' : '#ff3b5c'; bolt.alpha = 1;
+    const e = normalizeEra(era), early = ['ancient','bronze','iron','medieval'].includes(e);
+    const p = this._allocParticle();
+    Object.assign(p, {active:true, kind:early?'arrow':'bolt', x:ax,y:ay,tx:bx,ty:by,
+      age:0,life:early?0.46:e==='future'?0.24:0.3,size:early?1.6:1.8,
+      color:early?'#e8d8b0':e==='future'?'#81d8ef':'#f5c17d',alpha:0.9,
+      impactEra:e});
+  }
+  // Symbolic contact effect for a battle marker when the game has no real projectile coordinates.
+  spawnClash(x,y,era,viewport,lodTier='tactical') {
+    if(this.perfMode==='minimal'||lodTier!=='tactical'||!inBounds(x,y,viewport,40))return;
+    const e=normalizeEra(era), early=['ancient','bronze','iron','medieval'].includes(e);
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:e==='future'?'future_contact':'impact',x,y,age:0,life:e==='future'?0.65:0.42,size:early?4:6,
+      color:e==='future'?'#81d8ef':early?'#d7bb88':'#e8b875',alpha:0.65});
+    if(!early&&e!=='future'){
+      const s=this._allocParticle();
+      Object.assign(s,{active:true,kind:'smoke',x,y,vx:0.8,vy:-6,age:0,life:0.95,size:3.5,color:'#77716a',alpha:0.32});
     }
+  }
+  // Compact city-growth effect; no fabricated building geometry or change to city sprite.
+  spawnDevelopment(x,y,viewport,lodTier='mid') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:'development',x,y,age:0,life:1.05,size:13,color:'#e2c081',alpha:0.72});
+  }
+  // Event markers are symbolic, not invented flight paths or fabricated damage.
+  spawnCampaignEvent(x,y,kind,viewport,lodTier='mid') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40))return;
+    if(!['capture','air','naval'].includes(kind))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:'campaign_event',eventKind:kind,x,y,age:0,life:1.1,size:14,
+      color:kind==='capture'?'#e2c081':kind==='air'?'#b8daef':'#81b9d2',alpha:0.8});
+  }
+  spawnFutureOperation(x,y,operation,viewport,lodTier='tactical') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,60))return;
+    if(!['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(operation))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:'future_operation',operation,x,y,age:0,life:1.65,size:18,
+      color:operation==='turbolaser_barrage'?'#e3b18a':operation==='orbital_blockade'?'#e0c68c':'#88dedf',alpha:0.8});
   }
   /** Aircraft pass above the actual supported sector, not across arbitrary map territory. */
   spawnAirPass(x,y,viewport,lodTier='mid',{direction=1,color='#d9e7ec',strike=false,unmanned=false}={}) {
@@ -180,7 +194,8 @@ export class MapVFXEngine {
     ctx.restore();
   }
   updateAndDraw(ctx, dtSec, viewport, lodTier = 'tactical') {
-    const dt = Math.min(dtSec, 0.05);
+    const dt = Math.max(0, Math.min(Number.isFinite(dtSec) ? dtSec : 0, 0.05));
+    if (lodTier === 'strategic') for (const p of this.particles) p.active = false;
     this.timeSec += dt;
     if (this.perfMode === 'full' && lodTier !== 'strategic') {
       ctx.save();
@@ -188,7 +203,11 @@ export class MapVFXEngine {
         const p = this.particles[i];
         if (!p.active) continue;
         p.age += dt;
-        if (p.age >= p.life) { p.active = false; continue; }
+        if (p.age >= p.life) {
+          if (p.kind === 'arrow' || p.kind === 'bolt') { const {tx,ty,impactEra}=p; p.active=false; this.spawnClash(tx,ty,impactEra,viewport,lodTier); }
+          else p.active=false;
+          continue;
+        }
         const t = p.age / p.life, fade = 1 - t;
         if (p.kind === 'spark') {
           p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = p.alpha * fade; ctx.fillStyle = p.color;
@@ -196,6 +215,38 @@ export class MapVFXEngine {
         } else if (p.kind === 'smoke') {
           p.x += p.vx * dt; p.y += p.vy * dt; ctx.globalAlpha = p.alpha * fade; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + t * 1.4), 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === 'future_contact') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.lineWidth=1.5;
+          for(let j=0;j<2;j++){const r=4+t*13+j*4;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();}
+          for(let j=0;j<4;j++){const a=j*Math.PI/2;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*5,p.y+Math.sin(a)*5);ctx.lineTo(p.x+Math.cos(a)*(9+t*9),p.y+Math.sin(a)*(9+t*9));ctx.stroke();}
+        } else if (p.kind === 'future_operation') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.fillStyle=p.color;ctx.lineWidth=2;
+          const r=10+t*16;
+          if(p.operation==='orbital_drop'){
+            const y=p.y-44*(1-t);ctx.beginPath();ctx.moveTo(p.x,y-8);ctx.lineTo(p.x+5,y+5);ctx.lineTo(p.x-5,y+5);ctx.closePath();ctx.fill();
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+          }else if(p.operation==='turbolaser_barrage'){
+            ctx.beginPath();ctx.moveTo(p.x,p.y-45);ctx.lineTo(p.x,p.y);ctx.stroke();
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+          }else if(p.operation==='ion_cannon'){
+            ctx.beginPath();for(let j=0;j<9;j++){const a=j*Math.PI/4,rr=j%2?r*.68:r;const x=p.x+Math.cos(a)*rr,y=p.y+Math.sin(a)*rr;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+          }else{
+            ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,r+5,0,Math.PI*2);ctx.stroke();
+            ctx.beginPath();ctx.moveTo(p.x-6,p.y);ctx.lineTo(p.x+6,p.y);ctx.stroke();
+          }
+        } else if (p.kind === 'impact' || p.kind === 'development') {
+          ctx.globalAlpha=p.alpha*fade; ctx.strokeStyle=p.color; ctx.lineWidth=1.5;
+          ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(0.4+t),0,Math.PI*2); ctx.stroke();
+          if(p.kind==='impact') { ctx.globalAlpha=p.alpha*fade*0.65;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size*0.32*fade,0,Math.PI*2);ctx.fill(); }
+          else {ctx.beginPath();ctx.moveTo(p.x-4,p.y-4-t*8);ctx.lineTo(p.x,p.y-8-t*8);ctx.lineTo(p.x+4,p.y-4-t*8);ctx.stroke();}
+        } else if(p.kind === 'campaign_event') {
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.lineWidth=1.5;
+          const r=p.size*(0.6+t*0.8);
+          ctx.beginPath();
+          if(p.eventKind==='air') {ctx.moveTo(p.x-r,p.y-4);ctx.lineTo(p.x,p.y-r);ctx.lineTo(p.x+r,p.y-4);ctx.moveTo(p.x,p.y-r);ctx.lineTo(p.x,p.y+3);}
+          else if(p.eventKind==='naval') {for(let j=0;j<2;j++){ctx.moveTo(p.x-r,p.y+j*5);ctx.quadraticCurveTo(p.x-r/2,p.y-5+j*5,p.x,p.y+j*5);ctx.quadraticCurveTo(p.x+r/2,p.y+5+j*5,p.x+r,p.y+j*5);}}
+          else {ctx.moveTo(p.x-4,p.y+8);ctx.lineTo(p.x-4,p.y-r);ctx.lineTo(p.x+9,p.y-r+4);ctx.lineTo(p.x-4,p.y-r+8);}
+          ctx.stroke();
         } else if (p.kind === 'flash') {
           ctx.globalAlpha = p.alpha * fade; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.6 + t * 0.8), 0, Math.PI * 2); ctx.fill();
@@ -203,7 +254,7 @@ export class MapVFXEngine {
           const cx = p.x + (p.tx - p.x) * t, cy = p.y + (p.ty - p.y) * t - Math.sin(t * Math.PI) * 14;
           const pt = Math.max(0, t - 0.14);
           const px = p.x + (p.tx - p.x) * pt, py = p.y + (p.ty - p.y) * pt - Math.sin(pt * Math.PI) * 14;
-          ctx.globalAlpha = p.alpha * fade; ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+          ctx.globalAlpha = p.alpha; ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy); ctx.stroke();
         } else if (p.kind === 'bolt') {
           const cx = p.x + (p.tx - p.x) * t, cy = p.y + (p.ty - p.y) * t;

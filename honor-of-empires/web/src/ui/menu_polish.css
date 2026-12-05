@@ -1,0 +1,158 @@
+/* Original Muse menu polish. Scoped to title and campaign setup; no simulation changes. */
+#stage {isolation:isolate;}
+#stage::before {content:"";position:absolute;inset:-2%;z-index:0;pointer-events:none;background:url("../assets/ui/menu_velvet.svg") center/100% 100% no-repeat;transform-origin:50% 0;animation:hoe-velvet-drift 16s ease-in-out infinite alternate;}
+@keyframes hoe-velvet-drift {from{transform:translateX(-.35%) scale(1.015);}to{transform:translateX(.35%) scale(1.025);}}
+body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:has(.scrim.open) #stage::before {animation:none;}
+@media(prefers-reduced-motion:reduce){#stage::before{animation:none;}}
+#stage .hero {z-index:1;}
+#stage .menu-wrap {min-width:0;}
+#stage nav.menu {gap:10px;}
+#stage .plaque {background:linear-gradient(180deg,#f2d89a 0%,#ad803b 14%,#72501d 46%,#dfba69 53%,#8a601e 83%,#edcd87 100%);padding:3px;}
+#stage .plaque-in {position:relative;min-width:0;min-height:54px;padding:8px 12px;background:repeating-linear-gradient(112deg,#ffffff06 0 1px,transparent 1px 5px),repeating-linear-gradient(24deg,#0000000b 0 1px,transparent 1px 7px),radial-gradient(ellipse at 46% 12%,#41547255,transparent 72%),linear-gradient(180deg,#243657,#10213c 48%,#071126);box-shadow:inset 0 0 0 1px #d6b975a0,inset 0 2px 2px #f6e3a14a,inset 0 -8px 16px #0009;}
+#stage .plaque.primary .plaque-in {background:repeating-linear-gradient(112deg,#ffffff08 0 1px,transparent 1px 5px),repeating-linear-gradient(24deg,#00000010 0 1px,transparent 1px 7px),radial-gradient(ellipse at 50% 10%,#6a86b35e,transparent 78%),linear-gradient(180deg,#304c78,#172b50 48%,#08152f);}
+#stage .plaque-in::after {content:"";position:absolute;inset:4px;pointer-events:none;border-top:1px solid #e8c57428;border-bottom:1px solid #e8c57428;}
+#stage .plaque .lbl {min-width:0;white-space:normal;overflow-wrap:anywhere;text-indent:0;letter-spacing:.115em;font-size:clamp(.83rem,3.8vw,1.16rem);line-height:1.18;color:#f3d997;}
+#stage .plaque .sub {font-size:.78rem;line-height:1.2;letter-spacing:.04em;}
+#stage .plaque .sprig {width:15px;height:29px;filter:drop-shadow(0 1px 1px #000);}
+#stage .plaque:focus-visible {clip-path:none;outline:2px solid #f7dfa2;outline-offset:2px;}
+#stage .menu-note {margin-top:9px;}
+#stage footer.colophon {padding-inline:20px;}
+#stage footer.colophon p {letter-spacing:.12em;text-indent:0;line-height:1.5;}
+/* All current setup controls remain in the DOM and retain their IDs/defaults. */
+#panel-new {width:min(100%,920px);max-width:920px;max-height:94dvh;overflow-x:hidden;padding:clamp(12px,2.5vw,24px);padding-bottom:calc(12px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#253c6255,transparent 65%),linear-gradient(160deg,#142541,#081327 65%,#080e1d);border:1px solid #c4a15a;box-shadow:inset 0 0 0 3px #081223,inset 0 0 0 4px #b99a5445,0 12px 48px #000a;}
+#panel-new h2 {font-size:clamp(1.1rem,3.8vw,1.55rem);letter-spacing:.11em;text-indent:0;line-height:1.25;}
+#panel-new .steps {gap:8px;margin:8px 0 12px;letter-spacing:.065em;font-size:.72rem;flex-wrap:wrap;}
+#panel-new .steps li {gap:6px;}
+#panel-new .stage-view[hidden]{display:none!important;}
+#stage-setup .lede {font-size:1rem;margin:0 auto 12px;}
+#stage-setup .setup-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+#stage-setup .setup-block {min-width:0;border:1px solid #b99a5440;border-radius:5px;padding:12px;background:linear-gradient(145deg,#162742a0,#080f20c0);box-shadow:inset 0 1px 0 #e8c57416;}
+#stage-setup .setup-block h3,#stage-setup .field label {margin:0 0 8px;line-height:1.3;letter-spacing:.09em;font-size:.78rem;color:#e8ca86;overflow-wrap:anywhere;}
+#stage-setup .field {margin:0 0 12px;min-width:0;}
+#stage-setup .field input {min-width:0;min-height:44px;border-radius:3px;font-size:1rem;letter-spacing:0;padding:8px 10px;}
+#stage-setup .idline {margin:7px 0 0;font-size:.92rem;line-height:1.32;color:#bdc6d2;overflow-wrap:anywhere;}
+#stage-setup .seg {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#stage-setup #era-seg,#stage-setup #difficulty-seg,#stage-setup #res-seg {grid-template-columns:repeat(2,minmax(0,1fr));}
+#stage-setup .seg button {min-width:0;width:100%;min-height:46px;padding:7px 4px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.22;font-size:.78rem;letter-spacing:.025em;text-align:center;border-radius:3px;color:#e6d7b4;border-color:#8d7449;background:repeating-linear-gradient(110deg,#ffffff06 0 1px,transparent 1px 5px),linear-gradient(180deg,#263754,#0c172b);box-shadow:inset 0 1px 0 #e5ca872e,0 2px 3px #0005;}
+#stage-setup #era-seg button {min-height:54px;}
+#stage-setup #era-seg small {display:block;margin-top:2px;font:600 .72rem/1.2 system-ui,sans-serif;letter-spacing:0;}
+#stage-setup .seg button[aria-pressed="true"],#stage-setup .trait-pick[aria-pressed="true"] {color:#211804;background:linear-gradient(180deg,#f3d99a,#c9a35c 62%,#ac8139)!important;border-color:#f5dea2;box-shadow:inset 0 0 0 1px #6d4c2240,0 0 7px #dcb84f30;}
+#stage-setup .setup-block .setrow {padding:8px 0;gap:8px;}
+#stage-setup .setrow:last-child {border-bottom:0;}
+#stage-setup .setrow .t {min-width:0;overflow-wrap:anywhere;}
+#stage-setup .setrow .t b {letter-spacing:.06em;font-size:.78rem;color:#e8d3a4;}
+#stage-setup .setrow .t span {font-size:.92rem;line-height:1.25;}
+#stage-setup .switch {width:56px;height:34px;}
+#stage-setup .setup-custom {margin-top:10px;}
+#stage-setup .setup-custom summary {font:700 .84rem/1.3 "Cinzel","HOE Caps",serif;color:#e8ca86;letter-spacing:.06em;min-height:44px;cursor:pointer;padding:12px 0;}
+#stage-setup #trait-grid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;}
+#stage-setup .trait-pick {min-width:0;min-height:42px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;font-size:.78rem!important;}
+#stage-setup #banner-color-setup {flex:0 0 44px;min-width:44px;min-height:44px;}
+#stage-setup #banner-motif-setup {flex:1 1 0!important;min-width:0;width:0;}
+#stage-setup .backrow {position:sticky;bottom:0;z-index:3;margin:12px -2px 0;padding:10px 2px calc(4px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0a1528ed,#080e1d);border-top:1px solid #9e83544d;gap:8px;}
+#stage-setup .backrow .btn {min-width:0;min-height:46px;white-space:normal;overflow-wrap:anywhere;letter-spacing:.07em;text-indent:0;font-size:.86rem;padding:8px;}
+#stage-setup .backrow .btn.ghost {flex:1;}
+#stage-setup .backrow .btn.solid {flex:1.5;background:linear-gradient(180deg,#f0d798,#c9a35c 62%,#ac8139);}
+@media(min-width:650px){#stage-setup .setup-grid{grid-template-columns:repeat(2,minmax(0,1fr));}#stage-setup .setup-wide{grid-column:1/-1;}#stage-setup #era-seg{grid-template-columns:repeat(4,minmax(0,1fr));}#stage-setup #trait-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(min-width:420px) and (max-width:649px){#stage-setup #era-seg{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media(orientation:landscape) and (max-height:620px){#stage .menu-wrap{padding:8px 16px 4px;}#stage nav.menu{gap:6px;}#stage .menu .plaque+.plaque{margin-top:0;}#stage .menu .plaque-in{min-height:44px;padding:5px 9px;}#stage .menu .plaque .lbl{font-size:.95rem;}#stage .plaque .sprig{height:26px;}#panel-new{max-height:94dvh;padding:12px;}#stage-setup .setup-block{padding:9px;}}
+
+/* Campaign nation gallery: six featured choices, complete roster and live dossier. */
+#stage-people .lede{margin:0 auto 12px;font-size:1rem;line-height:1.35;}
+#stage-people #people-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none;overflow:visible;gap:6px;padding:8px;border:1px solid #987a4655;border-radius:5px;background:#080f20a0;}
+#stage-people #people-grid .people{min-width:0;min-height:80px;border:1px solid #ab905a36;border-radius:4px;background:linear-gradient(150deg,#2536528c,#0b1527);padding:8px 3px;justify-content:center;gap:6px;}
+#stage-people #people-grid .people[aria-pressed="true"]{border-color:#e5c379;background:linear-gradient(150deg,#7b603a65,#1e2636);box-shadow:inset 0 0 0 1px #e7cb8055;}
+#stage-people #people-grid .pname{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:.72rem;letter-spacing:.025em;text-align:center;line-height:1.25;}
+#stage-people .nation-roster-card .nation-crest{width:auto;height:auto;min-height:37px;max-width:100%;padding:2px;background:none;border:none;box-shadow:none;display:flex;gap:3px;flex-wrap:wrap;}
+#stage-people .nation-crest .hoe-flag{width:48px;height:32px;}
+#stage-people .nation-browser{display:flex;flex-direction:column;gap:5px;margin:12px 0;}
+#stage-people .nation-browser label,.nation-kicker{font:700 .72rem/1.3 "Cinzel","HOE Caps",serif;letter-spacing:.07em;color:#e9cb89;}
+#stage-people #era-nation-select{width:100%;min-width:0;min-height:46px;padding:8px 12px;color:#f2e3bf;background:#13233b;border:1px solid #b6995c;border-radius:4px;font:600 1rem/1.3 system-ui,sans-serif;}
+#stage-people #era-nation-select option,#stage-people #era-nation-select optgroup{background:#122138;color:#f2e3bf;}
+#stage-people .chosen{margin:14px 0 6px;gap:6px;}
+#stage-people .chosen-mid{min-width:0;}
+#stage-people .chosen-name{font-size:clamp(1rem,3.5vw,1.35rem);letter-spacing:.07em;overflow-wrap:anywhere;text-indent:0;}
+#stage-people .chosen-cap{font-size:.95rem;line-height:1.3;}
+#stage-people .nation-dossier{border:1px solid #a98d554f;border-radius:5px;background:linear-gradient(155deg,#16253b,#090f1c);overflow:hidden;}
+#stage-people .nation-hero{position:relative;min-height:118px;display:flex;align-items:flex-end;isolation:isolate;}
+#stage-people .nation-era-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;}
+#stage-people .nation-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#071020ee 0%,#07102055 70%,transparent);z-index:-1;}
+#stage-people .nation-hero-overlay{display:flex;align-items:center;gap:9px;padding:14px;width:100%;min-width:0;}
+#stage-people .nation-hero-overlay>div{min-width:0;display:grid;gap:2px;}
+#stage-people .nation-hero-overlay b{font:700 clamp(1rem,3vw,1.35rem)/1.2 "Cinzel","HOE Caps",serif;color:#f4dfa7;overflow-wrap:anywhere;}
+#stage-people .nation-hero-overlay span,#stage-people .nation-hero-overlay small{font-size:.8rem;color:#d6d9df;}
+#stage-people .nation-art-note{margin:5px 10px 0;font-size:.75rem;color:#9fa9ba;}
+#stage-people .nation-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:10px;background:#957b493c;}
+#stage-people .nation-facts div{min-width:0;padding:9px;background:#0e192b;}
+#stage-people .nation-facts dt{font:700 .7rem/1.3 system-ui,sans-serif;color:#dfbd7e;}
+#stage-people .nation-facts dd{margin:4px 0 0;font:500 .85rem/1.4 system-ui,sans-serif;color:#e4e4dd;overflow-wrap:anywhere;}
+#stage-people .nation-unit{display:grid;grid-template-columns:minmax(70px,100px) minmax(0,1fr);align-items:center;gap:10px;margin:10px;padding:8px;border:1px solid #987a4655;border-radius:4px;}
+#stage-people .nation-unit img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;}
+#stage-people .nation-unit strong{display:block;margin:4px 0;font:700 .95rem/1.3 "Cinzel","HOE Caps",serif;color:#f1d9a0;overflow-wrap:anywhere;}
+#stage-people .nation-unit p,#stage-people .nation-unit small{margin:3px 0;font:.8rem/1.4 system-ui,sans-serif;color:#d1d6de;overflow-wrap:anywhere;}
+#stage-people .nation-more{margin:10px;padding:0 8px;border-top:1px solid #987a4655;}
+#stage-people .nation-more summary{cursor:pointer;min-height:44px;padding:12px 0;color:#e6ca8a;font:600 .85rem/1.3 system-ui,sans-serif;}
+#stage-people .nation-more p{font:.85rem/1.4 system-ui,sans-serif;color:#c8cfdb;overflow-wrap:anywhere;}
+#stage-people .nation-more b{color:#e8cc93;}
+#stage-people .backrow{position:sticky;bottom:0;z-index:3;margin:12px -2px 0;padding:10px 2px 4px;background:#0b1425f7;border-top:1px solid #9e83544d;}
+#stage-people .backrow .btn{min-width:0;letter-spacing:.05em;text-indent:0;white-space:normal;overflow-wrap:anywhere;padding:8px;font-size:.85rem;}
+@media(min-width:650px){#stage-people #people-grid{grid-template-columns:repeat(6,minmax(0,1fr));}#stage-people .nation-hero{min-height:160px;}}
+@media(orientation:landscape) and (max-height:620px){#stage-people #people-grid .people{min-height:62px;padding:5px 3px;}#stage-people .nation-hero{min-height:110px;}}
+
+/* Opening presentation, scoped to setup/Turn 0. Original title art and HUD remain intact. */
+#panel-loading{width:min(92vw,540px);max-height:92dvh;text-align:center;padding:clamp(12px,3vw,24px);background:linear-gradient(155deg,#172a46,#081224);border:1px solid #bb9b5e;}
+#panel-loading h2{letter-spacing:.09em;text-indent:0;font-size:clamp(1rem,3.4vw,1.35rem);line-height:1.3;}
+.opening-kicker{display:block;color:#d7bd86;font:600 .7rem/1.3 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;}
+.opening-era-art{display:block;width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:center;border:1px solid #a98b4e70;border-radius:4px;background:#0b1729;}
+#panel-loading .opening-era-art{margin:10px 0 12px;}
+.opening-loading-track{height:4px;background:#46526a66;overflow:hidden;border-radius:3px;margin:10px 0;}
+.opening-loading-track i{display:block;width:35%;height:100%;background:linear-gradient(90deg,transparent,#e8c477,transparent);animation:opening-progress 1.65s ease-in-out infinite;}
+@keyframes opening-progress{from{transform:translateX(-100%)}to{transform:translateX(390%)}}
+#panel-loading .lede{margin:8px 0 0;font:500 .9rem/1.3 system-ui,sans-serif;color:#d8dce4;}
+#game.opening-map{background:#102235;}
+#opening-map-header{position:absolute;inset:calc(7px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) auto calc(8px + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;z-index:6;padding:10px 12px;background:linear-gradient(145deg,#162b48f5,#091426f7);border:1px solid #b79a5a;border-radius:5px;box-shadow:0 4px 16px #0007;}
+.opening-map-title{min-width:0;}
+#opening-map-header h2{margin:3px 0 2px;color:#efd398;font:700 clamp(.88rem,3.2vw,1.1rem)/1.2 "Cinzel","HOE Caps",Georgia,serif;letter-spacing:.06em;overflow-wrap:anywhere;}
+#opening-map-header p{margin:0;color:#d5dbe4;font:500 .8rem/1.3 system-ui,sans-serif;overflow-wrap:anywhere;}
+#opening-map-header .act,.opening-confirm .act{min-height:44px;white-space:normal;letter-spacing:.06em;line-height:1.2;border-radius:3px;}
+.opening-legend{display:flex;flex-wrap:wrap;gap:4px 12px;grid-column:1/-1;font:500 .72rem/1.3 system-ui,sans-serif;color:#d8dbe1;}
+.opening-legend span{display:flex;gap:5px;align-items:center;white-space:nowrap;}
+.opening-legend i{width:9px;height:9px;border:1px solid #e9e0cb88;border-radius:2px;display:block;}
+.legend-home{background:#bd9650}.legend-rival{background:linear-gradient(90deg,#ad5557 33%,#66829f 33% 66%,#73966a 66%)}.legend-neutral{background:#9b9284}
+#game .opening-map-controls{top:calc(130px + env(safe-area-inset-top));}
+#game .opening-map-controls .fab{width:44px;height:44px;font-size:19px;}
+.opening-confirm{position:absolute;z-index:6;left:50%;bottom:calc(9px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(145deg,#172c47f8,#091426f8);border:1px solid #bc9a57;border-radius:5px;box-shadow:0 5px 20px #0009;box-sizing:border-box;}
+.opening-confirm-info{flex:1;min-width:0;}
+.opening-confirm h3{margin:4px 0;color:#f3db9e;font:700 1rem/1.2 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
+.opening-confirm p,.opening-confirm-hint{margin:0;font:500 .8rem/1.3 system-ui,sans-serif;color:#d7dce3;overflow-wrap:anywhere;}
+.opening-confirm-hint{display:block;margin-top:4px;color:#aeb8c8;font-size:.73rem;}
+.opening-confirm .act{flex:0 1 140px;max-width:45%;padding:8px 10px;}
+#game.opening-enter .modal:has(.opening-intro){animation:opening-fade .24s ease-out;}
+@keyframes opening-fade{from{opacity:0}to{opacity:1}}
+#game .modal:has(.opening-intro) .card{width:min(550px,100%);max-height:92%;padding:clamp(12px,2.5vw,20px);cursor:default;overflow-x:hidden;background:linear-gradient(155deg,#162943,#081222);border:1px solid #c2a260;border-radius:6px;}
+#game .modal:has(.opening-intro) h2{font-size:clamp(1.02rem,3.3vw,1.35rem);line-height:1.25;letter-spacing:.08em;text-indent:0;overflow-wrap:anywhere;}
+#game .modal:has(.opening-intro) .yr{letter-spacing:.1em;font-size:.73rem;}
+.opening-intro .opening-era-art{aspect-ratio:16/6;}
+.opening-intro .opening-lead{margin:10px 0 4px;color:#d9dce2;font:500 .87rem/1.4 system-ui,sans-serif;text-align:center;}
+.opening-intro .opening-nation{margin:0 0 10px;color:#f2d99c;text-align:center;font:700 clamp(1rem,3.6vw,1.35rem)/1.25 "Cinzel","HOE Caps",Georgia,serif;overflow-wrap:anywhere;}
+.opening-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0 0 10px;background:#a78a4b55;border:1px solid #a78a4b30;}
+.opening-facts div{min-width:0;background:#101d30;padding:8px;}
+.opening-facts dt{font:600 .7rem/1.2 system-ui,sans-serif;color:#cdb77d;}
+.opening-facts dd{margin:4px 0 0;font:600 .85rem/1.3 system-ui,sans-serif;color:#e5e6e8;overflow-wrap:anywhere;}
+.opening-intro .note,.opening-help{font:400 .84rem/1.4 system-ui,sans-serif;color:#d9dce3;margin:8px 0;text-align:left;}
+.opening-paused{margin:10px 0 3px;color:#e7c77d;font:700 .73rem/1.25 system-ui,sans-serif;letter-spacing:.09em;text-align:center;}
+.opening-help{font-size:.75rem;text-align:center;color:#b5c0ce;}
+#game .modal:has(.opening-intro) .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;}
+#game .modal:has(.opening-intro) .acts .act{flex:1;min-width:0;min-height:44px;padding:8px;letter-spacing:.05em;white-space:normal;overflow-wrap:anywhere;}
+@media(orientation:landscape) and (max-height:520px){
+ #opening-map-header{width:min(460px,calc(100% - 75px));right:auto;padding:7px 10px;}
+ #game .opening-map-controls{top:calc(8px + env(safe-area-inset-top));}
+ .opening-confirm{width:min(480px,calc(100% - 80px));padding:8px 10px;}
+ .opening-confirm-hint{display:none;}
+ #panel-loading .opening-era-art{max-height:135px;}
+ #game .modal:has(.opening-intro) .card{max-height:95%;}
+ .opening-intro .opening-era-art{max-height:85px;}
+}
+body.no-motion .opening-loading-track i{animation:none;width:100%;background:#b69a60;}
+body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
+@media(prefers-reduced-motion:reduce){.opening-loading-track i{animation:none;width:100%;background:#b69a60;}#game.opening-enter .modal:has(.opening-intro){animation:none;}}

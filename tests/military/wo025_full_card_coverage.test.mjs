@@ -22,6 +22,6 @@ test('all 364 active unit and ship definitions resolve to distinct physically pa
 });
 test('eight previously unverified ancient building illustrations are routed to their dedicated files',()=>{
  const ids=['farmstead','storehouse','barracks','guild_hall','market','shrine','temple','workshop'];
- const paths=ids.map(id=>{const b=BUILDINGS.find(x=>x.id===id);assert.ok(b,id);const src=buildingCardArt(b);assert.ok(src.includes('hoe_ancient_'),id);assert.ok(existsSync(file(src)),src);return src;});
+ const paths=ids.map(id=>{const b=BUILDINGS.find(x=>x.id===id);assert.ok(b,id);const src=buildingCardArt(b);assert.ok(id==='guild_hall' ? src.endsWith('/guild_hall_illustration.svg') : src.includes('hoe_ancient_'),id);assert.ok(existsSync(file(src)),src);return src;});
  assert.equal(new Set(paths).size,8);
 });

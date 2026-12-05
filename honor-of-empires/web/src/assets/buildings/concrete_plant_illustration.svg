@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Modern concrete plant with silos and conveyor">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#6a8aa6"/><stop offset="1" stop-color="#e5e0cf"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="brick" x2="100%" y2="100%"><stop stop-color="#c47a52"/><stop offset=".55" stop-color="#8a4a33"/><stop offset="1" stop-color="#4b2a22"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="0%"><stop stop-color="#7b5534"/><stop offset=".5" stop-color="#b98a57"/><stop offset="1" stop-color="#5a3c25"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd27a" stop-opacity=".95"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="green"><stop stop-color="#b8ffcf" stop-opacity=".95"/><stop offset="1" stop-color="#2fbf7a" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<path d="M0 520 C180 460 340 500 520 470 S860 510 1024 480 V768 H0Z" fill="url(#earth)"/>
+<rect x="0" y="610" width="1024" height="158" fill="#8f8c84" opacity=".55"/><rect x="245" y="320" width="110" height="300" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="300" cy="320" rx="55" ry="15.400000000000002" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="300" cy="620" rx="55" ry="15.400000000000002" fill="none" stroke="#1d2a30" stroke-width="3"/><rect x="365" y="320" width="110" height="300" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="420" cy="320" rx="55" ry="15.400000000000002" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="420" cy="620" rx="55" ry="15.400000000000002" fill="none" stroke="#1d2a30" stroke-width="3"/><rect x="485" y="360" width="110" height="260" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><ellipse cx="540" cy="360" rx="55" ry="15.400000000000002" fill="#c9cfc6" stroke="#1d2a30" stroke-width="3"/><ellipse cx="540" cy="620" rx="55" ry="15.400000000000002" fill="none" stroke="#1d2a30" stroke-width="3"/><path d="M600 610 L860 380" stroke="#1d2a30" stroke-width="22"/><path d="M600 610 L860 380" stroke="#c8b46a" stroke-width="14"/><rect x="840" y="360" width="80" height="60" fill="url(#metal)" stroke="#1d2a30" stroke-width="3"/><rect x="120" y="614" width="90" height="40" fill="#c9a43a" stroke="#1d2a30" stroke-width="3"/><rect x="210" y="626" width="38" height="28" fill="#c9a43a" stroke="#1d2a30" stroke-width="3"/><circle cx="142" cy="656" r="12" fill="#1d2a30"/><circle cx="228" cy="656" r="12" fill="#1d2a30"/><path d="M640 650 Q720 560 800 650Z" fill="#a9a59a" stroke="#1d2a30" stroke-width="3"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>

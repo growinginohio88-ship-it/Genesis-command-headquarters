@@ -719,11 +719,15 @@ body::before {
         <!-- STAGE 1 — SETUP -->
         <div class="stage-view" id="stage-setup">
           <p class="lede">Shape the world you will rise in.</p>
+          <div class="setup-grid">
+          <div class="setup-block setup-wide">
           <div class="field">
             <label for="nation-name">NATION NAME</label>
             <input id="nation-name" type="text" maxlength="28" value="" placeholder="Name your nation" autocomplete="off" />
             <p class="idline">You can rename your nation, cities and armies at any time.</p>
           </div>
+          </div>
+          <div class="setup-block setup-wide">
           <h3>STARTING ERA</h3>
           <div class="seg era-grid" id="era-seg" role="group" aria-label="Starting era">
             <button aria-pressed="true" data-era="ancient">ANCIENT<br><small>4500 BC</small></button>
@@ -736,6 +740,8 @@ body::before {
             <button aria-pressed="false" data-era="future">FUTURE<br><small>2050 AD</small></button>
           </div>
           <p class="idline" id="era-note">Begin in the Ancient Era with a fresh campaign.</p>
+          </div>
+          <div class="setup-block">
           <h3>DIFFICULTY</h3>
           <div class="seg" id="difficulty-seg">
             <button aria-pressed="false" data-diff="Story">STORY</button>
@@ -744,13 +750,37 @@ body::before {
             <button aria-pressed="false" data-diff="Grandmaster">GRANDMASTER</button>
           </div>
           <p class="idline" id="diff-note">An even contest: rivals start, fight and research as you do.</p>
-          <h3>AI NATIONS</h3>
+          </div>
+          <div class="setup-block">
+          <h3>AI MAP COVERAGE</h3>
           <div class="seg" id="density-seg">
-            <button aria-pressed="false" data-density="Low">LOW</button>
-            <button aria-pressed="true" data-density="Medium">MEDIUM</button>
+            <button aria-pressed="false" data-density="Low">SPREAD OUT</button>
+            <button aria-pressed="true" data-density="Medium">HALF</button>
             <button aria-pressed="false" data-density="Full">FULL</button>
           </div>
-          <p class="idline" id="density-note">Many rival nations, each starting with a single province, as you do.</p>
+          <p class="idline" id="density-note">Approximately half the world is occupied.</p>
+          </div>
+          <div class="setup-block">
+          <h3>STARTING NATION SIZE</h3>
+          <div class="seg" id="nation-size-seg" role="group" aria-label="Starting nation size">
+            <button aria-pressed="false" data-size="Single">SINGLE</button>
+            <button aria-pressed="true" data-size="Multiple">MULTIPLE</button>
+            <button aria-pressed="false" data-size="Historical">REGIONAL</button>
+          </div>
+          <p class="idline" id="nation-size-note">Established nations with several connected territories.</p>
+          </div>
+          <div class="setup-block">
+          <h3>NATION PLACEMENT</h3>
+          <div class="seg" id="placement-seg" role="group" aria-label="Nation placement">
+            <button aria-pressed="false" data-placement="Random">RANDOM</button>
+            <button aria-pressed="true" data-placement="Historical">HOMELANDS</button>
+            <button aria-pressed="false" data-placement="Dated">DATED MAP</button>
+          </div>
+          <p class="idline" id="placement-note">Approximate geographic homelands, not exact historical borders.</p>
+          <p class="idline" id="world-load-note" role="status"></p>
+          </div>
+          <div class="setup-block">
+          <h3>WORLD RULES</h3>
           <div class="setrow">
             <div class="t"><b>NATURAL DISASTERS</b><span>Floods, droughts, earthquakes and plague</span></div>
             <button class="switch" id="sw-disasters" aria-pressed="true" aria-label="Toggle natural disasters"><i></i></button>
@@ -759,6 +789,8 @@ body::before {
             <div class="t"><b>WORLD WONDERS</b><span>Unique landmarks built on the map across all eras</span></div>
             <button class="switch" id="sw-wonders" aria-pressed="true" aria-label="Toggle world wonders"><i></i></button>
           </div>
+          </div>
+          <div class="setup-block">
           <h3>WORLD PACE</h3>
           <div class="seg" id="pace-seg">
             <button aria-pressed="false" data-pace="Quick">QUICK</button>
@@ -766,12 +798,16 @@ body::before {
             <button aria-pressed="false" data-pace="Slow">SLOW</button>
           </div>
           <p class="idline" id="pace-note">Roughly 100–150 turns per era.</p>
+          </div>
+          <div class="setup-block">
           <h3>HISTORICAL EVENTS</h3>
           <div class="seg" id="events-seg">
             <button aria-pressed="false" data-events="Off">OFF</button>
             <button aria-pressed="true" data-events="Standard">STANDARD</button>
             <button aria-pressed="false" data-events="Rich">RICH</button>
           </div>
+          </div>
+          <div class="setup-block">
           <h3>STARTING RESOURCES</h3>
           <div class="seg" id="res-seg">
             <button aria-pressed="false" data-res="Modest">MODEST</button>
@@ -779,6 +815,10 @@ body::before {
             <button aria-pressed="false" data-res="Abundant">ABUNDANT</button>
             <button aria-pressed="false" data-res="Sandbox">SANDBOX</button>
           </div>
+          </div>
+          </div>
+          <details class="setup-block setup-custom">
+          <summary>OPTIONAL NATION CUSTOMIZATION</summary>
           <h3>CUSTOM NATIONAL TRAITS <small style="opacity:.7;font-weight:500">(PICK UP TO 2)</small></h3>
           <div class="trait-grid" id="trait-grid" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px"></div>
           <div class="field" style="margin-top:10px">
@@ -792,6 +832,7 @@ body::before {
               <input id="banner-motif-setup" type="text" maxlength="64" value="" placeholder="e.g. Golden sun, eagle, crown, wave…" autocomplete="off" style="flex:1" />
             </div>
           </div>
+          </details>
           <div class="backrow">
             <button class="btn ghost" data-close>BACK</button>
             <button class="btn solid" id="setup-next">ACCEPT OPTIONS</button>
@@ -935,7 +976,8 @@ body::before {
               <span class="pname">ARCTIC</span>
             </button>
           </div>
-          <div class="chosen" id="chosen">
+          <div class="nation-browser"><label for="era-nation-select">BROWSE ALL NATIONS</label><select id="era-nation-select" aria-label="Browse all nations in the selected era"></select></div>
+          <div class="chosen" id="chosen" aria-live="polite">
             <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
             <div class="chosen-mid">
               <p class="chosen-name" id="chosen-name">CHOOSE YOUR PEOPLE</p>
@@ -953,9 +995,11 @@ body::before {
         </section>
       <!-- LOADING -->
       <section class="panel" id="panel-loading" role="dialog" aria-modal="true" aria-labelledby="h-load-ing">
-        <h2 id="h-load-ing" tabindex="-1">4500 BC</h2>
-        <div class="spinner" aria-hidden="true"></div>
-        <p class="lede" id="loading-lede">Raising the world…</p>
+        <h2 id="h-load-ing" tabindex="-1">PREPARING YOUR CAMPAIGN</h2>
+        <p id="loading-era-label" class="opening-kicker"></p>
+        <img id="loading-era-art" class="opening-era-art" alt="">
+        <div class="opening-loading-track" aria-hidden="true"><i></i></div>
+        <p class="lede" id="loading-lede" role="status" aria-live="polite">Generating your world…</p>
         
       </section>
 
@@ -1103,6 +1147,7 @@ body::before {
     <div id="game" hidden></div>
 
     <link rel="stylesheet" href="./src/ui/game.css" />
+    <link rel="stylesheet" href="./src/ui/menu_polish.css" />
     <script type="module" src="./src/ui/main.js"></script>
   </body>
 </html>

@@ -184,6 +184,7 @@ test('all five victory paths evaluate their defining conditions', () => {
 
   const cultural = victoryState();
   cultural.civilizations.player.eraId = 'industrial';
+  for (const c of Object.values(cultural.civilizations)) if (c.id !== 'player') c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
   cultural.research = { player: { known: Array(300).fill('calibration_tech'), futureLevel: 10 } };
@@ -195,6 +196,7 @@ test('all five victory paths evaluate their defining conditions', () => {
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;
+  for (const c of Object.values(diplomatic.civilizations)) c.eraId = 'modern'; // Build 1.1: the world must reach the Modern era
   diplomatic.resources.player.influence = 120;
   diplomatic.diplomacy['player|rival'] = { status: 'alliance' };
   assert.equal(evaluateVictoryProgress(diplomatic, 'player').paths.find(p => p.id === 'diplomatic').won, true);

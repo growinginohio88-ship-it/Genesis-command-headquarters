@@ -154,6 +154,9 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
         const t = state.territories[c.territoryId];
         if (t) t.devastation = Math.min(80, (t.devastation || 0) + 20);
         summary = `Saboteurs struck ${c.name} (${target.displayName}): walls damaged −40%, +20 devastation.`;
+        // Build 1.1: saboteurs also set back a Megaproject under way (a road to Galactic Hegemony)
+        const proj = state.space?.[targetId]?.project;
+        if (proj) { proj.turnsLeft += 2; summary += ` Their Megaproject is set back 2 turns.`; }
       } else {
         summary = `Sabotage cells disrupted ${target.displayName}'s supply lines.`;
       }

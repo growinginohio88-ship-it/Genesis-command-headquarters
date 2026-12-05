@@ -38,6 +38,9 @@ import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 
 import { isEncircled } from '../sim/military_xp.js';   // merged from Release 1.0
 import { RIVERS, riverPoints } from '../data/rivers.js';
 import { roadLine, followRoads } from '../sim/roadnet.js';
+import { townSites } from '../sim/towns.js';
+import { townArtImages } from './map_sprites.js';
+import { townWidth, townCrop } from './town_art.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
@@ -211,6 +214,7 @@ export class MapView {
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
     this.selected = null; this.selectedArmy = null; this.highlight = null; this.soft = null; this.good = null; this.dimOthers = false;
     this.preview = null; // {from, path, color}
+    this.campaignPreview = null;
     this.onTap = onTap; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
@@ -281,9 +285,9 @@ export class MapView {
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
   setFxMode(mode) { this.fxMode = mode === 'minimal' ? 'minimal' : 'full'; this.vfx.setPerfMode(this.fxOn() ? 'full' : 'minimal'); this.invalidateFx(); }
-  fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion'); }
+  fxOn() { return this.fxMode === 'full' && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; }
   /** The player's era: it sets the look of the fog, the selection ring and the vignette. */
-  era() { const st = this.state; return st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
+  era() { const st = this.state; return this.campaignPreview?.era || st?.civilizations[st.playerCivilizationId]?.eraId || 'ancient'; }
   lodTier() { const z = this.cam.z; return z < LOD.ARMY_SPRITE_START ? 'strategic' : z < LOD.CITY_SPRITE_START ? 'mid' : 'tactical'; }
   /** A new turn: this turn's battles flare for a moment; works finished and troops raised rise as pop-ups. */
   onNewTurn(st) {
@@ -294,8 +298,8 @@ export class MapView {
       if (n.turn !== st.turn || !n.territoryId || !(n.civIds || []).includes(pid)) continue;
       const text = n.kind === 'built' ? '✓ ' + (n.text.match(/^(.+?) completed/)?.[1] ?? (/railway/.test(n.text) ? 'Railway' : /road/.test(n.text) ? 'Road' : 'Built'))
         : n.kind === 'recruited' ? '+ ' + (n.text.match(/^(.+?) ready/)?.[1] ?? 'Troops')
-        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : null;
-      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1' });
+        : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : n.kind === 'conquest' ? '⚑ Control changed' : n.kind === 'air' ? 'Air engagement' : null;
+      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind), eventKind: n.kind === 'conquest' ? 'capture' : n.kind === 'air' ? 'air' : null });
     }
   }
   /** Something on the effects layer is moving (only in Full mode; pop-ups always finish). */
@@ -326,15 +330,15 @@ export class MapView {
         this.fxT = 0;
         for (const q of this.fxSieges) this.vfx.spawnSiegeSmoke(q.x + (Math.random() - 0.5) * q.w * 0.5, q.y, vp, lod);
         if (t < this.battleUntil) for (const b of selectWarfareEffects(this.fxBattles,vp,lod,4)) {
-          const a = Math.random() * Math.PI, d = 14 + Math.random() * 10;
-          this.vfx.spawnCombatBurst(b.x - Math.cos(a) * d, b.y - Math.sin(a) * d * 0.5, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * 0.5, b.era, vp, lod);
-          // Orbital beams are reserved for explicit orbital operations; no era-only strikes.
+          // News markers contain no attacker/defender positions. Never invent projectiles
+          // or orbital strikes here; use the contact effect at the actual clash marker.
+          this.vfx.spawnClash(b.x, b.y, b.era, vp, lod);
         }
         if (t < this.battleUntil) for (const q of this.fxShields) this.vfx.spawnHexShieldPulse(q.x, q.y, vp, lod);
       }
     }
     // pop-ups for this turn's works and recruits, over their cities
-    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); }
+    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
   }
@@ -351,6 +355,14 @@ export class MapView {
     this.hit(x, y, Math.max(8, size * 0.5), { kind: 'status', tid, img, status: stt });
   }
   setMode(m) { this.mode = m; this.invalidate(); }
+  // Preview actual world generation without constructing a second simulation or exposing fog-of-war data.
+  setCampaignPreview({owners,civs,playerTerritories,era,playerColor='#bd9650'}){
+    const owned=new Map(owners),realms={...civs};
+    for(const id of playerTerritories||[])owned.set(id,'preview-player');
+    realms['preview-player']={isPlayer:true,displayName:'Your realm',previewColor:playerColor};
+    this.campaignPreview={owners:owned,civs:realms,era};
+    this.invalidate();
+  }
   fitTo(ids) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of ids) { const g = GEO.byId.get(id); if (!g) continue; x0 = Math.min(x0, g.lx); y0 = Math.min(y0, g.ly); x1 = Math.max(x1, g.lx); y1 = Math.max(y1, g.ly); }
@@ -513,6 +525,7 @@ export class MapView {
   fillFor(g, tz) {
     const st = this.state; const t = this.knownTerritory(g.id);
     const terrainC = TERRAIN_COL[g.terrain];
+    if(this.campaignPreview){const p=this.campaignPreview,c=p.civs[p.owners.get(g.id)];return c?(c.previewColor||hsl(c.color)):UNOWNED;}
     if (this.dimOthers && this.highlight && !this.highlight.has(g.id)) return DARK;
     if (!st || !t) return this.intel && !this.isExplored(g.id) ? DARK : UNOWNED;
     const civ = t.owner ? st.civilizations[t.owner] : null;
@@ -671,6 +684,7 @@ export class MapView {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
     this.drawRoads(ctx, vis);
+    this.drawTowns(ctx, vis, s);
     this.drawFronts(ctx);
     this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
@@ -681,6 +695,7 @@ export class MapView {
     if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
     this.drawFrontAirCover(ctx);
     this.drawGood(ctx);
+    if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
     if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
     this.drawArmies(ctx, s);
     // a faint vignette in the era's tone frames the map (0.35)
@@ -822,6 +837,14 @@ export class MapView {
     ctx.restore();
   }
   /** Gold stars over the best sites (homeland choice; expansion sites in game). */
+  drawPreviewCapitals(ctx,vis){
+    const preview=this.campaignPreview;if(!preview||this.cam.z<2)return;
+    const visible=new Set(vis.map(g=>g.id)),placed=[];
+    ctx.save();ctx.font='700 13px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const caps=Object.values(preview.civs).filter(c=>c.capitalId&&visible.has(c.capitalId));
+    for(const c of caps){const g=GEO.byId.get(c.capitalId),p=this.toScreenFlat(g.lx,g.ly);if(p.x<10||p.y<10||p.x>this.CW-10||p.y>this.CH-10||placed.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<30))continue;placed.push(p);ctx.strokeStyle='#101522';ctx.lineWidth=3;ctx.strokeText('★',p.x,p.y);ctx.fillStyle='#e2dfd7';ctx.fillText('★',p.x,p.y);}
+    ctx.restore();
+  }
   drawGood(ctx) {
     if (!this.good?.size) return;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.round(18 + Math.min(10, this.cam.z * 1.5))}px Georgia, serif`; ctx.lineJoin = 'round';
@@ -848,17 +871,19 @@ export class MapView {
     }
   }
   drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
-    const st = this.state; if (!st) return;
+    const st = this.state, preview=this.campaignPreview; if (!st&&!preview) return;
+    const owner=id=>preview?preview.owners.get(id):this.knownTerritory(id)?.owner;
+    const civs=preview?preview.civs:st.civilizations;
     ctx.lineWidth = Math.max(1.4 / s, 0.5);
     for (const g of vis) {
-      const own = this.knownTerritory(g.id)?.owner; if (!own) continue;
-      const civ = st.civilizations[own]; if (!civ) continue;
+      const own = owner(g.id); if (!own) continue;
+      const civ = civs[own]; if (!civ) continue;
       ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95);
       for (const off of wrapOffsets) {
         ctx.save(); if (off) ctx.translate(off, 0);
         ctx.beginPath();
         for (const [ax, ay, bx, by, other] of g.edges) {
-          if (other && this.knownTerritory(other)?.owner === own) continue;
+          if (other && owner(other) === own) continue;
           ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
         }
         ctx.stroke(); ctx.restore();
@@ -984,6 +1009,61 @@ export class MapView {
     }
   }
   /** Roads (0.32 map package): dirt tracks, paved roads once the owner knows Engineering, railways; drawn once zoomed in. */
+  /** Satellite towns on the roads (5 Dec 2026): founded towns in sight, and your own open sites as rings, close in. */
+  drawTowns(ctx, vis, s) {
+    const st = this.state, z = this.cam.z;
+    if (!st || z < 2.4 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
+    const pid = st.playerCivilizationId, names = z >= 4.2, r0 = Math.min(5, 1.6 + z * 0.35);
+    const plans = new Map();
+    for (const o of this.pending ?? []) if (o.type === 'found_town' || o.type === 'upgrade_town') plans.set(`${o.territoryId}:${o.site}`,o);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+    ctx.font = `600 ${Math.round(Math.min(13, 8 + z * 0.5))}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;
+    for (const g of vis) {
+      const sites = townSites(g.id); if (!sites.length || !this.isVisible(g.id)) continue;
+      const t = st.territories[g.id], towns = st.towns?.[g.id] ?? [], mine = t?.owner === pid;
+      const civ = t?.owner ? st.civilizations[t.owner] : null;
+      sites.forEach((site, i) => {
+        const town = towns.find(x => x.site === i), plan = mine ? plans.get(`${g.id}:${i}`) : null;
+        const ruin = !town && !plan ? st.townArtRuins?.[g.id]?.[i] : null;
+        if (!town && !plan && !ruin && !(mine && z >= 3.2)) return;
+        const p = this.toScreenFlat(site.x, site.y);
+        if (p.x < -45 || p.x > this.CW + 45 || p.y < -45 || p.y > this.CH + 45) return;
+        const shown = town || (plan ? {level:1,focus:plan.focus} : ruin);
+        if (shown) {
+          const status = plan ? 'under_construction' : ruin ? 'burned_ruined' : null;
+          const owner = ruin ? st.civilizations[ruin.ownerId] || civ : civ;
+          const art = townArtImages(owner, g.id, shown, status, z < 3.2);
+          const r = r0 * (0.75 + 0.25 * shown.level);
+          const city = st.cities?.[g.id];
+          const parentWidth = z < 3.2 ? 2*this.cityIconR(city || {level:1},civ?.capitalId === g.id) : this.cityWidth(g,city,s);
+          const w = townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
+          ctx.save();
+          // Preserve a small owner-color road marker, including while art loads.
+          ctx.beginPath(); ctx.ellipse(x,y,Math.max(3,w*.30),Math.max(2,w*.11),0,0,Math.PI*2);
+          ctx.fillStyle = ruin ? '#766e60' : owner ? hsl(owner.color) : '#cfc6a8'; ctx.fill();
+          ctx.strokeStyle = 'rgba(25,16,4,.9)'; ctx.lineWidth = 1; ctx.stroke();
+          if (art.base) {
+            const [sx,sy,sw,sh]=townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=y-h+2;
+            ctx.globalAlpha = ruin ? .48 : plan && !town ? .62 : 1;
+            ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
+            if (art.overlay) { const os=z<3.2 ? Math.max(10,w*.65) : w; ctx.drawImage(art.overlay,x-os/2,y-os*.68,os,os); }
+            if (art.badge && !ruin) {const b=Math.max(9,Math.min(16,w*.42));ctx.drawImage(art.badge,x+w*.28-b/2,by-b*.25,b,b);}
+          } else {
+            ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+            if(shown.level>=2){ctx.beginPath();ctx.arc(x,y,r*.42,0,Math.PI*2);ctx.fillStyle='rgba(255,240,200,.85)';ctx.fill();}
+          }
+          ctx.restore();
+          if (names) { const label=site.n;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.fillStyle='#f3e6c4';ctx.strokeText(label,x,y+3);ctx.fillText(label,x,y+3); }
+          this.hit(x,y-w*.22,Math.max(7,w*.54),{kind:'town',tid:g.id,site:i,img:art.base||undefined,townArtStatus:status});
+        } else {
+          ctx.beginPath(); ctx.arc(p.x,p.y,r0*.8,0,Math.PI*2);
+          ctx.setLineDash([2,2]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(243,230,196,.75)';ctx.stroke();ctx.setLineDash([]);
+          this.hit(p.x,p.y,6,{kind:'town',tid:g.id,site:i});
+        }
+      });
+    }
+    ctx.restore();
+  }
   drawRoads(ctx, vis) {
     const st = this.state; if (!st || this.cam.z < 2.0 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const rd = (id) => this.isExplored(id) ? (this.knownTerritory(id)?.roads || 0) : 0;
@@ -1387,14 +1467,21 @@ export class MapView {
     if (!territoryId || !this.fxOn?.()) return;
     const pt = pointOf(territoryId); if (!pt) return;
     const p = this.toScreenFlat(pt.x, pt.y), vp = { minX: 0, minY: 0, maxX: this.CW, maxY: this.CH }, lod = this.lodTier(), era = this.era();
-    if (kind === 'build') this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp);
+    if (kind === 'naval' || kind === 'air' || kind === 'capture') this.vfx.spawnCampaignEvent(p.x,p.y,kind,vp,lod);
+    else if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
-    else if (/turbolaser|ion_cannon|orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
+    else if (['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade'].includes(kind)) this.vfx.spawnFutureOperation(p.x,p.y,kind,vp,lod);
+    else if (/orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {
-      const f = fromTid && pointOf(fromTid), q = f ? this.toScreenFlat(f.x, f.y) : { x: p.x - 16, y: p.y - 6 };
-      this.vfx.spawnCombatBurst(q.x, q.y, p.x, p.y, era, vp, lod);
+      const f = fromTid && pointOf(fromTid);
+      if (f && fromTid !== territoryId) {
+        const q = this.toScreenFlat(f.x, f.y);
+        // Across the wrapped seam or at long distances, use a local contact effect.
+        if (Math.hypot(p.x-q.x,p.y-q.y) <= 160) this.vfx.spawnCombatBurst(q.x,q.y,p.x,p.y,era,vp,lod);
+        else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
+      } else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
     }
     this.invalidateFx();
   }

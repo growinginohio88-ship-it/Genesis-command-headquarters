@@ -1,0 +1,28 @@
+name: Historical GIS crosswalk candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/build_dated_start_crosswalk.py'
+      - '.github/workflows/historical-crosswalk.yml'
+jobs:
+  historical-gis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely==2.1.2 ijson==3.4.0
+      - name: Download pinned public historical boundary data
+        run: curl --fail --location --retry 2 --max-time 180 https://raw.githubusercontent.com/Seshat-Global-History-Databank/cliopatria/v0.1.1/cliopatria.geojson.zip -o /tmp/cliopatria.zip
+      - name: Export canonical territory centers
+        run: node --experimental-default-type=module --input-type=module -e "import {MAP,terr} from './honor-of-empires/web/src/sim/world.js'; console.log(JSON.stringify(MAP.ids.map(id=>({id,lon:terr(id).lon,lat:terr(id).lat}))))" > /tmp/hoe_points.json
+      - run: python tools/build_dated_start_crosswalk.py /tmp/hoe_points.json /tmp/cliopatria.zip /tmp/dated_crosswalk.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-crosswalk-candidate
+          path: /tmp/dated_crosswalk.json

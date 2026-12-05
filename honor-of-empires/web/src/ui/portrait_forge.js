@@ -1,11 +1,34 @@
 /**
  * Honor of Empires — Build 3.0 Cultural Portrait Forge & Unique Plate Compositor
  *  - 6 Culture Groups × 16 Painted Faces (96 new portraits) × 8 visual/era lighting & mirror variants
- *    = 128 unique face presentations per culture group (768+ unique Great Person portraits total!).
+ *    = 128 presentation variants per culture group; not 768 distinct people.
  *  - Deterministic per-entity unique plate styling so no two units, techs, or buildings render identically.
  */
 
 const CULTURE_GROUPS = ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'];
+
+// ART-WO-025: painterly historical reconstructions. Names match the live roster
+// or its cultural name pools, not generated names or dynamic Great Person IDs.
+const NAMED_PORTRAITS = new Map([
+  ["Wu Ding", "gp01_wu_ding_512x683.webp"],
+  ["Fu Hao", "gp02_fu_hao_512x683.webp"],
+  ["Chandragupta", "gp03_chandragupta_maurya_512x683.webp"],
+  ["Ashoka", "gp04_ashoka_512x683.webp"],
+  ["Pericles", "gp05_pericles_512x683.webp"],
+  ["Songtsen Gampo", "gp06_songtsen_gampo_512x683.webp"],
+  ["Lalibela", "gp07_lalibela_512x683.webp"],
+  ["Ulugh Beg", "gp08_ulugh_beg_512x683.webp"],
+  ["Al-Khwarizmi", "gp09_al_khwarizmi_512x683.webp"],
+  ["Ibn Khaldun", "gp10_ibn_khaldun_512x683.webp"],
+  ["Justinian I", "gp11_justinian_i_512x683.webp"],
+  ["Nicolaus Copernicus", "gp12_nicolaus_copernicus_512x683.webp"],
+  ["Cardinal Richelieu", "gp13_cardinal_richelieu_512x683.webp"],
+  ["Marie Curie", "gp14_marie_curie_512x683.webp"],
+  ["Maryam Mirzakhani", "gp15_maryam_mirzakhani_512x683.webp"],
+  ["Yang Liwei", "gp16_yang_liwei_512x683.webp"],
+  ["Chandragupta Maurya", "gp03_chandragupta_maurya_512x683.webp"],
+]);
+
 
 function hash32(str) {
   let h = 2166136261 >>> 0;
@@ -35,7 +58,7 @@ export function cultureGroupFor(gp, civ) {
 
 /**
  * Deterministic portrait descriptor for any Great Person:
- * 16 distinct oil-painted faces per culture × 8 lighting/framing/mirror variants = 128 unique faces per culture (768 total).
+ * 17 generic faces per culture, plus distinct named historical portraits. Lighting variants do not create new identities.
  */
 export const NAMED_WO025_PORTRAITS=Object.freeze({
   "wu_ding": "gp01_wu_ding_512x683.webp",
@@ -59,12 +82,13 @@ export function namedPortraitFor(gp){
   const key=String(gp?.name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
   const aliases={al_khwarizmi:'al_khwarizmi',al_khwarismi:'al_khwarizmi',copernicus:'nicolaus_copernicus',richelieu:'cardinal_richelieu',justinian:'justinian_i',songtsen_gampo:'songtsen_gampo'};
   const file=NAMED_WO025_PORTRAITS[aliases[key]||key];
-  return file?'./src/assets/portraits/wo025/'+file:null;
+  return file?'./src/assets/portraits/'+file:null;
 }
 export function forgedPortraitFor(gp, civ) {
   const group = cultureGroupFor(gp, civ);
-  const named=namedPortraitFor(gp);
-  if(named)return {src:named,group,faceIdx:0,variant:0,uniqueIndex:0,style:'',named:true};
+  const named = gp?.historical === true && (NAMED_PORTRAITS.get(gp.name) || namedPortraitFor(gp)?.split('/').pop());
+  if (named) return { src: `./src/assets/portraits/${named}`, group, faceIdx: 0, variant: 0, uniqueIndex: 137 + Number(named.slice(2,4)), style: '', named: true };
+
   const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.role || ''}|${group}`;
   const h = hash32(key);
   const faceIdx = (h % 17) + 1;

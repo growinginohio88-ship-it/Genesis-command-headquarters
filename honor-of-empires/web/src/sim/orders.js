@@ -11,14 +11,17 @@
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, TACTICS, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
+import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
+import { unitManpower, menOf, manpowerFactor } from './effects.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey } from './util.js';
-import { researchPath, setResearch, techEraAvailable } from './research.js';
+import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
 import { FUTURE_ORDERS, futureCost, validateFuture, applyFuture } from './future.js';
+import { TOWN_ORDERS, townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
@@ -34,7 +37,7 @@ const PHASE = {
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
 };
-Object.assign(PHASE, FUTURE_ORDERS);
+Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS);
 export const ORDER_TYPES = Object.keys(PHASE);
 
 export function compareOrders(a, b) {
@@ -58,7 +61,7 @@ export function orderCost(state, o) {
       return { gold: (EQUIP_TIERS[tier]?.costGold || 25) * cnt };
     }
     case 'upgrade_city': { const n = CITY_LEVELS.find(c => c.level === (state.cities[o.territoryId]?.level ?? 0) + 1); return { ...(n?.cost || {}) }; }
-    case 'recruit': { const c = unitCost(state, o.civId, o.unitId); const n = o.count || 1; const out = {}; for (const [k, v] of Object.entries(c)) out[k] = v * n; out.manpower = (UNIT_BY_ID[o.unitId]?.manpower || 0.5) * n; return out; }
+    case 'recruit': { const c = unitCost(state, o.civId, o.unitId); const n = o.count || 1; const out = {}; for (const [k, v] of Object.entries(c)) out[k] = v * n; out.manpower = unitManpower(o.unitId) * n; return out; }
     case 'upgrade_units': return upgradeCost(state, o);
     case 'rebuild_ruins': return { wood: 40, stone: 20, gold: 30 };
     case 'build_road': return { ...ROAD.cost };
@@ -70,12 +73,12 @@ export function orderCost(state, o) {
     case 'set_ideology': return state.civilizations[o.civId]?.ideology ? { influence: IDEOLOGY.changeCost } : {};
     case 'found_org': return { ...ORG.foundCost };
     case 'integrate': return { influence: IC.integrate };
-    case 'decision': return { ...(DECISION_BY_ID[o.decisionId]?.cost || {}) };
+    case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
     case 'diplomacy': return o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
-    default: return FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
+    default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }
 }
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
@@ -137,8 +140,15 @@ function validateBody(o, state, civ, dup) {
       if (!techEraAvailable(state, o.civId, o.techId)) return `${t.name} unlocks in the ${ERA_BY_ID[t.era]?.name || t.era} Era`;
       if (knows(state, o.civId, o.techId)) return 'Already known';
       if (t.repeatable && state.research[o.civId].current === t.id) return 'Already researching';
-      if (o.path) { const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology'; return true; }
+      if (o.path) {
+        const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology';
+        // a path may end in a breakthrough; it is researched last, once enough of the era is known (the queue waits for it)
+        const bt = p.map(id => TECH_BY_ID[id]).find(x => x.breakthrough);
+        if (bt) { const have = knownInEra(state, o.civId, bt.era) + p.filter(id => TECH_BY_ID[id].era === bt.era && id !== bt.id).length; if (have < breakthroughNeed(bt.era)) return `${bt.name} needs ${breakthroughNeed(bt.era)} technologies of the ${ERA_BY_ID[bt.era]?.name || bt.era} first (${knownInEra(state, o.civId, bt.era)} known)`; }
+        return true;
+      }
       if (!t.requires.every(x => knows(state, o.civId, x))) return 'Prerequisites not met';
+      { const short = breakthroughShortfall(state, o.civId, o.techId); if (short > 0) return `${t.name} needs ${short} more technolog${short === 1 ? 'y' : 'ies'} of the ${ERA_BY_ID[t.era]?.name || t.era} first`; }
       return true;
     }
     case 'set_tax': return Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 100 ? (knows(state, o.civId, 'currency') || civ.isTribe || !civ.isPlayer ? true : 'Adjustable taxes require Currency') : 'Tax rate must be 0–100';
@@ -207,6 +217,7 @@ function validateBody(o, state, civ, dup) {
         if ((civ.adoptedPeoples || []).includes(A.people)) return `You already follow the ways of the ${A.people}`;
         if (A.turns < ASSIMILATION.turns) return `${A.people} lands: ${A.turns} of ${ASSIMILATION.turns} turns held`;
       }
+      if (d.special) { const why = checkDecisionSpecial(state, o.civId, d); if (why !== true) return why; }
       if (dup(p => p.decisionId === o.decisionId)) return 'Already ordered';
       return true;
     }
@@ -563,7 +574,7 @@ function validateBody(o, state, civ, dup) {
       }
     }
     case 'accept_offer': case 'decline_offer': return civ.offers?.some(x => x.id === o.offerId) ? true : 'Offer has expired';
-    default: return FUTURE_ORDERS[o.type] != null ? validateFuture(state, o, civ, dup) : 'Unhandled order';
+    default: return TOWN_ORDERS[o.type] != null ? validateTownOrder(state, o, civ, dup) : FUTURE_ORDERS[o.type] != null ? validateFuture(state, o, civ, dup) : 'Unhandled order';
   }
 }
 
@@ -665,7 +676,9 @@ export function applyOrder(state, o, ctx) {
         ctx.news({ kind: 'transformation', text: `${civ.displayName} adopt the ways of the ${civ.assimilation.people}. A new Nation Path opens.`, civIds: [civ.id], importance: 3 }); }
       if (d.levies) ctx.raiseLevies(o.civId, d.turns);
       if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
-      if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * d.instant.manpowerPct / 100; }
+      if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * manpowerFactor(civ.eraId) * d.instant.manpowerPct / 100; }
+      for (const r of ['wood', 'stone', 'food', 'gold']) if (d.instant?.[r]) state.resources[o.civId][r] += Math.round(d.instant[r] * (d.scaleByEra ? eraScale(state, o.civId) : 1));
+      if (d.special) applyDecisionSpecial(state, o.civId, d, ctx.news);
       if (civ.isPlayer) ctx.news({ kind: 'decision', text: `${civ.displayName} proclaims: ${d.name}.`, civIds: [civ.id], importance: 2 });
       break;
     }
@@ -773,7 +786,7 @@ export function applyOrder(state, o, ctx) {
       delete state.armies[o.armyId];
       break;
     }
-    case 'disband': { const a = state.armies[o.armyId]; const mp = unitCount(a.units) * 0.5 * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
+    case 'disband': { const a = state.armies[o.armyId]; const mp = menOf(a.units) / 1000 * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'army_stop': state.armies[o.armyId].order = null; break;
     case 'army_move': state.armies[o.armyId].order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy' }; break;
     case 'assign_gp': assignGreatPerson(state, o); break;
@@ -820,7 +833,7 @@ export function applyOrder(state, o, ctx) {
     case 'covert_op': ctx.covertOp(o); break;
     case 'diplomacy': ctx.diplomacy(o); break;
     case 'accept_offer': case 'decline_offer': ctx.offer(o); break;
-    default: if (FUTURE_ORDERS[o.type] != null) applyFuture(state, o, ctx);
+    default: if (TOWN_ORDERS[o.type] != null) applyTownOrder(state, o, ctx); else if (FUTURE_ORDERS[o.type] != null) applyFuture(state, o, ctx);
   }
 }
 
