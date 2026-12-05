@@ -91,7 +91,7 @@ export function orderCost(state, o) {
     case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
-    case 'diplomacy': return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
+    case 'diplomacy': return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: ({conquest:20,subjugate:15,humiliate:10})[o.warGoal] || 5 } : o.action === 'denounce' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
     default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }
@@ -109,6 +109,8 @@ function upgradeCost(state, o) {
   const n = Math.min(units?.[o.unitId] || 0, o.count || Infinity);
   const out = {};
   for (const [k, v] of Object.entries(to.cost)) out[k] = Math.max(0, Math.round((v - (from.cost[k] || 0) * 0.5) * 1.2)) * n;
+  const extraMen=Math.max(0,unitManpower(to.id)-unitManpower(from.id))*n;
+  if(extraMen>0)out.manpower=Math.round(extraMen*1000)/1000;
   return out;
 }
 const STOCK_KEYS = ['food', 'wood', 'stone', 'gold', 'influence', 'manpower', ...STRATEGIC_IDS];

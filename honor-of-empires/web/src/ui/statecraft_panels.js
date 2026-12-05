@@ -21,6 +21,7 @@ import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/t
 import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
 import { realmYield } from '../sim/effects.js';
 import { civPace } from '../sim/util.js';
+import { orderCost } from '../sim/orders.js';
 import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
 import { faithShares } from '../sim/faith_shares.js';
 import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
@@ -138,7 +139,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
+      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -313,7 +314,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
       const o = { type: 'diplomacy', action: 'declare_war', targetCivId: otherId, warGoal: g.id, ...(g.target ? { goalTarget: g.target } : {}) };
       const costs = [g.aggression ? `neighbours −${g.aggression} opinion of you` : 'neighbours do not mind', g.victim ? `they −${-g.victim} more` : '', g.stability ? `${g.stability} stability for 6 turns (not for militarist governments)` : '', g.justified ? 'a just cause: the war weighs half on stability' : ''].filter(Boolean).join(' · ');
       const ok = g.ok === true;
-      h += `<div class="row${ok ? '' : ' locked'}"><div class="main"><b>${esc(g.name.toUpperCase())}</b><span>${esc(g.text)}${g.why ? ` (${esc(g.why)})` : ''}</span><span class="cost">${esc(costs)}${ok ? '' : ` · ${esc(g.ok)}`}</span></div>${ok ? orderBtn(o, 'WAR ✶5', probe) : ''}</div>`;
+      h += `<div class="row${ok ? '' : ' locked'}"><div class="main"><b>${esc(g.name.toUpperCase())}</b><span>${esc(g.text)}${g.why ? ` (${esc(g.why)})` : ''}</span><span class="cost">${esc(costs)}${ok ? '' : ` · ${esc(g.ok)}`}</span></div>${ok ? orderBtn(o, 'WAR ✶'+orderCost(state,{...o,civId:viewerId}).influence, probe) : ''}</div>`;
     }
     h += `<p class="note">Without a cause: ${DIPLOMACY_COUNTERS.conquest.map(esc).join('; ')}.</p>`;
   }
