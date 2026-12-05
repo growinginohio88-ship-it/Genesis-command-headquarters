@@ -40,7 +40,7 @@ import { RIVERS, riverPoints } from '../data/rivers.js';
 import { roadLine, followRoads } from '../sim/roadnet.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
-import { MapVFXEngine } from './map_vfx.js';
+import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { getFactionBrandedSprite, nationHeraldry } from './faction_identity.js';
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
@@ -198,7 +198,7 @@ export class MapView {
     this.fxc = document.createElement('canvas'); this.fxc.className = 'map-canvas map-fx'; this.fxc.style.pointerEvents = 'none';
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
-    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.selPos = null;
+    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
     this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
@@ -302,7 +302,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || (this.fxBattles.length && t < this.battleUntil));
+    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -313,13 +313,22 @@ export class MapView {
       for (const f of this.fxFlows) this.vfx.drawFlow(g, f.pts, f.col, f.w);
       for (const r of this.fxRoutes) this.vfx.drawRouteDots(g, r.pts, era, vp, 'mid', r.seed);
       this.fxT = (this.fxT || 0) + dt;
+      this.fxWarT=(this.fxWarT||0)+dt;
+      if(this.fxWarT>.7 && t<this.battleUntil){
+        this.fxWarT=0;
+        for(const q of selectWarfareEffects(this.fxWarfare,vp,lod,6)){
+          if(q.kind==='air') this.vfx.spawnAirPass(q.x,q.y,vp,lod,q);
+          else if(q.kind==='shield') this.vfx.spawnHexShieldPulse(q.x,q.y,vp,lod);
+          else this.vfx.spawnCombatCue(q.x,q.y,vp,lod,q.kind);
+        }
+      }
       if (this.fxT > 0.2) {
         this.fxT = 0;
         for (const q of this.fxSieges) this.vfx.spawnSiegeSmoke(q.x + (Math.random() - 0.5) * q.w * 0.5, q.y, vp, lod);
-        if (t < this.battleUntil) for (const b of this.fxBattles) {
+        if (t < this.battleUntil) for (const b of selectWarfareEffects(this.fxBattles,vp,lod,4)) {
           const a = Math.random() * Math.PI, d = 14 + Math.random() * 10;
           this.vfx.spawnCombatBurst(b.x - Math.cos(a) * d, b.y - Math.sin(a) * d * 0.5, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * 0.5, b.era, vp, lod);
-          if (b.era === 'future') this.vfx.spawnOrbitalStrike(b.x + (Math.random() - 0.5) * 20, b.y, vp, lod);
+          // Orbital beams are reserved for explicit orbital operations; no era-only strikes.
         }
         if (t < this.battleUntil) for (const q of this.fxShields) this.vfx.spawnHexShieldPulse(q.x, q.y, vp, lod);
       }
@@ -660,15 +669,17 @@ export class MapView {
     if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.selPos = null;
+    this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
     this.drawRoads(ctx, vis);
     this.drawFronts(ctx);
+    this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
     this.drawArrows(ctx);
     if (this.cam.z >= LOD.WORK_ICONS) this.drawImprovements(ctx, vis, s);
     this.drawLandmarks(ctx, vis, s);
     this.drawLabels(ctx, vis, s);
     if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
+    this.drawFrontAirCover(ctx);
     this.drawGood(ctx);
     if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
     this.drawArmies(ctx, s);
@@ -1291,6 +1302,41 @@ export class MapView {
     this.drawFrontlines(ctx);        // Release 1.0
     this.drawActiveBattles(ctx);
   }
+  /** Actual constructed defenses; no fieldwork is implied by research alone. */
+  drawWarfareInfrastructure(ctx,vis){
+    if(this.cam.z<LOD.ARMY_SPRITE_START)return;
+    const st=this.state;if(!st)return;ctx.save();ctx.lineJoin='round';
+    for(const g of vis){
+      if(!this.isVisible(g.id))continue;
+      const t=st.territories[g.id],fw=t?.fieldWorks||{},city=st.cities[g.id], p=this.toScreenFlat(g.lx,g.ly);
+      if(p.x<-30||p.y<-30||p.x>this.CW+30||p.y>this.CH+30)continue;
+      const x=p.x-14,y=p.y+19;
+      if(fw.trenches){
+        for(let level=0;level<Math.min(3,fw.trenches);level++){
+          ctx.beginPath();for(let i=0;i<7;i++){const xx=x+i*4,yy=y+level*5+(i%2?3:0);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}
+          ctx.lineWidth=3.5;ctx.strokeStyle='#372b20';ctx.stroke();ctx.lineWidth=1.2;ctx.strokeStyle='#c8aa79';ctx.stroke();
+        }
+      }
+      if(fw.aa_nest){ctx.strokeStyle='#9ec8d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-7,y,5,0,Math.PI*2);ctx.moveTo(x-11,y);ctx.lineTo(x-3,y);ctx.moveTo(x-7,y-4);ctx.lineTo(x-7,y+4);ctx.stroke();}
+      if(t?.blockadedBy || (t?.orbitalBlockadeUntil||0)>st.turn){ctx.strokeStyle='#d98a71';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
+      if(city?.buildings?.includes('shield_generator') && (city.shieldDisabledUntil||0)<=st.turn && !city.ruins){ctx.strokeStyle='#78d8e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,21,Math.PI,Math.PI*2);ctx.stroke();}
+    }
+    ctx.restore();
+  }
+  drawFrontAirCover(ctx){
+    const st=this.state,pid=st?.playerCivilizationId;if(!pid||this.cam.z<LOD.ARMY_SPRITE_START)return;
+    const sites=[];
+    for(const f of Object.values(st.fronts||{}))if(f.owner===pid)for(const q of f.airCoverage||[]){
+      const pt=pointOf(q.tid);if(!pt||!this.isVisible(q.tid))continue;const p=this.toScreenFlat(pt.x,pt.y);
+      sites.push({id:f.id+':'+q.tid,x:p.x,y:p.y,priority:2,kind:'air',direction:1,strike:false,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
+    }
+    const vp={minX:0,minY:0,maxX:this.CW,maxY:this.CH};
+    ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';
+    for(const q of selectWarfareEffects(sites,vp,this.lodTier(),12)){
+      ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);this.fxWarfare.push(q);
+    }
+    ctx.restore();
+  }
   /** Live campaign engagements are distinct from historic monuments. Only the player's own battles are shown. */
   drawActiveBattles(ctx) {
     this.activeBattleMarkers = [];
@@ -1316,8 +1362,21 @@ export class MapView {
         ctx.beginPath(); ctx.arc(x,y,13,0,Math.PI*2); ctx.fillStyle = '#221d19'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth=2; ctx.stroke();
         ctx.font='700 15px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#f5e6bd'; ctx.fillText(e.naval ? '⚓' : '⚔',x,y);
         this.activeBattleMarkers.push({x,y,r:13,battleId:e.key});
-        if (this.cam.z >= LOD.ARMY_SPRITE_START && !e.naval && !this.fxBattles.some(b => b.tid === tid)) {
-          this.fxBattles.push({tid,x:p.x,y:p.y,era:st.civilizations[e.attackerId]?.eraId || this.era()});
+        const cue=e.visualCues||{}, round=e.lastRound||{};
+        const priority=tid===this.selected?10:5;
+        if(this.cam.z>=LOD.ARMY_SPRITE_START){
+          if(!e.naval && !this.fxBattles.some(b=>b.tid===tid) && (cue.ranged||cue.artillery||cue.energy)){
+            this.fxBattles.push({tid,id:e.key,x:p.x,y:p.y,era:cue.energy?'future':cue.artillery?'industrial':'ancient',priority});
+          }
+          const add=(kind,extra={})=>this.fxWarfare.push({id:e.key+kind+String(extra.direction||''),x:p.x,y:p.y,priority,kind,...extra});
+          if(e.naval)add('naval');
+          if(cue.artillery)add('artillery');
+          if(cue.electronic)add('electronic');
+          if(round.attackerAirPower>0)add('air',{direction:1,color:'#dbe8ed',strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
+          if(round.defenderAirPower>0)add('air',{direction:-1,color:'#d7b3a3',strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
+          if(round.attackerAirPower>0||round.defenderAirPower>0){
+            ctx.font='700 9px system-ui';ctx.fillStyle='#e4f1fa';ctx.fillText('AIR',x,y+19);
+          }
         }
       }
     }
