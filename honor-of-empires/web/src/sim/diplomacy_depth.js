@@ -1,56 +1,37 @@
-import { pairKey, clamp } from './util.js';
-import { terr } from './world.js';
+/**
+ * Compatibility layer for the first directional-opinion build. The engine is sim/opinion.js (each side's own
+ * opinion, made of named reasons: standing ones that build every year and memories that fade), sim/claims.js and
+ * sim/war_goals.js. These exports keep the nation dossier (ui/game_ui.js) and older callers working on it.
+ */
+import { opinionOf, opinionReasons, addOpinion, opinionYear, opinionContext } from './opinion.js';
+import { availableWarGoals as warGoalsFor, checkWarGoal } from './war_goals.js';
 
-const liveReasons = (view, turn) => Object.entries(view?.reasons || {})
-  .filter(([, reason]) => !reason.until || reason.until > turn);
+const REASON_OF = { war: 'war_declared', denounced: 'denounced', gift: 'gifts' };
 
+/** What `viewerId` thinks of `targetId`, and why: { opinion, reasons: [{ id, label, value, perYear }] }. */
 export function diplomaticView(state, viewerId, targetId) {
-  const relation = state.diplomacy?.[pairKey(viewerId, targetId)];
-  const view = relation?.views?.[viewerId];
   return {
-    opinion: clamp(Math.round((view?.base ?? relation?.opinion ?? 0) + liveReasons(view, state.turn).reduce((n, [, reason]) => n + reason.value, 0)), -100, 100),
-    reasons: liveReasons(view, state.turn).map(([id, reason]) => ({ id, ...reason })),
+    opinion: Math.round(opinionOf(state, viewerId, targetId)),
+    reasons: opinionReasons(state, viewerId, targetId).map(r => ({ id: r.id, label: r.label, value: Math.round(r.value), perYear: r.perYear || 0 })).filter(r => r.value),
   };
 }
 
-export function recordOpinionReason(state, viewerId, targetId, id, label, value, turns = 0) {
-  const relation = state.diplomacy[pairKey(viewerId, targetId)];
-  if (!relation) return;
-  relation.views ??= {};
-  relation.views[viewerId] ??= { base: relation.opinion || 0, reasons: {} };
-  relation.views[viewerId].reasons ??= {};
-  relation.views[viewerId].reasons[id] = { label, value, until: turns ? state.turn + turns : 0 };
+/** Older callers: record a reason by its first-build id ('war:12', 'denounced:3', 'gift:7'). */
+export function recordOpinionReason(state, viewerId, targetId, id, label, value) {
+  addOpinion(state, viewerId, targetId, REASON_OF[String(id).split(':')[0]] || 'other', value, { create: false });
 }
 
+/** Older callers: one diplomacy update for a pair. Standing reasons now come from the relation itself. */
 export function advanceDirectionalOpinion(state, relation, a, b, drift, years) {
-  relation.views ??= {};
-  for (const id of [a, b]) relation.views[id] ??= { base: relation.opinion || 0, reasons: {} };
-  const legacyDelta = (relation.opinion || 0) - (relation._directionalBase ?? relation.opinion ?? 0);
-  for (const id of [a, b]) {
-    const view = relation.views[id];
-    view.base = clamp((view.base + legacyDelta) * Math.pow(0.98, years) + drift * years, -100, 100);
-    for (const [key, reason] of Object.entries(view.reasons || {})) if (reason.until && reason.until <= state.turn) delete view.reasons[key];
-  }
-  relation.opinion = (relation.views[a].base + relation.views[b].base) / 2;
-  relation._directionalBase = relation.opinion;
+  opinionYear(state, relation, a, b, years, opinionContext(state));
 }
 
+/** Every war goal against a nation, each with ok: true or the reason it is not open yet, for the declare-war menu:
+ *  [{ id, name, territoryId, text, ok }]. Orders carry warGoal and goalTerritoryId (or goalTarget). */
 export function availableWarGoals(state, aggressorId, targetId) {
-  const target = state.civilizations[targetId];
-  const goals = [
-    { id: 'conquest', name: 'Conquest', text: 'Seize and annex enemy territory through occupation and the peace conference.' },
-    { id: 'humiliate', name: 'Humiliate', text: 'Break the rival’s prestige and demand influence or reparations at peace.' },
-  ];
-  const claims = state.claims?.[aggressorId] || {};
-  for (const [territoryId, claim] of Object.entries(claims)) if (claim.targetId === targetId && state.territories?.[territoryId]?.owner === targetId) {
-    goals.unshift({ id: 'claim', name: `Claim ${state.cities?.[territoryId]?.name || terr(territoryId)?.name || territoryId}`, territoryId, text: 'Press a recognized territorial claim. Taking the claimed province carries less diplomatic backlash.' });
-  }
-  if (target?.overlord || Object.values(state.diplomacy || {}).some(r => r.overlord === targetId)) {
-    goals.push({ id: 'liberation', name: 'Liberation', text: 'Break vassalage and release nations dominated by the target.' });
-  }
-  return goals;
+  return warGoalsFor(state, aggressorId, targetId).map(g => ({ id: g.id, name: g.name, territoryId: g.target || null, text: g.why ? `${g.text} (${g.why})` : g.text, ok: g.ok }));
 }
 
 export function validWarGoal(state, aggressorId, targetId, goalId, territoryId = null) {
-  return availableWarGoals(state, aggressorId, targetId).some(goal => goal.id === goalId && (!goal.territoryId || goal.territoryId === territoryId));
+  return checkWarGoal(state, aggressorId, targetId, goalId, territoryId) === true;
 }
