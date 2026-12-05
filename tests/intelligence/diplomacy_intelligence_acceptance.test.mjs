@@ -97,6 +97,92 @@ test('peace conferences require a live war and duplicate annex demands are charg
   assert.equal(state.civilizations.b.alive, true);
 });
 
+test('vassalage and humiliation clauses apply their treaty effects together', () => {
+  const state = {
+    turn: 12,
+    civilizations: {
+      a: { id: 'a', alive: true, displayName: 'Aster', isPlayer: true },
+      b: { id: 'b', alive: true, displayName: 'Boreal' },
+    },
+    diplomacy: { 'a|b': { status: 'war', since: 1, warScore: { a: 100, b: 0 } } },
+    territories: {},
+    cities: {},
+    resources: { a: { influence: 5 } },
+    armies: {
+      'b-army': { id: 'b-army', owner: 'b', units: { spearmen: 9, archers: 5 } },
+    },
+  };
+  let peaceCalls = 0;
+  const treaty = executePeaceDeal(
+    state, 'a', 'b', { vassalize: true, humiliate: true },
+    () => { peaceCalls++; state.diplomacy['a|b'].status = 'peace'; },
+    () => {},
+  );
+  assert.equal(treaty.ok, true);
+  assert.equal(peaceCalls, 1);
+  assert.equal(state.diplomacy['a|b'].status, 'alliance');
+  assert.equal(state.diplomacy['a|b'].overlord, 'a');
+  assert.equal(state.diplomacy['a|b'].truceUntil, 27);
+  assert.equal(state.resources.a.influence, 25);
+  assert.deepEqual(state.armies['b-army'].units, { spearmen: 6, archers: 4 });
+  assert.match(treaty.summary, /became a vassal/i);
+  assert.match(treaty.summary, /Humiliated \(\+20 Influence, 4 regiments disbanded\)/i);
+});
+
+test('treaty annexation transfers a capital and eliminates a nation with no land left', () => {
+  const makeState = includeRemainingLand => ({
+    turn: 10,
+    civilizations: {
+      a: { id: 'a', alive: true, displayName: 'Aster', isPlayer: true },
+      b: { id: 'b', alive: true, displayName: 'Boreal', capitalId: 'b-cap' },
+    },
+    diplomacy: { 'a|b': { status: 'war', since: 1, warScore: { a: 100, b: 0 } } },
+    territories: {
+      'a-land': { id: 'a-land', owner: 'a', pop: 12 },
+      'b-cap': { id: 'b-cap', owner: 'b', pop: 20, governorId: 'governor-b' },
+      ...(includeRemainingLand ? { 'b-land': { id: 'b-land', owner: 'b', pop: 12 } } : {}),
+    },
+    cities: {
+      'b-cap': { id: 'b-cap', level: 2, siege: { attacker: 'a' }, garrison: { spearmen: 2 } },
+      ...(includeRemainingLand ? { 'b-land': { id: 'b-land', level: 1 } } : {}),
+    },
+    resources: { a: { influence: 0 } },
+    armies: {},
+    production: { 'b-cap': { queue: ['granary'] } },
+  });
+
+  const surviving = makeState(true);
+  let survivingPeaceCalls = 0;
+  const transfer = executePeaceDeal(
+    surviving, 'a', 'b', { annex: ['b-cap'] },
+    () => { survivingPeaceCalls++; surviving.diplomacy['a|b'].status = 'peace'; },
+    () => {},
+  );
+  assert.equal(transfer.ok, true);
+  assert.equal(surviving.territories['b-cap'].owner, 'a');
+  assert.equal(surviving.territories['b-cap'].integration, 60);
+  assert.equal(surviving.civilizations.b.capitalId, 'b-land');
+  assert.equal(surviving.civilizations.b.alive, true);
+  assert.equal(surviving.cities['b-cap'].siege, null);
+  assert.deepEqual(surviving.cities['b-cap'].garrison, {});
+  assert.deepEqual(surviving.production['b-cap'].queue, []);
+  assert.equal(surviving.territories['b-cap'].governorId, null);
+  assert.equal(survivingPeaceCalls, 1);
+
+  const eliminated = makeState(false);
+  let eliminatedPeaceCalls = 0;
+  const finalTransfer = executePeaceDeal(
+    eliminated, 'a', 'b', { annex: ['b-cap'] },
+    () => { eliminatedPeaceCalls++; },
+    () => {},
+  );
+  assert.equal(finalTransfer.ok, true);
+  assert.equal(eliminated.territories['b-cap'].owner, 'a');
+  assert.equal(eliminated.civilizations.b.alive, false);
+  assert.equal(eliminatedPeaceCalls, 0,
+    'a civilization annexed out of existence has no peace left to sign');
+});
+
 test('invalid peace demands cannot be converted into a free white peace', () => {
   const state = {
     turn: 20,
@@ -279,8 +365,26 @@ test('War Reparations UI terms match the implemented 5% per-turn payment', () =>
   assert.match(treaty.summary, /5% of current gold per turn/i);
   assert.equal(state.reparations[0].until, 20);
 
-  state.turn = 11;
+  let payments = 0;
+  for (let turn = 10; turn < 20; turn++) {
+    state.turn = turn;
+    const debtorBefore = state.resources.b.gold;
+    const creditorBefore = state.resources.a.gold;
+    const expectedPayment = Math.max(2, Math.min(debtorBefore * 0.15, Math.round(debtorBefore * 0.05)));
+    tickReparations(state);
+    assert.equal(state.resources.b.gold, debtorBefore - expectedPayment,
+      `debtor payment must be 5% of current gold on turn ${turn}`);
+    assert.equal(state.resources.a.gold, creditorBefore + expectedPayment,
+      `creditor receipt must match the debtor payment on turn ${turn}`);
+    payments++;
+  }
+  assert.equal(payments, 10);
+  assert.equal(state.reparations.length, 1);
+  const debtorAfterTerm = state.resources.b.gold;
+  const creditorAfterTerm = state.resources.a.gold;
+  state.turn = 20;
   tickReparations(state);
-  assert.equal(state.resources.b.gold, 950);
-  assert.equal(state.resources.a.gold, 150);
+  assert.equal(state.resources.b.gold, debtorAfterTerm, 'no eleventh payment is due');
+  assert.equal(state.resources.a.gold, creditorAfterTerm, 'creditor receives exactly ten payments');
+  assert.equal(state.reparations.length, 0, 'expired reparations schedule is removed');
 });
