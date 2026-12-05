@@ -1,0 +1,36 @@
+Commit: 25f90ac41eceb8c7a7a1af83cd8cf64ce2e5e0b2
+UTC build time: 2026-12-05T02:40:34Z
+Node: v20.20.2
+npm: 10.8.2
+Android SDK: platform 36 / build-tools 36.0.0
+Java:
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+Gradle:
+
+------------------------------------------------------------
+Gradle 8.11.1
+------------------------------------------------------------
+
+Build time:    2024-11-20 16:56:46 UTC
+Revision:      481cb05a490e0ef9f8620f7873b83bd8a72e7c39
+
+Kotlin:        2.0.20
+Groovy:        3.0.22
+Ant:           Apache Ant(TM) version 1.10.14 compiled on August 16 2023
+Launcher JVM:  21.0.13.1 (Eclipse Adoptium 21.0.13.1+2-LTS)
+Daemon JVM:    /usr/lib/jvm/temurin-21-jdk-amd64 (no JDK specified, using current Java home)
+OS:            Linux 7.0.0-1020-azure amd64
+
+Package lock SHA256:
+a4b9500d5a381aa4fbc786a6269f9a70574f8de977cec456fa7103b57b395a64  ../package-lock.json
+Play AAB SHA256:
+511a6259965026358b9daefc23cf23b65cd8ed3063a7d770c021f38e1c7d819e  /home/runner/work/Genesis-command-headquarters/Genesis-command-headquarters/HonorOfEmpires-1.1-UNSIGNED.aab
+Test APK SHA256:
+ca809643cdf07337ea4f450cc2a3a3aa452db6923c6f0a62c1e46cf445326ab1  /home/runner/work/Genesis-command-headquarters/Genesis-command-headquarters/HonorOfEmpires-1.1-test.apk
+Test APK signing certificate:
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: e048e9781e6c21d5fe47906b633530ef5a55de7f040e41fa3dae31d4692b128e
+Signer #1 certificate SHA-1 digest: e168404db3d49299bc6e088ad7fe635f0d550de3
+Signer #1 certificate MD5 digest: 56739c6d8f45d83c806c80509bfe7348
