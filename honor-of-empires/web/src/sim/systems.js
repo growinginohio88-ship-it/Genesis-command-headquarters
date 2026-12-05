@@ -4,7 +4,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultip
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, tacticalCommandExecution, delegatedBattlePlan } from './combat_operations.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
@@ -1015,12 +1015,13 @@ const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] 
  * Each contingent retains its own health, veterancy, equipment, commander, battle
  * plan, supply, encirclement and temporary combat effects.
  */
-function battlePlanOf(s, army) {
-  const plan = BATTLE_PLANS[army?.battlePlan] || BATTLE_PLANS.standard;
+function battlePlanOf(s, army, phase) {
+  const selected = phase && army && (army.auto || !s.civilizations?.[army.owner]?.isPlayer) ? delegatedBattlePlan(s, army, phase) : army?.battlePlan;
+  const plan = BATTLE_PLANS[selected] || BATTLE_PLANS.standard;
   return plan.requires && !knows(s, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
 }
 export function armyGroupStrength(s, civId, armies, options = {}) {
-  const { opposingArmies = [], defending = false, ...strengthOptions } = options;
+  const { opposingArmies = [], defending = false, phase, ...strengthOptions } = options;
   let total = 0;
   for (const army of armies || []) {
     if (!army || !unitCount(army.units)) continue;
@@ -1029,13 +1030,13 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
       general: gpOf(s, army),
       army,
     });
-    const plan = battlePlanOf(s, army);
+    const plan = battlePlanOf(s, army, phase);
     const mountedShare = Object.entries(army.units || {}).reduce((sum, [unitId, count]) =>
       sum + (UNIT_BY_ID[unitId]?.mounted || UNIT_BY_ID[unitId]?.role === 'armor' ? Math.max(0, count) : 0), 0) /
       Math.max(1, unitCount(army.units));
     const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
       (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
-    const planMultiplier = Math.max(0.5, 1 + planPct / 100);
+    const planMultiplier = Math.max(0.5, 1 + planPct / 100 * (phase ? tacticalCommandExecution(s, army) : 1));
     total += strength * planMultiplier * (strengthOptions.naval || strengthOptions.air || !opposingArmies.length
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
@@ -1162,23 +1163,27 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const activeDef = engagementArmies(s, engagement.defenderArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
+  if (engagement.lastAdvancedTurn === s.turn) return;
+  const depth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
+  const phase = engagementPhaseForRound(engagement.rounds + 1, depth);
+  const intensity = engagementPhaseIntensity(phase);
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
   const sky = naval ? { attacker: 1, defender: 1 } : airCombatMults(s, tid, aCiv, dCiv, au, du);
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver.
-  const winLoss = 0.025 + 0.08 * ratio, loseLoss = 0.05 + 0.12 * (1 - ratio);
+  const winLoss = (0.025 + 0.08 * ratio) * intensity, loseLoss = (0.05 + 0.12 * (1 - ratio)) * intensity;
   const aSup = supportOf(au), dSup = supportOf(du);
   const trenchLv = s.territories?.[tid]?.fieldWorks?.trenches || 0;
   const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
   for (const army of att) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
@@ -1187,7 +1192,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   for (const army of def) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army, phase).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
@@ -1202,8 +1207,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.lastAttackerAhead = attackerAhead;
   engagement.attackerEncircled = aEnc;
   engagement.defenderEncircled = dEnc;
-  engagement.phaseDepth = Math.max(tacticalPhaseDepth(s, aCiv), tacticalPhaseDepth(s, dCiv));
-  engagement.phase = engagementPhaseForRound(engagement.rounds, engagement.phaseDepth);
+  engagement.phaseDepth = depth;
+  engagement.phase = phase;
+  engagement.nextPhase = engagementPhaseForRound(engagement.rounds + 1, depth);
   const tacticLabel = armies => [...new Set(armies.map(army => tacticOf(s, army, army.units)).filter(Boolean))]
     .map(id => TACTICS[id]?.name).filter(Boolean).join(" / ");
   const attackerTactics = tacticLabel(att), defenderTactics = tacticLabel(def);
