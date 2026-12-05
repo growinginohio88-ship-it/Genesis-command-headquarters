@@ -2199,7 +2199,7 @@ export class GameUI {
     }
     if (a === 'galactic-op') {
       const tid = b.dataset.t, opId = b.dataset.op;
-      const res = this.s.commitImmediate(draft => executeGalacticOp(draft, this.s.playerId, tid, opId, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
+      const res = this.s.commitImmediate(draft => executeGalacticOp(draft, this.s.playerId, tid, opId, item => pushNews(draft, { ...item, turn: draft.turn + 1 })));
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
       if (res.ok) {
         this.playCue('orbital');
