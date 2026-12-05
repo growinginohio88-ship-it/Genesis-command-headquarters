@@ -7,6 +7,7 @@ import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } fro
 import { ERA_BY_ID } from '../data/rules.js';
 import { armyAvgRank } from './military_xp.js';
 import { activePeopleCap, tierMultiplier, generatedNameFor, cultureOfGpCiv } from './great_people.js';
+import { governmentCouncilEffects, seatDef, isGovSeatUnlocked } from './government_councils.js';
 
 export function councilOf(state, civId) {
   return state.councils?.[civId] || {};
@@ -21,6 +22,7 @@ export function ensureCouncil(state, civId) {
 /** Whether a council seat is unlocked for civId (by reaching the era OR researching the unlock tech). */
 export function isSeatUnlocked(state, civId, seat) {
   if (!seat) return false;
+  if (seat.unique) return isGovSeatUnlocked(state, civId, seat);
   const civ = state.civilizations?.[civId];
   if (!civ) return false;
   const curIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
@@ -56,7 +58,7 @@ export function councilEffects(state, civId) {
     const gp = state.greatPeople?.[gpId];
     if (!gp || !gp.alive || gp.civId !== civId) continue;
     const seat = COUNCIL_SEAT_BY_ID[seatId];
-    if (!seat || !isSeatUnlocked(state, civId, seat)) continue;
+    if (!seat || !isSeatUnlocked(state, civId, seat)) continue; // unique government seats are counted below
     const lv = gpLevel(gp, state, civId);
     const traitMatch = seat.preferredTraits?.includes(gp.trait) ? 1.3 : 1.0;
     const mult = (1 + (lv - 1) * 0.25) * traitMatch * tierMultiplier(gp);
@@ -64,12 +66,15 @@ export function councilEffects(state, civId) {
       if (typeof v === 'number') out[k] = (out[k] || 0) + Math.round(v * mult);
     }
   }
+  // R03: what each office does under this government, and the government's own seats
+  const scale = (gp, seat) => (1 + (gpLevel(gp, state, civId) - 1) * 0.25) * (seat?.preferredTraits?.includes(gp.trait) ? 1.3 : 1) * tierMultiplier(gp);
+  for (const [k, v] of Object.entries(governmentCouncilEffects(state, civId, scale))) out[k] = (out[k] || 0) + v;
   return out;
 }
 
 /** Assign or relieve a Great Person from a State Council seat. */
 export function assignCouncilSeat(state, civId, seatId, gpId) {
-  if (!state.civilizations?.[civId]?.alive || !COUNCIL_SEAT_BY_ID[seatId]) return false;
+  if (!state.civilizations?.[civId]?.alive || !seatDef(state, civId, seatId)) return false;
   const c = ensureCouncil(state, civId);
   if (!gpId) {
     const oldId = c[seatId];
@@ -80,7 +85,7 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
     delete c[seatId];
     return true;
   }
-  if (!isSeatUnlocked(state, civId, COUNCIL_SEAT_BY_ID[seatId])) return false;
+  if (!isSeatUnlocked(state, civId, seatDef(state, civId, seatId))) return false;
   const gp = state.greatPeople?.[gpId];
   if (!gp || !gp.alive || gp.civId !== civId) return false;
   // Clear previous seat if this GP held one
