@@ -27,6 +27,8 @@ import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
 import { councilEffects } from './council.js';
 import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
+import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from './taxation.js';
+import { projectEffects } from './projects.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
@@ -88,13 +90,16 @@ export const isFleet = (army) => !!army && Object.keys(army.units || {}).length 
 export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;
 /** Cost of one land step from a to b: half a step on roads (a third once paved by Engineering). */
 export function stepCost(state, civId, a, b) {
-  if (!(state.territories[a]?.roads > 0 && state.territories[b]?.roads > 0)) return 1;
+  const terrain = terr(b)?.terrain;
+  const people = PEOPLES[state.civilizations?.[civId]?.people];
+  const terrainCost = people?.effects?.movementCostTerrain?.[terrain] ?? 1;
+  if (!(state.territories[a]?.roads > 0 && state.territories[b]?.roads > 0)) return terrainCost;
   if (!terr(a).adj.includes(b)) return 1;
   // railways carry armies only through their own and allied land
   const friendly = (t) => { const o = state.territories[t].owner; return o === civId || (o && state.diplomacy[[civId, o].sort().join('|')]?.status === 'alliance'); };
   if (state.territories[a].roads >= 2 && state.territories[b].roads >= 2 && friendly(a) && friendly(b) && knows(state, civId, 'railways')) return RAIL.stepCost;
   const romanBonus = CULTURAL_PILLARS[state.civilizations?.[civId]?.people]?.romanRoads ? 0.85 : 1;
-  return (knows(state, civId, 'engineering') ? ROAD.pavedStepCost : ROAD.stepCost) * romanBonus;
+  return (knows(state, civId, 'engineering') ? ROAD.pavedStepCost : ROAD.stepCost) * romanBonus * terrainCost;
 }
 /** Maximum number of trade agreements a nation can hold. */
 export function tradeCapacity(state, civId) {
@@ -152,6 +157,8 @@ function computeCivMods(state, civId) {
   add(m, wonderEffects(state, civId));
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));
+  add(m, taxationMods(state, civId)); // R06b: exemptions and tariffs
+  add(m, projectEffects(state, civId)); // R04b: permanent great works
   add(m, governanceEffects(state, civId));
   add(m, religionEffects(state, civId));
   if (civ.eventStability) add(m, { stability: civ.eventStability });
@@ -305,6 +312,7 @@ function computeRealmYield(state, civId) {
     v *= 1 + (cm.tradePct || 0) / 100;
     tot.trade += v;
   }
+  tot.trade *= tariffEffects(_civ).goldMult; // R06b: tariffs scale the state's share of trade
   tot.gold += tot.trade;
   // colonial goods (Renaissance): every colony ships goods home
   let colonies = 0; for (const t of Object.values(state.territories)) if (t.owner === civId && t.colony) colonies++;
@@ -315,6 +323,9 @@ function computeRealmYield(state, civId) {
   tot.space = sp.gold; tot.gold += sp.gold; tot.stone += sp.stone; tot.influence += sp.influence;
   tot.research += sp.research * (1 + (cm.researchPct || 0) / 100);
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
+  tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
+  const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; } // R06b: inflation eats gold income
+  tot.lawUpkeep = lawUpkeep(state, civId); if (tot.lawUpkeep) tot.influence = Math.max(0, tot.influence - tot.lawUpkeep); // R06b: laws cost influence
   const unrest = unrestLoss(state, civId);
   if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
@@ -489,6 +500,9 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25;
   if (army && !naval && !air && army.lowSupply) pct -= 20;
   if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
+  if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
+    pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
+  }
   if (army && !naval && !air && army.battlePlan && BATTLE_PLANS[army.battlePlan]) {
     const bp = BATTLE_PLANS[army.battlePlan];
     pct += attacking ? bp.atkPct : bp.defPct;

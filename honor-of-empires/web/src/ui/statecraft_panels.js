@@ -6,6 +6,7 @@
  * Central UI wiring (which tab shows which panel) belongs to the UI owner: each builder takes the state, the
  * player's civ id and a `probe(order)` function (GameUI.probe) and returns a string.
  */
+import { optionHelp } from './option_help.js';
 import { TRAIT_BY_ID } from '../data/cultures.js';
 import { GP_BALANCE } from '../data/great_people.js';
 import { COUNCIL_SEATS } from '../data/council.js';
@@ -16,6 +17,10 @@ import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, ca
 import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
 import { UNREST, REBELS, SEPARATISTS, TAX } from '../data/administration.js';
 import { terr } from '../sim/world.js';
+import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/taxation.js';
+import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
+import { realmYield } from '../sim/effects.js';
+import { civPace } from '../sim/util.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -104,7 +109,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
       const why = on ? true : canEnactLaw(state, civId, l.id);
       const o = { type: 'toggle_law', lawId: l.id, on: !on };
       const tags = [l.group ? `group: ${l.group.replace(/_/g, ' ')}` : '', l.govs ? `only ${l.govs.map(g => g.replace(/_/g, ' ')).join(' / ')}` : ''].filter(Boolean).join(' · ');
-      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b><span>${esc(l.text)}</span>${tags ? `<span class="cost">${esc(tags)}</span>` : ''}${!on && why !== true ? `<span class="why">${esc(why)}</span>` : ''}</div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}</div>`;
+      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b></div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}${optionHelp(l.name, l.text, tags, why !== true && why, probe?.(o) !== true && probe?.(o))}</div>`;
     }
   }
   return h;
@@ -122,7 +127,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span>${esc(d.text)}</span><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · cooldown ${d.cooldown} turns${last != null ? ` · last used turn ${last}` : ''}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${orderBtn(o, 'PROCLAIM', probe)}</div>`;
+      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span class="cost">${esc(costLine(d.cost))}${d.scaleByEra ? ' (grows with era)' : ''} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
     }
   }
   return h;
@@ -162,5 +167,42 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
     h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;
     for (const o of restless) h += `<div class="row"><div class="main"><b>${esc((state.cities[o.x.id]?.name ?? terr(o.x.id)?.name ?? o.x.id).toUpperCase())}</b><span>${o.c.map(r => `${esc(r.label)} (${sign(r.value)})`).join(' · ')}</span></div></div>`;
   }
+  return h;
+}
+
+/** R06b — land tax, tariffs and tithe, exemptions, loans, inflation and law upkeep. */
+export function treasuryPanelHtml(state, civId, { probe, pending = [] } = {}) {
+  const civ = state.civilizations[civId]; if (!civ) return '';
+  const ry = realmYield(state, civId); const gross = Math.max(0, ry.gold * civPace(state, civId));
+  const T = treasurySummary(state, civId, ry);
+  const sign = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
+  let h = `<div class="sec">TAXES</div>`;
+  const rows = [
+    ['land', `Gold from the population. Above 50% costs stability and growth (see Stability).`],
+    ['trade', `Your share of trade: ${sign((T.tariffs.goldMult - 1) * 100)}% trade gold${T.tariffs.tradePct ? `, ${sign(T.tariffs.tradePct)}% route value, ${sign(T.tariffs.stability)} stability` : ''}.`],
+    ['church', `${Math.round(ry.tithe || 0)} gold a year from the faithful${T.titheStability ? `, ${sign(T.titheStability)} stability` : ''}.`],
+  ];
+  for (const [kind, text] of rows) {
+    const rate = T.taxes[kind]; const can = canSetTax(state, civId, kind, rate);
+    const queued = pending.findLast(o => o.civId === civId && o.type === 'set_tax' && (o.kind || 'land') === kind);
+    const rates = [...new Set([rate, ...Array.from({ length: 21 }, (_, i) => i * 5)])].sort((a, b) => a - b);
+    const changeable = rates.some(next => next !== rate && canSetTax(state, civId, kind, next) === true);
+    const control = queued
+      ? `<button class="act sm" data-a="cancel" data-id="${esc(queued.orderId)}">UNDO</button>`
+      : `<select aria-label="${esc(TAX_KINDS[kind].name)} rate" data-treasury-rate="${kind}" ${changeable ? '' : 'disabled'}>${rates.map(next => `<option value="${next}" ${next === rate ? 'selected' : ''} ${canSetTax(state, civId, kind, next) === true ? '' : 'disabled'}>${next}%</option>`).join('')}</select>`;
+    h += `<div class="row ${changeable ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${rate}%${queued ? ` → ${queued.rate}%` : ''}</b></div>${control}${optionHelp(TAX_KINDS[kind].name, text, can !== true && can, !changeable && can === true && canSetTax(state, civId, kind, 100))}</div>`;
+  }
+  h += `<div class="sec">EXEMPTIONS</div>`;
+  for (const e of EXEMPTIONS) {
+    const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);
+    h += `<div class="row ${on || can === true ? '' : 'locked'}"><div class="main"><b>${esc(e.name.toUpperCase())}${on ? ' <span class="pill">GRANTED</span>' : ''}</b></div>${orderBtn({ type: 'set_tax_exemption', exemptionId: e.id, on: !on }, on ? 'REVOKE' : 'GRANT', probe)}${optionHelp(e.name, e.text, can !== true && can)}</div>`;
+  }
+  const lim = loanLimit(state, civId, gross);
+  h += `<div class="sec">LOANS</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold, ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'No debt. '}Interest: ${Math.round(T.rate * 100)}% over ${LOANS.term} turns (lower with Banking, Banking Houses, Accounting, Economics). You can borrow up to ${lim} gold. A missed payment is a default: ${LOANS.defaultStability} stability fading over ${LOANS.defaultTurns} turns and no credit for ${LOANS.creditBan} turns. Borrowing raises inflation.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` No credit until turn ${T.creditBanUntil}.` : ''}</p>`;
+  for (const f of [0.25, 0.5, 1]) { const amt = Math.round(lim * f); if (amt >= 10) h += orderBtn({ type: 'take_loan', amount: amt }, `BORROW ${amt}`, probe); }
+  if (T.debt) h += orderBtn({ type: 'repay_loan' }, `REPAY ${T.debt.owed}`, probe, true);
+  h += `<div class="sec">INFLATION · ${T.inflation}</div><p class="note">${T.inflation ? `Gold income is ${Math.round(T.inflationLoss * 100)}% lower. ` : 'Prices are stable. '}Inflation rises with borrowing and with idle gold above ${INFLATION.hoardTurns} turns of income, and falls ${INFLATION.decay} a turn (faster with Banking, Banking Houses and Economics). Currency Reform cuts it by 15.</p>`;
+  if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
+  h += `<div class="sec">LAW UPKEEP</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'} The first law is free; Civil Service and Bureaucracy each cut upkeep by a quarter. Repeal laws you no longer need.</p>`;
   return h;
 }

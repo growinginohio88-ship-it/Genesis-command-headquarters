@@ -110,9 +110,9 @@ try{
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    const tax = page.locator('[data-tax]');
-    await tax.evaluate(slider => { slider.value = '90'; slider.dispatchEvent(new Event('input', {bubbles:true})); });
-    assert.match(await page.locator('#tax-preview').innerText(), /90% tax/);
+    await page.locator('[data-treasury-rate="land"]').selectOption('90');
+    assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
+    await page.locator('#sheet-b [data-a="cancel"]').click();
     await page.locator('[data-sub="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
