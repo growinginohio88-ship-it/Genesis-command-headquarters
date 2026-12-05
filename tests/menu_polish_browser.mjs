@@ -23,6 +23,18 @@ try{
   const overflow=await page.locator('#stage-setup button, #stage-setup input, #stage-setup .setup-block').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2&&e.tagName!=='INPUT').map(e=>({text:e.textContent.trim().slice(0,90),scroll:e.scrollWidth,client:e.clientWidth})));
   assert.deepEqual(overflow,[],width+'x'+height+' horizontal overflow');
   assert.equal(await page.locator('#panel-new').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+  await page.locator('#nation-size-seg [data-size="Single"]').click();
+  assert.equal(await page.locator('#nation-size-seg [data-size="Single"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#placement-seg [data-placement="Dated"]').click();
+  assert.equal(await page.locator('#density-seg button').first().isDisabled(),true);
+  await page.locator('#setup-next').click();
+  await page.locator('#stage-people').waitFor({state:'visible'});
+  await page.locator('#people-grid .nation-roster-card').first().click();
+  assert.match(await page.locator('#era-nation-select').inputValue(),/^dated_renaissance_/);
+  assert.match(await page.locator('#chosen-collage').textContent(),/Mapped territory count/);
+  await page.locator('#stage-people [data-back="1"]').click();
+  await page.locator('#placement-seg [data-placement="Historical"]').click();
+  assert.equal(await page.locator('#density-seg button').first().isDisabled(),false);
   await page.locator('#setup-next').click();
   await page.locator('#stage-people').waitFor({state:'visible'});
   assert.equal(await page.locator('#people-grid .nation-roster-card').count(),6);

@@ -6,6 +6,8 @@ import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registr
 import { TERRITORIES } from '../data/map_data.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
+import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
+import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
@@ -123,6 +125,7 @@ function applyRosterIdentity(civ, nation, eraId) {
 }
 
 export function historicalNationAnchor(nation) {
+  const explicit=ROSTER_HOMELANDS[nation?.id]; if(explicit)return explicit.slice();
   const label = `${nation?.name || ''} ${nation?.cultureGroup || ''}`.toLowerCase();
   const rules = [
     [/canada|canadian/, [-100, 55]], [/egypt|nile|nubia|kush|neo-egypt/, [31, 27]], [/mesopotam|sumer|akkad|babylon|assyria|elam|persia|iran|zagros/, [45, 32]],
@@ -160,7 +163,9 @@ export function historicalNationAnchor(nation) {
  * Generate AI nations for the chosen density. Returns { civilizations, owners } without the player.
  * Deterministic for a given seed and settings.
  */
-export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random' }) {
+export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random', nationSize = null, placement = null, people = null }) {
+  if (placement==='Dated') return generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix});
+  if (nationSize || placement) return generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize:nationSize||'Multiple',placement:placement||'Historical',people});
   const rng = createRng(hashString(`world:${seed}`));
   const share = AI_DENSITY[aiDensity] ?? AI_DENSITY.Medium;
   const avgSize = aiDensity === 'Low' ? 2.5 : aiDensity === 'Full' ? 8 : 5;
@@ -263,6 +268,155 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
     }
   }
   return { civs, owners };
+}
+
+// Dated scenarios use the source polity names, not broad-era roster substitutions.
+// A match reuses a roster identity only when its name or a small reviewed alias agrees.
+const DATED_ALIASES={
+  modern:{'United States of America':'nat_modern_191','Kingdom of Great Britain':'nat_modern_182','Canada':'nat_modern_183','Republic of India':'nat_modern_196','Unitary State of Brazil':'nat_modern_207','Argentine Republic':'nat_modern_195'},
+  medieval:{'Eastern Roman Empire':'nat_medieval_111'},
+  renaissance:{'Ottoman Empire':'nat_renaissance_136','Ming Dynasty':'nat_renaissance_149'},
+  industrial:{'Russian Empire':'nat_industrial_151','Kingdom of Great Britain':'nat_industrial_152'}
+};
+const datedCache=new Map();
+export function datedScenarioNations(era){
+  if(datedCache.has(era))return datedCache.get(era);
+  const snapshot=DATED_CROSSWALK[era];
+  if(!snapshot?.assigned)return [];
+  const roster=ROSTER.filter(n=>n.era===era);
+  const list=Object.entries(snapshot.polities).map(([sourceName,ids],i)=>{
+    const name=sourceName.replace(/^\((.*)\)$/,'$1');
+    const alias=DATED_ALIASES[era]?.[name];
+    const match=roster.find(n=>n.id===alias)||roster.find(n=>n.name.toLowerCase()===name.toLowerCase());
+    const land=ids.filter(id=>MAP.byId.has(id));
+    if(!land.length)return null;
+    const point=match?historicalNationAnchor(match):null;
+    const capital=land.slice().sort((a,b)=>point
+      ? geoDistanceDegrees(terr(a).lon,terr(a).lat,...point)-geoDistanceDegrees(terr(b).lon,terr(b).lat,...point)||a.localeCompare(b)
+      : terr(b).pop-terr(a).pop||a.localeCompare(b))[0];
+    const t=terr(capital);
+    const color='#'+(hashString('dated:'+era+':'+sourceName)>>>0).toString(16).padStart(8,'0').slice(0,6);
+    return {...(match||{}),id:'dated_'+era+'_'+String(i+1).padStart(3,'0'),dated:true,matchedRosterId:match?.id||null,sourceName,name,era,year:snapshot.year,territories:land,capitalId:capital,people:match?.people||peopleOfLand(t),terrain:match?.terrain||'TERRAIN_'+t.terrain.toUpperCase(),cultureGroup:match?.cultureGroup||'Historical source polity',color:match?.color||color,flag:match?.flag||'Illustrative game banner',gov:match?.gov||'GOV_CHIEFDOM',greatPeople:match?.greatPeople||[],uniqueUnit:match?.uniqueUnit||null};
+  }).filter(Boolean).sort((a,b)=>b.territories.length-a.territories.length||a.name.localeCompare(b.name));
+  datedCache.set(era,list);return list;
+}
+function applyDatedIdentity(c,n,era){
+  const match=n.matchedRosterId&&ROSTER.find(x=>x.id===n.matchedRosterId);
+  if(match)applyRosterIdentity(c,match,era);
+  else {c.government=nationGovernment(n,era);c.proceduralRealm=true;}
+  c.historicalSourceName=n.sourceName;c.historicalSourceYear=n.year;
+  c.displayName=n.name;
+}
+export function generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix}){
+  const nations=datedScenarioNations(startEra),selected=nations.find(n=>n.id===selectedNationId);
+  if(!selected)throw Error('Choose a polity from the dated scenario roster');
+  const owners=new Map(),civs={},rng=createRng(hashString('dated-world:'+seed));
+  const reserved=new Set(selected.territories);
+  for(const n of nations){
+    if(n===selected)continue;
+    const id='civ-ai-'+String(Object.keys(civs).length+1).padStart(3,'0');
+    const t=terr(n.capitalId),c=makeCiv({id,displayName:n.name,cultureId:t.cultureId,people:n.people,hue:rng.int(360),rng,difficulty});
+    applyDatedIdentity(c,n,startEra);c.capitalId=n.capitalId;
+    c.aiArchetype=pickAiArchetype(aiMix,rng);civs[id]=c;
+    for(const tid of n.territories)if(!reserved.has(tid))owners.set(tid,id);
+  }
+  return {civs,owners,playerTerritories:[...reserved],eligible:[selected.capitalId],generation:{placement:'Dated',year:selected.year,actualAiTerritories:owners.size,sourceAssigned:DATED_CROSSWALK[startEra].assigned}};
+}
+
+// Explicit new-game controls. Legacy callers retain the original generator.
+export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize,placement,people}){
+  if(!['Single','Multiple','Historical'].includes(nationSize))throw Error('Unknown starting nation size');
+  if(!['Random','Historical'].includes(placement))throw Error('Unknown nation placement');
+  const selected=selectedNationId?ROSTER.find(n=>n.id===selectedNationId):null;
+  if(selectedNationId&&(!selected||selected.era!==startEra))throw Error('Selected nation does not belong to the selected start era');
+  const rng=createRng(hashString('configured-world:'+seed));
+  const ids=MAP.ids.slice(), owners=new Map(),civs={},reserved=new Set(),usedNames=new Set();
+  const full=aiDensity==='Full';
+  // Explicit coverage counts all canonical land; Arctic homelands remain selectable at any density.
+  const pool=ids.slice();
+  const poolSet=new Set(pool);
+  const desiredPeople=selected?.people||people||'Plains People';
+  const p=PEOPLES[desiredPeople]||PEOPLES['Plains People'];
+  const candidates=pool.filter(id=>!p.coastal||terr(id).coastal);
+  const preferred=candidates.filter(id=>peopleOfLand(terr(id))===desiredPeople);
+  const geographic=placement==='Historical'&&selected;
+  const point=geographic?historicalNationAnchor(selected):null;
+  const distance=(id,pt)=>geoDistanceDegrees(terr(id).lon,terr(id).lat,pt[0],pt[1]);
+  const startPool=point?candidates:(preferred.length?preferred:candidates);
+  const rankedHome=point?startPool.slice().sort((a,b)=>distance(a,point)-distance(b,point)||a.localeCompare(b)):startPool.slice().sort((a,b)=>a.localeCompare(b));
+  const home=point?rankedHome[0]:rankedHome[rng.int(rankedHome.length)];
+  if(!home)throw Error('No valid starting homeland');
+  const profile=selected&&historicalProfileFor(startEra,selected.name);
+  const want=nationSize==='Single'?1:nationSize==='Historical'?(profile?.territories||Math.min(8,2+(ERAS.find(e=>e.id===startEra)?.index||0))):4;
+  reserved.add(home);
+  const homeQueue=[home];
+  while(homeQueue.length&&reserved.size<want){
+    const id=homeQueue.shift();
+    for(const a of terr(id).adj){if(!poolSet.has(a)||reserved.has(a))continue;reserved.add(a);homeQueue.push(a);if(reserved.size>=want)break;}
+  }
+  const available=pool.filter(id=>!reserved.has(id));
+  const limit=Math.min(available.length,full?available.length:Math.round(ids.length*(AI_DENSITY[aiDensity]??.5)));
+  const shuffled=available.map(id=>[id,rng()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const roster=startEra==='ancient'?[]:ROSTER.filter(n=>n.era===startEra&&n.id!==selectedNationId);
+  // Use each named roster identity at most once. Additional single-province states are
+  // explicitly procedural local realms, never counterfeit copies of historical nations.
+  for(let i=roster.length-1;i>0;i--){const j=rng.int(i+1);[roster[i],roster[j]]=[roster[j],roster[i]];}
+  const count=nationSize==='Single'?limit:Math.min(limit,Math.max(1,Math.ceil(limit/(nationSize==='Historical'?8:4))));
+  const used=new Set(reserved);
+  const nameFor=(t)=>{
+    const base=t.name+' Realm';let name=base,n=2;
+    while(usedNames.has(name)||roster.some(x=>x.name===name)||name===selected?.name)name=base+' '+n++;
+    return name;
+  };
+  const frontier=new Map(), sizes=new Map(), targets=new Map(), capitalPoints=new Map();
+  function addCiv(id,nation){
+    const t=terr(id),culture=CULTURE_BY_ID[t.cultureId],key='civ-ai-'+String(Object.keys(civs).length+1).padStart(3,'0');
+    const name=nation?.name||nameFor(t);usedNames.add(name);
+    const c=makeCiv({id:key,displayName:name,cultureId:culture.id,people:nation?.people||peopleOfLand(t),hue:rng.int(360),isPlayer:false,rng,difficulty});
+    c.aiArchetype=pickAiArchetype(aiMix,rng);const wm=AI_ARCHETYPES[c.aiArchetype]?.warMult??1;
+    c.ai.aggression=Math.max(.12,Math.min(.98,c.ai.aggression*wm));
+    if(nation)applyRosterIdentity(c,nation,startEra);
+    else {c.proceduralRealm=true;if(startEra!=='ancient')c.government=nationGovernment({gov:'GOV_CHIEFDOM'},startEra);}
+    c.capitalId=id;civs[key]=c;owners.set(id,key);used.add(id);sizes.set(key,1);
+    targets.set(key,nationSize==='Historical'?(historicalProfileFor(startEra,name)?.territories||4):4);
+    capitalPoints.set(key,[t.lon,t.lat]);
+    frontier.set(key,new Set(t.adj.filter(a=>poolSet.has(a)&&!reserved.has(a)&&!owners.has(a))));
+  }
+  function growOne(key,id){
+    frontier.get(key).delete(id);owners.set(id,key);used.add(id);sizes.set(key,sizes.get(key)+1);
+    for(const a of terr(id).adj)if(poolSet.has(a)&&!reserved.has(a)&&!owners.has(a))frontier.get(key).add(a);
+  }
+  for(let i=0;i<count&&owners.size<limit;i++){
+    const nation=roster[i]||null;
+    const anchor=placement==='Historical'&&nation?historicalNationAnchor(nation):null;
+    const open=shuffled.filter(x=>!used.has(x));
+    const pairOpen=nationSize!=='Single'&&owners.size+2<=limit?open.filter(x=>terr(x).adj.some(a=>poolSet.has(a)&&!used.has(a))):[];
+    const candidates=pairOpen.length?pairOpen:open;
+    const id=anchor?candidates.slice().sort((a,b)=>distance(a,anchor)-distance(b,anchor)||a.localeCompare(b))[0]:candidates[0];
+    if(!id)continue;
+    addCiv(id,nation);
+    if(nationSize!=='Single'&&owners.size<limit){
+      const key=owners.get(id),pt=capitalPoints.get(key);
+      const next=[...frontier.get(key)].sort((a,b)=>distance(a,pt)-distance(b,pt)||a.localeCompare(b))[0];
+      if(next)growOne(key,next);
+    }
+  }
+  if(nationSize!=='Single'){
+    // Grow connected territories, prioritizing the least-filled realm relative to its size.
+    // Isolated islands receive a distinct local polity if no existing frontier can reach them.
+    while(owners.size<limit){
+      const active=[...frontier.keys()].filter(key=>{const f=frontier.get(key);for(const id of f)if(owners.has(id)||reserved.has(id))f.delete(id);return f.size>0;});
+      active.sort((a,b)=>sizes.get(a)/targets.get(a)-sizes.get(b)/targets.get(b)||a.localeCompare(b));
+      const key=active[0];
+      if(!key){const id=shuffled.find(x=>!used.has(x));if(!id)break;addCiv(id,roster.find(n=>!usedNames.has(n.name))||null);continue;}
+      const pt=capitalPoints.get(key),f=frontier.get(key);
+      const id=[...f].sort((a,b)=>distance(a,pt)-distance(b,pt)||a.localeCompare(b))[0];
+      growOne(key,id);
+    }
+  }
+  // A named/cultural homeland is a geographic approximation, not an exact-date boundary.
+  const eligible=[...reserved].filter(id=>!p.coastal||terr(id).coastal);
+  return {civs,owners,playerTerritories:[...reserved],eligible:eligible.length?eligible:[home],generation:{nationSize,placement,requestedAiTerritories:limit,actualAiTerritories:owners.size,proceduralRealms:Object.values(civs).filter(c=>c.proceduralRealm).length,singleTerritoryRealms:[...sizes.values()].filter(v=>v===1).length}};
 }
 
 export function makeCiv({ id, displayName, cultureId, hue, sat = 50, light = 50, isPlayer = false, isTribe = false, people = null, rng, difficulty = 'Classic' }) {
@@ -372,18 +526,20 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   state.meta.seed = seed;
   state.newsLog = [];
   const rng = createRng(hashString(`init:${seed}`));
-  const { civs, owners } = world ?? generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix });
+  const generated = world ?? generateWorld({ ...settings, seed, people });
+  const { civs } = generated; const owners = new Map(generated.owners);
   const pTerr = terr(homelandId);
   if (!pTerr) throw new Error(`Unknown homeland ${homelandId}`);
   if (owners.has(homelandId)) throw new Error('That territory is already settled.');
-  const selectedRosterNation = settings.selectedNationId ? ROSTER.find(n => n.id === settings.selectedNationId) : null;
+  const selectedRosterNation = settings.selectedNationId ? (settings.placement==='Dated'?datedScenarioNations(start.era.id):ROSTER).find(n => n.id === settings.selectedNationId) : null;
   if (settings.selectedNationId && !selectedRosterNation) throw new Error(`Unknown selected nation: ${settings.selectedNationId}`);
   if (selectedRosterNation && selectedRosterNation.era !== start.era.id) {
     throw new Error(`Selected nation ${selectedRosterNation.name} does not belong to the selected start era (${start.era.id}).`);
   }
   const playerColor = selectedRosterNation ? rgbHexToHsl(selectedRosterNation.color) : null;
   const player = makeCiv({ id: 'civ-player', displayName: (playerName || 'Your Nation').slice(0, 48), cultureId: `player`, hue: playerColor?.h ?? 214, sat: playerColor?.s ?? 70, light: playerColor?.l ?? 48, isPlayer: true, people, rng });
-  if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
+  if (selectedRosterNation?.dated) { applyDatedIdentity(player,selectedRosterNation,start.era.id); player.displayName=(playerName||selectedRosterNation.name).slice(0,48); }
+  else if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
   if (settings.customColorHex && /^#[0-9a-fA-F]{6}$/.test(settings.customColorHex)) {
     const cc = rgbHexToHsl(settings.customColorHex);
     if (cc) player.color = cc;
@@ -395,12 +551,15 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   player.capitalId = homelandId;
   player.eraId = start.era.id;
   state.civilizations[player.id] = player;
-  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation) applyRosterIdentity(copy, rosterNation, start.era.id); state.civilizations[c.id] = copy; }
+  for (const c of Object.values(civs)) { const copy = structuredClone(c); copy.eraId = start.era.id; const rosterNation = copy.nationId ? ROSTER.find(n => n.id === copy.nationId) : ROSTER.find(n => n.era === start.era.id && n.name === copy.displayName); if (rosterNation && !copy.proceduralRealm) applyRosterIdentity(copy, rosterNation, start.era.id); state.civilizations[c.id] = copy; }
   owners.set(homelandId, player.id);
   // Build 2.4 (Bug #2): Grant later-era players up to 8 adjacent starting provinces so they begin as a peer state
   // Full density: AI nations begin with several provinces each, so the player begins as a small peer state too
   // (otherwise you start with one province and no free land at all).
-  if (start.index > 0 || settings.aiDensity === 'Full') {
+  if (generated.playerTerritories) {
+    if(!generated.playerTerritories.includes(homelandId))throw Error('Homeland is outside the reserved starting region');
+    for(const id of generated.playerTerritories)if(!owners.has(id))owners.set(id,player.id);
+  } else if (start.index > 0 || settings.aiDensity === 'Full') {
     const targetPlayerProvinces = start.index > 0 ? Math.min(8, 2 + start.index) : 4;
     const playerOwned = [homelandId];
     const capitals = new Set(Object.values(state.civilizations).map(c => c.capitalId).filter(Boolean));

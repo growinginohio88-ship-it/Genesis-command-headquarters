@@ -40,7 +40,7 @@ import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { nextFromQueue, techEraAvailable } from './research.js';
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
-import { runDisasters, casualtiesToPopulation } from './statecraft.js';
+import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
 import { manpowerFactor } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
@@ -160,7 +160,7 @@ function civilizationAndCityUpdates(s) {
     if (qualifies && c.assimilation.turns === ASSIMILATION.turns && c.isPlayer) news(s)({ kind: 'decision', text: `Your people have lived among the ${top} lands for ${ASSIMILATION.turns} turns. You may now adopt their ways (Realm › Decisions).`, civIds: [id], importance: 2 });
   }
   // natural disasters (setting)
-  if (s.meta.settings?.naturalDisasters) runDisasters(s, r, (st, id) => pace(st, id), news(s));
+  advanceConfiguredDisasters(s, r, (st, id) => pace(st, id), news(s));
   // expired decisions
   for (const id of civIds(s)) { const LD = s.lawsAndDecisions[id]; if (LD?.active) LD.active = LD.active.filter(d => d.until > s.turn + 1); }
   // offers expire
