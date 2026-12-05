@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MAP,terr,generateWorld,createInitialState,historicalNationAnchor} from '../honor-of-empires/web/src/sim/world.js';
+import {MAP,terr,generateWorld,createInitialState,historicalNationAnchor,datedScenarioNations} from '../honor-of-empires/web/src/sim/world.js';
 import {previewWorld} from '../honor-of-empires/web/src/sim/session.js';
 import {ROSTER} from '../honor-of-empires/web/src/data/roster.js';
 import {ROSTER_HOMELANDS} from '../honor-of-empires/web/src/data/roster_homelands.js';
+import {DATED_CROSSWALK} from '../honor-of-empires/web/src/data/dated_crosswalk.js';
 import {ERAS,AI_DENSITY} from '../honor-of-empires/web/src/data/rules.js';
 import {advanceHistoricalEvents} from '../honor-of-empires/web/src/sim/events.js';
 import {validateWonderOrder} from '../honor-of-empires/web/src/sim/wonders.js';
@@ -61,4 +62,41 @@ test('events off, wonders off and pace values are respected',()=>{
  function paced(pace){return {settings:{pace},meta:{settings:{pace}}};}
  assert.ok(paceMult(paced('Quick'))>paceMult(paced('Standard')));
  assert.ok(paceMult(paced('Slow'))<paceMult(paced('Standard')));
+});
+
+test('dated snapshots preserve source assigned territory ownership and leave gaps neutral',()=>{
+ for(const era of ['iron','medieval','renaissance','industrial','modern']){
+  const roster=datedScenarioNations(era),source=DATED_CROSSWALK[era];
+  assert.ok(roster.length>0);
+  const all=roster.flatMap(n=>n.territories);
+  assert.equal(all.length,new Set(all).size);
+  assert.equal(all.length,source.assigned);
+  for(const n of roster){assert.ok(n.territories.includes(n.capitalId));assert.ok(n.territories.every(id=>MAP.byId.has(id)));}
+  for(const n of [roster[0],roster.at(-1)]){
+   const settings={seed:301,aiDensity:'Low',nationSize:'Single',placement:'Dated',startEra:era,selectedNationId:n.id,people:n.people,difficulty:'Classic'};
+   const p=previewWorld(settings);
+   assert.deepEqual(p.world.playerTerritories,n.territories);
+   assert.equal(p.world.owners.size+n.territories.length,source.assigned);
+   assert.deepEqual(p.eligible,[n.capitalId]);
+   const s=createInitialState({seed:p.seed,settings,playerName:n.name,people:n.people,homelandId:n.capitalId,world:p.world});
+   assert.equal(Object.values(s.territories).filter(t=>t.owner==='civ-player').length,n.territories.length);
+   assert.equal(Object.values(s.territories).filter(t=>t.owner).length,source.assigned);
+   assert.equal(s.civilizations['civ-player'].historicalSourceYear,source.year);
+   assert.ok(Object.values(s.civilizations).every(c=>c.capitalId&&s.territories[c.capitalId].owner===c.id));
+  }
+ }
+ for(const era of ['ancient','bronze','future'])assert.equal(datedScenarioNations(era).length,0);
+});
+test('starting resources and difficulty change actual opening stocks; custom nation choices persist',()=>{
+ const base={seed:18,aiDensity:'Low',nationSize:'Multiple',placement:'Historical',startEra:'iron',selectedNationId:'nat_iron_081',people:'Coastal People',difficulty:'Classic',startingResources:'Standard',customColorHex:'#abcdef',customCapitalName:'Nova Roma',customFlagMotif:'Golden eagle',customTraits:['test-trait'],naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Slow'};
+ function make(overrides){const settings={...base,...overrides};const p=previewWorld(settings);return createInitialState({seed:p.seed,settings,playerName:'Nova Rome',people:settings.people,homelandId:p.eligible[0],world:p.world});}
+ const standard=make({}),modest=make({startingResources:'Modest'}),rich=make({startingResources:'Abundant'}),sandbox=make({startingResources:'Sandbox'}),story=make({difficulty:'Story'}),grand=make({difficulty:'Grandmaster'});
+ const gold=s=>s.resources['civ-player'].gold;
+ assert.ok(gold(modest)<gold(standard)&&gold(standard)<gold(rich)&&gold(rich)<gold(sandbox));
+ assert.ok(gold(story)>gold(standard));
+ const aiGold=s=>s.resources[Object.keys(s.civilizations).find(id=>id!=='civ-player')].gold;
+ assert.ok(aiGold(grand)>aiGold(standard));
+ const c=standard.civilizations['civ-player'];assert.equal(c.displayName,'Nova Rome');assert.equal(c.flagDescription,'Golden eagle');
+ assert.equal(standard.cities[c.capitalId].name,'Nova Roma');
+ for(const k of ['naturalDisasters','wondersEnabled','eventsMode','pace'])assert.equal(standard.meta.settings[k],base[k]);
 });
