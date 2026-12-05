@@ -3,29 +3,41 @@ import assert from 'node:assert/strict';
 
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.js';
-import { createSystems, tacticMult } from '../honor-of-empires/web/src/sim/systems.js';
+import { createSystems, tacticMult, marchOrder } from '../honor-of-empires/web/src/sim/systems.js';
 import { TACTICS } from '../honor-of-empires/web/src/data/rules.js';
 import {
-  BATTLE_PHASES, BATTLE_TEMPO, battleTempo, engagementPhaseForRound, engagementFinalRound, phaseRoleFactor, battleDurationLabel,
+  BATTLE_PHASES, BATTLE_TEMPO, battleTempo, engagementPhaseForRound, phaseRoleFactor, battleDurationLabel,
+  phaseCycle, domainPhase, phaseStage, combatPhases, assessEngagement,
 } from '../honor-of-empires/web/src/sim/combat_operations.js';
 import {
-  setEngagementControl, engagementControlOf, chooseBattleCommand, phaseArmyMultiplier, engagedArmies, applyDisengagementLosses,
+  setEngagementControl, engagementControlOf, chooseBattleCommand, phaseArmyMultiplier, withdrawalTerms,
 } from '../honor-of-empires/web/src/sim/battle_command.js';
 
-test('R10: research depth and era tempo set the phases and length of a battle', () => {
+test('R10: research sets the phases, era tempo sets their length, and phases run in cycles', () => {
   const industrial = BATTLE_TEMPO.industrial;
-  assert.deepEqual([1, 2, 3, 4].map(r => engagementPhaseForRound(r, 4)), ['opening', 'main_engagement', 'maneuver', 'resolution']);
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(r => engagementPhaseForRound(r, 4, industrial)),
-    ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'resolution']);
+  assert.deepEqual([1, 2, 3, 4, 5].map(r => engagementPhaseForRound(r, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'opening']);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(r => engagementPhaseForRound(r, 4, industrial)),
+    ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'assessment', 'opening']);
   assert.equal(engagementPhaseForRound(2, 1, BATTLE_TEMPO.ancient), 'engagement');
-  assert.equal(engagementFinalRound(1, BATTLE_TEMPO.ancient), 3);
-  assert.equal(engagementFinalRound(3, BATTLE_TEMPO.medieval), 3);
-  assert.equal(engagementFinalRound(4, BATTLE_TEMPO.modern), 4);
-  assert.equal(engagementFinalRound(4, industrial), 6);
+  assert.deepEqual(phaseCycle('simple', BATTLE_TEMPO.ancient), ['engagement', 'engagement', 'engagement']);
+  assert.deepEqual(phaseCycle('commanded', BATTLE_TEMPO.medieval), ['opening', 'main_engagement', 'maneuver']);
+  assert.deepEqual(phaseCycle('industrial', industrial), ['preparation', 'offensive', 'offensive', 'offensive', 'exploitation', 'consolidation']);
+  assert.equal(phaseCycle('naval_advanced', industrial, 'naval').length, 4, 'the long main engagement is a land rule');
+  assert.equal(domainPhase('industrial', 7, industrial), 'preparation', 'an undecided battle starts a new cycle');
+  for (const profile of ['simple', 'commanded', 'industrial', 'networked', 'naval_ocean', 'naval_advanced']) {
+    const stages = combatPhases(profile).map(phaseStage);
+    assert.ok(stages.every(stage => BATTLE_PHASES[stage]), `${profile} phases use the shared stage rules`);
+    if (stages.length > 1) assert.deepEqual(stages.slice(0, 3), ['opening', 'main_engagement', 'maneuver'], `${profile} follows the stage order`);
+  }
   assert.equal(battleTempo('ancient', 'industrial'), industrial, 'the more advanced side sets the tempo');
   assert.equal(battleDurationLabel(3 * BATTLE_TEMPO.ancient.roundDays), '3 days');
   assert.equal(battleDurationLabel(6 * industrial.roundDays), '4 months');
   for (const phase of Object.values(BATTLE_PHASES)) assert.ok(phase.text && phase.commands.includes('withdraw'), `${phase.id} lists its commands`);
+  assert.equal(assessEngagement({ pressure: 130, attackerResolve: 60, defenderResolve: 60 }), 'attacker');
+  assert.equal(assessEngagement({ pressure: 100, attackerResolve: 30, defenderResolve: 90 }), 'defender', 'resolve counts with strength');
+  assert.equal(assessEngagement({ pressure: 105, attackerResolve: 60, defenderResolve: 60 }), null, 'an even fight between willing armies goes on');
+  assert.equal(assessEngagement({ pressure: 105, attackerResolve: 60, defenderResolve: 60, defenderMorale: 20 }), 'attacker', 'in a close fight, broken morale gives way');
+  assert.equal(assessEngagement({ pressure: 100, attackerMorale: 20, defenderMorale: 25 }), 'stalemate', 'when both sides are spent the attack stalls');
 });
 
 test('R10: each phase favours different troops, suited plans, the general and supply', () => {
@@ -43,6 +55,8 @@ test('R10: each phase favours different troops, suited plans, the general and su
   assert.equal(phaseArmyMultiplier(state, hungry, 'opening'), phaseArmyMultiplier(state, army, 'opening'), 'supply matters once fighting is sustained');
   assert.ok(phaseArmyMultiplier(state, hungry, 'main_engagement') < phaseArmyMultiplier(state, army, 'main_engagement'));
   assert.equal(phaseArmyMultiplier(state, hungry, 'engagement'), 1, 'single-phase battles keep the simple baseline');
+  assert.equal(phaseRoleFactor({ armored_division: 5 }, 'exploitation'), phaseRoleFactor({ armored_division: 5 }, 'maneuver'), 'named phases use their stage');
+  assert.ok(phaseArmyMultiplier(state, led, 'consolidation') > phaseArmyMultiplier(state, army, 'consolidation'));
 });
 
 test('R10: generals command delegated armies and the player can command, delegate or observe', () => {
@@ -73,7 +87,7 @@ test('R10: generals command delegated armies and the player can command, delegat
   }
 });
 
-test('R10: a telegraph-era battle runs its phases, logs them, keeps standing orders and prices withdrawal by phase', () => {
+test('R10: a telegraph-era battle runs its phases in cycles, logs them, keeps standing orders and prices withdrawal by phase', () => {
   const opts = {
     difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard',
     eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '',
@@ -109,34 +123,62 @@ test('R10: a telegraph-era battle runs its phases, logs them, keeps standing ord
   systems.militaryUpdates(state);
   const engagement = Object.values(state.activeEngagements).find(e => e.attackerArmyIds.includes('mine'));
   assert.ok(engagement);
-  assert.equal(engagement.phase, 'opening');
-  assert.equal(engagement.nextPhase, 'main_engagement');
-  assert.equal(engagement.finalRound, 6);
+  assert.equal(engagement.combatProfile, 'industrial');
+  assert.equal(engagement.phase, 'preparation');
+  assert.equal(engagement.nextPhase, 'offensive');
+  assert.equal(engagement.cycleLength, 6);
+  assert.equal(engagement.nextAssessmentRound, 6);
   assert.equal(state.armies.mine.battlePlan, 'standard', 'a general\'s choices never overwrite standing orders');
   assert.equal(state.armies.mine.battleCommand, undefined);
 
-  // Breaking off after the opening costs a third of breaking off from the locked main lines.
+  // Breaking off after the opening barrage costs a third of breaking off from the locked main lines.
+  assert.equal(withdrawalTerms(state, state.armies.mine).lossScale, BATTLE_PHASES.opening.withdrawLoss);
   const costAfter = (phase) => {
     const copy = structuredClone(state);
-    Object.values(copy.activeEngagements)[0].phase = phase;
-    const before = engagedArmies(copy);
-    copy.armies.mine.territoryId = border.friendly;
-    return applyDisengagementLosses(copy, before)[0]?.loss;
+    copy.activeEngagements[engagement.key].phase = phase;
+    copy.turn = 2;
+    copy.armies.mine.order = { stance: 'retreat', targetId: border.friendly };
+    systems.militaryUpdates(copy);
+    assert.equal(copy.armies.mine.territoryId, border.friendly);
+    const report = copy.battleReports.find(b => b.attackerId === pid && b.defenderId === eid);
+    assert.equal(report.decidedBy, 'withdrawal');
+    const withdrawal = report.phases.find(r => r.phase === 'withdrawal');
+    assert.equal(withdrawal.fromPhase, phase, 'the battle log records the phase the army broke off from');
+    return withdrawal.lossPct;
   };
-  const open = costAfter('opening'), locked = costAfter('main_engagement');
-  assert.ok(open > 0 && locked > open);
-  assert.ok(Math.abs(locked - Math.min(0.2, open * 3)) < 1e-9);
+  const open = costAfter('preparation'), locked = costAfter('offensive');
+  assert.ok(open > 0 && locked > open * 2.5, `withdrawal after the opening ${open}% vs main lines ${locked}%`);
 
-  const expected = ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'resolution'];
-  for (let turn = 2; turn <= 8 && state.activeEngagements[engagement.key]; turn++) { state.turn = turn; systems.militaryUpdates(state); }
-  assert.equal(state.activeEngagements[engagement.key], undefined, 'the battle is settled by its final phase at the latest');
+  const cycle = phaseCycle('industrial', BATTLE_TEMPO.industrial);
+  for (let turn = 2; turn <= 30 && state.activeEngagements[engagement.key]; turn++) { state.turn = turn; systems.militaryUpdates(state); }
+  assert.equal(state.activeEngagements[engagement.key], undefined, 'the battle ends by collapse, withdrawal or an assessment');
   const report = state.battleReports.find(b => b.attackerId === pid && b.defenderId === eid);
   assert.ok(report && ['collapse', 'withdrawal', 'resolution'].includes(report.decidedBy));
-  const fought = report.phases.filter(p => p.phase !== 'withdrawal').map(p => p.phase);
-  assert.deepEqual(fought, expected.slice(0, fought.length), 'phases are fought in order');
-  assert.ok(report.phases.every(p => p.phase === 'withdrawal' || p.attackerDelegated), 'the delegated army was commanded by its general');
-  if (report.decidedBy === 'resolution') {
-    assert.equal(report.durationTurns, 6);
-    assert.equal(report.durationLabel, '4 months');
-  }
+  // The report keeps the battle log the battle screen shows (the last 12 entries).
+  const rounds = report.phases.filter(r => r.phase !== 'withdrawal');
+  assert.ok(rounds.length > 0 && rounds.length <= 12);
+  assert.ok(rounds.every(r => r.phase === cycle[(r.round - 1) % cycle.length]), 'phases are fought in order, cycle after cycle');
+  assert.ok(rounds.every(r => BATTLE_PHASES[r.phase]?.name && Number.isFinite(r.pressure)), 'every logged phase has a name and the pressure for the battle screen');
+  assert.ok(rounds.every(r => r.attackerDelegated && r.attackerPlans.length && r.attackerTactics.length), 'the delegated army was commanded by its general');
+  for (const r of rounds) if (r.round % cycle.length === 0) assert.ok(r.assessment, 'commanders assess the field at the end of each cycle');
+  assert.equal(report.battleDays, report.durationTurns * BATTLE_TEMPO.industrial.roundDays);
+  if (report.decidedBy === 'resolution') assert.equal(report.durationTurns % cycle.length, 0, 'an assessment ends a cycle');
+});
+
+test('CEO-SEQ-001: armies march defender first, then by initiative (command skill plus speed), then by id', () => {
+  const army = (id, owner, units, order, generalId = null) => ({ id, owner, units, order, generalId });
+  const state = {
+    civilizations: { x: {}, y: {} },
+    greatPeople: { g: { id: 'g', alive: true, commanderRank: 3, attributes: { command: 50 } } },
+    armies: {
+      a1: army('a1', 'x', { horsemen: 4 }, { stance: 'attack', targetId: 't' }),
+      b2: army('b2', 'y', { warriors: 4 }, { stance: 'move', targetId: 't' }),
+      b1: army('b1', 'y', { warriors: 4 }, { stance: 'defend', targetId: 't' }),
+      c1: army('c1', 'y', { horsemen: 4 }, null),
+      a2: army('a2', 'x', { warriors: 4 }, { stance: 'raid', targetId: 't' }, 'g'),
+    },
+  };
+  // Not attacking first: the faster c1, then b1 and b2 by id. Then the attackers: a2 has a general
+  // (command 7) and outranks the faster but unled a1.
+  assert.deepEqual(marchOrder(state).map(a => a.id), ['c1', 'b1', 'b2', 'a2', 'a1']);
 });
