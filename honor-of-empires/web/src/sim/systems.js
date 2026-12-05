@@ -30,7 +30,7 @@ import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capac
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
-import { executeCovertOp } from './espionage.js';
+import { executeCovertOp, advanceSpyNetworks } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
@@ -54,6 +54,7 @@ import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv } from './legacy_score.js';
 import { syncShares, shiftFaith, shareOf as faithShareOf, setFaithWhole } from './faith_shares.js';
 import { SHARES } from '../data/religion_r07.js';
+import { advanceDirectionalOpinion, recordOpinionReason } from './diplomacy_depth.js';
 export { armyPower } from './legacy_score.js';
 
 import { tacticEligibility, tacticsFor } from './tactics.js';
@@ -1548,11 +1549,13 @@ export function releaseDisarmamentOnElimination(s, a, b, treaty) {
 /** The one way a war begins (orders, Holy Wars and any future casus belli): cuts trade and shared intelligence, calls in
  *  defence pacts, vassals and defensive allies, and lets the World Assembly condemn the aggressor. Callers check
  *  alliances and truces first. */
-export function declareWar(s, aggressorId, targetId, say = news(s)) {
+export function declareWar(s, aggressorId, targetId, say = news(s), goal = { id: 'conquest' }) {
   const me = s.civilizations[aggressorId], them = s.civilizations[targetId];
   if (!me || !them) return;
   const rel = relation(s, aggressorId, targetId);
   rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; rel.opinion = Math.min(rel.opinion, -50);
+  rel.warGoal = { aggressorId, targetId, id: goal?.id || 'conquest', territoryId: goal?.territoryId || null, declaredTurn: s.turn };
+  recordOpinionReason(s, targetId, aggressorId, `war:${s.turn}`, 'Declared war on us', -40, 30);
   say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1), public: true });
   // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
   for (const g of Object.values(s.organisations || {})) {
@@ -1575,11 +1578,12 @@ function resolveDiplomacy(s, o) {
   switch (o.action) {
     case 'denounce': {
       rel.opinion = clamp((rel.opinion || 0) - 25, -100, 100);
+      recordOpinionReason(s, them.id, me.id, `denounced:${s.turn}`, 'Publicly denounced us', -25, 20);
       rel.denouncedTurn = s.turn;
       say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0, public: true });
       break;
     }
-    case 'declare_war': declareWar(s, me.id, them.id, say); break;
+    case 'declare_war': declareWar(s, me.id, them.id, say, { id: o.warGoal || 'conquest', territoryId: o.goalTerritoryId || null }); break;
     case 'propose_peace': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'peace', fromCivId: me.id }); break; }
       if (aiAcceptsPeace(s, them.id, me.id)) { if (!me.isPlayer) cedeBorderLands(s, me.id, them.id); makePeace(s, me.id, them.id); }
@@ -1667,6 +1671,7 @@ function resolveDiplomacy(s, o) {
       const applied = Math.max(0, Math.min(rawGain, 35 - prevGift));
       rel.giftOpinion = prevGift + applied;
       rel.opinion = clamp(rel.opinion + applied, -100, 100);
+      recordOpinionReason(s, them.id, me.id, `gift:${s.turn}`, 'Sent us gold', applied, 12);
       if (me.isPlayer) say({ kind: 'diplomacy', text: `You send ${o.amount} gold to ${them.displayName} (+${applied} opinion${applied < rawGain ? ', gift cap reached' : ''}). Opinion is now ${Math.round(rel.opinion)}.`, civIds: [me.id, them.id], importance: 1 });
       break;
     }
@@ -1726,7 +1731,7 @@ function cedeBorderLands(s, a, b) {
 }
 export function makePeace(s, a, b) {
   const rel = relation(s, a, b);
-  rel.status = 'peace'; rel.truceUntil = s.turn + 10; rel.opinion = Math.max(rel.opinion, -20); rel.warScore = {};
+  rel.status = 'peace'; rel.truceUntil = s.turn + 10; rel.opinion = Math.max(rel.opinion, -20); rel.warScore = {}; rel.lastWarGoal = rel.warGoal; delete rel.warGoal;
   for (const ar of Object.values(s.armies)) if (!isFleet(ar) && ((ar.owner === a && s.territories[ar.territoryId]?.owner === b) || (ar.owner === b && s.territories[ar.territoryId]?.owner === a))) { retreatHome(s, ar); }
   for (const c of Object.values(s.cities)) if (c.siege && (c.siege.by === a || c.siege.by === b)) c.siege = null;
   for (const cid of [a, b]) { const c = s.civilizations[cid]; if (c) { c.warExhaustion = Math.max(0, (c.warExhaustion || 0) - 25); c.postWarBoomUntil = (s.turn || 0) + 5; } }
@@ -1786,7 +1791,7 @@ function diplomacyUpdates(s) {
     const ia = s.civilizations[a].ideology, ib = s.civilizations[b].ideology;
     const bloc = Object.values(s.organisations || {}).some(g => g.kind === 'trade' && g.members.includes(a) && g.members.includes(b));
     const drift = (rel.status === 'war' ? -0.5 : rel.trade ? 0.6 : rel.status === 'alliance' ? 0.8 : 0) + (rel.marriage ? 0.3 : 0) + (bloc ? 0.4 : 0) + (ia && ib ? (ia === ib ? IDEOLOGY.opinionSame : IDEOLOGY.opinionOther) : 0) + (fa && fb ? (fa === fb ? FAITH_RULES.opinionSame : FAITH_RULES.opinionOther) : 0);
-    rel.opinion = clamp((rel.opinion || 0) * Math.pow(0.98, y) + drift * y, -100, 100);
+    advanceDirectionalOpinion(s, rel, a, b, drift, y);
   }
   // a nation close to victory is resented: the world's opinion of it sours each turn (harder at higher difficulty)
   if (s.turn % 2 === 0) { // checked every other turn (the race moves slowly), at double strength
@@ -1905,7 +1910,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); advanceSpyNetworks(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };

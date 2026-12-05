@@ -184,8 +184,39 @@ export function canSecede(state, t, civ) {
   return (t.integration ?? 100) < 100 || (t.cultureId && capCulture && t.cultureId !== capCulture);
 }
 
-/** End a revolt. */
-function endRevolt(t) { delete t.revolt; }
+/** End a revolt and disband its remaining field force. */
+function endRevolt(state, t) {
+  if (t.revolt?.armyId) delete state.armies[t.revolt.armyId];
+  delete t.revolt;
+}
+
+const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
+
+function ensureRebelFaction(state, civ, seed) {
+  const prior = state.civilizations[civ.rebelFactionId];
+  if (prior?.alive) return prior.id;
+  state.meta.nextIds ??= {}; state.meta.nextIds.civ ??= 1;
+  const id = `civ-rebel-${String(state.meta.nextIds.civ++).padStart(3, '0')}`;
+  const rebel = makeCiv({ id, displayName: `${civ.displayName} Opposition`, cultureId: seed.cultureId || civ.cultureId, hue: ((civ.color?.h || 0) + 180) % 360, sat: 55, light: 45, people: civ.people, rng: null });
+  Object.assign(rebel, { capitalId: seed.id, foundedTurn: state.turn, eraId: civ.eraId, faith: seed.faith || civ.faith, government: civ.government, parentCivId: civ.id, isRebel: true, taxRate: 50 });
+  state.civilizations[id] = rebel;
+  state.resources[id] = { food: 30, wood: 10, stone: 5, gold: 20, influence: 5, manpower: 1 };
+  state.research[id] = { known: (state.research[civ.id]?.known || []).slice(), current: null, progress: 0 };
+  state.lawsAndDecisions[id] = { laws: [] };
+  state.diplomacy[[id, civ.id].sort().join('|')] = { status: 'war', opinion: -100, trade: false, since: state.turn, warScore: {}, warGoal: { aggressorId: id, targetId: civ.id, id: 'civil_war', territoryId: seed.id, declaredTurn: state.turn } };
+  civ.rebelFactionId = id;
+  return id;
+}
+
+function raiseRebelArmy(state, civ, t) {
+  if (t.revolt?.armyId && state.armies[t.revolt.armyId]) return;
+  const owner = ensureRebelFaction(state, civ, t);
+  state.meta.nextIds.army ??= 1;
+  const id = `army-${String(state.meta.nextIds.army++).padStart(4, '0')}`;
+  const unit = REBEL_UNIT[eraIndex(civ)] || 'warriors';
+  state.armies[id] = { id, owner, territoryId: t.id, units: { [unit]: Math.max(1, t.revolt?.strength || rebelStrength(t)) }, generalId: null, order: null, name: `Rebels of ${state.cities[t.id]?.name || terr(t.id)?.name || t.id}`, rebelArmy: true };
+  t.revolt.armyId = id;
+}
 
 /** Each turn, after stability is set: prune timed modifiers, then run revolts and secessions.
  *  helpers: { say, relation } from the turn system. */
@@ -196,7 +227,10 @@ export function unrestTurn(state, { say, relation } = {}) {
     if (civ.stabilityMods?.length) civ.stabilityMods = civ.stabilityMods.filter(m => m.until > now);
   }
   // revolts that outlived their owner's rule end
-  for (const t of Object.values(state.territories)) if (t.revolt && t.revolt.civId !== t.owner) endRevolt(t);
+  for (const t of Object.values(state.territories)) if (t.revolt && t.revolt.civId !== t.owner) {
+    if (state.civilizations[t.owner]?.parentCivId === t.revolt.civId) delete t.revolt;
+    else endRevolt(state, t);
+  }
   for (const civ of Object.values(state.civilizations)) {
     if (!civ.alive || civ.isTribe) continue;
     const id = civ.id; const stab = civ.stability ?? 60;
@@ -207,13 +241,14 @@ export function unrestTurn(state, { say, relation } = {}) {
     for (const t of owned) {
       if (!t.revolt) continue;
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
-      if (stab >= REBELS.endAbove) { endRevolt(t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (stab >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
       t.revolt.strength = rebelStrength(t);
+      raiseRebelArmy(state, civ, t);
       let step = (troops ? 1 : 0) + (troops >= t.revolt.strength ? 1 : 0) + (t.governorId ? 1 : 0) + (martial ? 1 : 0);
       t.revolt.progress = (t.revolt.progress || 0) + step;
       t.revolt.turns = (t.revolt.turns || 0) + 1;
-      if (t.revolt.progress >= REBELS.suppressTurns) { endRevolt(t); if (mine) say?.({ kind: 'stability', text: `The revolt in ${name} has been put down.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (t.revolt.progress >= REBELS.suppressTurns) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `The revolt in ${name} has been put down.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       if (!step) t.revolt.idle = (t.revolt.idle || 0) + 1;
       t.devastation = Math.min(80, (t.devastation || 0) + REBELS.devastationPerTurn);
       if (mine && stab < SEPARATISTS.threshold && canSecede(state, t, civ) && t.revolt.idle === SEPARATISTS.warnAt) {
@@ -229,6 +264,7 @@ export function unrestTurn(state, { say, relation } = {}) {
         if (pick) {
           pick.t.revolt = { civId: id, since: now, turns: 0, progress: 0, idle: 0, causes: restlessnessCauses(state, pick.t, civ).map(r => r.label) };
           pick.t.revolt.strength = rebelStrength(pick.t);
+          raiseRebelArmy(state, civ, pick.t);
           civ.lastRevolt = now;
           const name = state.cities[pick.t.id]?.name ?? terr(pick.t.id)?.name ?? pick.t.id;
           say?.({ kind: 'stability', text: `${pick.t.revolt.strength} units of rebels rise in ${name} (${civ.displayName}): ${pick.t.revolt.causes.slice(0, 3).join(', ').toLowerCase()}. ${mine ? 'Send troops or a governor, proclaim an amnesty or martial law, or raise stability above ' + REBELS.endAbove + ' to end it.' : ''}`.trim(), civIds: [id], territoryId: pick.t.id, importance: mine ? 2 : 0 });
@@ -269,7 +305,10 @@ function secede(state, civ, ripe, { say, relation }) {
   for (const tid of group) {
     const t = state.territories[tid];
     const gp = t.governorId && state.greatPeople?.[t.governorId]; if (gp) releaseFromPost(state, gp);
-    t.owner = id; t.governorId = null; t.integration = 100; t.colony = undefined; endRevolt(t);
+    t.owner = id; t.governorId = null; t.integration = 100; t.colony = undefined;
+    const rebelArmyId = t.revolt?.armyId;
+    if (rebelArmyId && state.armies[rebelArmyId]) state.armies[rebelArmyId].owner = id;
+    delete t.revolt;
   }
   // loyal troops in the lost provinces fall back to the capital
   for (const a of Object.values(state.armies)) if (a.owner === civ.id && group.has(a.territoryId) && civ.capitalId) { a.territoryId = civ.capitalId; a.order = null; }
@@ -287,7 +326,7 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
   switch (d.special) {
     case 'amnesty': {
       const n = owned.filter(t => t.revolt).length;
-      for (const t of owned) if (t.revolt) endRevolt(t);
+      for (const t of owned) if (t.revolt) endRevolt(state, t);
       civ.lastRevolt = now; // a grace period before anyone rises again
       if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `The amnesty is accepted: ${n} revolt${n === 1 ? '' : 's'} end${n === 1 ? 's' : ''}.` : 'A general amnesty is proclaimed.', civIds: [civId], importance: 1 });
       return true;
@@ -295,7 +334,7 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
     case 'martial_law': { civ.martialLawUntil = now + (d.turns || 6); return true; }
     case 'regional_autonomy': {
       let n = 0;
-      for (const t of owned) if (t.revolt) { endRevolt(t); t.autonomyUntil = now + 20; n++; }
+      for (const t of owned) if (t.revolt) { endRevolt(state, t); t.autonomyUntil = now + 20; n++; }
       civ.lastRevolt = now;
       if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `${n} province${n === 1 ? '' : 's'} accept${n === 1 ? 's' : ''} self-rule and lay${n === 1 ? 's' : ''} down arms.` : 'Regional autonomy is offered, but no province is in revolt.', civIds: [civId], importance: 1 });
       return true;
