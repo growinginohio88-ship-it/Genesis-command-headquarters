@@ -28,10 +28,11 @@ export function cityStatuses(st, tid, { mine = false } = {}) {
   const civ = st.civilizations[t.owner]; if (!civ) return [];
   const out = [], put = (id, text) => out.push({ id, title: STATUS[id].title, text });
   const turnNews = (st.newsLog || []).filter(n => n.turn === st.turn);
+  if (mine && t.revolt) put('rebellion_unrest', `Province in revolt. Rebel strength: ${t.revolt.strength} units. ${(t.revolt.causes || []).join(' · ')}`);
   if (city.siege) put('under_siege', `Besieged by ${name(st, city.siege.by)}. Food store ${Math.round(city.foodStore ?? 0)}: the city starves when it runs out, and the population grows at half speed.`);
   const plague = turnNews.some(n => n.kind === 'disaster' && n.territoryId === tid && /^Plague/.test(n.text)) || doomOf(st).plague?.tids?.includes(tid);
   if (plague) put('plague_attrition', 'Plague strikes: the population falls this turn and the sickness can spread to neighbouring lands.');
-  if ((t.integration ?? 100) < 60) put('rebellion_unrest', `Only ${Math.round(t.integration ?? 0)}% integrated. Newly won land yields less and lowers the nation's stability until it settles; garrisons and roads speed it up.`);
+  if (!(mine && t.revolt) && (t.integration ?? 100) < 60) put('rebellion_unrest', `Only ${Math.round(t.integration ?? 0)}% integrated. Newly won land yields less and lowers the nation's stability until it settles; garrisons and roads speed it up.`);
   const short = civ.shortages ? Object.keys(civ.shortages) : [];
   const idle = short.length ? (city.buildings || []).filter(b => BUILDING_BY_ID[b]?.fuel && Object.keys(BUILDING_BY_ID[b].fuel).some(k => civ.shortages[k])) : [];
   if (idle.length) put('resource_shortage', `Out of ${short.join(' and ')}: ${idle.map(b => BUILDING_BY_ID[b].name).join(', ')} stand${idle.length === 1 ? 's' : ''} idle until supply returns.`);
