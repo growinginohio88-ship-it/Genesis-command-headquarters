@@ -12,7 +12,7 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey } from './util.js';
 import { researchPath, setResearch, techEraAvailable } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
