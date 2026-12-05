@@ -420,7 +420,7 @@ export class GameUI {
     const afterReport = () => {
       const newsItem=!auto && (this.st.newsLog||[]).find(n=>n.turn===this.st.turn && (n.civIds||[]).includes(pid) && chooseCityMedia(this.st,n));
       const media=newsItem&&chooseCityMedia(this.st,newsItem);
-      if(media && this.prefs?.cinematics!==false) this.showCinematic({video:media.video,art:media.poster,kicker:newsItem.kind==='conquest'?'CITY CAPTURED':'CITY DEVELOPED',title:this.st.cities[newsItem.territoryId]?.name||'City',body:newsItem.text,onDone:afterCity});
+      if(media && this.prefs?.cinematics!==false) this.showCinematic({video:media.video,art:media.poster,kicker:newsItem.kind==='conquest'?'CITY CAPTURED':'CITY DEVELOPED',title:this.st.cities[newsItem.territoryId]?.name||'City',body:newsItem.text,once:true,onDone:afterCity});
       else afterCity();
     };
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
@@ -2481,17 +2481,17 @@ export class GameUI {
     }
     return h;
   }
-  showCinematic({ video, art, kicker, title, quote, body, tone = null, onDone }) {
+  showCinematic({ video, art, kicker, title, quote, body, tone = null, once = false, onDone }) {
     if (this.prefs?.cinematics === false) { onDone?.(); return; }
     this.setPlay(0);
     const industrialClip = /war_declared/.test(video || '') && !['industrial', 'modern', 'future'].includes(this.player()?.eraId);
-    const useVid = video && !industrialClip && this.prefs.cinematics !== false && !this.prefs.motion;
+    const useVid = video && !industrialClip && this.prefs.cinematics !== false && !this.prefs.motion && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const fxTone = tone || (/war|strike|raze|holy/i.test(`${kicker} ${title}`) ? 'war' : /peace|treaty/i.test(`${kicker} ${title}`) ? 'silver' : 'gold');
     const motes = !this.prefs?.motion ? `<div class="cine-motes tone-${fxTone}">${'<i></i>'.repeat(10)}</div>` : '';
     const m = document.createElement('div'); m.className = 'modal cinematic-modal';
     m.innerHTML = `<div class="card cine-card">
       <div class="cine-stage${useVid ? ' has-vid' : ''}">
-        ${useVid ? `<video class="cine-vid" src="${video}" ${art ? `poster="${art}"` : ''} autoplay muted loop playsinline></video>` : (art ? `<img onerror="this.style.display='none'" class="cine-art kenburns" src="${art}" alt="">` : '')}
+        ${useVid ? `<video class="cine-vid" src="${video}" ${art ? `poster="${art}"` : ''} autoplay muted ${once ? '' : 'loop'} playsinline></video>` : (art ? `<img onerror="this.style.display='none'" class="cine-art kenburns" src="${art}" alt="">` : '')}
         ${motes}
         <div class="cine-vignette"></div>
         <div class="cine-kicker">${esc(kicker || 'HISTORICAL MOMENT')}</div>
@@ -2502,6 +2502,8 @@ export class GameUI {
       <div class="acts" style="justify-content:center;margin-top:10px"><button class="act sm primary" data-skip>CONTINUE</button></div>
     </div>`;
     m.querySelector('[data-skip]').onclick = () => { m.remove(); onDone?.(); };
+    const clip=m.querySelector('.cine-vid');
+    if(clip && art){const still=()=>{const img=document.createElement('img');img.className='cine-art';img.src=art;img.alt='';clip.replaceWith(img);};clip.addEventListener('error',still,{once:true});if(once)clip.addEventListener('ended',still,{once:true});}
     this.root.append(m);
   }
   showHistoricalEvent(ev) {
