@@ -883,6 +883,16 @@ function militaryUpdates(s) {
     if (!s.armies[a.id] || !a.order) continue;
     // An unresolved battle pins participants; explicit withdrawal remains legal.
     if (engagedIds.has(a.id) && a.order.stance !== 'retreat') continue;
+    if (engagedIds.has(a.id) && a.order.stance === 'retreat') {
+      const target = a.order.targetId;
+      const before = a.territoryId;
+      const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
+      const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner)));
+      if (!safe) { a.order = null; continue; }
+      retreat(s, a, target);
+      if (!isFleet(a)) { occ.get(before)?.delete(a); if (s.armies[a.id]) place(a, a.territoryId); }
+      continue;
+    }
     if (isFleet(a)) { moveFleet(s, a); continue; }
     const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
     if (!path) { a.order = null; continue; }
@@ -1291,8 +1301,8 @@ const shareOf = (units, pred) => { let n = 0, k = 0; for (const [u, c] of Object
 /** An army's tactic: the commander's choice (Chivalry), else the AI's reading of its own troops. */
 export function tacticOf(s, army, units) {
   if (!knows(s, army.owner, 'chivalry')) return null;
-  if (army.tactic) return army.tactic;
-  if (s.civilizations[army.owner]?.isPlayer) return 'hold';
+  if (army.tactic && !army.auto) return army.tactic;
+  if (s.civilizations[army.owner]?.isPlayer && !army.auto) return 'hold';
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   return m >= 0.4 ? 'charge' : rg >= 0.4 ? 'skirmish' : (hashString(army.id) % 2 ? 'flank' : 'hold');
 }
@@ -1325,10 +1335,10 @@ function diffMult(s, civId) { const D = difficultyOf(s); return s.civilizations[
 function casualties(units, share) {
   for (const u of Object.keys(units)) { const loss = Math.round(units[u] * share); units[u] = Math.max(0, units[u] - loss); if (!units[u]) delete units[u]; }
 }
-function retreat(s, a) {
+function retreat(s, a, preferredTarget = null) {
   if (!s.armies[a.id] || !unitCount(a.units)) return;
   const opts = isFleet(a) ? fleetNeighbors(s, a.owner, a.territoryId, friendlyPort(s, a.owner)) : terr(a.territoryId).adj;
-  const back = isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))
+  const back = preferredTarget && opts.includes(preferredTarget) ? preferredTarget : isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))
     : opts.find(n => s.territories[n].owner === a.owner) ?? opts.find(n => !s.territories[n].owner || allied(s, a.owner, s.territories[n].owner));
   if (back) {
     const withdrawal = withdrawalCapabilityForArmy(s, a, { encircled: !isFleet(a) && isEncircled(s, a, terr), mobility: clamp(armySpeed(s, a) * 20, 0, 100) });
