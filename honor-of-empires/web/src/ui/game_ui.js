@@ -2579,8 +2579,6 @@ export class GameUI {
     const phaseNumber = engagement.combatProfile ? combatPhases(engagement.combatProfile).indexOf(engagement.phase)+1 : engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
     const eraId = st.civilizations[engagement.attackerId]?.eraId || 'ancient';
-    const cue = engagement.visualCues || {};
-    const effectKind = engagement.naval ? 'naval' : cue.energy ? 'energy' : cue.artillery ? 'fire' : cue.ranged ? 'arrow' : 'melee';
     const media=chooseBattleMedia(st,engagement,attacker.armies,defender.armies);
     const motion= !this.prefs?.motion && !document.body.classList.contains('no-motion') && !(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const film=battleMediaHtml(media,{motion,enabled:this.prefs?.cinematics!==false});
@@ -2588,12 +2586,6 @@ export class GameUI {
     const phaseLabels = COMBAT_PHASE_LABELS;
     const phaseStrip = phaseIds.map(id => `<span class="eng-phase ${id === engagement.phase ? 'current' : ''} ${id === engagement.nextPhase ? 'next' : ''}">${phaseLabels[id]}</span>`).join('');
     const history = (engagement.roundHistory || []).slice(-5).reverse();
-    const stageArt = (data) => {
-      const army = data.armies[0];
-      if (!army) return '<span class="force">⚔</span>';
-      const owner = st.civilizations[army.owner];
-      return armyUnitStripHtml(army.units, owner, UNIT_BY_ID, unitId => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
-    };
     const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b>${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} soldiers <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Resolve <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<style>

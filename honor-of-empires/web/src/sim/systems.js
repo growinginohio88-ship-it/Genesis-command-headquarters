@@ -283,6 +283,7 @@ function airCombatUpdates(s, r) {
         const prior = grouped.get(base.id);
         if (prior) {
           prior.fight += base.fight || 0;
+          prior.fighterBands = [...(prior.fighterBands||[]),...(base.fighterBands||[])];
           prior.bomb += base.bomb || 0;
           prior.radius = Math.max(prior.radius || 0, base.radius || 0);
           prior.radar = Math.max(prior.radar || 1, base.radar || 1);
@@ -311,7 +312,7 @@ function airCombatUpdates(s, r) {
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
       if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
-        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
         if(s.airBattleReports.length>50) s.airBattleReports.shift();
       }
       if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {

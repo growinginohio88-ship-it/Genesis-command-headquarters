@@ -56,14 +56,25 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  const a=formation(legalFieldUnits(state,attackers,naval),naval),d=formation(legalFieldUnits(state,defenders,naval),naval);
  const colors=['#c5a66d','#b2c0c3'];let content=terrain(domain,cue.trenches||0);
  for(const [types,dir,color] of [[a,1,colors[0]],[d,-1,colors[1]]])types.forEach((type,i)=>{const x=dir===1?145+(i%2)*64:495-(i%2)*64,y=113+Math.floor(i/2)*49;content+=shape(type,x,y,dir,color,naval?1.3:1.5);if(naval)content+='<path d="M'+(x-dir*28)+' '+(y+20)+'h'+(-dir*36)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';});
- if(a.length&&d.length){const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);if(a.some(x=>ranged.has(x)))content+=shot(210,119,430,119,cue.energy?'#83e8ff':'#edc17a',motion,0,a.includes('bow')||a.includes('artillery'));if(d.some(x=>ranged.has(x)))content+=shot(430,151,210,151,cue.energy?'#a6d2ef':'#e0c795',motion,.45,d.includes('bow')||d.includes('artillery'));}
+ if(a.length&&d.length){
+   const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);
+   const position=(i,dir)=>({x:dir===1?145+(i%2)*64:495-(i%2)*64,y:113+Math.floor(i/2)*49});
+   const fire=(own,enemy,dir,color,delay)=>{
+     const i=own.findIndex(x=>ranged.has(x));if(i<0)return '';
+     const p=position(i,dir),target=position(Math.min(i,enemy.length-1),-dir);
+     const muzzle={bow:16,rifle:18,artillery:22,armor:22,walker:24,warship:31}[own[i]]||16;
+     return shot(p.x+dir*muzzle*(naval?1.3:1.5),p.y-6,target.x,target.y,color,motion,delay,['bow','artillery'].includes(own[i]));
+   };
+   content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
+   content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+ }
  if(r.attackerAirPower>0)content+=flight(r.attackerUnmanned>0?'drone':'aircraft',1,48,colors[0],motion);
  if(r.defenderAirPower>0)content+=flight(r.defenderUnmanned>0?'drone':'aircraft',-1,70,colors[1],motion);
  return wrap(content,domain);
 }
 export function renderDomainReportVisual(report,domain,motion=true){
  if(!['air','orbital'].includes(domain))return '';
- let content=terrain(domain),a=domain==='orbital'?'orbital':report.attackerUnmannedLost>0?'drone':'aircraft',d=domain==='orbital'?'orbital':report.defenderUnmannedLost>0?'drone':'aircraft';
+ let content=terrain(domain),a=domain==='orbital'?'orbital':(report.attackerUnmannedPower>0||report.attackerUnmannedLost>0)?'drone':'aircraft',d=domain==='orbital'?'orbital':(report.defenderUnmannedPower>0||report.defenderUnmannedLost>0)?'drone':'aircraft';
  if(report.attackerPower>0)content+=shape(a,175,95,1,'#c5a66d',1.7);
  if(report.defenderPower>0)content+=shape(d,465,125,-1,'#b2c0c3',1.7);
  if(report.attackerPower>0&&report.defenderPower>0){content+=shot(210,95,430,125,domain==='orbital'?'#83e8ff':'#edc17a',motion,0);content+=shot(430,125,210,95,'#a6d2ef',motion,.6);}
