@@ -12,10 +12,10 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
-import { unitManpower, menOf, manpowerFactor } from './effects.js';
+import { unitManpower, menOf, manpowerFactor, realmYield } from './effects.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
-import { hashString, pairKey } from './util.js';
+import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -34,10 +34,13 @@ import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_st
 import { COVERT_OP_BY_ID, covertOpCost } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
+import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
+/** Gross gold income per turn (before upkeep), for loan limits. */
+export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(state, civId).gold * civPace(state, civId)); }
 
 const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
-  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
+  research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
   settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
   form_army: 3, split_army: 3, create_front: 3, set_front: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
 };
@@ -72,6 +75,7 @@ export function orderCost(state, o) {
     case 'colonize': return { ...COLONY.cost };
     case 'build_rail': return { ...RAIL.cost };
     case 'toggle_law': return { influence: o.on ? IC.enactLaw : IC.repealLaw };
+    case 'repay_loan': return repayCost(state.civilizations[o.civId]);
     case 'set_government': return { influence: IC.government };
     case 'set_faith': return state.civilizations[o.civId]?.faith ? { influence: FAITH_RULES.changeCost } : {};
     case 'set_ideology': return state.civilizations[o.civId]?.ideology ? { influence: IDEOLOGY.changeCost } : {};
@@ -156,7 +160,10 @@ function validateBody(o, state, civ, dup) {
       { const short = breakthroughShortfall(state, o.civId, o.techId); if (short > 0) return `${t.name} needs ${short} more technolog${short === 1 ? 'y' : 'ies'} of the ${ERA_BY_ID[t.era]?.name || t.era} first`; }
       return true;
     }
-    case 'set_tax': return Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 100 ? (knows(state, o.civId, 'currency') || civ.isTribe || !civ.isPlayer ? true : 'Adjustable taxes require Currency') : 'Tax rate must be 0–100';
+    case 'set_tax': return dup(p => (p.kind || 'land') === (o.kind || 'land')) ? 'Already changing this tax this turn' : canSetTax(state, o.civId, o.kind || 'land', o.rate); // R06b: land tax, tariffs, tithe
+    case 'set_tax_exemption': return dup(p => p.exemptionId === o.exemptionId) ? 'Already changing this exemption' : canSetExemption(state, o.civId, o.exemptionId, !!o.on);
+    case 'take_loan': return dup(() => true) ? 'One loan a turn' : canTakeLoan(state, o.civId, o.amount, grossGoldPerTurn(state, o.civId));
+    case 'repay_loan': return civ.debt?.owed ? (dup(() => true) ? 'Already repaying' : true) : 'No debt to repay';
     case 'set_government': { const g = GOVERNMENT_BY_ID[o.govId]; if (!g) return 'Unknown government'; if (g.requires && !knows(state, o.civId, g.requires) && !(civ.unlockedGovs || []).includes(g.id)) return `${g.name} requires ${TECH_BY_ID[g.requires].name}`; if (civ.government === o.govId) return 'Already in place';
       if (g.eras && !g.eras.includes(civ.eraId)) return `${g.name} belongs to another era`;
       if (g.minTerritories && Object.values(state.territories).filter(t => t.owner === o.civId).length < g.minTerritories) return `${g.name} needs ${g.minTerritories} territories`;
@@ -671,7 +678,10 @@ export function applyOrder(state, o, ctx) {
     }
     case 'join_org': { const g = state.organisations[o.orgId]; g.members.push(o.civId); ctx.news({ kind: 'diplomacy', text: `${civ.displayName} join${civ.isPlayer ? '' : 's'} the ${g.name}.`, civIds: [civ.id, ...g.members], importance: civ.isPlayer || g.members.includes(state.playerCivilizationId) ? 2 : 0, public: true }); break; }
     case 'leave_org': { const g = state.organisations[o.orgId]; g.members = g.members.filter(x => x !== o.civId); if (!g.members.length) delete state.organisations[o.orgId]; else if (g.founder === o.civId) g.founder = g.members[0]; break; }
-    case 'set_tax': civ.taxRate = Math.round(o.rate); break;
+    case 'set_tax': setTax(state, o.civId, o.kind || 'land', o.rate); break;
+    case 'set_tax_exemption': setExemption(state, o.civId, o.exemptionId, !!o.on); break;
+    case 'take_loan': takeLoan(state, o.civId, Math.round(o.amount), grossGoldPerTurn(state, o.civId)); break;
+    case 'repay_loan': clearDebt(civ); break;
     case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true }); // R06: lasts, fading over 5 turns
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
       lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse

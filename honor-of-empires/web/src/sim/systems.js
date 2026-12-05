@@ -41,7 +41,8 @@ import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
-import { unrestTurn, taxGrowthPct } from './administration.js';
+import { unrestTurn, taxGrowthPct, addStabilityModifier } from './administration.js';
+import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
 import { learnTech } from './tech.js';
@@ -595,6 +596,8 @@ function planStatecraftAI(s, expectedTurn, orders) {
       const law = aiLawChoice(s, id);
       if (law) { const o = { orderId: `ai-${expectedTurn}-${id}-law`, expectedTurn, civId: id, type: 'toggle_law', ...law }; if (validateOrder(o, s, out) === true) out.push(o); }
     }
+    let k = 0; // R06b: loans, repayment and the tithe, through the same orders as the player
+    for (const t of aiTreasuryOrders(s, id, Math.max(0, realmYield(s, id).gold * pace(s, id)))) { const o = { orderId: `ai-${expectedTurn}-${id}-tre${k++}`, expectedTurn, civId: id, ...t }; if (validateOrder(o, s, out) === true) out.push(o); }
     const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, out));
     if (dec && !out.some(p => p.civId === id && p.type === 'decision')) { const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec }; if (validateOrder(o, s, out) === true) out.push(o); }
   }
@@ -620,6 +623,7 @@ function economyAndUpkeep(s) {
     st.food = Math.min(st.food, foodCap);
     const vassalOf = overlordOf(s, id);
     if (vassalOf) { const tribute = Math.max(0, (ry.gold - ry.upkeepGold) * y * FEUDAL.tribute); st.gold -= tribute; s.resources[vassalOf].gold += tribute; s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10; }
+    treasuryTurn(s, id, Math.max(0, ry.gold * y), { say: news(s), addStabilityModifier }); // R06b: loan instalments and inflation
     if (st.gold < 0) { desertion(s, id, 0.15); st.gold = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'The treasury is empty — unpaid troops desert.', civIds: [id], importance: 3 }); }
     if (st.food < 0) { st.food = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'Food stores are exhausted — the population shrinks.', civIds: [id], importance: 3 }); }
     for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.round(st[k] * 10) / 10;

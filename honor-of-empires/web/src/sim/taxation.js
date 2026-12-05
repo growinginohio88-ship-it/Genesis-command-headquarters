@@ -1,0 +1,194 @@
+/**
+ * R06b — Land tax, tariffs and tithe; exemptions; loans; inflation; law upkeep. Data in data/taxation.js.
+ * Stability from taxes is listed in the R06 breakdown (sim/administration.js); gold effects are applied in
+ * realmYield (sim/effects.js); loans and inflation are settled each turn in economyAndUpkeep (sim/systems.js).
+ */
+import { TAX_KINDS, TARIFFS, TITHE, EXEMPTIONS, LOANS, INFLATION, LAW_UPKEEP } from '../data/taxation.js';
+import { ERA_BY_ID, TECH_BY_ID } from '../data/rules.js';
+
+const knows = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
+const round1 = (x) => Math.round(x * 10) / 10;
+export const EXEMPTION_BY_ID = Object.fromEntries(EXEMPTIONS.map(e => [e.id, e]));
+
+/* ---------- Rates ---------- */
+export function taxesOf(civ) {
+  return { land: civ?.taxRate ?? 50, trade: civ?.taxes?.trade ?? TAX_KINDS.trade.neutral, church: civ?.taxes?.church ?? TAX_KINDS.church.neutral };
+}
+export const exemptionsOf = (civ) => civ?.taxExemptions || [];
+const titheBlocked = (civ) => exemptionsOf(civ).some(id => EXEMPTION_BY_ID[id]?.noTithe);
+
+/** Can this tax be set to this rate? true or a reason. */
+export function canSetTax(state, civId, kind = 'land', rate) {
+  const civ = state.civilizations[civId];
+  if (!TAX_KINDS[kind]) return 'Unknown tax';
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) return 'Tax rate must be 0–100';
+  if (kind === 'land') return knows(state, civId, 'currency') || civ.isTribe || !civ.isPlayer ? true : 'Adjustable taxes require Currency';
+  if (kind === 'trade' && !knows(state, civId, 'currency')) return 'Tariffs require Currency';
+  if (kind === 'church') { if (!civ.faith) return 'A tithe needs a state faith'; if (titheBlocked(civ) && rate > 0) return 'The clergy are exempt'; }
+  return true;
+}
+export function setTax(state, civId, kind = 'land', rate) {
+  const civ = state.civilizations[civId]; const r = Math.round(rate);
+  if (kind === 'land') civ.taxRate = r; else { civ.taxes ??= {}; civ.taxes[kind] = r; }
+}
+
+/* ---------- Tariffs and tithe ---------- */
+/** Tariffs: { goldMult on trade gold, tradePct on route value, stability } */
+export function tariffEffects(civ) {
+  const t = taxesOf(civ).trade, d = t - TAX_KINDS.trade.neutral;
+  return { goldMult: 1 + d * TARIFFS.goldPerPoint / 100, tradePct: d > 0 ? d * TARIFFS.tradePctPerPoint : 0, stability: d > 0 ? -round1(d * TARIFFS.stabilityPerPoint) : 0 };
+}
+/** Tithe gold a year from a population. */
+export function titheGold(civ, pop) {
+  if (!civ?.faith || titheBlocked(civ)) return 0;
+  return pop * TITHE.goldPerPop * taxesOf(civ).church / 100;
+}
+export function titheStability(civ) {
+  if (!civ?.faith || titheBlocked(civ)) return 0;
+  const c = taxesOf(civ).church;
+  return -round1(c * TITHE.stabilityPerPoint + Math.max(0, c - TITHE.steepAbove) * TITHE.steepPerPoint);
+}
+
+/* ---------- Exemptions ---------- */
+export function canSetExemption(state, civId, id, on) {
+  const civ = state.civilizations[civId]; const e = EXEMPTION_BY_ID[id];
+  if (!e) return 'Unknown exemption';
+  const has = exemptionsOf(civ).includes(id);
+  if (on && has) return 'Already granted'; if (!on && !has) return 'Not granted';
+  if (on && e.requires && !knows(state, civId, e.requires)) return `Requires ${TECH_BY_ID[e.requires]?.name ?? e.requires}`;
+  if (on && e.needsFaith && !civ.faith) return 'Needs a state faith';
+  const last = civ.exemptionChanged?.[id];
+  if (last != null && (state.turn || 0) - last < 5) return `Can change again on turn ${last + 5}`;
+  return true;
+}
+export function setExemption(state, civId, id, on) {
+  const civ = state.civilizations[civId];
+  const list = exemptionsOf(civ).filter(x => x !== id); if (on) list.push(id);
+  civ.taxExemptions = list; civ.exemptionChanged ??= {}; civ.exemptionChanged[id] = state.turn || 0;
+  if (on && EXEMPTION_BY_ID[id]?.noTithe && civ.taxes) civ.taxes.church = 0;
+}
+/** Nation-wide modifiers from exemptions and tariffs (added to civMods). */
+export function taxationMods(state, civId) {
+  const civ = state.civilizations[civId]; const m = {};
+  const add = (e) => { for (const [k, v] of Object.entries(e || {})) if (typeof v === 'number') m[k] = (m[k] || 0) + v; };
+  for (const id of exemptionsOf(civ)) add(EXEMPTION_BY_ID[id]?.effects);
+  const tr = tariffEffects(civ); if (tr.tradePct) add({ tradePct: tr.tradePct });
+  return m;
+}
+
+/* ---------- Inflation ---------- */
+export const inflationOf = (civ) => civ?.inflation || 0;
+/** Share of gold income lost to inflation (0..0.2). */
+export const inflationLoss = (civ) => inflationOf(civ) * INFLATION.incomeLossPerPoint / 100;
+function inflationDecay(state, civId) {
+  let d = INFLATION.decay;
+  for (const [t, v] of Object.entries(INFLATION.techDecay)) if (knows(state, civId, t)) d += v;
+  return d;
+}
+
+/* ---------- Loans ---------- */
+export function loanRate(state, civId) {
+  let r = LOANS.baseRate;
+  for (const [t, v] of Object.entries(LOANS.techRate)) if (knows(state, civId, t)) r += v;
+  return Math.max(0.05, round1(r * 100) / 100);
+}
+/** The most a nation can still borrow, from its gross gold income per turn. */
+export function loanLimit(state, civId, grossPerTurn) {
+  const civ = state.civilizations[civId];
+  const owed = civ?.debt?.owed || 0;
+  return Math.max(0, Math.round(Math.max(LOANS.minLimit, (grossPerTurn || 0) * LOANS.maxTurnsOfIncome) - owed));
+}
+export function canTakeLoan(state, civId, amount, grossPerTurn) {
+  const civ = state.civilizations[civId];
+  if (!knows(state, civId, 'currency')) return 'Loans require Currency';
+  if ((civ.creditBanUntil || 0) > (state.turn || 0)) return `No lender will deal with you until turn ${civ.creditBanUntil}`;
+  if (!Number.isFinite(amount) || amount < 10) return 'Borrow at least 10 gold';
+  const lim = loanLimit(state, civId, grossPerTurn);
+  if (amount > lim) return `You can borrow at most ${lim} gold`;
+  return true;
+}
+/** Borrow now; owed = amount × (1 + rate), repaid in equal instalments over the term (added to any debt). */
+export function takeLoan(state, civId, amount, grossPerTurn) {
+  const civ = state.civilizations[civId]; const st = state.resources[civId];
+  const owedNew = Math.round(amount * (1 + loanRate(state, civId)));
+  const d = civ.debt || { owed: 0, turnsLeft: 0 };
+  d.owed = (d.owed || 0) + owedNew; d.turnsLeft = LOANS.term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  civ.debt = d; st.gold = (st.gold || 0) + amount;
+  const turnsOfIncome = amount / Math.max(10, grossPerTurn || 0);
+  civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + turnsOfIncome * LOANS.inflationPerTurnsOfIncome);
+}
+export function repayCost(civ) { return civ?.debt?.owed ? { gold: civ.debt.owed } : {}; }
+export function clearDebt(civ) { delete civ.debt; }
+export function consolidateDebt(state, civId) {
+  const civ = state.civilizations[civId]; const d = civ.debt; if (!d) return false;
+  const rate = loanRate(state, civId);
+  const principal = d.owed / (1 + rate); d.owed = Math.round(principal * (1 + rate / 2)); d.turnsLeft = LOANS.term; d.perTurn = Math.ceil(d.owed / d.turnsLeft);
+  return true;
+}
+
+/** Each turn, after income: pay the instalment (or default), then move inflation. */
+export function treasuryTurn(state, civId, grossPerTurn, { say, addStabilityModifier } = {}) {
+  const civ = state.civilizations[civId]; const st = state.resources[civId]; if (!civ || !st) return;
+  const now = state.turn || 0;
+  const d = civ.debt;
+  if (d && d.owed > 0) {
+    const due = Math.min(d.owed, d.perTurn || Math.ceil(d.owed / Math.max(1, d.turnsLeft || 1)));
+    if ((st.gold || 0) >= due) {
+      st.gold -= due; d.owed -= due; d.turnsLeft = Math.max(0, (d.turnsLeft || 1) - 1);
+      if (d.owed <= 0) { clearDebt(civ); if (civ.isPlayer) say?.({ kind: 'economy', text: 'The state\'s loans are repaid in full.', civIds: [civId], importance: 1 }); }
+    } else {
+      // default: the lenders write off the debt, but credit is gone and the realm is shaken
+      clearDebt(civ);
+      civ.creditBanUntil = now + LOANS.creditBan;
+      addStabilityModifier?.(state, civId, { id: 'loan_default', label: 'Default on the state\'s loans', amount: LOANS.defaultStability, turns: LOANS.defaultTurns, fade: true });
+      civ.inflation = Math.min(INFLATION.max, inflationOf(civ) + 5);
+      say?.({ kind: 'economy', text: `${civ.displayName} default${civ.isPlayer ? '' : 's'} on ${civ.isPlayer ? 'your' : 'their'} loans: no credit for ${LOANS.creditBan} turns.`, civIds: [civId], importance: civ.isPlayer ? 3 : 0 });
+    }
+  }
+  // inflation: idle hoards push prices up; it decays every turn, faster with banking
+  let inf = inflationOf(civ);
+  const hoard = (grossPerTurn || 0) > 0 && (st.gold || 0) > grossPerTurn * INFLATION.hoardTurns;
+  if (hoard) inf += INFLATION.hoardRise;
+  inf = Math.max(0, inf - inflationDecay(state, civId));
+  civ.inflation = inf ? round1(Math.min(INFLATION.max, inf)) : undefined;
+  if (!civ.inflation) delete civ.inflation;
+}
+
+/* ---------- Law upkeep ---------- */
+export function lawUpkeep(state, civId) {
+  const civ = state.civilizations[civId];
+  const n = Math.max(0, (state.lawsAndDecisions?.[civId]?.laws?.length || 0) - LAW_UPKEEP.free);
+  if (!n) return 0;
+  let relief = 0; for (const [t, v] of Object.entries(LAW_UPKEEP.techRelief)) if (knows(state, civId, t)) relief += v;
+  const era = ERA_BY_ID[civ?.eraId]?.index ?? 0;
+  return round1(n * LAW_UPKEEP.perLawPerYear * (1 + 0.25 * era) * Math.max(0, 1 - relief) * 100) / 100;
+}
+
+/* ---------- Decision specials ---------- */
+export function applyTaxDecisionSpecial(state, civId, d, say) {
+  const civ = state.civilizations[civId];
+  switch (d.special) {
+    case 'currency_reform': civ.inflation = Math.max(0, inflationOf(civ) - (d.amount || 15)); if (!civ.inflation) delete civ.inflation; if (civ.isPlayer) say?.({ kind: 'economy', text: `The coinage is reformed: inflation falls to ${inflationOf(civ)}.`, civIds: [civId], importance: 1 }); return true;
+    case 'debt_consolidation': { const ok = consolidateDebt(state, civId); if (civ.isPlayer) say?.({ kind: 'economy', text: ok ? `The debt is refinanced: ${civ.debt.owed} gold still owed.` : 'There is no debt to consolidate.', civIds: [civId], importance: 1 }); return true; }
+    default: return false;
+  }
+}
+
+/* ---------- AI ---------- */
+/** What an AI nation does with its treasury this turn: orders to validate and queue. */
+export function aiTreasuryOrders(state, civId, grossPerTurn) {
+  const civ = state.civilizations[civId]; const st = state.resources[civId] || {};
+  if (!civ || civ.isPlayer || civ.isTribe) return [];
+  const out = [];
+  if (civ.debt && (st.gold || 0) > civ.debt.owed * 2) out.push({ type: 'repay_loan' });
+  else if (!civ.debt && (st.gold || 0) < 40 && grossPerTurn > 20 && inflationOf(civ) < 10) out.push({ type: 'take_loan', amount: Math.round(Math.min(loanLimit(state, civId, grossPerTurn), grossPerTurn * 3)) });
+  if (civ.faith && !titheBlocked(civ) && taxesOf(civ).church === 0 && (civ.stability ?? 60) >= 65) out.push({ type: 'set_tax', kind: 'church', rate: 20 });
+  if (civ.faith && taxesOf(civ).church > 0 && (civ.stability ?? 60) < 40) out.push({ type: 'set_tax', kind: 'church', rate: 0 });
+  return out;
+}
+
+/** Everything the treasury panel shows. */
+export function treasurySummary(state, civId, ry) {
+  const civ = state.civilizations[civId];
+  return { taxes: taxesOf(civ), tariffs: tariffEffects(civ), titheStability: titheStability(civ), exemptions: exemptionsOf(civ), debt: civ.debt || null, rate: loanRate(state, civId), inflation: inflationOf(civ), inflationLoss: inflationLoss(civ), lawUpkeep: lawUpkeep(state, civId), creditBanUntil: civ.creditBanUntil || null, ry };
+}

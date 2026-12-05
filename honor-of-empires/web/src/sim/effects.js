@@ -27,6 +27,7 @@ import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
 import { councilEffects } from './council.js';
 import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
+import { taxationMods, tariffEffects, titheGold, inflationLoss, lawUpkeep } from './taxation.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
@@ -152,6 +153,7 @@ function computeCivMods(state, civId) {
   add(m, wonderEffects(state, civId));
   add(m, eventEffects(state, civId));
   add(m, councilEffects(state, civId));
+  add(m, taxationMods(state, civId)); // R06b: exemptions and tariffs
   add(m, governanceEffects(state, civId));
   add(m, religionEffects(state, civId));
   if (civ.eventStability) add(m, { stability: civ.eventStability });
@@ -305,6 +307,7 @@ function computeRealmYield(state, civId) {
     v *= 1 + (cm.tradePct || 0) / 100;
     tot.trade += v;
   }
+  tot.trade *= tariffEffects(_civ).goldMult; // R06b: tariffs scale the state's share of trade
   tot.gold += tot.trade;
   // colonial goods (Renaissance): every colony ships goods home
   let colonies = 0; for (const t of Object.values(state.territories)) if (t.owner === civId && t.colony) colonies++;
@@ -315,6 +318,9 @@ function computeRealmYield(state, civId) {
   tot.space = sp.gold; tot.gold += sp.gold; tot.stone += sp.stone; tot.influence += sp.influence;
   tot.research += sp.research * (1 + (cm.researchPct || 0) / 100);
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
+  tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
+  const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; } // R06b: inflation eats gold income
+  tot.lawUpkeep = lawUpkeep(state, civId); if (tot.lawUpkeep) tot.influence = Math.max(0, tot.influence - tot.lawUpkeep); // R06b: laws cost influence
   const unrest = unrestLoss(state, civId);
   if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;

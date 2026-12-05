@@ -16,6 +16,10 @@ import { listCandidates, postsOf, talentSources, poolTarget, careerRankTitle, ca
 import { stabilityBreakdown, unrestLoss, restlessnessCauses, rebelStrength, canSecede, COUNTERS } from '../sim/administration.js';
 import { UNREST, REBELS, SEPARATISTS, TAX } from '../data/administration.js';
 import { terr } from '../sim/world.js';
+import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/taxation.js';
+import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
+import { realmYield } from '../sim/effects.js';
+import { civPace } from '../sim/util.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -161,5 +165,37 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
     h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;
     for (const o of restless) h += `<div class="row"><div class="main"><b>${esc((state.cities[o.x.id]?.name ?? terr(o.x.id)?.name ?? o.x.id).toUpperCase())}</b><span>${o.c.map(r => `${esc(r.label)} (${sign(r.value)})`).join(' · ')}</span></div></div>`;
   }
+  return h;
+}
+
+/** R06b — land tax, tariffs and tithe, exemptions, loans, inflation and law upkeep. */
+export function treasuryPanelHtml(state, civId, { probe } = {}) {
+  const civ = state.civilizations[civId]; if (!civ) return '';
+  const ry = realmYield(state, civId); const gross = Math.max(0, ry.gold * civPace(state, civId));
+  const T = treasurySummary(state, civId, ry);
+  const sign = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`;
+  let h = `<div class="sec">TAXES</div>`;
+  const rows = [
+    ['land', `Gold from the population. Above 50% costs stability and growth (see Stability).`],
+    ['trade', `Your share of trade: ${sign((T.tariffs.goldMult - 1) * 100)}% trade gold${T.tariffs.tradePct ? `, ${sign(T.tariffs.tradePct)}% route value, ${sign(T.tariffs.stability)} stability` : ''}.`],
+    ['church', `${Math.round(ry.tithe || 0)} gold a year from the faithful${T.titheStability ? `, ${sign(T.titheStability)} stability` : ''}.`],
+  ];
+  for (const [kind, text] of rows) {
+    const rate = T.taxes[kind]; const can = canSetTax(state, civId, kind, rate);
+    const btn = (d, label) => orderBtn({ type: 'set_tax', kind, rate: Math.max(0, Math.min(100, rate + d)) }, label, probe);
+    h += `<div class="row ${can === true ? '' : 'locked'}"><div class="main"><b>${esc(TAX_KINDS[kind].name.toUpperCase())} · ${rate}%</b><span>${esc(text)}</span>${can !== true ? `<span class="why">${esc(can)}</span>` : ''}</div>${btn(-10, '−10')}${btn(10, '+10')}</div>`;
+  }
+  h += `<div class="sec">EXEMPTIONS</div>`;
+  for (const e of EXEMPTIONS) {
+    const on = T.exemptions.includes(e.id); const can = canSetExemption(state, civId, e.id, !on);
+    h += `<div class="row ${on || can === true ? '' : 'locked'}"><div class="main"><b>${esc(e.name.toUpperCase())}${on ? ' <span class="pill">GRANTED</span>' : ''}</b><span>${esc(e.text)}</span>${can !== true ? `<span class="why">${esc(can)}</span>` : ''}</div>${orderBtn({ type: 'set_tax_exemption', exemptionId: e.id, on: !on }, on ? 'REVOKE' : 'GRANT', probe)}</div>`;
+  }
+  const lim = loanLimit(state, civId, gross);
+  h += `<div class="sec">LOANS</div><p class="note">${T.debt ? `You owe ${T.debt.owed} gold, ${T.debt.perTurn} a turn for ${T.debt.turnsLeft} more turns. ` : 'No debt. '}Interest: ${Math.round(T.rate * 100)}% over ${LOANS.term} turns (lower with Banking, Banking Houses, Accounting, Economics). You can borrow up to ${lim} gold. A missed payment is a default: ${LOANS.defaultStability} stability fading over ${LOANS.defaultTurns} turns and no credit for ${LOANS.creditBan} turns. Borrowing raises inflation.${T.creditBanUntil && T.creditBanUntil > state.turn ? ` No credit until turn ${T.creditBanUntil}.` : ''}</p>`;
+  for (const f of [0.25, 0.5, 1]) { const amt = Math.round(lim * f); if (amt >= 10) h += orderBtn({ type: 'take_loan', amount: amt }, `BORROW ${amt}`, probe); }
+  if (T.debt) h += orderBtn({ type: 'repay_loan' }, `REPAY ${T.debt.owed}`, probe, true);
+  h += `<div class="sec">INFLATION · ${T.inflation}</div><p class="note">${T.inflation ? `Gold income is ${Math.round(T.inflationLoss * 100)}% lower. ` : 'Prices are stable. '}Inflation rises with borrowing and with idle gold above ${INFLATION.hoardTurns} turns of income, and falls ${INFLATION.decay} a turn (faster with Banking, Banking Houses and Economics). Currency Reform cuts it by 15.</p>`;
+  if (T.inflation) h += orderBtn({ type: 'decision', decisionId: 'currency_reform' }, 'CURRENCY REFORM', probe);
+  h += `<div class="sec">LAW UPKEEP</div><p class="note">${T.lawUpkeep ? `Your laws cost ${T.lawUpkeep} influence a year.` : 'Your laws cost nothing yet.'} The first law is free; Civil Service and Bureaucracy each cut upkeep by a quarter. Repeal laws you no longer need.</p>`;
   return h;
 }
