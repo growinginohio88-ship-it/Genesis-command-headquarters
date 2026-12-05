@@ -36,6 +36,8 @@ import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
 import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
 import { checkProject, applyProjectSpecial } from './projects.js';
+import { shiftFaith, setFaithWhole } from './faith_shares.js';
+import { missionTargetOk } from './religion.js';
 /** Gross gold income per turn (before upkeep), for loan limits. */
 export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(state, civId).gold * civPace(state, civId)); }
 
@@ -181,7 +183,7 @@ function validateBody(o, state, civ, dup) {
     case 'transform': return canTransform(state, o.civId, o.nodeId);
     case 'set_faith': {
       const f = FAITH_BY_ID[o.faithId]; if (!f) return 'Unknown faith';
-      if (!knows(state, o.civId, 'polytheism')) return 'A state faith requires Polytheism';
+      if (!knows(state, o.civId, 'polytheism') && !(f.requires && knows(state, o.civId, f.requires))) return 'A state faith requires Polytheism or the faith\'s own teaching'; // R07: technology decides
       if (civ.faith === o.faithId) return 'Already your faith';
       { const ok = faithAvailable(state, o.civId, o.faithId); if (ok !== true) return ok; }
       if (civ.faith && civ.faithChangedTurn != null && state.turn - civ.faithChangedTurn < FAITH_RULES.changeCooldown) return `The faith may change again on turn ${civ.faithChangedTurn + FAITH_RULES.changeCooldown}`;
@@ -459,6 +461,7 @@ function validateBody(o, state, civ, dup) {
       if (o.role === 'governor') return ownsT(state, o.civId, o.targetId) ? true : 'Not your territory';
       if (o.role === 'general') return state.armies[o.targetId]?.owner === o.civId ? true : 'Unknown army';
       if (o.role === 'leader' || o.role === 'none') return true;
+      if (o.role === 'clergy' && o.targetId && !ownsT(state, o.civId, o.targetId)) { const ok = missionTargetOk(state, o.civId, o.targetId); if (ok !== true && !/already/.test(ok)) return ok; } // R07: abroad only for missionary faiths
       if (o.role === 'clergy') return clergyPosts(state, o.civId) > Object.values(state.greatPeople).filter(g => g.civId === o.civId && g.alive && g.role === 'clergy' && g.id !== gp.id).length ? true : 'No free clergy post (build temples or adopt a state faith)';
       return 'Unknown role';
     }
@@ -659,7 +662,7 @@ export function applyOrder(state, o, ctx) {
       if (civ.faith) { civ.faithChangedTurn = state.turn; const LD = state.lawsAndDecisions[o.civId]; LD.active = (LD.active || []).filter(x => x.id !== 'faith_upheaval'); LD.active.push({ id: 'faith_upheaval', until: state.turn + 10 }); }
       else civ.faithChangedTurn = state.turn;
       civ.faith = o.faithId;
-      { const cap = state.territories[civ.capitalId]; if (cap && !(cap.holy && cap.holy === cap.faith)) cap.faith = o.faithId; } // a holy site keeps its faith
+      { const cap = state.territories[civ.capitalId]; if (cap && !(cap.holy && cap.holy === cap.faith)) shiftFaith(cap, o.faithId, 0.55); } // a holy site keeps its faith; R07: the court converts, the city follows over time
       ctx.news({ kind: 'faith', text: `${civ.displayName} embrace${civ.isPlayer ? '' : 's'} ${FAITH_BY_ID[o.faithId].name} as the faith of the realm.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 1 });
       break;
     }
@@ -723,7 +726,7 @@ export function applyOrder(state, o, ctx) {
     case 'colonize': {
       const t = state.territories[o.territoryId];
       t.owner = o.civId; t.cultureId = cultureOfCiv(civ, terr(o.territoryId)); t.integration = 100; t.unsettledYears = 0; t.automation = !civ.isPlayer; t.colony = o.civId;
-      if (civ.faith) t.faith = civ.faith;
+      if (civ.faith) setFaithWhole(t, civ.faith); // settlers bring their faith
       if (!state.cities[o.territoryId]) createCity(state, o.territoryId, 1);
       else { const c = state.cities[o.territoryId]; if (c.ruins) { c.ruins = false; c.level = 1; c.buildings = []; } }
       state.cities[o.territoryId].garrison = { militia: 1 };

@@ -6,6 +6,8 @@
 export const ACTION_COOLDOWNS = {
   // religion (governance actions keep their own cooldowns in governance.js)
   set_rel_stance: 10, send_inquisitors: 4, raise_holy_order: 3, call_holy_war: 20,
+  // R07
+  send_mission: 3, found_institution: 4, pilgrimage: 8, head_blessing: 6, head_censure: 8, excommunicate: 15,
 };
 
 /** null when the action may be used now, else the reason it cannot. */

@@ -26,6 +26,7 @@ import { isSeatUnlocked, ensureCouncil, councilEffects } from './council.js';
 import { unlockedGovernmentSeats } from './government_councils.js';
 import { maxJuniorCommanders } from './command_structure.js';
 import { terr } from './world.js';
+import { clergyLadder } from './religion.js';
 
 /* ---------- deterministic helpers ---------- */
 function h32(str) {
@@ -250,6 +251,7 @@ export function careerRankTitle(state, gp) {
   const civ = state.civilizations?.[gp.civId];
   const band = eraBand(civ?.eraId);
   const culture = cultureOfGpCiv(state, gp.civId)?.id;
+  if (track === 'clergy' && civ?.faith) return clergyLadder(civ.faith)[careerTier(gp) - 1]; // R07: each faith its own ranks
   const ladder = CULTURE_RANKS[culture]?.[track]?.[band] || CAREER_TRACKS[track]?.ranks?.[band] || CAREER_TRACKS.civil.ranks[band];
   return ladder[careerTier(gp) - 1];
 }

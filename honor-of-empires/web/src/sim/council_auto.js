@@ -10,6 +10,7 @@ import { canLearn } from './tech.js';
 import { setResearch } from './research.js';
 import { executeCovertOp } from './espionage.js';
 import { cityEquipTier } from './military_xp.js';
+import { shiftFaith } from './faith_shares.js';
 
 export const COUNCIL_AUTO_DESC = {
   steward:        'Auto-converts unconverted provinces & boosts integration in newly conquered lands.',
@@ -113,7 +114,7 @@ export function runCouncilAutomation(state, newsFn) {
     if (unconq[0]) unconq[0].integration = Math.min(100, (unconq[0].integration || 50) + Math.round(4 + sk * 2));
     if (civ.faith) {
       const unconv = Object.values(state.territories || {}).find(t => t.owner === pid && t.faith !== civ.faith);
-      if (unconv && (state.turn % Math.max(2, Math.round(5 - sk)) === 0)) unconv.faith = civ.faith;
+      if (unconv && (state.turn % Math.max(2, Math.round(5 - sk)) === 0)) shiftFaith(unconv, civ.faith, 0.35); // R07: gradual
     }
   }
 
