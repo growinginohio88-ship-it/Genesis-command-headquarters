@@ -199,7 +199,7 @@ function endRevolt(state, t) {
   delete t.revolt;
 }
 
-const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
+export const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
 
 function ensureRebelFaction(state, civ, seed) {
   const prior = state.civilizations[civ.rebelFactionId];
@@ -266,7 +266,7 @@ export function unrestTurn(state, { say, relation } = {}) {
     }
     // 2. new revolts
     const revolting = owned.filter(t => t.revolt).length;
-    if (!martial && now - (civ.lastRevolt ?? -99) >= REBELS.cooldown && revolting < Math.max(1, Math.floor(owned.length * REBELS.maxShare))) {
+    if (stab < 70 && !martial && now - (civ.lastRevolt ?? -99) >= REBELS.cooldown && revolting < Math.max(1, Math.floor(owned.length * REBELS.maxShare))) {
       const pick = owned.filter(t => !t.revolt).map(t => {
         const score = restlessness(state, t, civ), pressure = localRevoltPressure(state, t, civ);
         const local = stab >= REBELS.threshold && pressure > 0 && stab - pressure < 35;
