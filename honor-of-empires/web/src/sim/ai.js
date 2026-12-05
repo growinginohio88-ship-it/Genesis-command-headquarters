@@ -551,7 +551,15 @@ export function planAI(s, expectedTurn) {
               reservedTransportFleetIds.add(fleet.id);
               break;
             }
-            if (seaReady) { emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' }); moveIssued = true; }
+            if (seaReady) {
+              // R10c: raid only fresh, lightly defended visible land; strong garrisons and
+              // devastated provinces are poor plunder targets. Otherwise pursue conquest.
+              const garrison = s.cities[best.id]?.garrison || {};
+              const guard = unitsStrength(s, best.owner, garrison, { attacking: false, terrainId: best.id });
+              const mountedGuard = Object.entries(garrison).reduce((sum, [uid, n]) => sum + ((UNIT_BY_ID[uid]?.mounted || UNIT_BY_ID[uid]?.role === 'lightcav') ? n : 0), 0) / Math.max(1, unitCount(garrison));
+              const raidSuitable = (best.devastation || 0) < 35 && guard * (0.6 + 0.8 * mountedGuard) < myStr * 0.45 && !a.lowSupply && (a.morale ?? 100) >= 45;
+              emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: raidSuitable && jitter(a.id) < 0.15 ? 'raid' : 'attack', fate: 'occupy' }); moveIssued = true;
+            }
           }
         }
         if (!moveIssued && !needsTransport && a.territoryId !== civ.capitalId && civ.capitalId) {
