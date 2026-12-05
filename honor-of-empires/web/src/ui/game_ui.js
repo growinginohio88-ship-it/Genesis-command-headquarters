@@ -19,7 +19,7 @@ import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
-import { delegatedBattlePlan, tacticalCommandExecution } from '../sim/combat_operations.js';
+import { delegatedBattlePlan, tacticalCommandExecution, COMBAT_PHASE_LABELS, combatPhases, combatProfile, availableCombatCapabilities, COMBAT_CAPABILITIES } from '../sim/combat_operations.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTIVES, DIRECTIVE_BY_ID, runGovernanceAction } from '../sim/governance.js';
@@ -1821,6 +1821,13 @@ export class GameUI {
       const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
       return `<div class="row"><div class="main"><b>${e.naval ? '⚓ ' : '⚔ '}${esc(placeName(st, e.territoryId).toUpperCase())} · ${esc(enemyName.toUpperCase())}</b><span>Round ${e.rounds} · ${esc((e.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${e.attackerRemaining?.toLocaleString?.() || 0} vs ${e.defenderRemaining?.toLocaleString?.() || 0} soldiers</span></div><button class="act" data-a="goto" data-t="${e.territoryId}">VIEW</button><button class="act primary" data-a="open-engagement" data-key="${esc(e.key)}">OPEN BATTLE</button>${ownArmy ? `<button class="act primary" data-a="army-details" data-id="${ownArmy.id}">MANAGE</button>` : ''}</div>`;
     }).join('');
+    const unlocked=availableCombatCapabilities(st,pid);
+    if(unlocked.length) h += '<details class="note"><summary>RESEARCHED WARFARE CAPABILITIES ('+unlocked.length+')</summary><p>'+unlocked.map(id=>esc(COMBAT_CAPABILITIES[id].label)).join(' · ')+'</p></details>';
+    const airReports=(st.airBattleReports||[]).filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse();
+    if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map(r=>{
+      const a=r.attackerId===pid, enemy=st.civilizations[a?r.defenderId:r.attackerId]?.displayName||'Rival';
+      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div></div>`;
+    }).join('');
     const orbitalReports = (st.orbitalBattleReports || [])
       .filter(report => report.attackerId === pid || report.defenderId === pid)
       .slice(-5).reverse();
@@ -1834,7 +1841,7 @@ export class GameUI {
         const ownLoss = Math.round((ownAttacking ? report.attackerLossShare : report.defenderLossShare) * 100);
         const enemyLoss = Math.round((ownAttacking ? report.defenderLossShare : report.attackerLossShare) * 100);
         const outcome = report.winnerId === pid ? 'ADVANTAGE' : report.winnerId ? 'DISADVANTAGE' : 'CONTESTED';
-        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span></div>`;
+        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn}${report.phase ? ' · '+esc(COMBAT_PHASE_LABELS[report.phase] || report.phase) : ''} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span></div>`;
       }).join('');
     }
     const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
@@ -2548,12 +2555,12 @@ export class GameUI {
     const attacker = side(engagement.attackerArmyIds, engagement.attackerId, true);
     const defender = side(engagement.defenderArmyIds, engagement.defenderId, false);
     const phase = (engagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase();
-    const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
+    const phaseNumber = engagement.combatProfile ? combatPhases(engagement.combatProfile).indexOf(engagement.phase)+1 : engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
     const eraId = st.civilizations[engagement.attackerId]?.eraId || 'ancient';
     const effectKind = engagement.naval ? 'naval' : eraId === 'future' ? 'energy' : ['industrial','modern','renaissance'].includes(eraId) ? 'fire' : 'arrow';
-    const phaseIds = (engagement.phaseDepth || 1) <= 1 ? ['engagement'] : ['opening','main_engagement','maneuver',...((engagement.phaseDepth || 1) >= 4 ? ['assessment'] : [])];
-    const phaseLabels = {engagement:'Engagement',opening:'Opening',main_engagement:'Engage',maneuver:'Maneuver',assessment:'Assess'};
+    const phaseIds = engagement.combatProfile ? combatPhases(engagement.combatProfile) : (engagement.phaseDepth || 1) <= 1 ? ['engagement'] : ['opening','main_engagement','maneuver',...((engagement.phaseDepth || 1) >= 4 ? ['assessment'] : [])];
+    const phaseLabels = COMBAT_PHASE_LABELS;
     const phaseStrip = phaseIds.map(id => `<span class="eng-phase ${id === engagement.phase ? 'current' : ''} ${id === engagement.nextPhase ? 'next' : ''}">${phaseLabels[id]}</span>`).join('');
     const history = (engagement.roundHistory || []).slice(-5).reverse();
     const stageArt = (data) => {
@@ -2579,7 +2586,7 @@ export class GameUI {
       <div class="eng-stage eng-${effectKind}" aria-label="Illustrative battlefield overview"><div class="eng-sprite left">${stageArt(attacker)}</div><div class="eng-crossfire" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="eng-sprite right">${stageArt(defender)}</div></div>
       <p class="note eng-stage-caption">${engagement.naval ? 'Naval engagement' : esc(ERA_BY_ID[eraId]?.name || eraId)} · Visual overview, not a unit-by-unit simulation</p>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      ${engagement.lastRound ? `<div class="sec">LAST COMBAT ROUND</div><p class="note">Relative combat strength: ${engagement.lastRound.attackerStrength.toLocaleString()} / ${engagement.lastRound.defenderStrength.toLocaleString()}${engagement.naval ? '' : ` · Air support ×${Number(engagement.lastRound.attackerAir).toFixed(2)} / ×${Number(engagement.lastRound.defenderAir).toFixed(2)}`}</p>` : ''}
+      ${engagement.lastRound ? `<div class="sec">LAST COMBAT ROUND</div><p class="note">Relative combat strength: ${engagement.lastRound.attackerStrength.toLocaleString()} / ${engagement.lastRound.defenderStrength.toLocaleString()}${` · Air cover ×${Number(engagement.lastRound.attackerAir).toFixed(2)} / ×${Number(engagement.lastRound.defenderAir).toFixed(2)} · Domain modifier ×${Number(engagement.lastRound.attackerDomain ?? 1).toFixed(2)} / ×${Number(engagement.lastRound.defenderDomain ?? 1).toFixed(2)}`}</p>` : ''}
       <p class="note">Each completed campaign turn advances one deterministic combat round. Next phase: ${esc((engagement.nextPhase || engagement.phase || 'engagement').replaceAll('_', ' '))}. Direct orders override delegation; commanders choose plans automatically when delegated. Observe leaves command unchanged.</p>
       ${history.length ? `<div class="sec">RECENT PHASES</div><table class="eng-history"><thead><tr><th>Round / phase</th><th>Attacker left</th><th>Defender left</th></tr></thead><tbody>${history.map(r=>`<tr><td>${r.round} · ${esc(phaseLabels[r.phase] || r.phase)}</td><td>${r.attackerRemaining.toLocaleString()}</td><td>${r.defenderRemaining.toLocaleString()}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
