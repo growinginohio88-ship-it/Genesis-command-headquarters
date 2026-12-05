@@ -123,3 +123,17 @@ test('the AI founds towns in a running game', async () => {
   for (let i = 0; i < 25; i++) { const r = await s.endTurn(); assert.ok(r.advanced, r.reason); }
   assert.ok(count() > n0, `towns ${n0} -> ${count()}`);
 });
+
+test('a governor founds and grows towns on the player\'s land, by its priorities', () => {
+  const { st, pid, tid } = workingState(newGame());
+  const t = st.territories[tid]; t.priorities = { food: 0, growth: 0, industry: 0, wealth: 5, military: 0 };
+  T.governTowns(st, t, null);
+  assert.equal(T.townsOf(st, tid).length, 1);
+  assert.equal(T.townsOf(st, tid)[0].focus, 'trade', 'a wealth-minded governor builds a market town');
+  T.governTowns(st, t, null);
+  assert.equal(T.townsOf(st, tid).length, 1, 'one action every few turns');
+  st.turn += T.TOWN_FOCUS_COOLDOWN; T.governTowns(st, t, null);
+  assert.equal(T.townsOf(st, tid).length, 2);
+  st.resources[pid].gold = 10; st.turn += T.TOWN_FOCUS_COOLDOWN; T.governTowns(st, t, null);
+  assert.equal(T.townsOf(st, tid).length, 2, 'no spending when the treasury is thin');
+});

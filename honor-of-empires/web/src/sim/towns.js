@@ -187,6 +187,38 @@ export function townsOnRaid(state, tid) {
   return name;
 }
 
+/* ---------- governors ---------- */
+/** Focus a governor picks for a new town from the territory's priority sliders (growth, food, industry, wealth, military). */
+export function governorTownFocus(state, tid, site, pr = {}) {
+  const mt = terr(tid);
+  const want = [['farming', (pr.food || 0) + (pr.growth || 0) / 2], ['resources', (pr.industry || 0) + (pr.construction || 0) / 2], ['trade', pr.wealth || 0],
+    ['military', pr.military || 0], ['research', ((pr.wealth || 0) + (pr.growth || 0)) / 3], ['naval', mt.coastal ? ((pr.wealth || 0) + (pr.food || 0)) / 2.2 : -1]];
+  const have = new Set(townsOf(state, tid).map(t => t.focus));
+  want.sort((a, b) => (b[1] - (have.has(b[0]) ? 1.5 : 0)) - (a[1] - (have.has(a[0]) ? 1.5 : 0)) || a[0].localeCompare(b[0]));
+  return want[0][0];
+}
+/** A governor of the player's territory founds a town on an open road site, or grows one, when the treasury can easily
+ *  afford it (three times the cost in store), at most once every TOWN_FOCUS_COOLDOWN turns per territory. */
+export function governTowns(state, t, newsFn) {
+  const civ = state.civilizations[t.owner]; const res = state.resources[t.owner]; if (!civ || !res) return;
+  if ((state.turn || 0) - (t.townActionTurn ?? -99) < TOWN_FOCUS_COOLDOWN) return;
+  const rich = (cost) => Object.entries(cost).every(([k, v]) => (res[k] || 0) >= v * 3);
+  const pay = (cost) => { for (const [k, v] of Object.entries(cost)) res[k] = (res[k] || 0) - v; };
+  const dup = () => false;
+  const pr = t.priorities || civ.automationDefaults || {};
+  const used = new Set(townsOf(state, t.id).map(x => x.site));
+  const site = townSites(t.id).findIndex((_, i) => !used.has(i));
+  let o = null;
+  if (site >= 0) o = { type: 'found_town', civId: civ.id, territoryId: t.id, site, focus: governorTownFocus(state, t.id, site, pr) };
+  if (!o || validateTownOrder(state, o, civ, dup) !== true) {
+    const tw = townsOf(state, t.id).filter(x => x.level < townLevelCap(state, t.id)).sort((a, b) => a.level - b.level || a.site - b.site)[0];
+    o = tw ? { type: 'upgrade_town', civId: civ.id, territoryId: t.id, site: tw.site } : null;
+    if (!o || validateTownOrder(state, o, civ, dup) !== true) return;
+  }
+  const cost = townOrderCost(state, o); if (!rich(cost)) return;
+  pay(cost); applyTownOrder(state, o, { news: newsFn }); t.townActionTurn = state.turn || 0;
+}
+
 /* ---------- AI ---------- */
 /** The focus an AI would give a town here, by temperament and land. */
 export function aiTownFocus(state, civ, tid, site) {
