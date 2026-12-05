@@ -943,6 +943,7 @@ export class GameUI {
           '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
           '<div class="bt-result-tag ' + (won ? 'win' : 'lose') + '" id="bt-result">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div></div>' +
       '</div>' +
+      (rep.combatRounds?.length ? '<div class="sec">RECORDED COMBAT PHASES</div><dl class="kv">' + rep.combatRounds.slice(-8).map(r => '<dt>ROUND ' + r.round + ' · ' + esc(r.phase.replaceAll('_',' ').toUpperCase()) + '</dt><dd>' + fmtN(r.attackerRemaining) + ' / ' + fmtN(r.defenderRemaining) + ' remaining</dd>').join('') + '</dl>' : '') +
       '<div class="battle-grid">' + sideCol('ATTACKER', rep.attackerName, attGen, att, attWins) + sideCol('DEFENDER', rep.defenderName, defGen, def, !attWins) + '</div>' +
       (canDecideCaps ? '<div class="captive-box"><div class="cb-title">FATE OF ' + fmtN(rep.captives) + ' CAPTIVES</div><div class="captive-acts">' +
         '<button class="act" data-cap="ransom">💰 RANSOM (+' + ransomGold + 'g)</button>' +
@@ -1001,6 +1002,7 @@ export class GameUI {
 
   /** Historic Battlefield Plaque when clicking a crossed-swords Legendary Battle monument on the map. */
   onBattleTap(battleId) {
+    if (this.st.activeEngagements?.[battleId]) { this.openEngagementModal(battleId); return; }
     const b = (this.st.historicBattles || []).find(x => x.id === battleId);
     if (!b) return;
     const fmtN = (n) => Math.round(n || 0).toLocaleString();
@@ -2523,6 +2525,8 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId;
     const engagement = st.activeEngagements?.[engagementKey];
     if (!engagement) { this.toast('That engagement has already concluded.'); return; }
+    if (engagement.attackerId !== pid && engagement.defenderId !== pid) { this.toast('That engagement is outside your command.'); return; }
+    this.setPlay(0);
     const side = (ids, civId, isAttacker) => {
       const armies = (ids || []).map(id => st.armies?.[id]).filter(army => army && army.territoryId === engagement.territoryId && unitCount(army.units) > 0);
       const civ = st.civilizations[civId];
@@ -2546,7 +2550,12 @@ export class GameUI {
     const phase = (engagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase();
     const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
-    const effect = engagement.naval ? '⚓  🌊  ⚓' : (st.civilizations[pid]?.eraId === 'future' ? '⚡  ✦  ⚡' : ['industrial', 'modern'].includes(st.civilizations[pid]?.eraId) ? '💥  ✈  💥' : '⚔  🛡  ⚔');
+    const eraId = st.civilizations[engagement.attackerId]?.eraId || 'ancient';
+    const effectKind = engagement.naval ? 'naval' : eraId === 'future' ? 'energy' : ['industrial','modern','renaissance'].includes(eraId) ? 'fire' : 'arrow';
+    const phaseIds = (engagement.phaseDepth || 1) <= 1 ? ['engagement'] : ['opening','main_engagement','maneuver',...((engagement.phaseDepth || 1) >= 4 ? ['assessment'] : [])];
+    const phaseLabels = {engagement:'Engagement',opening:'Opening',main_engagement:'Engage',maneuver:'Maneuver',assessment:'Assess'};
+    const phaseStrip = phaseIds.map(id => `<span class="eng-phase ${id === engagement.phase ? 'current' : ''} ${id === engagement.nextPhase ? 'next' : ''}">${phaseLabels[id]}</span>`).join('');
+    const history = (engagement.roundHistory || []).slice(-5).reverse();
     const stageArt = (data) => {
       const army = data.armies[0];
       if (!army) return '<span class="force">⚔</span>';
@@ -2560,19 +2569,24 @@ export class GameUI {
       .eng-stage .eng-sprite{width:38%;min-width:0;overflow:hidden}.eng-stage .eng-sprite .army-strip{display:flex;overflow:hidden;max-width:100%;gap:4px}.eng-stage .eng-sprite.left{animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .eng-sprite.right{animation:engAdvanceR 1.8s ease-in-out infinite alternate}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}.eng-plan-row{border-top:1px solid #334155;padding:8px 0}.eng-plan-row>b{display:block;margin-bottom:3px}.eng-plan-row .acts{gap:5px;flex-wrap:wrap}
       @keyframes engAdvance{from{transform:translateX(-8px)}to{transform:translateX(10px)}}@keyframes engAdvanceR{from{transform:translateX(8px)}to{transform:translateX(-10px)}}@keyframes engFlash{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
-      @media(prefers-reduced-motion:reduce){.eng-stage .eng-sprite.left,.eng-stage .eng-sprite.right,.eng-stage .clash{animation:none}}
+      .eng-phase-strip{display:flex;gap:4px;margin:12px 0}.eng-phase{flex:1;padding:7px 3px;border:1px solid #675b46;color:#c8baa1;text-align:center;font-size:11px;border-radius:3px}.eng-phase.current{background:#644d28;border-color:#e5c47a;color:#fff1ce}.eng-phase.next:not(.current){border-style:dashed;border-color:#c3a56c}
+      .eng-stage{position:relative;background:radial-gradient(ellipse at 50% 80%,#544b35,#282d2b 55%,#141a20);border:1px solid #8b7753;min-height:92px}.eng-stage .eng-sprite.left,.eng-stage .eng-sprite.right{animation:none;z-index:1}.eng-crossfire{position:absolute;left:31%;right:31%;top:25%;bottom:25%;pointer-events:none;overflow:hidden}.eng-crossfire i{position:absolute;display:block;width:17%;height:2px;top:25%;background:#dfc28a;animation:engShot 1.8s linear infinite;opacity:0}.eng-crossfire i:nth-child(2){top:48%;animation-delay:.45s;animation-direction:reverse}.eng-crossfire i:nth-child(3){top:65%;animation-delay:.8s}.eng-crossfire i:nth-child(4){top:38%;animation-delay:1.1s;animation-direction:reverse}.eng-fire .eng-crossfire i,.eng-naval .eng-crossfire i{background:#f5bc6b;height:3px;box-shadow:0 0 5px #f8a347;animation-duration:1.1s}.eng-energy .eng-crossfire i{background:#83dcff;height:3px;box-shadow:0 0 8px #43baff;animation-duration:.8s}@keyframes engShot{0%{left:0;opacity:0}10%{opacity:1}85%{opacity:1}100%{left:83%;opacity:0}}.eng-stage-caption{text-align:center;margin-top:-7px}.eng-history{font-size:11px;width:100%;border-collapse:collapse}.eng-history th,.eng-history td{padding:5px 3px;text-align:right;border-bottom:1px solid #554b3b}.eng-history th:first-child,.eng-history td:first-child{text-align:left}
+      @media(prefers-reduced-motion:reduce){.eng-stage .eng-sprite.left,.eng-stage .eng-sprite.right,.eng-stage .clash,.eng-crossfire i{animation:none}}
       @media(max-width:600px){.eng-sides{grid-template-columns:1fr}.eng-stage{padding:10px}.eng-stage .force{font-size:25px}}
     </style><div class="card engagement-modal"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : 'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
-      <div class="eng-stage"><div class="eng-sprite left">${stageArt(attacker)}</div><span class="clash">${effect}</span><div class="eng-sprite right">${stageArt(defender)}</div></div>
+      <div class="eng-phase-strip" aria-label="Tactical phases">${phaseStrip}</div>
+      <div class="eng-stage eng-${effectKind}" aria-label="Illustrative battlefield overview"><div class="eng-sprite left">${stageArt(attacker)}</div><div class="eng-crossfire" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="eng-sprite right">${stageArt(defender)}</div></div>
+      <p class="note eng-stage-caption">${engagement.naval ? 'Naval engagement' : esc(ERA_BY_ID[eraId]?.name || eraId)} · Visual overview, not a unit-by-unit simulation</p>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
       ${engagement.lastRound ? `<div class="sec">LAST COMBAT ROUND</div><p class="note">Relative combat strength: ${engagement.lastRound.attackerStrength.toLocaleString()} / ${engagement.lastRound.defenderStrength.toLocaleString()}${engagement.naval ? '' : ` · Air support ×${Number(engagement.lastRound.attackerAir).toFixed(2)} / ×${Number(engagement.lastRound.defenderAir).toFixed(2)}`}</p>` : ''}
       <p class="note">Each completed campaign turn advances one deterministic combat round. Next phase: ${esc((engagement.nextPhase || engagement.phase || 'engagement').replaceAll('_', ' '))}. Direct orders override delegation; commanders choose plans automatically when delegated. Observe leaves command unchanged.</p>
+      ${history.length ? `<div class="sec">RECENT PHASES</div><table class="eng-history"><thead><tr><th>Round / phase</th><th>Attacker left</th><th>Defender left</th></tr></thead><tbody>${history.map(r=>`<tr><td>${r.round} · ${esc(phaseLabels[r.phase] || r.phase)}</td><td>${r.attackerRemaining.toLocaleString()}</td><td>${r.defenderRemaining.toLocaleString()}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
       ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${army.auto ? 'Delegated · saved plan: ' : 'Direct command · current plan: '}${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan => !plan.requires || knows(st, pid, plan.requires)).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
       ${!engagement.naval && knows(st, pid, 'chivalry') ? `<div class="sec">PHASE TACTICS · CHIVALRY</div><p class="note">These commands counter the opposing formation and take effect in the next combat round.</p>` + attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current tactic: ${esc(TACTICS[army.tactic]?.name || 'Commander default')}</span><div class="acts">${Object.entries(TACTICS).map(([id, tactic]) => `<button class="act sm ${army.tactic === id ? 'primary' : ''}" data-engage-tactic="${army.id}" data-tactic="${id}" title="${esc(tactic.text)}">${esc(tactic.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') : ''}
-      <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-close>CLOSE</button></div>
+      <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
     m.addEventListener('click', e => {
       const planButton = e.target.closest('[data-engage-plan]');
@@ -2622,6 +2636,7 @@ export class GameUI {
         this.toast(res.summary); m.remove(); this.refresh(); return;
       }
       if (e.target.closest('[data-engage-observe]') || e.target.closest('[data-engage-close]')) m.remove();
+      if (e.target.closest('[data-engage-advance]')) { m.remove(); this.reviewThenEnd(); }
     });
     this.root.append(m);
   }
