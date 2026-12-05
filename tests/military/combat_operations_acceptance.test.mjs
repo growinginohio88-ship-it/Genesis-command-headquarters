@@ -149,10 +149,10 @@ test('strategic bombing mission stays locked until its own technology is researc
 });
 
 test('future orbital fleets fight at war and damage only orbital unit stacks', () => {
-  const s = state(['orbital_mechanics']);
+  const s = state(['orbital_mechanics', 'starfighters']);
   s.civilizations.c.eraId = 'future';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
-  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.research.enemy = { known: ['orbital_mechanics', 'starfighters'] };
   s.diplomacy ??= {};
   s.diplomacy['c|enemy'] = { status: 'war' };
   s.armies = {
@@ -180,11 +180,11 @@ test('future orbital fleets fight at war and damage only orbital unit stacks', (
   assert.equal(messages[0].kind, 'battle');
 });
 
-test('orbital fleet combat requires future-era Orbital Mechanics and a declared war', () => {
+test('orbital fleet combat requires unit research and declared war, not an era label', () => {
   const s = state(['orbital_mechanics']);
   s.civilizations.c.eraId = 'modern';
   s.civilizations.enemy = { id: 'enemy', alive: true, eraId: 'future', displayName: 'Rival Empire' };
-  s.research.enemy = { known: ['orbital_mechanics'] };
+  s.research.enemy = { known: ['orbital_mechanics', 'starfighters'] };
   s.diplomacy ??= {};
   s.armies = {
     own: { id: 'own', owner: 'c', units: { starfighter_wing: 2 } },
@@ -192,7 +192,8 @@ test('orbital fleet combat requires future-era Orbital Mechanics and a declared 
   };
   assert.equal(orbitalFleetPower(s, 'c'), 0);
   assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
-  s.civilizations.c.eraId = 'future';
+  s.research.c.known.push('starfighters');
+  assert.ok(orbitalFleetPower(s, 'c') > 0);
   s.diplomacy['c|enemy'] = { status: 'peace' };
   s.turn += 1;
   assert.equal(resolveOrbitalEngagements(s, () => {}), 0);
