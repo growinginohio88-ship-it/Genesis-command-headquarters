@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Honor of Empires — Systems Test</title>
+<style>
+:root{--bg:#171b22;--panel:#222a34;--panel2:#2c3744;--gold:#c6a45c;--text:#e8e5dc;--muted:#a9b0b8;--blue:#587b9e;--green:#63866b;--red:#9a5d55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui, sans-serif}
+button,select{background:#354252;color:var(--text);border:1px solid #566476;border-radius:5px;padding:8px 11px;cursor:pointer}
+button:hover{border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;background:#10151b;border-bottom:1px solid #46515e;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:1px;color:var(--gold)}.stats{display:flex;gap:14px;flex-wrap:wrap}.stat b{color:#fff}
+main{display:grid;grid-template-columns:190px minmax(0,1fr) 270px;gap:12px;padding:12px;max-width:1400px;margin:auto}
+nav,.panel,.mapwrap{background:var(--panel);border:1px solid #3b4653;border-radius:8px;padding:12px}
+nav{display:flex;flex-direction:column;gap:7px;height:max-content}nav button{text-align:left}
+h2,h3{margin:0 0 10px;color:var(--gold)}h2{font-size:18px}h3{font-size:15px}
+.center{min-width:0}.map{display:grid;grid-template-columns:repeat(3,minmax(75px,1fr));gap:8px;min-height:260px}
+.territory{min-height:105px;background:#555b60;border:2px solid #777;border-radius:7px;padding:8px;text-align:left}
+.territory.owned{background:#405a70}.territory.enemy{background:#674d48}.territory.selected{outline:3px solid var(--gold);border-color:#fff}
+.territory small{display:block;color:#d4d6d8;margin-top:6px}
+.placeholder{border:1px dashed #9a9a9a;background:#171c22;color:#b8bdc4;min-height:72px;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;margin:8px 0;border-radius:5px;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.split{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.card{background:var(--panel2);padding:10px;border-radius:6px;margin:8px 0}
+.muted{color:var(--muted)}.good{color:#9bc69e}.bad{color:#e49a8f}ul{padding-left:20px}li{margin:5px 0}
+#log{max-height:210px;overflow:auto;font-size:12px}.hidden{display:none}.bar{height:7px;background:#111;border-radius:5px;overflow:hidden}.bar span{display:block;height:100%;background:var(--gold)}
+footer{padding:10px 14px;color:var(--muted);text-align:center}
+@media(max-width:850px){main{grid-template-columns:1fr}.center{order:1}nav{order:2;display:grid;grid-template-columns:repeat(3,1fr)}aside{order:3}.map{grid-template-columns:repeat(2,minmax(90px,1fr))}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">HONOR OF EMPIRES <span class="muted">| SYSTEMS TEST 0.1</span></div>
+ <div class="stats" id="stats"></div>
+ <div class="row"><button id="pauseBtn" onclick="togglePause()">Pause</button><button onclick="endTurn()">End Turn ▶</button></div>
+</header>
+<main>
+<nav>
+ <h3>CAMPAIGN</h3>
+ <button onclick="showPage('map')">World Map</button><button onclick="showPage('realm')">Realm & Civic</button>
+ <button onclick="showPage('military')">Military</button><button onclick="showPage('research')">Research</button>
+ <button onclick="showPage('diplomacy')">Diplomacy & Trade</button><button onclick="showPage('city')">Capital City</button>
+ <button onclick="showPage('great')">Great People</button><button onclick="showPage('events')">Events & News</button>
+ <div class="placeholder">[NATION FLAG / COAT OF ARMS]</div>
+ <button onclick="saveGame()">Save Campaign</button><button onclick="loadGame()">Load Campaign</button>
+ <button onclick="resetGame()">Reset Test Scenario</button>
+</nav>
+<section class="center">
+ <div id="page-map" class="page panel">
+  <div class="split"><h2>World Map</h2><span class="muted">Schematic test geography — not final GIS</span></div>
+  <div class="placeholder">[WORLD MAP ART / TERRAIN / POLITICAL MAP PLACEHOLDER]</div>
+  <div class="map" id="map"></div>
+ </div>
+ <div id="page-realm" class="page panel hidden"><h2>Realm & Civic</h2><div id="realm"></div></div>
+ <div id="page-military" class="page panel hidden"><h2>Military</h2><div id="military"></div></div>
+ <div id="page-research" class="page panel hidden"><h2>Research</h2><div id="research"></div></div>
+ <div id="page-diplomacy" class="page panel hidden"><h2>Diplomacy & Trade</h2><div id="diplomacy"></div></div>
+ <div id="page-city" class="page panel hidden"><h2>Capital City</h2><div id="city"></div></div>
+ <div id="page-great" class="page panel hidden"><h2>Great People</h2><div id="great"></div></div>
+ <div id="page-events" class="page panel hidden"><h2>Events & News</h2><div id="events"></div></div>
+</section>
+<aside class="panel">
+ <h2 id="sideTitle">Territory Details</h2><div id="details" class="muted">Select a territory on the map.</div>
+ <h3 style="margin-top:18px">Queued Orders</h3><div id="orders"></div>
+ <div class="row"><button onclick="cancelLastOrder()">Cancel Last</button></div>
+ <h3 style="margin-top:18px">Campaign Log</h3><div id="log"></div>
+</aside>
+</main>
+<footer>Prototype only. Placeholder art and simplified rules. All displayed actions are test implementations, not final balance or approved content quantities.</footer>
+<script>
+const initial=()=>({
+ turn:1,paused:true,player:{name:"Kingdom of the Vale",government:"Tribal Council",gold:80,food:60,wood:45,stone:35,stability:72},
+ nations:[{id:"vale",name:"Kingdom of the Vale",color:"blue"},{id:"ridge",name:"Ridge Confederation",color:"red"}],
+ territories:[
+ {id:"T01",name:"Valeheart",owner:"vale",terrain:"Woodland",capital:true,pop:1200},
+ {id:"T02",name:"Mossfield",owner:"vale",terrain:"Plains",capital:false,pop:650},
+ {id:"T03",name:"Highridge",owner:"ridge",terrain:"Mountain",capital:true,pop:900},
+ {id:"T04",name:"Grey Coast",owner:null,terrain:"Coastal",capital:false,pop:300},
+ {id:"T05",name:"Ashen Reach",owner:null,terrain:"Desert",capital:false,pop:180},
+ {id:"T06",name:"Frostwatch",owner:"ridge",terrain:"Arctic",capital:false,pop:400}],
+ selected:"T01",units:[{id:"U1",name:"Spearmen",count:1,upkeep:2}],buildings:[],research:null,researchProgress:0,
+ techs:[{id:"bronze",name:"Bronze Working",branch:"Infrastructure",cost:3,prereq:null,effect:"Unlocks Bronze Age progression"},{id:"tactics",name:"Warband Tactics",branch:"Military",cost:2,prereq:null,effect:"+1 Spearmen strength"},{id:"store",name:"Granaries",branch:"Economy",cost:2,prereq:null,effect:"+5 food per turn"}],
+ great:{name:"Eldric",title:"Tribal Elder",role:"Statesman",era:"Ancient",experience:12,ability:"Council's Counsel",effect:"+2 stability on activation",used:false},
+ orders:[],events:["Turn 1: The campaign begins. Your people await direction."],diplomacy:"Neutral",saveVersion:1
+});
+let s=initial();
+const $=id=>document.getElementById(id);
+function log(msg){s.events.unshift(`Turn ${s.turn}: ${msg}`);renderLog()}
+function ownerName(o){return o==="vale"?"Your Realm":o==="ridge"?"Ridge Confederation":"Unclaimed"}
+function renderStats(){$("stats").innerHTML=`<span class="stat">Turn <b>${s.turn}</b></span><span class="stat">Gold <b>${s.player.gold}</b></span><span class="stat">Food <b>${s.player.food}</b></span><span class="stat">Wood <b>${s.player.wood}</b></span><span class="stat">Stone <b>${s.player.stone}</b></span><span class="stat">Stability <b>${s.player.stability}</b></span>`;$("pauseBtn").textContent=s.paused?"Play":"Pause"}
+function renderMap(){$("map").innerHTML=s.territories.map(t=>`<button class="territory ${t.owner==="vale"?"owned":t.owner==="ridge"?"enemy":""} ${s.selected===t.id?"selected":""}" onclick="selectTerritory('${t.id}')"><b>${t.capital?"★ ":""}${t.name}</b><small>${t.terrain} · ${ownerName(t.owner)}</small><small>Population: ${t.pop}</small></button>`).join("")}
+function selectTerritory(id){s.selected=id;renderMap();renderDetails()}
+function renderDetails(){let t=s.territories.find(x=>x.id===s.selected);$("details").innerHTML=`<div class="card"><b>${t.name}</b><p>${t.terrain} · ${ownerName(t.owner)}</p><p>Population: ${t.pop}</p><p>${t.capital?"Capital territory":"Province"}</p></div><div class="placeholder">[${t.terrain.toUpperCase()} TERRAIN ART PLACEHOLDER]</div>`}
+function showPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+p).classList.remove("hidden");if(p==="map")renderDetails()}
+function queue(type,data){s.orders.push({id:"O"+(Date.now())+Math.random().toString(16).slice(2,5),type,data});renderOrders();log(`Order queued: ${type}.`)}
+function renderOrders(){$("orders").innerHTML=s.orders.length?s.orders.map((o,i)=>`<div class="card"><b>${o.type}</b><div class="muted">${o.data.label||""}</div></div>`).join(""):'<p class="muted">No pending orders.</p>'}
+function cancelLastOrder(){if(!s.orders.length)return alert("No queued order to cancel.");let o=s.orders.pop();log(`Cancelled ${o.type}; no effect applied.`);renderOrders()}
+function renderRealm(){$("realm").innerHTML=`<div class="placeholder">[REALM HERALDRY / RULER PORTRAIT PLACEHOLDER]</div><div class="card"><b>${s.player.name}</b><p>Government: ${s.player.government}</p><p>Capital: Valeheart · Owned territories: ${s.territories.filter(t=>t.owner==="vale").length}</p><p>Stability: ${s.player.stability}/100</p></div><h3>Government options</h3><p class="muted">Ancient-era sample government. Selection changes stability; final government roster requires design review.</p><button onclick="queue('Government Reform',{government:'Tribal Despotism',label:'Change to Tribal Despotism'})">Tribal Despotism (cost: 10 gold)</button>`}
+function renderMilitary(){$("military").innerHTML=`<div class="placeholder">[UNIT PORTRAITS / SPRITES / ARMY BANNER PLACEHOLDER]</div><p>Forces: ${s.units.map(u=>`${u.count} ${u.name}`).join(", ")}</p><p>Upkeep per turn: ${s.units.reduce((a,u)=>a+u.upkeep*u.count,0)} gold</p><button onclick="queue('Recruit Spearmen',{label:'Recruit 1 Spearmen',cost:20})" ${s.player.gold<20?"disabled":""}>Recruit Spearmen — 20 gold</button><button onclick="queue('Move Army',{label:'Move army to Mossfield'})">Queue Move to Mossfield</button><div class="card">Combat is not implemented in this test build. <b>NOT IMPLEMENTED</b></div>`}
+function renderResearch(){$("research").innerHTML=`<div class="placeholder">[TECH TREE / NODE ICON PLACEHOLDER]</div><p>Current research: ${s.research||"None selected"}</p><p>Progress: ${s.researchProgress} turns</p>`+s.techs.map(t=>`<div class="card"><b>${t.name}</b> · ${t.branch}<p class="muted">${t.effect} · ${t.cost} turns</p><button onclick="queue('Set Research',{tech:t.name,label:'Research '+t.name})">Select Research</button></div>`).join("")}
+function renderDiplomacy(){$("diplomacy").innerHTML=`<div class="placeholder">[NATION FLAGS / DIPLOMACY PORTRAITS PLACEHOLDER]</div><div class="card"><b>Ridge Confederation</b><p>Relationship: ${s.diplomacy}</p><button onclick="queue('Diplomatic Proposal',{label:'Send non-aggression proposal'})">Propose Non-Aggression</button><button onclick="queue('Trade Offer',{label:'Offer 10 gold for 10 food'})">Offer Trade</button></div><p class="muted">Diplomatic requests are represented as pending events in this prototype. Full negotiation rules require review.</p>`}
+function renderCity(){$("city").innerHTML=`<div class="placeholder">[CITY DIORAMA / BUILDING SPRITES PLACEHOLDER]</div><div class="card"><b>Valeheart — Capital</b><p>Population: ${s.territories[0].pop}</p><p>Buildings: ${s.buildings.length?s.buildings.join(", "):"None"}</p><button onclick="queue('Build Granary',{label:'Construct Granary',cost:15})" ${s.player.wood<15?"disabled":""}>Build Granary — 15 wood</button></div>`}
+function renderGreat(){$("great").innerHTML=`<div class="placeholder">[GREAT PERSON PORTRAIT / SPRITE PLACEHOLDER]</div><div class="card"><b>${s.great.name} — ${s.great.title}</b><p>${s.great.role} · ${s.great.era} Era</p><p>Experience: ${s.great.experience}</p><p>Ability: ${s.great.ability} — ${s.great.effect}</p><button onclick="queue('Activate Great Person',{label:'Activate '+s.great.ability})" ${s.great.used?"disabled":""}>Activate Ability</button></div>`}
+function renderEvents(){$("events").innerHTML=`<div class="placeholder">[NEWSPAPER / EVENT PANEL ART PLACEHOLDER]</div>`+s.events.map(e=>`<div class="card">${e}</div>`).join("")}
+function renderLog(){$("log").innerHTML=s.events.slice(0,20).map(e=>`<div class="card">${e}</div>`).join("")}
+function render(){renderStats();renderMap();renderDetails();renderOrders();renderRealm();renderMilitary();renderResearch();renderDiplomacy();renderCity();renderGreat();renderEvents();renderLog()}
+function togglePause(){s.paused=!s.paused;renderStats()}
+function resolve(o){
+ const p=s.player;
+ switch(o.type){
+ case "Recruit Spearmen":if(p.gold>=20){p.gold-=20;s.units.push({id:"U"+(s.units.length+1),name:"Spearmen",count:1,upkeep:2});log("Spearmen recruited.")}else log("Recruitment failed: insufficient gold.");break;
+ case "Move Army":log("Army movement order resolved (movement is illustrative only).");break;
+ case "Set Research":s.research=o.data.tech;s.researchProgress=0;log("Research selected: "+s.research+".");break;
+ case "Build Granary":if(p.wood>=15){p.wood-=15;s.buildings.push("Granary");log("Granary completed in this simplified test.");}else log("Construction failed: insufficient wood.");break;
+ case "Government Reform":if(p.gold>=10){p.gold-=10;p.government=o.data.government;p.stability=Math.max(0,p.stability-2);log("Government changed to "+p.government+".")}else log("Reform failed: insufficient gold.");break;
+ case "Diplomatic Proposal":s.diplomacy="Proposal Pending";log("Non-aggression proposal sent to Ridge Confederation.");break;
+ case "Trade Offer":if(p.gold>=10){p.gold-=10;p.food+=10;log("Trade offer executed as a simplified test exchange.")}else log("Trade failed: insufficient gold.");break;
+ case "Activate Great Person":if(!s.great.used){s.great.used=true;p.stability=Math.min(100,p.stability+2);log("Eldric's counsel increased stability by 2.");}break;
+ }
+}
+function endTurn(){if(s.paused){if(!confirm("The campaign is paused. Advance one turn anyway?"))return}
+ const pending=s.orders.slice();s.orders=[];pending.forEach(resolve);
+ s.turn++;s.player.food+=5;s.player.gold+=3;s.player.stability=Math.max(0,Math.min(100,s.player.stability));
+ if(s.research){s.researchProgress++;let tech=s.techs.find(t=>t.name===s.research);if(tech&&s.researchProgress>=tech.cost){log("Research completed: "+s.research+".");s.research=null;s.researchProgress=0}}
+ // Minimal deterministic AI turn placeholder.
+ log("Ridge Confederation completed its turn.");render();
+}
+function saveGame(){localStorage.setItem("hoe_test_save",JSON.stringify(s));log("Campaign saved locally.");renderLog()}
+function loadGame(){let raw=localStorage.getItem("hoe_test_save");if(!raw)return alert("No saved campaign found.");try{let parsed=JSON.parse(raw);if(parsed.saveVersion!==1||!Array.isArray(parsed.territories)||!parsed.player)throw Error("Invalid save structure");s=parsed;log("Campaign loaded and validated.");render()}catch(e){alert("Save could not be loaded safely: "+e.message)}}
+function resetGame(){if(confirm("Reset the test scenario? This replaces the current in-memory campaign.")){s=initial();render()}}
+render();
+</script>
+</body></html>
