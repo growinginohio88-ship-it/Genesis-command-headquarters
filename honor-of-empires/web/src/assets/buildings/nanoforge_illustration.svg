@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" role="img" aria-label="Future nanofabrication foundry and robotic assembly plant">
+<defs>
+<linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#1d334b"/><stop offset=".72" stop-color="#819ca4"/><stop offset="1" stop-color="#d7bd8c"/></linearGradient>
+<linearGradient id="earth" x2="0%" y2="100%"><stop stop-color="#778a88"/><stop offset="1" stop-color="#374a55"/></linearGradient>
+<linearGradient id="stone" x2="100%" y2="100%"><stop stop-color="#ddc8a0"/><stop offset=".48" stop-color="#938675"/><stop offset="1" stop-color="#4a5152"/></linearGradient>
+<linearGradient id="dark" x2="100%" y2="100%"><stop stop-color="#859493"/><stop offset=".42" stop-color="#45565d"/><stop offset="1" stop-color="#172b36"/></linearGradient>
+<linearGradient id="metal" x2="100%" y2="0%"><stop stop-color="#46535a"/><stop offset=".27" stop-color="#b7c0b8"/><stop offset=".48" stop-color="#e2d2ad"/><stop offset=".74" stop-color="#7a898a"/><stop offset="1" stop-color="#3b4d57"/></linearGradient>
+<linearGradient id="roof" x2="0%" y2="100%"><stop stop-color="#bb8e60"/><stop offset=".55" stop-color="#805037"/><stop offset="1" stop-color="#372d2d"/></linearGradient>
+<linearGradient id="water" x2="0%" y2="100%"><stop stop-color="#839a9a"/><stop offset="1" stop-color="#243e4a"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#f9e5af" stop-opacity=".8"/><stop offset="1" stop-color="#f9e5af" stop-opacity="0"/></radialGradient>
+<radialGradient id="vignette"><stop offset=".55" stop-color="#0d1720" stop-opacity="0"/><stop offset="1" stop-color="#0b1623" stop-opacity=".52"/></radialGradient>
+<radialGradient id="energy"><stop stop-color="#ffffdf"/><stop offset=".22" stop-color="#bdfff1"/><stop offset=".62" stop-color="#67c3c8" stop-opacity=".8"/><stop offset="1" stop-color="#376f8f" stop-opacity="0"/></radialGradient>
+<filter id="shadow"><feGaussianBlur stdDeviation="15"/></filter>
+<filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
+<pattern id="texture" width="53" height="41" patternUnits="userSpaceOnUse"><path d="M3 7l5 1m20 12l7-2m8 14l4-1m-34 4l5-3" stroke="#e9e0ca" opacity=".1"/><circle cx="17" cy="17" r="1.2" fill="#172731" opacity=".16"/><circle cx="38" cy="6" r=".9" fill="#fff" opacity=".12"/></pattern>
+</defs>
+<rect width="1024" height="768" fill="url(#sky)"/>
+<circle cx="795" cy="163" r="245" fill="url(#light)"/>
+<path d="M0 371L130 244 216 303 350 201 481 340 582 268 682 345 827 219 1024 345V568H0Z" fill="#455761" opacity=".48"/>
+<path d="M0 414L119 349 242 415 351 301 492 404 630 334 746 414 870 323 1024 407V615H0Z" fill="#596c6c" opacity=".72"/>
+<rect y="481" width="1024" height="287" fill="url(#earth)"/>
+<path d="M0 563Q230 512 439 556T1024 542V768H0Z" fill="#39474a" opacity=".27"/>
+<ellipse cx="516" cy="629" rx="390" ry="52" fill="#0c1b24" opacity=".38" filter="url(#shadow)"/>
+<path d="M69 599L261 503 776 503 951 600 804 674H218Z" fill="#536b70" stroke="#8d9f99" stroke-width="5"/><path d="M181 578V376L361 293 695 293 846 376V578L695 634H361Z" fill="url(#dark)" stroke="#809a9a" stroke-width="6"/><path d="M181 376L361 293H695L846 376 695 432H361Z" fill="url(#metal)" stroke="#465e66" stroke-width="5"/><path d="M361 432H695V634H361Z" fill="#253f4b" stroke="#879c9c" stroke-width="5"/><path d="M181 376L361 432V634L181 578Z" fill="#49616b"/><path d="M695 432L846 376V578L695 634Z" fill="#354c56"/><path d="M393 616V456H661V616Z" fill="#102d3a" stroke="#a4a995" stroke-width="6"/><path d="M415 580h225v26H415z" fill="#647c80" stroke="#8da2a0" stroke-width="4"/><path d="M426 584v18" stroke="#2d4d55" stroke-width="3"/><path d="M464 584v18" stroke="#2d4d55" stroke-width="3"/><path d="M502 584v18" stroke="#2d4d55" stroke-width="3"/><path d="M540 584v18" stroke="#2d4d55" stroke-width="3"/><path d="M578 584v18" stroke="#2d4d55" stroke-width="3"/><path d="M616 584v18" stroke="#2d4d55" stroke-width="3"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M430 573v-47l35-42 33 33-9 25M624 573v-47l-35-42-33 33 9 25" stroke="#9c9c89" stroke-width="14"/><path d="M430 573v-47l35-42 33 33-9 25M624 573v-47l-35-42-33 33 9 25" stroke="#dac58d" stroke-width="5"/></g><g fill="#b8d7cc"><circle cx="465" cy="484" r="10"/><circle cx="589" cy="484" r="10"/><circle cx="489" cy="542" r="7"/><circle cx="565" cy="542" r="7"/></g><path d="M511 539h31v39h-31z" fill="url(#metal)" stroke="#a2b5ab" stroke-width="4"/><path d="M496 548l17 9m50-9l-20 9" stroke="#a5f1d5" stroke-width="3"/><g fill="#223c49" stroke="#9fb2ac" stroke-width="3"><path d="M208 421v122l31 11V431Z"/><path d="M252 434v122l31 11V444Z"/><path d="M296 447v122l31 11V457Z"/></g><path d="M736 449l87-37v109l-87 38z" fill="#193a48" stroke="#95ada8" stroke-width="4"/><path d="M750 468l59-26m-59 52l59-26m-59 52l59-26" stroke="#b6d9c7" stroke-width="5"/><path d="M420 302V247h72v55m77 0v-55h72v55" fill="url(#metal)" stroke="#415a62" stroke-width="5"/><path d="M456 246v-48m149 48v-48" stroke="#d3c7a2" stroke-width="7"/>
+<rect width="1024" height="768" fill="url(#texture)"/>
+<rect width="1024" height="768" fill="url(#vignette)"/>
+</svg>
