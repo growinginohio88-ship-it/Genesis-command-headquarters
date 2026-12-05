@@ -115,7 +115,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   if (deal.reparations && tCiv?.alive) {
     state.reparations ??= [];
     state.reparations.push({ from: targetId, to: proposerId, until: (state.turn || 0) + 10, pct: 0.2 });
-    clauses.push('10-turn War Reparations (20% gold)');
+    clauses.push('10-turn War Reparations (5% of current gold per turn)');
   }
 
   // 3. Force Vassalage
@@ -158,7 +158,7 @@ export function executePeaceDeal(state, proposerId, targetId, deal = {}, makePea
   return { ok: true, summary, clauses };
 }
 
-/** Tick active War Reparations each turn: transfer 20% of debtor's gold reserves/income to creditor. */
+/** Tick active War Reparations each turn: transfer approximately 5% of current debtor gold to the creditor. */
 export function tickReparations(state) {
   if (!Array.isArray(state.reparations) || !state.reparations.length) return;
   const keep = [];
