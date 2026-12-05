@@ -1,11 +1,11 @@
 // Original offline vector theatre art. Illustrative silhouettes, not a replay of
 // simulated unit counts or trajectories. Every animation is finite and optional.
 export const FUTURE_OPERATION_IDS = Object.freeze(['orbital_drop','turbolaser_barrage','ion_cannon','orbital_blockade']);
-export const FUTURE_SCENE_IDS = Object.freeze(['land','air','naval','orbital','development','capture',...FUTURE_OPERATION_IDS]);
-const labels = {land:'Future ground engagement',air:'Future air engagement',naval:'Future naval engagement',orbital:'Orbital fleet engagement',development:'Future city development',capture:'Future transfer of control',orbital_drop:'Orbital drop deployment',turbolaser_barrage:'Orbital plasma barrage',ion_cannon:'Ion disruption',orbital_blockade:'Orbital sector blockade'};
+export const FUTURE_SCENE_IDS = Object.freeze(['land','air','naval','orbital','development','capture','siege',...FUTURE_OPERATION_IDS]);
+const labels = {land:'Future ground engagement',air:'Future air engagement',naval:'Future naval engagement',orbital:'Orbital fleet engagement',development:'Future city development',capture:'Future transfer of control',siege:'Future siege',orbital_drop:'Orbital drop deployment',turbolaser_barrage:'Orbital plasma barrage',ion_cannon:'Ion disruption',orbital_blockade:'Orbital sector blockade'};
 export function futureBattleKind(rep) {
   if(rep?.eraId !== 'future') return null;
-  return rep.orbital ? 'orbital' : rep.air ? 'air' : rep.naval ? 'naval' : rep.siege ? null : 'land';
+  return rep.orbital ? 'orbital' : rep.air ? 'air' : rep.naval ? 'naval' : rep.siege ? 'siege' : 'land';
 }
 export function futureCityKind(event, era, hasCity) {
   if(era !== 'future' || !hasCity) return null;
@@ -27,6 +27,7 @@ export function futureSceneSvg(kind, motion=false) {
  if(!space)bg+='<path d="M0 395L160 300 280 365 422 278 620 374 790 295 960 381V540H0Z" fill="#334b58"/><path d="M0 430L960 401V540H0Z" fill="'+(sea?'#294e62':'#555f58')+'"/>';
  let body='';
  switch(kind){
+ case 'siege':
  case 'land':body=walker(210,376,1.3)+walker(740,370,1.3,true)+walker(113,415,.7)+walker(845,417,.7,true)+beam(296,367,655,361,'#a7e8d9',motion)+ring(655,361,24,'#dbbd83',motion);break;
  case 'air':body=moving(fighter(270,210,1.5)+fighter(185,262,.85),'x',-85,55,2.6,motion)+moving(fighter(680,225,1.3,true)+fighter(790,160,.85,true),'x',85,-55,2.6,motion)+ring(480,232,80,'#84b9ce',motion);break;
  case 'naval':body=ship(250,412,1.7)+ship(725,403,1.5,true)+beam(390,412,600,403,'#9be2d9',motion)+ring(600,403,34,'#dbbd83',motion)+'<path d="M40 455Q160 445 280 455T520 455T760 455T960 455" fill="none" stroke="#9bbdc1" opacity=".5"/>';break;
@@ -40,8 +41,10 @@ export function futureSceneSvg(kind, motion=false) {
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="100%" style="display:block;max-height:240px;background:#101e31" role="img" aria-label="'+labels[kind]+'">'+bg+body+'<rect x="8" y="8" width="944" height="524" fill="none" stroke="#b09a6c" stroke-width="2" opacity=".55"/></svg>';
 }
+import { wo026Scene } from './wo026_cinematics.js';
 export function futureSceneHtml(kind,prefs,reduced=false){
  if(prefs?.cinematics===false||!FUTURE_SCENE_IDS.includes(kind))return '';
+ const media=wo026Scene(kind,prefs,reduced,labels[kind]); if(media)return media;
  return '<figure class="wo025-scene future-theatre">'+futureSceneSvg(kind,!prefs?.motion&&!reduced)+'<figcaption>'+labels[kind]+' · schematic illustration, not a tactical replay</figcaption></figure>';
 }
 

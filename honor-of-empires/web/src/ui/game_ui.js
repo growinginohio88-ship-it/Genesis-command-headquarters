@@ -25,6 +25,7 @@ import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
 import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
 import { futureSceneHtml, futureBattleKind, futureCityKind, spaceArtThumb } from './future_visuals.js';
+import { wo026BattleScene } from './wo026_cinematics.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
@@ -1007,7 +1008,7 @@ export class GameUI {
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
     const battleSceneId = battleClipId(rep);
-    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
+    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || wo026BattleScene(rep,this.prefs,reducedMotion()) || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
     const fallbackEra = eraKey(rep.eraId);
     const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =

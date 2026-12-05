@@ -44,7 +44,7 @@ export function knownSet(known) {
   if (!e || e.n !== known.length) { e = { n: known.length, set: new Set(known) }; _knownSets.set(known, e); }
   return e.set;
 }
-export const knows = (state, civId, techId) => !!knownSet(state.research[civId]?.known)?.has(techId);
+export const knows = (state, civId, techId) => !!knownSet(state.research?.[civId]?.known)?.has(techId);
 /** Technologies with nation-wide effects (Future Era: doomsday power, counters, Global Network…). */
 const EFFECT_TECHS = TECHS.filter(t => t.effects);
 /** Future Era: modifiers from technologies, Future Tech levels and finished megaprojects (WeakMap cached). */

@@ -22,7 +22,7 @@ export const COUNCIL_AUTO_DESC = {
   infrastructure: 'Invests surplus in reconstruction using the national decision and cooldown.',
   diplomacy:      'Runs validated reconnaissance against wartime enemies, keeping reserves.',
   logistics:      'Improves reinforcement speed in supplied friendly land; replacements consume manpower.',
-  space:          'Auto-accelerates Space Colony growth & orbital power readiness.',
+  space:          'Accelerates en-route colony arrivals; never launches colonies or spends on your behalf.',
 };
 
 export function isCouncilAuto(state, civId, seatId) {

@@ -95,7 +95,12 @@ jobs:
         working-directory: honor-of-empires/native/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease assembleDebug
+          # Transient upstream Maven errors must not discard an otherwise valid candidate.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon bundleRelease assembleDebug; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 10))
+          done
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
           ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
