@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — CEO-directed rewarding systems refinement
+Last updated: 2026-12-05 — pre-packaging / Claude master review checkpoint
 
 ## Canonical source
 
@@ -48,6 +48,13 @@ The earlier combined baseline passed [reliability CI](https://github.com/growing
 | Mobile quality | Compact high-quality local assets, optional motion/performance settings, no mandatory online download; do not sacrifice approved visual/audio identity merely to pass size. |
 
 Open gates: complete eight-era scenario and campaign balance validation, phone layouts and automation coverage, historical population scaling and tactical renewal decision, art/cinematic runtime integration, audio listening, actual compact-size measurement and beta acceptance. No new map geometry or unapproved feature redesign. 
+
+## Packaging checkpoint
+- The gameplay and sound source at 9819389988b71cf8c8663b085f550332f2260b4d passed both [reliability](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47584131595) and [Android build/emulator](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47584131505).
+- The optional compact-media revision 2eed5ca4 failed a native build because Maven dependencies could not be resolved; reliability CI passed. Added bounded retry to the Gradle build rather than changing dependency versions without evidence.
+- Pre-package changes e235e69d and a3b974c4: default war-goal costs match explicit goals; WO-026 routes use actual installed registry, keep WO-025/vector fallbacks, space event metadata and reduced-motion support; native verification checks 30 unique entries and per-file checksums. The intermediate e235e69d reliability run failed the future-art regression; a3b974c4 restores the existing ten-scene vector contract. Current revision's CI/Android acceptance must be checked independently.
+- The complete WO-026 runtime add-on is assembled from both existing deliveries (22,437,662 bytes, SHA256 7c697c8d08ab4adf231c04615c5899badcdf4a7f9265c059c9999d269aeefea8). It includes 30 muted 5-second H.264 videos at 800x450/24fps, 30 WebP posters, manifest, and populated registry. File transfer to GitHub has not happened; apply the add-on at repository root before building the full cinematic candidate. No new art request required. See [Claude master handoff](../honor-of-empires/docs/CLAUDE_MASTER_REVIEW_HANDOFF.md).
+- Packaging review is distinct from beta certification. No long campaign or physical phone acceptance claimed, no compact APK size guarantee, no public release.
 
 ## Repository housekeeping
 
