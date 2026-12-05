@@ -63,7 +63,7 @@ export function mapInfo(st, hit) {
     case 'town': {
       const site = townSites(tid)[hit.site], town = townAt(st, tid, hit.site);
       if (!site) return { title: 'Town site', sub: where, rows, tid };
-      if (!town) return { title: esc(site.n), sub: `Open town site · ${where}`, rows: [['Road', site.r ? `to ${esc(nameOf(st, site.r))}` : 'by the shore']], note: 'Found a village here from the city panel. It grows along the road and takes the focus you choose.', tid };
+      if (!town) return { title: esc(site.n), sub: `${hit.townArtStatus === 'under_construction' ? 'Founding queued' : hit.townArtStatus === 'burned_ruined' ? 'Ruined town site' : 'Open town site'} · ${where}`, rows: [['Road', site.r ? `to ${esc(nameOf(st, site.r))}` : 'by the shore']], note: 'Found a village here from the city panel. It grows along the road and takes the focus you choose.', tid };
       const f = TOWN_FOCI[town.focus];
       rows.push(['Focus', `${f.icon} ${esc(f.name)}`]);
       for (const l of [2, 3]) if (f.bonus[l]) rows.push([`${town.level >= l ? '✓' : '○'} ${esc(f.bonus[l].name)}`, `at ${esc(TOWN_LEVELS[l - 1].name)}`]);

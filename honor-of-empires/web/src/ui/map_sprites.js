@@ -6,6 +6,7 @@ import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
+import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
 const FOUNDATIONAL_PEOPLE = {
@@ -473,3 +474,21 @@ export function drawRoadPaths(ctx, paths, tier, k = 1, surface = 'stone') {
   }
   ctx.restore();
 }
+
+/* ART-WO-027: use the same culture identity as the capital; expansion cultures
+ * without their own WO-027 set inherit the six-people homeland classification. */
+export function townArtCulture(civ, tid) {
+  const art = artCulture(civ, tid);
+  const land = MAP.byId.get(civ?.capitalId ?? tid) || MAP.byId.get(tid);
+  const inferred = land ? FOUNDATIONAL_PEOPLE[peopleOfLand(land)] : null;
+  return townCulture(art, inferred);
+}
+export function townArtPaths(civ, tid, town, status = null, distant = false) {
+  return { base: townSpritePath(civ?.eraId, townArtCulture(civ, tid), town?.level),
+    badge: townBadgePath(town?.focus), overlay: status ? townOverlayPath(status, town?.level, distant) : null };
+}
+export function townArtImages(civ, tid, town, status = null, distant = false) {
+  const p = townArtPaths(civ, tid, town, status, distant);
+  return Object.fromEntries(Object.entries(p).map(([k,v]) => [k,v ? fileSprite(v) : null]));
+}
+export function townFocusBadgePath(focus) { return townBadgePath(focus); }

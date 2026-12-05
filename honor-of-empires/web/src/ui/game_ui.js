@@ -61,6 +61,7 @@ const pplN = (k) => k >= 1e6 ? `${(k / 1e6).toFixed(2)}B` : k >= 1000 ? `${(k / 
 const scaleOf = (st, t) => popScale(st.civilizations[t?.owner]?.eraId ?? st.civilizations[st.playerCivilizationId]?.eraId);
 const ppl = (st, t) => pplN(t.pop * scaleOf(st, t));
 import { TOWN_FOCI, TOWN_LEVELS, TOWN_MAX_LEVEL, townSites, townsOf, townAt, townSlots, townLevelCap, townEffects, townNeeds, foundTownCost, upgradeTownCost } from '../sim/towns.js';
+import { townArtPaths, townFocusBadgePath } from './map_sprites.js';
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || !!globalThis.document?.body?.classList.contains('no-motion');
 // One approved scene or its exact still; approved loop seams were not certified.
@@ -797,11 +798,14 @@ export class GameUI {
   townsSection(tid) {
     const st = this.st, sites = townSites(tid); if (!sites.length) return '';
     const mt = terr(tid), towns = townsOf(st, tid), slots = townSlots(st, tid), pid = this.s.playerId;
+    const townCiv = st.civilizations[st.territories[tid]?.owner];
+    const focusIcon = (id, f) => `<img src="${townFocusBadgePath(id)}" width="18" height="18" alt="" style="vertical-align:middle;object-fit:contain"> ${esc(f.name)}`;
+    const artThumb = (town, status = null) => { const p = townArtPaths(townCiv, tid, town, status); return `<span style="position:relative;display:inline-block;flex:0 0 52px;width:52px;height:52px"><img src="${p.base}" width="52" height="52" alt="" style="object-fit:contain">${p.overlay ? `<img src="${p.overlay}" width="52" height="52" alt="" style="position:absolute;inset:0">` : ''} </span>`; };
     const pace = civPace(st, pid); // flat yields are per year in the economy: show them per turn
     const effText = (m, sign = '+') => Object.entries(m).filter(([k]) => TOWN_EFFECT_LABEL[k]).map(([k, v]) => `${sign}${fmtEff(k, PCT_KEYS.has(k) || k === 'stability' || k === 'tradeRoutes' || k === 'startRank' ? v : v * pace)} ${TOWN_EFFECT_LABEL[k]}`).join(', ');
     const focusChips = (mk, current) => Object.entries(TOWN_FOCI).filter(([id, f]) => id !== current && (!f.coastal || mt.coastal)).map(([id, f]) => {
       const o = mk(id); const v = this.probe(o);
-      return `<button class="act sm" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : `title="${esc(f.text)}"`}>${f.icon} ${esc(f.name)}</button>`;
+      return `<button class="act sm" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : `title="${esc(f.text)}"`}>${focusIcon(id, f)}</button>`;
     }).join('');
     let h = `<div class="sec">TOWNS · ${towns.length}/${slots} OF ${sites.length} SITES</div><p class="note">Towns grow along the roads. Your city supports ${slots} town${slots === 1 ? '' : 's'}; a town grows no larger than the city. Each focus yields more as the town grows, has needs, and unlocks a bonus at Town and City.</p>`;
     sites.forEach((site, i) => {
@@ -811,7 +815,7 @@ export class GameUI {
       if (town) {
         const f = TOWN_FOCI[town.focus], lvl = TOWN_LEVELS[town.level - 1];
         const bonuses = [2, 3].map(l => f.bonus[l] ? `${town.level >= l ? '✓' : '○'} ${esc(f.bonus[l].name)} (${esc(TOWN_LEVELS[l - 1].name)}): ${esc(effText(f.bonus[l].effects))}` : '').filter(Boolean).join('<br>');
-        h += `<div class="row grow"><div class="main"><b>${f.icon} ${esc(site.n)} · ${esc(lvl.name)} · ${esc(f.name)}</b><span>${esc(effText(townEffects(town)))}${Object.keys(townNeeds(town)).length ? ` · needs ${esc(effText(townNeeds(town), '−'))}` : ''} per turn</span><span class="note">${bonuses}</span>`;
+        h += `<div class="row grow">${artThumb(town, pend.some(o=>o.type==='upgrade_town') ? 'under_construction' : null)}<div class="main"><b>${esc(site.n)} · ${esc(lvl.name)} · ${focusIcon(town.focus,f)}</b><span>${esc(effText(townEffects(town)))}${Object.keys(townNeeds(town)).length ? ` · needs ${esc(effText(townNeeds(town), '−'))}` : ''} per turn</span><span class="note">${bonuses}</span>`;
         if (town.level < TOWN_MAX_LEVEL) {
           const o = { type: 'upgrade_town', territoryId: tid, site: i }; const v = this.probe(o);
           h += `<span class="cost">Grow to ${esc(TOWN_LEVELS[town.level].name)}: ${costText(upgradeTownCost(st, pid, town.level + 1))}</span>${v !== true && !pend.length ? `<span class="why">${esc(v)}</span>` : ''}</div>${pendTag || `<button class="act primary" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>GROW</button>`}</div>`;
@@ -819,7 +823,7 @@ export class GameUI {
         if (!pend.length) h += `<details class="auto"><summary>CHANGE FOCUS</summary><div class="acts">${focusChips(id => ({ type: 'set_town_focus', territoryId: tid, site: i, focus: id }), town.focus)}</div></details>`;
       } else {
         const probe = this.probe({ type: 'found_town', territoryId: tid, site: i, focus: 'farming' });
-        h += `<div class="row"><div class="main"><b>○ ${esc(site.n)}</b><span>${site.r ? `On the road to ${esc(terr(site.r)?.name ?? '')}` : 'By the shore'}${site.h ? '' : ' · unnamed site'}</span><span class="cost">Found a village: ${costText(foundTownCost(st, pid))}</span>${probe !== true && !pend.length ? `<span class="why">${esc(probe)}</span>` : ''}</div>${pendTag}</div>`;
+        h += `<div class="row">${pend.some(o=>o.type==='found_town') ? artThumb({level:1},'under_construction') : st.townArtRuins?.[tid]?.[i] ? artThumb(st.townArtRuins[tid][i],'burned_ruined') : ''}<div class="main"><b>○ ${esc(site.n)}</b><span>${site.r ? `On the road to ${esc(terr(site.r)?.name ?? '')}` : 'By the shore'}${site.h ? '' : ' · unnamed site'}</span><span class="cost">Found a village: ${costText(foundTownCost(st, pid))}</span>${probe !== true && !pend.length ? `<span class="why">${esc(probe)}</span>` : ''}</div>${pendTag}</div>`;
         if (!pend.length && probe === true) h += `<div class="acts">${focusChips(id => ({ type: 'found_town', territoryId: tid, site: i, focus: id }), null)}</div>`;
       }
     });

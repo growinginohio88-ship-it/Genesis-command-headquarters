@@ -154,6 +154,7 @@ export function applyTownOrder(state, o, ctx) {
   const civ = state.civilizations[o.civId];
   switch (o.type) {
     case 'found_town': {
+      if (state.townArtRuins?.[o.territoryId]) { delete state.townArtRuins[o.territoryId][o.site]; if (!Object.keys(state.townArtRuins[o.territoryId]).length) delete state.townArtRuins[o.territoryId]; }
       const list = (state.towns[o.territoryId] ??= []);
       list.push({ site: o.site, level: 1, focus: o.focus, founded: state.turn, focusTurn: state.turn });
       list.sort((a, b) => a.site - b.site);
@@ -171,10 +172,15 @@ export function applyTownOrder(state, o, ctx) {
 }
 
 /* ---------- war ---------- */
+// ART-WO-027: cosmetic-only record of actual destroyed towns. Old saves need no migration.
+function recordTownArtRuin(state, tid, town, level = town.level) {
+  state.townArtRuins ??= {};
+  (state.townArtRuins[tid] ??= {})[town.site] = { level, focus: town.focus, ownerId: state.territories[tid]?.owner };
+}
 /** Conquest: an occupied territory's towns may lose a level; a sack costs each a level; razing burns them all. */
 export function townsOnCapture(state, tid, fate, r) {
   const list = state.towns?.[tid]; if (!list?.length) return;
-  if (fate === 'raze') { delete state.towns[tid]; return; }
+  if (fate === 'raze') { for (const town of list) recordTownArtRuin(state, tid, town); delete state.towns[tid]; return; }
   for (const t of list) if (t.level > 1 && (fate === 'sack' || r?.chance(0.5))) t.level -= 1;
 }
 /** A raid burns the largest town down a level; a village burns away. Returns the town's name, or null. */
@@ -183,7 +189,7 @@ export function townsOnRaid(state, tid) {
   const t = list.slice().sort((a, b) => b.level - a.level || a.site - b.site)[0];
   const name = townName(tid, t.site);
   t.level -= 1;
-  if (t.level <= 0) { state.towns[tid] = list.filter(x => x !== t); if (!state.towns[tid].length) delete state.towns[tid]; }
+  if (t.level <= 0) { recordTownArtRuin(state, tid, t, 1); state.towns[tid] = list.filter(x => x !== t); if (!state.towns[tid].length) delete state.towns[tid]; }
   return name;
 }
 
