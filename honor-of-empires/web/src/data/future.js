@@ -18,6 +18,9 @@ export const DOOM_TRACKS = {
   vacuum: { name: 'Vacuum Energy', icon: '✺', techs: ['vacuum_energy'], counter: 'containment_fields', catastrophe: 'Reactor Cascade',
     text: 'A vacuum reactor tears. The capital that housed it is gone, and its neighbours burn.' },
 };
+/** Build 1.1 (CEO direction): the Doomsday Clock starts the first time any nation researches one of these endgame
+ *  technologies: Nuclear Fission in the Modern era, or any doomsday technology. */
+export const DOOM_START_TECHS = ['nuclear_fission', ...Object.values(DOOM_TRACKS).flatMap(t => t.techs)];
 export const DOOM_TRACK_OF = Object.fromEntries(Object.entries(DOOM_TRACKS).flatMap(([k, t]) => t.techs.map(x => [x, k])));
 export const COUNTER_OF = Object.fromEntries(Object.entries(DOOM_TRACKS).map(([k, t]) => [t.counter, k]));
 
