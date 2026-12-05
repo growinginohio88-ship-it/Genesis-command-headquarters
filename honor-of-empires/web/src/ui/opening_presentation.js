@@ -1,0 +1,24 @@
+import {eraBannerArt} from './art.js';
+import {ERAS,GOVERNMENT_BY_ID} from '../data/rules.js';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PROFILES={
+ ancient:['THE FIRST SETTLEMENT','A new people takes root.','Build your settlement, gather resources and discover the technologies that will shape your civilization.'],
+ bronze:['THE AGE OF KINGDOMS','Your kingdom stands at the dawn of bronze.','Develop cities, secure trade and resources, and strengthen your armies.'],
+ iron:['THE AGE OF EMPIRES','Your realm enters an age of iron and ambition.','Strengthen cities and armies, build alliances and shape the balance of power.'],
+ medieval:['THE MEDIEVAL REALM','Your realm stands among rival crowns.','Develop your economy, fortifications and military; decide where diplomacy or conquest serves your people.'],
+ renaissance:['A WORLD REAWAKENED','A new age of discovery and statecraft begins.','Advance knowledge, develop trade and pursue the technologies that open new horizons.'],
+ industrial:['THE INDUSTRIAL AGE','Industry is transforming the balance of nations.','Build your economy and transport network, modernize your forces and secure strategic resources.'],
+ modern:['THE MODERN WORLD','Your nation faces a world of powerful rivals.','Manage industry, strategic reserves, military readiness and international relations.'],
+ future:['BEYOND THE HORIZON','Your civilization stands at the threshold of a new frontier.','Develop advanced technology, sustain your economy and explore the opportunities beyond Earth.']
+};
+export function openingProfile(era){const p=PROFILES[era]||PROFILES.ancient;return {title:p[0],lead:p[1],guidance:p[2],name:ERAS.find(e=>e.id===era)?.name||era,art:eraBannerArt(era)};}
+export function openingIntro(state,capitalName){
+ const civ=state.civilizations[state.playerCivilizationId],era=civ.eraId,p=openingProfile(era);
+ const owned=Object.values(state.territories).filter(t=>t.owner===civ.id).length;
+ const rivals=Object.values(state.civilizations).filter(c=>c.id!==civ.id&&c.alive).length;
+ const gov=GOVERNMENT_BY_ID[civ.government]?.name||'Campaign government';
+ const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
+ const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
+ const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Rival nations',rivals]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
+ return {title,html:'<article class="opening-intro"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. End Turn advances the campaign when you are ready.</p></article>'};
+}
