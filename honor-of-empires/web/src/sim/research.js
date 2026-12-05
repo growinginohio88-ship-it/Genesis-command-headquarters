@@ -10,7 +10,11 @@ for (const t of Object.values(TECH_BY_ID)) if (!t.repeatable) ERA_TECH_COUNT[t.e
 export const eraTechCount = (eraId) => ERA_TECH_COUNT[eraId] || 0;
 /** How many of an era's technologies a nation knows. */
 export function knownInEra(state, civId, eraId) {
-  let n = 0; for (const id of state?.research?.[civId]?.known || []) if (TECH_BY_ID[id]?.era === eraId) n++;
+  let n = 0;
+  for (const id of new Set(state?.research?.[civId]?.known || [])) {
+    const tech = TECH_BY_ID[id];
+    if (tech?.era === eraId && !tech.repeatable) n++;
+  }
   return n;
 }
 /** Technologies of its era a breakthrough needs known first (excluding the breakthrough itself). */
