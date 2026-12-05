@@ -14,8 +14,8 @@ export const SLOTS = ['auto', '1', '2', '3'];
 
 export function previewWorld(settings) {
   const seed = settings.seed ?? Math.floor(Math.random() * 1e9);
-  const world = generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix ?? 'Balanced Mix' });
-  return { seed, world, eligible: eligibleStarts(world.owners, settings.people, settings.selectedNationId) };
+  const world = generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix ?? 'Balanced Mix', nationSize: settings.nationSize, placement: settings.placement, people: settings.people });
+  return { seed, world, eligible: world.eligible ?? eligibleStarts(world.owners, settings.people, settings.selectedNationId) };
 }
 
 /** Saves from before the 0.16 sea-zone cleanup name zones that were merged away: point them at the zone they joined. */
