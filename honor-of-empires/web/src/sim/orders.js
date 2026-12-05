@@ -41,7 +41,7 @@ import { shiftFaith, setFaithWhole } from './faith_shares.js';
 import { missionTargetOk } from './religion.js';
 import { opinionOf } from './opinion.js';
 import { canForgeClaim, canRenounce, forgeCost } from './claims.js';
-import { checkWarGoal } from './war_goals.js';
+import { checkWarGoal, pickWarGoal } from './war_goals.js';
 /** Gross gold income per turn (before upkeep), for loan limits. */
 export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(state, civId).gold * civPace(state, civId)); }
 
@@ -120,7 +120,7 @@ export function orderCost(state, o) {
     case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
-    case 'diplomacy': return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: ({conquest:20,subjugate:15,humiliate:10})[o.warGoal] || 5 } : o.action === 'denounce' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
+    case 'diplomacy': return o.action === 'fabricate_claim' ? forgeCost(state, o.civId) : o.action === 'declare_war' ? { influence: ({conquest:20,subjugate:15,humiliate:10})[o.warGoal || pickWarGoal(state,o.civId,o.targetCivId).id] || 5 } : o.action === 'denounce' ? { influence: 5 } : o.action === 'gift_gold' ? { gold: o.amount || 0 } : o.action === 'propose_alliance' ? { influence: 5 } : o.action === 'royal_marriage' ? { influence: 20, gold: 50 } : o.action === 'demand_vassal' ? { influence: 10 } : o.action === 'propose_arms_reduction' ? { influence: 10 } : o.action === 'propose_disarmament' ? { influence: 20 } : {};
     case 'transform': return { influence: o.nodeId === 'ai_empire' ? 30 : (TRANSFORMATION_BY_ID[o.nodeId]?.cost.influence || 0) }; // charged inside applyTransformation
     default: return TOWN_ORDERS[o.type] != null ? townOrderCost(state, o) : FUTURE_ORDERS[o.type] != null ? futureCost(state, o) : {};
   }

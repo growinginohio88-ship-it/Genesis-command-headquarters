@@ -40,8 +40,10 @@ export function futureSceneSvg(kind, motion=false) {
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="100%" style="display:block;max-height:240px;background:#101e31" role="img" aria-label="'+labels[kind]+'">'+bg+body+'<rect x="8" y="8" width="944" height="524" fill="none" stroke="#b09a6c" stroke-width="2" opacity=".55"/></svg>';
 }
+import { wo026Scene } from './wo026_cinematics.js';
 export function futureSceneHtml(kind,prefs,reduced=false){
  if(prefs?.cinematics===false||!FUTURE_SCENE_IDS.includes(kind))return '';
+ const media=wo026Scene(kind,prefs,reduced,labels[kind]); if(media)return media;
  return '<figure class="wo025-scene future-theatre">'+futureSceneSvg(kind,!prefs?.motion&&!reduced)+'<figcaption>'+labels[kind]+' · schematic illustration, not a tactical replay</figcaption></figure>';
 }
 

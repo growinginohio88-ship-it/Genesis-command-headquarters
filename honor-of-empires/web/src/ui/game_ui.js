@@ -25,6 +25,7 @@ import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
 import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
 import { futureSceneHtml, futureBattleKind, futureCityKind, spaceArtThumb } from './future_visuals.js';
+import { wo026BattleScene, wo026SpaceScene } from './wo026_cinematics.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
@@ -433,7 +434,7 @@ export class GameUI {
       const br = reports.find(x => x.id === bid);
       const battleEra = br?.eraId || this.player()?.eraId || 'ancient';
       if (br?.territoryId) this.map.triggerEffect(br.naval ? 'naval' : 'clash', br.territoryId);
-      if (idx === 0 || !auto) this.playCue('battle', battleEra);
+      if (idx === 0 && auto) this.playCue('battle', battleEra, br);
       if (auto) {
         if (br) this.toast(`${br.name}: ${br.winnerId === pid ? br.winRankLabel : br.loseRankLabel}`);
         showBattles(idx + 1);
@@ -467,8 +468,9 @@ export class GameUI {
     const citySceneId = cityEvent && cityClipId(cityEvent, this.st.civilizations?.[this.st.territories?.[cityEvent.territoryId]?.owner]?.eraId, !!this.st.cities?.[cityEvent.territoryId]);
     const futureCity = (this.st.newsLog || []).find(n => n.turn === this.st.turn && (n.civIds || []).includes(pid) && futureCityKind(n, this.st.civilizations?.[this.st.territories?.[n.territoryId]?.owner]?.eraId, !!this.st.cities?.[n.territoryId]));
     const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development') || (futureCity ? futureSceneHtml(futureCityKind(futureCity, this.st.civilizations?.[this.st.territories?.[futureCity.territoryId]?.owner]?.eraId, true), this.prefs, reducedMotion()) : '');
+    const spaceScene = (this.st.newsLog || []).filter(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)).map(n=>wo026SpaceScene(n,this.prefs,reducedMotion())).find(Boolean)||'';
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
-    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
+    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene || spaceScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
   }
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
@@ -487,7 +489,7 @@ export class GameUI {
     } catch {}
   }
   shakeMap() {
-    if (document.body.classList.contains('no-motion')) return;
+    if (reducedMotion() || this.prefs?.motion) return;
     const el = this.$('map-host'); if (!el) return;
     el.classList.remove('map-shake'); void el.offsetWidth; el.classList.add('map-shake');
     setTimeout(() => el.classList.remove('map-shake'), 480);
@@ -514,8 +516,8 @@ export class GameUI {
       if (o.type === 'recruit') this.playCue('recruit', curEra, UNIT_BY_ID[o.unitId]);
       else if (o.type === 'build' || o.type === 'build_walls' || o.type === 'build_road' || o.type === 'upgrade_city') this.playCue('build', curEra);
       else if (o.type === 'research') this.playCue('research', curEra);
-      else if (o.type === 'move' || o.type === 'form_army' || o.type === 'form_fleet') this.playCue('march', curEra);
-      else if (o.type === 'pass_law' || o.type === 'set_government' || o.type === 'enact_decision') this.playCue('decree', curEra);
+      else if (o.type === 'army_move' || o.type === 'move' || o.type === 'form_army' || o.type === 'form_fleet') this.playCue('march', curEra);
+      else if (o.type === 'toggle_law' || o.type === 'pass_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'enact_decision') this.playCue('decree', curEra);
       else if (o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade')) this.playCue('coin', curEra);
       if (o.type === 'diplomacy' && o.action === 'declare_war') {
         const tgt = this.st.civilizations?.[o.targetCivId];
@@ -1007,7 +1009,7 @@ export class GameUI {
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
     const battleSceneId = battleClipId(rep);
-    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
+    const scene = wo026BattleScene(rep,this.prefs,reducedMotion()) || approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
     const fallbackEra = eraKey(rep.eraId);
     const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =
@@ -1065,8 +1067,7 @@ export class GameUI {
     });
     this.root.append(m);
     const battleEra = rep.eraId || this.player()?.eraId || 'ancient';
-    this.playCue('battle', battleEra);
-    this.playCue('battle_impact', battleEra);
+    this.playCue('battle', battleEra, rep);
     if (rep.isLegendary || ((att.deployed || 0) + (def.deployed || 0)) > 8000) this.shakeMap();
     requestAnimationFrame(() => {
       const calm = document.body.classList.contains('no-motion') ||
@@ -2239,7 +2240,7 @@ export class GameUI {
       const aid = b.dataset.id, tid = b.dataset.t;
       const res = this.s.commitImmediate(draft => fireArtilleryBarrage(draft, this.s.playerId, aid, tid, terr, (ev) => { draft.newsLog ??= []; draft.newsLog.push({ turn: draft.turn, ...ev }); }));
       this.toast(res.ok ? res.summary : res.reason, !res.ok);
-      if (res.ok) { this.playCue('orbital'); this.shakeMap(); this.map.triggerEffect('artillery', res.toTid, res.fromTid); this.refresh(); }
+      if (res.ok) { this.playCue('artillery'); this.shakeMap(); this.map.triggerEffect('artillery', res.toTid, res.fromTid); this.refresh(); }
       return;
     }
         if (a === 'council-auto') {

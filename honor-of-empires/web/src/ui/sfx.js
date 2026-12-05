@@ -12,7 +12,10 @@
  *    tactical march drum, brass turn bell, war horn, orbital strike, and triumph fanfare.
  */
 
+import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
+
 let _ac = null;
+let _mix = null;
 let _noiseBuf = null;
 // Never play or resume sounds while the application is backgrounded.
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
@@ -26,7 +29,17 @@ function getCtx() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    if (!_ac) _ac = new AC();
+    if (!_ac) {
+      _ac = new AC();
+      if (_ac.createDynamicsCompressor) {
+        _mix = _ac.createDynamicsCompressor();
+        _mix.threshold.value = -18;
+        _mix.ratio.value = 6;
+        _mix.attack.value = 0.003;
+        _mix.release.value = 0.18;
+        _mix.connect(_ac.destination);
+      }
+    }
     if (_ac.state === 'suspended') _ac.resume().catch(() => {});
     return _ac;
   } catch {
@@ -55,7 +68,7 @@ function tone(ac, { type = 'triangle', f0 = 440, f1 = null, t = 0, dur = 0.1, ga
   g.gain.linearRampToValueAtTime(gain, now + Math.min(attack, dur * 0.4));
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   osc.connect(g);
-  g.connect(ac.destination);
+  g.connect(_mix || ac.destination);
   osc.start(now);
   osc.stop(now + dur + 0.02);
 }
@@ -74,7 +87,7 @@ function noiseBurst(ac, { t = 0, dur = 0.08, gain = 0.1, filter = 'bandpass', fr
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   src.connect(flt);
   flt.connect(g);
-  g.connect(ac.destination);
+  g.connect(_mix || ac.destination);
   src.start(now, Math.random() * 0.4, dur + 0.02);
 }
 
@@ -100,8 +113,28 @@ export function playClick() {
 }
 
 /** Era-specific automated battle soundscape */
-export function playBattleSfx(eraId = 'ancient') {
+export function battleAudioEra(report, fallback = 'ancient') {
+  const ids = report?.soundUnitIds || [];
+  const eras = ids.map(id => UNIT_BY_ID[id]).filter(Boolean).map(u => u.era || TECH_BY_ID[u.requires]?.era).filter(e => ERAS.some(x => x.id === e));
+  return eras.length ? eras.sort((a,b) => ERAS.findIndex(e => e.id === b) - ERAS.findIndex(e => e.id === a))[0] : fallback;
+}
+export function playBattleSfx(eraId = 'ancient', report = null) {
   const ac = getCtx(); if (!ac) return;
+  eraId = battleAudioEra(report, eraId);
+  const early = ['ancient','bronze','iron','medieval'].includes(eraId);
+  if (report?.naval) {
+    noiseBurst(ac, {t:0,dur:0.75,gain:0.07,filter:'lowpass',freq:420,freqEnd:180,q:0.7});
+    if (early) {
+      [0.13,0.36,0.55].forEach((t,i) => { noiseBurst(ac,{t,dur:0.09,gain:0.075,filter:'bandpass',freq:650+i*120,q:1.8}); swordClash(ac,t+0.03,0.8+i*0.1,0.06); });
+    } else {
+      cannonBoom(ac,0.14,0.11); cannonBoom(ac,0.57,0.09);
+    }
+    return;
+  }
+  if (report?.siege && early) {
+    [0.08,0.42,0.71].forEach((t,i) => { tone(ac,{type:'sine',f0:100-i*9,f1:42,t,dur:0.18,gain:0.11}); noiseBurst(ac,{t,dur:0.19,gain:0.09,filter:'lowpass',freq:620,freqEnd:190}); });
+    return;
+  }
   if (eraId === 'ancient') {
     // Wooden shields, spear impacts, war horn
     tone(ac, { type: 'sawtooth', f0: 138, f1: 118, t: 0.02, dur: 0.45, gain: 0.06, attack: 0.06 });
@@ -249,6 +282,11 @@ export function playTurnSfx() {
 /** Sharp impact transient timed to visual combat bursts / ground-control animation peak */
 export function playBattleImpact(eraId = 'ancient') {
   const ac = getCtx(); if (!ac) return;
+  if (['ancient','bronze','iron','medieval'].includes(eraId)) {
+    swordClash(ac,0.03,0.85+Math.random()*0.25,0.09);
+    tone(ac,{type:'sine',f0:120,f1:47,dur:0.12,gain:0.085});
+    return;
+  }
   cannonBoom(ac, 0, 0.14);
   noiseBurst(ac, { t: 0.02, dur: 0.12, gain: 0.11, filter: 'bandpass', freq: 1200, freqEnd: 280, q: 1.4 });
   if (eraId === 'future') {
@@ -264,7 +302,12 @@ export function playBattleImpact(eraId = 'ancient') {
 export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
   switch (tier) {
     case 'click': return playClick();
-    case 'battle': return playBattleSfx(eraId);
+    case 'battle': return playBattleSfx(eraId, extra);
+    case 'artillery': {
+      const ac = getCtx(); if (!ac) return;
+      if (['ancient','bronze','iron','medieval'].includes(eraId)) return playBattleImpact(eraId);
+      cannonBoom(ac,0,0.13); cannonBoom(ac,0.29,0.08); return;
+    }
     case 'battle_impact': return playBattleImpact(eraId);
     case 'recruit': return playRecruitSfx(eraId, extra);
     case 'build': return playBuildSfx();

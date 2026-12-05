@@ -21,6 +21,11 @@ on:
       - "tests/**"
       - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:
+    inputs:
+      compact_media:
+        description: 'Experimental compact offline audio candidate (retains all tracks)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -29,6 +34,7 @@ env:
   VERSION_CODE: "3"
   VERSION_NAME: "1.1"
   RELEASE_TAG: "honor-of-empires-test"
+  HOE_COMPACT_MEDIA: ${{ inputs.compact_media && '1' || '0' }}
 
 jobs:
   build:
@@ -48,6 +54,10 @@ jobs:
 
       - name: Android SDK platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Install media encoder for compact candidate
+        if: inputs.compact_media
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
@@ -85,10 +95,21 @@ jobs:
         working-directory: honor-of-empires/native/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon bundleRelease assembleDebug
+          # Transient upstream Maven errors must not discard an otherwise valid candidate.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon bundleRelease assembleDebug; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 10))
+          done
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
           ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
+          for f in "$GITHUB_WORKSPACE"/HonorOfEmpires-*.apk "$GITHUB_WORKSPACE"/HonorOfEmpires-*.aab; do
+            bytes=$(stat -c %s "$f")
+            echo "$(basename "$f"): $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$bytes" -ge 100000000 ]; then echo "::warning::$(basename "$f") exceeds 100 MB target"; fi
+          done
+          if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
 
       - name: Record reproducible build manifest
         working-directory: honor-of-empires/native/android

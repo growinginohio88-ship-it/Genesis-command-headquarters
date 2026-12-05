@@ -1230,7 +1230,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   const battleDays = Number(engagement.battleDays) ||
     Math.max(1, engagement.rounds || 1) * battleTempo(s.civilizations[aCiv]?.eraId, s.civilizations[dCiv]?.eraId).roundDays;
   const decidedBy = engagement.decidedBy || "collapse";
-  if (report) Object.assign(report, { battleDays, durationLabel: battleDurationLabel(battleDays), decidedBy, combatProfile: engagement.combatProfile || null, phases: (engagement.log || []).map(entry => ({ ...entry })) });
+  if (report) Object.assign(report, { battleDays, durationLabel: battleDurationLabel(battleDays), decidedBy, combatProfile: engagement.combatProfile || null, soundUnitIds: engagement.soundUnitIds || [], phases: (engagement.log || []).map(entry => ({ ...entry })) });
   const how = decidedBy === "withdrawal" ? ", forcing a withdrawal," : decidedBy === "resolution" ? ", holding the field," : "";
   news(s)({
     kind: engagement.naval ? "navy" : "battle",
@@ -1291,6 +1291,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
   if (engagement.lastAdvancedTurn === s.turn) return;
+  // Retain participating equipment before losses for truthful audiovisual reports.
+  engagement.soundUnitIds = [...new Set([...(engagement.soundUnitIds || []), ...[...att, ...def].flatMap(a => Object.keys(a.units || {}).filter(id => a.units[id] > 0))])];
   // R10: research sets the battle's phase profile (the more advanced side's applies), the era sets its
   // tempo, and the phases run in cycles. Generals of delegated armies choose this phase's plan and
   // tactic now; the player's orders were given between rounds.

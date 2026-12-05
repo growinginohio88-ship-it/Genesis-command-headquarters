@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +72,22 @@ async function verifyImports(file) {
 }
 await verifyImports(path.join(webRoot, 'src/ui/main.js'));
 
+// If WO-026 is present, every activated clip must match its verified runtime manifest.
+const wo026Dir=path.join(webRoot,'src/assets/cinematics/wo026');
+const wo026Json=path.join(wo026Dir,'manifest.json');
+const registry=await readFile(path.join(webRoot,'src/ui/wo026_media_manifest.js'),'utf8');
+if (existsSync(wo026Json)) {
+  const data=JSON.parse(await readFile(wo026Json,'utf8'));
+  if(data.clips?.length!==30||new Set(data.clips?.map(x=>x.id)).size!==30) failures.push('WO-026 manifest must contain 30 distinct clips');
+  for(const x of data.clips||[]){
+    for(const [name,hash] of [[x.clip,x.clip_sha256],[x.poster,x.poster_sha256]]){
+      if(!/^[a-z0-9-]+\.(mp4|webp)$/.test(name)||!existsSync(path.join(wo026Dir,name))){failures.push('Missing/invalid WO-026 media: '+name);continue;}
+      const digest=createHash('sha256').update(await readFile(path.join(wo026Dir,name))).digest('hex');
+      if(digest!==hash) failures.push('WO-026 hash mismatch: '+name);
+      if(!registry.includes(JSON.stringify(name))) failures.push('WO-026 media missing from registry: '+name);
+    }
+  }
+} else if(!registry.includes('Object.freeze({})')) failures.push('WO-026 registry activated without binary manifest');
 if (failures.length) {
   console.error(failures.join('\n'));
   process.exit(1);
