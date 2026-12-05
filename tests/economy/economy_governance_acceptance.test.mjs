@@ -162,3 +162,24 @@ test('council assignments respect era unlocks and veteran promotions allocate st
   assert.equal(state.meta.nextIds.gp, 3);
   assert.equal(state.armies.army1.generalId, promoted.id);
 });
+
+test('surplus market preserves resources needed for committed construction orders', async () => {
+  const { sellResource, quoteResourceSale, quoteStrategicPurchase } = await import('../../honor-of-empires/web/src/sim/resource_market.js');
+  const state = {
+    civilizations: { c: { id: 'c', alive: true } },
+    resources: { c: { food: 100, wood: 80, stone: 50, gold: 10 } },
+    research: { c: { known: ['currency'] } },
+    territories: {}, cities: {}, armies: {},
+  };
+  assert.equal(sellResource(state, 'c', 'wood', 10).ok, true);
+  assert.equal(state.resources.c.wood, 70);
+  assert.equal(state.resources.c.gold, 20);
+  assert.equal(sellResource(state, 'c', 'wood', 100).ok, false);
+  assert.equal(quoteResourceSale(state, 'c', 'gold', 10).ok, false);
+  assert.equal(quoteStrategicPurchase(state, 'c', 'uranium', 5).ok, false);
+  const before = structuredClone(state.resources.c);
+  assert.equal(sellResource(state, 'c', 'stone', 10, [{ type: 'settle', civId: 'c', territoryId: 't' }]).ok, false);
+  assert.deepEqual(state.resources.c, before);
+  state.civilizations.c.alive = false;
+  assert.equal(sellResource(state, 'c', 'food', 10).ok, false);
+});
