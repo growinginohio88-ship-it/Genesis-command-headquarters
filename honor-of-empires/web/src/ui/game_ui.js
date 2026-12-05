@@ -222,6 +222,12 @@ export class GameUI {
     modes.innerHTML = ['political', 'terrain', 'population', 'culture', 'military', 'trade', 'faith', 'resources'].map(m => `<button data-mode="${m}" aria-pressed="${m === 'political'}">${m.toUpperCase()}</button>`).join('');
     this.$('f-modes').addEventListener('click', () => { modes.hidden = !modes.hidden; });
     modes.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; this.map.setMode(b.dataset.mode); this.legend(b.dataset.mode); modes.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); modes.hidden = true; });
+    this.$('sheet-b').addEventListener('toggle', e => {
+      const group = e.target.dataset.historyGroup;
+      if (group === undefined || !e.target.open) return;
+      const paper = e.target.querySelector('.paper');
+      if (!paper.childElementCount) paper.innerHTML = this.historyRows(this.historyGroups?.get(Number(group)) || []);
+    }, true);
     this.$('sheet-b').addEventListener('click', e => this.onSheetClick(e));
     this.$('sheet-b').addEventListener('input', e => {
       if (e.target && e.target.id === 'rec-search') {
@@ -1574,7 +1580,7 @@ export class GameUI {
     this._lastRealmSub = tab;
     const subNav = `<div class="sub-pills">${groups[hub].map(([id, lbl]) => `<button class="rpill ${tab === id ? 'on' : ''}" data-a="realm-sub" data-sub="${id}">${lbl}</button>`).join('')}</div>`;
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
-    const marketButton = (id, qty, buy = false) => { const q = buy ? quoteStrategicPurchase(st, pid, id, qty, this.s.pending) : quoteResourceSale(st, pid, id, qty, this.s.pending); const price = buy ? (MARKET_PRICES[id] ?? 20) * qty : marketSalePrice(id) * qty; return `<button class="act" data-a="${buy ? 'buy-strategic' : 'sell-resource'}" data-res="${id}" data-qty="${qty}" ${q.ok ? '' : 'disabled'} title="${esc(q.ok ? (buy ? 'Purchase from market' : 'Sell surplus') : q.reason)}">${buy ? 'BUY' : 'SELL'} ${qty} (${price}g)</button>`; };
+    const marketButton = (id, qty, buy = false, income = null) => { const q = buy ? quoteStrategicPurchase(st, pid, id, qty, this.s.pending, income) : quoteResourceSale(st, pid, id, qty, this.s.pending, income); const price = buy ? (MARKET_PRICES[id] ?? 20) * qty : marketSalePrice(id) * qty; return `<button class="act" data-a="${buy ? 'buy-strategic' : 'sell-resource'}" data-res="${id}" data-qty="${qty}" ${q.ok ? '' : 'disabled'} title="${esc(q.ok ? (buy ? 'Purchase from market' : 'Sell surplus') : q.reason)}">${buy ? 'BUY' : 'SELL'} ${qty} (${price}g)</button>${q.ok ? '' : `<small class="why">${esc(q.reason)}</small>`}`; };
     let h = '';
     if (tab === 'overview') {
       const terrs = Object.values(st.territories).filter(t => t.owner === pid);
@@ -1582,7 +1588,7 @@ export class GameUI {
       h = `<dl class="kv"><dt>NATION</dt><dd class="flag-inline">${flagSvg(civ, 'md')}${esc(civ.displayName)} <button class="act" data-a="rename" data-kind="civ" data-id="${pid}">RENAME</button> <button class="act" data-a="customize-banner">BANNER</button></dd><dt>PEOPLE</dt><dd>${esc(civ.people)}${node ? ` → ${esc(TRANSFORMATION_BY_ID[node]?.name)}` : ''}</dd><dt>GOVERNMENT</dt><dd>${GOVERNMENT_BY_ID[civ.government].name}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd>${(() => { const uu = nationUniqueUnit(st, pid); return uu ? `<dt>UNIQUE UNIT</dt><dd><b>${esc(uu.name)}</b>${uu.replaces && UNIT_BY_ID[uu.replaces] ? ` (replaces ${esc(UNIT_BY_ID[uu.replaces].name)})` : ''} · <span class="good">${esc(uuBonusText(uu))}</span>${uu.summary ? ` — ${esc(uu.summary)}` : ''}</dd>` : ''; })()}<dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${pplN(y.pop * popScale(civ.eraId))}</dd><dt>STABILITY</dt><dd>${nationStability(st, pid)}</dd>${civ.faith ? `<dt>FAITH</dt><dd>${esc(FAITH_BY_ID[civ.faith].name)}</dd>` : ''}${overlordOf(st, pid) ? `<dt>OVERLORD</dt><dd>${esc(st.civilizations[overlordOf(st, pid)].displayName)} · tribute ${fmt(civ.tributePaid || 0)} gold last turn</dd>` : ''}${vassalsOf(st, pid).length ? `<dt>VASSALS</dt><dd>${vassalsOf(st, pid).map(v => esc(st.civilizations[v].displayName)).join(', ')} · tribute ${fmt(vassalsOf(st, pid).reduce((n, v) => n + (st.civilizations[v].tributePaid || 0), 0))} gold last turn</dd>` : ''}<dt>LEGACY</dt><dd>${civ.score}${civ.scoreParts ? ` (military ${civ.scoreParts.military} · economy ${civ.scoreParts.economy} · influence ${civ.scoreParts.influence})` : ''}</dd></dl>
         <div class="sec">PER TURN</div><dl class="kv"><dt>FOOD</dt><dd>${fmt(st.resources[pid].food)} / ${fmt(nationalFoodCap(st, pid, y.pop))} stored · +${fmt(y.food * pace)} produced · −${fmt(y.foodUse * pace)} civilian · −${fmt(y.upkeepFood * pace)} military · <b class="${y.food - y.foodUse - y.upkeepFood < 0 ? 'why' : 'good'}">${fmt((y.food - y.foodUse - y.upkeepFood) * pace)} net</b></dd><dt>GOLD</dt><dd>${fmt((y.gold - y.trade) * pace)} domestic · +${fmt(y.trade * pace)} trade · −${fmt(y.upkeepGold * pace)} armies · <b class="${y.gold - y.upkeepGold < 0 ? 'why' : 'good'}">${fmt((y.gold - y.upkeepGold) * pace)} net</b></dd><dt>WOOD</dt><dd>${fmt(st.resources[pid].wood)} / ${fmt(storeCap(st, pid))} stored · ${fmt(y.wood * pace)} net per turn</dd><dt>STONE</dt><dd>${fmt(st.resources[pid].stone)} / ${fmt(storeCap(st, pid))} stored · ${fmt(y.stone * pace)} net per turn</dd><dt>RESEARCH</dt><dd>${fmt(y.research * pace)}</dd><dt>INFLUENCE</dt><dd>+${fmt(y.influence * pace)}</dd></dl>
         ${knows(st, pid, 'currency') ? '<div class="sec">SURPLUS MARKET</div><p class="note">Sell spare materials for gold. Pending orders are protected.</p><dl class="kv">' + ['food','wood','stone'].map(k => '<dt>' + RESOURCE_LABELS[k].toUpperCase() + '</dt><dd>' + fmt(st.resources[pid][k]) + ' stored · ' + marketButton(k, 10) + '</dd>').join('') + '</dl>' : ''}
-        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true)} ${marketButton(x.id, 5)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
+        ${(() => { const si = strategicIncome(st, pid); const rows = STRATEGIC.filter(x => si.revealed.includes(x.id)); if (!rows.length) return ''; const hasMkt = knows(st, pid, 'currency'); return `<div class="sec">STRATEGIC RESOURCES${hasMkt ? ' &amp; MARKET' : ''}</div><dl class="kv">${rows.map(x => { return `<dt>${x.icon} ${x.name.toUpperCase()}</dt><dd>${fmt(st.resources[pid][x.id] || 0)}/${si.cap[x.id]} · +${fmt(si.income[x.id])} (${si.deposits[x.id]} dep)${si.burn[x.id] ? ` · −${fmt(si.burn[x.id])} burn` : ''}${civ.shortages?.[x.id] ? ' · <span class="why">SHORTAGE</span>' : ''}${hasMkt ? ` ${marketButton(x.id, 5, true, si)} ${marketButton(x.id, 5, false, si)}` : ' · <span class="why">Research Currency for market</span>'}</dd>`; }).join('')}</dl>`; })()}
         ${st.piracy?.active ? `<div class="sec">MARITIME PIRACY</div><p class="note">${pirateEraInfo(st.calendar.eraId).icon} <b>${esc(pirateEraInfo(st.calendar.eraId).name)}</b> threat in your waters: <b>${st.piracy.byCiv?.[pid] || 0}%</b>. At 25%+ they skim your treasury, at 40%+ they cut sea-trade income, at 60%+ they raid your coast. Pressure grows with sea trade, ports and unrest; fleets at sea, harbours, Hunt the Pirates and Letters of Marque (Decisions), the Coastal Watch law and naval techs push them back. <button class="act primary" data-a="anti-piracy">ANTI-PIRACY CHARTER (90g · ✶12)</button></p>` : ''}
         <div class="sec">TAXATION</div>${knows(st, pid, 'currency') ? `<div class="slider"><label>TAX ${civ.taxRate}%</label><input type="range" min="0" max="100" step="5" value="${civ.taxRate}" data-tax></div><p class="note">Above 50% raises gold but lowers stability.</p>` : '<p class="note">Fixed at 50%. Research Currency to adjust taxes.</p>'}`;
     } else if (tab === 'council') h = this.vCouncil();
@@ -2339,7 +2345,13 @@ export class GameUI {
     if (a === 'back-dip') { this.selCiv = null; this.renderSheet(); return; }
     if (a === 'transform') { const n = TRANSFORMATION_BY_ID[b.dataset.n]; this.modal(`BECOME ${n.name.toUpperCase()}?`, `${this.player().displayName} → ${n.name}`, `<p class="note">${esc(n.text)}</p><p class="note">New bonuses: ${fx(n.effects)}. Your previous nation's bonuses are replaced; your people's bonuses remain. Costs ✶${n.cost.influence}. Takes effect at End Turn.</p>`, [['NOT YET', null], ['TRANSFORM', () => this.order({ type: 'transform', nodeId: n.id }, `${n.name} will be proclaimed at End Turn.`)]]); return; }
     if (a === 'rename') { const cur = b.dataset.kind === 'civ' ? this.player().displayName : b.dataset.kind === 'city' ? st.cities[b.dataset.id].name : b.dataset.kind === 'gp' ? st.greatPeople[b.dataset.id]?.name : b.dataset.kind === 'front' ? st.fronts?.[b.dataset.id]?.name : b.dataset.kind === 'org' ? st.organisations?.[b.dataset.id]?.name : st.armies[b.dataset.id]?.name; this.askName(cur || '', (name) => this.order({ type: 'rename', kind: b.dataset.kind, id: b.dataset.id, name: name.slice(0, 32) }, 'Renamed at End Turn.')); return; }
-    if (a === 'gov-pick') { const gp = b.dataset.gp; const list = Object.values(st.territories).filter(t => t.owner === this.s.playerId).sort((x, y) => y.pop - x.pop).slice(0, 12); this.chooserList('GOVERN WHICH TERRITORY?', list.map(t => [t.id, st.cities[t.id].name]), (tid) => this.order({ type: 'assign_gp', gpId: gp, role: 'governor', targetId: tid }, 'Governor appointed at End Turn.')); return; }
+    if (a === 'gov-pick') {
+      const gpId = b.dataset.gp;
+      const owned = Object.values(st.territories).filter(t => t.owner === this.s.playerId).sort((x, y) => y.pop - x.pop);
+      const items = owned.map(t => [t.id, st.cities[t.id]?.name || terr(t.id)?.name || t.id]);
+      this.chooserList('Govern which territory?', items, targetId => this.order({ type: 'assign_gp', gpId, role: 'governor', targetId }, 'Governor appointed at End Turn.'), true);
+      return;
+    }
   }
   /** Queue a road on every territory of yours between here and the capital that lacks one. */
   /** Raise an army group: pick the enemy; every free field army joins it. */
@@ -2374,7 +2386,28 @@ export class GameUI {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
     this.root.append(m); setTimeout(() => input.select(), 30);
   }
-  chooserList(title, items, fn) { this.root.querySelector('.chooser')?.remove(); const c = document.createElement('div'); c.className = 'chooser'; c.style.left = '50%'; c.style.top = '20%'; c.style.transform = 'translateX(-50%)'; c.innerHTML = `<div class="hdr">${esc(title)}</div>` + items.map(([id, l]) => `<button data-id="${id}">${esc(l)}</button>`).join('') + '<button data-id="">Cancel</button>'; c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); if (b.dataset.id) fn(b.dataset.id); }); this.root.append(c); }
+  chooserList(title, items, fn, searchable = false) {
+    this.root.querySelector('.chooser')?.remove();
+    const c = document.createElement('div');
+    c.className = 'chooser centered-chooser';
+    c.innerHTML = `<div class="hdr">${esc(title)}</div>` +
+      (searchable ? '<input type="search" aria-label="Search territories" placeholder="Search territories">' : '') +
+      '<div class="chooser-options"></div><button data-id="">Cancel</button>';
+    const options = c.querySelector('.chooser-options');
+    const render = (query = '') => {
+      const matches = items.filter(([, label]) => String(label).toLowerCase().includes(query));
+      options.innerHTML = matches.map(([id, label]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join('') || '<p class="note">No matching territories.</p>';
+    };
+    render();
+    c.querySelector('input')?.addEventListener('input', e => render(e.target.value.trim().toLowerCase()));
+    c.addEventListener('click', e => {
+      const button = e.target.closest('[data-id]');
+      if (!button) return;
+      c.remove();
+      if (button.dataset.id) fn(button.dataset.id);
+    });
+    this.root.append(c);
+  }
   onSheetChange(e) {
     const t = e.target;
     if (t.matches('[data-tax]')) { this.order({ type: 'set_tax', rate: Number(t.value) }, `Tax rate set to ${t.value}% at End Turn.`); }
@@ -2417,13 +2450,16 @@ export class GameUI {
     const list = ambitionState(this.st, this.s.playerId), done = list.filter(a => a.done).length;
     return `<p class="note">Ambitions are optional. They give no reward and nothing is lost by ignoring them: they are only a thread to follow when you are unsure what to do. ${done} of ${list.length} fulfilled.</p>` + list.map(a => `<div class="row"><div class="main"><b>${a.done ? '✓ ' : ''}${esc(a.name.toUpperCase())}</b><span>${esc(a.hint)}</span><div class="bar" role="progressbar" aria-valuenow="${a.have}" aria-valuemax="${a.need}"><i style="width:${Math.round(100 * a.have / a.need)}%"></i></div><span class="cost">${fmt(a.have)} / ${fmt(a.need)}</span></div>${a.id === 'roots' && !a.done ? '<button class="act" data-a="good-sites">SHOW SITES</button>' : ''}</div>`).join('');
   }
+  historyRows(events) {
+    return events.slice().reverse().map(n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`).join('');
+  }
   vChronicle() {
     const st = this.st, pid = this.s.playerId, L = legacyOf(st, pid);
     const history = campaignHistoryOf(st, pid);
     const groups = new Map();
     for (const n of history.events) { const group = Math.floor((n.turn || 0) / 25); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(n); }
-    const row = n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`;
-    const timeline = [...groups.entries()].reverse().map(([g, events], i) => `<details class="tbr" ${i === 0 ? 'open' : ''}><summary><b>TURNS ${g * 25}–${g * 25 + 24}</b><small>${events.length} events</small></summary><div class="paper ${esc(st.calendar.eraId)}">${events.slice().reverse().map(row).join('')}</div></details>`).join('') || '<p class="note">Your chronicle begins with your first great deeds.</p>';
+    this.historyGroups = groups;
+    const timeline = [...groups.entries()].reverse().map(([g, events], i) => `<details class="tbr" data-history-group="${g}" ${i === 0 ? 'open' : ''}><summary><b>TURNS ${g * 25}–${g * 25 + 24}</b><small>${events.length} events</small></summary><div class="paper ${esc(st.calendar.eraId)}">${i === 0 ? this.historyRows(events) : ''}</div></details>`).join('') || '<p class="note">Your chronicle begins with your first great deeds.</p>';
     const careers = history.people.slice().reverse().map(g => `<div class="row"><div class="main"><b>${esc(g.name)}${g.historical ? ' ★' : ''}</b><span>${esc(TRAIT_BY_ID[g.trait]?.name || g.trait || 'Great Person')} · ${g.tier ? 'Career tier ' + g.tier + ' · ' : ''}${esc(g.role || 'Retired')}${g.served != null ? ' · ' + g.served + ' turns of service' : ''}${g.wins ? ' · ' + g.wins + ' victories' : ''}</span><small>Remembered from turn ${g.recordedTurn}</small></div></div>`).join('') || '<p class="note">Distinguished careers will be remembered here after service ends.</p>';
     return `<div class="sec">LEGACY</div><dl class="kv"><dt>TERRITORIES</dt><dd>${L.territories}</dd><dt>CITIES</dt><dd>${L.cities}</dd><dt>KNOWLEDGE</dt><dd>${L.techs} technologies</dd><dt>PEOPLE</dt><dd>${fmt(L.pop)}k</dd><dt>LEGACY</dt><dd><b>${fmt(L.score)}</b></dd></dl><p class="note">${esc(yearLabel(st.calendar))} · turn ${st.turn}. Your civilization's story is preserved across eras.</p><div class="sec">NATIONAL TIMELINE · ${history.events.length} EVENTS</div>${timeline}<div class="sec">DISTINGUISHED CAREERS · ${history.people.length}</div>${careers}`;
   }

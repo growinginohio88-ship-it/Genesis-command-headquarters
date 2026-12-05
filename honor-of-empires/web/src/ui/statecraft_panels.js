@@ -42,6 +42,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
       <p class="note">Governor: ${fx(trait?.governor)} · General: ${fx(trait?.general)} · Adviser: ${fx(trait?.leader)}</p>
       <div class="acts">
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'leader' }, 'ADVISER', probe)}
+        ${g.role === 'clergy' ? '' : orderBtn({ type: 'assign_gp', gpId: g.id, role: 'clergy' }, 'APPOINT TO CLERGY', probe)}
         <button class="act" data-a="gov-pick" data-gp="${esc(g.id)}">GOVERNOR…</button>
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
         <button class="act" data-a="rename" data-kind="gp" data-id="${esc(g.id)}">RENAME</button>

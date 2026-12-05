@@ -62,9 +62,11 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     if (route?.cut || (state.trade?.routes && !route)) continue;
     const [a,b] = key.split('|');
     if (!plans[a] || !plans[b]) continue;
-    for (const [buyer,seller] of [[a,b],[b,a]]) for (const k of plans[buyer].eligible) {
-      const qty = Math.min(RES.importPerPartner, supply[rk(seller,k)] || 0, demand[rk(buyer,k)] || 0);
-      if (qty > 0) requests.push({ buyer, seller, resource: k, qty });
+    const importQty = (buyer, seller, k) => Math.min(RES.importPerPartner, supply[rk(seller,k)] || 0, demand[rk(buyer,k)] || 0);
+    for (const k of new Set([...plans[a].eligible, ...plans[b].eligible])) {
+      const net = importQty(a, b, k) - importQty(b, a, k);
+      if (net > 0) requests.push({ buyer: a, seller: b, resource: k, qty: net });
+      if (net < 0) requests.push({ buyer: b, seller: a, resource: k, qty: -net });
     }
   }
   const transfers = allocateStrategicTrades(requests, supply, demand, budgets);

@@ -113,3 +113,10 @@ test('research path satisfies the era breadth requirement without bypassing prer
   assert.ok(path.slice(0, -1).filter(id => TECH_BY_ID[id].era === bt.era && !TECH_BY_ID[id].repeatable).length >= breakthroughNeed(bt.era));
   assert.equal(validateOrder({ type: 'research', civId: 'c', techId: bt.id, path: true }, state, []), true);
 });
+
+test('duplicate legacy entries do not change the cost charged for research', async () => {
+  const { techCost } = await import('../honor-of-empires/web/src/sim/future.js');
+  const tech = TECHS.find(t => t.breakthrough && t.era === 'ancient');
+  assert.equal(techCost(baseState('ancient', ['pottery','pottery']), 'c', tech),
+    techCost(baseState('ancient', ['pottery']), 'c', tech));
+});

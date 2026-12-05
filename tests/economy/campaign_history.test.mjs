@@ -34,3 +34,19 @@ test('Hall of Heroes tiers survive save migration and bounded legacy records rot
   assert.deepEqual(people.map(p => [p.id, p.tier]), [['gp-1', 4], ['gp-2', 5]]);
   assert.equal(people[0].served, 12);
 });
+
+test('incremental history stays independent across a save reload and two branches', async () => {
+  const {preserveCampaignHistory} = await import('../../honor-of-empires/web/src/sim/campaign_history.js');
+  const start = {campaignId:'one', playerCivilizationId:'p', turn:1, newsLog:[]};
+  const commit = (prev, id) => {
+    const next = structuredClone(prev);
+    next.newsLog = [{id,turn:id,kind:'era',text:String(id),importance:2,civIds:['p']}];
+    preserveCampaignHistory(prev, next);
+    return next;
+  };
+  const first = commit(start,1);
+  const left = commit(first,2);
+  const right = commit(first,3);
+  assert.deepEqual(commit(structuredClone(left),3).campaignHistory.events.map(e=>e.id), [1,2,3]);
+  assert.deepEqual(commit(right,2).campaignHistory.events.map(e=>e.id), [1,3,2]);
+});
