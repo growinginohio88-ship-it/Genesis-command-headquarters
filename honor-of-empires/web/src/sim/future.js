@@ -79,7 +79,7 @@ export function futureCost(s, o) {
     }
     case 'build_megaproject': return { ...(MEGAPROJECT_BY_ID[o.projectId]?.cost || {}) };
     case 'sponsor_treaty': return { ...DOOM.treaty.cost };
-    case 'wmd_strike': return { ...DOOM.strike.cost };
+    case 'wmd_strike': { const w=strikeWeapon(s,o.civId); return {...DOOM.strike.cost,...(w==='fusion_warheads'?{uranium:8}:w==='orbital_bombardment'?{helium3:6}:{})}; }
     case 'cyber_strike': return { ...DOOM.cyber.cost };
     case 'proxy_arms': return { ...DOOM.proxy.cost };
     case 'kinetic_strike': return { ...DOOM.kinetic.cost };

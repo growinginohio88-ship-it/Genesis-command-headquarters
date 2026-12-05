@@ -82,7 +82,7 @@ export function resolveStrategicEconomy(state, addNews = () => {}) {
     for (const k of eligible) {
       const v = local[k];
       if (v < -1e-9) short[k] = true;
-      st[k] = Math.round(Math.min(si.cap[k], Math.max(0, v)) * 10) / 10;
+      st[k] = Math.round(Math.min(si.cap[k], Math.max(0, v)) * 100) / 100; // preserve small standby consumption
       if (short[k] && !was[k] && civ.isPlayer) {
         const def = STRATEGIC.find(r => r.id === k);
         const advice = def.space ? 'Develop off-world supplies or secure imports.' : 'Develop deposits, extraction buildings or secure trade routes.';

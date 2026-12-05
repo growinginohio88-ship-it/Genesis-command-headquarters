@@ -159,7 +159,7 @@ export function aiValueOfEffects(state, civId, effects = {}) {
     researchPct: arch === 'scientific' || arch === 'expansionist' ? 1.2 : 0.8, attackPct: arch === 'militaristic' || atWar ? 1.3 : 0.5, defensePct: atWar ? 1.1 : 0.5,
     manpowerPct: arch === 'militaristic' || atWar ? 0.7 : 0.3, foodPct: 0.6, growthPct: 0.7, influence: 8, integration: 3, adminCapacity: 1.5, taxTolerance: 0.4,
     buildSpeed: 0.6, conversion: arch === 'religious' ? 60 : 20, gpTalent: 6, clergyPosts: arch === 'religious' ? 4 : 2, upkeepPct: -0.6, warExhaustionPct: atWar ? -0.6 : -0.15,
-    stonePct: 0.4, woodPct: 0.3, navalPct: 0.4, airPct: 0.4, siegePct: 0.3, leviesPct: 0.2, spacePct: 0.4, colonialPct: 0.4, disasterPct: -0.3, mountedCostPct: -0.3, coastalFoodPct: 0.4, piracyPct: -0.2,
+    stonePct: 0.4, woodPct: 0.3, navalPct: 0.4, airPct: 0.4, siegePct: 0.3, leviesPct: 0.2, spacePct: 0.4, colonialPct: 0.4, disasterPct: -0.3, mountedCostPct: -0.3, coastalFoodPct: 0.4, piracyPct: -0.2, fuelPct: -0.4,
   };
   let v = 0;
   for (const [k, x] of Object.entries(effects || {})) if (typeof x === 'number') v += x * (W[k] ?? 0.3);

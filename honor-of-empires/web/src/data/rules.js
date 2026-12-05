@@ -59,7 +59,7 @@ export const ERAS = [
     { name: 'Air Power', tech: 'jet_engines', text: 'Fighter wings based in your cities and armies win the skies within their range: the side with air superiority fights harder below it. Bombers strike enemy cities in range; fighters and radar intercept them.' },
     { name: 'Ideologies', tech: 'mass_media', text: 'Choose the ideology of the state — Liberalism, Socialism, Nationalism, Technocracy or Ecocentrism. Nations that share it draw together; rivals drift apart.' },
     { name: 'Global Organisations', tech: 'international_law', text: 'Found or join a Defence Pact (members defend one another), a Trade Bloc (more and richer trade) or the World Assembly (stability and influence for members; condemnation for aggressors).' },
-    { name: 'Nuclear Deterrence', tech: 'nuclear_fission', text: 'A nuclear deterrent: no nation without one dares declare war on you.' },
+    { name: 'Nuclear Deterrence', tech: 'nuclear_fission', text: 'Nuclear deterrence discourages aggression; it does not prevent conventional declarations of war.' },
   ] },
   { id: 'future', name: 'Future Era', yearsPerTurn: 1, calendarYears: 1, startYear: 2050, index: 7, systems: [
     { name: 'Space Programme', tech: 'orbital_mechanics', text: 'Build a Launch Complex and put a station in orbit; then bases on the Moon, colonies on Mars and Venus, mines in the asteroid belt and outposts on the outer moons. Colonies grow over time and ship home gold and research.' },
