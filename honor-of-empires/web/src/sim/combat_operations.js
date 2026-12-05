@@ -19,7 +19,10 @@ const knownTechs = (state, civId) => new Set(state?.research?.[civId]?.known || 
 /** Capability gates intentionally reference existing technology IDs. */
 export const COMBAT_CAPABILITIES = Object.freeze({
   land_tactics: { requires: ['chivalry'], label: 'Commanded battle tactics' },
-  army_fronts: { requires: ['telegraph'], label: 'Persistent fronts and army groups' },
+  army_fronts: { requires: ['telegraph'], label: 'Defensive army groups and coordinated fronts' },
+  total_defense: { requires: ['trench_warfare'], label: 'Total defense: trench lines, bunkers and defensive doctrine' },
+  total_war: { requires: ['total_war'], label: 'Total war: sustained offensive frontline operations' },
+  mechanized_breakthrough: { requires: ['total_war','mechanized_warfare'], label: 'Mechanized spearhead and breakthrough operations' },
   naval_fleets: { requires: ['sailing'], label: 'Naval fleets and sea engagements' },
   deep_ocean_operations: { requires: ['ocean_navigation'], label: 'Deep-ocean naval operations' },
   air_wings: { requires: ['aviation'], label: 'Air wings and air missions' },
@@ -355,3 +358,5 @@ export function combatReadinessMultiplier(state, armies) {
   const average = list.reduce((sum, army) => sum + combatResolveForArmy(state, army), 0) / list.length;
   return 0.80 + average * 0.002;
 }
+
+export const COMBAT_PHASE_LABELS = Object.freeze({engagement:'Engagement',opening:'Opening',main_engagement:'Main engagement',maneuver:'Maneuver',resolution:'Resolution',air_detection:'Detection',air_interception:'Interception',air_engagement:'Engagement',air_recovery:'Return to base',orbital_detection:'Tracking',orbital_contest:'Supremacy contest',orbital_strike:'Fleet exchange',orbital_recovery:'Recovery'});
