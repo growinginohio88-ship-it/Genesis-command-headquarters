@@ -189,11 +189,13 @@ function airBases(s) {
   const map = new Map();
   const add = (civ, id, units, carrierFleet = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
-    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); } }
+    const fighterBands=[];
+    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); fighterBands.push({power:d.attack*n,radius:d.radius,unmanned:isDroneUnit(u)}); } }
     let carrierWing = null;
     if (carrierFleet) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
       fight += carrierWing.fight;
+      if(carrierWing.fight>0) fighterBands.push({power:carrierWing.fight,radius:carrierWing.radius,unmanned:false});
       bomb += carrierWing.bomb;
       radius = Math.max(radius, carrierWing.radius);
       bradius = Math.max(bradius, carrierWing.bradius);
@@ -201,7 +203,7 @@ function airBases(s) {
     if (!fight && !bomb) return;
     const p = isZone(id) ? { x: ZONES.get(id).cx, y: ZONES.get(id).cy } : { x: terr(id).lx, y: terr(id).ly };
     if (!map.has(civ)) map.set(civ, []);
-    const base = { id, x: p.x, y: p.y, fight, bomb, radius, bradius, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
+    const base = { id, x: p.x, y: p.y, fight, bomb, radius, bradius, fighterBands, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
     if (carrierFleet && carrierWing?.aircraft) {
       base.carrierFleetIds = [carrierFleet.id];
       base.carrierAircraft = carrierWing.aircraft;
@@ -226,22 +228,25 @@ function effectiveAirMission(s, civId) {
   return requested === 'bombing' && !knows(s, civId, 'strategic_bombing') ? 'superiority' : requested;
 }
 /** Fighter power a nation (and its allies) can put over a place. */
-export function airAt(s, civId, tid, bases = AIRMAP) {
+export function airAt(s, civId, tid, bases = AIRMAP, detail = false) {
   const p = isZone(tid) ? { x: ZONES.get(tid).cx, y: ZONES.get(tid).cy } : { x: terr(tid).lx, y: terr(tid).ly };
-  let sum = 0;
+  let sum = 0, unmanned=0;
   for (const [owner, list] of bases) {
     if (owner !== civId && !allied(s, owner, civId)) continue;
     const mDef = AIR_MISSIONS[effectiveAirMission(s, owner)] || AIR_MISSIONS.superiority;
-    for (const b of list) if (b.fight && Math.hypot(b.x - p.x, b.y - p.y) <= b.radius) sum += b.fight * (b.id === tid ? b.radar : 1) * (mDef.airAtMult || 1);   // 0.32 review: Radar ×1.5, Shield Generator ×2 (airDefence)
+    for(const b of list){const distance=Math.hypot(b.x-p.x,b.y-p.y);if(!b.fight||distance>b.radius)continue;const factor=(b.id===tid?b.radar:1)*(mDef.airAtMult||1);for(const band of b.fighterBands||[{power:b.fight,radius:b.radius}])if(distance<=band.radius){sum+=band.power*factor;if(band.unmanned)unmanned+=band.power*factor;}}
   }
-  return sum;
+  return detail?{power:sum,unmanned}:sum;
 }
 /** Symmetric air modifiers respect each nation's currently technology-legal mission. */
 function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
-  const A = airAt(s, a, tid) / (1 + (bu ? supportOf(bu).airDefPct : 0) / 100);
-  const B = airAt(s, b, tid) / (1 + (au ? supportOf(au).airDefPct : 0) / 100);
+  const aa=s.territories?.[tid]?.fieldWorks?.aa_nest?60:0;
+  const owner=s.territories?.[tid]?.owner;
+  const aAir=airAt(s,a,tid,AIRMAP,true), bAir=airAt(s,b,tid,AIRMAP,true);
+  const A = aAir.power / (1 + ((bu ? supportOf(bu).airDefPct : 0)+(owner===b?aa:0)) / 100);
+  const B = bAir.power / (1 + ((au ? supportOf(au).airDefPct : 0)+(owner===a?aa:0)) / 100);
   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
-  return {...airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax), attackerPower: A, defenderPower: B, attackerMission:mission(a), defenderMission:mission(b)};
+  return {...airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax), attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0};
@@ -1008,7 +1013,7 @@ function militaryUpdates(s) {
   AIRMAP=airBases(s);
   for(const f of Object.values(s.fronts||{})) {
     if(!s.civilizations[f.owner]?.isPlayer) continue;
-    f.airCoverage = atWar(s,f.owner,f.enemy) && knows(s,f.owner,'aviation') ? (f.line||[]).map(tid=>{const own=airAt(s,f.owner,tid), enemy=airAt(s,f.enemy,tid);return {tid,power:Math.round(own),mission:effectiveAirMission(s,f.owner),superiority:own>enemy};}).filter(x=>x.power>0) : [];
+    f.airCoverage = atWar(s,f.owner,f.enemy) && knows(s,f.owner,'aviation') ? (f.line||[]).map(tid=>{const own=airAt(s,f.owner,tid,AIRMAP,true), enemy=airAt(s,f.enemy,tid);return {tid,power:Math.round(own.power),unmanned:Math.round(own.unmanned),mission:effectiveAirMission(s,f.owner),superiority:own.power>enemy};}).filter(x=>x.power>0) : [];
   }
   clearStaleOrders(s);
   saveRng(s, r);
@@ -1281,7 +1286,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.attackerRemaining = countArmiesMen(att);
   engagement.defenderRemaining = countArmiesMen(def);
   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
-  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
+  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
   engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
   engagement.updatedTurn = s.turn;
   engagement.roundHistory ??= [];

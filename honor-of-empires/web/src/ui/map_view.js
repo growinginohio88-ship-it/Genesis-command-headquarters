@@ -1328,7 +1328,7 @@ export class MapView {
     const sites=[];
     for(const f of Object.values(st.fronts||{}))if(f.owner===pid)for(const q of f.airCoverage||[]){
       const pt=pointOf(q.tid);if(!pt||!this.isVisible(q.tid))continue;const p=this.toScreenFlat(pt.x,pt.y);
-      sites.push({id:f.id+':'+q.tid,x:p.x,y:p.y,priority:2,kind:'air',direction:1,strike:false,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
+      sites.push({id:f.id+':'+q.tid,x:p.x,y:p.y,priority:2,kind:'air',direction:1,strike:false,unmanned:q.unmanned>0&&q.unmanned>=q.power*.5,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
     }
     const vp={minX:0,minY:0,maxX:this.CW,maxY:this.CH};
     ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';
@@ -1372,8 +1372,8 @@ export class MapView {
           if(e.naval)add('naval');
           if(cue.artillery)add('artillery');
           if(cue.electronic)add('electronic');
-          if(round.attackerAirPower>0)add('air',{direction:1,color:'#dbe8ed',strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
-          if(round.defenderAirPower>0)add('air',{direction:-1,color:'#d7b3a3',strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
+          if(round.attackerAirPower>0)add('air',{direction:1,color:'#dbe8ed',unmanned:round.attackerUnmanned>0 && round.attackerUnmanned>=round.attackerAirPower*.5,strike:round.attackerAirMission==='cas' && round.attackerAirPower>=round.defenderAirPower});
+          if(round.defenderAirPower>0)add('air',{direction:-1,color:'#d7b3a3',unmanned:round.defenderUnmanned>0 && round.defenderUnmanned>=round.defenderAirPower*.5,strike:round.defenderAirMission==='cas' && round.defenderAirPower>=round.attackerAirPower});
           if(round.attackerAirPower>0||round.defenderAirPower>0){
             ctx.font='700 9px system-ui';ctx.fillStyle='#e4f1fa';ctx.fillText('AIR',x,y+19);
           }
