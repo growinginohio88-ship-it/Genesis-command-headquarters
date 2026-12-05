@@ -1294,14 +1294,19 @@ export class MapView {
     if (!territoryId || !this.fxOn?.()) return;
     const pt = pointOf(territoryId); if (!pt) return;
     const p = this.toScreenFlat(pt.x, pt.y), vp = { minX: 0, minY: 0, maxX: this.CW, maxY: this.CH }, lod = this.lodTier(), era = this.era();
-    if (kind === 'build') this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp);
+    if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
     else if (/turbolaser|ion_cannon|orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {
-      const f = fromTid && pointOf(fromTid), q = f ? this.toScreenFlat(f.x, f.y) : { x: p.x - 16, y: p.y - 6 };
-      this.vfx.spawnCombatBurst(q.x, q.y, p.x, p.y, era, vp, lod);
+      const f = fromTid && pointOf(fromTid);
+      if (f && fromTid !== territoryId) {
+        const q = this.toScreenFlat(f.x, f.y);
+        // Across the wrapped seam or at long distances, use a local contact effect.
+        if (Math.hypot(p.x-q.x,p.y-q.y) <= 160) this.vfx.spawnCombatBurst(q.x,q.y,p.x,p.y,era,vp,lod);
+        else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
+      } else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
     }
     this.invalidateFx();
   }
