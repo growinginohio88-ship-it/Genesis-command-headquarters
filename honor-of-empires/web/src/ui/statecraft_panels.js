@@ -27,7 +27,7 @@ import { FAITH_HEADS, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js'
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { opinionOf, opinionReasons, opinionContext } from '../sim/opinion.js';
 import { claimsOf, canForgeClaim, forgeCost, claimKindName } from '../sim/claims.js';
-import { availableWarGoals, goalName, goalHeld } from '../sim/war_goals.js';
+import { availableWarGoals, goalName, goalHeld, warGoalOf } from '../sim/war_goals.js';
 import { WAR_GOALS, CLAIMS, DIPLOMACY_COUNTERS } from '../data/diplomacy.js';
 import { pairKey } from '../sim/util.js';
 
@@ -222,10 +222,10 @@ export function religionPanelHtml(state, civId) {
   const civ = state.civilizations[civId]; if (!civ) return '';
   const f = FAITH_BY_ID[civ.faith];
   if (!f) return `<p class="note">Adopt a state faith first. Any faith whose technology you know can be adopted; where it lives still depends on how it spreads.</p>`;
-  const act = (ract, label, target = '', title = '') => `<button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+  const act = (ract, label, target = '', help = '') => `<span class="tactic-action"><button class="act" data-a="rel-act" data-ract="${ract}"${target ? ` data-target="${esc(target)}"` : ''}>${label}</button>${help ? optionHelp(label, help) : ''}</span>`;
   const name = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
   let h = `<div class="sec">${esc(f.name.toUpperCase())} · ${religiousUnity(state, civId)}% OF YOUR PEOPLE</div>`;
-  h += `<p class="note">${isMissionaryFaith(civ.faith) ? 'A missionary faith: your missions and clergy may work in foreign provinces.' : 'Not a missionary faith: your missions and clergy deepen the faith at home.'} Clergy ranks: ${clergyLadder(civ.faith).map(esc).join(' → ')}.</p>`;
+  h += optionHelp(f.name, isMissionaryFaith(civ.faith) ? 'Missions and clergy may work in foreign provinces.' : 'Missions and clergy work within your own realm.', `Clergy ranks: ${clergyLadder(civ.faith).join(' → ')}.`);
   const head = faithHeadOf(state, civ.faith); const H = FAITH_HEADS[civ.faith];
   if (H) {
     h += `<div class="sec">${esc(H.office.toUpperCase())}</div><p class="note">${head ? `${esc(state.civilizations[head]?.displayName)} name${head === civId ? '' : 's'} the ${esc(H.title)}.` : 'The office is vacant.'} It goes to the nation of the faith that holds ${H.seats?.length ? esc(H.seats.join(' or ')) : 'the most faithful'}, else to the one with the most faithful.${H.unique ? ' The papacy is unique: only the Pope can excommunicate.' : ''}</p>`;
@@ -244,7 +244,7 @@ export function religionPanelHtml(state, civId) {
     }
   }
   const kind = institutionKindFor(civ.faith);
-  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S</div><p class="note">${esc(REL_ACTIONS.found_institution.text)} Cost: 20 influence, 120 gold, 40 stone.</p>`;
+  h += `<div class="sec">${esc(INSTITUTIONS[kind].name.toUpperCase())}S ${optionHelp(INSTITUTIONS[kind].name, REL_ACTIONS.found_institution.text, 'Cost: 20 influence, 120 gold, 40 stone.')}</div>`;
   const cand = mine.filter(t => !t.faithInstitution && state.cities[t.id]).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 4);
   h += `<div class="acts">${cand.map(t => act('found_institution', `FOUND IN ${esc(name(t.id).toUpperCase())}`, t.id)).join('')}${act('pilgrimage', 'PILGRIMAGE · 60g', '', REL_ACTIONS.pilgrimage.text)}</div>`;
   return h;
@@ -292,7 +292,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
 
   // war goals
   if (rel.status === 'war') {
-    const g = rel.warGoal;
+    const g = warGoalOf(rel);
     h += `<div class="sec">WAR GOAL</div>`;
     if (!g) h += '<p class="note">This war began without a stated goal.</p>';
     else {

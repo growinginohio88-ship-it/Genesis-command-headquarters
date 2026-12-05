@@ -12,6 +12,7 @@ export function ensureHistEvents(state) {
   if (!Array.isArray(state.histEvents.seen)) state.histEvents.seen = [];
   if (!state.histEvents.lastTurn) state.histEvents.lastTurn = {};
   if (!state.histEvents.activeMods) state.histEvents.activeMods = {};
+  if (!Array.isArray(state.histEvents.followUps)) state.histEvents.followUps = [];
   return state.histEvents;
 }
 
@@ -36,6 +37,28 @@ function isBuildingWonder(state, civId) {
   return Object.values(W.inProgress || {}).some(list => list.some(x => x.civId === civId));
 }
 
+function hasDividedFaith(state, civId) {
+  return Object.values(state.territories || {}).some(t => t.owner === civId && t.faiths && Object.keys(t.faiths).length > 1 && (t.faiths[state.civilizations[civId]?.faith] || 0) < 0.75);
+}
+
+function hasSpyExposure(state, civId) {
+  return Object.values(state.newsLog || []).some(n => n.kind === 'intelligence' && n.turn >= (state.turn || 0) - 2 && n.civIds?.includes(civId) && /detected|exposed/i.test(n.text || ''));
+}
+
+function isInDebt(state, civId) {
+  return Number(state.civilizations?.[civId]?.debt?.owed || state.treasury?.[civId]?.debt || 0) > 0
+    || Number(state.civilizations?.[civId]?.debt || 0) > 0;
+}
+
+function conditionMatches(state, civId, event) {
+  const civ = state.civilizations[civId];
+  if (event.condition === 'stability_low') return (civ.stability ?? 60) < 40;
+  if (event.condition === 'faith_divided') return hasDividedFaith(state, civId);
+  if (event.condition === 'spy_exposed') return hasSpyExposure(state, civId);
+  if (event.condition === 'in_debt') return isInDebt(state, civId);
+  return true;
+}
+
 /** Check and trigger a contextual historical event for the player on End Turn. */
 export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
@@ -44,6 +67,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
   if (!civ?.alive) return;
+  advanceFollowUps(state, pid);
 
   // Prune expired modifiers
   for (const [cid, list] of Object.entries(E.activeMods)) {
@@ -78,6 +102,8 @@ export function advanceHistoricalEvents(state, rng, addNews) {
     if (ev.condition === 'at_peace' && war) return false;
     if (ev.condition === 'rich' && gold < 220) return false;
     if (ev.condition === 'building_wonder' && !bWonder) return false;
+    if (!conditionMatches(state, pid, ev)) return false;
+    if (ev.chainOnly) return false;
     return true;
   });
 
@@ -85,6 +111,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const pick = candidates[Math.floor(rng() * candidates.length)];
   E.pending[pid] = {
     id: pick.id,
+    chainId: pick.id,
     turn: state.turn + 1,
     title: pick.title,
     subtitle: pick.subtitle,
@@ -133,10 +160,28 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     if (!E.activeMods[civId]) E.activeMods[civId] = [];
     E.activeMods[civId].push({ id: ev.id, name: ev.title, until: state.turn + (ch.mod.turns || 8), effects: { ...ch.mod.effects } });
   }
+  if (ch.next) {
+    const next = EVENT_BY_ID[ch.next];
+    if (next) {
+      E.followUps ??= [];
+      E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + (ch.delay || 1), chainId: pend.chainId || eventId });
+    }
+  }
   if (!E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
     addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.`, civIds: [civId], importance: 1, eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label });
   }
   return true;
+}
+
+function advanceFollowUps(state, civId) {
+  const E = ensureHistEvents(state);
+  const due = (E.followUps || []).filter(f => f.civId === civId && f.dueTurn <= state.turn);
+  E.followUps = (E.followUps || []).filter(f => !(f.civId === civId && f.dueTurn <= state.turn));
+  const f = due[0];
+  if (!f || E.pending[civId]) return;
+  const ev = EVENT_BY_ID[f.eventId];
+  if (!ev) return;
+  E.pending[civId] = { id: ev.id, chainId: f.chainId, turn: state.turn, title: ev.title, subtitle: ev.subtitle, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, note: c.note })) };
 }

@@ -1,9 +1,9 @@
 # Honor of Empires — Master Art Audit
-**Audit date:** 2026-12-04  
+**Audit date:** 2026-12-04 (superseded by reconciliation dated 2026-12-05)  
 **Repository:** Genesis-command-headquarters  
 **Production baseline reviewed:** `main`  
 **Integration branch reviewed:** `chatgpt/art-019-020-021c-integration`  
-**PR:** #54 — draft; not merged  
+**PR:** #54 — merged; historical branch wording below is retained for audit history  
 **Status:** Asset staging and automated gates passed; full in-game visual QA remains open.
 
 ## Executive result
@@ -228,3 +228,19 @@ The seven former building placeholders have dedicated 1024×768 SVG illustration
 **Not complete:** WO-003 named-face production/assignment; final WO-004/005 background treatment and sign-off; any remaining WO-006 source-art approval not covered by the connected eight assets; ART-WO-022 (explicit CEO hold); Android/in-game visual acceptance; and the full animated skirmish, city construction/capture, air-combat and naval-combat presentation. Battle Theater's merged implementation and its later gameplay/device QA are separate from these asset checkboxes.
 
 PR #54 is merged; remove the stale instruction above to keep it in draft. The full reliability suite, offline web build/package QA, and focused runtime-art staging passed on the final integration branch before merge (runs 700, 88 and 93).
+
+
+---
+
+## Superseding reconciliation — 2026-12-05
+
+This section is the current record for the art/runtime boundary after today’s merges.
+
+- PR #54 and the related art integration are merged. Earlier statements in this document saying PR #54 was draft or that integrated WO-002/004/005/006 assets were outside runtime are historical and superseded.
+- WO-002 portrait derivatives are runtime-connected. WO-003 named scholar/religious-leader portrait production and assignment remains open.
+- WO-004 era-unit and WO-005 naval illustrations are runtime-connected through card routing. Their opaque background treatment and final art sign-off remain open.
+- WO-006 Ancient building illustrations are runtime-connected. Preserve the recorded gameplay definitions and costs; do not reopen them as missing assets.
+- WO-019/020/021c, D14 covered direct-file targets, roads, towns, events, formations, building illustrations, and current VFX integrations are present on the current baseline.
+- Expansion cultures without dedicated late-quarry masters retain the documented legacy fallback. The atlas fallback remains compatibility material and must not be removed before direct coverage and acceptance.
+- The current remaining art gates are: WO-003 portraits; final WO-004/005 treatment/sign-off; any unapproved source-art package; dedicated battle, city construction/capture, air and naval animation coverage; and in-game Android visual acceptance.
+- Today’s Claude statecraft merges changed gameplay scope and should be reviewed against art reachability after Claude’s remaining work is complete. Do not treat this audit as a final whole-game gap scan.

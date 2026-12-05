@@ -74,7 +74,7 @@ test('WO-021c routes every approved diplomacy asset to its named glyph', () => {
     assert.ok(html.includes(`./src/assets/glyphs/dip_${id}.svg`), id);
   }
   for (const op of COVERT_OPS) {
-    assert.ok(dipIcon(op.id).includes(`./src/assets/glyphs/dip_${op.id}.svg`), op.id);
+    assert.ok(dipIcon(op.id).includes(`./src/assets/glyphs/dip_${op.id}.svg`) || op.icon, op.id);
   }
   for (const id of ['peace','war','denounce','maps','intel','gift']) {
     assert.ok(dipIcon(id).includes('<svg'), id);

@@ -14,3 +14,8 @@ All media: web/src/assets/cinematics/wo025/{id}.mp4 and {id}.webp. Playback is o
 
 ## Remaining scope
 Dedicated Future-era, air, other-era naval and per-era city cinematics are not supplied by this package. Map-side procedural effects provide functional coverage, not equivalent cinematic artwork. Complete physical-device visual acceptance and the separate 40 illustration acceptance audit remain outstanding. Do not claim release certification or lift ENG-012 or ART-WO-022 holds.
+
+
+## Current status reconciliation — 2026-12-05
+
+The approved WO-025 runtime integration is present on `main`. Concept sheets remain concepts; they do not count as final animated battle, city construction/capture, air-combat, or naval-combat coverage. Those dedicated animation gates remain open for the later review.

@@ -30,7 +30,7 @@ import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capac
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
-import { executeCovertOp } from './espionage.js';
+import { executeCovertOp, advanceSpyNetworks } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
@@ -59,7 +59,7 @@ export { armyPower } from './legacy_score.js';
 import { tacticEligibility, tacticsFor } from './tactics.js';
 import { opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
-import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, goalHeld } from './war_goals.js';
+import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, goalHeld, warGoalOf } from './war_goals.js';
 import { WAR_GOALS, OPINION as OPINION_RULES, CLAIMS as CLAIM_RULES } from '../data/diplomacy.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
@@ -1598,7 +1598,7 @@ function resolveDiplomacy(s, o) {
       say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0, public: true });
       break;
     }
-    case 'declare_war': declareWar(s, me.id, them.id, say, o.warGoal ? { id: o.warGoal, target: o.goalTarget ?? null } : null); break;
+    case 'declare_war': declareWar(s, me.id, them.id, say, o.warGoal ? { id: o.warGoal, target: o.goalTarget ?? o.goalTerritoryId ?? null } : null); break;
     case 'fabricate_claim': startForge(s, me.id, o.territoryId, say); break;
     case 'renounce_claims': renounceClaims(s, me.id, them.id, say); break;
     case 'propose_peace': {
@@ -1740,7 +1740,7 @@ function cedeBorderLands(s, a, b) {
   const [win, lose] = sa >= sb ? [a, b] : [b, a];
   const lead = Math.abs(sa - sb); if (lead < 8 || s.civilizations[lose]?.isPlayer || s.civilizations[win]?.isPlayer) return;
   const loserCap = s.civilizations[lose]?.capitalId;
-  const goalT = rel.warGoal?.by === win ? rel.warGoal.target : null;
+  const wg = warGoalOf(rel); const goalT = wg?.by === win ? wg.target : null;
   const border = Object.values(s.territories).filter(t => t.owner === lose && t.id !== loserCap && (t.id === goalT || terr(t.id).adj.some(n => s.territories[n]?.owner === win)))
     .sort((x, y) => (y.id === goalT) - (x.id === goalT) || (s.claims?.[win]?.[y.id] ? 1 : 0) - (s.claims?.[win]?.[x.id] ? 1 : 0) || y.pop - x.pop || x.id.localeCompare(y.id));
   const n = Math.min(3, Math.floor(lead / 8), Math.max(0, ownedBy(s, lose).length - 1));
@@ -1796,7 +1796,7 @@ export function aiAcceptsPeace(s, civId, otherId) {
   const we = s.civilizations[civId]?.warExhaustion || 0;
   // war goals: breakaways take their independence the moment it is offered; a side whose goal is met settles sooner;
   // a defender who has already lost the contested province is readier to sign it away
-  const g = rel.warGoal;
+  const g = warGoalOf(rel);
   if (g?.id === 'independence' && g.by === civId) return true;
   const goalBias = g && !g.joined && goalHeld(s, rel) ? (g.by === civId ? 6 : 3) : 0;
   const pressure = turns / 4 + we / 5 + (myStr < theirStr * 0.6 ? 10 : 0) - (myStr > theirStr * 1.5 ? 5 : 0) + goalBias;
@@ -1932,7 +1932,7 @@ export function createSystems() {
     productionAndConstruction: (s) => withModsCache(s, () => productionAndConstruction(s)),
     researchAndEraChecks: (s) => withModsCache(s, () => researchAndEraChecks(s)),
     militaryUpdates,
-    diplomacyUpdates: (s) => { diplomacyUpdates(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
+    diplomacyUpdates: (s) => { diplomacyUpdates(s); advanceSpyNetworks(s); const r = rngOf(s); futureUpdates(s, r, news(s), { destroyCiv, spawnArmy, releaseGeneral }); resolveOrbitalEngagements(s, news(s)); advanceWonders(s, news(s)); advanceHistoricalEvents(s, r, news(s)); reinforceArmiesFromManpower(s, menPerUnit); saveRng(s, r); pruneFronts(s); for (const g of Object.values(s.greatPeople || {})) if (!g.alive) archiveFallenHero(s, g, yearLabel(s.calendar)); for (const a of Object.values(s.armies || {})) promoteJuniorIfGeneralLost(s, a, news(s)); updateWarDepthTurn(s); advanceCombatReadiness(s); advancePiracy(s, news(s)); advanceAiEvolution(s); scoreUpdate(s); applyVictoryCheck(s, news(s)); },
     calendarAdvances,
     createTurnReport: (s) => createTurnReport(s),
   };
