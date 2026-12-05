@@ -6,6 +6,7 @@ import { GOVERNMENT_CATALOG, ROSTER_GOVERNMENT_OVERRIDES } from '../data/registr
 import { TERRITORIES } from '../data/map_data.js';
 import { ROSTER } from '../data/roster.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
+import { DATED_CROSSWALK } from '../data/dated_crosswalk.js';
 import { ROSTER_HOMELANDS } from '../data/roster_homelands.js';
 import { historicalProfileFor } from '../data/historical_scenarios.js';
 import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
@@ -163,6 +164,7 @@ export function historicalNationAnchor(nation) {
  * Deterministic for a given seed and settings.
  */
 export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random', nationSize = null, placement = null, people = null }) {
+  if (placement==='Dated') return generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix});
   if (nationSize || placement) return generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize:nationSize||'Multiple',placement:placement||'Historical',people});
   const rng = createRng(hashString(`world:${seed}`));
   const share = AI_DENSITY[aiDensity] ?? AI_DENSITY.Medium;
@@ -266,6 +268,59 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
     }
   }
   return { civs, owners };
+}
+
+// Dated scenarios use the source polity names, not broad-era roster substitutions.
+// A match reuses a roster identity only when its name or a small reviewed alias agrees.
+const DATED_ALIASES={
+  modern:{'United States of America':'nat_modern_191','Kingdom of Great Britain':'nat_modern_182','Canada':'nat_modern_183','Republic of India':'nat_modern_196','Unitary State of Brazil':'nat_modern_207','Argentine Republic':'nat_modern_195'},
+  medieval:{'Eastern Roman Empire':'nat_medieval_111'},
+  renaissance:{'Ottoman Empire':'nat_renaissance_136','Ming Dynasty':'nat_renaissance_149'},
+  industrial:{'Russian Empire':'nat_industrial_151','Kingdom of Great Britain':'nat_industrial_152'}
+};
+const datedCache=new Map();
+export function datedScenarioNations(era){
+  if(datedCache.has(era))return datedCache.get(era);
+  const snapshot=DATED_CROSSWALK[era];
+  if(!snapshot?.assigned)return [];
+  const roster=ROSTER.filter(n=>n.era===era);
+  const list=Object.entries(snapshot.polities).map(([sourceName,ids],i)=>{
+    const name=sourceName.replace(/^\((.*)\)$/,'$1');
+    const alias=DATED_ALIASES[era]?.[name];
+    const match=roster.find(n=>n.id===alias)||roster.find(n=>n.name.toLowerCase()===name.toLowerCase());
+    const land=ids.filter(id=>MAP.byId.has(id));
+    if(!land.length)return null;
+    const point=match?historicalNationAnchor(match):null;
+    const capital=land.slice().sort((a,b)=>point
+      ? geoDistanceDegrees(terr(a).lon,terr(a).lat,...point)-geoDistanceDegrees(terr(b).lon,terr(b).lat,...point)||a.localeCompare(b)
+      : terr(b).pop-terr(a).pop||a.localeCompare(b))[0];
+    const t=terr(capital);
+    const color='#'+(hashString('dated:'+era+':'+sourceName)>>>0).toString(16).padStart(8,'0').slice(0,6);
+    return {...(match||{}),id:'dated_'+era+'_'+String(i+1).padStart(3,'0'),dated:true,matchedRosterId:match?.id||null,sourceName,name,era,year:snapshot.year,territories:land,capitalId:capital,people:match?.people||peopleOfLand(t),terrain:match?.terrain||'TERRAIN_'+t.terrain.toUpperCase(),cultureGroup:match?.cultureGroup||'Historical source polity',color:match?.color||color,flag:match?.flag||'Illustrative game banner',gov:match?.gov||'GOV_CHIEFDOM',greatPeople:match?.greatPeople||[],uniqueUnit:match?.uniqueUnit||null};
+  }).filter(Boolean).sort((a,b)=>b.territories.length-a.territories.length||a.name.localeCompare(b.name));
+  datedCache.set(era,list);return list;
+}
+function applyDatedIdentity(c,n,era){
+  const match=n.matchedRosterId&&ROSTER.find(x=>x.id===n.matchedRosterId);
+  if(match)applyRosterIdentity(c,match,era);
+  else {c.government=nationGovernment(n,era);c.proceduralRealm=true;}
+  c.historicalSourceName=n.sourceName;c.historicalSourceYear=n.year;
+  c.displayName=n.name;
+}
+export function generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix}){
+  const nations=datedScenarioNations(startEra),selected=nations.find(n=>n.id===selectedNationId);
+  if(!selected)throw Error('Choose a polity from the dated scenario roster');
+  const owners=new Map(),civs={},rng=createRng(hashString('dated-world:'+seed));
+  const reserved=new Set(selected.territories);
+  for(const n of nations){
+    if(n===selected)continue;
+    const id='civ-ai-'+String(Object.keys(civs).length+1).padStart(3,'0');
+    const t=terr(n.capitalId),c=makeCiv({id,displayName:n.name,cultureId:t.cultureId,people:n.people,hue:rng.int(360),rng,difficulty});
+    applyDatedIdentity(c,n,startEra);c.capitalId=n.capitalId;
+    c.aiArchetype=pickAiArchetype(aiMix,rng);civs[id]=c;
+    for(const tid of n.territories)if(!reserved.has(tid))owners.set(tid,id);
+  }
+  return {civs,owners,playerTerritories:[...reserved],eligible:[selected.capitalId],generation:{placement:'Dated',year:selected.year,actualAiTerritories:owners.size,sourceAssigned:DATED_CROSSWALK[startEra].assigned}};
 }
 
 // Explicit new-game controls. Legacy callers retain the original generator.
@@ -463,14 +518,15 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   const pTerr = terr(homelandId);
   if (!pTerr) throw new Error(`Unknown homeland ${homelandId}`);
   if (owners.has(homelandId)) throw new Error('That territory is already settled.');
-  const selectedRosterNation = settings.selectedNationId ? ROSTER.find(n => n.id === settings.selectedNationId) : null;
+  const selectedRosterNation = settings.selectedNationId ? (settings.placement==='Dated'?datedScenarioNations(start.era.id):ROSTER).find(n => n.id === settings.selectedNationId) : null;
   if (settings.selectedNationId && !selectedRosterNation) throw new Error(`Unknown selected nation: ${settings.selectedNationId}`);
   if (selectedRosterNation && selectedRosterNation.era !== start.era.id) {
     throw new Error(`Selected nation ${selectedRosterNation.name} does not belong to the selected start era (${start.era.id}).`);
   }
   const playerColor = selectedRosterNation ? rgbHexToHsl(selectedRosterNation.color) : null;
   const player = makeCiv({ id: 'civ-player', displayName: (playerName || 'Your Nation').slice(0, 48), cultureId: `player`, hue: playerColor?.h ?? 214, sat: playerColor?.s ?? 70, light: playerColor?.l ?? 48, isPlayer: true, people, rng });
-  if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
+  if (selectedRosterNation?.dated) { applyDatedIdentity(player,selectedRosterNation,start.era.id); player.displayName=(playerName||selectedRosterNation.name).slice(0,48); }
+  else if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
   if (settings.customColorHex && /^#[0-9a-fA-F]{6}$/.test(settings.customColorHex)) {
     const cc = rgbHexToHsl(settings.customColorHex);
     if (cc) player.color = cc;
