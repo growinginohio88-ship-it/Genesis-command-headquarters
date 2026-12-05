@@ -36,3 +36,28 @@ test('technologically advanced nations retain earned research output, while lagg
   assert.equal(researchPaceMultiplier(state, 'c'), 1);
   assert.equal(researchPaceMultiplier(state, 't'), 1);
 });
+
+test('reciprocal oil orders leave a buyer’s budget free for a third partner', async () => {
+  const { Session, previewWorld } = await import('../../honor-of-empires/web/src/sim/session.js');
+  const { resolveStrategicEconomy } = await import('../../honor-of-empires/web/src/sim/resource_flow.js');
+  const { STRATEGIC_BY_ID } = await import('../../honor-of-empires/web/src/data/resources.js');
+  const settings = { startEra:'ancient', people:'Woodland People', aiDensity:'Low', seed:4242 };
+  const pv = previewWorld(settings);
+  const st = structuredClone(Session.newGame({settings, people:settings.people, playerName:'Trade', homelandId:pv.eligible[0], seed:pv.seed, world:pv.world}).state);
+  const [a,b,c] = Object.values(st.civilizations).filter(n => n.alive && !n.isTribe).map(n => n.id);
+  st.diplomacy = {}; st.trade = {routes:{}};
+  for (const partner of [b,c]) {
+    const route = [a,partner].sort().join('|');
+    st.diplomacy[route] = { trade:true, status:'peace' };
+    st.trade.routes[route] = { cut:false };
+  }
+  for (const id of [a,b,c]) {
+    st.research[id].known = [STRATEGIC_BY_ID.oil.reveal, STRATEGIC_BY_ID.coal.reveal];
+    st.resources[id].oil = id === c ? 0 : 10;
+    st.resources[id].coal = id === c ? 30 : 0;
+    st.resources[id].gold = id === a ? 4 : 0;
+  }
+  const trades = resolveStrategicEconomy(st);
+  assert.ok(!trades.some(t => t.resource === 'oil' && [a,b].includes(t.seller) && [a,b].includes(t.buyer)));
+  assert.ok(trades.some(t => t.resource === 'coal' && t.seller === c && t.buyer === a && t.qty === 1));
+});

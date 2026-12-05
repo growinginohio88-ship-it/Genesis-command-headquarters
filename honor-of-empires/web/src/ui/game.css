@@ -877,3 +877,7 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
 .wo025-scene>figcaption{position:absolute;z-index:2;inset:auto 0 0;padding:15px 8px 6px;background:linear-gradient(transparent,#081019e8);color:#e4d2af;text-transform:uppercase;letter-spacing:.07em;font-size:10px;text-align:center;pointer-events:none}
 .no-motion .wo025-scene>video{display:none}
 @media(prefers-reduced-motion:reduce){.wo025-scene>video{display:none}}
+
+.centered-chooser { left:50%; top:15%; transform:translateX(-50%); max-height:75%; max-width:92%; }
+.centered-chooser .chooser-options { display:flex; flex-direction:column; overflow:auto; min-height:0; }
+.centered-chooser input { font:inherit; padding:8px; }

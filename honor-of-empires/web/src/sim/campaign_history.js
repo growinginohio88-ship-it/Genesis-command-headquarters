@@ -4,13 +4,23 @@
  */
 const important = n => (n.importance ?? 0) >= 2 || n.kind === 'greatperson';
 const key = n => JSON.stringify([n.turn, n.kind, n.text, n.territoryId ?? null, n.id ?? null]);
+const eventIndexes = new WeakMap();
 export function preserveCampaignHistory(previous, next) {
   const pid = next.playerCivilizationId;
   if (!pid || !Array.isArray(next.newsLog)) return;
   const archive = next.campaignHistory ??= { events: [], people: [] };
   archive.events ??= [];
   archive.people ??= [];
-  const seen = new Set(archive.events.map(key));
+  // GameCore hands each transaction a clone of the committed archive. Transfer the index
+  // once; replaying or branching from an earlier snapshot rebuilds its own index.
+  const priorEvents = previous?.campaignHistory?.events;
+  let seen = eventIndexes.get(archive.events);
+  if (!seen && priorEvents?.length === archive.events.length && previous?.campaignId === next.campaignId) {
+    seen = eventIndexes.get(priorEvents);
+    eventIndexes.delete(priorEvents);
+  }
+  if (!seen) seen = new Set(archive.events.map(key));
+  eventIndexes.set(archive.events, seen);
   // The preceding snapshot may contain an event trimmed by this turn's news buffer.
   for (const n of [...(previous?.newsLog || []), ...next.newsLog]) {
     if (!(n.civIds || []).includes(pid) || !important(n) || typeof n.text !== 'string' || seen.has(key(n))) continue;
