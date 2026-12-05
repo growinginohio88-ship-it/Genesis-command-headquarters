@@ -27,3 +27,7 @@ test('nine specialized building cards select distinct original 4:3 vector illust
  for(const id of ids){const b=BUILDINGS.find(b=>b.id===id);assert.ok(b,id);const path=buildingCardArt(b);assert.equal(path,'./src/assets/buildings/'+id+'_illustration.svg');assert.equal(all.filter(x=>x===path).length,1);const svg=readFileSync(root+path.slice(2),'utf8');assert.match(svg,/viewBox="0 0 1024 768"/);assert.match(svg,/<svg[\s>]/);hashes.add(createHash('sha256').update(svg).digest('hex'));}
  assert.equal(hashes.size,ids.length);
 });
+
+test('Harbor selects its original dedicated harbor artwork, not a shipyard or fishing hut',()=>{
+ assert.equal(buildingCardArt(BUILDINGS.find(b=>b.id==='harbor')),'./src/assets/buildings/harbor.webp');
+});
