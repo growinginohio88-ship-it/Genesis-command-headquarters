@@ -9,7 +9,8 @@
  * All non-baseline capabilities are unlocked by researched technology IDs.
  */
 
-import { ERA_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
+import { terr } from './world.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
@@ -164,7 +165,9 @@ export function advanceCombatReadiness(state) {
     if (army.lastReadinessTurn === state.turn) continue;
     if (army.lastCombatTurn !== state.turn) {
       if (army.lowSupply) {
-        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) + 2, 0, 100));
+        const terrain = terr(army.territoryId)?.terrain;
+        const relief = PEOPLES[state.civilizations?.[army.owner]?.people]?.effects?.attritionTerrain?.[terrain] || 0;
+        army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) + 2 * (1 - relief), 0, 100));
         army.morale = Math.round(clamp(Number(army.morale ?? 70) - 1, 0, 100));
       } else {
         army.fatigue = Math.round(clamp(Number(army.fatigue ?? 0) - 8, 0, 100));

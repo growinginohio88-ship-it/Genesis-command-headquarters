@@ -411,6 +411,8 @@ export const HISTORICAL_EVENTS = [
       { label: 'Endow Scientific Societies', note: '−60 gold, +25% research (12 turns)', instant: { gold: -60 }, mod: { turns: 12, effects: { researchPct: 25 } } },
     ]
   },
+  ...EVENT_CHAINS,
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(HISTORICAL_EVENTS.map(e => [e.id, e]));
+import { EVENT_CHAINS } from './event_chains.js';

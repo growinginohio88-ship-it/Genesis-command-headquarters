@@ -2664,7 +2664,7 @@ export class GameUI {
       <div class="modal-banner cine-stage ev-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(curEra)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">${esc((ev.subtitle || 'HISTORICAL EVENT').toUpperCase())} · TURN ${ev.turn}</div></div>
       <h2>${esc(ev.title.toUpperCase())}</h2>
       <p class="note">${esc(ev.text)}</p>
-      <div class="event-choices">${ev.choices.map((c, i) => `<button class="row event-choice" data-ch="${i}"><div class="main"><b>${esc(c.label)}</b><span class="cost">${esc(c.note)}</span></div><span class="act sm primary">CHOOSE</span></button>`).join('')}</div>
+      <div class="event-choices">${ev.choices.map((c, i) => `<div class="row event-choice" data-ch="${i}"><div class="main"><b>${esc(c.label)}</b></div>${optionHelp(c.label, c.note)}<button class="act sm primary">CHOOSE</button></div>`).join('')}</div>
     </div>`;
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-ch]'); if (!b) return;
