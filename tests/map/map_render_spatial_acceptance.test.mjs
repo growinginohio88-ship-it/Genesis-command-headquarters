@@ -48,3 +48,20 @@ test('static maps do not retain an unconditional requestAnimationFrame loop', ()
   assert.match(source, /invalidate\(\)/);
   assert.doesNotMatch(source, /requestAnimationFrame\(loop\)/);
 });
+
+
+import { MapVFXEngine, selectWarfareEffects } from '../../honor-of-empires/web/src/ui/map_vfx.js';
+test('warfare effects respect viewport, strategic zoom and fixed budget',()=>{
+ const vp={minX:0,maxX:300,minY:0,maxY:200};
+ const sites=Array.from({length:30},(_,i)=>({id:String(i),x:120+i,y:100,priority:i===29?10:1}));
+ sites.push({id:'outside',x:500,y:100,priority:99});
+ assert.deepEqual(selectWarfareEffects(sites,vp,'strategic'),[]);
+ const picked=selectWarfareEffects(sites,vp,'mid',6);
+ assert.equal(picked.length,6);assert.equal(picked[0].id,'29');assert.ok(!picked.some(s=>s.id==='outside'));
+ const v=new MapVFXEngine();v.setPerfMode('minimal');v.spawnAirPass(150,100,vp,'mid');assert.equal(v.active,false);
+ v.setPerfMode('full');v.spawnAirPass(500,100,vp,'mid');assert.equal(v.active,false);
+ v.spawnAirPass(150,100,vp,'strategic');assert.equal(v.active,false);
+ for(let i=0;i<120;i++)v.spawnAirPass(150,100,vp,'mid',{unmanned:i%2===0});
+ assert.equal(v.particles.length,80);assert.ok(v.particles.some(p=>p.kind==='drone'));assert.ok(v.particles.some(p=>p.kind==='aircraft'));
+ v.setPerfMode('minimal');assert.equal(v.active,false);
+});
