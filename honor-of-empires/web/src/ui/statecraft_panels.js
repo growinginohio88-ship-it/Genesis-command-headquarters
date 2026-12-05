@@ -30,6 +30,8 @@ import { claimsOf, canForgeClaim, forgeCost, claimKindName } from '../sim/claims
 import { availableWarGoals, goalName, goalHeld } from '../sim/war_goals.js';
 import { WAR_GOALS, CLAIMS, DIPLOMACY_COUNTERS } from '../data/diplomacy.js';
 import { pairKey } from '../sim/util.js';
+import { COVERT_OPS, covertOpReady, covertOdds, covertOpCost, networkLevel, networksOf, networkSlots, networkGrowth, tradecraft, counterIntel } from '../sim/espionage.js';
+import { NETWORK, ESPIONAGE_COUNTERS } from '../data/espionage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (o) => Object.entries(o || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v}${/Pct$/.test(k) ? '%' : ''} ${k.replace(/Pct$/, '').replace(/([A-Z])/g, ' $1').toLowerCase()}`).join(', ') || 'none';
@@ -312,5 +314,23 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe } = {}) {
     }
     h += `<p class="note">Without a cause: ${DIPLOMACY_COUNTERS.conquest.map(esc).join('; ')}.</p>`;
   }
+  return h;
+}
+
+
+/** Espionage refinement — your spy network in one nation, its growth, and every operation with its odds or the
+ *  reason it is closed. Buttons use the existing one-tap dispatch (data-a="covert-op" data-c data-op). */
+export function espionagePanelHtml(state, civId, targetId) {
+  const them = state.civilizations[targetId]; if (!them || !state.civilizations[civId]) return '';
+  const lvl = networkLevel(state, civId, targetId);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  let h = `<div class="sec">SPY NETWORK IN ${esc(them.displayName.toUpperCase())} · ${Math.round(lvl)} OF ${NETWORK.cap}</div>`;
+  h += `<p class="note">${lvl ? `Grows ${networkGrowth(state, civId, targetId)} a turn (your tradecraft ${tradecraft(state, civId)}, their counter-intelligence ${counterIntel(state, targetId)}).${lvl >= NETWORK.revealAt ? ' Deep enough to keep their lands in view.' : ` At ${NETWORK.revealAt} it keeps their lands in view.`}` : 'No network yet: plant one, and it grows every turn.'} Networks in use: ${networksOf(state, civId).length} of ${networkSlots(state, civId)}.</p>`;
+  h += COVERT_OPS.map(op => {
+    const ok = covertOpReady(state, civId, targetId, op.id);
+    const c = covertOpCost(state, civId, op.id); const od = covertOdds(state, civId, targetId, op.id);
+    return `<div class="row${ok === true ? '' : ' locked'}"><div class="main"><b>${op.icon || ''} ${esc(op.name.toUpperCase())}</b><span>${esc(op.text)}</span><span class="cost">${c.gold}g · ✶${c.influence} · ${pct(od.success)} success · ${od.detect ? `${pct(od.detect)} caught` : 'cannot be caught'}${op.minNetwork ? ` · needs network ${op.minNetwork}` : ''}${ok === true ? '' : ` · ${esc(ok)}`}</span></div>${ok === true ? `<button class="act" data-a="covert-op" data-c="${esc(targetId)}" data-op="${esc(op.id)}">RUN</button>` : ''}</div>`;
+  }).join('');
+  h += `<p class="note">Against spies in your own lands: ${ESPIONAGE_COUNTERS.foreign_spies.map(esc).join('; ')}.</p>`;
   return h;
 }

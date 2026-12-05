@@ -30,7 +30,7 @@ import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capac
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
-import { executeCovertOp } from './espionage.js';
+import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
@@ -610,6 +610,11 @@ function planStatecraftAI(s, expectedTurn, orders) {
     }
     let k = 0; // R06b: loans, repayment and the tithe, through the same orders as the player
     for (const t of aiTreasuryOrders(s, id, Math.max(0, realmYield(s, id).gold * pace(s, id)))) { const o = { orderId: `ai-${expectedTurn}-${id}-tre${k++}`, expectedTurn, civId: id, ...t }; if (validateOrder(o, s, out) === true) out.push(o); }
+    // Espionage: networks are planted and deepened where the nation trusts least; caught spies are rooted out
+    if ((hashString(`spy:${id}:${expectedTurn}`) % 5) === 0 && (s.resources[id]?.influence || 0) >= 40 && (s.resources[id]?.gold || 0) >= 80) {
+      const sp = aiSpyChoice(s, id);
+      if (sp) { const o = { orderId: `ai-${expectedTurn}-${id}-spy`, expectedTurn, civId: id, type: 'covert_op', targetCivId: sp.targetId, opId: sp.opId }; if (validateOrder(o, s, out) === true) out.push(o); }
+    }
     // Diplomacy: nations forge claims on neighbours they dislike, so that their wars can have a just cause
     if ((hashString(`claim:${id}:${expectedTurn}`) % 4) === 0 && (s.resources[id]?.influence || 0) >= 60) {
       const fc = aiForgeChoice(s, id, (a, b) => opinionOf(s, a, b));
@@ -1810,6 +1815,7 @@ function diplomacyUpdates(s) {
   const y = years(s);
   claimsTurn(s, news(s));
   warGoalTurn(s);
+  espionageTurn(s, news(s)); // spy networks grow, and some are uncovered
   for (const [k, rel] of Object.entries(s.diplomacy)) {
     const [a, b] = k.split('|');
     if (!s.civilizations[a]?.alive || !s.civilizations[b]?.alive) { releaseDisarmamentOnElimination(s, a, b, rel); delete s.diplomacy[k]; continue; }
