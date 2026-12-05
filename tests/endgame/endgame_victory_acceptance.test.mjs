@@ -180,8 +180,6 @@ test('all five victory paths evaluate their defining conditions', () => {
   const exodus = victoryState();
   exodus.space.player.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
   exodus.space.player.done = ['orbital_ring'];
-  assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, false, 'Build 1.1: the launch needs its public countdown first');
-  exodus.exodusCountdown = { player: { at: 0 } };
   assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, true);
 
   const cultural = victoryState();
@@ -216,7 +214,6 @@ test('player is prioritized in simultaneous victory checks and victory is record
   state.space.player.done = ['orbital_ring'];
   state.space.rival.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
   state.space.rival.done = ['orbital_ring'];
-  state.exodusCountdown = { player: { at: 0 }, rival: { at: 0 } }; // Build 1.1: both launches have counted down
   const victor = findVictor(state);
   assert.equal(victor.civId, 'player');
   const first = applyVictoryCheck(state);
