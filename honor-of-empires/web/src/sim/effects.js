@@ -26,6 +26,7 @@ import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
 import { eventEffects } from './events.js';
 import { councilEffects } from './council.js';
+import { stabilityBreakdown, revoltYieldFactor, unrestLoss } from './administration.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
@@ -222,7 +223,7 @@ export function territoryYield(state, tid) {
   const cm = civMods(state, civId);
   const tm = territoryMods(state, tid);
   const civ = state.civilizations[civId];
-  const prod = (t.integration ?? 100) / 100 * (1 - (t.devastation || 0) / 100);
+  const prod = (t.integration ?? 100) / 100 * (1 - (t.devastation || 0) / 100) * revoltYieldFactor(t); // R06: rebels hold the countryside
   const pop = t.pop;
   const f = effectiveFertility(state, tid, civId);
   let food = (BALANCE.baseFoodPerYear + pop * BALANCE.foodYieldPerYear) * (0.55 + 0.65 * f);
@@ -313,6 +314,9 @@ function computeRealmYield(state, civId) {
   const sp = spaceYield(state, civId, cm);
   tot.space = sp.gold; tot.gold += sp.gold; tot.stone += sp.stone; tot.influence += sp.influence;
   tot.research += sp.research * (1 + (cm.researchPct || 0) / 100);
+  // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
+  const unrest = unrestLoss(state, civId);
+  if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
   for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
@@ -327,22 +331,11 @@ function addUpkeep(tot, units, mult) {
 }
 export function popOf(state, civId) { let p = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) p += t.pop; return p; }
 
+/** Stability 0..100. R06: every term is listed by stabilityBreakdown (sim/administration.js), which replaces the
+ *  flat territory-size penalty with governing capacity, caps the unintegrated and war terms, adds taxes and
+ *  keeps spy, battle and government-change effects as timed modifiers. */
 export function nationStability(state, civId) {
-  const cm = civMods(state, civId);
-  // Build 1.1: stability bonuses from laws, techs, wonders and leaders have diminishing returns (up to +35), so
-  // late-game nations no longer all sit at 100 and stability actions and threats still matter
-  const cs = cm.stability || 0;
-  let s = 50 + (cs > 0 ? 35 * (1 - Math.exp(-cs / 40)) : cs);
-  let n = 0, sum = 0;
-  for (const t of Object.values(state.territories)) if (t.owner === civId) { n++; sum += territoryMods(state, t.id).stability || 0; if ((t.integration ?? 100) < 100) s -= (100 - t.integration) / 25; }
-  s += n ? sum / n : 0;
-  s -= Math.max(0, n - 8) * 0.8; // large realms are harder to hold
-  const wars = Object.entries(state.diplomacy).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).length;
-  s -= wars * 4;
-  const _we = state.civilizations?.[civId]?.warExhaustion || 0;
-  if (_we >= 25) s -= Math.min(12, Math.floor(_we / 8));
-  s -= faithUnrest(state, civId, cm);
-  return Math.max(0, Math.min(100, Math.round(s)));
+  return stabilityBreakdown(state, civId).total;
 }
 /** The culture region a nation calls home (the player's from its capital's land). */
 export function homeRegion(state, civ) {

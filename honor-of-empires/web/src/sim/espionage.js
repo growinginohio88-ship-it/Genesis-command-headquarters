@@ -6,6 +6,7 @@ import { learnTech, canLearn } from './tech.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { hashString } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
+import { addStabilityModifier } from './administration.js';
 
 export const COVERT_OPS = [
   {
@@ -165,6 +166,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
       summary = result?.summary || `Privateers funded against ${target.displayName}: piracy pressure increased.`;
     } else if (opId === 'incite_rebels') {
       target.stability = Math.max(0, (target.stability ?? 70) - 12);
+      addStabilityModifier(state, targetId, { id: `incite_rebels:${civId}`, label: 'Foreign-funded insurgents', amount: -12, turns: 6, fade: true }); // R06: lasts past the next recalculation
       const tRes = state.resources?.[targetId];
       if (tRes) tRes.manpower = Number(((tRes.manpower || 0) * 0.8).toFixed(3));
       const lands = Object.values(state.territories || {}).filter(t => t.owner === targetId).slice(0, 2);

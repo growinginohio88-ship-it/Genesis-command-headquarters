@@ -8,13 +8,24 @@
  */
 import { LAWS, LAW_BY_ID, DECISIONS, DECISION_BY_ID, TECH_BY_ID, ERA_BY_ID, GOVERNMENT_BY_ID, BALANCE } from '../data/rules.js';
 import { LAW_CAPACITY, LAW_CATEGORIES } from '../data/laws_r04.js';
-import { councilEffects } from './council.js';
+import { unlockedGovernmentSeats } from './government_councils.js';
 import { growTalent } from './great_people.js';
 import { terr } from './world.js';
+import { aiAdminDecisionValue } from './administration.js';
 
 const knows = (state, civId, id) => !!state.research?.[civId]?.known?.includes(id);
 const lawsOf = (state, civId) => state.lawsAndDecisions?.[civId]?.laws || [];
 
+/** Law slots from filled council seats (a Speaker or Compliance Officer): whole slots, not scaled by the holder's level. */
+export function councilLawSlots(state, civId) {
+  const seats = state.councils?.[civId] || {};
+  let n = 0;
+  for (const seat of unlockedGovernmentSeats(state, civId)) {
+    const gp = state.greatPeople?.[seats[seat.id]];
+    if (gp?.alive !== false && gp?.civId === civId) n += seat.effects?.lawSlots || 0;
+  }
+  return n;
+}
 export function lawCapacity(state, civId) {
   const civ = state.civilizations?.[civId];
   if (!civ) return { total: 0, rows: [] };
@@ -23,7 +34,7 @@ export function lawCapacity(state, civId) {
     { id: 'era', label: 'Era', value: (ERA_BY_ID[civ.eraId]?.index ?? 0) * LAW_CAPACITY.perEra },
     { id: 'government', label: GOVERNMENT_BY_ID[civ.government]?.name || 'Government', value: LAW_CAPACITY.government[civ.government] || 0 },
     { id: 'techs', label: 'Legal traditions (techs)', value: LAW_CAPACITY.techs.filter(t => knows(state, civId, t)).length },
-    { id: 'council', label: 'Council', value: Math.round(councilEffects(state, civId).lawSlots || 0) },
+    { id: 'council', label: 'Council', value: councilLawSlots(state, civId) },
   ];
   return { total: rows.reduce((a, r) => a + r.value, 0), rows };
 }
@@ -145,7 +156,7 @@ export function aiValueOfEffects(state, civId, effects = {}) {
   const W = {
     stability: stab < 45 ? 2.2 : stab < 65 ? 1.2 : 0.5, goldPct: arch === 'economic' ? 1.3 : 0.9, tradePct: arch === 'economic' ? 0.8 : 0.5,
     researchPct: arch === 'scientific' || arch === 'expansionist' ? 1.2 : 0.8, attackPct: arch === 'militaristic' || atWar ? 1.3 : 0.5, defensePct: atWar ? 1.1 : 0.5,
-    manpowerPct: arch === 'militaristic' || atWar ? 0.7 : 0.3, foodPct: 0.6, growthPct: 0.7, influence: 8, integration: 3, adminCapacity: 1.5,
+    manpowerPct: arch === 'militaristic' || atWar ? 0.7 : 0.3, foodPct: 0.6, growthPct: 0.7, influence: 8, integration: 3, adminCapacity: 1.5, taxTolerance: 0.4,
     buildSpeed: 0.6, conversion: arch === 'religious' ? 60 : 20, gpTalent: 6, clergyPosts: arch === 'religious' ? 4 : 2, upkeepPct: -0.6, warExhaustionPct: atWar ? -0.6 : -0.15,
     stonePct: 0.4, woodPct: 0.3, navalPct: 0.4, airPct: 0.4, siegePct: 0.3, leviesPct: 0.2, spacePct: 0.4, colonialPct: 0.4, disasterPct: -0.3, mountedCostPct: -0.3, coastalFoodPct: 0.4, piracyPct: -0.2,
   };
@@ -197,6 +208,8 @@ export function aiDecisionChoice(state, civId, affordable) {
     if (d.special === 'integration_drive') v = Object.values(state.territories).filter(t => t.owner === civId && (t.integration ?? 100) < 70).length * 4;
     if (d.special === 'research_grant') v = (st.gold || 0) > 1500 ? 30 : 0;
     if (d.special === 'talent_search') v = 6;
+    const av = aiAdminDecisionValue(state, civId, d); // R06: amnesty, martial law and autonomy answer revolts
+    if (av != null) v = d.special === 'amnesty' ? Math.max(v, av) : av;
     if (d.instant?.gold) v += (st.gold || 0) < 200 ? 18 : 2;
     // spend what is piling up: decisions paid in plentiful resources are cheaper in the AI's eyes
     const strain = Object.entries(d.cost || {}).reduce((a, [r, c]) => a + c / Math.max(1, st[r] || 0), 0);
