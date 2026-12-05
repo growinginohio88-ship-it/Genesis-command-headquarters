@@ -16,6 +16,12 @@ function inBounds(x, y, vp, pad = 40) {
   return x >= vp.minX - pad && x <= vp.maxX + pad && y >= vp.minY - pad && y <= vp.maxY + pad;
 }
 
+/** Pick a small deterministic set of visible effects; selected/active battles take priority. */
+export function selectWarfareEffects(sites, viewport, lodTier='mid', limit=6) {
+  if(lodTier==='strategic') return [];
+  const cx=(viewport.minX+viewport.maxX)/2, cy=(viewport.minY+viewport.maxY)/2;
+  return sites.filter(s=>inBounds(s.x,s.y,viewport,20)).sort((a,b)=>(b.priority||0)-(a.priority||0)||Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy)||String(a.id).localeCompare(String(b.id))).slice(0,limit);
+}
 export class MapVFXEngine {
   constructor() {
     this.perfMode = 'full';
@@ -87,6 +93,17 @@ export class MapVFXEngine {
     const p=this._allocParticle();
     Object.assign(p,{active:true,kind:'future_operation',operation,x,y,age:0,life:1.65,size:18,
       color:operation==='turbolaser_barrage'?'#e3b18a':operation==='orbital_blockade'?'#e0c68c':'#88dedf',alpha:0.8});
+  }
+  /** Aircraft pass above the actual supported sector, not across arbitrary map territory. */
+  spawnAirPass(x,y,viewport,lodTier='mid',{direction=1,color='#d9e7ec',strike=false,unmanned=false}={}) {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40)) return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:unmanned?'drone':'aircraft',x:x-55*direction,y:y-27,tx:x+55*direction,ty:y-15,age:0,life:1.65,size:unmanned?6:10,color,alpha:1,strike});
+  }
+  spawnCombatCue(x,y,viewport,lodTier='tactical',kind='artillery') {
+    if(this.perfMode==='minimal'||lodTier==='strategic'||!inBounds(x,y,viewport,40))return;
+    const p=this._allocParticle();
+    Object.assign(p,{active:true,kind:kind==='electronic'?'network':kind==='naval'?'wake':'impact',x,y,age:0,life:.65,size:kind==='naval'?15:12,color:kind==='electronic'?'#83d1df':kind==='naval'?'#a7d8f2':'#eeb263',alpha:.8});
   }
   spawnOrbitalStrike(x, y, viewport, lodTier = 'tactical', color = '#3ce6ff') {
     if (this.perfMode === 'minimal' || lodTier === 'strategic' || !inBounds(x, y, viewport, 80)) return;
@@ -244,6 +261,20 @@ export class MapVFXEngine {
           const pt = Math.max(0, t - 0.22);
           ctx.globalAlpha = p.alpha; ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
           ctx.beginPath(); ctx.moveTo(p.x + (p.tx - p.x) * pt, p.y + (p.ty - p.y) * pt); ctx.lineTo(cx, cy); ctx.stroke();
+        } else if(p.kind==='aircraft'||p.kind==='drone'){
+          const x=p.x+(p.tx-p.x)*t,y=p.y+(p.ty-p.y)*t,dir=Math.sign(p.tx-p.x)||1;
+          ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.globalAlpha=Math.min(1,t*7,(1-t)*7);ctx.fillStyle=p.color;ctx.strokeStyle='rgba(20,24,29,.9)';ctx.lineWidth=1;
+          const z=p.size;
+          ctx.beginPath();
+          if(p.kind==='drone'){ctx.moveTo(z,0);ctx.lineTo(-z,-z*.65);ctx.lineTo(-z*.4,0);ctx.lineTo(-z,z*.65);}
+          else{ctx.moveTo(z,0);ctx.lineTo(1,-2);ctx.lineTo(-4,-z*.65);ctx.lineTo(-6,-z*.65);ctx.lineTo(-3,-2);ctx.lineTo(-z,-2);ctx.lineTo(-z,-5);ctx.lineTo(-z-2,0);ctx.lineTo(-z,5);ctx.lineTo(-z,2);ctx.lineTo(-3,2);ctx.lineTo(-6,z*.65);ctx.lineTo(-4,z*.65);ctx.lineTo(1,2);}
+          ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+          if(p.strike&&t>.42&&t<.7){ctx.globalAlpha=.85;ctx.strokeStyle='#eeb263';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y+5);ctx.lineTo(x+dir*6,y+15+(t-.42)*38);ctx.stroke();}
+        } else if(['network','wake','impact'].includes(p.kind)){
+          ctx.globalAlpha=p.alpha*fade;ctx.strokeStyle=p.color;ctx.lineWidth=p.kind==='impact'?2:1.5;ctx.beginPath();
+          if(p.kind==='wake')ctx.ellipse(p.x,p.y,p.size*(.5+t),p.size*(.15+t*.2),0,0,Math.PI*2);
+          else ctx.arc(p.x,p.y,p.size*(.3+t),0,Math.PI*2);
+          ctx.stroke();
         } else if (p.kind === 'beam') {
           ctx.globalAlpha = p.alpha * fade; ctx.strokeStyle = p.color; ctx.lineWidth = p.size * fade;
           ctx.beginPath(); ctx.moveTo(p.x, p.y - 140); ctx.lineTo(p.x, p.y); ctx.stroke();

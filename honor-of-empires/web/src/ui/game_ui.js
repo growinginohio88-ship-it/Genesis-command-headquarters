@@ -1,3 +1,8 @@
+import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
+import { BATTLE_PHASES, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
+import { renderTacticalVisual, renderDomainReportVisual } from './tactical_visual.js';
+import { BUILD_INFO, openProblemReport } from './beta_support.js';
+import { encodeSession } from '../sim/session.js';
 /**
  * Game screen: HUD, time controls, map interaction, panels. Reads frozen snapshots and dispatches
  * orders through the Session; never mutates game state (architecture baseline §2).
@@ -5,7 +10,7 @@
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry } from './map_view.js';
 import { TECHS, TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
-import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition } from '../sim/battle_reports.js';
+import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
@@ -329,11 +334,11 @@ export class GameUI {
     this.$('t-play').textContent = speed ? '▶'.repeat(speed) : '▶';
     if (speed) this.schedule();
   }
-  schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && !this.st.armies[id]?.auto)); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
+  schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && engagementControlOf(this.st,this.st.armies[id]) === 'command')); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2600, 1500, 800][this.playing]); }
   nearestManualEngagement() {
     const pid = this.s.playerId, cam = this.map?.cam || { x: 0, y: 0 };
     const list = Object.values(this.st?.activeEngagements || {}).filter(e =>
-      [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && !this.st.armies[id]?.auto)
+      [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && engagementControlOf(this.st,this.st.armies[id]) === 'command')
     );
     return list.sort((a, b) => {
       const A = terr(a.territoryId), B = terr(b.territoryId);
@@ -354,7 +359,7 @@ export class GameUI {
     if (!queued && TECHS.some(t => !t.repeatable && !known.has(t.id) && t.requires.every(r => known.has(r)))) crit.push({ text: 'No technology is being researched.', go: 'research' });
     const mine = (id) => st.territories[id]?.owner === pid;
     const capital = civ.capitalId && mine(civ.capitalId) ? civ.capitalId : null;
-    const manualEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid && !st.armies[id]?.auto));
+    const manualEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid && engagementControlOf(st,st.armies[id]) === 'command'));
     if (manualEngagements.length) crit.push({ text: manualEngagements.length + ' active battle' + (manualEngagements.length === 1 ? ' needs' : 's need') + ' your attention.', go: 'military', kind: 'combat' });
     const foes = Object.values(st.armies).filter(a => a.owner !== pid && atWar(st, pid, a.owner));
     if (capital && foes.some(a => a.territoryId === capital || (terr(capital).adj.includes(a.territoryId)))) crit.push({ text: `An enemy army is at the gates of ${terr(capital).name}.`, go: 'military' });
@@ -727,7 +732,7 @@ export class GameUI {
       }
       if (knows(st, pid, 'the_wheel') && tid !== this.player().capitalId) h += `<div class="acts"><button class="act sm" data-a="road-home" data-t="${tid}">🛤 ROAD TO CAPITAL</button>${knows(st, pid, 'railways') ? `<button class="act sm" data-a="rail-home" data-t="${tid}">🚂 RAIL TO CAPITAL</button>` : ''}</div>`;
       const curEraIdx = ERA_BY_ID[this.player().eraId]?.index ?? 0;
-      const availFW = FIELD_WORKS.filter(w => (ERA_BY_ID[w.minEra]?.index ?? 0) <= curEraIdx);
+      const availFW = FIELD_WORKS.filter(w => !w.requires || knows(st,pid,w.requires));
       if (availFW.length) {
         const fwState = t.fieldWorks || {};
         h += `<div class="sec">FORTIFICATIONS</div><div class="acts">` + availFW.map(w => {
@@ -978,11 +983,10 @@ export class GameUI {
     const fmtN = n => Math.round(n || 0).toLocaleString();
     const att = rep.att || {}, def = rep.def || {};
     const attDep = Math.max(1, att.deployed || 1), defDep = Math.max(1, def.deployed || 1);
-    const attRemPct = Math.max(4, Math.min(96, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
-    const defRemPct = Math.max(4, Math.min(96, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
-    const finalAttShare = attWins
-      ? Math.min(88, 52 + Math.round((1 - (def.remaining ?? 0) / defDep) * 36))
-      : Math.max(12, 48 - Math.round((1 - (att.remaining ?? 0) / attDep) * 36));
+    const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
+    const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
+    const pressure = rep.combatRounds?.at(-1)?.attackerPressure;
+    const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
     const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
     const defGen = attWins ? rep.loserGeneral : rep.winnerGeneral;
     const sideCol = (label, name, gen, stats, isWin) =>
@@ -1008,7 +1012,7 @@ export class GameUI {
       '<div class="battle-banner" style="border-color:' + rankMeta.color + '">' +
       '<div class="bb-rank" style="color:' + rankMeta.color + '">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div>' +
       '<div class="bb-meta">' + esc(rep.year) + ' · ' + esc(rep.placeName) +
-      (rep.durationYears > 0 ? ' · ' + (Math.round(rep.durationYears * 10) / 10) + ' campaign years' : rep.durationTurns > 1 ? ' · ' + rep.durationTurns + ' campaign turns' : '') +
+      (rep.durationLabel ? ' · ' + esc(rep.durationLabel) + ' of fighting' : rep.durationYears > 0 ? ' · ' + (Math.round(rep.durationYears * 10) / 10) + ' campaign years' : rep.durationTurns > 1 ? ' · ' + rep.durationTurns + ' campaign turns' : '') +
       (rep.highlight ? ' · ' + esc(rep.highlight) : '') + (rep.tacticText ? ' · ' + esc(rep.tacticText) : '') + '</div>' +
       (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div>' : '') +
       '</div>' +
@@ -1027,12 +1031,13 @@ export class GameUI {
           '<div class="bt-gen ' + (attWins ? 'win' : 'lose') + '"><div class="portrait">⚔</div><div><b>' + esc(attGen || 'Field Command') + '</b><span>Attacker</span></div></div>' +
           '<div class="bt-gen ' + (!attWins ? 'win' : 'lose') + '"><div class="portrait">⛨</div><div><b>' + esc(defGen || 'Field Command') + '</b><span>Defender</span></div></div>' +
         '</div>' +
-        '<div class="bt-ground"><div class="bt-ground-label"><span>GROUND HELD</span><span>FRONT LINE</span></div>' +
+        '<div class="bt-ground"><div class="bt-ground-label"><span>LAST ROUND STRENGTH SHARE</span><span>NOT TERRITORY CONTROL</span></div>' +
           '<div class="bt-front" id="bt-front"><div class="bt-front-att" style="width:50%" data-final="' + finalAttShare + '"></div>' +
           '<div class="bt-front-def" style="width:50%" data-final="' + (100 - finalAttShare) + '"></div>' +
           '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
           '<div class="bt-result-tag ' + (won ? 'win' : 'lose') + '" id="bt-result">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div></div>' +
       '</div>' +
+      (rep.combatRounds?.length ? '<div class="sec">RECORDED COMBAT PHASES</div><dl class="kv">' + rep.combatRounds.slice(-8).map(r => '<dt>ROUND ' + r.round + ' · ' + esc(r.phase.replaceAll('_',' ').toUpperCase()) + '</dt><dd>' + fmtN(r.attackerRemaining) + ' / ' + fmtN(r.defenderRemaining) + ' remaining</dd>').join('') + '</dl>' : '') +
       '<div class="battle-grid">' + sideCol('ATTACKER', rep.attackerName, attGen, att, attWins) + sideCol('DEFENDER', rep.defenderName, defGen, def, !attWins) + '</div>' +
       (canDecideCaps ? '<div class="captive-box"><div class="cb-title">FATE OF ' + fmtN(rep.captives) + ' CAPTIVES</div><div class="captive-acts">' +
         '<button class="act" data-cap="ransom">💰 RANSOM (+' + ransomGold + 'g)</button>' +
@@ -1091,6 +1096,7 @@ export class GameUI {
 
   /** Historic Battlefield Plaque when clicking a crossed-swords Legendary Battle monument on the map. */
   onBattleTap(battleId) {
+    if (this.st.activeEngagements?.[battleId]) { this.openEngagementModal(battleId); return; }
     const b = (this.st.historicBattles || []).find(x => x.id === battleId);
     if (!b) return;
     const fmtN = (n) => Math.round(n || 0).toLocaleString();
@@ -1946,11 +1952,18 @@ export class GameUI {
       const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
       return `<div class="row"><div class="main"><b>${e.naval ? '⚓ ' : '⚔ '}${esc(placeName(st, e.territoryId).toUpperCase())} · ${esc(enemyName.toUpperCase())}</b><span>Round ${e.rounds} · ${esc((e.phase || 'engagement').replaceAll('_', ' ').toUpperCase())} · ${e.attackerRemaining?.toLocaleString?.() || 0} vs ${e.defenderRemaining?.toLocaleString?.() || 0} soldiers</span></div><button class="act" data-a="goto" data-t="${e.territoryId}">VIEW</button><button class="act primary" data-a="open-engagement" data-key="${esc(e.key)}">OPEN BATTLE</button>${ownArmy ? `<button class="act primary" data-a="army-details" data-id="${ownArmy.id}">MANAGE</button>` : ''}</div>`;
     }).join('');
+    const unlocked=availableCombatCapabilities(st,pid);
+    if(unlocked.length) h += '<details class="note"><summary>RESEARCHED WARFARE CAPABILITIES ('+unlocked.length+')</summary><p>'+unlocked.map(id=>esc(COMBAT_CAPABILITIES[id].label)).join(' · ')+'</p></details>';
+    const airReports=(st.airBattleReports||[]).filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse();
+    if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map((r,idx)=>{
+      const a=r.attackerId===pid, enemy=st.civilizations[a?r.defenderId:r.attackerId]?.displayName||'Rival';
+      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div><button class="act" data-a="domain-report" data-domain="air" data-idx="${idx}">VIEW</button></div>`;
+    }).join('');
     const orbitalReports = (st.orbitalBattleReports || [])
       .filter(report => report.attackerId === pid || report.defenderId === pid)
       .slice(-5).reverse();
     if (orbitalReports.length) {
-      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + futureSceneHtml('orbital', this.prefs, reducedMotion()) + orbitalReports.map(report => {
+      h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + futureSceneHtml('orbital', this.prefs, reducedMotion()) + orbitalReports.map((report,idx) => {
         const ownAttacking = report.attackerId === pid;
         const enemyId = ownAttacking ? report.defenderId : report.attackerId;
         const enemyName = st.civilizations[enemyId]?.displayName || enemyId;
@@ -1959,7 +1972,7 @@ export class GameUI {
         const ownLoss = Math.round((ownAttacking ? report.attackerLossShare : report.defenderLossShare) * 100);
         const enemyLoss = Math.round((ownAttacking ? report.defenderLossShare : report.attackerLossShare) * 100);
         const outcome = report.winnerId === pid ? 'ADVANTAGE' : report.winnerId ? 'DISADVANTAGE' : 'CONTESTED';
-        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span></div>`;
+        return `<div class="row"><div class="main"><b>☄ ORBITAL THEATRE · ${esc(enemyName.toUpperCase())}</b><span>Turn ${report.turn}${report.phase ? ' · '+esc(COMBAT_PHASE_LABELS[report.phase] || report.phase) : ''} · Fleet power ${fmt(ownPower)} vs ${fmt(enemyPower)} · Losses ${ownLoss}% / ${enemyLoss}%</span></div><span class="pill">${outcome}</span><button class="act" data-a="domain-report" data-domain="orbital" data-idx="${idx}">VIEW</button></div>`;
       }).join('');
     }
     const airU = (units) => Object.entries(units || {}).filter(([u]) => UNIT_BY_ID[u]?.air);
@@ -1976,9 +1989,9 @@ export class GameUI {
     if (knows(st, pid, 'telegraph')) {
       const fronts = Object.values(st.fronts || {}).filter(f => f.owner === pid);
       h += `<div class="sec">FRONTS & ARMY GROUPS</div>` + fronts.map(f => { const men = f.armies.reduce((n, id) => n + menOf(st.armies[id]?.units), 0); const freeIds = armies.filter(a => !isFleet(a) && !frontOf(st, a.id) && !a.levyUntil).map(a => a.id);
-        return `<div class="row"><div class="main"><b>${esc(f.name.toUpperCase())} <span class="pill ${f.stance === 'advance' ? 'war' : ''}">${f.stance === 'advance' ? 'ADVANCE' : 'HOLD'}</span></b><span>vs ${esc(st.civilizations[f.enemy]?.displayName)} · ${f.armies.length} armies · ${men >= 1e6 ? (men / 1e6).toFixed(2) + ' million' : fmt(men / 1000) + 'k'} men${f.line ? ` · ${f.line.length} border territories` : ''}${f.operation ? ` · ${esc((f.operation.phase || 'opening').replaceAll('_', ' ').toUpperCase())} · ${Math.round((f.operation.elapsedYears || 0) * 10) / 10} years · Supply ${f.operation.supplyReadinessPct ?? 0}%` : ''}</span></div></div>
-        <div class="acts"><button class="act ${f.stance === 'hold' ? 'primary' : ''}" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, stance: 'hold' })}'>HOLD</button><button class="act danger ${f.stance === 'advance' ? 'primary' : ''}" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, stance: 'advance' })}'>ADVANCE</button>${freeIds.length ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, addArmyIds: freeIds })}'>ADD ${freeIds.length} FREE ARMIES</button>` : ''}<button class="act" data-a="rename" data-kind="front" data-id="${f.id}">RENAME</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'disband_front', frontId: f.id })}'>DISBAND</button></div>`; }).join('')
-        + `<div class="acts"><button class="act primary" data-a="new-front">NEW FRONT</button></div><p class="note">An army group faces one nation. HOLD spreads its armies along the border where the enemy masses; ADVANCE (at war) strikes the weakest border territories with enough strength to win.</p>`;
+        return `<div class="row"><div class="main"><b>${esc(f.name.toUpperCase())} <span class="pill ${f.stance === 'advance' ? 'war' : ''}">${f.stance === 'advance' ? 'ADVANCE' : 'HOLD'}</span></b><span>vs ${esc(st.civilizations[f.enemy]?.displayName)} · ${f.delegated?'DELEGATED':'PLAYER SET'} · ${f.armies.length} armies · ${men >= 1e6 ? (men / 1e6).toFixed(2) + ' million' : fmt(men / 1000) + 'k'} men${f.line ? ` · ${f.line.length} border territories` : ''}${f.operation ? ` · ${esc((f.operation.phase || 'opening').replaceAll('_', ' ').toUpperCase())} · ${Math.round((f.operation.elapsedYears || 0) * 10) / 10} years · Supply ${f.operation.supplyReadinessPct ?? 0}%` : ''}</span></div></div>
+        <div class="acts"><button class="act ${f.stance === 'hold' ? 'primary' : ''}" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, stance: 'hold' })}'>HOLD</button><button class="act danger ${f.stance === 'advance' ? 'primary' : ''}" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, stance: 'advance' })}' ${knows(st,pid,'total_war')?'':'disabled'}>ADVANCE</button>${knows(st,pid,'total_war')&&knows(st,pid,'mechanized_warfare')?`<button class="act ${f.stance==='spearhead'?'primary':''}" data-a="order" data-o='${JSON.stringify({type:'set_front',frontId:f.id,stance:'spearhead'})}'>SPEARHEAD</button>`:''}${freeIds.length ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_front', frontId: f.id, addArmyIds: freeIds })}'>ADD ${freeIds.length} FREE ARMIES</button>` : ''}<button class="act" data-a="rename" data-kind="front" data-id="${f.id}">RENAME</button><button class="act" data-a="order" data-o='${JSON.stringify({ type: 'disband_front', frontId: f.id })}'>DISBAND</button></div>`; }).join('')
+        + `<div class="acts"><button class="act primary" data-a="new-front">NEW FRONT</button></div><p class="note">Set a front and assign armies. HOLD coordinates defense (Telegraph); ADVANCE requires Total War; SPEARHEAD requires Mechanised Warfare. Delegated generals may form defensive fronts and build researched trenches where threatened.</p>`;
     }
     const myCiv = this.player();
     if (knows(st, pid, 'telegraph') || ['industrial', 'modern', 'future'].includes(myCiv.eraId)) {
@@ -1986,10 +1999,10 @@ export class GameUI {
       const curIndDoc = myCiv.industrialDoctrine;
       h += `<div class="sec">MILITARY DOCTRINE (TELEGRAPH)</div>`
         + (hasTel
-          ? `<div class="acts">${Object.values(INDUSTRIAL_DOCTRINES).map(d => `<button class="act ${curIndDoc === d.id ? 'primary' : ''}" data-a="set-ind-doc" data-doc="${d.id}" title="${esc(d.desc)}">${d.icon} ${esc(d.name.toUpperCase())}${curIndDoc === d.id ? ' ✓' : ''}</button>`).join('')}</div><p class="note">${curIndDoc ? esc(INDUSTRIAL_DOCTRINES[curIndDoc].desc) : 'Select a land warfare doctrine: Grand Battleplan (+20% def, −15% casualties), Blitzkrieg (+20% armor atk, +1 speed), or Superior Firepower (+22% artillery/air, +20% siege).'}</p>`
+          ? `<div class="acts">${Object.values(INDUSTRIAL_DOCTRINES).map(d => `<button class="act ${curIndDoc === d.id ? 'primary' : ''}" data-a="set-ind-doc" data-doc="${d.id}" ${d.requires.every(t=>knows(st,pid,t))?'':'disabled'} title="${esc(d.desc+' · Research: '+d.requires.join(', '))}">${d.icon} ${esc(d.name.toUpperCase())}${curIndDoc === d.id ? ' ✓' : ''}</button>`).join('')}</div><p class="note">${curIndDoc ? esc(INDUSTRIAL_DOCTRINES[curIndDoc].desc) : 'Select a land warfare doctrine: Grand Battleplan (+20% def, −15% casualties), Blitzkrieg (+20% armor atk, +1 speed), or Superior Firepower (+22% artillery/air, +20% siege).'}</p>`
           : `<p class="note">Research <b>Telegraph</b> to unlock Industrial &amp; Modern Military Doctrines (Grand Battleplan, Blitzkrieg, Superior Firepower).</p>`);
     }
-    if (myCiv.eraId === 'future') {
+    if (knows(st,pid,'orbital_mechanics')) {
       const orbP = orbitalPower(st, pid);
       const curDoc = myCiv.galacticDoctrine;
       h += `<div class="sec">GALACTIC COMMAND · ORBITAL POWER ${orbP} ${hasOrbitalSupremacy(st, pid) ? '<span class="pill ally">ORBITAL SUPREMACY (+15%)</span>' : ''}</div>`
@@ -2287,6 +2300,19 @@ export class GameUI {
     if (a === 'inline-addjr') { const res = this.s.commitImmediate(d => assignJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'inline-rmjr') { const res = this.s.commitImmediate(d => removeJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'open-ledger') { this.openLedgerModal(b.dataset.ltab || 'resources'); return; }
+    if (a === 'domain-report') {
+      const domain=b.dataset.domain,pid=this.s.playerId;
+      if(!['air','orbital'].includes(domain))return;
+      const reports=(domain==='air'?st.airBattleReports:st.orbitalBattleReports)||[];
+      const r=reports.filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse()[Number(b.dataset.idx)];
+      if(!r)return;
+      const motion=!this.prefs?.motion && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      this.setPlay(0);
+      const names=[r.attackerId,r.defenderId].map(id=>esc(st.civilizations[id]?.displayName||id));
+      const loss=domain==='air'?`Aircraft losses: ${r.attackerLost} / ${r.defenderLost} · Unmanned: ${r.attackerUnmannedLost||0} / ${r.defenderUnmannedLost||0}`:`Fleet losses: ${Math.round(r.attackerLossShare*100)}% / ${Math.round(r.defenderLossShare*100)}%`;
+      this.modal(domain==='air'?'AIR OPERATIONS':'ORBITAL ENGAGEMENT','Campaign turn '+r.turn,renderDomainReportVisual(r,domain,motion)+`<p class="note">${names[0]} vs ${names[1]} · ${r.attackerPower} / ${r.defenderPower} combat power</p><p class="note">${loss}</p><p class="note">Schematic replay of recorded results, not a simulation of individual craft.</p>`,[['CLOSE',null]]);
+      return;
+    }
     if (a === 'set-air-mission') {
       const mid = b.dataset.mission;
       const res = this.s.commitImmediate(draft => setAirMission(draft, this.s.playerId, mid));
@@ -2494,7 +2520,7 @@ export class GameUI {
   }
   applyAccess() {
     const sz = this.prefs.textSize || 0; document.documentElement.classList.toggle('text-lg', sz === 1); document.documentElement.classList.toggle('text-xl', sz === 2);
-    document.body.classList.toggle('no-motion', !!this.prefs.motion); this.map?.setFxMode?.(this.prefs.mapFx === false || this.prefs.motion ? 'minimal' : 'full'); this.prefs.save?.();
+    document.body.classList.toggle('no-motion', !!this.prefs.motion); if (this.map) { this.map.accessibleColors = !!this.prefs.accessibleColors; this.map.dirty = true; } this.map?.setFxMode?.(this.prefs.mapFx === false || this.prefs.motion ? 'minimal' : 'full'); this.prefs.save?.();
   }
   vAmbitions() {
     const list = ambitionState(this.st, this.s.playerId), done = list.filter(a => a.done).length;
@@ -2706,11 +2732,13 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId;
     const engagement = st.activeEngagements?.[engagementKey];
     if (!engagement) { this.toast('That engagement has already concluded.'); return; }
+    if (engagement.attackerId !== pid && engagement.defenderId !== pid) { this.toast('That engagement is outside your command.'); return; }
+    this.setPlay(0);
     const side = (ids, civId, isAttacker) => {
-      const armies = (ids || []).map(id => st.armies?.[id]).filter(Boolean);
+      const armies = (ids || []).map(id => st.armies?.[id]).filter(army => army && army.territoryId === engagement.territoryId && unitCount(army.units) > 0);
       const civ = st.civilizations[civId];
       const deployed = isAttacker ? engagement.deployedAttacker : engagement.deployedDefender;
-      const remaining = armies.reduce((n, army) => n + menOf(army.units, army.hp), 0);
+      const remaining = countArmiesMen(armies);
       const resolve = armies.length ? Math.round(armies.reduce((n, army) => n + (army.combatResolve ?? 70), 0) / armies.length) : 0;
       const morale = armies.length ? Math.round(armies.reduce((n, army) => n + (army.morale ?? 70), 0) / armies.length) : 0;
       const fatigue = armies.length ? Math.round(armies.reduce((n, army) => n + (army.fatigue ?? 0), 0) / armies.length) : 0;
@@ -2728,7 +2756,8 @@ export class GameUI {
     const defender = side(engagement.defenderArmyIds, engagement.defenderId, false);
     const phase = (engagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase();
     const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : engagement.phase === 'resolution' ? 4 : 0;
-    const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
+    const duration = engagement.battleDays ? battleDurationLabel(engagement.battleDays) : `${Math.round((engagement.elapsedYears || 0) * 10) / 10} campaign years`;
+    const nextPhase = BATTLE_PHASES[engagement.nextPhase || engagement.phase] || BATTLE_PHASES.engagement;
     const effect = engagement.naval ? '⚓  🌊  ⚓' : (st.civilizations[pid]?.eraId === 'future' ? '⚡  ✦  ⚡' : ['industrial', 'modern'].includes(st.civilizations[pid]?.eraId) ? '💥  ✈  💥' : '⚔  🛡  ⚔');
     const stageArt = (data) => {
       const army = data.armies[0];
@@ -2745,21 +2774,22 @@ export class GameUI {
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
       @media(max-width:600px){.eng-sides{grid-template-columns:1fr}.eng-stage{padding:10px}.eng-stage .force{font-size:25px}}
     </style><div class="card engagement-modal"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : 'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
-      <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
-      <div class="eng-stage"><div class="eng-sprite left">${stageArt(attacker)}</div><span class="clash">${effect}</span><div class="eng-sprite right">${stageArt(defender)}</div></div>
+      <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${esc(duration)} fighting · next: ${esc(nextPhase.name)}</div>
+      ${renderTacticalVisual(st, engagement, attacker.armies, defender.armies, !this.prefs.motion && !document.body.classList.contains("no-motion") && !(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches))}
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Plans and tactics take effect in the next round.')}
+      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
+      ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
-      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
+      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${esc(engagementControlOf(st,army).toUpperCase())} · Standing plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
       <div class="sec">TACTICS</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
-      <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-close>CLOSE</button></div>
+      <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
     m.addEventListener('click', e => {
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
-        const res = this.s.commitImmediate(draft => setArmyBattlePlan(draft, pid, armyId, planId));
+        const res = this.s.commitImmediate(draft => { const result=setArmyBattlePlan(draft,pid,armyId,planId); if(result.ok) draft.armies[armyId].battleControl='command'; return result; });
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
         m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
       }
@@ -2771,7 +2801,7 @@ export class GameUI {
           if (!army || army.owner !== pid) return { ok: false, reason: 'That force is no longer available.' };
           const allowed = tacticEligibility(draft, army, tacticId);
           if (allowed !== true) return { ok: false, reason: allowed };
-          army.tactic = tacticId;
+          army.tactic = tacticId; army.battleControl = 'command';
           return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
         });
         this.toast(res.summary || res.reason, !res.ok);
@@ -2779,29 +2809,13 @@ export class GameUI {
       }
       const manage = e.target.closest('[data-engage-manage]');
       if (manage) { const id = manage.dataset.engageManage; m.remove(); this.openArmyDetailsModal(id); return; }
-      if (e.target.closest('[data-engage-command]')) {
-        const res = this.s.commitImmediate(draft => {
-          let count = 0;
-          for (const id of [...(engagement.attackerArmyIds || []), ...(engagement.defenderArmyIds || [])]) {
-            const army = draft.armies?.[id];
-            if (army?.owner === pid) { army.auto = false; count++; }
-          }
-          return { ok: true, summary: count ? 'You have taken direct command of the engaged armies.' : 'No player armies to command.' };
-        });
-        this.toast(res.summary); m.remove(); this.refresh(); return;
+      const mode = e.target.closest('[data-engage-command]') ? 'command' : e.target.closest('[data-engage-delegate]') ? 'delegate' : e.target.closest('[data-engage-observe]') ? 'observe' : null;
+      if (mode) {
+        const res = this.s.commitImmediate(draft => setEngagementControl(draft,pid,engagementKey,mode));
+        this.toast(res.summary || res.reason, !res.ok); m.remove(); this.refresh(); return;
       }
-      if (e.target.closest('[data-engage-delegate]')) {
-        const res = this.s.commitImmediate(draft => {
-          let count = 0;
-          for (const id of [...(engagement.attackerArmyIds || []), ...(engagement.defenderArmyIds || [])]) {
-            const army = draft.armies?.[id];
-            if (army?.owner === pid) { army.auto = true; count++; }
-          }
-          return { ok: true, summary: count ? 'Generals will handle the engaged armies.' : 'No player armies to delegate.' };
-        });
-        this.toast(res.summary); m.remove(); this.refresh(); return;
-      }
-      if (e.target.closest('[data-engage-observe]') || e.target.closest('[data-engage-close]')) m.remove();
+      if (e.target.closest('[data-engage-advance]')) { m.remove(); this.reviewThenEnd(); }
+      if (e.target.closest('[data-engage-close]')) m.remove();
     });
     this.root.append(m);
   }
@@ -2865,8 +2879,11 @@ export class GameUI {
           if (!army || army.owner !== pid) return { ok: false, reason: 'Army not found.' };
           const owner = d.territories[targetId]?.owner;
           if (owner && owner !== pid && !allied(d, pid, owner)) return { ok: false, reason: 'Retreat destination is no longer safe.' };
+          const legal = validateOrder({ type: 'army_move', civId: pid, armyId, stance: 'retreat', targetId }, d);
+          if (legal !== true) return { ok: false, reason: typeof legal === 'string' ? legal : 'Withdrawal route is unavailable.' };
           army.order = { stance: 'retreat', targetId };
-          return { ok: true, summary: `${army.name} ordered to withdraw to ${terr(targetId).name}.` };
+          army.auto = false;
+          return { ok: true, summary: `${army.name} ordered to withdraw to ${placeName(d, targetId)}.` };
         });
         this.toast(res.ok ? res.summary : res.reason, !res.ok);
         if (res.ok) { this.refresh(); render(); }
@@ -3007,8 +3024,14 @@ export class GameUI {
     else if (k === 'tilt') { this.map.tiltOn = !this.map.tiltOn; P.tilt = this.map.tiltOn; this.map.dirty = true; p.textContent = onOff(this.map.tiltOn); }
     else if (k === 'sfx') { P.sfx = P.sfx === false; p.textContent = onOff(P.sfx !== false); }
     else if (k === 'basicCounters') { P.basicCounters = !P.basicCounters; this.map.basicCounters = P.basicCounters; this.map.dirty = true; p.textContent = P.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'; }
+    else if (k === 'accessibleColors') { P.accessibleColors = !P.accessibleColors; p.textContent = onOff(P.accessibleColors); this.applyAccess(); }
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
     P.save?.();
+  }
+  startingGuide() {
+    const ancient = this.player().eraId === 'ancient';
+    const steps = [ ['REALM','Appoint available Great People and inspect government and stability.'], ['CITIES', ancient ? 'Build food production and storage; settle a nearby empty province when affordable.' : 'Inspect your capital, resources, satellite towns and infrastructure.'], ['TECH','Choose a research priority appropriate to your era.'], ['ARMY','Inspect your forces and supply. Recruit or reinforce if necessary.'], ['ENVOYS','Check neighboring nations, alliances and threats.'], ['END TURN','Review pending orders, then advance. The map and Chronicle reveal what changed.'] ];
+    this.modal('GETTING STARTED','Optional guide', '<ol>'+steps.map(([name,desc])=>'<li><b>'+name+'</b> — '+desc+'</li>').join('')+'</ol>', [['CLOSE',null]]);
   }
   async gameMenu() {
     this.setPlay(0);
@@ -3022,6 +3045,7 @@ export class GameUI {
     m.innerHTML = `<div class="card"><h2>${esc(this.player().displayName.toUpperCase())}</h2><div class="yr">${yearLabel(this.st.calendar)}</div>
       <div class="sec">SAVE CAMPAIGN · 10 MANUAL SLOTS</div>${slotRows}
       <div class="sec">OPTIONS</div>
+      <div class="row"><div class="main"><b>ACCESSIBLE MAP COLORS</b>${optionHelp('Accessible map colors', 'Your realm is blue, enemies orange, allies teal, neutral nations use high-contrast colors. National flags are unchanged.')}</div><button class="act" data-pref="accessibleColors">${this.prefs.accessibleColors ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>ACTION SFX</b><span>Tactile sound cues on major military and diplomatic commands.</span></div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
@@ -3032,7 +3056,7 @@ export class GameUI {
       <div class="row"><div class="main"><b>TEXT SIZE</b><span>Larger text in panels and cards</span></div><button class="act" data-pref="text">${['NORMAL', 'LARGE', 'LARGER'][this.prefs.textSize || 0]}</button></div>
       <div class="row"><div class="main"><b>REDUCE MOTION</b><span>Fewer animations and smooth moves</span></div><button class="act" data-pref="motion">${this.prefs.motion ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>MAP EFFECTS</b><span>Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery</span></div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
-      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button></div>
+      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button><button class="act" data-x="guide">GETTING STARTED</button><button class="act" data-x="report">REPORT A PROBLEM</button></div><p class="note" style="text-align:center">${esc(BUILD_INFO.label)}</p>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="menu">SAVE &amp; MAIN MENU</button><button class="act primary" data-x="close">RETURN</button></div></div>`;
     m.addEventListener('click', async e => {
       const saveButton = e.target.closest('[data-save]');
@@ -3049,6 +3073,8 @@ export class GameUI {
       const p = e.target.closest('[data-pref]'); if (p) { this.togglePref(p); return; }
       const x = e.target.closest('[data-x]'); if (!x) return; m.remove();
       if (x.dataset.x === 'handbook') { this.handbook(); return; }
+      if (x.dataset.x === 'report') { openProblemReport({session:this.s, makeSave:()=>encodeSession(this.s).text}); return; }
+      if (x.dataset.x === 'guide') { this.startingGuide(); return; }
       if (x.dataset.x === 'menu') {
         try { await this.saveRepository.saveAutosave(this.s); }
         catch (error) { this.toast(`Autosave failed: ${error.message}`, true); return; }

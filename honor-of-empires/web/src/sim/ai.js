@@ -245,7 +245,10 @@ export function planAI(s, expectedTurn) {
     // Respond to shortages without imposing indiscriminate tax increases.
     if (!civ.isTribe && knows(s, id, 'currency')) {
       const tax = civ.taxRate ?? 50, stability = nationStability(s, id);
-      const target = financialStress && stability >= 60 ? Math.min(70, tax + 5) : stability < 45 && !financialStress ? Math.max(25, tax - 5) : tax > 50 && !atWarNow && !financialStress ? tax - 5 : tax;
+      const reserve = (st.gold || 0) / Math.max(1, mine.length);
+      // Wartime and expansion need revenue; prosperous and unstable realms buy calm.
+      const desired = stability < 40 ? 30 : stability < 50 ? 40 : financialStress ? (stability >= 60 ? 75 : 60) : atWarNow && reserve < 120 && stability >= 55 ? 70 : reserve > 220 ? 40 : civ.aiArchetype === 'militaristic' && stability >= 65 ? 60 : 50;
+      const target = tax + Math.max(-5, Math.min(5, desired - tax));
       if (target !== tax) emit({ type: 'set_tax', rate: target });
     }
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
@@ -393,7 +396,7 @@ export function planAI(s, expectedTurn) {
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
         const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
-        const want = P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
+        const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
         if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
@@ -773,8 +776,15 @@ export function planAI(s, expectedTurn) {
     if (!enemies.length) continue;
     const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
     const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
+    const assigned = new Set();
+    if(knows(s,id,'telegraph')) for(const enemy of enemies.sort()){
+      if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
+      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
+      if(free.length<2) continue;
+      if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
+    }
     for (const a of (armiesByOwner.get(id) || [])) {
-      if (a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      if (assigned.has(a.id) || a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
       // storm a breached city we are besieging

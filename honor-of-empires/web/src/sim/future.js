@@ -8,7 +8,8 @@ import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra } from './research.js';
 import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
-import { knows, civMods } from './effects.js';
+import { knows, civMods, withModsCache } from './effects.js';
+import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
 
@@ -50,7 +51,7 @@ export function clockDrift(s) {
   const armsReductionCount = Object.values(s.diplomacy || {}).filter(r => r?.armsReduction && r.status !== 'war').length;
   const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
   // Build 1.1: a nation marching toward victory raises world tension
-  const marching = victoryClockPressure(s, DOOM.victoryMax); parts.victory = marching; rise += marching;
+  const marching = withModsCache(s, () => withLegacyCache(s, () => victoryClockPressure(s, DOOM.victoryMax))); parts.victory = marching; rise += marching;
   const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }

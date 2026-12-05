@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
 import { eventStillSrc } from '../honor-of-empires/web/src/ui/event_art.js';
 
@@ -9,18 +10,29 @@ const armyEras = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'indus
 const sides = ['friendly', 'enemy'];
 const sizes = ['small', 'medium', 'large'];
 
-test('all 44 historical event IDs resolve to valid local WebP artwork', () => {
+test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
   const ids = Object.keys(EVENT_BY_ID);
-  assert.equal(ids.length, 44);
+  assert.equal(ids.length, 55);
+  assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
+  const chainHashes = new Set();
   for (const id of ids) {
+    const resolved = eventStillSrc(id, EVENT_BY_ID[id].era);
+    assert.equal(resolved, `./src/assets/events/${id}.webp`, `dedicated illustration required: ${id}`);
     const expected = `${root}/events/${id}.webp`;
-    assert.equal(eventStillSrc(id, EVENT_BY_ID[id].era).endsWith(`/events/${id}.webp`), true, id);
+    assert.match(resolved, /\/events\/[a-z_]+\.webp$/, id);
     assert.equal(existsSync(expected), true, `missing event still: ${expected}`);
     const bytes = readFileSync(expected);
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `invalid WebP container: ${expected}`);
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `invalid WebP signature: ${expected}`);
     assert.ok(statSync(expected).size > 1000, `unexpectedly small event still: ${expected}`);
+    if (id.startsWith('chain_')) {
+      assert.ok(bytes.length < 150000, `WO-028 size budget: ${id}`);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      assert.ok(!chainHashes.has(hash), `duplicate chain artwork: ${id}`);
+      chainHashes.add(hash);
+    }
   }
+  assert.equal(chainHashes.size, 11);
   const fallback = eventStillSrc('future_unregistered_event', 'modern');
   assert.ok(fallback, 'unknown event must return a non-empty fallback');
   assert.equal(fallback.includes('/events/'), false, 'unknown event must not point at a missing event still');
