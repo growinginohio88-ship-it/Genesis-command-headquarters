@@ -168,9 +168,11 @@ function sg(v) { return v > 0 ? `+${v}` : `${v}`; }
 export const effectText = (e) => Object.entries(e || {}).map(([k, v]) => FX[k]?.(v)).filter(Boolean).join(', ');
 for (const t of BONUS_TECHS) t.text = (effectText(t.effects) + '.').replace(/^./, c => c.toUpperCase()) + (t.unlocks ? ` ${t.unlocks}.` : '');
 
-/** Era base cost: what a tech in the era's first column costs. Calibrated (tools/tech_pacing.mjs) so a typical
- *  nation spends 3–5 turns on a first-column tech; each column deeper costs COLUMN_STEP more. */
-export const ERA_BASE_COST = { ancient: 22, bronze: 48, iron: 56, medieval: 92, renaissance: 135, industrial: 245, modern: 470, future: 1400 };
+/** Era base cost: what a tech in the era's first column costs. Recalibrated 5 Dec 2026 (CEO directive) against
+ *  seeded AI campaigns so a typical nation spends 2–4 turns on a tech early in an era and 3–5 late in it, and an era
+ *  lasts 100–200 turns when most of its technologies are learned. Each column deeper costs COLUMN_STEP more; each tech
+ *  of the era already known adds KNOWN_STEP (sim/future.js). Supersedes the Build 3.7 per-era trim. */
+export const ERA_BASE_COST = { ancient: 35, bronze: 55, iron: 62, medieval: 85, renaissance: 155, industrial: 300, modern: 497, future: 1540 };
 export const COLUMN_STEP = 0.35;
 export const BREAKTHROUGH_MULT = 1.35;
 /** Column of each tech inside its era: 0 if it needs nothing from its own era, else one more than its deepest same-era prerequisite. */

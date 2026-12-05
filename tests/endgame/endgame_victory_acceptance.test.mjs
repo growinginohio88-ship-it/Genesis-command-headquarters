@@ -13,7 +13,7 @@ import { validateEventChoice, applyEventChoice } from '../../honor-of-empires/we
 import { validateFuture } from '../../honor-of-empires/web/src/sim/future.js';
 import { setGalacticDoctrine, executeGalacticOp } from '../../honor-of-empires/web/src/sim/galactic_war.js';
 import { validateWonderOrder, startWonder } from '../../honor-of-empires/web/src/sim/wonders.js';
-import { evaluateVictoryProgress, findVictor, applyVictoryCheck, LEGACY_SCORE_TARGET } from '../../honor-of-empires/web/src/sim/victory.js';
+import { evaluateVictoryProgress, findVictor, applyVictoryCheck, LEGACY_SCORE_TARGET, EXODUS_COLONIES, EXODUS_MEGAPROJECTS } from '../../honor-of-empires/web/src/sim/victory.js';
 
 test('historical event choices require a matching pending event and can only be applied once', () => {
   const event = HISTORICAL_EVENTS.find(e => e.id === 'evt_fertile_flood');
@@ -178,12 +178,17 @@ test('all five victory paths evaluate their defining conditions', () => {
   assert.equal(evaluateVictoryProgress(domination, 'player').paths.find(p => p.id === 'domination').won, true);
 
   const exodus = victoryState();
+  assert.equal(EXODUS_COLONIES, 5); assert.equal(EXODUS_MEGAPROJECTS, 3);
   exodus.space.player.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
   exodus.space.player.done = ['orbital_ring'];
+  assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, false,
+    'three colonies and one megaproject no longer end the Future era');
+  exodus.space.player.colonies.push({ body: 'venus', arriveTurn: 1 }, { body: 'outer_moons', arriveTurn: 1 });
+  exodus.space.player.done.push('dyson_swarm', 'global_mind');
   assert.equal(evaluateVictoryProgress(exodus, 'player').paths.find(p => p.id === 'exodus').won, true);
 
   const cultural = victoryState();
-  cultural.civilizations.player.eraId = 'industrial';
+  cultural.civilizations.player.eraId = 'modern';
   cultural.territories = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, owner: 'player', pop: 10 }]));
   cultural.wonders.built = Object.fromEntries(['a','b','c','d','e'].map(id => [id, { owner: 'player' }]));
   cultural.research = { player: { known: Array(300).fill('calibration_tech'), futureLevel: 10 } };
@@ -192,6 +197,23 @@ test('all five victory paths evaluate their defining conditions', () => {
   cultural.research.player.known = Array(100).fill('calibration_tech');
   assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
     'five Wonders alone must not bypass the calibrated 2,500 Legacy score target');
+  cultural.research.player.known = Array(300).fill('calibration_tech');
+  cultural.civilizations.player.eraId = 'industrial';
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
+    'Wonder & Legacy needs the Modern era');
+  cultural.civilizations.player.eraId = 'modern';
+  cultural.civilizations.rival.eraId = 'renaissance';
+  cultural.civilizations.third = { id: 'third', alive: true, isTribe: false, eraId: 'renaissance', displayName: 'Third' };
+  const outsiders = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`x${i}`, { id: `x${i}`, owner: i % 2 ? 'rival' : 'third', pop: 30 }]));
+  const playerLands = cultural.territories;
+  cultural.territories = { ...playerLands, ...outsiders };
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
+    'Wonder & Legacy waits until most of the world reaches the Industrial era');
+  cultural.civilizations.rival.eraId = 'future'; delete cultural.civilizations.third;
+  cultural.territories = { ...playerLands, ...Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`r${i}`, { id: `r${i}`, owner: 'rival', pop: 30 }])) };
+  cultural.research.rival = { known: Array(300).fill('calibration_tech'), futureLevel: 10 };
+  assert.equal(evaluateVictoryProgress(cultural, 'player').paths.find(p => p.id === 'cultural').won, false,
+    'the Wonder & Legacy winner must lead the world in Legacy');
 
   const diplomatic = victoryState();
   diplomatic.turn = 11;
@@ -208,10 +230,10 @@ test('all five victory paths evaluate their defining conditions', () => {
 test('player is prioritized in simultaneous victory checks and victory is recorded once', () => {
   const state = victoryState();
   state.turn = 6;
-  state.space.player.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
-  state.space.player.done = ['orbital_ring'];
-  state.space.rival.colonies = ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 1 }));
-  state.space.rival.done = ['orbital_ring'];
+  state.space.player.colonies = ['moon', 'mars', 'asteroids', 'venus', 'outer_moons'].map(body => ({ body, arriveTurn: 1 }));
+  state.space.player.done = ['orbital_ring', 'dyson_swarm', 'global_mind'];
+  state.space.rival.colonies = ['moon', 'mars', 'asteroids', 'venus', 'outer_moons'].map(body => ({ body, arriveTurn: 1 }));
+  state.space.rival.done = ['orbital_ring', 'dyson_swarm', 'global_mind'];
   const victor = findVictor(state);
   assert.equal(victor.civId, 'player');
   const first = applyVictoryCheck(state);

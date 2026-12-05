@@ -6,6 +6,7 @@
  */
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { UNIT_BY_ID, ERA_BY_ID } from '../data/rules.js';
+import { actionCooldownReason, markActionUsed } from './action_limits.js';
 
 export const RELIGIOUS_STANCES = {
   orthodoxy: {
@@ -148,7 +149,16 @@ export function advanceReligion(state) {
 }
 
 /** 1-Tap Religious Actions (executed via session.commitImmediate). */
-export function runReligiousAction(state, civId, action, payload = {}, newsFn = null) {
+/** 1-Tap Religious Actions. Each has a cooldown (sim/action_limits.js). `declareWar` (sim/systems.js) is passed in by the
+ *  caller so a Holy War starts like any other war: allies, pacts, vassals and the World Assembly all respond. */
+export function runReligiousAction(state, civId, action, payload = {}, newsFn = null, opts = {}) {
+  const wait = actionCooldownReason(state, civId, action);
+  if (wait) return { ok: false, reason: wait };
+  const res = religiousAction(state, civId, action, payload, newsFn, opts);
+  if (res?.ok) markActionUsed(state, civId, action);
+  return res;
+}
+function religiousAction(state, civId, action, payload = {}, newsFn = null, opts = {}) {
   const civ = state.civilizations?.[civId];
   const res = state.resources?.[civId];
   if (!civ?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
@@ -220,7 +230,11 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     if (!target?.alive || targetId === civId) return { ok: false, reason: 'Invalid target.' };
     if (target.faith === civ.faith) return { ok: false, reason: 'Cannot call a Holy War against a nation of your own faith.' };
     const key = [civId, targetId].sort().join('|');
-    if (state.diplomacy?.[key]?.status === 'war') return { ok: false, reason: 'You are already at war with this nation.' };
+    const rel0 = state.diplomacy?.[key];
+    if (rel0?.status === 'war') return { ok: false, reason: 'You are already at war with this nation.' };
+    if (rel0?.status === 'alliance') return { ok: false, reason: 'Break the alliance first.' };
+    if ((rel0?.truceUntil || 0) > (state.turn || 0)) return { ok: false, reason: `Truce until turn ${rel0.truceUntil}.` };
+    if (rel0?.overlord) return { ok: false, reason: 'A vassal and its overlord cannot go to war this way.' };
 
     res.influence -= 25;
     res.manpower = Number(((res.manpower || 0) + 3.0).toFixed(2));
@@ -229,7 +243,13 @@ export function runReligiousAction(state, civId, action, payload = {}, newsFn = 
     r.fervor = Math.min(100, r.fervor + 12);
 
     state.diplomacy ??= {};
-    state.diplomacy[key] = { ...(state.diplomacy[key] || {}), status: 'war', since: state.turn, opinion: -80, warScore: state.diplomacy[key]?.warScore || {} };
+    if (typeof opts.declareWar === 'function') {
+      opts.declareWar(state, civId, targetId, newsFn || (() => {}));
+      state.diplomacy[key].opinion = Math.min(state.diplomacy[key].opinion ?? 0, -80);
+    } else {
+      // no war pipeline available (isolated tests): at least end trade and shared intelligence
+      state.diplomacy[key] = { ...(state.diplomacy[key] || {}), status: 'war', since: state.turn, opinion: -80, warScore: {}, trade: false, intelligenceSharing: false };
+    }
     // Diplomatic fault: nations of the target's faith lose opinion
     for (const o of Object.values(state.civilizations || {})) {
       if (o.alive && o.id !== civId && o.id !== targetId && o.faith && o.faith === target.faith) {

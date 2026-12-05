@@ -15,6 +15,7 @@
  *      Arch-Chancellor / Core Matrix, Sector Mandate & Grand Directive.
  */
 import { CULTURES } from '../data/cultures.js';
+import { actionCooldownReason, markActionUsed } from './action_limits.js';
 
 export const GOV_SYSTEM_OF = {
   tribal_council: 'clan',
@@ -145,6 +146,11 @@ function buildCandidates(civ, seed) {
   }));
 }
 
+/** A timed modifier read by governanceEffects (expired boosts are dropped as new ones are added). */
+function addBoost(state, g, effects, turns) {
+  const now = state.turn || 0;
+  g.boosts = [...(g.boosts || []).filter(b => (b.until || 0) > now), { effects, until: now + turns }];
+}
 /** Return active empire-wide modifier effects from your current Ruler / Party / Directive. */
 export function governanceEffects(state, civId) {
   const g = state.governance?.[civId];
@@ -157,6 +163,10 @@ export function governanceEffects(state, civId) {
   if (g.system === 'dynasty' && (g.legitimacy || 0) >= 85) add({ stability: 4, influence: 0.25 });
   if (g.system === 'clan' && (g.unity || 0) >= 80) add({ attackPct: 6 });
   if (g.purgePenaltyUntil && g.purgePenaltyUntil > (state.turn || 0)) out.researchPct = (out.researchPct || 0) - 10;
+  // timed boosts from 1-tap actions (stability is recomputed every turn, so a direct write would vanish next turn)
+  for (const b of g.boosts || []) if ((b.until || 0) > (state.turn || 0)) add(b.effects);
+  // approval matters in a democracy: a popular government steadies the realm, an unpopular one shakes it
+  if (g.system === 'democracy') { const ap = g.approval ?? 70; add({ stability: Math.round((ap - 60) / 8) }); if (ap >= 75) add({ influence: 0.2 }); }
   if (g.fiveYearPlan && g.fiveYearUntil > (state.turn || 0)) {
     if (g.fiveYearPlan === 'industry') { out.stonePct = (out.stonePct || 0) + 30; out.buildSpeed = (out.buildSpeed || 0) + 30; }
     else if (g.fiveYearPlan === 'harvest') { out.foodPct = (out.foodPct || 0) + 25; }
@@ -193,7 +203,10 @@ export function advanceGovernance(state, newsFn) {
         }
       }
     } else if (g.system === 'democracy') {
+      // approval drifts back toward 60 between elections; campaign momentum is spent at the vote
+      const ap = g.approval ?? 70; g.approval = Math.round(ap + Math.sign(60 - ap) * Math.min(1, Math.abs(60 - ap)));
       if ((state.turn || 0) >= (g.nextElectionTurn || 0)) {
+        if (g.campaignBoost) { g.approval = Math.min(100, g.approval + Math.round(g.campaignBoost / 2)); g.campaignBoost = 0; }
         const seed = (state.turn || 1) * 71 + civ.id.length * 13;
         g.candidates = buildCandidates(civ, seed);
         if (civ.id === pid) {
@@ -214,6 +227,13 @@ export function advanceGovernance(state, newsFn) {
 
 /** 1-Tap Governance Actions (executed via session.commitImmediate). */
 export function runGovernanceAction(state, civId, action, payload = {}) {
+  const wait = actionCooldownReason(state, civId, action);
+  if (wait) return { ok: false, reason: wait };
+  const res = governanceAction(state, civId, action, payload);
+  if (res?.ok) markActionUsed(state, civId, action);
+  return res;
+}
+function governanceAction(state, civId, action, payload = {}) {
   const civ = state.civilizations?.[civId];
   if (!civ?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
   const g = ensureGovernance(state, civId);
@@ -273,8 +293,8 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     if ((res.influence || 0) < 10) return { ok: false, reason: 'Need 10 Influence.' };
     res.influence -= 10;
     g.unity = Math.min(100, (g.unity || 70) + 15);
-    civ.stability = Math.min(100, (civ.stability ?? 70) + 6);
-    return { ok: true, summary: `Clan Assembly held: Unity ${g.unity}%, +6 Stability.` };
+    addBoost(state, g, { stability: 6 }, 5);
+    return { ok: true, summary: `Clan Assembly held: Unity ${g.unity}%, +6 Stability for 5 turns.` };
   }
   if (action === 'set_directive') {
     const d = DIRECTIVE_BY_ID[payload.directiveId];
@@ -298,8 +318,8 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     if (!res || (res.gold || 0) < 60) return { ok: false, reason: 'Need 60 Gold.' };
     res.gold -= 60;
     g.approval = Math.min(100, (g.approval || 70) + 10);
-    if (state.civilizations[civId]) state.civilizations[civId].stability = Math.min(100, (state.civilizations[civId].stability || 70) + 5);
-    return { ok: true, summary: `Public Works Rally boosted Approval to ${g.approval}% and Stability +5.` };
+    addBoost(state, g, { stability: 5 }, 5);
+    return { ok: true, summary: `Public Works Rally boosted Approval to ${g.approval}% and Stability +5 for 5 turns.` };
   }
   if (action === 'nominate_gp') {
     const livingGreatPeople = Object.values(state.greatPeople || {}).filter(x => x.civId === civId && x.alive);
@@ -327,12 +347,10 @@ export function runGovernanceAction(state, civId, action, payload = {}) {
     if (!res || (res.influence || 0) < 10) return { ok: false, reason: 'Need 10 Influence.' };
     res.influence -= 10;
     const civ = state.civilizations?.[civId];
-    if (civ) {
-      civ.stability = Math.min(100, (civ.stability || 65) + 14);
-      civ.warExhaustion = Math.max(0, (civ.warExhaustion || 0) - 10);
-    }
+    if (civ) civ.warExhaustion = Math.max(0, (civ.warExhaustion || 0) - 10);
+    addBoost(state, g, { stability: 14 }, 4);
     g.purgePenaltyUntil = (state.turn || 0) + 4;
-    return { ok: true, summary: 'Party Purge executed: +14 Stability, −10% War Exhaustion (−10% research for 4 turns).' };
+    return { ok: true, summary: 'Party Purge executed: +14 Stability for 4 turns, −10% War Exhaustion (−10% research for 4 turns).' };
   }
   if (action === 'five_year_plan') {
     const plan = payload.plan || 'industry';

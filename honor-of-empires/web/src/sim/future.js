@@ -241,7 +241,40 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
 /* ---------- research hook: Future Tech is repeatable ---------- */
 /** Research needed for a tech (0.15): its listed cost, rising KNOWN_STEP for every tech of the same era already
  *  known — so collecting an era's bonuses makes the rest of it dearer, and racing to the breakthrough stays cheap. */
-export const KNOWN_STEP = 0.015;
+export const KNOWN_STEP = 0.022;
+/** Knowledge diffusion (5 Dec 2026): a technology already known abroad is cheaper to learn, up to this share off
+ *  when every other living nation knows it — the pioneer pays full price, so leaders cannot run away as easily. */
+export const DIFFUSION_DISCOUNT = 0.3;
+/** Realm size (5 Dec 2026): research costs rise this much per territory beyond REALM_FREE_TERRITORIES, capped at REALM_COST_CAP. */
+export const REALM_COST_STEP = 0.006, REALM_FREE_TERRITORIES = 15, REALM_COST_CAP = 0.35;
+const _worldKnowledge = new WeakMap(); // research map -> { living, knowers: Map techId -> nations knowing it, owned: Map civId -> territories }
+function worldKnowledge(s) {
+  const key = s.research; if (!key || typeof key !== 'object') return null;
+  // committed (frozen) states are cached; a working state changes mid-turn, so it is counted afresh
+  const frozen = Object.isFrozen(key);
+  let w = frozen ? _worldKnowledge.get(key) : null;
+  if (!w) {
+    const knowers = new Map(); let living = 0;
+    for (const c of Object.values(s.civilizations || {})) {
+      if (!c?.alive || c.isTribe) continue; living++;
+      for (const id of s.research[c.id]?.known || []) knowers.set(id, (knowers.get(id) || 0) + 1);
+    }
+    const owned = new Map(); for (const t of Object.values(s.territories || {})) if (t.owner) owned.set(t.owner, (owned.get(t.owner) || 0) + 1);
+    w = { living, knowers, owned };
+    if (frozen) _worldKnowledge.set(key, w);
+  }
+  return w;
+}
+/** Multiplier on a nation's research cost from what the world already knows and from the size of its realm. */
+export function researchCostFactor(s, civId, techId) {
+  const w = worldKnowledge(s); if (!w) return 1;
+  const civ = s.civilizations?.[civId];
+  const self = s.research?.[civId]?.known?.includes(techId) ? 1 : 0;
+  const others = Math.max(0, w.living - (civ?.alive && !civ.isTribe ? 1 : 0));
+  const share = others ? Math.min(1, Math.max(0, (w.knowers.get(techId) || 0) - self) / others) : 0;
+  const size = Math.min(REALM_COST_CAP, Math.max(0, (w.owned.get(civId) || 0) - REALM_FREE_TERRITORIES) * REALM_COST_STEP);
+  return (1 - DIFFUSION_DISCOUNT * share) * (1 + size);
+}
 const ERA_OF = {}; for (const t of TECHS) ERA_OF[t.id] = t.era;
 const _eraCounts = new WeakMap(); // known array -> { n, counts by era }
 function knownPerEra(known) {
@@ -253,7 +286,7 @@ export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
   const known = s.research[civId]?.known; const n = known ? (knownPerEra(known)[tech.era] || 0) : 0;
-  return Math.round(tech.cost * (1 + KNOWN_STEP * n));
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * researchCostFactor(s, civId, tech.id));
 };
 export function onTechLearned(s, civId, tech) {
   if (tech.id === 'fusion_warheads' && !s.civilizations[civId].nuclearDisarmed) s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb unless a disarmament treaty is active

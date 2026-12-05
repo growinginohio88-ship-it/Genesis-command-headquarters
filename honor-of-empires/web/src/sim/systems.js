@@ -1,5 +1,5 @@
 import { applyVictoryCheck, victoryRace } from './victory.js';
-import { advanceReligion } from './religion.js';
+import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
@@ -10,7 +10,7 @@ import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation } from './council_auto.js';
-import { advanceGovernance } from './governance.js';
+import { advanceGovernance, runGovernanceAction, ensureGovernance } from './governance.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
 /**
@@ -37,7 +37,7 @@ import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, rei
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
-import { nextFromQueue, techEraAvailable } from './research.js';
+import { nextFromQueue, techEraAvailable, breakthroughShortfall, knownInEra, eraTechCount } from './research.js';
 import { learnTech } from './tech.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
@@ -47,7 +47,7 @@ export { armyPower } from './legacy_score.js';
 /* ---------- helpers ---------- */
 const civIds = (s) => Object.keys(s.civilizations).filter(id => s.civilizations[id].alive);
 const ownedBy = (s, civId) => Object.values(s.territories).filter(t => t.owner === civId);
-/** Each nation runs on its own era's clock (no civId → the world's leading age, for world-wide effects). */
+/** Each nation runs on its own era's clock (no civId → the median era of the living nations, for world-wide effects). */
 const years = (s, civId) => civYears(s, civId);
 const pace = (s, civId) => civPace(s, civId);
 function rngOf(s) { const r = createRng(Number(s.rngState)); return r; }
@@ -837,8 +837,8 @@ function researchAndEraChecks(s) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
-    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
-      if (TECH_BY_ID[R.current] && !techEraAvailable(s, id, R.current) && R.progress > 0) {
+    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
+      if (TECH_BY_ID[R.current] && (!techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0) && R.progress > 0) {
         R.partial ??= {}; R.partial[R.current] = Math.max(R.partial[R.current] || 0, R.progress); R.progress = 0;
       }
       R.current = null;
@@ -1530,6 +1530,29 @@ export function releaseDisarmamentOnElimination(s, a, b, treaty) {
   news(s)({ kind: 'diplomacy', text: `${civ.displayName} are released from nuclear disarmament after their treaty partner is eliminated. Their arsenal is reactivated.`, civIds: [id], importance: 2, public: true });
   return true;
 }
+/** The one way a war begins (orders, Holy Wars and any future casus belli): cuts trade and shared intelligence, calls in
+ *  defence pacts, vassals and defensive allies, and lets the World Assembly condemn the aggressor. Callers check
+ *  alliances and truces first. */
+export function declareWar(s, aggressorId, targetId, say = news(s)) {
+  const me = s.civilizations[aggressorId], them = s.civilizations[targetId];
+  if (!me || !them) return;
+  const rel = relation(s, aggressorId, targetId);
+  rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; rel.opinion = Math.min(rel.opinion, -50);
+  say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1), public: true });
+  // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
+  for (const g of Object.values(s.organisations || {})) {
+    if (!g.members.includes(them.id) || g.members.includes(me.id)) continue;
+    if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honour the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1, public: true }); } }
+    if (g.kind === 'world') { s.resources[me.id].influence = Math.max(0, s.resources[me.id].influence - 30); for (const m of g.members) relation(s, m, me.id).opinion -= 10; say({ kind: 'diplomacy', text: `The ${g.name} condemns ${me.displayName}'s attack on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1, public: true }); }
+  }
+  // vassals follow their overlord into war
+  for (const v of vassalsOf(s, me.id)) { if (v === them.id) continue; const r3 = relation(s, v, them.id); if (r3.status === 'peace') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; } }
+  // defensive allies join
+  for (const [k, r] of Object.entries(s.diplomacy)) if (r.status === 'alliance' && k.split('|').includes(them.id)) {
+    const ally = k.split('|').find(x => x !== them.id); if (ally === me.id || !s.civilizations[ally]?.alive || s.diplomacy[pairKey(ally, me.id)]?.status === 'alliance') continue;
+    const r2 = relation(s, ally, me.id); if (r2.status !== 'war') { r2.status = 'war'; r2.trade = false; r2.intelligenceSharing = false; r2.since = s.turn; r2.warScore = {}; say({ kind: 'war', text: `${s.civilizations[ally].displayName} join${s.civilizations[ally].isPlayer ? '' : 's'} the war beside ${them.displayName}.`, civIds: [ally, me.id], importance: s.civilizations[ally].isPlayer || me.isPlayer ? 3 : 0 }); }
+  }
+}
 function resolveDiplomacy(s, o) {
   const me = s.civilizations[o.civId], them = s.civilizations[o.targetCivId];
   const rel = relation(s, o.civId, o.targetCivId);
@@ -1541,24 +1564,7 @@ function resolveDiplomacy(s, o) {
       say({ kind: 'diplomacy', text: `${me.displayName} formally denounce${me.isPlayer ? '' : 's'} ${them.displayName}, warning that relations are breaking down.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 0, public: true });
       break;
     }
-    case 'declare_war': {
-      rel.status = 'war'; rel.trade = false; rel.intelligenceSharing = false; rel.since = s.turn; rel.warScore = {}; rel.opinion = Math.min(rel.opinion, -50);
-      say({ kind: 'war', text: `${me.displayName} declare${me.isPlayer ? '' : 's'} war on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : (me.isTribe || them.isTribe ? 0 : 1), public: true });
-      // Defence Pacts: every member stands by an attacked member; the World Assembly condemns aggression
-      for (const g of Object.values(s.organisations || {})) {
-        if (!g.members.includes(them.id) || g.members.includes(me.id)) continue;
-        if (g.kind === 'defence') for (const m of g.members) { if (m === them.id || m === me.id) continue; const r3 = relation(s, m, me.id); if (r3.status !== 'war') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; say({ kind: 'diplomacy', text: `${s.civilizations[m].displayName} honour the ${g.name} and go to war with ${me.displayName}.`, civIds: [m, me.id], importance: (me.isPlayer || s.civilizations[m].isPlayer) ? 3 : 1, public: true }); } }
-        if (g.kind === 'world') { s.resources[me.id].influence = Math.max(0, s.resources[me.id].influence - 30); for (const m of g.members) relation(s, m, me.id).opinion -= 10; say({ kind: 'diplomacy', text: `The ${g.name} condemns ${me.displayName}'s attack on ${them.displayName}.`, civIds: [me.id, them.id], importance: (me.isPlayer || them.isPlayer) ? 3 : 1, public: true }); }
-      }
-      // vassals follow their overlord into war
-      for (const v of vassalsOf(s, me.id)) { if (v === them.id) continue; const r3 = relation(s, v, them.id); if (r3.status === 'peace') { r3.status = 'war'; r3.trade = false; r3.intelligenceSharing = false; r3.since = s.turn; r3.warScore = {}; } }
-      // defensive allies join
-      for (const [k, r] of Object.entries(s.diplomacy)) if (r.status === 'alliance' && k.split('|').includes(them.id)) {
-        const ally = k.split('|').find(x => x !== them.id); if (ally === me.id || !s.civilizations[ally]?.alive || s.diplomacy[pairKey(ally, me.id)]?.status === 'alliance') continue;
-        const r2 = relation(s, ally, me.id); if (r2.status !== 'war') { r2.status = 'war'; r2.trade = false; r2.intelligenceSharing = false; r2.since = s.turn; r2.warScore = {}; say({ kind: 'war', text: `${s.civilizations[ally].displayName} join${s.civilizations[ally].isPlayer ? '' : 's'} the war beside ${them.displayName}.`, civIds: [ally, me.id], importance: s.civilizations[ally].isPlayer || me.isPlayer ? 3 : 0 }); }
-      }
-      break;
-    }
+    case 'declare_war': declareWar(s, me.id, them.id, say); break;
     case 'propose_peace': {
       if (them.isPlayer) { pushOffer(s, them.id, { kind: 'peace', fromCivId: me.id }); break; }
       if (aiAcceptsPeace(s, them.id, me.id)) { if (!me.isPlayer) cedeBorderLands(s, me.id, them.id); makePeace(s, me.id, them.id); }
@@ -1745,7 +1751,13 @@ export function aiAcceptsPeace(s, civId, otherId) {
   const mine = rel.warScore?.[civId] || 0, theirs = rel.warScore?.[otherId] || 0;
   const turns = s.turn - (rel.since || 0);
   const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
-  return theirs > mine + 3 || turns > 12 || myStr < theirStr * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+  // P1-7 (5 Dec 2026): a long war alone no longer forces peace. The AI makes peace when it is losing, deadlocked,
+  // exhausted, or far ahead (and can dictate terms); a winning AI keeps fighting until the war drags past 40 turns.
+  const exhausted = (s.civilizations[civId]?.warExhaustion || 0) >= 60;
+  const losing = theirs > mine + 3 || myStr < theirStr * 0.6;
+  const deadlock = turns > 5 && Math.abs(mine - theirs) < 3;
+  const notWinning = turns > 12 && mine <= theirs + 8;
+  return losing || deadlock || exhausted || notWinning || turns > 40 || (turns > 6 && mine > theirs + 15);
 }
 function diplomacyUpdates(s) {
   tickReparations(s);
@@ -1795,7 +1807,7 @@ function calendarAdvances(s) {
   // CEO decision 15 / ENG-022: the shared calendar advances by the player's configured
   // yearsPerTurn. Era changes alter the next turn's step but never reset or snap the date.
   const anchorEra = (player?.alive ? player.eraId : null) ?? s.calendar.eraId ?? 'ancient';
-  const step = Math.max(1 / 12, yearsPerTurn(anchorEra) * paceMult(s));
+  const step = calendarStep(s, anchorEra, player?.alive ? player.id : null);
   const cal = advanceCalendar(s.calendar, step);
   s.calendar = { ...cal, step: Math.round(step * 1000) / 1000, worldEra: anchorEra, eraId: anchorEra };
   // Build 1.7: Apply Scorched Earth operational stance on hostile territories
@@ -1811,6 +1823,34 @@ function calendarAdvances(s) {
   }
   // Build 1.7: Record compact World History Timelapse frame
   recordHistoryFrame(s);
+}
+/* CEO directive 5 Dec 2026 (amends decision 15): one continuous date that never resets or jumps, but each era now
+ * begins near its historic date. A turn's length is the era's historic span spread over its expected length in turns
+ * (EXPECTED_TURNS_PER_TECH for each of its technologies), steered gently toward where the player's research says
+ * the age has reached. Racing ahead brings the next era a little early; lingering lets the date wait near the era's end. */
+export const EXPECTED_TURNS_PER_TECH = 3.5;
+export const CALENDAR_FALLBACK_START = -4500;
+const FUTURE_SPAN = 250;
+export function eraStartYear(eraId) { const e = ERA_BY_ID[eraId]; return e?.startYear ?? (e?.index === 0 ? CALENDAR_FALLBACK_START : null); }
+export function calendarStep(s, eraId, civId = null) {
+  const era = ERA_BY_ID[eraId] ?? ERA_BY_ID.ancient;
+  const start = eraStartYear(era.id) ?? CALENDAR_FALLBACK_START;
+  const nextEra = ERAS.find(e => e.index === era.index + 1);
+  const end = nextEra ? (eraStartYear(nextEra.id) ?? start + FUTURE_SPAN) : start + FUTURE_SPAN;
+  const span = Math.max(1, end - start);
+  const base = span / Math.max(1, eraTechCount(era.id) * EXPECTED_TURNS_PER_TECH) * paceMult(s);
+  const now = toSigned(s.calendar) + (s.calendar.part || 0);
+  let factor = 1;
+  if (civId && s.research?.[civId]) {
+    // share of the era a typical nation has learned when it breaks through (most of it); a faster race arrives a little early
+    const progress = clamp(knownInEra(s, civId, era.id) / Math.max(1, eraTechCount(era.id)) / 0.95, 0, 1);
+    const target = start + span * Math.pow(progress, 0.6);
+    factor = clamp(1 + (target - now) / base / 15, 0.35, 2.5);
+  }
+  let step = base * factor;
+  // wait near the era's end for the breakthrough: the date closes in on the next era's start but does not pass it
+  if (nextEra && now + step > end - base) step = Math.min(step, Math.max(end - base - now, (end - now) * 0.25));
+  return Math.max(1 / 12, step);
 }
 function recordHistoryFrame(s) {
   s.historyLog ??= [];
@@ -1921,6 +1961,7 @@ function advanceAiEvolution(s) {
         if (res.ok) break;
       }
     }
+    aiStatecraft(s, civ, st);
     // Wealthy AI nations invest gold surpluses into R&D grants and civic prosperity instead of hoarding.
     // The threshold grows with the nation's age, so a treasury stays meaningful without piling up forever.
     const eraI37 = ERA_BY_ID[civ.eraId]?.index ?? 0, hoard = 4000 * (1 + eraI37);
@@ -1931,8 +1972,35 @@ function advanceAiEvolution(s) {
         const R = s.research?.[id];
         if (R && R.current) R.progress = (R.progress || 0) + Math.round(grant * 0.025);
         st.influence = (st.influence || 0) + Math.min(8, Math.round(grant / 600));
-        if (civ.stability < 90) civ.stability = Math.min(95, civ.stability + 1);
       }
     }
+  }
+}
+
+/** P1-6 (5 Dec 2026): AI nations use the same religion and governance actions as the player, paying the same costs and
+ *  observing the same cooldowns (sim/action_limits.js). Holy Wars stay with the AI's war planner. */
+const AI_STANCE = { religious: 'orthodoxy', militaristic: 'orthodoxy', scientific: 'tolerance', economic: 'tolerance', diplomatic: 'balanced', balanced: 'balanced' };
+function aiStatecraft(s, civ, st) {
+  const id = civ.id, say = news(s);
+  const inf = () => st.influence || 0, gold = () => st.gold || 0, stone = () => st.stone || 0;
+  if (civ.faith) {
+    const r = ensureReligionState(s, id);
+    const want = civ.government === 'theocracy' ? 'orthodoxy' : (AI_STANCE[civ.aiArchetype] || 'balanced');
+    if (r.stance !== want && inf() >= 40) runReligiousAction(s, id, 'set_rel_stance', { stance: want }, say);
+    if (!r.sanctuaryTid && inf() >= 60 && gold() >= 300 && stone() >= 120) runReligiousAction(s, id, 'grand_sanctuary', {}, say);
+    if (inf() >= 50 && religiousUnity(s, id) < 70) runReligiousAction(s, id, 'send_inquisitors', {}, say);
+    const atWarNow = Object.entries(s.diplomacy).some(([k, rel]) => rel.status === 'war' && k.split('|').includes(id));
+    if (atWarNow && r.fervor >= 55 && inf() >= 50 && gold() >= 200) runReligiousAction(s, id, 'raise_holy_order', {}, say);
+  }
+  const g = ensureGovernance(s, id); if (!g) return;
+  if (g.system === 'dynasty') {
+    if ((g.heirs || []).length < 2 && inf() >= 40) runGovernanceAction(s, id, 'royal_match');
+    else if ((g.legitimacy || 0) < 70 && gold() >= 200) runGovernanceAction(s, id, 'royal_tournament');
+  } else if (g.system === 'clan') {
+    if ((g.unity || 0) < 60 && inf() >= 30) runGovernanceAction(s, id, 'clan_assembly');
+  } else if (g.system === 'democracy') {
+    if ((g.approval ?? 70) < 55 && gold() >= 150) runGovernanceAction(s, id, 'public_rally');
+  } else if (g.system === 'regime' || g.system === 'galactic') {
+    if ((civ.stability ?? 60) < 40 && inf() >= 40) runGovernanceAction(s, id, 'party_purge');
   }
 }

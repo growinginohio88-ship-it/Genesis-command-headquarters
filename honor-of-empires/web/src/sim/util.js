@@ -79,7 +79,25 @@ export function paceSetting(s) {
 }
 export const paceMult = (s) => WORLD_PACES[paceSetting(s)].mult;
 export const worldEraOf = (s) => s?.civilizations?.[s?.playerCivilizationId]?.eraId ?? s?.calendar?.eraId ?? s?.calendar?.worldEra ?? 'ancient';
-const eraOfCiv = (s, civId) => (civId && s?.civilizations?.[civId]?.eraId) || worldEraOf(s);
+/** The median era of the world's people (living nations, tribes aside, weighted by population). World-wide rates — opinion drift, faith spread, disasters,
+ *  unclaimed land — run on this clock, so the player's own pace no longer speeds up or slows down the whole world. */
+const _medianEra = new WeakMap();
+export function medianEraOf(s) {
+  const civs = s?.civilizations; if (!civs || typeof civs !== 'object') return worldEraOf(s);
+  const frozen = Object.isFrozen(civs); // committed states are frozen; a working state may change mid-turn, so it is not cached
+  const hit = frozen ? _medianEra.get(civs) : null; if (hit) return hit.era;
+  // weighted by population, so a swarm of newly risen small nations cannot hold the whole world in an earlier age
+  const pop = new Map(); for (const t of Object.values(s.territories || {})) if (t?.owner) pop.set(t.owner, (pop.get(t.owner) || 0) + (t.pop || 0));
+  const rows = Object.values(civs).filter(c => c?.alive && !c.isTribe && ERA_BY_ID[c.eraId]).map(c => ({ i: ERA_BY_ID[c.eraId].index, w: pop.get(c.id) || 0 })).sort((a, b) => a.i - b.i);
+  const total = rows.reduce((a, r) => a + r.w, 0);
+  let mid = null;
+  if (rows.length && total > 0) { let acc = 0; for (const r of rows) { acc += r.w; if (acc >= total / 2) { mid = r.i; break; } } }
+  else if (rows.length) mid = rows[Math.floor(rows.length / 2)].i;
+  const era = mid == null ? worldEraOf(s) : (Object.values(ERA_BY_ID).find(e => e.index === mid)?.id ?? worldEraOf(s));
+  if (frozen) _medianEra.set(civs, { era });
+  return era;
+}
+const eraOfCiv = (s, civId) => (civId && s?.civilizations?.[civId]?.eraId) || medianEraOf(s);
 /** Gameplay pace for one nation this turn (economy, research, construction). No nation → the world's leading age. */
 export const civPace = (s, civId) => paceOf(eraOfCiv(s, civId)) * paceMult(s);
 /** Simulated years for one nation this turn (population growth, recovery, siege stores). */

@@ -14,7 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute } from './sea.js';
 import { hashString, pairKey } from './util.js';
-import { researchPath, setResearch, techEraAvailable } from './research.js';
+import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
@@ -137,8 +137,15 @@ function validateBody(o, state, civ, dup) {
       if (!techEraAvailable(state, o.civId, o.techId)) return `${t.name} unlocks in the ${ERA_BY_ID[t.era]?.name || t.era} Era`;
       if (knows(state, o.civId, o.techId)) return 'Already known';
       if (t.repeatable && state.research[o.civId].current === t.id) return 'Already researching';
-      if (o.path) { const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology'; return true; }
+      if (o.path) {
+        const p = researchPath(state, o.civId, o.techId); if (!p.length || p.some(id => TECH_BY_ID[id].locked)) return 'No path to this technology';
+        // a path may end in a breakthrough; it is researched last, once enough of the era is known (the queue waits for it)
+        const bt = p.map(id => TECH_BY_ID[id]).find(x => x.breakthrough);
+        if (bt) { const have = knownInEra(state, o.civId, bt.era) + p.filter(id => TECH_BY_ID[id].era === bt.era && id !== bt.id).length; if (have < breakthroughNeed(bt.era)) return `${bt.name} needs ${breakthroughNeed(bt.era)} technologies of the ${ERA_BY_ID[bt.era]?.name || bt.era} first (${knownInEra(state, o.civId, bt.era)} known)`; }
+        return true;
+      }
       if (!t.requires.every(x => knows(state, o.civId, x))) return 'Prerequisites not met';
+      { const short = breakthroughShortfall(state, o.civId, o.techId); if (short > 0) return `${t.name} needs ${short} more technolog${short === 1 ? 'y' : 'ies'} of the ${ERA_BY_ID[t.era]?.name || t.era} first`; }
       return true;
     }
     case 'set_tax': return Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 100 ? (knows(state, o.civId, 'currency') || civ.isTribe || !civ.isPlayer ? true : 'Adjustable taxes require Currency') : 'Tax rate must be 0–100';

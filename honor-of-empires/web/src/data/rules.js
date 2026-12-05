@@ -208,12 +208,7 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Build 3.7: Era pacing calibration (trim Medieval, Industrial, Modern research bottlenecks)
-const _ERA_COST_SCALE_37 = { medieval: 0.78, industrial: 0.82, modern: 0.74 };
-for (const _t of TECHS) {
-  const _sc = _ERA_COST_SCALE_37[_t.era];
-  if (_sc && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _sc) / 5) * 5);
-}
+// Era pacing now lives entirely in ERA_BASE_COST (data/tech_tree.js); the Build 3.7 per-era trim is folded into it.
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
 /** City development levels (one city per territory in the core build). */
