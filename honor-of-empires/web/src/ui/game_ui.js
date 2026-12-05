@@ -18,6 +18,7 @@ import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabil
 import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
 import { eventStillSrc } from './event_art.js';
+import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
 import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreBombardment } from '../sim/war_depth.js';
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
@@ -55,6 +56,13 @@ import { researchPath, techEraAvailable } from '../sim/research.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP } from '../sim/future.js';
 import { strategicIncome, spaceYield, roleShares, supportOf, counterMult } from '../sim/effects.js';
 
+const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || !!globalThis.document?.body?.classList.contains('no-motion');
+// One approved scene or its exact still; approved loop seams were not certified.
+const approvedScene = (id, prefs, label) => {
+  const media = clipMedia(id); if (!media || prefs?.cinematics === false) return '';
+  const image = `<img class="wo025-still" src="${media.poster}" alt="" aria-hidden="true">`;
+  return `<figure class="wo025-scene">${image}${videoAllowed(prefs, reducedMotion()) ? `<video src="${media.video}" poster="${media.poster}" autoplay muted playsinline preload="metadata" onerror="this.remove()" aria-hidden="true"></video>` : ''}<figcaption>${label} · representative scene</figcaption></figure>`;
+};
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uuBonusText = (uu) => {
   if (!uu) return '';
@@ -414,13 +422,17 @@ export class GameUI {
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
     const afterReport = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+    // At most one completed player-involved city event in the existing turn report.
+    const cityEvent = (this.st.newsLog || []).find(n => n.turn === this.st.turn && (n.civIds || []).includes(pid) && cityClipId(n, this.st.civilizations?.[this.st.territories?.[n.territoryId]?.owner]?.eraId, !!this.st.cities?.[n.territoryId]));
+    const citySceneId = cityEvent && cityClipId(cityEvent, this.st.civilizations?.[this.st.territories?.[cityEvent.territoryId]?.owner]?.eraId, !!this.st.cities?.[cityEvent.territoryId]);
+    const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development');
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
-    else this.modal(`TURN ${rep.turn}`, rep.year, `<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
+    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
   }
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
     this.setPlay(0);
-    const useVid = this.prefs?.cinematics !== false && !this.prefs?.motion;
+    const useVid = videoAllowed(this.prefs, reducedMotion());
     const media = useVid
       ? `<div class="modal-banner cine-stage has-vid"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="${eraBannerArt(eraId)}" autoplay muted loop playsinline></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
       : `<div class="modal-banner cine-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`;
@@ -915,14 +927,19 @@ export class GameUI {
     const ransomGold = Math.max(15, Math.round((rep.captives || 0) * 0.045));
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
+    const battleSceneId = battleClipId(rep);
+    const scene = approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield');
+    const fallbackEra = eraKey(rep.eraId);
+    const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =
       '<div class="battle-banner" style="border-color:' + rankMeta.color + '">' +
       '<div class="bb-rank" style="color:' + rankMeta.color + '">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div>' +
       '<div class="bb-meta">' + esc(rep.year) + ' · ' + esc(rep.placeName) +
       (rep.durationYears > 0 ? ' · ' + (Math.round(rep.durationYears * 10) / 10) + ' campaign years' : rep.durationTurns > 1 ? ' · ' + rep.durationTurns + ' campaign turns' : '') +
       (rep.highlight ? ' · ' + esc(rep.highlight) : '') + (rep.tacticText ? ' · ' + esc(rep.tacticText) : '') + '</div>' +
-      (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div><video src="src/assets/cinematics/heroic_victory.mp4" autoplay muted loop playsinline style="width:100%;max-height:130px;object-fit:cover;border-radius:6px;margin-top:6px"></video>' : '') +
+      (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div>' : '') +
       '</div>' +
+      scene + fallbackScene +
       '<div class="battle-theater" id="bt-theater">' +
         '<div class="bt-strength">' +
           '<div><div class="bt-side-label">' + esc((rep.attackerName || 'Attacker').toUpperCase()) + '</div>' +
@@ -2455,7 +2472,7 @@ export class GameUI {
     if (this.prefs?.cinematics === false) { onDone?.(); return; }
     this.setPlay(0);
     const industrialClip = /war_declared/.test(video || '') && !['industrial', 'modern', 'future'].includes(this.player()?.eraId);
-    const useVid = video && !industrialClip && this.prefs.cinematics !== false && !this.prefs.motion;
+    const useVid = video && !industrialClip && videoAllowed(this.prefs, reducedMotion());
     const fxTone = tone || (/war|strike|raze|holy/i.test(`${kicker} ${title}`) ? 'war' : /peace|treaty/i.test(`${kicker} ${title}`) ? 'silver' : 'gold');
     const motes = !this.prefs?.motion ? `<div class="cine-motes tone-${fxTone}">${'<i></i>'.repeat(10)}</div>` : '';
     const m = document.createElement('div'); m.className = 'modal cinematic-modal';
