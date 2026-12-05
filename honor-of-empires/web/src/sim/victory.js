@@ -6,6 +6,7 @@
 import { ERA_BY_ID } from '../data/rules.js';
 import { SPACE } from '../data/future.js';
 import { legacyScoreForCiv } from './legacy_score.js';
+import { advanceVictoryWatch } from './victory_watch.js';
 
 /** Wonder & Legacy cannot be won before this era (index 5 = Industrial). */
 export const LEGACY_MIN_ERA = 5;
@@ -167,6 +168,7 @@ export function medianEraOf(state) {
 export function applyVictoryCheck(state, newsFn) {
   if (state.campaignRetired) return null;
   if (state.victoryRecord || state.victoryStatus?.outcome !== 'undetermined') return null;
+  advanceVictoryWatch(state, newsFn);
   const w = findVictor(state);
   if (!w) return null;
   const turn = (state.turn || 0) + 1;

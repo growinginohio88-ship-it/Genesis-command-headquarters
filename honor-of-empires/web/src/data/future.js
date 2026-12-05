@@ -33,7 +33,8 @@ export const DOOM = {
   researchJump: 4,       // a doomsday technology discovered for the first time
   spreadJump: 0.5,       // …and each nation that copies it
   strikeClock: { fusion_warheads: 10, orbital_bombardment: 6 },
-  afterCatastrophe: -8,  // the world steps back from the brink, for a while
+  afterCatastrophe: -8,
+  victoryMax: 1.2,       // Build 1.1: a nation marching toward victory raises world tension (from 60% progress, up to this a turn at 100%)  // the world steps back from the brink, for a while
   chanceBase: 0.006,     // per track per turn, times √(unprotected holders) × (0.25 + (clock/50)²)
   warnAt: [50, 75, 90],
   strike: { cost: { gold: 1500, influence: 40 }, popLoss: 0.6, shieldMult: 0.25, armyLoss: 0.7, devastation: 70, cooldown: 3, opinion: -30, condemnInfluence: 50 },

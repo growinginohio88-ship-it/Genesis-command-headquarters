@@ -24,7 +24,8 @@ import { BATTLE_PLANS, GOLD_SKILLS, setArmyBattlePlan, isArmyInSupply, hasShoreB
 import { pirateEraInfo, enactAntiPiracyCharter } from '../sim/piracy.js';
 import { culturalUniquesForTech } from '../data/cultural_uniques.js';
 import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTIVES, DIRECTIVE_BY_ID, runGovernanceAction, electionChance } from '../sim/governance.js';
-import { evaluateVictoryProgress } from '../sim/victory.js';
+import { evaluateVictoryProgress, victoryRace } from '../sim/victory.js';
+import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
@@ -1607,7 +1608,10 @@ export class GameUI {
       return `<div class="sec">CAMPAIGN RETIRED</div><p class="note">Final Legacy rank: <b>#${r.rank} of ${r.totalCivs}</b> · Score <b>${fmt(r.score)}</b></p><button class="act primary" data-a="retirement-report">VIEW FINAL LEGACY RANKING</button>`;
     }
     const vp = evaluateVictoryProgress(this.st, this.s.playerId);
-    return `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div><div class="acts" style="margin-top:12px"><button class="act" data-a="retire-campaign">RETIRE & RECORD LEGACY</button></div>`;
+    // Build 1.1 victory watch: who is marching toward victory, and how to stop them
+    const rivals = [...victoryRace(this.st)].filter(([cid]) => cid !== this.s.playerId).map(([cid, v]) => [cid, v.paths.filter(p => p.id !== 'ascension').sort((a, b) => b.pct - a.pct)[0]]).filter(([, p]) => p && p.pct >= 50).sort((a, b) => b[1].pct - a[1].pct).slice(0, 3);
+    const watch = rivals.length ? `<div class="sec">MARCHING TOWARD VICTORY</div>` + rivals.map(([cid, p]) => `<div class="row"><div class="main"><b>${p.icon} ${esc(this.st.civilizations[cid].displayName)} · ${esc(p.name)} ${p.pct}%</b><span>${esc(p.detail)}</span><span class="why">To stop them: ${esc(HOW_TO_STOP[p.id] || '')}</span></div></div>`).join('') : '';
+    return watch + `<div class="sec">VICTORY PATHS · GRADE ${vp.grade}</div><div class="vic-grid">` + vp.paths.map(p => `<div class="vic-card ${p.won ? 'won' : ''}"><div class="vc-top"><b>${p.icon} ${esc(p.name)}</b><span>${p.pct}%</span></div><div class="bar"><i style="width:${p.pct}%"></i></div><small>${esc(p.detail)}</small></div>`).join('') + `</div><div class="acts" style="margin-top:12px"><button class="act" data-a="retire-campaign">RETIRE & RECORD LEGACY</button></div>`;
   }
   retireCampaign() {
     const st = this.st, pid = this.s.playerId;
@@ -1694,7 +1698,7 @@ export class GameUI {
     h += `<dl class="kv"><dt>TREND</dt><dd>${dr.net >= 0 ? '<span class="why">toward midnight</span>' : 'away from midnight'} · ${dr.net >= 0 ? '+' : ''}${dr.net.toFixed(1)} a turn (threats +${dr.rise.toFixed(1)}, calm −${dr.fall.toFixed(1)})</dd>`;
     const active = [D.winterUntil > turn ? `Nuclear Winter (until turn ${D.winterUntil})` : '', D.climateUntil > turn ? `Runaway Climate (until turn ${D.climateUntil})` : '', D.plague ? `Pandemic in ${D.plague.tids.length} lands (until turn ${D.plague.until})` : '', D.tide ? `The Grey Tide in ${D.tide.tids.length} lands (until turn ${D.tide.until})` : ''].filter(Boolean);
     h += `<dt>UNDER WAY</dt><dd>${active.length ? active.map(esc).join(' · ') : 'No catastrophe'}</dd>${D.extinct ? `<dt>EXTINCTION</dt><dd>Turn ${D.extinct}${D.exodus ? ' · your Exodus' : ''}</dd>` : ''}</dl>`;
-    h += `<p class="note">Every nation that holds a doomsday technology without its counter pushes the Clock forward each turn and risks a catastrophe — more often the closer it is to midnight. Counters, treaties, the World Assembly and time pull it back. At midnight only nations with colonies beyond Earth survive.</p>`;
+    h += `<p class="note">Every nation that holds a doomsday technology without its counter pushes the Clock forward each turn and risks a catastrophe — more often the closer it is to midnight. Counters, treaties, the World Assembly and time pull it back. At midnight only nations with colonies beyond Earth survive. A nation marching toward victory also pushes the Clock (${(dr.parts.victory || 0).toFixed(1)} a turn now).</p>`;
     h += `<div class="sec">THE SIX THREATS</div>` + Object.entries(DOOM_TRACKS).map(([k, T]) => {
       const { holders, unprotected } = trackHolders(st, k); const mine = T.techs.filter(t => knows(st, pid, t)); const safe = knows(st, pid, T.counter);
       const o = { type: 'sponsor_treaty', track: k }; const v = D.treaties[k] ? null : this.probe(o);

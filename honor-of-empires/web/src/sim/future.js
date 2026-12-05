@@ -5,6 +5,7 @@
  *  - Megaprojects, WMD strikes and disarmament treaties.
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
+import { victoryClockPressure } from './victory_watch.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods } from './effects.js';
 import { terr, makeCiv } from './world.js';
@@ -46,6 +47,8 @@ export function clockDrift(s) {
   const assembly = Object.values(s.organisations || {}).some(g => g.kind === 'world');
   const armsReductionCount = Object.values(s.diplomacy || {}).filter(r => r?.armsReduction && r.status !== 'war').length;
   const armsReductionFall = Math.min(3, armsReductionCount) * 0.5;
+  // Build 1.1: a nation marching toward victory raises world tension
+  const marching = victoryClockPressure(s, DOOM.victoryMax); parts.victory = marching; rise += marching;
   const fall = DOOM.decay + D.clock * DOOM.decayPct + DOOM.counterMax * Math.sqrt(counters / nations) + (assembly ? DOOM.assemblyFall : 0) + armsReductionFall;
   return { rise, fall, net: rise - fall, parts };
 }
@@ -180,6 +183,7 @@ export function applyFuture(s, o, ctx) {
       D.clock = clamp(D.clock + DOOM.cyber.clock, 0, DOOM.midnight);
       if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
       target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
+      if (s.space?.[target.id]?.project) s.space[target.id].project.turnsLeft += 1; // Build 1.1: delays a Megaproject under way
       const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.cyber.opinion, -100, 100);
       ctx.news({ kind: 'war', text: `Cyber & electronic warfare disrupts ${target.displayName}'s networks and research (${DOOM.cyber.turns} turns).`, civIds: [o.civId, target.id], importance: 1 });
       break;
