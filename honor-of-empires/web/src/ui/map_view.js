@@ -212,7 +212,7 @@ export class MapView {
     this.selected = null; this.selectedArmy = null; this.highlight = null; this.soft = null; this.good = null; this.dimOthers = false;
     this.preview = null; // {from, path, color}
     this.onTap = onTap; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
-    this.battleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
+    this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) this.pop.addEventListener(ev, e => e.stopPropagation());
@@ -391,6 +391,7 @@ export class MapView {
   /** Pick: armies first, then territory; tap assist returns candidates for tiny territories. */
   pickAt(sx, sy) {
     const fl = this.unTiltScreen(sx, sy);
+    for (const bm of this.activeBattleMarkers || []) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 4) return { battleId: bm.battleId };
     for (const b of this.badges) if (Math.hypot(b.x - fl.x, b.y - fl.y) <= b.r + 8) return { armyId: b.armyId };
     for (const bm of this.battleMarkers) if (Math.hypot(bm.x - fl.x, bm.y - fl.y) <= bm.r + 7) return { battleId: bm.battleId };
     for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (Math.hypot(h.x - fl.x, h.y - fl.y) <= h.r + 4) return { sprite: h.info }; }
@@ -793,7 +794,7 @@ export class MapView {
       const p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y + Math.min(g.inner * s * 0.35, 46);
       ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
       this.hit(x, y, w * 0.45, { kind: 'battle', tid, img });
-      this.fxBattles.push({ x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
+      this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
       if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
       ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#ff6b5b';
       ctx.strokeText('⚔', x, y - h / 2 - 4); ctx.fillText('⚔', x, y - h / 2 - 4);
@@ -1288,6 +1289,39 @@ export class MapView {
     this.drawSightings(ctx);
     this.drawHistoricBattles(ctx);   // Release 1.0
     this.drawFrontlines(ctx);        // Release 1.0
+    this.drawActiveBattles(ctx);
+  }
+  /** Live campaign engagements are distinct from historic monuments. Only the player's own battles are shown. */
+  drawActiveBattles(ctx) {
+    this.activeBattleMarkers = [];
+    const st = this.state, pid = st?.playerCivilizationId;
+    if (!pid) return;
+    const grouped = new Map();
+    for (const e of Object.values(st.activeEngagements || {})) {
+      if (e.attackerId !== pid && e.defenderId !== pid) continue;
+      if (![...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies[id]?.owner === pid && st.armies[id]?.territoryId === e.territoryId)) continue;
+      if (!grouped.has(e.territoryId)) grouped.set(e.territoryId, []);
+      grouped.get(e.territoryId).push(e);
+    }
+    ctx.save();
+    for (const [tid, battles] of grouped) {
+      const pt = pointOf(tid); if (!pt) continue;
+      const p = this.toScreenFlat(pt.x, pt.y);
+      if (p.x < -40 || p.y < -40 || p.x > this.CW + 40 || p.y > this.CH + 40) continue;
+      const sorted = battles.sort((a,b) => String(a.key).localeCompare(String(b.key)));
+      for (let i = 0; i < sorted.length; i++) {
+        const e = sorted[i], x = p.x + (i - (sorted.length - 1) / 2) * 30, y = p.y - 33;
+        const ownAtt = e.attackerId === pid, own = ownAtt ? e.attackerResolve : e.defenderResolve, enemy = ownAtt ? e.defenderResolve : e.attackerResolve;
+        const color = (own ?? 70) < 30 ? '#e87667' : (own ?? 70) >= (enemy ?? 70) ? '#9fcea1' : '#e5c47a';
+        ctx.beginPath(); ctx.arc(x,y,13,0,Math.PI*2); ctx.fillStyle = '#221d19'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth=2; ctx.stroke();
+        ctx.font='700 15px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#f5e6bd'; ctx.fillText(e.naval ? '⚓' : '⚔',x,y);
+        this.activeBattleMarkers.push({x,y,r:13,battleId:e.key});
+        if (this.cam.z >= LOD.ARMY_SPRITE_START && !e.naval && !this.fxBattles.some(b => b.tid === tid)) {
+          this.fxBattles.push({tid,x:p.x,y:p.y,era:st.civilizations[e.attackerId]?.eraId || this.era()});
+        }
+      }
+    }
+    ctx.restore();
   }
   /** Release 1.0 API: a one-off effect at a territory (battle, war, build, peace, artillery, orbital strike…), drawn by the 0.35 effects layer. */
   triggerEffect(kind, territoryId, fromTid = null) {
