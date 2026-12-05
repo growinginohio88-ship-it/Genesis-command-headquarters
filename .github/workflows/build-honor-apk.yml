@@ -7,7 +7,7 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["honor-of-empires/**"]
+    branches: ["main", "honor-of-empires/**"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -172,7 +172,7 @@ jobs:
             logcat-final.txt
 
   publish:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/honor-of-empires/') && github.event.repository.private == true
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
