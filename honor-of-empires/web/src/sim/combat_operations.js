@@ -48,11 +48,119 @@ export function availableCombatCapabilities(state, civId) {
   return Object.keys(COMBAT_CAPABILITIES).filter(id => combatCapabilityUnlocked(state, civId, id));
 }
 
-/** Resolve the visible tactical phase from round count and researched depth. */
-export function engagementPhaseForRound(round, phaseDepth) {
+/**
+ * R10: the four battle phases (TACTICAL-WO-001). Every era uses the same phases and rules; research
+ * decides how many phases a battle has (see tacticalPhaseDepth). Before Chivalry a battle is a single
+ * repeated `engagement` phase. Commands are given between phases, so they take effect in the next one.
+ * - weights: role multipliers for the phase (roles not listed fight at 1).
+ * - loss: casualty scale for the phase. withdrawLoss: cost of breaking off before the next phase.
+ * - tactics / plans: choices that suit the phase (+% strength), shown to the player and used by generals.
+ * - commander: share of the general's command skill added as a strength bonus in this phase.
+ */
+export const BATTLE_PHASES = Object.freeze({
+  engagement: {
+    id: 'engagement', name: 'Engagement', order: 0, loss: 1, withdrawLoss: 1, weights: {}, tactics: [], plans: {}, commander: 0,
+    commands: ['tactic', 'withdraw'],
+    text: 'The lines meet and fight it out. Change tactics or withdraw between rounds.',
+  },
+  opening: {
+    id: 'opening', name: 'Opening', order: 1, loss: 0.6, withdrawLoss: 0.5, commander: 0,
+    weights: { ranged: 1.25, art: 1.3, siege: 1.1, gunship: 1.2, aa: 1.1, lightcav: 1.1, inf: 0.9, spear: 0.9, cav: 0.85, elephant: 0.9, armor: 0.95 },
+    tactics: ['skirmish', 'loose_formation', 'volley_fire', 'standoff_fire'], plans: { hold_line: 5 },
+    commands: ['plan', 'tactic', 'withdraw'],
+    text: 'Missiles, guns and aircraft open the battle as the lines close. Ranged troops and artillery count most, losses are light, and breaking off now is cheap.',
+  },
+  main_engagement: {
+    id: 'main_engagement', name: 'Main Engagement', order: 2, loss: 1.25, withdrawLoss: 1.5, commander: 0,
+    weights: { inf: 1.2, spear: 1.15, armor: 1.15, elephant: 1.15, at: 1.1, siege: 0.8, lightcav: 0.9 },
+    tactics: ['hold', 'charge', 'spear_wall', 'shield_wall', 'trench_defense', 'boarding'], plans: { shock_assault: 5 },
+    commands: ['plan', 'tactic', 'withdraw'],
+    text: 'The main lines lock together. Infantry, pikes and armour carry the day, losses are heaviest, and withdrawing is costly.',
+  },
+  maneuver: {
+    id: 'maneuver', name: 'Maneuver', order: 3, loss: 0.9, withdrawLoss: 1, commander: 0.6,
+    weights: { cav: 1.3, lightcav: 1.3, armor: 1.25, gunship: 1.2, elephant: 1.05, art: 0.85, siege: 0.7 },
+    tactics: ['flank', 'feigned_retreat', 'armored_breakthrough', 'dispersed_cells', 'escort_screen'], plans: { flank_encircle: 6 },
+    commands: ['plan', 'tactic', 'withdraw'],
+    text: 'Commanders look for a flank. Cavalry, armour and the general\'s skill decide it.',
+  },
+  resolution: {
+    id: 'resolution', name: 'Resolution', order: 4, loss: 1.1, withdrawLoss: 1.25, commander: 0.4,
+    weights: { cav: 1.2, lightcav: 1.25, armor: 1.2, gunship: 1.1 },
+    tactics: ['charge', 'armored_breakthrough', 'escort_screen'], plans: { shock_assault: 4, hold_line: 4 },
+    commands: ['plan', 'tactic', 'withdraw'],
+    text: 'One side presses home and the other covers its withdrawal. Pursuit troops and morale decide the outcome.',
+  },
+});
+
+/**
+ * R10: era-specific battle length. mainRounds: how long the main engagement lasts. simpleRounds: rounds
+ * before a single-phase battle is decided. roundDays: how much fighting one round represents, for reports
+ * (a campaign turn still passes per round; the calendar is unchanged).
+ */
+export const BATTLE_TEMPO = Object.freeze({
+  ancient: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
+  bronze: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
+  iron: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
+  medieval: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
+  renaissance: { mainRounds: 1, simpleRounds: 3, roundDays: 2 },
+  industrial: { mainRounds: 3, simpleRounds: 3, roundDays: 21 },
+  modern: { mainRounds: 1, simpleRounds: 3, roundDays: 7 },
+  future: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
+});
+const DEFAULT_TEMPO = BATTLE_TEMPO.medieval;
+
+/** The tempo of the more advanced side sets the battle's length. */
+export function battleTempo(...eraIds) {
+  const era = eraIds.filter(id => ERA_BY_ID[id]).sort((a, b) => ERA_BY_ID[b].index - ERA_BY_ID[a].index)[0];
+  return BATTLE_TEMPO[era] || DEFAULT_TEMPO;
+}
+
+/** Resolve the tactical phase of a round from researched depth and era tempo. */
+export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
   if (phaseDepth <= 1) return 'engagement';
+  const main = Math.max(1, tempo?.mainRounds ?? 1);
   if (round <= 1) return 'opening';
-  return round % 2 === 0 ? 'main_engagement' : 'maneuver';
+  if (round <= 1 + main) return 'main_engagement';
+  if (round === 2 + main || phaseDepth < 4) return 'maneuver';
+  return 'resolution';
+}
+
+/** The round at whose end an undecided battle is settled: the side behind withdraws. */
+export function engagementFinalRound(phaseDepth, tempo = DEFAULT_TEMPO) {
+  if (phaseDepth <= 1) return Math.max(2, tempo?.simpleRounds ?? 3);
+  return 2 + Math.max(1, tempo?.mainRounds ?? 1) + (phaseDepth >= 4 ? 1 : 0);
+}
+
+/** Mounted, armoured and wheeled troops lose half of a phase's edge on broken ground. */
+const ROUGH_GROUND_ROLES = new Set(['cav', 'lightcav', 'elephant', 'armor', 'art']);
+/** Strength-weighted role multiplier of a force in a phase (support troops fight at 1).
+ *  `rough` is the battlefield's roughness (0 open ground, 1 forest, jungle or mountains). */
+export function phaseRoleFactor(units, phaseId, rough = 0) {
+  const weights = BATTLE_PHASES[phaseId]?.weights;
+  if (!weights || !Object.keys(weights).length) return 1;
+  const damp = 1 - 0.5 * clamp(Number(rough) || 0, 0, 1);
+  let total = 0, weighted = 0;
+  for (const [id, count] of Object.entries(units || {})) {
+    const unit = UNIT_BY_ID[id];
+    const n = Math.max(0, Number(count) || 0);
+    if (!unit || !n) continue;
+    const power = n * Math.max(1, (unit.attack || 0) + (unit.defense || 0));
+    let weight = weights[unit.role] ?? 1;
+    if (weight > 1 && ROUGH_GROUND_ROLES.has(unit.role)) weight = 1 + (weight - 1) * damp;
+    total += power;
+    weighted += power * weight;
+  }
+  return total ? weighted / total : 1;
+}
+
+/** Plain-language length of a battle for reports: "3 days", "5 weeks", "4 months". */
+export function battleDurationLabel(days) {
+  const d = Math.max(1, Math.round(Number(days) || 1));
+  if (d < 14) return `${d} ${d === 1 ? 'day' : 'days'}`;
+  if (d < 70) return `${Math.round(d / 7)} weeks`;
+  const months = Math.round(d / 30);
+  return `${months} ${months === 1 ? 'month' : 'months'}`;
 }
 
 /** Early-collapse rule shared by land and naval engagements. */
@@ -98,6 +206,8 @@ function commanderBonus(state, army) {
   const traitCommand = Math.max(0, Number(generalTrait.attackPct || 0), Number(generalTrait.defensePct || 0), Number(generalTrait.siege || 0) * 0.5);
   return clamp((rank - 1) * 1.5 + command * 0.08 + traitCommand * 0.12, 0, 16);
 }
+/** R10: a general's command skill (0-16); 0 without a living general. */
+export const commanderSkill = (state, army) => commanderBonus(state, army);
 
 /** Combat Resolve: willingness and ability to sustain combat, separate from troop strength. */
 export function combatResolveForArmy(state, army) {
