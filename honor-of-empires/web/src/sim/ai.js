@@ -106,11 +106,11 @@ function power(s, civId, idx = null) {
 }
 /** What an observer can know of a nation's strength: sighted armies and garrisons in full, hidden garrisons
  *  guessed from population as militia, hidden field armies not at all. */
-export function knownPower(s, civId, observerId) {
-  if (civId === observerId) return power(s, civId);
+export function knownPower(s, civId, observerId, idx = null) {
+  if (civId === observerId) return power(s, civId, idx);
   let p = 0;
-  for (const a of Object.values(s.armies)) if (a.owner === civId && !isFleet(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true });
-  for (const c of Object.values(s.cities)) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false }) * 0.5;
+  for (const a of (idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies))) if (a.owner === civId && !isFleet(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true });
+  for (const c of (idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities))) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false }) * 0.5;
   return p;
 }
 const guessGarrison = (s, tid) => ({ militia: Math.max(1, Math.round((s.territories[tid]?.pop || 1) / 8)) });
@@ -124,13 +124,13 @@ function seenDefence(s, observerId, t, armiesByTerr = null) {
   }
   return d;
 }
-function acceptsPeace(s, civId, otherId) {
+function acceptsPeace(s, civId, otherId, idx = null) {
   for (const x of [civId, otherId]) { const m = s.civilizations[x]; if (m?.isMachine && s.turn < (m.machineUntil || 0)) return false; }
   const r = rel(s, civId, otherId);
   const mine = r.warScore?.[civId] || 0, theirs = r.warScore?.[otherId] || 0;
   const turns = s.turn - (r.since || 0);
   // war weariness: long wars end; a decisive winner is satisfied
-  return theirs > mine + 3 || turns > 12 || power(s, civId) < knownPower(s, otherId, civId) * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+  return theirs > mine + 3 || turns > 12 || power(s, civId, idx) < knownPower(s, otherId, civId, idx) * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
 }
 
 export function planAI(s, expectedTurn) {
@@ -143,8 +143,13 @@ export function planAI(s, expectedTurn) {
   for (const t of Object.values(s.territories)) if (t.owner) {
     if (!owned.has(t.owner)) owned.set(t.owner, []);
     owned.get(t.owner).push(t);
-    const c = s.cities[t.id];
-    if (c) { if (!citiesByOwner.has(t.owner)) citiesByOwner.set(t.owner, []); citiesByOwner.get(t.owner).push(c); }
+  }
+  // Preserve the original city iteration order when accumulating floating-point strength.
+  for (const c of Object.values(s.cities)) {
+    const owner = s.territories[c.territoryId]?.owner;
+    if (!owner) continue;
+    if (!citiesByOwner.has(owner)) citiesByOwner.set(owner, []);
+    citiesByOwner.get(owner).push(c);
   }
   for (const a of Object.values(s.armies)) {
     if (!armiesByOwner.has(a.owner)) armiesByOwner.set(a.owner, []);
@@ -154,6 +159,13 @@ export function planAI(s, expectedTurn) {
   }
   const turnIdx = { owned, armiesByOwner, armiesByTerr, citiesByOwner };
   const powers = new Map();
+  const observedPowers = new Map();
+  const KP = (target, observer) => {
+    let byTarget = observedPowers.get(observer);
+    if (!byTarget) { byTarget = new Map(); observedPowers.set(observer, byTarget); }
+    if (!byTarget.has(target)) byTarget.set(target, knownPower(s, target, observer, turnIdx));
+    return byTarget.get(target);
+  };
   const P = (id) => { if (!powers.has(id)) powers.set(id, power(s, id, turnIdx)); return powers.get(id); };
   const pathCache = new Map();
   const cachedPath = (cid, from, to, stance) => {
@@ -311,7 +323,7 @@ export function planAI(s, expectedTurn) {
     // recruitment: keep an army proportional to population, threat and temperament
     const pop = mine.reduce((n, t) => n + t.pop, 0);
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
-    const threat = enemies.reduce((n, e) => n + knownPower(s, e, id), 0);
+    const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
     const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
     // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
     const menNow = (armiesByOwner.get(id) || []).reduce((n, a) => n + menOf(a.units), 0);
@@ -381,9 +393,9 @@ export function planAI(s, expectedTurn) {
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
         const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
-        const want = P(id) > knownPower(s, e, id) * 1.2 ? 'advance' : 'hold';
+        const want = P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
         if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
-        const free = Object.values(s.armies).filter(a => a.owner === id && !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
+        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
       }
@@ -405,7 +417,7 @@ export function planAI(s, expectedTurn) {
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
     const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
-      && knownPower(s, frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
+      && KP(frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
@@ -414,7 +426,7 @@ export function planAI(s, expectedTurn) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
-        .map(o => [o, knownPower(s, o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
+        .map(o => [o, KP(o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
           ? p < P(id) * (0.5 + D.aggression + (goal === 'domination' ? 0.1 : 0)) && warPressure > 0.52 && (rel(s, id, o).opinion || 0) < (warlike ? 10 : -5)
           : p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0))))
         .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
@@ -449,13 +461,13 @@ export function planAI(s, expectedTurn) {
       && jitter('covert-operation') < 0.22) {
       const targetId = enemies[0] || [...neigh]
         .filter(o => s.civilizations[o]?.alive && !s.civilizations[o]?.isTribe && rel(s, id, o).status === 'peace')
-        .sort((a, b) => knownPower(s, b, id) - knownPower(s, a, id))[0];
+        .sort((a, b) => KP(b, id) - KP(a, id))[0];
       if (targetId) {
         const target = s.civilizations[targetId];
         const ownTechs = s.research[id]?.known?.length || 0;
         const targetTechs = spyTargets.has(targetId) ? (s.research[targetId]?.known?.length || 0) : 0;
-        const hasPort = Object.values(s.cities || {}).some(city =>
-          s.territories[city.territoryId]?.owner === targetId && visible.has(city.territoryId) && hasHarbor(s, city.territoryId));
+        const hasPort = (citiesByOwner.get(targetId) || []).some(city =>
+          visible.has(city.territoryId) && hasHarbor(s, city.territoryId));
         const opId = targetTechs >= ownTechs + 3 ? 'steal_tech'
           : enemies.includes(targetId) ? 'sabotage'
           : spyTargets.has(targetId) && (target.stability ?? 70) < 50 ? 'incite_rebels'
@@ -468,13 +480,13 @@ export function planAI(s, expectedTurn) {
     for (const e of enemies) {
       const r = rel(s, id, e);
       if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
-      const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > knownPower(s, e, id) * 0.5;
+      const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > KP(e, id) * 0.5;
       const warTurns = expectedTurn - (r.since || 0);
-      if (!stubborn && warTurns > 4 && (acceptsPeace(s, id, e) || warTurns > 15) && jitter('peace-conference-' + e) < 0.35) {
+      if (!stubborn && warTurns > 4 && (acceptsPeace(s, id, e, turnIdx) || warTurns > 15) && jitter('peace-conference-' + e) < 0.35) {
         let remaining = peaceBudget(s, id, e);
         const deal = {};
         const enemyLand = knownEnemyTerritories(s, id, [e], owned);
-        if (remaining >= 45 && (enemyLand.length <= 6 || knownPower(s, e, id) < P(id) * 0.45)) {
+        if (remaining >= 45 && (enemyLand.length <= 6 || KP(e, id) < P(id) * 0.45)) {
           deal.vassalize = true; remaining -= 45;
         } else {
           if (remaining >= 15 && (!spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100)) { deal.reparations = true; remaining -= 15; }
@@ -705,8 +717,8 @@ export function planAI(s, expectedTurn) {
       if (enemies.length && strikeWeapon(s, id) && (s.doomsday?.clock || 0) < 85) {
         // retaliate once for a fresh strike; a first strike only when losing badly (enemy armies on our soil) and the Clock is not yet high
         const hit = s.doomsday?.struckBy?.[id]; const fresh = hit && expectedTurn - hit.turn <= 2 && enemies.includes(hit.by) && !(s.doomsday?.lastStrike?.[id] > hit.turn) ? hit.by : null;
-        const invaded = (e) => Object.values(s.armies).some(a => a.owner === e && s.territories[a.territoryId]?.owner === id);
-        const desperate = (s.doomsday?.clock || 0) < 70 && enemies.find(e => knownPower(s, e, id) > P(id) * 1.6 && invaded(e) && (civ.isMachine || civ.ai.aggression > 0.6));
+        const invaded = (e) => (armiesByOwner.get(e) || []).some(a => s.territories[a.territoryId]?.owner === id);
+        const desperate = (s.doomsday?.clock || 0) < 70 && enemies.find(e => KP(e, id) > P(id) * 1.6 && invaded(e) && (civ.isMachine || civ.ai.aggression > 0.6));
         const target = fresh ?? desperate;
         if (target && jitter('wmd' + target) < (fresh ? 0.7 : 0.08)) {
           const tid = capitalOfAI(s, target);
@@ -733,7 +745,7 @@ export function planAI(s, expectedTurn) {
       const cand = Object.entries(s.diplomacy).filter(([k, r]) => k.split('|').includes(id) && r.status !== 'war' && !r.marriage && r.opinion >= 10).map(([k]) => k.split('|').find(x => x !== id)).filter(o => !s.civilizations[o]?.isPlayer);
       if (cand.length) emit({ type: 'diplomacy', action: 'royal_marriage', targetCivId: cand[0] });
     }
-    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > knownPower(s, r.overlord, id) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
+    for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== id && k.split('|').includes(id) && P(id) > KP(r.overlord, id) * 0.9 && jitter('indep') < 0.1) emit({ type: 'diplomacy', action: 'break_alliance', targetCivId: r.overlord });
     if (civ.faith && st.influence > 150 && jitter('preach') < 0.2) emit({ type: 'decision', decisionId: 'crusade_preaching' });
     // trade and friendship
     if (!civ.isTribe && knows(s, id, 'currency') && jitter('trade') < 0.3) {
