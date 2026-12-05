@@ -190,7 +190,7 @@ function endRevolt(state, t) {
   delete t.revolt;
 }
 
-const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
+export const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
 
 function ensureRebelFaction(state, civ, seed) {
   const prior = state.civilizations[civ.rebelFactionId];

@@ -24,7 +24,7 @@ import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
 import { medianResearchEra, researchPaceMultiplier } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
-import { MAP, terr, createCity, pushNews, makeCiv } from './world.js';
+import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
@@ -41,7 +41,7 @@ import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
-import { unrestTurn, taxGrowthPct, addStabilityModifier } from './administration.js';
+import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
@@ -534,19 +534,33 @@ function logistic(p, cap, rate, yrs) {
   for (let i = 0; i < yrs; i++) p += rate * p * (rate > 0 ? Math.max(-0.5, 1 - p / cap) : 1);
   return Math.max(0.3, Math.round(p * 100) / 100);
 }
+/** R08: a tribe that rises late starts one era behind the world's median nation (Ancient while the world is young),
+ *  with that era's knowledge and arms, so a new people is a real neighbour rather than a Stone Age camp. */
+export function lateTribeEra(s) {
+  const idx = civIds(s).filter(id => !s.civilizations[id].isTribe).map(id => ERA_BY_ID[s.civilizations[id].eraId]?.index ?? 0).sort((a, b) => a - b);
+  const median = idx.length ? idx[Math.floor((idx.length - 1) / 2)] : 0;
+  return ERAS.find(e => e.index === Math.max(0, median - 1)) ?? ERAS[0];
+}
 function spawnTribe(s, tid, r) {
   const mt = terr(tid); const culture = CULTURE_BY_ID[mt.cultureId];
   const id = `civ-tribe-${String(s.meta.nextIds.civ++).padStart(3, '0')}`;
   const base = culture.nations[r.int(culture.nations.length)];
   const c = makeCiv({ id, displayName: `${base} Tribe`, cultureId: culture.id, hue: (culture.hue + r.int(60)) % 360, sat: 30, light: 55, isTribe: true, rng: r });
   c.capitalId = tid; c.foundedTurn = s.turn + 1;
+  const era = lateTribeEra(s);
+  const known = era.index > 0 ? eraStartConfig(era.id).known : ['pottery'];
+  if (era.index > 0) {
+    c.eraId = era.id;
+    const gov = GOVERNMENT_BY_ID[c.government];
+    if (gov?.eras && !gov.eras.includes(era.id)) c.government = GOVERNMENTS.find(g => (!g.eras || g.eras.includes(era.id)) && (!g.requires || known.includes(g.requires)))?.id ?? c.government;
+  }
   s.civilizations[id] = c;
   s.resources[id] = { food: 40, wood: 20, stone: 10, gold: 20, influence: 5, manpower: 0.5 };
-  s.research[id] = { known: ['pottery'], current: null, progress: 0 };
+  s.research[id] = { known, current: null, progress: 0 };
   s.lawsAndDecisions[id] = { laws: [] };
   const t = s.territories[tid]; t.owner = id; t.cultureId = culture.id; t.integration = 100; t.unsettledYears = 0; t.automation = true;
   if (!s.cities[tid]) createCity(s, tid, 1); else { s.cities[tid].ruins = false; s.cities[tid].level = 1; }
-  s.cities[tid].garrison = { militia: 2, warriors: 1 };
+  s.cities[tid].garrison = era.index > 0 ? { [REBEL_UNIT[era.index] || 'warriors']: 3 } : { militia: 2, warriors: 1 };
   news(s)({ kind: 'tribe', text: `A new tribe, the ${c.displayName.replace(/ Tribe$/, '')}, emerges in ${mt.name}.`, civIds: [id], territoryId: tid, importance: 1 });
 }
 /** Seek Great Person (R02): recruit a chosen candidate, or the best fit for the nation's empty posts, from the talent pool. */
