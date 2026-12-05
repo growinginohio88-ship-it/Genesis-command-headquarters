@@ -2544,7 +2544,7 @@ export class GameUI {
     const attacker = side(engagement.attackerArmyIds, engagement.attackerId, true);
     const defender = side(engagement.defenderArmyIds, engagement.defenderId, false);
     const phase = (engagement.phase || 'engagement').replaceAll('_', ' ').toUpperCase();
-    const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : engagement.phase === 'resolution' ? 4 : 0;
+    const phaseNumber = engagement.phase === 'opening' ? 1 : engagement.phase === 'main_engagement' ? 2 : engagement.phase === 'maneuver' ? 3 : ['assessment', 'resolution'].includes(engagement.phase) ? 4 : 0;
     const duration = Math.round((engagement.elapsedYears || 0) * 10) / 10;
     const effect = engagement.naval ? '⚓  🌊  ⚓' : (st.civilizations[pid]?.eraId === 'future' ? '⚡  ✦  ⚡' : ['industrial', 'modern'].includes(st.civilizations[pid]?.eraId) ? '💥  ✈  💥' : '⚔  🛡  ⚔');
     const stageArt = (data) => {
@@ -2565,7 +2565,7 @@ export class GameUI {
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${duration} campaign years elapsed</div>
       <div class="eng-stage"><div class="eng-sprite left">${stageArt(attacker)}</div><span class="clash">${effect}</span><div class="eng-sprite right">${stageArt(defender)}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      <p class="note">Each completed campaign turn advances one deterministic combat round. Set a battle plan now to shape the next phase; research expands the depth of available tactical phases. You may command directly, delegate to your generals, or observe.</p>
+      <p class="note">Each completed campaign turn advances one deterministic combat round. Next phase: ${esc((engagement.nextPhase || engagement.phase || 'engagement').replaceAll('_', ' '))}. Direct orders override delegation; commanders choose plans automatically when delegated. Observe leaves command unchanged.</p>
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
       ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">Current plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan => !plan.requires || knows(st, pid, plan.requires)).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" title="${esc(plan.desc)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
@@ -2576,7 +2576,7 @@ export class GameUI {
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
-        const res = this.s.commitImmediate(draft => setArmyBattlePlan(draft, pid, armyId, planId));
+        const res = this.s.commitImmediate(draft => { const result = setArmyBattlePlan(draft, pid, armyId, planId); if (result.ok) draft.armies[armyId].auto = false; return result; });
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
         m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
       }
@@ -2589,6 +2589,7 @@ export class GameUI {
           if (!knows(draft, pid, 'chivalry')) return { ok: false, reason: 'Battle tactics require Chivalry.' };
           if (!TACTICS[tacticId]) return { ok: false, reason: 'Unknown battlefield tactic.' };
           army.tactic = tacticId;
+          army.auto = false;
           return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
         });
         this.toast(res.summary || res.reason, !res.ok);
