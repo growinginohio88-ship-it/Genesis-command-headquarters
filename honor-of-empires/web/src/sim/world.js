@@ -1,4 +1,5 @@
 import { peopleOfLand } from './transform.js';
+import { townSlots, townLevelCap, aiTownFocus } from './towns.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
 /** Static map index, world generation and the initial CampaignState. */
 import { REGION_FOLK, FAITH_BY_ID, IDEOLOGY_BY_ID } from '../data/faiths.js';
@@ -445,6 +446,16 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       if (id === homelandId && settings.customCapitalName && settings.customCapitalName.trim()) {
         cObj.name = settings.customCapitalName.trim().slice(0, 40);
       }
+    }
+  }
+  // satellite towns: a later start opens with the towns that already stood along the roads (5 Dec 2026)
+  state.towns = {};
+  if (start.index >= 1) for (const id of MAP.ids) {
+    const owner = state.territories[id].owner; if (!owner) continue;
+    const n = Math.min(townSlots(state, id), Math.ceil(start.index / 2));
+    for (let site = 0; site < n; site++) {
+      const focus = aiTownFocus(state, state.civilizations[owner], id, site);
+      (state.towns[id] ??= []).push({ site, level: Math.min(townLevelCap(state, id), 1 + Math.floor(start.index / 3)), focus, founded: 0, focusTurn: -99 });
     }
   }
   // starting forces

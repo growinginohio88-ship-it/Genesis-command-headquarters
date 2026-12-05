@@ -5,6 +5,7 @@
  * Economy and construction come from the governor logic in production (the AI's territories are
  * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
  */
+import { townsOf, townSlots, townSites, townLevelCap, aiTownFocus } from './towns.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIFFICULTY, difficultyOf } from '../data/rules.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -280,6 +281,18 @@ export function planAI(s, expectedTurn) {
       const ranked = [...cands].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       let k = 0;
       for (const [tid] of ranked) { if (k >= settles) break; if (emit({ type: 'settle', territoryId: tid })) k++; }
+    }
+
+    // satellite towns along the roads: found one where the city can support it, else grow one (5 Dec 2026)
+    if (!civ.isTribe && st.gold > 60 && jitter('town') < 0.3 + (civ.ai.expansion || 0) * 0.3) {
+      const towned = mine.filter(t => townsOf(s, t.id).length < townSlots(s, t.id) && !s.cities[t.id]?.siege).sort((a, b) => b.pop - a.pop || a.id.localeCompare(b.id));
+      let done = false;
+      for (const t of towned.slice(0, 4)) {
+        const used = new Set(townsOf(s, t.id).map(x => x.site));
+        const site = townSites(t.id).findIndex((_, i) => !used.has(i));
+        if (site >= 0 && emit({ type: 'found_town', territoryId: t.id, site, focus: aiTownFocus(s, civ, t.id, site) })) { done = true; break; }
+      }
+      if (!done) for (const t of mine) { const tw = townsOf(s, t.id).find(x => x.level < townLevelCap(s, t.id)); if (tw && emit({ type: 'upgrade_town', territoryId: t.id, site: tw.site })) break; }
     }
 
     // recruitment: keep an army proportional to population, threat and temperament

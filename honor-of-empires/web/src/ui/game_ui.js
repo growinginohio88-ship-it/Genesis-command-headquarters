@@ -54,6 +54,7 @@ import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS,
 import { researchPath, techEraAvailable, breakthroughShortfall } from '../sim/research.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP, researchCostFactor } from '../sim/future.js';
 import { strategicIncome, spaceYield, roleShares, supportOf, counterMult } from '../sim/effects.js';
+import { TOWN_FOCI, TOWN_LEVELS, TOWN_MAX_LEVEL, townSites, townsOf, townAt, townSlots, townLevelCap, townEffects, townNeeds, foundTownCost, upgradeTownCost } from '../sim/towns.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uuBonusText = (uu) => {
@@ -66,6 +67,9 @@ const uuBonusText = (uu) => {
 const fmt = (n) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString();
 const ICON_FALLBACK = { food: '🌾', wood: '🪵', stone: '🪨', gold: '🪙', influence: '✶', manpower: '⚔', ...Object.fromEntries(STRATEGIC.map(r => [r.id, r.icon])) };
 const ICON = new Proxy(ICON_FALLBACK, { get: (t, k) => (typeof k === 'string' && RES_IDS.includes(k)) ? resIcon(k) : t[k] });
+const TOWN_EFFECT_LABEL = { foodPct: 'food', capacityPct: 'room to grow', growth: 'growth', wood: 'wood', stone: 'stone', gold: 'gold', goldPct: 'gold', research: 'research', influence: 'influence', stability: 'stability', manpower: 'manpower', recruitSpeed: 'recruit speed', unitStrength: 'defence', startRank: 'veteran rank', buildSpeed: 'build speed', tradeRoutes: 'trade route', food: 'food' };
+const PCT_KEYS = new Set(['foodPct', 'capacityPct', 'goldPct', 'recruitSpeed', 'unitStrength', 'buildSpeed']);
+const fmtEff = (k, v) => PCT_KEYS.has(k) ? `${+v.toFixed(1)}%` : `${+v.toFixed(2)}`;
 const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]) => `${ICON[k] || ''}${fmt(v)}`).join(' ');
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
@@ -759,6 +763,7 @@ export class GameUI {
       const v = validateOrder({ type: 'upgrade_city', civId: pid, territoryId: tid, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending);
       h += `<div class="row grow"><div class="main"><b>⬆ GROW TO ${nxt.name.toUpperCase()}</b><span>Needs ${nxt.minPop}k people${nxt.techName ? ` and ${nxt.techName}` : ''}. +1 building slot.</span><span class="cost">${costText(nxt.cost)} · ${Math.max(1, Math.ceil(20 / pace))} turns</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div><button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'upgrade_city', territoryId: tid })}' ${v !== true ? 'disabled' : ''}>GROW</button></div>`;
     }
+    h += this.townsSection(tid);
     // construction cards: upgrades first, then what fits, then what is locked
     const cards = avail.map(b => ({ b, v: validateOrder({ type: 'build', civId: pid, territoryId: tid, buildingId: b.id, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending) }))
       .sort((x, y) => (y.v === true) - (x.v === true) || !!y.b.replaces - !!x.b.replaces || x.b.name.localeCompare(y.b.name));
@@ -768,6 +773,38 @@ export class GameUI {
       h += `<details class="auto" ${S.on ? 'open' : ''}><summary>GOVERNOR · ${S.on ? 'ON' : 'OFF'}</summary><div class="row">${autoBox(this, 'terr', tid)}<div class="main"><span>${S.on ? `${esc(S.leader?.name ?? 'A governor')} chooses projects by your priorities.` : 'You choose every project. Tick the box to hand it to a governor.'}</span></div></div>`;
       if (S.on && !S.pending) { const pr = t.priorities || this.player().automationDefaults; h += ['growth', 'food', 'industry', 'wealth', 'construction', 'military'].map(k => `<div class="slider"><label>${k.toUpperCase()}</label><input type="range" min="0" max="5" value="${pr[k] ?? 3}" data-pr="${k}" data-t="${tid}"></div>`).join(''); } }
     h += `</details><div class="acts"><button class="act" data-a="rename" data-kind="city" data-id="${tid}">RENAME CITY</button></div>`;
+    return h;
+  }
+  /** Satellite towns along this territory's roads (5 Dec 2026). */
+  townsSection(tid) {
+    const st = this.st, sites = townSites(tid); if (!sites.length) return '';
+    const mt = terr(tid), towns = townsOf(st, tid), slots = townSlots(st, tid), pid = this.s.playerId;
+    const pace = civPace(st, pid); // flat yields are per year in the economy: show them per turn
+    const effText = (m, sign = '+') => Object.entries(m).filter(([k]) => TOWN_EFFECT_LABEL[k]).map(([k, v]) => `${sign}${fmtEff(k, PCT_KEYS.has(k) || k === 'stability' || k === 'tradeRoutes' || k === 'startRank' ? v : v * pace)} ${TOWN_EFFECT_LABEL[k]}`).join(', ');
+    const focusChips = (mk, current) => Object.entries(TOWN_FOCI).filter(([id, f]) => id !== current && (!f.coastal || mt.coastal)).map(([id, f]) => {
+      const o = mk(id); const v = this.probe(o);
+      return `<button class="act sm" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : `title="${esc(f.text)}"`}>${f.icon} ${esc(f.name)}</button>`;
+    }).join('');
+    let h = `<div class="sec">TOWNS · ${towns.length}/${slots} OF ${sites.length} SITES</div><p class="note">Towns grow along the roads. Your city supports ${slots} town${slots === 1 ? '' : 's'}; a town grows no larger than the city. Each focus yields more as the town grows, has needs, and unlocks a bonus at Town and City.</p>`;
+    sites.forEach((site, i) => {
+      const town = townAt(st, tid, i);
+      const pend = this.pendingFor(o => o.territoryId === tid && o.site === i && ['found_town', 'upgrade_town', 'set_town_focus'].includes(o.type));
+      const pendTag = pend.length ? `<span class="pill queued">QUEUED</span><button class="mini" data-a="cancel" data-id="${pend[0].orderId}">UNDO</button>` : '';
+      if (town) {
+        const f = TOWN_FOCI[town.focus], lvl = TOWN_LEVELS[town.level - 1];
+        const bonuses = [2, 3].map(l => f.bonus[l] ? `${town.level >= l ? '✓' : '○'} ${esc(f.bonus[l].name)} (${esc(TOWN_LEVELS[l - 1].name)}): ${esc(effText(f.bonus[l].effects))}` : '').filter(Boolean).join('<br>');
+        h += `<div class="row grow"><div class="main"><b>${f.icon} ${esc(site.n)} · ${esc(lvl.name)} · ${esc(f.name)}</b><span>${esc(effText(townEffects(town)))}${Object.keys(townNeeds(town)).length ? ` · needs ${esc(effText(townNeeds(town), '−'))}` : ''} per turn</span><span class="note">${bonuses}</span>`;
+        if (town.level < TOWN_MAX_LEVEL) {
+          const o = { type: 'upgrade_town', territoryId: tid, site: i }; const v = this.probe(o);
+          h += `<span class="cost">Grow to ${esc(TOWN_LEVELS[town.level].name)}: ${costText(upgradeTownCost(st, pid, town.level + 1))}</span>${v !== true && !pend.length ? `<span class="why">${esc(v)}</span>` : ''}</div>${pendTag || `<button class="act primary" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>GROW</button>`}</div>`;
+        } else h += `</div>${pendTag}</div>`;
+        if (!pend.length) h += `<details class="auto"><summary>CHANGE FOCUS</summary><div class="acts">${focusChips(id => ({ type: 'set_town_focus', territoryId: tid, site: i, focus: id }), town.focus)}</div></details>`;
+      } else {
+        const probe = this.probe({ type: 'found_town', territoryId: tid, site: i, focus: 'farming' });
+        h += `<div class="row"><div class="main"><b>○ ${esc(site.n)}</b><span>${site.r ? `On the road to ${esc(terr(site.r)?.name ?? '')}` : 'By the shore'}${site.h ? '' : ' · unnamed site'}</span><span class="cost">Found a village: ${costText(foundTownCost(st, pid))}</span>${probe !== true && !pend.length ? `<span class="why">${esc(probe)}</span>` : ''}</div>${pendTag}</div>`;
+        if (!pend.length && probe === true) h += `<div class="acts">${focusChips(id => ({ type: 'found_town', territoryId: tid, site: i, focus: id }), null)}</div>`;
+      }
+    });
     return h;
   }
   vRecruit(tid) {

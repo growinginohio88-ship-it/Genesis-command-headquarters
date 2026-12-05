@@ -1,3 +1,4 @@
+import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
 import { religionEffects } from './religion.js';
 import { governanceEffects } from './governance.js';
@@ -96,7 +97,7 @@ export function tradeCapacity(state, civId) {
   if (!knows(state, civId, 'currency')) return 0;
   let markets = 0, harbors = 0, guilds = 0;
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) { if (c.buildings.includes('market')) markets++; if (c.buildings.includes('harbor')) harbors++; if (c.buildings.includes('guild_hall')) guilds++; }
-  return TRADE.baseRoutes + guilds + (knows(state, civId, 'mercantilism') ? 1 : 0) + (Object.values(state.organisations || {}).some(o => o.kind === 'trade' && o.members.includes(civId)) ? 1 : 0) + Math.floor(markets / TRADE.perMarkets) + (harbors ? TRADE.harborBonus : 0) + (knows(state, civId, 'trade_networks') ? TRADE.networksBonus : 0);
+  return TRADE.baseRoutes + guilds + (knows(state, civId, 'mercantilism') ? 1 : 0) + (Object.values(state.organisations || {}).some(o => o.kind === 'trade' && o.members.includes(civId)) ? 1 : 0) + Math.floor(markets / TRADE.perMarkets) + (harbors ? TRADE.harborBonus : 0) + (knows(state, civId, 'trade_networks') ? TRADE.networksBonus : 0) + townTradeRoutes(state, civId);
 }
 export function tradeAgreements(state, civId) {
   return Object.entries(state.diplomacy).filter(([k, r]) => r.trade && k.split('|').includes(civId)).map(([k]) => k.split('|').find(x => x !== civId));
@@ -166,6 +167,7 @@ export function territoryMods(state, tid) {
   if (city && !city.ruins) for (const b of city.buildings) { const d = BUILDING_BY_ID[b]; if (short && d?.fuel && Object.keys(d.fuel).some(k => short[k])) continue; add(m, d?.effects); } // a factory without coal stands idle
   if (t?.governorId) { const gp = state.greatPeople[t.governorId]; if (gp) add(m, TRAIT_BY_ID[gp.trait]?.governor); }
   const lm = t?.owner && LANDMARK_BY_TID.get(tid); if (lm) add(m, LANDMARK_TYPES[lm.type].effects);   // a natural landmark (0.35)
+  if (t?.owner && state.towns?.[tid]) add(m, territoryTownEffects(state, tid).mods); // satellite towns (5 Dec 2026)
   return m;
 }
 
@@ -209,7 +211,8 @@ export function territoryYield(state, tid) {
   if (t.blockadedBy && tm.harbor) foodPct -= BUILDING_BY_ID.harbor.effects.foodPct; // a blockaded port loses its fishing fleet
   if (state.doomsday) foodPct += worldFoodPct(state, civId, mt.coastal);
   food *= 1 + foodPct / 100;
-  const foodUse = pop * BALANCE.foodPerPopPerYear;
+  const needs = state.towns?.[tid] ? territoryTownEffects(state, tid).needs : {}; // what the satellite towns consume
+  const foodUse = pop * BALANCE.foodPerPopPerYear + (needs.food || 0);
   let wood = BALANCE.woodBasePerYear + (tm.wood || 0) + (mt.terrain === 'woodland' ? 0.35 + (tm.wood ? 0.8 : 0) : mt.terrain === 'jungle' ? 0.25 + (tm.wood ? 0.6 : 0) : 0);
   wood *= 1 + (cm.woodPct || 0) / 100;
   let stone = BALANCE.stoneBasePerYear + (tm.stone || 0) + (mt.terrain === 'mountains' ? 0.3 + (tm.stone ? 0.6 : 0) : 0);
@@ -218,12 +221,13 @@ export function territoryYield(state, tid) {
   const blockaded = !!t.blockadedBy;
   const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
   let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100);
+  wood -= needs.wood || 0; stone -= needs.stone || 0; gold -= needs.gold || 0;
   const research = (tm.research || 0); // realm research adds a population term in realmYield
   const influence = (tm.influence || 0);
   return {
     food: food * prod, foodUse, wood: wood * prod, stone: stone * prod, gold: gold * prod,
     research: research * prod, influence: influence * prod,
-    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + (cm.manpowerPct || 0) / 100) * prod,
+    manpower: (pop * BALANCE.manpowerPerPopPerYear + (tm.manpower || 0)) * (1 + (cm.manpowerPct || 0) / 100) * prod,
     stability: (tm.stability || 0),
   };
 }

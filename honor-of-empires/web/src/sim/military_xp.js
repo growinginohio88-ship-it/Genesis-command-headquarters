@@ -7,6 +7,7 @@
  *  - Manpower-Backed Healing: Damaged regiments reinforce in friendly land by drawing directly from manpower.
  *  - Era Warfare Doctrines: Distinct tactical mechanics for Musket Volley, Trench Warfare, and Combined Arms.
  */
+import { townEffects } from './towns.js';
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill } from './war_depth.js';
 import { zonesOf } from './sea.js';
@@ -56,6 +57,7 @@ export function cityStartRank(state, territoryId) {
     const r = BUILDING_BY_ID[bId]?.effects?.startRank || 0;
     if (r > rank) rank = r;
   }
+  for (const t of state.towns?.[territoryId] ?? []) rank = Math.max(rank, townEffects(t).startRank || 0); // a military academy town
   return rank;
 }
 
