@@ -2685,8 +2685,11 @@ export class GameUI {
           if (!army || army.owner !== pid) return { ok: false, reason: 'Army not found.' };
           const owner = d.territories[targetId]?.owner;
           if (owner && owner !== pid && !allied(d, pid, owner)) return { ok: false, reason: 'Retreat destination is no longer safe.' };
+          const legal = validateOrder(d, { type: 'army_move', civId: pid, armyId, stance: 'retreat', targetId });
+          if (legal !== true) return { ok: false, reason: typeof legal === 'string' ? legal : 'Withdrawal route is unavailable.' };
           army.order = { stance: 'retreat', targetId };
-          return { ok: true, summary: `${army.name} ordered to withdraw to ${terr(targetId).name}.` };
+          army.auto = false;
+          return { ok: true, summary: `${army.name} ordered to withdraw to ${placeName(d, targetId)}.` };
         });
         this.toast(res.ok ? res.summary : res.reason, !res.ok);
         if (res.ok) { this.refresh(); render(); }
