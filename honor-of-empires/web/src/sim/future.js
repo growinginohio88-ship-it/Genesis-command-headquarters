@@ -11,6 +11,7 @@ import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
+import { addOpinion, boundOpinion } from './opinion.js';
 
 const EMPTY_DOOM = { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
 /** Read-only view (validation and UI must not mutate state). */
@@ -173,7 +174,7 @@ export function applyFuture(s, o, ctx) {
       strike(s, t.id, w, ctx.news, o.civId);
       const D = doomW(s); D.lastStrike[o.civId] = s.turn; D.clock = clamp(D.clock + DOOM.strikeClock[w] * (D.treaties.wmd ? 1.5 : 1), 0, DOOM.midnight);
       D.struckBy = { ...(D.struckBy || {}), [victim.id]: { by: o.civId, turn: s.turn } };
-      for (const c of alive(s)) if (c.id !== o.civId) { const r = rel(s, o.civId, c.id); r.opinion = clamp((r.opinion || 0) + DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1), -100, 100); }
+      for (const c of alive(s)) if (c.id !== o.civId) addOpinion(s, c.id, o.civId, 'wmd', DOOM.strike.opinion * (D.treaties.wmd ? 2 : 1)); // every nation's view of the striker
       const wa = Object.values(s.organisations || {}).find(g => g.kind === 'world');
       if (wa?.members.includes(o.civId)) { s.resources[o.civId].influence = Math.max(0, s.resources[o.civId].influence - DOOM.strike.condemnInfluence); ctx.news({ kind: 'diplomacy', text: `The World Assembly condemns ${civ.displayName} for the use of weapons of mass destruction.`, civIds: [civ.id], importance: 2, public: true }); }
       break;
@@ -186,7 +187,7 @@ export function applyFuture(s, o, ctx) {
       if (s.research[target.id]) s.research[target.id].progress = Math.max(0, (s.research[target.id].progress || 0) * 0.7);
       target.cyberDisruptedUntil = s.turn + DOOM.cyber.turns;
       if (s.space?.[target.id]?.project) s.space[target.id].project.turnsLeft += 1; // Build 1.1: delays a Megaproject under way
-      const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.cyber.opinion, -100, 100);
+      addOpinion(s, target.id, o.civId, 'cyber', DOOM.cyber.opinion);
       ctx.news({ kind: 'war', text: `Cyber & electronic warfare disrupts ${target.displayName}'s networks and research (${DOOM.cyber.turns} turns).`, civIds: [o.civId, target.id], importance: 1 });
       break;
     }
@@ -199,7 +200,7 @@ export function applyFuture(s, o, ctx) {
         s.resources[target.id].gold = (s.resources[target.id].gold || 0) + DOOM.proxy.grantGold;
         s.resources[target.id].manpower = (s.resources[target.id].manpower || 0) + DOOM.proxy.grantManpower;
       }
-      const r = rel(s, o.civId, target.id); r.opinion = clamp((r.opinion || 0) + DOOM.proxy.opinion, -100, 100);
+      addOpinion(s, target.id, o.civId, 'proxy', DOOM.proxy.opinion);
       ctx.news({ kind: 'diplomacy', text: `${civ.displayName} sends covert proxy arms and funding to ${target.displayName}.`, civIds: [o.civId, target.id], importance: 1, public: false });
       break;
     }
@@ -217,7 +218,7 @@ export function applyFuture(s, o, ctx) {
       const D = doomW(s);
       D.lastKinetic = { ...(D.lastKinetic || {}), [o.civId]: s.turn };
       D.clock = clamp(D.clock + DOOM.kinetic.clock, 0, DOOM.midnight);
-      const r = rel(s, o.civId, victim.id); r.opinion = clamp((r.opinion || 0) + DOOM.kinetic.opinion, -100, 100);
+      addOpinion(s, victim.id, o.civId, 'orbital', DOOM.kinetic.opinion);
       ctx.news({ kind: 'war', text: `Kinetic orbital rods strike ${city?.name ?? terr(t.id).name} (${victim.displayName}), shattering fortifications without fallout.`, civIds: [o.civId, victim.id], importance: 2 });
       break;
     }
@@ -412,7 +413,7 @@ function uprising(s, origin, r, news, { spawnArmy }) {
   spawnArmy(s, id, seed, { [best(['assault_walker', 'hover_tank', 'main_battle_tank'])]: 4, [best(['powered_armour', 'mech_infantry'])]: 4 }, 'Awakened Legion');
   const enemies = new Set([origin]);
   for (const tid of take) for (const n of terr(tid).adj) { const ow = s.territories[n].owner; if (ow && ow !== id) enemies.add(ow); }
-  for (const e of enemies) { const R = rel(s, id, e); R.status = 'war'; R.opinion = -100; R.since = s.turn + 1; }
+  for (const e of enemies) { const R = rel(s, id, e); R.status = 'war'; R.since = s.turn + 1; R.warGoal = { by: id, id: 'uprising', target: null, since: s.turn, taken: 0, score: 0 }; boundOpinion(s, id, e, 'uprising', { atMost: -100 }); boundOpinion(s, e, id, 'uprising', { atMost: -100 }); }
   news({ kind: 'war', text: `${name} rises from the machines of ${o.displayName}, seizes ${take.length} territories, and makes war on ${enemies.size} nation${enemies.size > 1 ? 's' : ''}. It will not make peace for ${DOOM.uprising.peaceAfter} turns.`, civIds: [id, ...enemies], territoryId: seed, importance: 3 });
 }
 function extinction(s, news, destroyCiv) {

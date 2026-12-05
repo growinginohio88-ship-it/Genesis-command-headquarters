@@ -4,6 +4,7 @@
  */
 import { UNIT_BY_ID } from '../data/rules.js';
 import { addStabilityModifier } from './administration.js';
+import { addOpinion } from './opinion.js';
 
 const ERA_LEGENDARY_MEN = {
   ancient: 2000,
@@ -296,14 +297,14 @@ export function resolveCaptiveDisposition(state, civId, battleId, action) {
     const gold = Math.max(15, Math.round(caps * 0.045));
     if (res) res.gold = (res.gold || 0) + gold;
     if (enemyRes) enemyRes.manpower = Number(((enemyRes.manpower || 0) + (caps * 0.5) / 1000).toFixed(3));
-    if (dip) dip.opinion = Math.min(100, (dip.opinion || 0) + 6);
+    if (dip) addOpinion(state, rep.loserId, civId, 'captives_ransomed', 6);
     rep.captiveFate = `Ransomed (+${gold} Gold)`;
     summary = `Ransomed ${caps.toLocaleString()} captives for +${gold} Gold.`;
   } else if (action === 'release') {
     const inf = Math.max(4, Math.min(30, Math.round(caps / 250)));
     if (res) res.influence = (res.influence || 0) + inf;
     if (enemyRes) enemyRes.manpower = Number(((enemyRes.manpower || 0) + (caps * 0.7) / 1000).toFixed(3));
-    if (dip) dip.opinion = Math.min(100, (dip.opinion || 0) + 12);
+    if (dip) addOpinion(state, rep.loserId, civId, 'captives_released', 12);
     if (civ) { civ.stability = Math.min(100, (civ.stability ?? 70) + 2); addStabilityModifier(state, civ.id, { id: 'captives_released', label: 'Captives released with honour', amount: 2, turns: 5 }); }
     rep.captiveFate = `Released (+${inf} Influence)`;
     summary = `Released ${caps.toLocaleString()} captives with honour (+${inf} Influence, +12 Opinion).`;
@@ -314,7 +315,7 @@ export function resolveCaptiveDisposition(state, civId, battleId, action) {
     rep.captiveFate = `Conscripted (+${Math.round(caps * 0.6).toLocaleString()} Manpower)`;
     summary = `Conscripted ${Math.round(caps * 0.6).toLocaleString()} captives into your Manpower pool (−2 Stability).`;
   } else if (action === 'execute') {
-    if (dip) dip.opinion = Math.max(-100, (dip.opinion || 0) - 15);
+    if (dip) addOpinion(state, rep.loserId, civId, 'captives_executed', -15);
     // Dread shock: reduce XP slightly on nearby enemy armies
     for (const a of Object.values(state.armies || {})) {
       if (a.owner === rep.loserId && a.xp) {

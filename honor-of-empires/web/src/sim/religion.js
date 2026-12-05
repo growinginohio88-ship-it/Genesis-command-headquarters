@@ -11,6 +11,8 @@ import { shiftFaith, shareOf, faithUnityShares, faithShares } from './faith_shar
 import { CLERGY_LADDERS, FAITH_HEADS, HEAD_POWERS, MISSIONARY_FAITHS, SHARES, INSTITUTIONS, REL_ACTIONS } from '../data/religion_r07.js';
 import { terr } from './world.js';
 import { addStabilityModifier } from './administration.js';
+import { addOpinion, boundOpinion } from './opinion.js';
+import { claimsOf } from './claims.js';
 
 export const RELIGIOUS_STANCES = {
   orthodoxy: {
@@ -249,8 +251,9 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
 
     state.diplomacy ??= {};
     if (typeof opts.declareWar === 'function') {
-      opts.declareWar(state, civId, targetId, newsFn || (() => {}));
-      state.diplomacy[key].opinion = Math.min(state.diplomacy[key].opinion ?? 0, -80);
+      const site = claimsOf(state, civId, { holder: targetId }).find(c => c.kind === 'holy')?.tid ?? null; // a holy site of ours they hold is the prize
+      opts.declareWar(state, civId, targetId, newsFn || (() => {}), { id: 'holy_war', target: site });
+      boundOpinion(state, targetId, civId, 'holy_war', { atMost: -80 }); boundOpinion(state, civId, targetId, 'holy_war', { atMost: -80 });
     } else {
       // no war pipeline available (isolated tests): at least end trade and shared intelligence
       state.diplomacy[key] = { ...(state.diplomacy[key] || {}), status: 'war', since: state.turn, opinion: -80, warScore: {}, trade: false, intelligenceSharing: false };
@@ -258,8 +261,7 @@ function religiousAction(state, civId, action, payload = {}, newsFn = null, opts
     // Diplomatic fault: nations of the target's faith lose opinion
     for (const o of Object.values(state.civilizations || {})) {
       if (o.alive && o.id !== civId && o.id !== targetId && o.faith && o.faith === target.faith) {
-        const k2 = [civId, o.id].sort().join('|');
-        if (state.diplomacy[k2]) state.diplomacy[k2].opinion = Math.max(-100, (state.diplomacy[k2].opinion || 0) - 20);
+        addOpinion(state, o.id, civId, 'holy_war_faith', -20, { create: false });
       }
     }
     const hwName = holyWarTitle(civ.faith);
@@ -371,7 +373,7 @@ export function religiousActionR07(state, civId, action, payload = {}, newsFn = 
     const p = pay(C); if (p !== true) return { ok: false, reason: p };
     state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + C.turns };
     const owner = state.territories[tid].owner;
-    if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.diplomacy?.[key] && state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) state.diplomacy[key].opinion = Math.max(-100, (state.diplomacy[key].opinion || 0) - 5); }
+    if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }
     return { ok: true, summary: `Missionaries of ${FAITH_BY_ID[civ.faith]?.name} set out for ${tname(tid)} (${C.turns} turns).` };
   }
   if (action === 'found_institution') {
@@ -402,9 +404,8 @@ export function religiousActionR07(state, civId, action, payload = {}, newsFn = 
     if (!target?.alive || target.id === civId || target.faith !== faith) return { ok: false, reason: 'Choose another nation of your faith.' };
     const p = pay({ influence: P.influence }); if (p !== true) return { ok: false, reason: p };
     addStabilityModifier(state, target.id, { id: `head_${action}:${civId}`, label: action === 'head_blessing' ? `Blessing of the ${headTitle(faith)}` : action === 'excommunicate' ? 'Excommunicated' : `Censure of the ${headTitle(faith)}`, amount: P.stability, turns: P.turns, fade: P.stability < 0 });
-    const key = [civId, target.id].sort().join('|'); state.diplomacy ??= {}; state.diplomacy[key] ??= { status: 'peace', opinion: 0, trade: false, since: state.turn };
-    state.diplomacy[key].opinion = Math.max(-100, Math.min(100, (state.diplomacy[key].opinion || 0) + P.opinion));
-    if (action === 'excommunicate') for (const o of Object.values(state.civilizations)) if (o.alive && o.faith === faith && o.id !== target.id) { const k2 = [o.id, target.id].sort().join('|'); if (state.diplomacy[k2]) state.diplomacy[k2].opinion = Math.max(-100, (state.diplomacy[k2].opinion || 0) - 15); }
+    addOpinion(state, target.id, civId, action === 'excommunicate' ? 'excommunication' : 'faith_head', P.opinion);
+    if (action === 'excommunicate') for (const o of Object.values(state.civilizations)) if (o.alive && o.faith === faith && o.id !== target.id && o.id !== civId) addOpinion(state, o.id, target.id, 'excommunication', -15, { create: false });
     newsFn?.({ kind: 'faith', text: `The ${headTitle(faith)} ${action === 'head_blessing' ? 'blesses' : action === 'excommunicate' ? 'excommunicates' : 'censures'} ${target.displayName}.`, civIds: [civId, target.id], importance: 2, public: true });
     return { ok: true, summary: `${target.displayName}: ${P.stability > 0 ? '+' : ''}${P.stability} stability for ${P.turns} turns.` };
   }

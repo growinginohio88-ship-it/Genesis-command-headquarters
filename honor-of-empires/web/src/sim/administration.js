@@ -4,11 +4,15 @@
  * data/administration.js.
  */
 import { ADMIN, ADMIN_GOVERNMENT, ADMIN_TECHS, TAX, TAX_TOLERANCE_TECHS, TAX_TOLERANCE_GOVERNMENT, UNREST, REBELS, SEPARATISTS, STABILITY_MODS } from '../data/administration.js';
-import { ERA_BY_ID, GOVERNMENT_BY_ID } from '../data/rules.js';
+import { ERA_BY_ID, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { civMods, territoryMods, knows, unitCount, faithUnrest } from './effects.js';
 import { terr, makeCiv } from './world.js';
 import { releaseFromPost } from './great_people.js';
 import { tariffEffects, titheStability, taxesOf } from './taxation.js';
+import { CLAIMS } from '../data/diplomacy.js';
+import { boundOpinion } from './opinion.js';
+import { addClaim } from './claims.js';
+import { warStabilityWeight } from './war_goals.js';
 
 const eraIndex = (civ) => ERA_BY_ID[civ?.eraId]?.index ?? 0;
 const round1 = (x) => Math.round(x * 10) / 10;
@@ -120,8 +124,9 @@ export function stabilityBreakdown(state, civId) {
   if (tax.stability) push(`Land tax at ${tax.rate}%`, tax.stability, 'tax');
   const tariffs = tariffEffects(civ).stability; if (tariffs) push(`Tariffs at ${taxesOf(civ).trade}%`, tariffs, 'tax');
   const tithe = titheStability(civ); if (tithe) push(`Tithe at ${taxesOf(civ).church}%`, tithe, 'tax');
-  const wars = atWarWith(state, civId);
-  if (wars) push(`At war (${wars})`, -Math.min(ADMIN.warCap, wars * ADMIN.warEach), 'war');
+  // wars of defence and wars with a just cause (sim/war_goals.js) weigh half
+  const wars = Object.entries(state.diplomacy || {}).filter(([k, r]) => r.status === 'war' && k.split('|').includes(civId)).map(([, r]) => warStabilityWeight(state, civId, r));
+  if (wars.length) { const light = wars.filter(w => w < 1).length; push(`At war (${wars.length}${light ? `, ${light} defensive or with a just cause` : ''})`, -Math.min(ADMIN.warCap, wars.reduce((a, w) => a + w, 0) * ADMIN.warEach), 'war'); }
   const we = civ?.warExhaustion || 0;
   if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
   const fu = faithUnrest(state, civId, cm);
@@ -189,7 +194,7 @@ function endRevolt(t) { delete t.revolt; }
 
 /** Each turn, after stability is set: prune timed modifiers, then run revolts and secessions.
  *  helpers: { say, relation } from the turn system. */
-export function unrestTurn(state, { say, relation } = {}) {
+export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {}) {
   const now = state.turn || 0;
   for (const civ of Object.values(state.civilizations)) {
     if (!civ.alive) continue;
@@ -238,13 +243,15 @@ export function unrestTurn(state, { say, relation } = {}) {
     // 3. secession: long revolts in lands that are not core break away
     if (stab < SEPARATISTS.threshold && now - (civ.lastSecession ?? -99) >= SEPARATISTS.cooldown) {
       const ripe = owned.filter(t => t.revolt && (t.revolt.idle || 0) >= SEPARATISTS.revoltTurns && canSecede(state, t, civ));
-      if (ripe.length) secede(state, civ, ripe, { say, relation });
+      if (ripe.length) secede(state, civ, ripe, { say, relation, declareWar, spawnArmy });
     }
   }
 }
 
-/** A cluster of revolting provinces becomes a new nation. */
-function secede(state, civ, ripe, { say, relation }) {
+/** A cluster of revolting provinces becomes a new nation, and (when the war pipeline is passed in) fights a war of
+ *  independence: its rebel bands become its army, and the old rulers keep a claim on every province it took. They can
+ *  retake the land (a just cause) or make peace, which the rebels accept at once. */
+function secede(state, civ, ripe, { say, relation, declareWar, spawnArmy }) {
   const seed = ripe.sort((a, b) => (b.pop || 0) - (a.pop || 0))[0];
   const culture = seed.cultureId;
   // the seed and any adjacent revolting provinces of the same culture leave together
@@ -266,16 +273,26 @@ function secede(state, civ, ripe, { say, relation }) {
   state.resources[id] = { food: 80, wood: 40, stone: 30, gold: 80, influence: 15, manpower: 1 };
   state.research[id] = { known: (state.research[civ.id]?.known || []).slice(), current: null, progress: 0 };
   state.lawsAndDecisions[id] = { laws: [] };
+  let bands = 0;
   for (const tid of group) {
     const t = state.territories[tid];
+    bands += rebelStrength(t);
     const gp = t.governorId && state.greatPeople?.[t.governorId]; if (gp) releaseFromPost(state, gp);
     t.owner = id; t.governorId = null; t.integration = 100; t.colony = undefined; endRevolt(t);
+    addClaim(state, civ.id, tid, 'seceded', CLAIMS.secededTurns);
   }
   // loyal troops in the lost provinces fall back to the capital
   for (const a of Object.values(state.armies)) if (a.owner === civ.id && group.has(a.territoryId) && civ.capitalId) { a.territoryId = civ.capitalId; a.order = null; }
-  if (relation) { const rel = relation(state, civ.id, id); rel.opinion = -30; rel.since = state.turn; }
+  if (relation) relation(state, civ.id, id).since = state.turn;
+  boundOpinion(state, civ.id, id, 'secession', { atMost: -30 }); boundOpinion(state, id, civ.id, 'former_rulers', { atMost: -30 });
   civ.lastSecession = state.turn || 0;
-  say?.({ kind: 'diplomacy', text: `${group.size} province${group.size === 1 ? '' : 's'} of ${civ.displayName} break${group.size === 1 ? 's' : ''} away as ${c.displayName}.`, civIds: [civ.id, id], territoryId: seed.id, importance: civ.isPlayer ? 3 : 1, public: true });
+  const civil = typeof declareWar === 'function';
+  say?.({ kind: 'diplomacy', text: `${group.size} province${group.size === 1 ? '' : 's'} of ${civ.displayName} break${group.size === 1 ? 's' : ''} away as ${c.displayName}${civil ? ' and fight for independence' : ''}.${civ.isPlayer ? ` You keep a claim on ${group.size === 1 ? 'it' : 'them'}: retake ${group.size === 1 ? 'it' : 'them'}, or make peace and the rebels accept at once.` : ''}`, civIds: [civ.id, id], territoryId: seed.id, importance: civ.isPlayer ? 3 : 1, public: true });
+  if (civil) {
+    declareWar(state, id, civ.id, say || (() => {}), { id: 'independence' });
+    let unit = 'warriors'; for (let u = UNIT_BY_ID.warriors?.upgradesTo, n = 0; u && n < 20; u = UNIT_BY_ID[u]?.upgradesTo, n++) { if (!UNIT_BY_ID[u] || (UNIT_BY_ID[u].requires && !knows(state, id, UNIT_BY_ID[u].requires))) break; unit = u; } // the best foot soldiers the rebels' learning allows
+    if (typeof spawnArmy === 'function' && bands > 0) spawnArmy(state, id, seed.id, { [unit]: Math.min(REBELS.maxStrength * 2, bands) }, `Army of ${c.displayName}`);
+  }
   return id;
 }
 

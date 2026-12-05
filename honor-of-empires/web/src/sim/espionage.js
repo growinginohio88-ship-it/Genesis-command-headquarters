@@ -7,6 +7,7 @@ import { TECH_BY_ID } from '../data/rules.js';
 import { hashString } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
 import { addStabilityModifier } from './administration.js';
+import { addOpinion } from './opinion.js';
 
 export const COVERT_OPS = [
   {
@@ -178,9 +179,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
   }
 
   if (detected) {
-    const key = [civId, targetId].sort().join('|');
-    const rel = state.diplomacy?.[key];
-    if (rel) rel.opinion = Math.max(-100, (rel.opinion || 0) - 18);
+    addOpinion(state, targetId, civId, 'spies', -18, { create: false }); // the victim remembers
     summary += ' Agents were detected (−18 Opinion)!';
   }
 

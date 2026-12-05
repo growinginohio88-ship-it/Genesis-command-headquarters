@@ -11,6 +11,7 @@ import { setResearch } from './research.js';
 import { executeCovertOp } from './espionage.js';
 import { cityEquipTier } from './military_xp.js';
 import { shiftFaith } from './faith_shares.js';
+import { opinionOf, addOpinion } from './opinion.js';
 
 export const COUNCIL_AUTO_DESC = {
   steward:        'Auto-converts unconverted provinces & boosts integration in newly conquered lands.',
@@ -129,8 +130,9 @@ export function runCouncilAutomation(state, newsFn) {
           executeCovertOp(state, pid, other, 'recon', newsFn);
           break;
         }
-      } else if (rel.status === 'peace' && (rel.opinion || 0) > -10 && (rel.opinion || 0) < 60) {
-        rel.opinion = Math.min(60, (rel.opinion || 0) + 1.5);
+      } else if (rel.status === 'peace') {
+        const theirs = opinionOf(state, other, pid); // envoys warm the other court's view of us
+        if (theirs > -10 && theirs < 60) addOpinion(state, other, pid, 'envoys', Math.min(1.5, 60 - theirs));
       }
     }
   }
