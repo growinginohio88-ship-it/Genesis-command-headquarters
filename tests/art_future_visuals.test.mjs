@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {FUTURE_OPERATION_IDS,FUTURE_SCENE_IDS,futureBattleKind,futureCityKind,futureSceneSvg,futureSceneHtml} from '../honor-of-empires/web/src/ui/future_visuals.js';
+import {FUTURE_OPERATION_IDS,FUTURE_SCENE_IDS,futureBattleKind,futureCityKind,futureSceneSvg,futureSceneHtml,SPACE_ART_IDS,spaceArtThumb} from '../honor-of-empires/web/src/ui/future_visuals.js';
 import {MapVFXEngine} from '../honor-of-empires/web/src/ui/map_vfx.js';
+import {SPACE_BODIES,MEGAPROJECTS} from '../honor-of-empires/web/src/data/future.js';
 import {GALACTIC_OPS} from '../honor-of-empires/web/src/sim/galactic_war.js';
 test('all ten future scenes have unique offline artwork and optional finite animation',()=>{
  assert.equal(FUTURE_SCENE_IDS.length,10);
@@ -51,4 +52,12 @@ test('Galactic operation dispatch has one handler and displays the corresponding
  assert.equal([...ui.matchAll(/if \(a === 'galactic-op'\)/g)].length,1);
  assert.match(ui,/this\.map\.triggerEffect\(opId, tid\)/);
  assert.match(ui,/futureSceneHtml\(opId, this\.prefs, reducedMotion\(\)\)/);
+});
+
+test('all space destinations and megaprojects have distinct static thumbnails',()=>{
+ assert.deepEqual([...SPACE_ART_IDS].sort(),[...SPACE_BODIES,...MEGAPROJECTS].map(x=>x.id).sort());
+ const thumbs=SPACE_ART_IDS.map(spaceArtThumb);
+ assert.equal(new Set(thumbs).size,16);
+ for(const thumb of thumbs){assert.match(thumb,/viewBox="0 0 160 120"/);assert.doesNotMatch(thumb,/<animate/);}
+ assert.equal(spaceArtThumb('invalid'),'');
 });
