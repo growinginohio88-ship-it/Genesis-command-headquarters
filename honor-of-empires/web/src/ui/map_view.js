@@ -295,7 +295,7 @@ export class MapView {
       const text = n.kind === 'built' ? '✓ ' + (n.text.match(/^(.+?) completed/)?.[1] ?? (/railway/.test(n.text) ? 'Railway' : /road/.test(n.text) ? 'Road' : 'Built'))
         : n.kind === 'recruited' ? '+ ' + (n.text.match(/^(.+?) ready/)?.[1] ?? 'Troops')
         : n.kind === 'settle' ? '✦ New city' : n.kind === 'upgrade' ? '▲ City grows' : null;
-      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1' });
+      if (text) this.fxQueue.push({ tid: n.territoryId, text: text.slice(0, 32), color: n.kind === 'recruited' ? '#bfe3ff' : '#f6e3a1', development: ['built','settle','upgrade'].includes(n.kind) });
     }
   }
   /** Something on the effects layer is moving (only in Full mode; pop-ups always finish). */
@@ -317,15 +317,15 @@ export class MapView {
         this.fxT = 0;
         for (const q of this.fxSieges) this.vfx.spawnSiegeSmoke(q.x + (Math.random() - 0.5) * q.w * 0.5, q.y, vp, lod);
         if (t < this.battleUntil) for (const b of this.fxBattles) {
-          const a = Math.random() * Math.PI, d = 14 + Math.random() * 10;
-          this.vfx.spawnCombatBurst(b.x - Math.cos(a) * d, b.y - Math.sin(a) * d * 0.5, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d * 0.5, b.era, vp, lod);
-          if (b.era === 'future') this.vfx.spawnOrbitalStrike(b.x + (Math.random() - 0.5) * 20, b.y, vp, lod);
+          // News markers contain no attacker/defender positions. Never invent projectiles
+          // or orbital strikes here; use the contact effect at the actual clash marker.
+          this.vfx.spawnClash(b.x, b.y, b.era, vp, lod);
         }
         if (t < this.battleUntil) for (const q of this.fxShields) this.vfx.spawnHexShieldPulse(q.x, q.y, vp, lod);
       }
     }
     // pop-ups for this turn's works and recruits, over their cities
-    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); }
+    while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
   }
@@ -1294,14 +1294,19 @@ export class MapView {
     if (!territoryId || !this.fxOn?.()) return;
     const pt = pointOf(territoryId); if (!pt) return;
     const p = this.toScreenFlat(pt.x, pt.y), vp = { minX: 0, minY: 0, maxX: this.CW, maxY: this.CH }, lod = this.lodTier(), era = this.era();
-    if (kind === 'build') this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp);
+    if (kind === 'build') { this.vfx.spawnPopup(p.x, p.y - 18, '✓', '#f5e6c4', vp); this.vfx.spawnDevelopment(p.x,p.y,vp,lod); }
     else if (kind === 'peace') this.vfx.spawnPopup(p.x, p.y - 18, '☮ Peace', '#bfe8c8', vp);
     else if (kind === 'war') this.vfx.spawnPopup(p.x, p.y - 18, '⚔ War', '#ff8a7a', vp);
     else if (/turbolaser|ion_cannon|orbital|kinetic/.test(kind)) this.vfx.spawnOrbitalStrike(p.x, p.y, vp, lod);
     else if (kind === 'shield') this.vfx.spawnHexShieldPulse(p.x, p.y, vp, lod);
     else {
-      const f = fromTid && pointOf(fromTid), q = f ? this.toScreenFlat(f.x, f.y) : { x: p.x - 16, y: p.y - 6 };
-      this.vfx.spawnCombatBurst(q.x, q.y, p.x, p.y, era, vp, lod);
+      const f = fromTid && pointOf(fromTid);
+      if (f && fromTid !== territoryId) {
+        const q = this.toScreenFlat(f.x, f.y);
+        // Across the wrapped seam or at long distances, use a local contact effect.
+        if (Math.hypot(p.x-q.x,p.y-q.y) <= 160) this.vfx.spawnCombatBurst(q.x,q.y,p.x,p.y,era,vp,lod);
+        else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
+      } else this.vfx.spawnClash(p.x,p.y,era,vp,lod);
     }
     this.invalidateFx();
   }
