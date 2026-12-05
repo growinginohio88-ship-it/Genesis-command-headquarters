@@ -1,8 +1,8 @@
 import { ROSTER } from '../data/roster.js';
-import { ERAS, GOVERNMENT_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { ERAS, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { nationGovernment } from '../sim/world.js';
+import { nationGovernment, eraStartConfig } from '../sim/world.js';
 import { flagSvg, emblemSvg, eraBannerArt, unitCardArt } from './art.js';
 export const FOUNDING_PEOPLES = Object.freeze(['Woodland People','Mountain People','Plains People','Coastal People','Desert People','Arctic People']);
 const FEATURED = Object.freeze({
@@ -35,6 +35,14 @@ export function nationOptionsHtml(era){
 export function featuredCardHtml(n){
  return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+emblemSvg(n,'md')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
 }
+export function eraStartBriefHtml(eraId){
+ const cfg=eraStartConfig(eraId);
+ if(!cfg.profile)return '';
+ const p=cfg.profile,level=CITY_LEVELS.find(l=>l.level===p.capitalLevel);
+ const buildings=p.capital.filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].coastal&&(!BUILDING_BY_ID[id].requires||cfg.known.includes(BUILDING_BY_ID[id].requires))).map(id=>BUILDING_BY_ID[id].name);
+ const forces={...cfg.units};forces[p.garrison]=(forces[p.garrison]||0)+1;
+ return '<details class="nation-more"><summary>Starting campaign assets</summary><p><b>Capital:</b> '+esc(level?.name||'Established city')+' · '+esc(p.roads===2?'Railways':'Roads')+'</p><p><b>Core infrastructure:</b> '+esc(buildings.join(' · '))+'; harbors where coastal.</p><p><b>Starting field army:</b> '+esc(Object.entries(forces).map(([id,n])=>n+' × '+(UNIT_BY_ID[id]?.name||id)).join(' · '))+'</p><p><b>Defensive garrison:</b> '+esc(UNIT_BY_ID[p.garrison]?.name||p.garrison)+'</p><p><b>Systems of this era:</b> '+esc((cfg.era.systems||[]).filter(x=>!x.resource).map(x=>x.name).join(' · '))+'</p></details>';
+}
 export function nationDossierHtml(n){
  const era=ERAS.find(e=>e.id===n.era);
  const gov=GOVERNMENT_BY_ID[nationGovernment(n,n.era)];
@@ -47,5 +55,5 @@ export function nationDossierHtml(n){
  const note=n.id.startsWith('nat_add_')?'Roster background':'Nation evolution requirement';
  return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(eraBannerArt(n.era))+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div><p class="nation-art-note">Era illustration · in-game heraldry</p><dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+'</dl>'+
  (unique?'<section class="nation-unit"><div>'+(unit?'<img src="'+esc(unitCardArt(unit,{people:n.people,displayName:n.name},unique))+'" alt="">':'')+'</div><div><span class="nation-kicker">SIGNATURE UNIT</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p><small>'+esc(unit?'Base unit: '+unit.name:'Roster concept; no resolved base unit')+'</small></div></section>':'')+
- '<details class="nation-more"><summary>Culture &amp; campaign details</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p><p><b>Heraldry:</b> '+esc(n.flag)+'</p></details></article>';
+ '<details class="nation-more"><summary>Culture &amp; campaign details</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p><p><b>Heraldry:</b> '+esc(n.flag)+'</p></details>'+eraStartBriefHtml(n.era)+'</article>';
 }
