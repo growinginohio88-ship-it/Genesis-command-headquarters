@@ -50,8 +50,30 @@ export function availableCombatCapabilities(state, civId) {
 /** Resolve the visible tactical phase from round count and researched depth. */
 export function engagementPhaseForRound(round, phaseDepth) {
   if (phaseDepth <= 1) return 'engagement';
-  if (round <= 1) return 'opening';
-  return round % 2 === 0 ? 'main_engagement' : 'maneuver';
+  const phases = phaseDepth >= 4
+    ? ['opening', 'main_engagement', 'maneuver', 'assessment']
+    : ['opening', 'main_engagement', 'maneuver'];
+  return phases[(Math.max(1, Math.floor(Number(round) || 1)) - 1) % phases.length];
+}
+
+/** Phase intensity applies to the existing casualty resolver, never a second engine. */
+export function engagementPhaseIntensity(phase) {
+  return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75 })[phase] ?? 1;
+}
+
+/** Command execution scales with existing commander competence; unled forces still attempt orders. */
+export function tacticalCommandExecution(state, army) {
+  return 0.65 + commanderBonus(state, army) / 16 * 0.35;
+}
+
+/** Stable, research-gated AI plan choice from the same plans used by direct commands. */
+export function delegatedBattlePlan(state, army, phase = 'engagement') {
+  const known = knownTechs(state, army?.owner);
+  if (!known.has('chivalry')) return 'standard';
+  if (army.lowSupply || (army.morale ?? 70) < 45 || (army.fatigue ?? 0) > 65 || phase === 'assessment') return 'hold_line';
+  if (phase === 'main_engagement' && known.has('total_war') && (army.morale ?? 70) >= 70) return 'shock_assault';
+  if (phase === 'maneuver') return 'flank_encircle';
+  return 'standard';
 }
 
 /** Early-collapse rule shared by land and naval engagements. */
