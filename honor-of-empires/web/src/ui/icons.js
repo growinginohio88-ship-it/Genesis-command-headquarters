@@ -144,12 +144,12 @@ Object.assign(BUILD_GLYPH, {
 const bGlyphFor = (b) => BUILD_GLYPH[b.id] || `<path class="ink" d="M5 36V16L20 4L35 16V36z"/><path class="cut" d="M16 36V26H24V36z"/>`;
 
 const RES_GLYPH = { // 0..20 box
-  food: [`<path class="line" d="M10 19V4"/>` + [[6, 7, -35], [14, 7, 35], [6, 11, -35], [14, 11, 35], [6, 15, -35], [14, 15, 35]].map(([x, y, a]) => `<ellipse class="ink" cx="${x}" cy="${y}" rx="1.8" ry="3.2" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<ellipse class="ink" cx="10" cy="3" rx="1.6" ry="3"/>`, '#f2d77a'],
-  wood: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="line thin" cx="10" cy="10" r="5"/><circle class="cut" cx="10" cy="10" r="1.8"/>`, '#d9a066'],
-  stone: [`<path class="ink" d="M1 16L4 6L11 2L18 8L17 17z"/><path class="cut" d="M4 6L11 9L18 8M11 9L9 17"/>`, '#c6ccd4'],
-  gold: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="cut" cx="10" cy="10" r="5.2"/><path class="ink" d="M10 6.4L11.2 9L14 9.2L11.9 11L12.6 13.8L10 12.3L7.4 13.8L8.1 11L6 9.2L8.8 9z"/>`, '#f5cf5a'],
-  influence: [`<path class="ink" d="M10 0.5L12.6 7.4L19.8 7.8L14.2 12.4L16 19.4L10 15.4L4 19.4L5.8 12.4L0.2 7.8L7.4 7.4z"/>`, '#cfe0ff'],
-  manpower: [`<path class="ink" d="M2 12Q2 2 10 2Q18 2 18 12V15H2z"/><path class="cut" d="M2 12H18M10 12V15"/><path class="acc" d="M10 2Q14 -1 17 1"/>`, '#e8e2d2'],
+  food: [`<path class="line" d="M10 19V3"/><path class="ink" d="M10 4C4 0 2 4 5 8L10 11C3 6 1 11 5 14L10 17C17 14 19 9 14 9L10 12C18 7 17 2 12 4Z"/>`, '#f2d77a'],
+  wood: [`<path class="ink" d="M2 7L14 2Q19 3 19 8V14L7 19Q2 18 2 13Z"/><ellipse class="cut" cx="7" cy="13" rx="3.5" ry="4.5"/><path class="line thin" d="M9 6L16 4M11 9L17 7"/>`, '#d9a066'],
+  stone: [`<path class="ink" d="M1 12L5 4L12 2L19 8L18 17L3 19Z"/><path class="cut" d="M5 4L10 10L19 8M10 10L8 18"/>`, '#c6ccd4'],
+  gold: [`<ellipse class="ink" cx="10" cy="5" rx="8" ry="3.5"/><path class="ink" d="M2 5V15Q10 21 18 15V5Z"/><path class="cut" d="M2 9Q10 15 18 9M2 13Q10 19 18 13"/>`, '#f5cf5a'],
+  influence: [`<path class="ink" d="M2 7L6 11L10 3L14 11L18 7L16 16H4Z"/><path class="ink" d="M4 18H16V20H4Z"/>`, '#cfe0ff'],
+  manpower: [`<circle class="ink" cx="10" cy="5" r="3"/><path class="ink" d="M4 18V12Q10 7 16 12V18Z"/><circle class="ink" cx="3.5" cy="8" r="2.5"/><circle class="ink" cx="16.5" cy="8" r="2.5"/><path class="ink" d="M0 18V13L3 11L4 13V18ZM20 18V13L17 11L16 13V18Z"/>`, '#e8e2d2'],
   bronze: [`<path class="ink" d="M1 16L4 7H16L19 16z"/><path class="cut" d="M4 7L6 11H14L16 7"/>`, '#d38a4a'],
   iron: [`<ellipse class="line" cx="7" cy="10" rx="6" ry="3.4" transform="rotate(-35 7 10)"/><ellipse class="line" cx="13" cy="10" rx="6" ry="3.4" transform="rotate(35 13 10)"/>`, '#b7c2cf'],
   horses: [`<path class="ink" d="M4 19L5 10Q3 5 8 3L9 0L11 3Q16 4 17 8L15 9L13 8L12 11L11 19z"/><circle class="cut" cx="12" cy="6" r=".9"/>`, '#e6c9a0'],
@@ -184,7 +184,7 @@ export function buildingIcon(bOrId) {
 export function resIcon(id) {
   defs();
   const r = RES_GLYPH[id]; if (!r) return '';
-  return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="12.4" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.4" fill="none" stroke="rgba(0,0,0,.5)"/><g style="--ink:${r[1]}">${glyphBox(r[0], 6, 6, 1)}</g>`, id);
+  return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="13" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.4" fill="none" stroke="rgba(0,0,0,.5)"/><g style="--ink:${r[1]}">${glyphBox(r[0], 4.8, 4.8, 1.12)}</g>`, id);
 }
 export const ROLE_PROBE = { inf: 'militia', spear: 'spearmen', ranged: 'archers', cav: 'horsemen', lightcav: 'horse_archers', elephant: 'war_elephants', siege: 'catapult', art: 'artillery_corps', armor: 'armored_division', gunship: 'attack_helicopter', support: 'medical_corps', at: 'anti_tank_battalion', aa: 'aa_battery', air: 'fighter_wing', naval: 'battleship' };
 export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_BY_ID[id] || (role === 'art' ? UNIT_BY_ID.field_artillery : null); return u ? unitIcon(u) : ''; };
@@ -265,12 +265,12 @@ export const govIcon = (governmentId) => {
 
 /* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
 const NAV_GLYPH = {
-  realm: '<path d="M4 12L8 20H24L28 12L21 15L16 5L11 15Z M8 23H24V27H8Z"/><circle cx="4" cy="9" r="1.5"/><circle cx="28" cy="9" r="1.5"/>',
-  cities: '<path d="M3 27H29M5 27V13L10 9L15 13V27M17 27V5H27V27M20 9H24M20 14H24M20 19H24M8 17H12M8 21H12"/>',
-  military: '<path d="M16 3L26 7V16Q25 23 16 29Q7 23 6 16V7Z M11 13L21 21M21 13L11 21M10 22L13 19M22 22L19 19"/>',
+  realm: '<path d="M3 12L7 21H25L29 12L22 15L16 4L10 15Z M7 24H25V27H7Z"/>',
+  cities: '<path d="M3 27H29M5 27V14L10 10L15 14V27M17 27V5H27V27M20 9H24M20 14H24M20 19H24M8 17H12M8 21H12"/>',
+  military: '<path d="M16 3L27 8V16Q26 24 16 29Q6 24 5 16V8Z M10 12L22 22M22 12L10 22M9 22L12 19M23 22L20 19"/>',
   research: '<path d="M16 9Q9 4 3 7V25Q10 22 16 27Q22 22 29 25V7Q23 4 16 9Z M16 9V27M7 12L12 14M7 17L12 19M20 14L25 12M20 19L25 17"/>',
-  diplomacy: '<path d="M3 10L8 7L13 13L19 9L25 10L29 16L23 23L19 25L16 23L13 25L7 20Z M8 7L3 17M25 10L29 19M13 13L10 17L14 19L19 15L23 20"/>',
+  diplomacy: '<path d="M2 11L7 7L13 13L18 9L25 10L30 16L23 23L19 25L16 23L13 25L7 20Z M7 7L2 17M25 10L30 19M13 13L10 17L14 19L19 15L23 20"/>',
   news: '<path d="M5 6H25V26H8Q5 26 5 23z"/><path d="M25 11H28V23Q28 26 25 26"/><path d="M9 11H21M9 15H21M9 19H16"/>',
   menu: '<path d="M5 9H27M5 16H27M5 23H27"/>',
 };
-export const navIcon = (k) => `<svg class="navi" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NAV_GLYPH[k] || ''}</svg>`;
+export const navIcon = (k) => `<svg class="navi" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${NAV_GLYPH[k] || ''}</svg>`;
