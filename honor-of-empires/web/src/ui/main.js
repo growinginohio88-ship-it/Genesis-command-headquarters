@@ -253,7 +253,7 @@ function beginSettlement() {
       setup.customCapitalName=$('capital-name')?.value.trim()||'';
       setup.customFlagMotif=$('banner-motif-setup')?.value.trim()||'';
       const settings={...setup,people,seed:Math.floor(Math.random()*1e9)};
-      const pv=previewWorld(settings);
+      const pv=previewWorld({...settings,deferHomeland:true});
       if(!pv.eligible.length)throw Error('No starting territory is available for this setup.');
       const root=$('game');root.hidden=false;root.classList.add('opening-map');root.innerHTML='<div class="map-host" id="settle-host"></div><div class="toasts" id="settle-toasts"></div>';
       applyOrientation();
@@ -461,6 +461,8 @@ document.querySelectorAll('#orient-seg button').forEach(b => { b.setAttribute('a
 function applyOrientation() {
   document.documentElement.classList.toggle('force-portrait', prefs.orient === 'portrait');
   document.documentElement.classList.toggle('force-landscape', prefs.orient === 'landscape');
+  const nativeOrientation = window.Capacitor?.Plugins?.HoeExport?.setOrientation;
+  if (nativeOrientation) { window.Capacitor.Plugins.HoeExport.setOrientation({mode:prefs.orient}).catch(console.warn); window.dispatchEvent(new Event('resize')); return; }
   const lock = screen.orientation?.lock;
   if (lock && prefs.orient !== 'auto') screen.orientation.lock(prefs.orient).catch(() => { /* browsers allow locking only in full screen or an installed app */ });
   else if (screen.orientation?.unlock && prefs.orient === 'auto') { try { screen.orientation.unlock(); } catch { } }
