@@ -19,8 +19,9 @@ try{
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
   await page.locator('#era-seg [data-era="'+era+'"]').click();
-  await page.locator('#density-seg [data-density="Low"]').click();
+  // Dated is the default when coverage exists; sandbox fixtures explicitly opt out.
   if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
+  else { await page.locator('#placement-seg [data-placement="Historical"]').click(); await page.locator('#density-seg [data-density="Low"]').click(); }
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
   await page.locator('#setup-next').click();
   await page.locator('#people-grid .people').first().click();
@@ -57,6 +58,34 @@ try{
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-end').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
+  // Every supported phone layout has one clear route to orders, resources and the city list.
+  await page.locator('[data-orders]').click();
+  assert.match(await page.locator('.order-review-modal').innerText(),/No queued orders/);
+  await page.screenshot({path:'opening-screens/'+tag+'-6a-orders.png'});
+  await page.locator('[data-order-close]').click();
+  await page.locator('#res [data-help="gold"]').click();
+  assert.match(await page.locator('.modal').last().innerText(),/GOLD/);
+  await page.locator('.modal').last().locator('button').filter({hasText:/^CLOSE$/}).click();
+  await page.locator('#nav [data-nav="cities"]').click();
+  await page.locator('#sheet-b [data-a="city"]').first().click();
+  assert.ok(await page.locator('#sheet-back').isVisible());
+  await page.locator('.ctabs [data-a="recruit-menu"]').click();
+  assert.equal(await page.locator('.ctabs [data-a="recruit-menu"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#sheet-back').click();
+  assert.equal((await page.locator('#sheet-title').innerText()).toUpperCase(),'CITIES');
+  await page.locator('[data-list-search="cities"]').fill('no-city-with-this-name');
+  assert.equal(await page.locator('[data-list-empty]').isVisible(),true);
+  await page.locator('[data-list-search="cities"]').fill('');
+  assert.ok(await page.locator('[data-list-item]:visible').count()>0);
+  await page.locator('#sheet-x').click();
+  await page.locator('#nav [data-nav="military"]').click();
+  assert.ok(await page.locator('#sheet-tabs [data-tab="forces"]').isVisible());
+  await page.locator('#sheet-tabs [data-tab="battles"]').click();
+  assert.match(await page.locator('#sheet-title').innerText(),/BATTLES/);
+  await page.screenshot({path:'opening-screens/'+tag+'-6b-military.png'});
+  await page.locator('#sheet-tabs [data-tab="history"]').click();
+  assert.ok(await page.locator('[data-a="timelapse"]').isVisible());
+  await page.locator('#sheet-x').click();
 
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
@@ -126,6 +155,19 @@ try{
     await older.getByText('Court archive 25', {exact:true}).waitFor();
 
 
+  }
+  if(era==='ancient') {
+    // Exercise actual browser module Worker; the transaction must commit exactly once.
+    const result=await page.evaluate(async()=>{
+      const {resolveTurnOffThread}=await import('./src/sim/turn_worker_client.js');
+      const s=window.__ui.s;
+      const before=s.state.turn;
+      const result=await resolveTurnOffThread(s.state,s.pending);
+      if(!result)throw Error('Module worker unavailable');
+      const committed=await s.endTurn();
+      return {before,worker:result.result.advanced,committed:committed.advanced,after:s.state.turn};
+    });
+    assert.deepEqual(result,{before:0,worker:true,committed:true,after:1});
   }
   assert.deepEqual(errors,[],tag+' runtime errors');
   console.log(tag+' complete opening flow passed');

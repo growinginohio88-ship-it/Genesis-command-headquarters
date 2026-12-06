@@ -22,6 +22,16 @@ jobs:
       - name: Export canonical territory centers
         run: node --experimental-default-type=module --input-type=module -e "import {MAP,terr} from './honor-of-empires/web/src/sim/world.js'; console.log(JSON.stringify(MAP.ids.map(id=>({id,lon:terr(id).lon,lat:terr(id).lat}))))" > /tmp/hoe_points.json
       - run: python tools/build_dated_start_crosswalk.py /tmp/hoe_points.json /tmp/cliopatria.zip /tmp/dated_crosswalk.json
+      - name: Validate candidate coverage
+        run: |
+          python - <<'PY'
+          import json
+          data=json.load(open('/tmp/dated_crosswalk.json'))
+          for era in ['bronze','iron','industrial','modern']:
+              assert data[era]['assigned'] > 0, era+' is empty'
+              ids=[x for lands in data[era]['polities'].values() for x in lands]
+              assert len(ids)==len(set(ids)), era+' has duplicate assignments'
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: historical-crosswalk-candidate

@@ -3,7 +3,7 @@ import {ERAS,GOVERNMENT_BY_ID} from '../data/rules.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PROFILES={
  ancient:['THE FIRST SETTLEMENT','A new people takes root.','Build your settlement, gather resources and discover the technologies that will shape your civilization.'],
- bronze:['THE AGE OF KINGDOMS','Your kingdom stands at the dawn of bronze.','Develop cities, secure trade and resources, and strengthen your armies.'],
+ bronze:['THE AGE OF KINGDOMS','Your kingdom stands among the established Bronze Age powers.','Develop cities, secure trade and resources, and strengthen your armies.'],
  iron:['THE AGE OF EMPIRES','Your realm enters an age of iron and ambition.','Strengthen cities and armies, build alliances and shape the balance of power.'],
  medieval:['THE MEDIEVAL REALM','Your realm stands among rival crowns.','Develop your economy, fortifications and military; decide where diplomacy or conquest serves your people.'],
  renaissance:['A WORLD REAWAKENED','A new age of discovery and statecraft begins.','Advance knowledge, develop trade and pursue the technologies that open new horizons.'],
@@ -20,5 +20,5 @@ export function openingIntro(state,capitalName){
  const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
  const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
  const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Rival nations',rivals]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
- return {title,html:'<article class="opening-intro"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. End Turn advances the campaign when you are ready.</p></article>'};
+ return {title,html:'<article class="opening-intro"><div class="opening-scene"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><span class="opening-hero-title">HONOR OF EMPIRES</span><span class="opening-hero-sub">'+esc(p.name)+'</span></div><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. End Turn advances the campaign when you are ready.</p></article>'};
 }

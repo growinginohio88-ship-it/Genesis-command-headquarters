@@ -30,7 +30,11 @@ const [sourceIndex, copiedIndex] = await Promise.all([
 if (sourceIndex.size !== copiedIndex.size) {
   throw new Error('Copied index.html size does not match web source');
 }
-// Optional candidate only. Never overwrite the source/master library or remove a track.
+// Build-only production profile: retain original repository art and sound.
+if (process.env.HOE_COMPACT_VISUALS === '1') {
+  execFileSync('python3',[path.join(nativeRoot,'tools/optimize_visual_media.py'),destination,path.join(nativeRoot,'visual-media-report.json')],{stdio:'inherit'});
+}
+// Legacy experimental audio profile retained for local comparisons only.
 if (process.env.HOE_COMPACT_MEDIA === '1') {
   const root = path.join(destination, 'src/audio');
   const entries = [];

@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {GameCore,createCampaignState} from '../honor-of-empires/web/src/core/game_core_shell.js';
+import {Session,previewWorld} from '../honor-of-empires/web/src/sim/session.js';
+import {createSystems} from '../honor-of-empires/web/src/sim/systems.js';
+import {compareOrders} from '../honor-of-empires/web/src/sim/orders.js';
+import {resolveWorkerTurn} from '../honor-of-empires/web/src/sim/turn_worker_resolver.js';
+test('worker result matches canonical synchronous seeded turn',async()=>{
+ const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',startEra:'ancient',people:'Woodland People',seed:20261205};
+ const p=previewWorld(settings);
+ const session=Session.newGame({settings,people:settings.people,playerName:'Worker test',homelandId:p.eligible[0],seed:p.seed,world:p.world});
+ const state=session.state;
+ const a=new GameCore({initialState:state,systems:createSystems(),compareOrders});
+ const b=new GameCore({initialState:state,systems:createSystems(),compareOrders,remoteTurn:resolveWorkerTurn});
+ assert.equal((await a.advanceTurn()).advanced,true);
+ assert.equal((await b.advanceTurn()).advanced,true);
+ assert.deepEqual(b.getSnapshot().state,a.getSnapshot().state);
+});
+test('remote turn failure is atomic and single-flight rejects mutation',async()=>{
+ const state=createCampaignState({campaignId:'worker-test',playerCivilizationId:'p'});
+ let release;
+ const core=new GameCore({initialState:state,compareOrders:(a,b)=>0,remoteTurn:()=>new Promise(r=>{release=r;})});
+ assert.ok(core.dispatchOrder({orderId:'p-0-1',expectedTurn:0,civId:'p'}).accepted);
+ const turn=core.advanceTurn();
+ assert.equal(core.dispatchOrder({orderId:'p-0-2',expectedTurn:0,civId:'p'}).accepted,false);
+ assert.equal(core.commitImmediate(()=>({ok:true})).ok,false);
+ assert.equal((await core.advanceTurn()).advanced,false);
+ release({result:{advanced:false,reason:'test failure'}});
+ assert.equal((await turn).advanced,false);
+ assert.equal(core.getSnapshot().state.turn,0);
+ assert.equal(core.getSnapshot().pendingOrders.length,1);
+});

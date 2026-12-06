@@ -156,3 +156,6 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 body.no-motion .opening-loading-track i{animation:none;width:100%;background:#b69a60;}
 body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 @media(prefers-reduced-motion:reduce){.opening-loading-track i{animation:none;width:100%;background:#b69a60;}#game.opening-enter .modal:has(.opening-intro){animation:none;}}
+
+/* Fit the complete culture name on a tiny phone ribbon; never split WOODLAND or MOUNTAIN across lines. */
+@media(max-width:380px){#stage-people #people-grid .pname{font-size:clamp(9px,2.8vw,11px);letter-spacing:0;white-space:nowrap;overflow-wrap:normal;padding-left:3px;padding-right:3px}#stage-setup #placement-seg button{font-size:11px;letter-spacing:0;overflow-wrap:normal}}

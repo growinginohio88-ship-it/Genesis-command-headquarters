@@ -2,12 +2,16 @@ import { BUILD_INFO } from './build_info.js';
 export { BUILD_INFO };
 const errors = [];
 let installed = false;
+const DIAGNOSTICS_KEY='hoe_local_diagnostics_v1';
+try { const saved=JSON.parse(localStorage.getItem(DIAGNOSTICS_KEY)||'[]'); if(Array.isArray(saved)) errors.push(...saved.filter(e=>e&&typeof e.message==='string').slice(-20)); } catch {}
 const clip = (v, n=1500) => String(v ?? '').slice(0,n);
 function remember(error, source) {
   const message = clip(error?.message || error || 'Unknown error');
   errors.push({time:new Date().toISOString(), source, message, stack:clip(error?.stack,2500)});
   if(errors.length>20) errors.shift();
+  try { localStorage.setItem(DIAGNOSTICS_KEY,JSON.stringify(errors)); } catch {}
 }
+export function recordDiagnostic(error,source='game'){remember(error,source);}
 export function installErrorCapture() {
   if(installed || typeof window==='undefined') return; installed=true;
   window.addEventListener('error', e=>remember(e.error || e.message,'error'));

@@ -13,6 +13,7 @@
  */
 
 import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
+import { prepareRecordedAudio, sampleCue, chooseSample } from './recorded_audio.js';
 
 let _ac = null;
 let _mix = null;
@@ -41,6 +42,7 @@ function getCtx() {
       }
     }
     if (_ac.state === 'suspended') _ac.resume().catch(() => {});
+    prepareRecordedAudio(_ac);
     return _ac;
   } catch {
     return null;
@@ -93,6 +95,7 @@ function noiseBurst(ac, { t = 0, dur = 0.08, gain = 0.1, filter = 'bandpass', fr
 
 /** Metallic sword/spear clash burst */
 function swordClash(ac, t, pitch = 1.0, vol = 0.09) {
+  if(sampleCue(ac,_mix,chooseSample(['blade1','blade2']),t,vol*3,pitch)) return;
   noiseBurst(ac, { t, dur: 0.06, gain: vol, filter: 'bandpass', freq: 3400 * pitch, freqEnd: 1900 * pitch, q: 7 });
   tone(ac, { type: 'triangle', f0: 2650 * pitch, f1: 2100 * pitch, t, dur: 0.14, gain: vol * 0.55, attack: 0.002 });
   tone(ac, { type: 'sine', f0: 4120 * pitch, f1: 3500 * pitch, t: t + 0.004, dur: 0.11, gain: vol * 0.35, attack: 0.002 });
@@ -122,8 +125,17 @@ export function playBattleSfx(eraId = 'ancient', report = null) {
   const ac = getCtx(); if (!ac) return;
   eraId = battleAudioEra(report, eraId);
   const early = ['ancient','bronze','iron','medieval'].includes(eraId);
+  if (early && !report?.naval && !report?.siege && !report?.air) {
+    if(sampleCue(ac,_mix,eraId==='ancient'?'wood':'blade1',.03,.30)) {
+      sampleCue(ac,_mix,'armor',.25,.25); sampleCue(ac,_mix,'blade2',.47,.22); sampleCue(ac,_mix,'wood',.72,.22); return;
+    }
+  }
+  if (early && report?.siege && sampleCue(ac,_mix,'siege',.04,.30)) { sampleCue(ac,_mix,'wood',.65,.28);return; }
+  if (['industrial','modern'].includes(eraId) && !report?.naval && !report?.air && !report?.siege && !report?.orbital && sampleCue(ac,_mix,'gun1',.02,.22)) {
+    sampleCue(ac,_mix,'gun2',.16,.24);sampleCue(ac,_mix,'gun1',.31,.17);cannonBoom(ac,.55,.10);return;
+  }
   if (report?.naval) {
-    noiseBurst(ac, {t:0,dur:0.75,gain:0.07,filter:'lowpass',freq:420,freqEnd:180,q:0.7});
+    if(!sampleCue(ac,_mix,'splash',0,.17)) noiseBurst(ac, {t:0,dur:0.75,gain:0.07,filter:'lowpass',freq:420,freqEnd:180,q:0.7});
     if (early) {
       [0.13,0.36,0.55].forEach((t,i) => { noiseBurst(ac,{t,dur:0.09,gain:0.075,filter:'bandpass',freq:650+i*120,q:1.8}); swordClash(ac,t+0.03,0.8+i*0.1,0.06); });
     } else {
@@ -212,8 +224,11 @@ export function playRecruitSfx(eraId = 'ancient', unitDef = null) {
     noiseBurst(ac, { t: 0.02, dur: 0.34, gain: 0.05, filter: 'bandpass', freq: 700, freqEnd: 2200, q: 2.5 });
     return;
   }
+  // Recorded footfalls supplement recruitment; procedural era-specific flourish remains.
+  const stepsRecorded=sampleCue(ac,_mix,'step1',0,.20);
+  if(stepsRecorded){sampleCue(ac,_mix,'step2',.12,.18);sampleCue(ac,_mix,'step1',.24,.16);}
   // Marching boots cadence (3 crisp soldier footfalls)
-  [0.0, 0.11, 0.22].forEach((dt, i) => {
+  if(!stepsRecorded) [0.0, 0.11, 0.22].forEach((dt, i) => {
     tone(ac, { type: 'sine', f0: 115, f1: 48, t: dt, dur: 0.065, gain: 0.095 - i * 0.01, attack: 0.003 });
     noiseBurst(ac, { t: dt, dur: 0.035, gain: 0.045, filter: 'lowpass', freq: 520, q: 1 });
   });
@@ -236,6 +251,7 @@ export function playRecruitSfx(eraId = 'ancient', unitDef = null) {
 /** Construction hammer-on-stone / timber thuds */
 export function playBuildSfx() {
   const ac = getCtx(); if (!ac) return;
+  if(sampleCue(ac,_mix,'wood',0,.22)){sampleCue(ac,_mix,'wood',.21,.17,.94);return;}
   [0.0, 0.13, 0.25].forEach((dt, i) => {
     tone(ac, { type: 'triangle', f0: 260 + i * 25, f1: 90, t: dt, dur: 0.06, gain: 0.09, attack: 0.002 });
     noiseBurst(ac, { t: dt, dur: 0.045, gain: 0.07, filter: 'bandpass', freq: 1400, q: 2 });
@@ -267,6 +283,7 @@ export function playDecreeSfx() {
 /** Army march / tactical pin drumbeat */
 export function playMarchSfx() {
   const ac = getCtx(); if (!ac) return;
+  if(sampleCue(ac,_mix,'march',0,.17,1,1.4))return;
   tone(ac, { type: 'sine', f0: 135, f1: 68, t: 0, dur: 0.07, gain: 0.09, attack: 0.003 });
   tone(ac, { type: 'sine', f0: 165, f1: 75, t: 0.09, dur: 0.09, gain: 0.1, attack: 0.003 });
 }
@@ -274,6 +291,7 @@ export function playMarchSfx() {
 /** End Turn resonant brass chime */
 export function playTurnSfx() {
   const ac = getCtx(); if (!ac) return;
+  if(sampleCue(ac,_mix,'bell',0,.13,1,1.5))return;
   tone(ac, { type: 'triangle', f0: 392, f1: 388, t: 0, dur: 0.34, gain: 0.075, attack: 0.008 });
   tone(ac, { type: 'sine', f0: 784, f1: 776, t: 0.01, dur: 0.28, gain: 0.035, attack: 0.008 });
 }

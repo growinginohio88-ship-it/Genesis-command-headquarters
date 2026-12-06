@@ -65,8 +65,9 @@ export class GameCore {
   #systems;
   #compareOrders;
   #onCommitted;
+  #remoteTurn;
 
-  constructor({ initialState, systems = {}, compareOrders, onCommitted = () => {} }) {
+  constructor({ initialState, systems = {}, compareOrders, onCommitted = () => {}, remoteTurn = null, initialPendingOrders = [] }) {
     if (typeof compareOrders !== "function") {
       throw new TypeError("compareOrders is required; order tie-breaker awaits CEO approval");
     }
@@ -78,6 +79,10 @@ export class GameCore {
     this.#systems = systems;
     this.#compareOrders = compareOrders;
     this.#onCommitted = onCommitted;
+    this.#remoteTurn = remoteTurn;
+    // Internal worker handoff: preserve exact accepted queue and sequence (including canceled gaps).
+    this.#pendingOrders = clone(initialPendingOrders);
+    this.#nextSequence = Math.max(0, ...this.#pendingOrders.map(o => o.submittedSequence || 0)) + 1;
   }
 
   #snapshotCache = null;
@@ -148,10 +153,27 @@ export class GameCore {
     }
     this.#inFlight = true;
     const startingState = { turn: this.#committed.turn }; // only the turn number is needed (a full clone cost ~5% of every turn)
-    const working = clone(this.#committed);
     const preResolutionSnapshot = this.#frozenState();
     const queuedPlayerOrders = clone(this.#pendingOrders);
     try {
+      if (this.#remoteTurn) {
+        const remote = await this.#remoteTurn(preResolutionSnapshot, queuedPlayerOrders);
+        // null is allowed only for a platform with no worker support, before any work is sent.
+        if (remote !== null) {
+          if (Array.isArray(remote.diagnostics)) this.#diagnostics.push(...remote.diagnostics.slice(-400));
+          if (!remote.result?.advanced) throw new Error(remote.result?.reason || 'Worker rejected turn');
+          const next = remote.state;
+          if (!next || next.campaignId !== this.#committed.campaignId ||
+              next.playerCivilizationId !== this.#committed.playerCivilizationId ||
+              next.turn !== startingState.turn + 1 || !next.lastTurnReport ||
+              typeof next.lastTurnReport !== 'object' || Array.isArray(next.lastTurnReport))
+            throw new Error('Invalid worker turn response');
+          const errors = validateCampaignState(next);
+          if (errors.length) throw new Error(errors.join('; '));
+          return await this.#commitTurn(next);
+        }
+      }
+      const working = clone(this.#committed);
       await this.#run("revalidatePlayerOrders", working, queuedPlayerOrders, preResolutionSnapshot);
       const aiOrders = this.#systems.planAI
         ? await this.#systems.planAI(preResolutionSnapshot, { expectedTurn: this.#committed.turn })
@@ -223,17 +245,7 @@ export class GameCore {
       const finalErrors = validateCampaignState(working);
       if (finalErrors.length) throw new Error(`Final CampaignState validation failed: ${finalErrors.join("; ")}`);
 
-      // Atomic in-memory commit: replace the committed reference only here.
-      this.#committed = deepFreeze(working);
-      this.#pendingOrders = [];
-      this.#snapshotCache = null;
-      try {
-        await this.#onCommitted(this.#committed);
-      } catch (error) {
-        // Persistence notification is post-commit; it cannot roll back a committed turn.
-        this.#diagnostics.push({ type: "save-notification-failed", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: this.#committed.turn });
-      }
-      return { advanced: true, turn: this.#committed.turn, report: this.#committed.lastTurnReport };
+      return await this.#commitTurn(working);
     } catch (error) {
       this.#diagnostics.push({ type: "turn-aborted", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: startingState.turn });
       return { advanced: false, reason: String(error?.message ?? error), turn: this.#committed.turn };
@@ -241,6 +253,17 @@ export class GameCore {
       this.#inFlight = false;
       if (this.#diagnostics.length > 400) this.#diagnostics.splice(0, this.#diagnostics.length - 400); // bounded log
     }
+  }
+
+  async #commitTurn(working) {
+    this.#committed = deepFreeze(working);
+    this.#pendingOrders = [];
+    this.#snapshotCache = null;
+    try { await this.#onCommitted(this.#committed); }
+    catch (error) {
+      this.#diagnostics.push({ type: "save-notification-failed", reason: String(error?.message ?? error), timestamp: new Date().toISOString(), turn: this.#committed.turn });
+    }
+    return { advanced: true, turn: this.#committed.turn, report: this.#committed.lastTurnReport };
   }
 
   async #run(name, working, ...args) {

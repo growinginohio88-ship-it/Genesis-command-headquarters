@@ -23,6 +23,8 @@ try{
   const overflow=await page.locator('#stage-setup button, #stage-setup input, #stage-setup .setup-block').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2&&e.tagName!=='INPUT').map(e=>({text:e.textContent.trim().slice(0,90),scroll:e.scrollWidth,client:e.clientWidth})));
   assert.deepEqual(overflow,[],width+'x'+height+' horizontal overflow');
   assert.equal(await page.locator('#panel-new').evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
+  assert.equal(await page.locator('#placement-seg [data-placement="Dated"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#placement-seg [data-placement="Historical"]').click();
   await page.locator('#nation-size-seg [data-size="Single"]').click();
   assert.equal(await page.locator('#nation-size-seg [data-size="Single"]').getAttribute('aria-pressed'),'true');
   await page.locator('#placement-seg [data-placement="Dated"]').click();

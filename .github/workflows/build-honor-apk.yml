@@ -22,8 +22,8 @@ on:
       - ".github/workflows/build-honor-apk.yml"
   workflow_dispatch:
     inputs:
-      compact_media:
-        description: 'Experimental compact offline audio candidate (retains all tracks)'
+      full_offline:
+        description: 'Keep every soundtrack track in base APK (larger sideload build)'
         type: boolean
         default: false
 
@@ -34,7 +34,8 @@ env:
   VERSION_CODE: "3"
   VERSION_NAME: "1.1"
   RELEASE_TAG: "honor-of-empires-test"
-  HOE_COMPACT_MEDIA: ${{ inputs.compact_media && '1' || '0' }}
+  HOE_COMPACT_VISUALS: "1"
+  HOE_FAST_FOLLOW_MUSIC: ${{ inputs.full_offline && '0' || '1' }}
 
 jobs:
   build:
@@ -55,9 +56,12 @@ jobs:
       - name: Android SDK platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
-      - name: Install media encoder for compact candidate
-        if: inputs.compact_media
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install reproducible visual optimization tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python3 -m venv /tmp/hoe-media
+          /tmp/hoe-media/bin/pip install Pillow==11.3.0
+          echo "/tmp/hoe-media/bin" >> "$GITHUB_PATH"
 
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
@@ -71,6 +75,7 @@ jobs:
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           mkdir -p android/app/src/main/java/com/honorofempires/game
           cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
+          if [ "$HOE_FAST_FOLLOW_MUSIC" = 1 ]; then python3 tools/prepare_music_pack.py .; fi
           npx cap sync android
           # Lock the actual generated Capacitor activity to sensor landscape.
           python3 - <<'PY'
@@ -109,7 +114,22 @@ jobs:
             echo "$(basename "$f"): $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
             if [ "$bytes" -ge 100000000 ]; then echo "::warning::$(basename "$f") exceeds 100 MB target"; fi
           done
-          if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
+          for report in visual-media-report.json music-delivery-report.json; do
+            if [ -f "../$report" ]; then cp "../$report" "$GITHUB_WORKSPACE/HonorOfEmpires-$report"; fi
+          done
+          python3 - <<'PY'
+          import zipfile,os,json
+          p=os.path.join(os.environ['GITHUB_WORKSPACE'],'HonorOfEmpires-1.1-UNSIGNED.aab')
+          with zipfile.ZipFile(p) as z:
+              sizes={}
+              for f in z.infolist():
+                  module=f.filename.split('/')[0]
+                  sizes[module]=sizes.get(module,0)+f.compress_size
+              if os.environ.get('HOE_FAST_FOLLOW_MUSIC')=='1':
+                  assert sizes.get('hoe_music',0)>0,'Missing fast-follow music module'
+              print('AAB compressed module bytes:',json.dumps(sizes,sort_keys=True))
+              print('Base module (not Play download estimate):',sizes.get('base',0),'bytes')
+          PY
 
       - name: Record reproducible build manifest
         working-directory: honor-of-empires/native/android
