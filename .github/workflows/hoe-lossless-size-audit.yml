@@ -1,0 +1,104 @@
+name: Honor of Empires lossless size audit
+on:
+  push:
+    branches: ["eng/beta-lossless-size-optimization"]
+    paths: [".github/workflows/hoe-lossless-size-audit.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get exact frozen RC1 APK and AAB
+        uses: actions/download-artifact@v4
+        with:
+          name: honor-of-empires-build
+          run-id: 47595322151
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Inventory actual packaged bytes and lossless opportunities
+        run: |
+          python3 - <<'PY'
+          import collections, hashlib, json, pathlib, struct, zipfile, zlib
+          root = pathlib.Path('honor-of-empires/web')
+          def category(p):
+              parts=p.split('/')
+              if parts[:2]==['src','assets']: return '/'.join(parts[:3])
+              if parts[:2]==['src','audio']: return 'src/audio'
+              return '/'.join(parts[:2]) if len(parts)>2 else parts[0]
+          report={'frozen_revision':'47822056de11b060f561b6a65dad50c234919522','archives':{},'web':{}}
+          for path in sorted(pathlib.Path('baseline').glob('*')):
+              if path.suffix not in ('.apk','.aab'): continue
+              with zipfile.ZipFile(path) as z:
+                  totals=collections.Counter(); ext=collections.Counter(); duplicates=collections.defaultdict(list); stored=[]
+                  for i in z.infolist():
+                      if i.is_dir(): continue
+                      marker='assets/public/'
+                      if marker in i.filename:
+                          name=i.filename.split(marker,1)[1]
+                          totals[category(name)]+=i.compress_size
+                          ext[pathlib.PurePosixPath(name).suffix.lower()]+=i.compress_size
+                      else:
+                          totals['[native]/'+i.filename.split('/')[0]]+=i.compress_size
+                      if i.file_size>=4096:
+                          raw=z.read(i)
+                          duplicates[hashlib.sha256(raw).hexdigest()].append([i.filename,i.file_size,i.compress_size])
+                          if i.compress_type==zipfile.ZIP_STORED and i.file_size>=65536:
+                              c=zlib.compress(raw,9)
+                              if len(c)<len(raw)*.95: stored.append([i.filename,i.file_size,len(c)])
+                  dup=sorted([g for g in duplicates.values() if len(g)>1],key=lambda g:sum(x[2] for x in g[1:]),reverse=True)
+                  report['archives'][path.name]={'bytes':path.stat().st_size,'categories':totals.most_common(),'extensions':ext.most_common(),'largest':[[i.filename,i.file_size,i.compress_size,i.compress_type] for i in sorted(z.infolist(),key=lambda x:x.compress_size,reverse=True)[:80]],'exact_duplicate_groups':dup,'potential_duplicate_savings_upper_bound':sum(sum(x[2] for x in g[1:]) for g in dup),'stored_deflate_candidates':sorted(stored,key=lambda x:x[1]-x[2],reverse=True)}
+          paths=[p for p in root.rglob('*') if p.is_file()]
+          # Preserve every PNG chunk except IDAT; keep exact filtered scanlines, bit depth, palette, alpha and profiles.
+          # This is measurement only; no source or runtime file is changed, including checksum-pinned art.
+          def png_repack(b):
+              if b[:8]!=b'\x89PNG\r\n\x1a\n': return None
+              pos=8; chunks=[]; streams=[]
+              while pos+12<=len(b):
+                  n=struct.unpack('>I',b[pos:pos+4])[0]; end=pos+12+n
+                  if end>len(b): return None
+                  typ=b[pos+4:pos+8]; data=b[pos+8:pos+8+n]
+                  if zlib.crc32(typ+data)&0xffffffff != struct.unpack('>I',b[pos+8+n:end])[0]: return None
+                  chunks.append((typ,b[pos:end]))
+                  if typ==b'IDAT': streams.append(data)
+                  if typ in (b'acTL',b'fdAT',b'dSIG'): return None
+                  pos=end
+                  if typ==b'IEND': break
+              if pos!=len(b) or not streams: return None
+              raw=zlib.decompress(b''.join(streams))
+              best=min((zlib.compress(raw,level) for level in (6,9)),key=len)
+              if zlib.decompress(best)!=raw: raise RuntimeError('PNG verification failed')
+              out=bytearray(b[:8]); inserted=False
+              for typ,chunk in chunks:
+                  if typ!=b'IDAT': out.extend(chunk)
+                  elif not inserted:
+                      out.extend(struct.pack('>I',len(best))+b'IDAT'+best+struct.pack('>I',zlib.crc32(b'IDAT'+best)&0xffffffff)); inserted=True
+              return len(out)
+          png=[]
+          for p in paths:
+              if p.suffix.lower()!='.png' or p.stat().st_size<4096: continue
+              b=p.read_bytes()
+              try:
+                  n=png_repack(b)
+                  if n is not None and n<len(b): png.append([str(p.relative_to(root)),len(b),n])
+              except (ValueError,zlib.error,struct.error): pass
+          report['web']={'files':len(paths),'bytes':sum(p.stat().st_size for p in paths),'png_idat_savings':sum(a-b for _,a,b in png),'png_candidates':sorted(png,key=lambda x:x[1]-x[2],reverse=True)}
+          pathlib.Path('size-audit.json').write_text(json.dumps(report,indent=2)+'\n')
+          for name,r in report['archives'].items():
+              print('\nARCHIVE',name,r['bytes'],'bytes')
+              print('CATEGORIES',json.dumps(r['categories']))
+              print('EXTENSIONS',json.dumps(r['extensions']))
+              print('DUPLICATE MAXIMUM (not yet safe to claim)',r['potential_duplicate_savings_upper_bound'])
+              print('LARGEST DUPLICATES',json.dumps(r['exact_duplicate_groups'][:25]))
+              print('STORED DEFLATE CANDIDATES',json.dumps(r['stored_deflate_candidates'][:20]))
+              print('TOP FILES',json.dumps(r['largest'][:30]))
+          print('PNG EXACT STREAM REPACK SAVINGS',report['web']['png_idat_savings'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoe-lossless-size-audit
+          path: size-audit.json
