@@ -31,8 +31,8 @@ permissions:
   contents: write
 
 env:
-  VERSION_CODE: "3"
-  VERSION_NAME: "1.1"
+  VERSION_CODE: "4"
+  VERSION_NAME: "1.1-beta04"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
@@ -51,6 +51,9 @@ jobs:
           node --experimental-default-type=module tests/events_newspaper_art.test.mjs
           node --experimental-default-type=module --check honor-of-empires/web/src/ui/game_ui.js
           node --experimental-default-type=module --check honor-of-empires/web/src/ui/map_view.js
+          node --experimental-default-type=module --check honor-of-empires/web/src/ui/main.js
+          node --experimental-default-type=module --check honor-of-empires/web/src/ui/imperial_ui.js
+          node --experimental-default-type=module --check honor-of-empires/web/src/ui/icons.js
           node --experimental-default-type=module --test tests/imperial_beta02.test.mjs
           node --experimental-default-type=module tests/town_art_wo027.test.mjs
       - uses: actions/setup-java@v4
