@@ -20,15 +20,16 @@ function newSession(era = 'ancient', seed = 4242) {
 }
 const alive = (st, id) => Object.values(st.greatPeople).filter(g => g.civId === id && g.alive);
 
-test('every playable nation starts with 5 to 8 basic people and a waiting pool', () => {
+test('every playable nation starts with 8 to 10 basic people; the player appoints their own court', () => {
   const s = newSession();
   const st = s.state;
   for (const civ of Object.values(st.civilizations).filter(c => c.alive && !c.isTribe)) {
     const people = alive(st, civ.id);
-    assert.ok(people.length >= 5 && people.length <= 8, `${civ.displayName} has ${people.length}`);
+    assert.ok(people.length >= 8 && people.length <= 10, `${civ.displayName} has ${people.length}`);
     assert.ok(people.every(g => !g.historical && (g.tier || 1) === 1), 'starting people are basic');
     assert.ok(people.some(g => g.trait === 'cleric'), `${civ.displayName} has a cleric`);
-    assert.ok(people.some(g => g.role === 'leader'), 'someone advises the ruler');
+    if(civ.id===st.playerCivilizationId){assert.ok(people.every(g=>g.role==='none'&&g.assignment===null));assert.ok(!civ.leaderGpId);}
+    else assert.ok(people.some(g=>g.role==='leader'),'AI court can appoint a ruler');
     assert.ok(talentOf(st, civ.id).pool.length >= GP_BALANCE.startingPool);
   }
 });
@@ -105,7 +106,8 @@ test('generated people take culture-correct names from curated lists', () => {
 test('careers rise through five tiers with service, with culture and era rank titles', () => {
   const s = newSession();
   const st = structuredClone(s.state); const pid = st.playerCivilizationId;
-  const gp = alive(st, pid).find(g => g.role === 'leader');
+  const gp = alive(st, pid)[0];
+  gp.role='leader';gp.assignment=pid;st.civilizations[pid].leaderGpId=gp.id;
   assert.equal(careerTier(gp), 1);
   for (let i = 0; i < 200; i++) careerTick(st, null);
   assert.equal(careerTier(gp), 5);

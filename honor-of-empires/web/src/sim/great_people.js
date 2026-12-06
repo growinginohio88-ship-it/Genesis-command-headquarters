@@ -226,7 +226,7 @@ export function clergyPosts(state, civId) {
   return Math.min(12, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + Math.round(councilEffects(state, civId).clergyPosts || 0) + (state.clergyExtraPosts?.[civId] || 0));
 }
 
-export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
+export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[1] + GP_BALANCE.reserveSlots, postsOf(state, civId).total); }
 
 /** The single cap used by natural rise, Seek Great Person and battlefield promotion. */
 export function canGainGreatPerson(state, civId) {

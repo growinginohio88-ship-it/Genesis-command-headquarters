@@ -1097,3 +1097,15 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .time{grid-row:1;grid-column:5}
 }
 @media(max-width:699px){#game.imperial-prototype .hud-top .tbtn{min-width:24px;padding:2px 4px}#game.imperial-prototype .hud-top .resource-label{font-size:9px}#game.imperial-prototype .hud-top .chip .v{font-size:11px}}
+
+/* Keep core labels and actions visible on phones; no horizontal HUD strip. */
+@media(max-width:980px){
+#game.imperial-prototype .hud-top{grid-template-columns:auto minmax(0,1fr) auto auto}
+#game.imperial-prototype .hud-top .resbar{grid-row:2;grid-column:1/-1}
+#game.imperial-prototype .date{grid-row:1;grid-column:2}
+#game.imperial-prototype .hq-wrap{grid-row:1;grid-column:3}
+#game.imperial-prototype .time{grid-row:1;grid-column:4}
+}
+#game.imperial-prototype .rec-filterbar .rec-tools{flex-wrap:wrap;overflow:visible}
+#game.imperial-prototype .rec-filterbar .rec-search{min-width:80px;flex:1}
+#game.imperial-prototype .sheet .army-row-art .main{min-width:0}

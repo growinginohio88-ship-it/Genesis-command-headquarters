@@ -47,7 +47,12 @@ jobs:
         with:
           node-version: "20"
       - name: Historical event Chronicle regression
-        run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
+        run: |
+          node --experimental-default-type=module tests/events_newspaper_art.test.mjs
+          node --experimental-default-type=module --check honor-of-empires/web/src/ui/game_ui.js
+          node --experimental-default-type=module --check honor-of-empires/web/src/ui/map_view.js
+          node --experimental-default-type=module --test tests/imperial_beta02.test.mjs
+          node --experimental-default-type=module tests/town_art_wo027.test.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
