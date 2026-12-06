@@ -127,6 +127,19 @@ try{
 
 
   }
+  if(era==='ancient') {
+    // Exercise actual browser module Worker; the transaction must commit exactly once.
+    const result=await page.evaluate(async()=>{
+      const {resolveTurnOffThread}=await import('./src/sim/turn_worker_client.js');
+      const s=window.__ui.s;
+      const before=s.state.turn;
+      const result=await resolveTurnOffThread(s.state,s.pending);
+      if(!result)throw Error('Module worker unavailable');
+      const committed=await s.endTurn();
+      return {before,worker:result.result.advanced,committed:committed.advanced,after:s.state.turn};
+    });
+    assert.deepEqual(result,{before:0,worker:true,committed:true,after:1});
+  }
   assert.deepEqual(errors,[],tag+' runtime errors');
   console.log(tag+' complete opening flow passed');
   await page.close();

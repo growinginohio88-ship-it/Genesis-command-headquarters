@@ -9,7 +9,7 @@ import ijson
 from shapely.geometry import shape, Point
 from shapely import STRtree, make_valid
 from shapely.errors import GEOSException
-years={'bronze':-3300,'iron':-1200,'medieval':500,'renaissance':1450,'industrial':1760,'modern':1945}
+years={'bronze':-1500,'iron':-200,'medieval':500,'renaissance':1450,'industrial':1936,'modern':2000}
 points=json.load(open(sys.argv[1],encoding='utf8'))
 polities={e:[] for e in years}
 with zipfile.ZipFile(sys.argv[2]) as z:
