@@ -10,7 +10,7 @@ import { addOpinion, opinionOf } from './opinion.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { DISASTER_SHIELD } from '../data/expansion_11.js';
 import { terr } from './world.js';
-import { civMods, capacity, knows, popScale, isFleet } from './effects.js';
+import { civMods, capacity, knows, populationScaleForCiv, isFleet } from './effects.js';
 import { isZone } from './sea.js';
 
 const eraIdx = (s, civId) => ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0;
@@ -116,7 +116,7 @@ function strike(s, t, kind, severity, r, say, spread = false) {
   t.disaster = rec;
   (s.disasterLosses[civId] ??= []).push({ turn: s.turn, pop: popLost });
   const great = severity >= 1.4;
-  const shown = Math.round(popLost * popScale(civ.eraId));
+  const shown = Math.round(popLost * populationScaleForCiv(s, civId));
   say({ kind: 'disaster', text: `${great ? 'A great disaster: ' : ''}${k.name} strikes ${mt(t)}${civ.isPlayer ? '' : ` in ${civ.displayName}`}${spread ? ', spreading from a neighbour' : ''}. ${shown >= 1 ? `${shown.toLocaleString('en-US')}k people lost.` : ''}${civ.isPlayer ? ' Proclaim Disaster Relief to repair the damage.' : ''}`, civIds: [civId], territoryId: t.id, importance: civ.isPlayer ? (great ? 3 : 2) : 0 });
   // plague travels to neighbours unless they are quarantined, or protected by sanitation
   if (kind === 'plague' && !spread && great) {
@@ -143,7 +143,7 @@ function relieve(s, civId, say) {
     d.relieved = true;
   }
   const civ = s.civilizations[civId];
-  say({ kind: 'disaster', text: `Relief reaches ${lands.length} stricken land${lands.length === 1 ? '' : 's'} of ${civ.displayName}: ${Math.round(back * popScale(civ.eraId)).toLocaleString('en-US')}k people saved or resettled.`, civIds: [civId], importance: civ.isPlayer ? 2 : 0 });
+  say({ kind: 'disaster', text: `Relief reaches ${lands.length} stricken land${lands.length === 1 ? '' : 's'} of ${civ.displayName}: ${Math.round(back * populationScaleForCiv(s, civId)).toLocaleString('en-US')}k people saved or resettled.`, civIds: [civId], importance: civ.isPlayer ? 2 : 0 });
 }
 function aiRelief(s, civId, say) {
   const st = s.resources[civId]; const k = eraScale(s, civId);
@@ -186,6 +186,6 @@ function aidOnDisaster(s, civId, say) {
 export function casualtiesToPopulation(s, civId, kia) {
   const civ = s.civilizations?.[civId]; if (!civ || !kia) return;
   const lands = owned(s, civId); const total = lands.reduce((a, t) => a + t.pop, 0); if (!total) return;
-  const lossIdx = kia / 1000 / popScale(civ.eraId);
-  for (const t of lands) t.pop = Math.max(0.3, t.pop - lossIdx * t.pop / total);
+  const lossIdx = kia / 1000 / populationScaleForCiv(s, civId);
+  for (const t of lands) t.pop = Math.max(Math.min(0.3, t.pop), t.pop - lossIdx * t.pop / total);
 }

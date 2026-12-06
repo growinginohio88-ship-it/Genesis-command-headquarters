@@ -3,7 +3,7 @@
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { onTechLearned } from './future.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
-import { invalidateMods } from './effects.js';
+import { invalidateMods, beginDemographicTransition } from './effects.js';
 
 const eraIndex = (id) => ERA_BY_ID[id]?.index ?? 0;
 
@@ -37,6 +37,7 @@ export function learnTech(state, civId, techId, newsFn = null) {
   onTechLearned(state, civId, tech);
   let advancedTo = null;
   if (tech.breakthrough && tech.advancesTo && ERA_BY_ID[tech.advancesTo] && !ERA_BY_ID[tech.advancesTo].locked && eraIndex(tech.advancesTo) > eraIndex(civ.eraId)) {
+    beginDemographicTransition(state, civId, tech.advancesTo);
     civ.eraId = tech.advancesTo;
     advancedTo = tech.advancesTo;
     newsFn?.({ kind: 'era', text: `${civ.displayName} enters the ${ERA_BY_ID[tech.advancesTo].name}.`, civIds: [civId], importance: civ.isPlayer ? 3 : (civ.isTribe ? 0 : 1) });

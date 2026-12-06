@@ -85,3 +85,27 @@ test('the AI no longer accepts peace just because a war passed 12 turns', () => 
   s.civilizations.c.warExhaustion = 80;
   assert.equal(aiAcceptsPeace(s, 'c', 'e'), true, 'an exhausted nation makes peace');
 });
+
+
+test('master refinement: demographic transition is gradual, save-compatible and consistent with manpower', async () => {
+  const { beginDemographicTransition, populationScaleForCiv, manpowerFactorForCiv, manpowerFactor, popScale, peopleOf } = await import('../honor-of-empires/web/src/sim/effects.js');
+  const state = { turn: 120, civilizations: { n: { eraId: 'renaissance' } }, territories: { t: { owner: 'n', pop: 12 } } };
+  const oldPop = populationScaleForCiv(state, 'n'), oldManpower = manpowerFactorForCiv(state, 'n');
+  beginDemographicTransition(state, 'n', 'industrial');
+  state.civilizations.n.eraId = 'industrial';
+  assert.equal(populationScaleForCiv(state, 'n'), oldPop);
+  assert.equal(manpowerFactorForCiv(state, 'n'), oldManpower);
+  let previous = oldPop;
+  for (let i = 1; i <= state.civilizations.n.demographicTransition.turns; i++) {
+    state.turn++;
+    const value = populationScaleForCiv(state, 'n');
+    assert.ok(value >= previous && value <= previous * 1.25 + 1e-9);
+    assert.equal(peopleOf(state, 'n'), 12 * value);
+    assert.equal(populationScaleForCiv(JSON.parse(JSON.stringify(state)), 'n'), value);
+    previous = value;
+  }
+  assert.equal(previous, popScale('industrial'));
+  assert.equal(manpowerFactorForCiv(state, 'n'), manpowerFactor('industrial'));
+  const historical = { turn: 1, civilizations: { n: { eraId: 'modern' } } };
+  assert.equal(populationScaleForCiv(historical, 'n'), popScale('modern'));
+});
