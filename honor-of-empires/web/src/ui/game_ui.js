@@ -830,11 +830,11 @@ export class GameUI {
     return [city && t.owner ? city.name : mt.name, h];
   }
   vCity(tid) {
-    const st=this.st,t=st.territories[tid],c=st.cities[tid],section=this.citySection||'build';
+    const section=this.citySection||'build';
     const nav='<div class="ctabs phase3-city-tabs">'+[['build','Buildings'],['territory','Territory'],['towns','Towns']].map(([k,label])=>'<button class="'+(section===k?'on':'')+'" data-a="city-section" data-section="'+k+'">'+label+'</button>').join('')+'</div>';
     const back='<div class="acts"><button class="act" data-a="city-list">‹ Cities</button></div>';
     if(section==='towns')return back+nav+(this.townsSection(tid)||'<p class="note">No satellite town sites here.</p>');
-    if(section==='territory')return back+nav+'<div class="row">'+autoBox(this,'terr',tid)+'<div class="main"><b>Territory governor</b><span>'+esc(st.greatPeople[t.governorId]?.name||'Unassigned')+'</span></div>'+(t.governorId?'<button class="act" data-a="relieve-leader" data-gp="'+esc(t.governorId)+'">Relieve</button>':'')+'</div><div class="acts"><button class="act primary" data-a="city-territory" data-t="'+esc(tid)+'">Territory management &amp; roads</button></div>';
+    if(section==='territory')return back+nav+this.cityGovernorHtml(tid)+'<div class="acts"><button class="act primary" data-a="city-territory" data-t="'+esc(tid)+'">Territory management &amp; roads</button></div>';
     return back+nav+foldSections(this.vCityImperialSource(tid),'cityview','city|'+tid,this.imperialOpen);
   }
   vCityImperialSource(tid) {
@@ -871,9 +871,13 @@ export class GameUI {
     const cards = avail.map(b => ({ b, v: validateOrder({ type: 'build', civId: pid, territoryId: tid, buildingId: b.id, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending) }))
       .sort((x, y) => (y.v === true) - (x.v === true) || !!y.b.replaces - !!x.b.replaces || x.b.name.localeCompare(y.b.name));
     h += `<div class="sec">CONSTRUCT · TAP TO BUILD</div>` + (cards.length ? `<div class="cards">` + cards.map(({ b, v }) => { const turns = Math.max(1, Math.ceil(b.years / pace)); return `<button class="card art-card bldg-card ${v === true ? '' : 'off'}" data-a="order" data-o='${JSON.stringify({ type: 'build', territoryId: tid, buildingId: b.id })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${buildingCardArt(b)}" alt="" loading="lazy"><span class="art-ic">${bIcon(b)}</span></div><div class="card-body"><b>${esc(b.name)}${b.replaces ? ' <em>▲</em>' : ''}</b><span>${esc(b.text)}</span><small>${costText(b.cost)} · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button>`; }).join('') + `</div>` : '<p class="note">No buildings available. Grow the city or research new technologies.</p>');
+    return h;
+  }
+  cityGovernorHtml(tid) {
+    const t=this.st.territories[tid];let h='';
     // automation: a governor runs the territory (0.22: tick box, leader chosen on the Great People page)
     { const S = autoState(this, 'terr', tid);
-      h += `<details class="auto" ${S.on ? 'open' : ''}><summary>GOVERNOR · ${S.on ? 'ON' : 'OFF'}</summary><div class="row">${autoBox(this, 'terr', tid)}<div class="main"><span>${S.on ? `${esc(S.leader?.name ?? 'A governor')} chooses projects, and founds and grows the road towns, by your priorities.` : 'You choose every project. Tick the box to hand it to a governor.'}</span></div></div>`;
+      h += `<details class="auto" ${S.on ? 'open' : ''}><summary>GOVERNOR · ${S.on ? 'ON' : 'OFF'}</summary><div class="row">${autoBox(this, 'terr', tid)}<div class="main"><span>${S.on ? `${esc(S.leader?.name ?? 'A governor')} chooses projects and expands towns by your priorities.` : 'You choose every project. Tick the box to hand it to a governor.'}</span></div>${t.governorId?`<button class="act" data-a="relieve-leader" data-gp="${esc(t.governorId)}">Relieve</button>`:''}</div>`;
       if (S.on && !S.pending) { const pr = t.priorities || this.player().automationDefaults; h += ['growth', 'food', 'industry', 'wealth', 'construction', 'military'].map(k => `<div class="slider"><label>${k.toUpperCase()}</label><input type="range" min="0" max="5" value="${pr[k] ?? 3}" data-pr="${k}" data-t="${tid}"></div>`).join(''); } }
     h += `</details>`;
     return h;
@@ -2987,7 +2991,7 @@ export class GameUI {
       const reinforce=e.target.closest('[data-reinforce]');
       if(reinforce){this.order({type:'reinforce_army',armyId,unitId:reinforce.dataset.reinforce,count:Number(reinforce.dataset.count)},'Reinforcements will join at End Turn.');render();return;}
       if(e.target.closest('[data-army-manage]')){m.remove();this.onArmyTap(armyId);this.tab.army='manage';this.renderSheet();return;}
-      if(e.target.closest('[data-army-recruit]')){const tid=this.st.armies[armyId]?.territoryId;if(!tid)return;m.remove();this.panel='cityview';this.cityView=tid;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent='Recruit · '+this.st.cities[tid].name;this.rerenderCity=()=>{this.$('sheet-b').innerHTML=this.vRecruit(tid);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
+      if(e.target.closest('[data-army-recruit]')){const tid=this.st.armies[armyId]?.territoryId;if(!tid)return;m.remove();this.panel='cityview';this.cityView=tid;this.$('sheet-rename').hidden=true;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent='Recruit · '+this.st.cities[tid].name;this.rerenderCity=()=>{this.$('sheet-b').innerHTML=this.vRecruit(tid);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
       const bpBtn = e.target.closest('[data-bplan]');
       if (bpBtn) {
         const res = this.s.commitImmediate(d => setArmyBattlePlan(d, pid, armyId, bpBtn.dataset.bplan));
@@ -3033,7 +3037,7 @@ export class GameUI {
 
   /** Build 3.2: Unified Tap-Any-Resource Empire Ledger & Stats Hub (4 Tabs + Progressive Known Nations Intel). */
   openLedgerModal(startTab = 'resources') {
-    let tab = startTab;
+    let tab = ['resources','nation','military','heroes'].includes(startTab)?startTab:'resources';
     const m = document.createElement('div'); m.className = 'modal';
     const render = () => {
       const st = this.st, pid = this.s.playerId, civ = st.civilizations[pid], res = st.resources[pid];
