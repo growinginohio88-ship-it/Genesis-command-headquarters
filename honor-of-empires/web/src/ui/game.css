@@ -1127,3 +1127,17 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .phase3-city-tabs button{flex:1;min-width:75px}
 #game.imperial-prototype .army-row-art .main .flag-inline{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #game.imperial-prototype .army-row-art{flex-wrap:wrap}
+
+/* Imperial Beta 04: manila folders, consistent compact editing and triage. */
+#game.imperial-prototype .phase4-folder-tabs{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;border-bottom:2px solid #a4864b;margin:3px 0 8px;padding:3px 3px 0}
+#game.imperial-prototype .phase4-folder-tabs .folder-tab{background:#c8b184;color:#423420;border:1px solid #9f834c;border-bottom:0;border-radius:7px 7px 0 0;padding:7px 9px;min-height:30px;font:700 11px system-ui,sans-serif;letter-spacing:.02em}
+#game.imperial-prototype .phase4-folder-tabs .folder-tab.on{background:#f7e7bd;color:#201a12;box-shadow:0 -2px 3px #71552c24;position:relative;bottom:-2px}
+#game.imperial-prototype .imperial-menu-flyout{max-height:calc(100dvh - var(--hud-b,60px) - 12px);overflow-y:auto;min-width:170px}
+#game.imperial-prototype .imperial-menu-flyout .act{min-height:29px;padding:5px 8px}
+#game.imperial-prototype .imperial-menu-flyout .phase4-victory{background:#d4af37;color:#18150d;font-weight:800}
+#game.imperial-prototype .hq-toggle[data-level="ready"]{background:#205a36;color:white;border-color:#6cba80}
+#game.imperial-prototype .hq-toggle[data-level="not-ready"]{background:#a95c16;color:white;border-color:#e6aa58}
+#game.imperial-prototype .hq-toggle[data-level="warning"]{background:#8b2929;color:white;border-color:#eb8075}
+#game.imperial-prototype .sheet .tc.bt{border:2px solid #bf952e;box-shadow:inset 0 0 0 1px #ebc76c}
+#game.imperial-prototype .sheet [data-a="rename"],#game.imperial-prototype .phase3-rename{min-width:25px;min-height:25px;max-width:30px;padding:1px 4px;font-size:16px;letter-spacing:0}
+#game.imperial-prototype .army-row-art>.act.danger{order:9;font-size:10px;min-height:26px;padding:3px 5px;flex:none}
