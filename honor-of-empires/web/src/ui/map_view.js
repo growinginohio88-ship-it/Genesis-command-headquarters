@@ -28,7 +28,7 @@ export function wrapOffsetsForViewport(x0, x1) {
 import { UNIT_BY_ID } from '../data/rules.js';
 import { SEA_ZONES } from '../data/sea_zones.js';
 import { isZone, pointOf } from '../sim/sea.js';
-import { findPath, findFleetPath } from '../sim/orders.js';
+import { findPath, findFleetPath, allied, atWar } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
 import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
@@ -692,14 +692,13 @@ export class MapView {
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
-    this.drawRoads(ctx, vis);
-    this.drawTowns(ctx, vis, s);
+    if(this.cam.z>=2.6){this.drawRoads(ctx,vis);this.drawTowns(ctx,vis,s);}
     this.drawFronts(ctx);
     this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
     this.drawArrows(ctx);
     if (this.cam.z >= LOD.WORK_ICONS) this.drawImprovements(ctx, vis, s);
-    this.drawLandmarks(ctx, vis, s);
+    if(this.cam.z>=3.2)this.drawLandmarks(ctx, vis, s);
     this.drawLabels(ctx, vis, s);
     if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
     this.drawFrontAirCover(ctx);
@@ -932,7 +931,7 @@ export class MapView {
     if (z < 3.2) {
       if (this.mode === 'terrain') return;   // terrain mode is the land itself: no nation names
       // cities as detailed icons once there is room to tell them apart (borders only further out)
-      const ia = 1;
+      const ia = z>=1.65?Math.min(1,(z-1.65)/.25):0;
       if (ia > 0) {
         const list = [];
         for (const g of vis) {
@@ -949,10 +948,11 @@ export class MapView {
           const r = Math.min(7,1.8+Math.max(1,city.level||1)*.65+(cap?1.4:0)), p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y;
           if (x < -r || x > this.CW + r || y < -r || y > this.CH + r) continue;
           if (placed.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + 1)) continue;   // keep the map legible: no stacked icons
-          const img = citySprite(civ, g.id, city);
           placed.push({ x, y, r });
-          this.settlementDot(ctx,x,y,city.level,cap,city.ruins?'#756d5c':hsl(civ.color,18,1));
-          this.hit(x,y,Math.max(7,r),{kind:'city',tid:g.id,img});
+          const pid=st.playerCivilizationId,color=civ.id===pid?'#ffffff':atWar(st,pid,civ.id)?'#e54c4c':allied(st,pid,civ.id)?'#438eff':'#9d9d9d';
+          this.settlementDot(ctx,x,y,city.level,cap,color);
+          this.hit(x,y,Math.max(7,r),{kind:'city',tid:g.id});
+          if(z<3.2)continue;
           // its most pressing status (siege, plague, unrest…) as a small badge on the rim (0.35)
           const top = this.isVisible(g.id) ? this.statusesOf(g.id).find(q => STATUS[q.id].major) : null;
           if (top) this.drawStatus(ctx, top, x + r * 0.78, y - r * 0.72, Math.max(12, r * 0.95), g.id);
@@ -1055,7 +1055,7 @@ export class MapView {
         if (shown) {
           const status = plan ? 'under_construction' : ruin ? 'burned_ruined' : null;
           const owner = ruin ? st.civilizations[ruin.ownerId] || civ : civ;
-          if(z<3.2){if(!town&&!ruin)return;const r=this.settlementDot(ctx,p.x,p.y,Math.max(1,shown.level-1),false,ruin?'#756d5c':owner?hsl(owner.color,18,1):'#ddcdae');this.hit(p.x,p.y,Math.max(r,6),{kind:'town',tid:g.id,site:i});return;}
+          if(z<4.2){if(!town&&!ruin)return;const r=this.settlementDot(ctx,p.x,p.y,Math.max(1,shown.level-1),false,ruin?'#756d5c':owner?hsl(owner.color,18,1):'#ddcdae');this.hit(p.x,p.y,Math.max(r,6),{kind:'town',tid:g.id,site:i});return;}
           const art = townArtImages(owner, g.id, shown, status, z < 3.2);
           const r = r0 * (0.75 + 0.25 * shown.level);
           const city = st.cities?.[g.id];
