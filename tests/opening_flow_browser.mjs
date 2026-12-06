@@ -73,6 +73,13 @@ try{
   await page.locator('#sheet-back').click();
   assert.equal(await page.locator('#sheet-title').innerText(),'Cities');
   await page.locator('#sheet-x').click();
+  await page.locator('#nav [data-nav="military"]').click();
+  assert.ok(await page.locator('#sheet-tabs [data-tab="forces"]').isVisible());
+  await page.locator('#sheet-tabs [data-tab="battles"]').click();
+  assert.match(await page.locator('#sheet-title').innerText(),/BATTLES/);
+  await page.locator('#sheet-tabs [data-tab="history"]').click();
+  assert.ok(await page.locator('[data-a="timelapse"]').isVisible());
+  await page.locator('#sheet-x').click();
 
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {

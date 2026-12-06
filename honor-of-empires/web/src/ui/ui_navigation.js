@@ -14,9 +14,9 @@ export function replacePanel(root,html,previous){
 }
 const words=s=>String(s||'').replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
 export function orderTitle(o,{state,unit,building,tech,government,law,decision,wonder,territory}){
- const target=state.civilizations?.[o.targetCivId]?.displayName, army=state.armies?.[o.armyId]?.name, city=state.cities?.[o.territoryId]?.name||(o.territoryId&&territory(o.territoryId)), destination=o.toTerritoryId||o.destinationId||o.targetTerritoryId||o.to;
- const names={build:building[o.buildingId]?.name,recruit:unit[o.unitId]?.name,research:tech[o.techId]?.name,set_government:government[o.governmentId||o.government]?.name,pass_law:law[o.lawId]?.name,toggle_law:law[o.lawId]?.name,decision:decision.find(d=>d.id===o.decisionId)?.name,enact_decision:decision.find(d=>d.id===o.decisionId)?.name,build_wonder:wonder[o.wonderId]?.name};
- let title=words(o.type==='diplomacy'?o.action:o.type);
+ const target=state.civilizations?.[o.targetCivId]?.displayName, army=state.armies?.[o.armyId]?.name, city=state.cities?.[o.territoryId]?.name||(o.territoryId&&territory(o.territoryId)), destination=o.toTerritoryId||o.destinationId||o.targetTerritoryId||(['army_move','fleet_move','move'].includes(o.type)?o.targetId:null)||o.to;
+ const names={build:building[o.buildingId]?.name,recruit:unit[o.unitId]?.name,research:tech[o.techId]?.name,set_government:government[o.govId||o.governmentId||o.government]?.name,pass_law:law[o.lawId]?.name,toggle_law:law[o.lawId]?.name,decision:decision.find(d=>d.id===o.decisionId)?.name,enact_decision:decision.find(d=>d.id===o.decisionId)?.name,build_wonder:wonder[o.wonderId]?.name};
+ let title=words(o.type==='diplomacy'?o.action:o.type==='army_move'?o.stance||'move army':o.type);
  if(names[o.type])title+=' '+(o.type==='recruit'?(o.count||1)+' × ':'')+names[o.type];
  if(army)title+=' · '+army;if(city)title+=' · '+city;if(target)title+=' · '+target;
  if(destination&&typeof destination==='string')title+=' → '+(state.cities?.[destination]?.name||territory(destination)||destination);
