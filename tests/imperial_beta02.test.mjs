@@ -36,7 +36,7 @@ test('Beta 03 exposes floating utilities, city navigation, and explicit destruct
  assert.ok(ui.includes("o.type==='disband'"));
  assert.ok(ui.includes("this.confirmAction('Relieve officer?'"));
  assert.ok(!ui.includes('data-ltab="intel"'));
- assert.ok(session.includes("['assign_gp','assign_council','rename'].includes(order.type)"));
+ assert.ok(session.includes("['assign_gp','assign_council','rename','create_front','set_front'"));
  assert.ok(session.includes('applyOrder(draft, order, {})'));
 });
 
@@ -60,4 +60,20 @@ test('Beta 03 appointments, replacement, relief and city rename take effect with
  assert.equal(session.state.cities[tid].name,'New Capital');
  assert.equal(session.state.turn,turn);
  assert.equal(session.pending.length,0);
+});
+
+test('Beta 04 menu, tech branch organization, HQ triage and victory rules',()=>{
+ const ui=readFileSync(root+'src/ui/game_ui.js','utf8');
+ const victory=readFileSync(root+'src/sim/victory.js','utf8');
+ const map=readFileSync(root+'src/ui/map_view.js','utf8');
+ assert.ok(ui.includes('phase4-folder-tabs'));
+ assert.ok(ui.includes('id="imperial-era-map"'));
+ assert.ok(ui.includes('id="imperial-victory"'));
+ assert.ok(ui.includes('NOT READY'));
+ assert.ok(!ui.includes('VICTORY PATHS · GRADE'));
+ assert.ok(!ui.includes('READY TO RESEARCH <small>'));
+ assert.ok(!victory.includes('minPeacefulTurns'));
+ assert.ok(!victory.includes('state.turn > 5'));
+ assert.ok(!victory.includes('state.turn > 10'));
+ assert.ok(map.includes('z>=1.65'));
 });
