@@ -5,74 +5,53 @@
  *   - Explicit AudioContext.resume() before playback on background resume (visibilitychange / Capacitor appStateChange)
  *   - Monotonic playToken to prevent crossfade collisions on rapid mood/era changes
  *   - Automatic error recovery so a failed decode never leaves the game silent
- *   - Extended era-compatible pools + 3-track history memory + gentle quiet breath so long eras stay rich and varied */
+ *   - Four musical periods, 24 rotating peace/war tracks and title theme; full original recordings retained in source */
 const DIR = 'src/audio/';
 export const MENU_TRACK = { file: 'menu_valkyries.webm', title: 'Ride of the Valkyries', by: 'Wagner · Ulm Philharmonic', level: 0.7 };
 
 const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
 
-/** Signature peace and war playlists by era. */
-export const PLAYLISTS = {
-  ancient: {
-    peace: [T('ancient_peace_that_zen_moment', 'That Zen Moment'), T('ancient_peace_gymnopedie_no_1', 'Gymnopédie No. 1', 'Kevin MacLeod (Satie)'), T('ancient_peace_morning', 'Morning'), T('ancient_peace_ancient_rite', 'Ancient Rite'), T('ancient_peace_temple_of_the_manes', 'Temple of the Manes')],
-    war: [T('ancient_war_rites', 'Rites'), T('ancient_war_stormfront', 'Stormfront'), T('ancient_war_drums_of_the_deep', 'Drums of the Deep'), T('ancient_war_firesong', 'Firesong')],
+/** CEO-approved four-period soundtrack: 24 campaign tracks plus title theme. */
+export const MUSIC_PERIODS = Object.freeze({
+  civilization: {
+    peace: [T('ancient_peace_that_zen_moment','That Zen Moment'), T('bronze_peace_desert_city','Desert City'), T('iron_peace_moorland','Moorland')],
+    war: [T('ancient_war_rites','Rites'), T('bronze_war_celtic_impulse','Celtic Impulse'), T('iron_war_five_armies','Five Armies')]
   },
-  bronze: {
-    peace: [T('bronze_peace_meditation_impromptu_01', 'Meditation Impromptu 01'), T('bronze_peace_sovereign', 'Sovereign'), T('bronze_peace_evening', 'Evening'), T('bronze_peace_desert_city', 'Desert City'), T('bronze_peace_ishikari_lore', 'Ishikari Lore')],
-    war: [T('bronze_war_celtic_impulse', 'Celtic Impulse'), T('bronze_war_interloper', 'Interloper'), T('bronze_war_curse_of_the_scarab', 'Curse of the Scarab'), T('bronze_war_achaidh_cheide', 'Achaidh Cheide')],
+  kingdoms: {
+    peace: [T('medieval_peace_the_britons','The Britons'), T('renaissance_peace_suonatore_di_liuto','Suonatore di Liuto'), T('renaissance_peace_angevin','Angevin')],
+    war: [T('medieval_war_crusade','Crusade'), T('renaissance_war_prelude_and_action','Prelude and Action'), T('renaissance_war_machinations','Machinations')]
   },
-  iron: {
-    peace: [T('iron_peace_moorland', 'Moorland'), T('iron_peace_meditation_impromptu_02', 'Meditation Impromptu 02'), T('iron_peace_sovereign_quarter', 'Sovereign Quarter'), T('iron_peace_eastern_thought', 'Eastern Thought'), T('iron_peace_arcadia', 'Arcadia')],
-    war: [T('iron_war_five_armies', 'Five Armies'), T('iron_war_grave_blow', 'Grave Blow'), T('iron_war_clash_defiant', 'Clash Defiant'), T('iron_war_movement_proposition', 'Movement Proposition')],
+  industry: {
+    peace: [T('industrial_peace_meditation_impromptu_03','Meditation Impromptu 03'), T('industrial_peace_danse_morialta','Danse Morialta'), T('industrial_peace_frost_waltz','Frost Waltz')],
+    war: [T('industrial_war_the_escalation','The Escalation'), T('industrial_war_industrial_revolution','Industrial Revolution'), T('alternate_alt_black_vortex','Black Vortex')]
   },
-  medieval: {
-    peace: [T('medieval_peace_the_britons', 'The Britons'), T('medieval_peace_dreamy_flashback', 'Dreamy Flashback'), T('medieval_peace_pippin_the_hunchback', 'Pippin the Hunchback'), T('medieval_peace_folk_round', 'Folk Round')],
-    war: [T('medieval_war_the_pyre', 'The Pyre'), T('alternate_alt_the_descent', 'The Descent'), T('medieval_war_crusade', 'Crusade'), T('medieval_war_darkest_child', 'Darkest Child')],
-  },
-  renaissance: {
-    peace: [T('renaissance_peace_angevin', 'Angevin'), T('renaissance_peace_the_forest_and_the_trees', 'The Forest and the Trees'), T('renaissance_peace_suonatore_di_liuto', 'Suonatore di Liuto'), T('renaissance_peace_master_of_the_feast', 'Master of the Feast')],
-    war: [T('renaissance_war_angevin_b', 'Angevin B'), T('renaissance_war_volatile_reaction', 'Volatile Reaction'), T('renaissance_war_prelude_and_action', 'Prelude and Action'), T('renaissance_war_machinations', 'Machinations')],
-  },
-  industrial: {
-    peace: [T('industrial_peace_meditation_impromptu_03', 'Meditation Impromptu 03'), T('alternate_alt_at_rest', 'At Rest'), T('industrial_peace_frost_waltz', 'Frost Waltz'), T('industrial_peace_danse_morialta', 'Danse Morialta')],
-    war: [T('industrial_war_1812_overture', '1812 Overture', 'Tchaikovsky · Skidmore College Orchestra'), T('alternate_alt_black_vortex', 'Black Vortex'), T('industrial_war_the_escalation', 'The Escalation'), T('industrial_war_industrial_revolution', 'Industrial Revolution')],
-  },
-  modern: {
-    peace: [T('modern_peace_vibing_over_venus', 'Vibing Over Venus'), T('modern_peace_dreams_become_real', 'Dreams Become Real'), T('modern_peace_space_1990', 'Space 1990'), T('modern_peace_comfortable_mystery', 'Comfortable Mystery'), T('modern_peace_impact_prelude', 'Impact Prelude')],
-    war: [T('modern_war_controlled_chaos', 'Controlled Chaos'), T('modern_war_night_of_chaos', 'Night of Chaos'), T('modern_war_constance', 'Constance'), T('modern_war_nerves', 'Nerves')],
-  },
-  future: {
-    peace: [T('futuristic_peace_mesmerizing_galaxy_loop', 'Mesmerizing Galaxy Loop'), T('futuristic_peace_equatorial_complex', 'Equatorial Complex'), T('futuristic_peace_space_1990_b', 'Space 1990-B'), T('futuristic_peace_lightless_dawn', 'Lightless Dawn'), T('futuristic_peace_floating_cities', 'Floating Cities')],
-    war: [T('futuristic_war_brain_dance', 'Brain Dance'), T('futuristic_war_oppressive_gloom', 'Oppressive Gloom'), T('futuristic_war_the_complex', 'The Complex'), T('futuristic_war_future_gladiator', 'Future Gladiator')],
-  },
-};
-
-/** Historically compatible neighboring-era secondary tracks woven into long eras (~35% weight after signature tracks)
- *  so 2-track eras never rigidly ping-pong A -> B -> A -> B during 120-250 turn campaigns. */
-const ERA_NEIGHBORS = {
-  ancient:     { peace: ['bronze'], war: ['bronze'] },
-  bronze:      { peace: ['ancient', 'iron'], war: ['ancient', 'iron'] },
-  iron:        { peace: ['bronze', 'medieval'], war: ['bronze', 'medieval'] },
-  medieval:    { peace: ['iron', 'renaissance'], war: ['iron', 'renaissance'] },
-  renaissance: { peace: ['medieval', 'industrial'], war: ['medieval', 'industrial'] },
-  industrial:  { peace: ['renaissance', 'iron'], war: ['renaissance', 'modern'] },
-  modern:      { peace: ['industrial', 'future'], war: ['industrial', 'future'] },
-  future:      { peace: ['modern'], war: ['modern'] },
-};
-
-function extendedPoolFor(eraId, mood) {
-  const seen = new Set((PLAYLISTS[eraId]?.[mood] || []).map(t => t.file));
-  const out = [];
-  for (const nb of (ERA_NEIGHBORS[eraId]?.[mood] || [])) {
-    for (const t of (PLAYLISTS[nb]?.[mood] || [])) {
-      if (!seen.has(t.file)) { seen.add(t.file); out.push(t); }
-    }
+  tomorrow: {
+    peace: [T('modern_peace_dreams_become_real','Dreams Become Real'), T('futuristic_peace_mesmerizing_galaxy_loop','Mesmerizing Galaxy Loop'), T('futuristic_peace_floating_cities','Floating Cities')],
+    war: [T('modern_war_controlled_chaos','Controlled Chaos'), T('futuristic_war_future_gladiator','Future Gladiator'), T('futuristic_war_the_complex','The Complex')]
   }
-  return out;
+});
+export const ERA_MUSIC_PERIOD = Object.freeze({
+  ancient:'civilization', bronze:'civilization', iron:'civilization',
+  medieval:'kingdoms', renaissance:'kingdoms', industrial:'industry', world_wars:'industry',
+  modern:'tomorrow', future:'tomorrow'
+});
+export function musicPeriod(eraId) { return ERA_MUSIC_PERIOD[eraId] || 'civilization'; }
+// Retain the era-indexed public interface for any existing consumers.
+export const PLAYLISTS = Object.freeze(Object.fromEntries(Object.entries(ERA_MUSIC_PERIOD).map(([era,period])=>[era,MUSIC_PERIODS[period]])));
+export const SOUNDTRACK_FILES = Object.freeze([MENU_TRACK.file,...Object.values(MUSIC_PERIODS).flatMap(p=>[...p.peace,...p.war].map(t=>t.file))]);
+
+/** Choose a randomized rotation without repeating either of the last two tracks. */
+export function pickMusicTrack(list, history=[], random=Math.random) {
+  if (!list.length) return null;
+  if (list.length===1) return list[0];
+  let pool=list.filter(t=>!history.slice(-2).includes(t.file));
+  if(!pool.length) pool=list.filter(t=>t.file!==history.at(-1));
+  if(!pool.length) pool=list;
+  return pool[Math.floor(random()*pool.length)];
 }
 
 /** The slider's top stays well under full level: music sits beneath the game, it does not lead it. */
-const CEIL = 0.55, FADE = 2.2, QUIET_BREATH_MS = 3200;
+const CEIL = 0.55, FADE = 2.2, QUIET_BREATH_MS = 350;
 let ctx = null, prefs = { music: true, musicVol: 25 };
 const decks = [];         // two { el, gain } players for crossfades
 let live = -1;            // index of the deck now sounding
@@ -146,20 +125,7 @@ function ramp(d, to, secs) {
   step();
 }
 
-function pick(scene) {
-  const primary = scene.list || [];
-  if (primary.length === 1 && !(scene.extra?.length)) return primary[0];
-  const hist = recent.get(scene.key) || [];
-  const lastFile = hist[hist.length - 1];
-  // First track in a new era/mood always comes from that era's signature playlist
-  const useExtra = hist.length >= 2 && scene.extra?.length && Math.random() < 0.35;
-  const source = useExtra ? scene.extra : primary;
-  let pool = source.filter(t => !hist.includes(t.file));
-  if (!pool.length) pool = source.filter(t => t.file !== lastFile);
-  if (!pool.length) pool = [...primary, ...(scene.extra || [])].filter(t => t.file !== lastFile);
-  if (!pool.length) pool = primary;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
+function pick(scene) { return pickMusicTrack(scene.list || [], recent.get(scene.key) || []); }
 
 /** Start a track on the idle deck and crossfade to it. */
 function play(track) {
@@ -207,12 +173,12 @@ function next() { if (want) play(pick(want)); }
 /** Scene changes: the menu theme, or an era's peace or war playlist. Re-asking for the same scene does nothing. */
 export function menuMusic() { setScene({ key: 'menu', list: [MENU_TRACK], extra: [], loop: true }); }
 export function eraMusic(eraId, atWar) {
-  const e = PLAYLISTS[eraId] ? eraId : 'ancient';
+  const period = musicPeriod(eraId);
   const mood = atWar ? 'war' : 'peace';
-  setScene({ key: `${e}:${mood}`, list: PLAYLISTS[e][mood], extra: extendedPoolFor(e, mood), loop: false });
+  setScene({ key: `${period}:${mood}`, list: MUSIC_PERIODS[period][mood], loop: false });
 }
 function setScene(scene) {
-  if (want?.key === scene.key && live >= 0 && !decks[live].el.paused) return;
+  if (want?.key === scene.key) return;
   want = scene;
   next();
 }
