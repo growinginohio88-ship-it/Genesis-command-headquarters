@@ -6,6 +6,7 @@ import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
+import { resolveTurnOffThread } from './turn_worker_client.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
@@ -103,7 +104,7 @@ export class Session {
   }
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
-    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
+    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders, remoteTurn: resolveTurnOffThread }));
   }
   static fromEnvelope(envelope) {
     envelope = migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope))));
@@ -111,7 +112,7 @@ export class Session {
     if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
-    const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
+    const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders, remoteTurn: resolveTurnOffThread }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).
     const queued = Array.isArray(envelope.queuedOrders) ? envelope.queuedOrders : [];
     let restored = 0;

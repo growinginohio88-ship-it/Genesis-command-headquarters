@@ -382,7 +382,7 @@ export class GameUI {
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
     if (this.busy) return; this.busy = true;
-    const btn = this.$('t-end'); btn.disabled = true; btn.textContent = '…';
+    const btn = this.$('t-end'); btn.disabled = true; btn.textContent = 'RESOLVING…'; btn.setAttribute('aria-busy','true');
     let r = null;
     try {
       this.cancelTargeting();
@@ -392,9 +392,9 @@ export class GameUI {
       console.error('End turn failed', err);
       this.toast('The turn could not be completed. Your last autosave is safe.', true);
     } finally {
-      btn.disabled = false; btn.textContent = 'END TURN'; this.busy = false;
+      btn.disabled = false; btn.textContent = 'END TURN'; btn.removeAttribute('aria-busy'); this.busy = false;
     }
-    if (!r?.advanced) return;
+    if (!r?.advanced) { if (r?.reason) { this.setPlay(0); this.toast(r.reason + ' · No turn was committed.', true); } return; }
     try { await this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
   }
   /** Everything shown after a turn resolves, one step at a time: turn report → new age → wonder → victory → battles → event. */
