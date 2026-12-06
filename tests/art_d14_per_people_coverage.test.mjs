@@ -74,8 +74,8 @@ test('eight expansion late quarries are distinct transparent direct files, separ
     const data = readFileSync(local);
     assert.equal(data.toString('ascii', 12, 16), 'VP8X');
     assert.ok(data[20] & 0x10, 'WebP must declare alpha');
-    assert.equal(1 + data.readUIntLE(24, 3), 512);
-    assert.equal(1 + data.readUIntLE(27, 3), 512);
+    assert.equal(1 + data.readUIntLE(24, 3), 256);
+    assert.equal(1 + data.readUIntLE(27, 3), 256);
     hashes.add(createHash('sha256').update(data).digest('hex'));
   }
   assert.equal(hashes.size, EXPANSION.length);
@@ -100,8 +100,8 @@ test('early quarry is a distinct transparent direct file, not a reused mine spri
     const data = readFileSync(local);
     assert.equal(data.toString('ascii',12,16),'VP8X');
     assert.ok(data[20] & 0x10);
-    assert.equal(1+data.readUIntLE(24,3),512);
-    assert.equal(1+data.readUIntLE(27,3),512);
+    assert.equal(1+data.readUIntLE(24,3),256);
+    assert.equal(1+data.readUIntLE(27,3),256);
     const hash = createHash('sha256').update(data).digest('hex');
     hashes.add(hash);
     const mineLocal = `honor-of-empires/web/${mine.replace(/^\.\//, '')}`;

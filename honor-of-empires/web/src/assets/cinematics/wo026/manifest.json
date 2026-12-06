@@ -10,9 +10,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "12b34f213bf288e5f86cd7e20322b97339f2fa6090244a623546fa52561f1781",
-      "clip_sha256": "f8f49713b9178a70c1af4e61532c79b619e34a313152613386ce3dc969b1c851",
+      "clip_sha256": "23d4132cc066d39fab38e82f96c6a85d18acbc19dd6669c0d180edabfb4c7c3e",
       "poster_sha256": "343d1a78a2a6b414f951adaac05f0930d610a67d697d038dde2e3d75f93b73b2",
-      "bytes": 752402
+      "bytes": 575565
     },
     {
       "id": "CIN-002",
@@ -22,9 +22,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "204ee171d35866b1e50ea9da16d9043ae3fff22d28916686855399a8484510aa",
-      "clip_sha256": "5607d1dda2b82807d763ffe53c3e59951c867f61442f4046486aeafe673bdcfd",
+      "clip_sha256": "190261f091b91de103702ee82ac95ab285bdd43b54529ac8875a7953983bbfeb",
       "poster_sha256": "8996b55f908cdc7524649db4033bd40fc99011f5ec7f9f2a03d45bd84a59ad1d",
-      "bytes": 675645
+      "bytes": 377985
     },
     {
       "id": "CIN-003",
@@ -34,9 +34,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "9bb507209b3ec29e03c0f11c355d7a6697604e5af8ad064d923bbae5b42133a8",
-      "clip_sha256": "5303c5a74c0f334654d00a9a9751fb4be4281b62163b3e308fb910eb0e028cbd",
+      "clip_sha256": "f25f7796649393eca772e114423eb615b8eb669d6777b81e9c547285f4b84f79",
       "poster_sha256": "2d006256a88a70bd979cdaad94f1a7509a059befc216daa2af19d3601a1aec88",
-      "bytes": 755668
+      "bytes": 554852
     },
     {
       "id": "CIN-004",
@@ -46,9 +46,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "f97a71cf864b5b76c3bc39ce3fe79ffe0c2ceaa15f874997af915c097d022d5d",
-      "clip_sha256": "4891f857c6bb2bddf3af5c9777eb026e05d964513740801943578fff3a68f7e0",
+      "clip_sha256": "4b4fdd915f3071cfae997c298e3f587974d5f5d712d083e07d7532500a8df358",
       "poster_sha256": "69f9d1dfbebebc3a22e8358f75662d3a05589589bc3f61adc77091c168577062",
-      "bytes": 761067
+      "bytes": 681565
     },
     {
       "id": "CIN-005",
@@ -58,9 +58,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "df78ca5c3182a7b4e75c233209bd88d801683c42b6007b762c8b6be99a6ed236",
-      "clip_sha256": "33b07253bfc36efc0bbd437f6fdfe514cd49d80d6da00145f95ad16bb9cc4284",
+      "clip_sha256": "efc525d862811831ad5429389c86eca666d601d6970f1ba33cb6e7511bff192c",
       "poster_sha256": "6f164d1b6a7357a96312940421a3b4717932fedd26d94e713e4c093f3294cebf",
-      "bytes": 651856
+      "bytes": 362275
     },
     {
       "id": "CIN-006",
@@ -70,9 +70,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "e1e8fbf41cd29033818d911bcd50a17d413b832c960056e73043167e4c0def93",
-      "clip_sha256": "55efbaf02107ed411363a4dd52524776cf32ce135104ba5ff0e9ff2c35e5e8ca",
+      "clip_sha256": "0d1a1885ec55da5b2ab2978743b22ff654813f3c249d32d91d4c1225cd2b6df5",
       "poster_sha256": "5bd0041f10230823b71639ccc4dca69ed53c86107c0e9b408d5fdd9302fcffcb",
-      "bytes": 724162
+      "bytes": 420551
     },
     {
       "id": "CIN-007",
@@ -82,9 +82,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "5abb382afdd509eff3260c788c4982564eedccfac28bedd69fe4499ecbb51049",
-      "clip_sha256": "9f773d3c128ad724465b713589143bb97a243375c87331e5becdc840e1d67a02",
+      "clip_sha256": "6ff9a4139f324cc8f208c3e3fc80acce9644f77b0110a11fa7b90e88d6ec6eb8",
       "poster_sha256": "0ced1ae1bc2afde4ea3770d35bc8ceeb149829cd8bc20cad6589d784c41c1870",
-      "bytes": 763681
+      "bytes": 740970
     },
     {
       "id": "CIN-008",
@@ -94,9 +94,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "75e1f2c28df2b5d254734275c9c9028ea51828946a50075a4911d413bda3d247",
-      "clip_sha256": "fe9a74d254cf1c655b496003f0870f55977a798c7e4f1cf17d28d6b489995a69",
+      "clip_sha256": "5c762583af4604d0667087e626fad553cc5e5bf47edbfd772b21a375e7b63a02",
       "poster_sha256": "980913370662e99cb20067d5aa2e9901a5791b421969ec35a475403a0974d65c",
-      "bytes": 764142
+      "bytes": 451486
     },
     {
       "id": "CIN-009",
@@ -106,9 +106,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "eef75d508215bd2043a37d5ffcad671d225ebebb5ed284562943917a798399f5",
-      "clip_sha256": "fed886f7cec780cae93873d61af30442f0ec1a6073a6bc93d167eebc908f3881",
+      "clip_sha256": "0175dd834a5afffc34adf09f19b1803c32fba4e517d70117b2aa89c1f7525186",
       "poster_sha256": "fa386d0f4f62376826b261aae658fd4f9b3bc2397a85d5bc77d2b3bb4af7cf75",
-      "bytes": 811666
+      "bytes": 760414
     },
     {
       "id": "CIN-010",
@@ -118,9 +118,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "c3dd048bdefa15583e0149be72a898180721965b2218dea39c9c3aed384b3d76",
-      "clip_sha256": "edfc2f8d1a67f6e1ab5cd3bf9ec1c5893405f18027fe53c07150071367265b57",
+      "clip_sha256": "be2015e7573ae154e46f02d626c3edc71fb98c83ba444cada34b8ffc2374fa24",
       "poster_sha256": "b4e4d122bc134379e99bc3c4f4179ef42f3af7f93b38f3cb2f68093b237e4787",
-      "bytes": 760760
+      "bytes": 476940
     },
     {
       "id": "CIN-011",
@@ -130,9 +130,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "8a8fbdbad2c82a6950487c70d5cd2f23240a661019981235b2c426027ba1261e",
-      "clip_sha256": "582db414c823f88c8150fd8c47ee42337b704b06bdd3857ba4aa304f6f641f4a",
+      "clip_sha256": "17d67920ffc1105d2cadbb37b369aadcd6c526e14832dcc6062910738d4be960",
       "poster_sha256": "61f0ef2a6157f0a6705b084c5637892ce46d9693cd6e964eca65e190d70e9309",
-      "bytes": 761287
+      "bytes": 653039
     },
     {
       "id": "CIN-012",
@@ -142,9 +142,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "8472867871de4ab1975d6b77ea6ddcfdc6cd2cf7dcb823383ad82e8a6cec3dee",
-      "clip_sha256": "36944ba5299985c91a7f6fc399e2459ce6529a839319f7ce779f2403266f4f7e",
+      "clip_sha256": "7099fea732583bf17c65fdbfa886766ebf6eeed71836a11168099b159c4de4ab",
       "poster_sha256": "ffa3f57d2c5c36530e34d0eef01f3a6312f38a273c744d136dd9534d6147c819",
-      "bytes": 748390
+      "bytes": 466552
     },
     {
       "id": "CIN-013",
@@ -154,9 +154,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "a343184787938064732db42400bb417462e835bd193f6943625df21e30205116",
-      "clip_sha256": "63eae17176d06d9e91d43002d51016c46c90eb04abf8bed0f583e9e7f1e1e300",
+      "clip_sha256": "5f532c5a2209a276653aca59d89b01787a4de5d787d318046782fb57ef9d52d7",
       "poster_sha256": "425b21b279b8dccf178b291dbed20a0e6a879b782b537bf6119be8131e4f8409",
-      "bytes": 605204
+      "bytes": 358552
     },
     {
       "id": "CIN-014",
@@ -166,9 +166,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "13d5af764287e34f8ce18cb7d4954507b678523f43a07d60798f3e1df9357a29",
-      "clip_sha256": "21c3b813f856e511d33d31fb355fff9c116a5898af8d2cca04cd0a8cb8519d00",
+      "clip_sha256": "a8ba6c80b41a64b82bd7978aca2734064dec4e290ac6a5e5bde0988e18df5eef",
       "poster_sha256": "dc05c4c2271246c3a8055da0f79e0c1fe93d7326203eb655ef65c9e6235efe00",
-      "bytes": 765955
+      "bytes": 469850
     },
     {
       "id": "CIN-015",
@@ -178,9 +178,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "e49bc4e6a49fdad6105403a19a33c5b135300df3a11cfaae904294138f885a57",
-      "clip_sha256": "2a76b77ff71580b0f1342def4d4b516c74d83ccbe44cbc35dc52b5b993d0aa7d",
+      "clip_sha256": "c868fe9f0aa88a921c200e26478be1be9e478c88d217455cd5ea699c56596347",
       "poster_sha256": "fea2388c503cd0d584ea984ed266dbd40f5464a672e7f261d82cd9ac4dfad96a",
-      "bytes": 764728
+      "bytes": 520713
     },
     {
       "id": "CIN-016",
@@ -190,9 +190,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "2b4e5b4c571e5a88a070b71779426c28e899242b6785430eb66b1d48fdb53e9a",
-      "clip_sha256": "8a792fcd8537a3febb9e9b6a6eae6d14f1dbb178be01513a9865a661ecb1d614",
+      "clip_sha256": "ae8dade2ea35588c765ce16accd2e9c53b8576a8540c13f5a5df3a8831684b5e",
       "poster_sha256": "e8b9ddeabdfb1119443267e724e14466f754ca064f56273614481c057d688609",
-      "bytes": 745921
+      "bytes": 566111
     },
     {
       "id": "CIN-017",
@@ -202,9 +202,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "1190f25f3dc1fa0ca3d3d2a9374555ae62d93ec74697e229c2a365e4022f841f",
-      "clip_sha256": "b6520a03e952a2d733e1079f397ceac3abda3aa5ae506262d763acac3f7388a6",
+      "clip_sha256": "9533dfeb067977b2e5f335df85c00c28e93b9c83847dc6c8a5db07742790179a",
       "poster_sha256": "ed28b8828f981ae1c27f76ea9cd610edbab11db7ca82c3175e8a915265fb916a",
-      "bytes": 773051
+      "bytes": 515546
     },
     {
       "id": "CIN-018",
@@ -214,9 +214,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "952e3f95e41b440fd366ec07c2f7b4971e81a50236fdf98a14f1cd94b8b40519",
-      "clip_sha256": "39e42c61b582ccf7ed7f8f3a481f1d3446d30a45f1eea72212c3bb55df403b1b",
+      "clip_sha256": "def9cc51ffdeb6adde09c82cdc6ca7c5df7b5b5892a523e38cc19b1678a6fb5a",
       "poster_sha256": "8b9b8aaa2fe1a114a9ac5be02d16f9a4390c153a6afa0382b36f526a33369220",
-      "bytes": 776204
+      "bytes": 535401
     },
     {
       "id": "CIN-019",
@@ -226,9 +226,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "12f5d74c7330255d72c191e106ebfa0d76110ad14b47d649bc2fbae3404c2f6f",
-      "clip_sha256": "b765e8d0d9a1e6c5d7b27ab9c4f020b1763fcce4ce02cfda8eac1c262693284e",
+      "clip_sha256": "d0f368d078ff2ee8733446b6a59b31345faa80c6099e3679256944d803913908",
       "poster_sha256": "f3f7dead3d63f04a72419efe2ac9bc0997e8fa737fcf9596e49e4ddffb5f30c0",
-      "bytes": 765022
+      "bytes": 568613
     },
     {
       "id": "CIN-020",
@@ -238,9 +238,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "ac9b2c08926876cce1f387d95e4177b4324c7da870aa408c2d27fc749c09f185",
-      "clip_sha256": "655926e97a326f02c8bee241c7ef48ac7c70c855c9a8d1b2dbad05563be0f543",
+      "clip_sha256": "b2391e30886f677196d33550ebf10d18b6ae2c772ba116ce3171aaa195ec6204",
       "poster_sha256": "cbe1e6c5a48bdbfaeeb995c1120efd7954cdc6e3dc4c032a4e8c53c55acc87e5",
-      "bytes": 790733
+      "bytes": 686895
     },
     {
       "id": "CIN-021",
@@ -250,9 +250,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "02c9a0bf8d17ea07bd79b1adef9a20505560df7f3e1f620b6abaa4e153126b20",
-      "clip_sha256": "5551bc62759fefcc7c77dae64b7d50e5946ba30e882a194d90811b4cbaa5f9b1",
+      "clip_sha256": "b4414d5b0025c093b1bab7abf99dcbee1b87df278b1b65a771d945bcd90149ae",
       "poster_sha256": "1c5654dd0bce13c8e1eade7b8d4d42f8a015eac3c5bea811f11c7366d6d48aee",
-      "bytes": 755555
+      "bytes": 441835
     },
     {
       "id": "CIN-022",
@@ -262,9 +262,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "fc13c0214d14f9ea0636e177110d86acec8d795fe1147e23797632ae693ec449",
-      "clip_sha256": "de4ca3908c508790b001b74b5d9ecd1ad6a5a567faebae4291ef0596fd57de02",
+      "clip_sha256": "57c3dfcb9c74e289fa2fec36a160d757cc4532851a6665acbdd2c8fb57e737d5",
       "poster_sha256": "68ffa9b1b346f09f9473b56199054ba557a2d2442a53fcf8797f9ca2ed2b83b4",
-      "bytes": 778588
+      "bytes": 747702
     },
     {
       "id": "CIN-023",
@@ -274,9 +274,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "83d4fa7a9f5e7b40e0d47d64814442ad211054e298e3582a68416e302e8812e7",
-      "clip_sha256": "5487d35439ef2f4d363548ed2c19b6945dec6498b9b040c2e243cdc096dfbbf0",
+      "clip_sha256": "60170da59b9adf2af8f3243e62dea6a2250a0fe0b173ffc60c9e43e9780f56ca",
       "poster_sha256": "88b77d5815c750859dd5e6af3b558377112c97f35596c0a7e9c2acf15b02cdf6",
-      "bytes": 744350
+      "bytes": 540252
     },
     {
       "id": "CIN-024",
@@ -286,9 +286,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "247b96cd99ae912e8e9d87617e15f8fdb9892c25fc511a819773cb08c65dcdd8",
-      "clip_sha256": "0638f01c0a930801710b25d10c9784ab30cf09366bb7644dd75477b7d27310af",
+      "clip_sha256": "5bd53528a9e6df7617df6911373135b56843ce0367e4c658d4ee76904c927cb7",
       "poster_sha256": "ce8a0c7788dc77cc2f8e815d0cb0e837c95ce423507eece456ad11a13205444e",
-      "bytes": 760913
+      "bytes": 583818
     },
     {
       "id": "CIN-025",
@@ -298,9 +298,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "846d4701678f9af966a846d023a3ab84c7831285872c49d034a3d4f671c90557",
-      "clip_sha256": "2c0501fdef4199afe382980621fd29ce9811bbb44ae0c76efc58482f9125687f",
+      "clip_sha256": "6e9e2a6d12d9373f0d9ecda553335a08d932d3ad5fff6171b1fab4d74a2221df",
       "poster_sha256": "54e479bd3abd45a2cfd8d52d2cc5035cf337375d5733ea62ee6f39bd7435ab40",
-      "bytes": 746403
+      "bytes": 527201
     },
     {
       "id": "CIN-026",
@@ -310,9 +310,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "c79b3763313e5893cd143316ccee1b426c6a2de72d5a5ba78e8daa2411a25f90",
-      "clip_sha256": "6408cbcf429a3ecd63421c9b03e25b360550203a8f18e1a0b9212656101eae69",
+      "clip_sha256": "72bc81818d4ca2e925a711e3031a6ec7f9297657f0d82dd82ee852c8bb1f2e0f",
       "poster_sha256": "14450ce38638cec6804f3122e703fcb49b966f7c116bcad8723829100ee1e93c",
-      "bytes": 756780
+      "bytes": 509123
     },
     {
       "id": "CIN-027",
@@ -322,9 +322,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "b949c39f5f818a800f24c10b13478a8d24cbf9963cd36c9ab37b007258635328",
-      "clip_sha256": "171a6844f5daf206d6229177e4516f064266d2314d7a140ef3229ed2728d1f52",
+      "clip_sha256": "a2a603fa94b4d5d58bba5d66c1560276a88e9f8213d0517a01f590059cc99f9b",
       "poster_sha256": "6968a8a2f269aca9796ea31126322b52f9c42667d64ee7d6f03d620ffeccca4d",
-      "bytes": 744990
+      "bytes": 622712
     },
     {
       "id": "CIN-028",
@@ -334,9 +334,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "825646a300000d239eb016bd9fe8848f2c1424859b631316a8b688a0e3bdac79",
-      "clip_sha256": "98f9e37347326a7f2214b2b8a419830dec50eaa51c94f1285bda15634a7a3e2a",
+      "clip_sha256": "51045afeb759afc045d5517943df2f7930653737322e11d6a92d964f67d0598d",
       "poster_sha256": "c072130ebfa886aa7c5e76703903be03fb6b37aa74a3836c61cf29d3248c8f7e",
-      "bytes": 744417
+      "bytes": 542609
     },
     {
       "id": "CIN-029",
@@ -346,9 +346,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "77b23f8017b61b7e68e9c55f6a7f251e516ab8a86c592abd75feb8ee4561eba7",
-      "clip_sha256": "ed3a2067fb114d988bc737c787086d6c3e4e3647de7aee5fce6cdc7635515539",
+      "clip_sha256": "d1b4a4e2afe470cc236ef6d9029d3c25b58057f6ff2c1c51c373d2d626e575d5",
       "poster_sha256": "e79fb14f462103bc9a3d31268a01f4e9d57e400085c7f4d900f67be6dbbf7871",
-      "bytes": 754498
+      "bytes": 552563
     },
     {
       "id": "CIN-030",
@@ -358,9 +358,9 @@
       "width": 800,
       "height": 450,
       "source_sha256": "c5676f3de69f8ff565c4986e48325451f7725f861b94585ea4fdff89f45ae333",
-      "clip_sha256": "2e4ffac58daaf624643c5ae83851373b3e23cf5f246e01fbad6461fcd6781f83",
+      "clip_sha256": "ebf3ef8628433dd24bfad2ad41d93cdae0d71401076ebf2a93bc35e01bdd0ae6",
       "poster_sha256": "7b70958a782f8af5e92243acad8a68da4248a67e8ceddbe8e3efed25f18610d0",
-      "bytes": 749466
+      "bytes": 505698
     }
   ]
 }
