@@ -1141,3 +1141,12 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .sheet .tc.bt{border:2px solid #bf952e;box-shadow:inset 0 0 0 1px #ebc76c}
 #game.imperial-prototype .sheet [data-a="rename"],#game.imperial-prototype .phase3-rename{min-width:25px;min-height:25px;max-width:30px;padding:1px 4px;font-size:16px;letter-spacing:0}
 #game.imperial-prototype .army-row-art>.act.danger{order:9;font-size:10px;min-height:26px;padding:3px 5px;flex:none}
+
+#game.imperial-prototype .hq-light[data-level="ready"]{background:#56a668;border-color:#a2d4a2}
+#game.imperial-prototype .hq-light[data-level="not-ready"]{background:#d88b29;border-color:#ffd19a}
+#game.imperial-prototype .hq-light[data-level="warning"]{background:#c73737;border-color:#ffb6aa}
+#game.imperial-prototype .hud-nav .navi{width:26px;height:26px;color:#e8c676}
+#game.imperial-prototype .hud-nav button[aria-pressed="true"] .navi{color:#fff1ba}
+#game.imperial-prototype .hud-top .chip .gi-res{width:24px;height:24px}
+#game.imperial-prototype .sheet .option-help{vertical-align:middle;min-width:23px;min-height:23px;padding:0;margin-left:3px}
+#game.imperial-prototype .modal .card .row{min-height:36px}
