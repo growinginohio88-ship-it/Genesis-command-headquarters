@@ -1,0 +1,25 @@
+name: Original audio production candidates
+on:
+  pull_request:
+    branches: [main]
+    paths: ['tools/produce_hoe_audio.py','.github/workflows/hoe-audio-production.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install sample renderer
+        run: sudo apt-get update && sudo apt-get install -y fluidsynth fluid-soundfont-gm ffmpeg
+      - name: Retrieve licensed CC0 Foley pack
+        run: |
+          curl -fL --retry 2 --max-time 60 'https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip' -o /tmp/hoe-rpg.zip || rm -f /tmp/hoe-rpg.zip
+      - name: Render original score and Foley candidates
+        run: python3 tools/produce_hoe_audio.py /tmp/hoe-audio /tmp/hoe-rpg.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hoe-original-audio-candidate
+          path: /tmp/hoe-audio/
