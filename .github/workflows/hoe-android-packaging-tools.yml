@@ -1,0 +1,25 @@
+name: Android packaging repair tools
+on:
+  push:
+    branches: ["eng/beta-lossless-size-optimization"]
+    paths: [".github/workflows/hoe-android-packaging-tools.yml"]
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtain Android SDK signing and alignment tools
+        run: |
+          p="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -f "$p/lib/apksigner.jar" ]; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" >/dev/null; fi
+          mkdir -p repair-tools
+          cp "$p/lib/apksigner.jar" repair-tools/
+          cp "$p/zipalign" repair-tools/
+          if [ -d "$p/lib64" ]; then cp -r "$p/lib64" repair-tools/; fi
+          sha256sum repair-tools/apksigner.jar repair-tools/zipalign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-packaging-repair-tools
+          path: repair-tools/
+          retention-days: 1
