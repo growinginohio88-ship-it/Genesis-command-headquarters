@@ -5,7 +5,7 @@ import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { createSystems } from './systems.js';
-import { compareOrders, affordable } from './orders.js';
+import { compareOrders, affordable, validateOrder, applyOrder } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
 export const SAVE_PREFIX = 'hoe_core_save_';
@@ -140,6 +140,24 @@ export class Session {
     const st = this.state;
     if (st.campaignRetired) return { accepted: false, reason: 'Campaign has been retired.' };
     const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
+    // Imperial Beta 03: personnel appointments are administrative actions, not turn projects.
+    if (['assign_gp','assign_council','rename'].includes(order.type)) {
+      const pending = this.pending;
+      const result = this.commitImmediate(draft => {
+        const v = validateOrder(order, draft, pending);
+        if (v !== true) return {ok:false, reason:v};
+        if (pending.some(p => (p.type==='assign_gp'||p.type==='assign_council') &&
+          ((order.gpId && p.gpId===order.gpId) ||
+           (order.type==='assign_gp' && p.type===order.type && p.role===order.role && (order.role==='leader'||(order.targetId && p.targetId===order.targetId))) ||
+           (order.type==='assign_council' && p.type===order.type && p.seatId===order.seatId))))
+          return {ok:false,reason:'Cancel the older queued appointment first.'};
+        applyOrder(draft, order, {});
+        for (const a of Object.values(draft.armies)) if(a.owner===order.civId&&!a.generalId) a.auto=false;
+        for (const t of Object.values(draft.territories)) if(t.owner===order.civId&&!t.governorId) t.automation=false;
+        return {ok:true};
+      });
+      return result?.ok ? {accepted:true,immediate:true} : {accepted:false,reason:result?.reason||'Action unavailable.'};
+    }
     const r = this.core.dispatchOrder(order);
     if (this._batch) { if (r.accepted) this._batchAccepted = true; } else this.emit('orders', r);
     return r;
