@@ -141,7 +141,7 @@ export class Session {
     if (st.campaignRetired) return { accepted: false, reason: 'Campaign has been retired.' };
     const order = { orderId: `p-${st.turn}-${String(this.seq++).padStart(6, '0')}`, expectedTurn: st.turn, civId: this.playerId, ...o };
     // Imperial Beta 03: personnel appointments are administrative actions, not turn projects.
-    if (['assign_gp','assign_council','rename','create_front','set_front','set_automation','set_army_auto'].includes(order.type)) {
+    if (['assign_gp','assign_council','rename','create_front','set_front','set_automation','set_army_auto','customize_banner','set_gp_automation','set_bomb_target','disband_front'].includes(order.type)) {
       const pending = this.pending;
       const result = this.commitImmediate(draft => {
         const v = validateOrder(order, draft, pending);
