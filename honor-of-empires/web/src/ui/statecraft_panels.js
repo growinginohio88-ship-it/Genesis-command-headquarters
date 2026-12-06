@@ -57,7 +57,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
   for (const g of people.sort((a, b) => (b.tier || 1) - (a.tier || 1))) {
     const p = careerProgress(g);
     const where = g.role === 'none' || !g.role ? 'in reserve' : g.role === 'governor' ? `governor of ${esc(state.cities[g.assignment]?.name ?? g.assignment)}` : g.role === 'general' ? `commands ${esc(state.armies[g.assignment]?.name ?? '')}` : g.role === 'council' ? `council: ${esc(g.assignment)}` : g.role === 'clergy' ? 'serves the faith' : g.role === 'leader' ? "ruler's chief adviser" : esc(g.role);
-    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
+    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)} <button class="act phase3-rename" data-a="rename" data-kind="gp" data-id="${esc(g.id)}" aria-label="Rename Great Person">✎</button>${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
     const trait = TRAIT_BY_ID[g.trait];
     h += `<details class="tbr"><summary>Manage ${esc(g.name)}</summary>
       <p class="note">Governor: ${fx(trait?.governor)} · General: ${fx(trait?.general)} · Adviser: ${fx(trait?.leader)}</p>
@@ -66,7 +66,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
         ${g.role === 'clergy' ? '' : orderBtn({ type: 'assign_gp', gpId: g.id, role: 'clergy' }, 'APPOINT TO CLERGY', probe)}
         <button class="act" data-a="gov-pick" data-gp="${esc(g.id)}">GOVERNOR…</button>
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
-        <button class="act" data-a="rename" data-kind="gp" data-id="${esc(g.id)}">RENAME</button>
+
       </div></details>`;
   }
   h += `<div class="sec" id="talent-pool">TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES</div>`;
