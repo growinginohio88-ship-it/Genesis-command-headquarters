@@ -215,10 +215,37 @@ export function capacity(state, tid) {
 export const popScale = (eraId) => POP_SCALE[eraId] ?? 1;
 /** Manpower relative to the old flat 8% rule: more people per unit of land, a smaller share called up. */
 export const manpowerFactor = (eraId) => popScale(eraId) * (MOBILISABLE[eraId] ?? 0.05) / BALANCE.manpowerCapShare;
+
+// A breakthrough changes available technology immediately, but population and mobilisation
+// grow into the new era. Historical starts and old saves keep their established era scale.
+function demographicValue(state, civId, field, target) {
+  const civ = state?.civilizations?.[civId], tr = civ?.demographicTransition;
+  const from = tr?.[field];
+  if (!tr || tr.eraId !== civ.eraId || !Number.isFinite(from) || from <= 0 ||
+      !Number.isFinite(tr.startTurn) || !Number.isFinite(tr.turns) || tr.turns <= 0) return target;
+  const progress = Math.max(0, Math.min(1, ((Number(state.turn) || 0) - tr.startTurn) / tr.turns));
+  return progress >= 1 ? target : from * Math.pow(target / from, progress);
+}
+export function populationScaleForCiv(state, civId) {
+  return demographicValue(state, civId, 'fromPopulation', popScale(state?.civilizations?.[civId]?.eraId));
+}
+export function manpowerFactorForCiv(state, civId) {
+  return demographicValue(state, civId, 'fromManpower', manpowerFactor(state?.civilizations?.[civId]?.eraId));
+}
+export function beginDemographicTransition(state, civId, nextEra) {
+  const civ = state?.civilizations?.[civId];
+  if (!civ || nextEra === civ.eraId || !POP_SCALE[nextEra]) return;
+  const fromPopulation = populationScaleForCiv(state, civId);
+  const fromManpower = manpowerFactorForCiv(state, civId);
+  const ratio = Math.max(popScale(nextEra) / fromPopulation, manpowerFactor(nextEra) / fromManpower, 1);
+  // Bound growth to 25% per campaign turn; even small transitions take four turns.
+  const turns = Math.max(4, Math.ceil(Math.log(ratio) / Math.log(1.25)));
+  civ.demographicTransition = { eraId: nextEra, startTurn: Number(state.turn) || 0, turns, fromPopulation, fromManpower };
+}
 /** Real people (thousands) in a nation. */
 export function peopleOf(state, civId) {
   let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) pop += t.pop;
-  return pop * popScale(state.civilizations?.[civId]?.eraId);
+  return pop * populationScaleForCiv(state, civId);
 }
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
 export function unitManpower(unitId) {
@@ -259,7 +286,7 @@ export function territoryYield(state, tid) {
   return {
     food: food * prod, foodUse, wood: wood * prod, stone: stone * prod, gold: gold * prod,
     research: research * prod, influence: influence * prod,
-    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + ((cm.manpowerPct || 0) + (tm.manpowerPct || 0)) / 100) * prod * manpowerFactor(civ?.eraId),
+    manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + ((cm.manpowerPct || 0) + (tm.manpowerPct || 0)) / 100) * prod * manpowerFactorForCiv(state, civId),
     manpowerPop: pop * (1 + (tm.manpowerPct || 0) / 100),
     stability: (tm.stability || 0),
   };

@@ -224,8 +224,8 @@ test('air interception attrition reflects relative fighter strength', () => {
 
 
 test('advanced phases repeat without forcing a victor; lower-tech battles retain their depth', () => {
-  assert.deepEqual(Array.from({length: 8}, (_, i) => engagementPhaseForRound(i + 1, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'opening', 'main_engagement', 'maneuver', 'assessment']);
-  assert.equal(engagementPhaseForRound(4, 3), 'opening');
+  assert.deepEqual(Array.from({length: 8}, (_, i) => engagementPhaseForRound(i + 1, 4)), ['opening', 'main_engagement', 'maneuver', 'assessment', 'main_engagement', 'maneuver', 'assessment', 'main_engagement']);
+  assert.equal(engagementPhaseForRound(4, 3), 'main_engagement');
   assert.equal(engagementPhaseIntensity('engagement'), 1);
   assert.ok(engagementPhaseIntensity('main_engagement') > engagementPhaseIntensity('assessment'));
 });

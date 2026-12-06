@@ -5,7 +5,7 @@ import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultip
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
-import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, tacticalCommandExecution, delegatedBattlePlan, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, phaseCycle, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
+import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, tacticalCommandExecution, delegatedBattlePlan, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
 import { ROUGH } from '../data/combat.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
@@ -50,7 +50,7 @@ import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './resear
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
-import { manpowerFactor } from './effects.js';
+import { manpowerFactorForCiv } from './effects.js';
 import { roman } from '../data/future.js';
 import { isVisibleToCiv, mapSnapshot } from './intelligence.js';
 import { armyPower, legacyScoreForCiv, withLegacyCache } from './legacy_score.js';
@@ -678,7 +678,7 @@ function economyAndUpkeep(s) {
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
-    st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactor(s.civilizations[id].eraId) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
+    st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
     // granaries cap stored food; starvation and bankruptcy have consequences
     const foodCap = nationalFoodCap(s, id, pop);
     st.food = Math.min(st.food, foodCap);
@@ -1050,12 +1050,12 @@ function militaryUpdates(s) {
   for (const t of Object.values(s.territories)) {
     if (!t.owner) continue;
     const city = s.cities[t.id];
-    const here = (landAt.get(t.id) || []).filter(a => s.armies[a.id]);
+    const here = (landAt.get(t.id) || []).filter(a => s.armies[a.id] && unitCount(a.units) > 0);
     if (!here.length) { if (city?.siege) city.siege = null; continue; }
     const besiegers = here.filter(a => atWar(s, a.owner, t.owner) && a.order && (a.order.stance === 'attack' || a.order.stance === 'raid') && a.order.targetId === t.id);
     const defendersField = here.filter(a => a.owner === t.owner || allied(s, a.owner, t.owner));
     if (!besiegers.length) { if (city?.siege) { city.siege = null; } continue; }
-    if (defendersField.length) continue; // field armies must be beaten first
+    if (defendersField.length || besiegers.some(a => here.some(b => b.owner !== a.owner && atWar(s, a.owner, b.owner)))) continue; // contested ground cannot be captured
     const attackerId = besiegers[0].owner;
     const raiders = besiegers.filter(a => a.order.stance === 'raid');
     if (raiders.length === besiegers.length) { raid(s, t, raiders, r); continue; }
@@ -1165,8 +1165,14 @@ function engagementArmies(s, ids) {
   return (ids || []).map(id => s.armies?.[id]).filter(Boolean);
 }
 function averageCombatResolve(s, armies) {
-  if (!armies.length) return 0;
-  return Math.round(armies.reduce((sum, army) => sum + (army.combatResolve ?? 70), 0) / armies.length);
+  let sum = 0, men = 0;
+  for (const army of armies) {
+    const n = countArmiesMen([army]);
+    if (n <= 0) continue;
+    men += n;
+    sum += n * (army.combatResolve ?? 70);
+  }
+  return men ? Math.round(sum / men) : 0;
 }
 function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   if (!engagement || engagement.resolved) return;
@@ -1175,7 +1181,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   if (options.retreatLosers) {
     const losers = attackerWins ? def : att;
     for (const army of losers) {
-      if (!s.armies?.[army.id] || !unitCount(army.units)) continue;
+      if (!s.armies?.[army.id] || army.territoryId !== engagement.territoryId || !unitCount(army.units)) continue;
       // R10: a general's withdrawal pays the same phase-based terms as a player's retreat order.
       const terms = engagement.decidedBy === "withdrawal" ? withdrawalTerms(s, army) : undefined;
       const outcome = retreat(s, army, null, terms);
@@ -1203,13 +1209,13 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   });
   recordBattleStats(s, {
     attArmies: att, defArmies: def, attackerWins,
-    attKia: attLost, defKia: defLost,
-    captives: Math.round((attackerWins ? defLost : attLost) * 0.22),
+    attKia: attStats.killed, defKia: defStats.killed,
+    captives: attackerWins ? defStats.captured : attStats.captured,
   });
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
-  casualtiesToPopulation(s, engagement.attackerId, attLost);
+  casualtiesToPopulation(s, engagement.attackerId, attStats.killed);
   addBattleWarExhaustion(s, engagement.defenderId, defLost);
-  casualtiesToPopulation(s, engagement.defenderId, defLost);
+  casualtiesToPopulation(s, engagement.defenderId, defStats.killed);
   const aCiv = engagement.attackerId, dCiv = engagement.defenderId;
   const name = placeName(s, engagement.territoryId);
   const attGeneral = att[0] ? gpOf(s, att[0])?.name || null : null;
@@ -1231,7 +1237,7 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
     Math.max(1, engagement.rounds || 1) * battleTempo(s.civilizations[aCiv]?.eraId, s.civilizations[dCiv]?.eraId).roundDays;
   const decidedBy = engagement.decidedBy || "collapse";
   if (report) Object.assign(report, { battleDays, durationLabel: battleDurationLabel(battleDays), decidedBy, combatProfile: engagement.combatProfile || null, soundUnitIds: engagement.soundUnitIds || [], phases: (engagement.log || []).map(entry => ({ ...entry })) });
-  const how = decidedBy === "withdrawal" ? ", forcing a withdrawal," : decidedBy === "resolution" ? ", holding the field," : "";
+  const how = decidedBy === "withdrawal" ? ", forcing a withdrawal," : decidedBy === "morale" ? ", breaking enemy morale," : decidedBy === "resolution" ? ", holding the field," : "";
   news(s)({
     kind: engagement.naval ? "navy" : "battle",
     text: (engagement.naval ? "Sea battle off " : "Battle of ") + name + ": " +
@@ -1299,9 +1305,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const domain = naval ? 'naval' : 'land';
   const profile = sharedCombatProfile(s, aCiv, dCiv, domain);
   const tempo = battleTempo(s.civilizations[aCiv]?.eraId, s.civilizations[dCiv]?.eraId);
-  const cycle = phaseCycle(profile, tempo, domain);
   const round = (engagement.rounds || 0) + 1;
-  const phase = cycle[(round - 1) % cycle.length];
+  const place = battleRound(profile, round, tempo, domain);
+  const phase = place.phase;
   const intensity = engagementPhaseIntensity(phase);
   const commanded = prepareBattleRound(s, engagement, att, def, phase, tacticMult);
   const attBefore = countArmiesMen(att), defBefore = countArmiesMen(def);
@@ -1357,10 +1363,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.combatProfile = profile;
   engagement.phase = phase;
   engagement.stage = phaseStage(phase);
-  engagement.cycleLength = cycle.length;
-  engagement.cycle = Math.ceil(round / cycle.length);
-  engagement.nextPhase = cycle[round % cycle.length]; // UI: the phase the next orders are for
-  engagement.nextAssessmentRound = Math.ceil(round / cycle.length) * cycle.length + (round % cycle.length === 0 ? cycle.length : 0);
+  engagement.cycleLength = place.cycleLength;
+  engagement.cycle = place.cycle;
+  engagement.nextPhase = place.nextPhase; // UI: the phase the next orders are for
+  engagement.nextAssessmentRound = place.nextAssessmentRound;
   engagement.battleDays = Number(engagement.battleDays || 0) + tempo.roundDays;
   const tacticIds = armies => [...new Set(armies.map(army => tacticOf(s, army, army.units)).filter(Boolean))];
   const tacticLabel = armies => tacticIds(armies).map(id => TACTICS[id]?.name).filter(Boolean).join(" / ");
@@ -1390,27 +1396,33 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   engagement.cycleTally.pressure += engagement.attackerPressure;
   engagement.cycleTally.rounds += 1;
   clearBattleRound(commanded);
-  const attCollapsed = !att.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.attackerRemaining, deployed: engagement.deployedAttacker, resolve: engagement.attackerResolve });
-  const defCollapsed = !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
+  // Dead or withdrawn contingents cannot inflate the morale of troops still on the field.
+  const moraleBroken = armies => {
+    const living = armies.filter(a => unitCount(a.units) > 0);
+    return living.length > 0 && living.every(a => (a.morale ?? 70) <= 12);
+  };
+  const attMoraleBroken = moraleBroken(att), defMoraleBroken = moraleBroken(def);
+  const attCollapsed = attMoraleBroken || !att.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.attackerRemaining, deployed: engagement.deployedAttacker, resolve: engagement.attackerResolve });
+  const defCollapsed = defMoraleBroken || !def.some(a => unitCount(a.units) > 0) || engagementShouldCollapse({ remaining: engagement.defenderRemaining, deployed: engagement.deployedDefender, resolve: engagement.defenderResolve });
   const defenderPressure = 10000 / Math.max(1, engagement.attackerPressure);
   if (attCollapsed || defCollapsed) {
     const attackerWins = defCollapsed && !attCollapsed ? true : attCollapsed && !defCollapsed ? false : attackerAhead;
-    engagement.decidedBy = "collapse";
+    engagement.decidedBy = (attackerWins ? defMoraleBroken : attMoraleBroken) ? "morale" : "collapse";
     finalizeEngagement(s, engagement, attackerWins, { retreatLosers: true, rng: r });
   } else if (generalsWithdraw(s, att, engagement.attackerResolve, engagement.attackerPressure) || generalsWithdraw(s, def, engagement.defenderResolve, defenderPressure)) {
     // R10: a delegated general breaks off a lost battle; the army falls back with retreat losses.
     engagement.decidedBy = "withdrawal";
     finalizeEngagement(s, engagement, !generalsWithdraw(s, att, engagement.attackerResolve, engagement.attackerPressure), { retreatLosers: true, rng: r });
-  } else if (round % cycle.length === 0) {
-    // R10: at the end of each phase cycle the commanders assess the field. A clear edge over the cycle
-    // decides who holds it; in a close fight a side whose morale has broken withdraws, and if both have
-    // broken the attack stalls. Otherwise the fight goes on into another cycle without a forced victor.
+  } else if (place.endsCycle) {
+    // R10: at the end of each phase cycle the commanders assess the field. Forces that still hold fight
+    // on into another cycle; a side whose morale has given way falls back, and if both have given way a
+    // clear edge over the cycle decides who holds the field, or else the attack stalls.
     const pressure = engagement.cycleTally.pressure / Math.max(1, engagement.cycleTally.rounds);
     let verdict = assessEngagement({ pressure, attackerResolve: engagement.attackerResolve, defenderResolve: engagement.defenderResolve, attackerMorale: averageMorale(att), defenderMorale: averageMorale(def) });
     if (verdict === "stalemate" && !att.every(army => retreatTarget(s, army))) verdict = null; // no way back: the fight goes on
     roundEntry.assessment = verdict ? (verdict === "stalemate" ? "stalemate" : verdict + "_holds") : "continue";
     if (verdict === "attacker" || verdict === "defender") {
-      engagement.decidedBy = "resolution";
+      engagement.decidedBy = "morale";
       finalizeEngagement(s, engagement, verdict === "attacker", { retreatLosers: true, rng: r });
     } else if (verdict === "stalemate") {
       // Both sides are spent: the attack is called off, the attackers fall back, and no one wins.
@@ -1424,7 +1436,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
       delete s.activeEngagements[engagement.key];
     } else if (s.civilizations[aCiv]?.isPlayer || s.civilizations[dCiv]?.isPlayer) news(s)({
       kind: naval ? "navy" : "battle",
-      text: (naval ? "The fleets off " : "The armies at ") + placeName(s, tid) + " regroup after an even fight. The battle goes on.",
+      text: (naval ? "The fleets off " : "The armies at ") + placeName(s, tid) + " take stock. Both sides still hold, so the battle goes on.",
       civIds: [aCiv, dCiv], territoryId: tid, importance: 1,
     });
   } else if (engagement.rounds === 1) {
@@ -1458,7 +1470,7 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
   if (s.engagementHistory.length > 100) s.engagementHistory.splice(0, s.engagementHistory.length - 100);
   news(s)({
     kind: engagement.naval ? 'navy' : 'battle',
-    text: (engagement.naval ? 'Both fleets disengage near ' : 'Both armies disengage at ') +
+    text: (status === 'ceasefire' ? 'A ceasefire ends fighting at ' : engagement.naval ? 'Both fleets disengage near ' : 'Both armies disengage at ') +
       placeName(s, engagement.territoryId) + ' after ' + (engagement.rounds || 0) +
       ' campaign turns. No decisive victory was achieved.',
     civIds: [engagement.attackerId, engagement.defenderId],
@@ -1480,9 +1492,14 @@ function pruneActiveEngagements(s) {
     const defHere = def.filter(a => a.territoryId === engagement.territoryId && unitCount(a.units) > 0);
     if (attHere.length && defHere.length) continue;
     // R10: a side whose armies still exist elsewhere withdrew; a side with no armies left was destroyed.
-    if (attHere.length || defHere.length) engagement.decidedBy = (attHere.length ? def : att).some(a => unitCount(a.units) > 0) ? "withdrawal" : "collapse";
-    if (attHere.length && !defHere.length) finalizeEngagement(s, engagement, true, { retreatLosers: false });
-    else if (defHere.length && !attHere.length) finalizeEngagement(s, engagement, false, { retreatLosers: false });
+    if (attHere.length && !defHere.length) {
+      engagement.decidedBy ||= def.some(a => unitCount(a.units) > 0) ? 'withdrawal' : 'collapse';
+      finalizeEngagement(s, engagement, true, { retreatLosers: false });
+    }
+    else if (defHere.length && !attHere.length) {
+      engagement.decidedBy ||= att.some(a => unitCount(a.units) > 0) ? 'withdrawal' : 'collapse';
+      finalizeEngagement(s, engagement, false, { retreatLosers: false });
+    }
     else { recordEngagementStalemate(s, engagement, 'mutual_withdrawal'); delete s.activeEngagements[engagement.key]; }
   }
 }

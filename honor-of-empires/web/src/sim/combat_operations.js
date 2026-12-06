@@ -95,15 +95,14 @@ const STAGE_RULES = Object.freeze({
     weights: { cav: 1.2, lightcav: 1.25, armor: 1.2, gunship: 1.1 },
     tactics: ['charge', 'armored_breakthrough', 'escort_screen'], plans: { shock_assault: 4, hold_line: 4 },
     commands: ['plan', 'tactic', 'withdraw'],
-    text: 'Commanders take stock while scouts and cavalry screen the lines. A side clearly beaten withdraws and the other holds the field; an even fight goes on. Breaking off is cheaper now.',
+    text: 'Commanders take stock: a side ahead tries a decisive breakthrough, a side behind covers its withdrawal. A side whose morale has given way falls back; if both forces hold, fighting returns to the main engagement. Breaking off is cheaper now.',
   },
 });
 
 /**
- * R10: era-specific battle length. mainRounds: how many rounds the main engagement lasts on land.
- * simpleRounds: rounds of a single-phase battle before the commanders assess it. roundDays: how much
- * fighting one round represents, for reports (a campaign turn still passes per round; the calendar is
- * unchanged).
+ * R10: era-specific battle length. mainRounds: how many rounds the main engagement lasts on land in each
+ * cycle. simpleRounds: rounds in each cycle of a single-phase battle. roundDays: how much fighting one
+ * round represents, for reports (a campaign turn still passes per round; the calendar is unchanged).
  */
 export const BATTLE_TEMPO = Object.freeze({
   ancient: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
@@ -123,13 +122,17 @@ export function battleTempo(...eraIds) {
   return BATTLE_TEMPO[era] || DEFAULT_TEMPO;
 }
 
-/** Resolve the tactical phase of a round from researched depth and era tempo. Phases repeat in cycles;
- *  the main engagement lasts the tempo's mainRounds in each cycle. */
+/** Resolve the tactical stage of a round from researched depth and era tempo. The opening is fought once;
+ *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the manoeuvre
+ *  and, with four phases, the assessment. See battleRound for the named phases of each profile. */
 export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
   if (phaseDepth <= 1) return 'engagement';
   const main = Math.max(1, tempo?.mainRounds ?? 1);
-  const cycle = ['opening', ...Array(main).fill('main_engagement'), 'maneuver', ...(phaseDepth >= 4 ? ['assessment'] : [])];
-  return cycle[(Math.max(1, Math.floor(Number(round) || 1)) - 1) % cycle.length];
+  const r = Math.max(1, Math.floor(Number(round) || 1));
+  if (r === 1) return 'opening';
+  // The opening is fought once. An undecided battle returns to its sustained cycle.
+  const cycle = [...Array(main).fill('main_engagement'), 'maneuver', ...(phaseDepth >= 4 ? ['assessment'] : [])];
+  return cycle[(r - 2) % cycle.length];
 }
 
 /** Phase intensity applies to the existing casualty resolver, never a second engine. */
@@ -216,15 +219,15 @@ const PHASE_TEXT = Object.freeze({
   preparation: 'Guns and scouts prepare the attack. Artillery counts most, losses are light, and breaking off now is cheap.',
   offensive: 'The infantry goes over the top with armour in support. Losses are heaviest, and withdrawing is costly.',
   exploitation: 'Armour and motorised troops push through any gap. Mobile troops and the general\'s skill decide it.',
-  consolidation: 'Both sides dig in, bring up supplies and take stock. A side clearly beaten falls back; an even fight goes on. Breaking off is cheaper now.',
+  consolidation: 'Both sides dig in, bring up supplies and take stock. A side whose morale has given way falls back; if both hold, the next offensive begins. Breaking off is cheaper now.',
   network_contest: 'Sensors, jammers and drones fight to see the battlefield first. Breaking off now is cheap.',
   precision_strike: 'Precision fire and the main forces strike together. Losses are heaviest, and withdrawing is costly.',
   multi_domain_maneuver: 'Forces move by land, air and network at once to turn a flank. Mobile troops and the general\'s skill decide it.',
-  systems_recovery: 'Units rearm, repair and reconnect while commanders take stock. A side clearly beaten falls back; an even fight goes on.',
+  systems_recovery: 'Units rearm, repair and reconnect while commanders take stock. A side whose morale has given way falls back; if both hold, the strikes resume.',
   naval_contact: 'Scouts and screening ships find the enemy fleet. Escorts count most, and breaking off now is cheap.',
   naval_exchange: 'The battle lines trade fire. Losses are heaviest, and withdrawing is costly.',
   naval_position: 'Captains manoeuvre for position and submarines strike from below. The admiral\'s skill decides it.',
-  naval_reorganize: 'The fleets regroup, repair and take stock. A fleet clearly beaten withdraws; an even fight goes on.',
+  naval_reorganize: 'The fleets regroup, repair and take stock. A fleet whose crews have lost heart withdraws; if both hold, the battle lines close again.',
   air_detection: 'Radar and scouts find the enemy formations.',
   air_interception: 'Fighters climb to intercept.',
   air_engagement: 'Aircraft fight for the sky and strike their targets.',
@@ -271,39 +274,59 @@ export function combatPhases(profile) { return (PROFILE_PHASES[profile] || PROFI
 /**
  * R10: one cycle of a battle's phases with the era's tempo applied. On land the main-engagement phase
  * repeats `mainRounds` times (the long offensives of the industrial age); a single-phase battle runs
- * `simpleRounds` rounds. At the end of each cycle the commanders assess the field (assessEngagement).
- * Without a tempo the cycle is the profile's phase list.
+ * `simpleRounds` rounds. The opening is fought once: `{ sustained: true }` gives the cycle a battle still
+ * undecided after its first cycle returns to, which starts at the main engagement. At the end of each
+ * cycle the commanders assess the field (assessEngagement). Without a tempo the cycle is the profile's
+ * phase list.
  */
-export function phaseCycle(profile, tempo = null, domain = 'land') {
+export function phaseCycle(profile, tempo = null, domain = 'land', { sustained = false } = {}) {
   const phases = combatPhases(profile);
   if (phases.length === 1) return Array(Math.max(1, tempo?.simpleRounds ?? 1)).fill(phases[0]);
   const main = domain === 'land' ? Math.max(1, tempo?.mainRounds ?? 1) : 1;
-  return phases.flatMap(id => phaseStage(id) === 'main_engagement' ? Array(main).fill(id) : [id]);
+  return phases.filter(id => !sustained || phaseStage(id) !== 'opening')
+    .flatMap(id => phaseStage(id) === 'main_engagement' ? Array(main).fill(id) : [id]);
+}
+/**
+ * Where a round falls in its battle: its phase, the cycle it belongs to (the first cycle has the opening,
+ * later ones do not), whether the commanders assess the field at its end, the phase the next orders are
+ * for, and the round of the next assessment.
+ */
+export function battleRound(profile, round, tempo = null, domain = 'land') {
+  const first = phaseCycle(profile, tempo, domain), later = phaseCycle(profile, tempo, domain, { sustained: true });
+  const r = Math.max(1, Math.floor(Number(round) || 1));
+  const cycle = r <= first.length ? 1 : 2 + Math.floor((r - first.length - 1) / later.length);
+  const phases = cycle === 1 ? first : later;
+  const cycleEnd = first.length + (cycle - 1) * later.length;
+  const position = phases.length - (cycleEnd - r); // 1-based within the cycle
+  const endsCycle = r === cycleEnd;
+  return {
+    phase: phases[position - 1], cycle, position, cycleLength: phases.length, endsCycle,
+    nextPhase: endsCycle ? later[0] : phases[position],
+    nextAssessmentRound: endsCycle ? r + later.length : cycleEnd,
+  };
 }
 export function domainPhase(profile, round, tempo = null, domain = 'land') {
-  const phases = phaseCycle(profile, tempo, domain);
-  return phases[(Math.max(1,Math.floor(Number(round)||1))-1)%phases.length];
+  return battleRound(profile, round, tempo, domain).phase;
 }
 
 /**
- * R10: at the end of each phase cycle the commanders assess the field. A side with a clear edge over
- * the cycle (average pressure, weighted by both sides' resolve) holds the field and the other
- * withdraws. In a close fight morale decides: a side whose morale has broken withdraws, and if both
- * have broken the attack stalls with no victor ('stalemate'). Otherwise the fight goes on into another
- * cycle, so no victor is forced while both sides can still fight. Returns 'attacker' or 'defender'
- * (the side that holds the field), 'stalemate', or null.
+ * R10: at the end of each phase cycle the commanders assess the field. Forces that still hold fight on
+ * into another cycle, however the fight is going: no victor is forced at a cycle boundary. A side whose
+ * morale has given way falls back and the other holds the field. If both have given way, a clear edge
+ * over the cycle (average pressure, weighted by both sides' resolve) decides who holds it; without one
+ * the attack stalls with no victor ('stalemate'). Returns 'attacker' or 'defender' (the side that holds
+ * the field), 'stalemate', or null (fight on).
  */
 export const MORALE_BREAK = 35;
 export function assessEngagement({ pressure = 100, attackerResolve = 50, defenderResolve = 50, attackerMorale = 70, defenderMorale = 70, margin = 1.15 } = {}) {
+  const attackerSpent = Number(attackerMorale) < MORALE_BREAK, defenderSpent = Number(defenderMorale) < MORALE_BREAK;
+  if (!attackerSpent && !defenderSpent) return null;
+  if (attackerSpent !== defenderSpent) return attackerSpent ? 'defender' : 'attacker';
   const edge = Math.max(0, Number(pressure) || 0) / 100 *
     (0.6 + clamp(Number(attackerResolve), 0, 100) / 250) / (0.6 + clamp(Number(defenderResolve), 0, 100) / 250);
   if (edge >= margin) return 'attacker';
   if (edge <= 1 / margin) return 'defender';
-  const attackerSpent = Number(attackerMorale) < MORALE_BREAK, defenderSpent = Number(defenderMorale) < MORALE_BREAK;
-  if (attackerSpent && defenderSpent) return 'stalemate';
-  if (attackerSpent) return 'defender';
-  if (defenderSpent) return 'attacker';
-  return null;
+  return 'stalemate';
 }
 export function sharedCombatProfile(state, a, b, domain) {
   const x=combatProfile(state,a,domain), y=combatProfile(state,b,domain);
@@ -379,6 +402,10 @@ export function battleDurationLabel(days) {
   if (d < 14) return `${d} ${d === 1 ? 'day' : 'days'}`;
   if (d < 70) return `${Math.round(d / 7)} weeks`;
   const months = Math.round(d / 30);
+  if (months >= 24) {
+    const years = Math.floor(months / 12), rest = months % 12;
+    return `${years} years${rest ? ` ${rest} ${rest === 1 ? 'month' : 'months'}` : ''}`;
+  }
   return `${months} ${months === 1 ? 'month' : 'months'}`;
 }
 

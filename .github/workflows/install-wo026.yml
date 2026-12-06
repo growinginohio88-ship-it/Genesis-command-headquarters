@@ -1,0 +1,33 @@
+name: Install approved WO-026 runtime
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/asset-staging/Honor-of-Empires-WO026-Complete-Runtime.zip'
+permissions:
+  contents: write
+  actions: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify and install the exact approved archive
+        run: |
+          set -eu
+          archive=honor-of-empires/asset-staging/Honor-of-Empires-WO026-Complete-Runtime.zip
+          python3 honor-of-empires/native/tools/install_wo026.py "$archive"
+          git add -- honor-of-empires/web/src/assets/cinematics/wo026 honor-of-empires/web/src/ui/wo026_media_manifest.js
+          git rm -- "$archive"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Install verified 30-clip WO-026 runtime and registry"
+          git push origin HEAD:main
+      - name: Request fresh internal artifacts for installed revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build-honor-apk.yml --ref main
+          gh workflow run hoe-review-package.yml --ref main

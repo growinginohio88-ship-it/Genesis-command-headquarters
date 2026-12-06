@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — pre-packaging / Claude master review checkpoint
+Last updated: 2026-12-05 — CEO-authorized master review refinement
 
 ## Canonical source
 
@@ -48,6 +48,14 @@ The earlier combined baseline passed [reliability CI](https://github.com/growing
 | Mobile quality | Compact high-quality local assets, optional motion/performance settings, no mandatory online download; do not sacrifice approved visual/audio identity merely to pass size. |
 
 Open gates: complete eight-era scenario and campaign balance validation, phone layouts and automation coverage, historical population scaling and tactical renewal decision, art/cinematic runtime integration, audio listening, actual compact-size measurement and beta acceptance. No new map geometry or unapproved feature redesign. 
+
+## Final master-review refinement
+- Contested land/naval engagements no longer declare an automatic winner at the last tactical phase. Opening happens once, then the era-dependent main/maneuver/resolution cycle repeats while both sides remain fit. Collapse, morale failure, withdrawal and peace remain valid exits. Existing reports with the former resolution reason remain readable.
+- Combat resolve now weights surviving manpower; an entirely demoralized side breaks even when command or equipment bonuses inflate resolve. Retreat does not move contingents that already left the field; contested land is not sieged or captured while rival field forces remain. Civilian deaths and commander KIA/captive statistics use the report's actual casualty classification rather than all losses.
+- Era breakthroughs interpolate population and mobilisation from their current scale into the target era; growth is capped at 25% per turn across at least four turns. Technology access is immediate, historical starts and existing saves without transitions retain their established scale. National economy, mobilization decisions, disaster/casualty accounting and population UI use the same calculation. Campaign balance remains to be evaluated.
+- Battle regression revision 88c985ae58cabfc7f3cd66d687abfcd62386543b passed reliability, Android/emulator, opening and art Web QA. Demographic revision 7c34b514b6c89b18e448a3995328e168d50f24c6 passed opening/art Web QA; remaining checks and the combined follow-up require exact-revision acceptance.
+- The approved WO-026 compact archive was recovered from the Library and verified again. A deterministic installer has been locally exercised against it: 63 exact entries, 30 videos and 30 posters. The repository workflow installs only this specific checksum-pinned archive when uploaded to asset-staging, then requests fresh internal source and Android artifacts. No binary upload bridge is available in this session; do not mark assets installed until the workflow commit contains them.
+- Source review packaging now refreshes on relevant main-source changes and includes project tests and top-level text records. No public release.
 
 ## Packaging checkpoint
 - The gameplay and sound source at 9819389988b71cf8c8663b085f550332f2260b4d passed both [reliability](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47584131595) and [Android build/emulator](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47584131505).
