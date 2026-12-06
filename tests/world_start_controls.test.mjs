@@ -9,7 +9,7 @@ import {ERAS,AI_DENSITY} from '../honor-of-empires/web/src/data/rules.js';
 import {advanceConfiguredDisasters} from '../honor-of-empires/web/src/sim/statecraft.js';
 import {advanceHistoricalEvents} from '../honor-of-empires/web/src/sim/events.js';
 import {validateWonderOrder} from '../honor-of-empires/web/src/sim/wonders.js';
-import {paceMult} from '../honor-of-empires/web/src/sim/util.js';
+import {paceMult,toSigned} from '../honor-of-empires/web/src/sim/util.js';
 
 test('every roster nation has explicit coordinates; Carthage is in Tunisia, not Phoenicia',()=>{
  assert.equal(Object.keys(ROSTER_HOMELANDS).length,ROSTER.length);
@@ -66,7 +66,7 @@ test('events off, wonders off and pace values are respected',()=>{
 });
 
 test('dated snapshots preserve source assigned territory ownership and leave gaps neutral',()=>{
- for(const era of ['iron','medieval','renaissance','industrial','modern']){
+ for(const era of ['bronze','iron','medieval','renaissance','industrial','modern']){
   const roster=datedScenarioNations(era),source=DATED_CROSSWALK[era];
   assert.ok(roster.length>0);
   const all=roster.flatMap(n=>n.territories);
@@ -83,10 +83,11 @@ test('dated snapshots preserve source assigned territory ownership and leave gap
    assert.equal(Object.values(s.territories).filter(t=>t.owner==='civ-player').length,n.territories.length);
    assert.equal(Object.values(s.territories).filter(t=>t.owner).length,source.assigned);
    assert.equal(s.civilizations['civ-player'].historicalSourceYear,source.year);
+   assert.equal(toSigned(s.calendar),source.year);
    assert.ok(Object.values(s.civilizations).every(c=>c.capitalId&&s.territories[c.capitalId].owner===c.id));
   }
  }
- for(const era of ['ancient','bronze','future'])assert.equal(datedScenarioNations(era).length,0);
+ for(const era of ['ancient','future'])assert.equal(datedScenarioNations(era).length,0);
 });
 test('starting resources and difficulty change actual opening stocks; custom nation choices persist',()=>{
  const base={seed:18,aiDensity:'Low',nationSize:'Multiple',placement:'Historical',startEra:'iron',selectedNationId:'nat_iron_081',people:'Coastal People',difficulty:'Classic',startingResources:'Standard',customColorHex:'#abcdef',customCapitalName:'Nova Roma',customFlagMotif:'Golden eagle',customTraits:['test-trait'],naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Slow'};
@@ -119,7 +120,7 @@ test('natural disasters toggle gates actual disaster mutation, and rich events t
  advanceHistoricalEvents(normal,()=>.35,()=>{});advanceHistoricalEvents(rich,()=>.35,()=>{});
  assert.equal(normal.histEvents.pending['civ-player'],undefined);assert.ok(rich.histEvents.pending['civ-player']);
 });
-for(const [era,placement] of [['ancient','Random'],['bronze','Historical'],['iron','Dated'],['medieval','Historical'],['renaissance','Dated'],['industrial','Historical'],['modern','Dated'],['future','Historical']]){
+for(const [era,placement] of [['ancient','Random'],['bronze','Dated'],['iron','Dated'],['medieval','Historical'],['renaissance','Dated'],['industrial','Historical'],['modern','Dated'],['future','Historical']]){
  test('live first turn '+era+' '+placement,async()=>{
   const n=placement==='Dated'?datedScenarioNations(era)[0]:ROSTER.find(x=>x.era===era);
   const settings={seed:602,aiDensity:'Low',nationSize:'Multiple',placement,startEra:era,selectedNationId:era==='ancient'?null:n.id,people:n.people,difficulty:'Classic',startingResources:'Standard',naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Standard'};
@@ -139,4 +140,13 @@ test('full-map single-territory campaign commits a real first turn', {timeout:12
  assert.equal(result.advanced,true,JSON.stringify(result));
  assert.equal(session.state.turn,1);
  console.log('FULL_SINGLE_SMOKE '+JSON.stringify({territories:MAP.ids.length,civs:Object.keys(session.state.civilizations).length,desktopRunnerMilliseconds:Date.now()-start}));
+});
+
+test('representative dates and source polities match the established era kits',()=>{
+ const expected={bronze:[-1500,'Shang Dynasty'],iron:[-200,'Roman Republic'],industrial:[1936,'Union of Soviet Socialist Republics'],modern:[2000,'Russian Federation']};
+ for(const [era,[year,name]] of Object.entries(expected)){
+  assert.equal(DATED_CROSSWALK[era].year,year);
+  assert.ok(datedScenarioNations(era).some(n=>n.name===name));
+ }
+ assert.ok(datedScenarioNations('iron').some(n=>n.name==='Han Dynasty'));
 });

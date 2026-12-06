@@ -19,8 +19,9 @@ try{
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
   await page.locator('#era-seg [data-era="'+era+'"]').click();
-  await page.locator('#density-seg [data-density="Low"]').click();
+  // Dated is the default when coverage exists; sandbox fixtures explicitly opt out.
   if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
+  else { await page.locator('#placement-seg [data-placement="Historical"]').click(); await page.locator('#density-seg [data-density="Low"]').click(); }
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
   await page.locator('#setup-next').click();
   await page.locator('#people-grid .people').first().click();

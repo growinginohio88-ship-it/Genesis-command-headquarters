@@ -2,7 +2,7 @@ import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } fr
 import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
-import { terr, datedScenarioNations } from '../sim/world.js';
+import { terr, datedScenarioNations, scenarioStartYear } from '../sim/world.js';
 import { PEOPLES, ERAS } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
@@ -87,11 +87,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBac
 /* ---------- new campaign ---------- */
 const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Multiple', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'ancient', selectedNationId: null, selectedNationName: null };
 let people = null;
+let placementExplicit = false;
 const peopleGrid = $('people-grid');
 const ancientPeopleMarkup = peopleGrid.innerHTML;
 const DENSITY_NOTE = { Low: 'About 18% of all land starts under AI control.', Medium: 'About half the land starts under AI control.', Full: 'All land outside your reserved homeland begins occupied.' };
 const SIZE_NOTE={Single:'Everyone starts with exactly one territory. Dense maps may create hundreds of local AI realms.',Multiple:'Several connected territories per nation; remote islands may form smaller realms.',Historical:'Era-inspired regional sizes and flagship nation weights; not exact historical borders.'};
-const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Named nations begin near geographic homeland anchors when possible.',Dated:'Source-derived polity territories at the starting year; coverage and nation size are fixed by available historical data.'};
+const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Era-inspired sandbox: named nations from the wider era begin near their homelands; they need not be contemporary.',Dated:'Recorded polity territories at the representative snapshot year; coverage and nation size are fixed by available historical data.'};
 function refreshWorldNote(){
  const datedAvailable=datedScenarioNations(setup.startEra).length>0;
  const datedButton=document.querySelector('#placement-seg [data-placement="Dated"]');
@@ -107,22 +108,22 @@ function refreshWorldNote(){
  ].filter(Boolean).join(' ');
 }
 function seg(id, attr, fn) { document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); fn(b.getAttribute(attr)); chime(700); })); }
-const START_YEAR_BY_ERA = Object.fromEntries(ERAS.map(e => [e.id, e.startYear ?? -4500]));
-const eraLabel = id => yearLabel(fromSigned(START_YEAR_BY_ERA[id] ?? -4500));
+const eraLabel = id => yearLabel(fromSigned(scenarioStartYear(id)));
 const ERA_NOTE = {
   ancient: 'Begin in 4500 BC. Build your first settlement and rise through the ages.',
-  bronze: 'Begin in 3300 BC. Earlier technologies and core Bronze Age systems are established; the Bronze breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
-  iron: 'Begin in 1200 BC. Earlier technologies and core Iron Age systems are established; the Iron breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
-  medieval: 'Begin in AD 500. Earlier technologies and core Medieval systems are established; the Medieval breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
-  renaissance: 'Begin in AD 1450. Earlier technologies and core Renaissance systems are established; the Renaissance breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
-  industrial: 'Begin in AD 1760. Earlier technologies and core Industrial systems are established; the Industrial breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
-  modern: 'Begin in AD 1945. Earlier technologies and core Modern systems are established; the Modern breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
+  bronze: 'Begin in 1500 BC. Earlier technologies and core Bronze Age systems are established; the Bronze breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
+  iron: 'Begin in 200 BC. Earlier technologies and core Iron Age systems are established; the Iron breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
+  medieval: 'Begin in AD 500. Earlier technologies and core Medieval systems are established; the Medieval breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
+  renaissance: 'Begin in AD 1450. Earlier technologies and core Renaissance systems are established; the Renaissance breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
+  industrial: 'Begin in AD 1936. Earlier technologies and core Industrial systems are established; the Industrial breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
+  modern: 'Begin in AD 2000. Earlier technologies and core Modern systems are established; the Modern breakthrough remains to pursue. Dated Map uses source-mapped historical polities; Homelands and Random retain the broader era sandbox.',
   future: 'Begin in AD 2050. Choose a Future-era nation; its capital region follows its approximate geographic homeland anchor.'
 };
 document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#era-seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   b.setAttribute('aria-pressed', 'true');
   setup.startEra = b.dataset.era;
+  if (!placementExplicit) setup.placement = datedScenarioNations(setup.startEra).length ? 'Dated' : 'Historical';
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
   $('era-note').textContent = ERA_NOTE[setup.startEra] || '';
@@ -140,7 +141,7 @@ const DIFF_NOTE = {
 seg('difficulty-seg', 'data-diff', v => { setup.difficulty = v; const n = $('diff-note'); if (n) n.textContent = DIFF_NOTE[v] || ''; });
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
 seg('nation-size-seg','data-size',v=>{setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
-seg('placement-seg','data-placement',v=>{setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
+seg('placement-seg','data-placement',v=>{placementExplicit=true;setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
 refreshWorldNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });

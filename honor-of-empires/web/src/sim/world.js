@@ -275,11 +275,18 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
 // Dated scenarios use the source polity names, not broad-era roster substitutions.
 // A match reuses a roster identity only when its name or a small reviewed alias agrees.
 const DATED_ALIASES={
-  modern:{'United States of America':'nat_modern_191','Kingdom of Great Britain':'nat_modern_182','Canada':'nat_modern_183','Republic of India':'nat_modern_196','Unitary State of Brazil':'nat_modern_207','Argentine Republic':'nat_modern_195'},
+  bronze:{'New Kingdom of Egypt':'nat_bronze_046','Babylonia':'nat_bronze_047','Assyria':'nat_bronze_048','Hittites':'nat_bronze_036','Hyksos':'nat_bronze_044','Minoan civilization':'nat_bronze_051'},
+  iron:{'Roman Republic':'nat_iron_081','Ptolemaic Kingdom':'nat_iron_076','Maurya Empire':'nat_iron_080','Parthian Empire':'nat_iron_075','Xiongnu':'nat_iron_072'},
   medieval:{'Eastern Roman Empire':'nat_medieval_111'},
   renaissance:{'Ottoman Empire':'nat_renaissance_136','Ming Dynasty':'nat_renaissance_149'},
-  industrial:{'Russian Empire':'nat_industrial_151','Kingdom of Great Britain':'nat_industrial_152'}
+  industrial:{'Union of Soviet Socialist Republics':'nat_industrial_151','Kingdom of Great Britain':'nat_industrial_152','United States of America':'nat_industrial_161','Nazi Germany':'nat_industrial_162','Republic of China':'nat_industrial_163','British Raj':'nat_industrial_169','Kingdom of Italy':'nat_industrial_156','Canada':'nat_industrial_154','Republic of Finland':'nat_industrial_155','Pahlavi Dynasty':'nat_industrial_159','Republic of Turkey':'nat_industrial_166','Kingdom of Egypt':'nat_industrial_167','Kingdom of Saudi Arabia':'nat_industrial_168','Netherlands':'nat_industrial_174'},
+  modern:{'United States of America':'nat_modern_191','Kingdom of Great Britain':'nat_modern_182','Canada':'nat_modern_183','Republic of India':'nat_modern_196','Republic of Brazil':'nat_modern_207','Argentine Republic':'nat_modern_195','Federated Republic of Germany':'nat_modern_192','French Fifth Republic':'nat_modern_206','Republic of Korea':'nat_modern_202','Kingdom of Spain':'nat_modern_203','Netherlands':'nat_modern_204','Kingdom of Sweden':'nat_modern_208','Kazakhstan':'nat_modern_194','United Arab Emirates':'nat_modern_199','Morocco':'nat_modern_200'}
 };
+// Campaign snapshots are representative dates within established eras, not the
+// earlier breakthrough boundary dates used by the continuous research calendar.
+export function scenarioStartYear(eraId) {
+  return DATED_CROSSWALK[eraId]?.year ?? ERAS.find(e=>e.id===eraId)?.startYear ?? START_YEAR;
+}
 const datedCache=new Map();
 export function datedScenarioNations(era){
   if(datedCache.has(era))return datedCache.get(era);
@@ -473,7 +480,7 @@ export function eligibleStarts(owners, peopleName, nationId = null) {
 
 /** Build the initial CampaignState once the player has chosen a homeland. */
 const ERA_START_UNITS = {
-  bronze: { composite_archers: 1, hoplites: 1, chariots: 1 },
+  bronze: { composite_archers: 1, spearmen: 1, chariots: 1 },
   iron: { legionaries: 1, horse_archers: 1, catapult: 1 },
   medieval: { men_at_arms: 1, longbowmen: 1, knights: 1, trebuchet: 1 },
   renaissance: { musketeers: 1, cuirassiers: 1, field_artillery: 1 },
@@ -519,7 +526,7 @@ export function eraStartConfig(startEra) {
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
   const start = eraStartConfig(settings.startEra ?? 'ancient');
-  const startYear = start.era.startYear ?? START_YEAR;
+  const startYear = scenarioStartYear(start.era.id);
   const cal = fromSigned(startYear);
   state.calendar = { ...cal, eraId: start.era.id };
   state.meta.createdAt = new Date().toISOString();

@@ -13,7 +13,7 @@ import {
 } from '../honor-of-empires/web/src/sim/world.js';
 
 const EXPECTED_START_UNITS = {
-  bronze: ['composite_archers', 'hoplites', 'chariots'],
+  bronze: ['composite_archers', 'spearmen', 'chariots'],
   iron: ['legionaries', 'horse_archers', 'catapult'],
   medieval: ['men_at_arms', 'longbowmen', 'knights', 'trebuchet'],
   renaissance: ['musketeers', 'cuirassiers', 'field_artillery'],
