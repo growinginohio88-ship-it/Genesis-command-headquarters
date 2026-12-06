@@ -61,6 +61,7 @@ try{
   // Every supported phone layout has one clear route to orders, resources and the city list.
   await page.locator('[data-orders]').click();
   assert.match(await page.locator('.order-review-modal').innerText(),/No queued orders/);
+  await page.screenshot({path:'opening-screens/'+tag+'-6a-orders.png'});
   await page.locator('[data-order-close]').click();
   await page.locator('#res [data-help="gold"]').click();
   assert.match(await page.locator('.modal').last().innerText(),/GOLD/);
@@ -71,12 +72,17 @@ try{
   await page.locator('.ctabs [data-a="recruit-menu"]').click();
   assert.equal(await page.locator('.ctabs [data-a="recruit-menu"]').getAttribute('aria-pressed'),'true');
   await page.locator('#sheet-back').click();
-  assert.equal(await page.locator('#sheet-title').innerText(),'Cities');
+  assert.equal((await page.locator('#sheet-title').innerText()).toUpperCase(),'CITIES');
+  await page.locator('[data-list-search="cities"]').fill('no-city-with-this-name');
+  assert.equal(await page.locator('[data-list-empty]').isVisible(),true);
+  await page.locator('[data-list-search="cities"]').fill('');
+  assert.ok(await page.locator('[data-list-item]:visible').count()>0);
   await page.locator('#sheet-x').click();
   await page.locator('#nav [data-nav="military"]').click();
   assert.ok(await page.locator('#sheet-tabs [data-tab="forces"]').isVisible());
   await page.locator('#sheet-tabs [data-tab="battles"]').click();
   assert.match(await page.locator('#sheet-title').innerText(),/BATTLES/);
+  await page.screenshot({path:'opening-screens/'+tag+'-6b-military.png'});
   await page.locator('#sheet-tabs [data-tab="history"]').click();
   assert.ok(await page.locator('[data-a="timelapse"]').isVisible());
   await page.locator('#sheet-x').click();

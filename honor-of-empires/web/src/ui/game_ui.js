@@ -46,7 +46,7 @@ import { tacticEligibility, tacticsFor } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
 import { greatPeoplePanelHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
 import { optionHelp } from './option_help.js';
-import { panelState, replacePanel, orderTitle } from './ui_navigation.js';
+import { panelState, replacePanel, orderTitle, filterList } from './ui_navigation.js';
 import { availableWarGoals, diplomaticView } from '../sim/diplomacy_depth.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -144,6 +144,7 @@ export class GameUI {
       <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><button class="x sheet-back" id="sheet-back" aria-label="Back to previous screen" hidden>‹</button><h3 id="sheet-title"></h3><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div></section>
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
+    this.listQueries={};
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
     this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z) });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
@@ -256,6 +257,7 @@ export class GameUI {
     }, true);
     this.$('sheet-b').addEventListener('click', e => this.onSheetClick(e));
     this.$('sheet-b').addEventListener('input', e => {
+      if(e.target.matches('[data-list-search]')){this.listQueries[e.target.dataset.listSearch]=e.target.value;filterList(this.$('sheet-b'),e.target.value);return;}
       if (e.target && e.target.id === 'rec-search') {
         const pos = e.target.selectionStart;
         this.recruitQuery = e.target.value;
@@ -729,6 +731,7 @@ export class GameUI {
   updatePanelBody(html,key){
     const body=this.$('sheet-b'), previous=this._panelKey===key?panelState(body):null;
     this._panelKey=key; replacePanel(body,html,previous);
+    const search=body.querySelector('[data-list-search]');if(search){search.value=this.listQueries[search.dataset.listSearch]||'';filterList(body,search.value);}
   }
   openCityView(tid,view='build'){
     if(!this.st.cities[tid])return;
@@ -1988,10 +1991,11 @@ export class GameUI {
     }
     return h;
   }
+  listSearch(id,placeholder,count){return '<div class="list-toolbar"><input type="search" data-list-search="'+esc(id)+'" placeholder="'+esc(placeholder)+'" aria-label="'+esc(placeholder)+'"><span data-list-count>'+count+' shown</span></div><p class="note" data-list-empty hidden>No matches. Clear the search to see all entries.</p>';}
   vCities() {
     const st = this.st, pid = this.s.playerId;
     const list = Object.values(st.territories).filter(t => t.owner === pid && st.cities[t.id]).sort((a, b) => b.pop - a.pop);
-    return ['Cities', list.map(t => { const c = st.cities[t.id]; const q = st.production[t.id]?.queue[0]; const as = autoState(this, 'terr', t.id); const gov = t.governorId ? st.greatPeople[t.governorId] : null; return `<div class="row city-row">${autoBox(this, 'terr', t.id)}<div class="city-thumb"><img onerror="this.style.display='none'" src="${cityBannerArt(c, terr(t.id))}" alt="" loading="lazy">${gov ? `<img onerror="this.style.display='none'" class="gp-mini" src="${portraitArt(gov, this.player())}" alt="" title="Governor: ${esc(gov.name)}">` : ''}</div><div class="main"><b>${esc(c.name.toUpperCase())}${t.id === this.player().capitalId ? ' <span class="pill">CAPITAL</span>' : ''}${c.siege ? ' <span class="pill war">SIEGE</span>' : ''}</b><span>${c.ruins ? 'Ruins' : cityLevelInfo(c.level).name} · ${ppl(st, t)} · ${q ? (q.kind === 'building' ? BUILDING_BY_ID[q.id].name : q.kind === 'unit' ? UNIT_BY_ID[q.id].name : 'growing') : 'idle'}${as.on ? ' · run by ' + esc(as.leader?.name ?? 'a governor') : ''}${t.integration < 100 ? ` · ${Math.round(t.integration)}% integrated` : ''}</span></div><button class="act" data-a="goto" data-t="${t.id}">VIEW</button><button class="act primary" data-a="city" data-t="${t.id}">MANAGE</button></div>`; }).join('') || '<p class="note">You hold no cities.</p>'];
+    return ['Cities', (list.length?this.listSearch('cities','Find a city',list.length):'')+(list.map(t => { const c = st.cities[t.id]; const q = st.production[t.id]?.queue[0]; const as = autoState(this, 'terr', t.id); const gov = t.governorId ? st.greatPeople[t.governorId] : null; return `<div class="row city-row" data-list-item="${esc(c.name+' '+terr(t.id).name)}">${autoBox(this, 'terr', t.id)}<div class="city-thumb"><img onerror="this.style.display='none'" src="${cityBannerArt(c, terr(t.id))}" alt="" loading="lazy">${gov ? `<img onerror="this.style.display='none'" class="gp-mini" src="${portraitArt(gov, this.player())}" alt="" title="Governor: ${esc(gov.name)}">` : ''}</div><div class="main"><b>${esc(c.name.toUpperCase())}${t.id === this.player().capitalId ? ' <span class="pill">CAPITAL</span>' : ''}${c.siege ? ' <span class="pill war">SIEGE</span>' : ''}</b><span>${c.ruins ? 'Ruins' : cityLevelInfo(c.level).name} · ${ppl(st, t)} · ${q ? (q.kind === 'building' ? BUILDING_BY_ID[q.id].name : q.kind === 'unit' ? UNIT_BY_ID[q.id].name : 'growing') : 'idle'}${as.on ? ' · run by ' + esc(as.leader?.name ?? 'a governor') : ''}${t.integration < 100 ? ` · ${Math.round(t.integration)}% integrated` : ''}</span></div><button class="act" data-a="goto" data-t="${t.id}">VIEW</button><button class="act primary" data-a="city" data-t="${t.id}">MANAGE</button></div>`; }).join('') || '<p class="note">You hold no cities.</p>')];
   }
   vMilitary() {
     const st = this.st, pid = this.s.playerId, r = st.resources[pid];
@@ -2197,7 +2201,7 @@ export class GameUI {
     let civs = Object.values(st.civilizations).filter(c => c.alive && c.id !== pid);
     if (tab === 'neighbours') { const n = new Set(); for (const t of Object.values(st.territories)) if (t.owner === pid) for (const x of [...terr(t.id).adj, ...terr(t.id).sea]) { const o = st.territories[x].owner; if (o && o !== pid) n.add(o); } for (const [k, r] of Object.entries(st.diplomacy)) if (k.split('|').includes(pid) && r.status !== 'peace') n.add(k.split('|').find(x => x !== pid)); civs = civs.filter(c => n.has(c.id)); }
     civs.sort((a, b) => b.score - a.score);
-    return ['Diplomacy', civs.map(c => { const r = st.diplomacy[pairKey(pid, c.id)]; return `<div class="row"><div class="main"><b class="flag-inline">${flagSvg(c, 'sm')}${esc(c.displayName.toUpperCase())}${r?.status === 'war' ? ' <span class="pill war">WAR</span>' : r?.status === 'alliance' ? ' <span class="pill ally">ALLY</span>' : ''}${r?.trade ? ' <span class="pill">TRADE</span>' : ''}</b><span>${c.isTribe ? 'Tribe' : ERA_BY_ID[c.eraId].name} · ${Object.values(st.territories).filter(t => t.owner === c.id).length} territories · opinion ${Math.round(r?.opinion ?? 0)}</span></div><button class="act" data-a="nation" data-c="${c.id}">OPEN</button></div>`; }).join('') || '<p class="note">No neighbours yet.</p>'];
+    return ['Diplomacy', (civs.length?this.listSearch('nations-'+tab,'Find a nation',civs.length):'')+(civs.map(c => { const r = st.diplomacy[pairKey(pid, c.id)]; return `<div class="row" data-list-item="${esc(c.displayName)}"><div class="main"><b class="flag-inline">${flagSvg(c, 'sm')}${esc(c.displayName.toUpperCase())}${r?.status === 'war' ? ' <span class="pill war">WAR</span>' : r?.status === 'alliance' ? ' <span class="pill ally">ALLY</span>' : ''}${r?.trade ? ' <span class="pill">TRADE</span>' : ''}</b><span>${c.isTribe ? 'Tribe' : ERA_BY_ID[c.eraId].name} · ${Object.values(st.territories).filter(t => t.owner === c.id).length} territories · opinion ${Math.round(r?.opinion ?? 0)}</span></div><button class="act" data-a="nation" data-c="${c.id}">OPEN</button></div>`; }).join('') || '<p class="note">No nations in this list yet.</p>')];
   }
   vTrade() {
     const st = this.st, pid = this.s.playerId, pace = civPace(st, this.s.playerId);

@@ -101,7 +101,7 @@ function refreshWorldNote(){
  document.querySelectorAll('#placement-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.placement===setup.placement)));
  const dated=setup.placement==='Dated';
  document.querySelectorAll('#density-seg button,#nation-size-seg button').forEach(x=>x.disabled=dated);
- $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
+ $('placement-note').textContent=setup.placement==='Historical'&&setup.startEra==='ancient'?'Founding peoples begin in suitable geographic homelands. Starting borders are generated for each campaign.':PLACEMENT_NOTE[setup.placement];
  $('world-load-note').textContent=dated?'Recorded historical polities only. Unmapped regions stay neutral. Boundaries and capital placement are coarse approximations.':[
  !datedAvailable?'Dated map unavailable at this start year. Homeland and random modes remain available.':'',
  setup.nationSize==='Single'?'Single-territory worlds create many AI nations; additional local identities are procedural. '+(setup.aiDensity!=='Low'?'High AI count may be slow on phones.':''):''

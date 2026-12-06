@@ -22,3 +22,5 @@ export function orderTitle(o,{state,unit,building,tech,government,law,decision,w
  if(destination&&typeof destination==='string')title+=' → '+(state.cities?.[destination]?.name||territory(destination)||destination);
  return title;
 }
+
+export function filterList(root,query){const q=query.trim().toLocaleLowerCase();let count=0;for(const el of root.querySelectorAll('[data-list-item]')){el.hidden=!el.dataset.listItem.toLocaleLowerCase().includes(q);if(!el.hidden)count++;}const counter=root.querySelector('[data-list-count]');if(counter)counter.textContent=count+' shown';const empty=root.querySelector('[data-list-empty]');if(empty)empty.hidden=count!==0;}

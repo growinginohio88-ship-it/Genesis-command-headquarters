@@ -914,3 +914,5 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
 
 /* Orders remain pinned inside the horizontally scrollable resource strip, not the crowded date column. */
 #game .resbar>[data-orders]{position:sticky;left:0;z-index:2;flex:0 0 auto;min-height:30px;margin:0;background:#232232;border:1px solid var(--gold-500);padding:2px 7px}#game .hud-top .date{min-width:0}#game .resbar{min-width:0}#game .hud-top .time{flex:none}#game .hud-top .date>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(orientation:landscape){#game .sheet{top:calc(var(--hud-b,60px) + 2px)}}html.force-landscape #game .sheet{top:calc(var(--hud-b,60px) + 2px)}
+
+#game .list-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}#game .list-toolbar input{flex:1;min-width:0;width:100%;height:36px;background:#0b1528;border:1px solid var(--gold-dim);border-radius:3px;padding:6px 8px;color:var(--ink);font:14px system-ui,sans-serif}#game .list-toolbar span{white-space:nowrap;font:11px system-ui,sans-serif;color:var(--ink-dim)}#game [data-list-item][hidden],#game [data-list-empty][hidden]{display:none!important}
