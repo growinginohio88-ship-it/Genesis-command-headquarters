@@ -1171,8 +1171,8 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   });
   recordBattleStats(s, {
     attArmies: att, defArmies: def, attackerWins,
-    attKia: attLost, defKia: defLost,
-    captives: Math.round((attackerWins ? defLost : attLost) * 0.22),
+    attKia: attStats.killed, defKia: defStats.killed,
+    captives: attackerWins ? defStats.captured : attStats.captured,
   });
   addBattleWarExhaustion(s, engagement.attackerId, attLost);
   casualtiesToPopulation(s, engagement.attackerId, attStats.killed);
