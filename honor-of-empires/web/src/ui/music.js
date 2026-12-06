@@ -84,7 +84,8 @@ let playToken = 0;        // monotonic counter guarding async play() & fade time
 let breathTimer = null;
 let bgPaused = false;
 
-const level = () => !prefs.music ? 0 : Math.max(0, Math.min(100, prefs.musicVol ?? 25)) / 100 * CEIL;
+let cinematicDuck = false;
+const level = () => !prefs.music ? 0 : Math.max(0, Math.min(100, prefs.musicVol ?? 25)) / 100 * CEIL * (cinematicDuck ? .35 : 1);
 
 function ensureCtx() {
   if (!ctx && typeof window !== 'undefined') {
@@ -273,4 +274,11 @@ if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => setMusicBackgrounded(document.hidden));
   window.addEventListener('pagehide', () => setMusicBackgrounded(true));
   window.addEventListener('pageshow', () => { if (!document.hidden) setMusicBackgrounded(false); });
+}
+
+/** Keep the same soundtrack and settings, temporarily lower only the active music deck. */
+export function setCinematicMusicDuck(active) {
+  if(cinematicDuck===!!active)return;
+  cinematicDuck=!!active;
+  if(live>=0 && decks[live] && !decks[live].el.paused) ramp(decks[live],level()*(current?.level??1),active ? .25 : .65);
 }
