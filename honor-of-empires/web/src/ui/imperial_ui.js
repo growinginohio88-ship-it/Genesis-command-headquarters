@@ -19,6 +19,16 @@ function sectionPolicy(panel,title) {
 }
 export function foldSections(html,panel,scope,opened={}) {
   const t=document.createElement('template');t.innerHTML=html;
+  // Keep explanatory prose available at its section, without crowding the action list.
+  // Warnings, empty-state instructions, current values, and notes containing actions stay visible.
+  for(const note of t.content.querySelectorAll('p.note,span.note,div.note')){
+    const message=nameOf(note);
+    if(message.length<70||note.querySelector('button,input,select,a,details')||note.closest('.why,.warning,.modal')||/^(No |Not |You have no|Cannot |Locked |Requires |Warning|Nothing |Select |Choose |Advance a turn|Move to )/i.test(message))continue;
+    const previous=note.previousElementSibling;
+    const heading=(previous?.matches('.sec,summary,h3,h4,b')?nameOf(previous):null)||nameOf(note.closest('.main')?.querySelector('b')||{textContent:''})||'Details';
+    const button=document.createElement('button');button.type='button';button.className='option-help';button.textContent='?';button.dataset.optionLabel=heading;button.dataset.optionDetails=message;button.setAttribute('aria-label','About '+heading);
+    if(previous?.matches('.sec,summary,h3,h4,b')){previous.append(' ',button);note.remove();}else note.replaceWith(button);
+  }
   const nodes=[...t.content.childNodes],intro=[],groups=[];
   let group=null;
   for (const n of nodes) {
@@ -26,7 +36,7 @@ export function foldSections(html,panel,scope,opened={}) {
       group={heading:n,body:[],name:nameOf(n)};groups.push(group);
     } else if(group)group.body.push(n);else intro.push(n);
   }
-  if (!groups.length)return html;
+  if (!groups.length)return t.innerHTML;
   const result=document.createElement('template');
   result.content.append(...intro);
   // Basic military forces are the first thing players see; no advanced domains take their place.
