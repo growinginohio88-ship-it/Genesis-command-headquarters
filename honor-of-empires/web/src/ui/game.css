@@ -1109,3 +1109,21 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .rec-filterbar .rec-tools{flex-wrap:wrap;overflow:visible}
 #game.imperial-prototype .rec-filterbar .rec-search{min-width:80px;flex:1}
 #game.imperial-prototype .sheet .army-row-art .main{min-width:0}
+
+/* Imperial Beta 03: compact floating utility stack and city management cards. */
+#game.imperial-prototype .imperial-map-utilities{position:absolute;top:calc(var(--hud-b,60px) + 6px);left:calc(8px + env(safe-area-inset-left));z-index:6;display:flex;flex-direction:column;gap:5px}
+#game.imperial-prototype .imperial-map-utilities>.fab{width:34px;height:34px;display:grid;place-items:center;border-radius:5px;background:linear-gradient(#203c56,#0c2033);color:#f3d28d;border:1px solid #b89553}
+#game.imperial-prototype .imperial-map-utilities .navi{width:22px;height:22px}
+#game.imperial-prototype .imperial-menu-flyout{position:absolute;left:40px;top:0;display:flex;flex-direction:column;gap:4px;min-width:162px;padding:5px;background:#13283c;border:1px solid #b89553;border-radius:5px;box-shadow:0 4px 12px #0009}
+#game.imperial-prototype .imperial-menu-flyout[hidden],#game.imperial-prototype .phase3-rename[hidden]{display:none!important}
+#game.imperial-prototype .imperial-menu-flyout .act{text-align:left;min-height:34px;color:#f3d28d}
+#game.imperial-prototype .sheet-h h3{flex:0 1 auto;min-width:0;text-align:left}
+#game.imperial-prototype .sheet-h .help{margin-left:auto}
+#game.imperial-prototype .phase3-rename{flex:none;min-width:28px;min-height:28px}
+#game.imperial-prototype .phase3-city-card{border:1px solid #b99b61;border-radius:5px;background:#f2e2bd;margin:5px 0;padding:5px;gap:5px}
+#game.imperial-prototype .phase3-city-open{display:flex;flex:1;min-width:0;align-items:center;gap:8px;border:0;background:none;text-align:left;color:inherit;padding:0;cursor:pointer}
+#game.imperial-prototype .phase3-city-open .main{min-width:0;flex:1}
+#game.imperial-prototype .phase3-city-tabs{margin:5px 0;display:flex;gap:4px;flex-wrap:wrap}
+#game.imperial-prototype .phase3-city-tabs button{flex:1;min-width:75px}
+#game.imperial-prototype .army-row-art .main .flag-inline{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#game.imperial-prototype .army-row-art{flex-wrap:wrap}
