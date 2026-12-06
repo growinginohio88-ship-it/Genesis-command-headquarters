@@ -1,0 +1,51 @@
+name: Honor of Empires four-period soundtrack budget
+on:
+  push:
+    branches: ["eng/beta-lossless-size-optimization"]
+    paths: [".github/workflows/hoe-four-period-music-budget.yml"]
+permissions:
+  contents: read
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure curated full-length soundtrack options
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          root=pathlib.Path('honor-of-empires/web/src/audio')
+          periods={
+            'ancient_iron':{
+              'eras':['ancient','bronze','iron'],
+              'peace':['ancient_peace_that_zen_moment','bronze_peace_desert_city','iron_peace_moorland'],
+              'war':['ancient_war_rites','bronze_war_celtic_impulse','iron_war_five_armies']},
+            'medieval_renaissance':{
+              'eras':['medieval','renaissance'],
+              'peace':['medieval_peace_the_britons','renaissance_peace_suonatore_di_liuto','renaissance_peace_angevin'],
+              'war':['medieval_war_crusade','renaissance_war_prelude_and_action','renaissance_war_machinations']},
+            'industrial':{
+              'eras':['industrial'],
+              'peace':['industrial_peace_meditation_impromptu_03','industrial_peace_danse_morialta','industrial_peace_frost_waltz'],
+              'war':['industrial_war_the_escalation','industrial_war_industrial_revolution','alternate_alt_black_vortex']},
+            'modern_future':{
+              'eras':['modern','future'],
+              'peace':['modern_peace_dreams_become_real','futuristic_peace_mesmerizing_galaxy_loop','futuristic_peace_floating_cities'],
+              'war':['modern_war_controlled_chaos','futuristic_war_future_gladiator','futuristic_war_the_complex']}}
+          menu=root/'menu_valkyries.webm'
+          total=menu.stat().st_size
+          for key,p in periods.items():
+              for mood in ['peace','war']:
+                  rows=[{'id':x,'bytes':(root/'music'/f'{x}.webm').stat().st_size} for x in p[mood]]
+                  p[mood]=rows
+          rich=total+sum(x['bytes'] for p in periods.values() for mood in ['peace','war'] for x in p[mood])
+          lean=total+sum(x['bytes'] for p in periods.values() for mood in ['peace','war'] for x in p[mood][:2])
+          original=sum(p.stat().st_size for p in root.rglob('*.webm'))
+          result={'original_bytes':original,'menu_bytes':total,'four_period_25_files':rich,'four_period_17_files':lean,'periods':periods,'source_untouched':True}
+          pathlib.Path('soundtrack-budget.json').write_text(json.dumps(result,indent=2)+'\n')
+          print('SOUNDTRACK BUDGET',json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundtrack-budget
+          path: soundtrack-budget.json
