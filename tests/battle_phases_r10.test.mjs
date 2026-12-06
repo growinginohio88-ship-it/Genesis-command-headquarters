@@ -18,6 +18,11 @@ test('R10: research depth and era tempo set the phases and length of a battle', 
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(r => engagementPhaseForRound(r, 4, industrial)),
     ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'resolution']);
   assert.equal(engagementPhaseForRound(2, 1, BATTLE_TEMPO.ancient), 'engagement');
+  assert.deepEqual([7, 8, 9, 10, 11, 12].map(r => engagementPhaseForRound(r, 4, industrial)),
+    ['main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'resolution', 'main_engagement']);
+  assert.equal(engagementPhaseForRound(4, 3, BATTLE_TEMPO.medieval), 'main_engagement');
+  assert.equal(engagementPhaseForRound(20, 1, BATTLE_TEMPO.ancient), 'engagement');
+  assert.equal(battleDurationLabel(750), '2 years 1 month');
   assert.equal(engagementFinalRound(1, BATTLE_TEMPO.ancient), 3);
   assert.equal(engagementFinalRound(3, BATTLE_TEMPO.medieval), 3);
   assert.equal(engagementFinalRound(4, BATTLE_TEMPO.modern), 4);
@@ -127,16 +132,28 @@ test('R10: a telegraph-era battle runs its phases, logs them, keeps standing ord
   assert.ok(open > 0 && locked > open);
   assert.ok(Math.abs(locked - Math.min(0.2, open * 3)) < 1e-9);
 
-  const expected = ['opening', 'main_engagement', 'main_engagement', 'main_engagement', 'maneuver', 'resolution'];
-  for (let turn = 2; turn <= 8 && state.activeEngagements[engagement.key]; turn++) { state.turn = turn; systems.militaryUpdates(state); }
-  assert.equal(state.activeEngagements[engagement.key], undefined, 'the battle is settled by its final phase at the latest');
+  // Preserve two fit forces through the first cycle to exercise a deliberately contested operation.
+  for (let turn = 2; turn <= 7; turn++) {
+    for (const id of ['mine', 'theirs']) {
+      assert.ok(state.armies[id], 'force remains on the field before the next phase');
+      Object.assign(state.armies[id], { morale: 100, fatigue: 0, organization: 100, combatResolve: 100,
+        units: id === 'mine' ? { rifle_division: 40, armored_division: 10 } : { rifle_division: 45, field_artillery: 10 },
+        hp: { rifle_division: 1, armored_division: 1, field_artillery: 1 } });
+    }
+    state.turn = turn; systems.militaryUpdates(state);
+    assert.ok(state.activeEngagements[engagement.key], 'fit contested forces are not forced to withdraw at the cycle boundary');
+    assert.equal(engagement.phase, engagementPhaseForRound(turn, 4, BATTLE_TEMPO.industrial));
+  }
+  assert.equal(engagement.rounds, 7);
+  assert.equal(engagement.phase, 'main_engagement');
+  // Exhaust the opposing force; even a technology or commander bonus cannot prevent morale failure.
+  Object.assign(state.armies.theirs, { morale: 0, fatigue: 100 });
+  state.turn = 8; systems.militaryUpdates(state);
+  assert.equal(state.activeEngagements[engagement.key], undefined);
   const report = state.battleReports.find(b => b.attackerId === pid && b.defenderId === eid);
-  assert.ok(report && ['collapse', 'withdrawal', 'resolution'].includes(report.decidedBy));
-  const fought = report.phases.filter(p => p.phase !== 'withdrawal').map(p => p.phase);
-  assert.deepEqual(fought, expected.slice(0, fought.length), 'phases are fought in order');
-  assert.ok(report.phases.every(p => p.phase === 'withdrawal' || p.attackerDelegated), 'the delegated army was commanded by its general');
-  if (report.decidedBy === 'resolution') {
-    assert.equal(report.durationTurns, 6);
-    assert.equal(report.durationLabel, '4 months');
+  assert.ok(report && ['collapse', 'morale', 'withdrawal'].includes(report.decidedBy));
+  for (const p of report.phases.filter(p => p.phase !== 'withdrawal')) {
+    assert.equal(p.phase, engagementPhaseForRound(p.round, 4, BATTLE_TEMPO.industrial));
+    assert.ok(p.attackerDelegated);
   }
 });
