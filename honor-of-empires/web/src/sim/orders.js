@@ -141,6 +141,7 @@ export function validateOrder(o, state, pending = []) {
   if (!civ || !civ.alive) return 'Civilization is not active';
   const dup = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p));
   dup.any = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && pred(p));
+  dup.orders = (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId);
   dup.count = (pred) => (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p)).length;
   const r = validateBody(o, state, civ, dup);
   if (r !== true) return r;
@@ -376,7 +377,7 @@ function validateBody(o, state, civ, dup) {
       const g = state.cities[o.territoryId]?.garrison || {};
       const req = o.units || {};
       if (!unitCount(req)) return 'Choose units';
-      for (const [u, n] of Object.entries(req)) { if (!UNIT_BY_ID[u] || !Number.isInteger(n) || n < 1) return 'Unit counts must be whole numbers'; if ((g[u] || 0) < n) return 'Not enough units in the garrison'; }
+      for (const [u, n] of Object.entries(req)) { if (!UNIT_BY_ID[u] || !Number.isInteger(n) || n < 1) return 'Unit counts must be whole numbers'; if ((g[u] || 0) < n + dup.orders.filter(p=>p.type==='reinforce_army'&&state.armies[p.armyId]?.territoryId===o.territoryId&&p.unitId===u).reduce((sum,p)=>sum+p.count,0)) return 'Not enough unreserved units in the garrison'; }
       const nav = Object.keys(req).filter(u => UNIT_BY_ID[u].naval).length;
       if (nav && nav !== Object.keys(req).length) return 'Ships and soldiers form separate fleets and armies';
       if (dup(p => p.territoryId === o.territoryId)) return 'One new army per city per turn';
@@ -396,8 +397,17 @@ function validateBody(o, state, civ, dup) {
       if(!ownsT(state,o.civId,a.territoryId)||!c||c.ruins||c.siege) return 'Move to a friendly, unbesieged city';
       if(!u||!!u.naval!==!!isFleet(a)||u.levy) return 'Incompatible unit';
       if(!Number.isInteger(n)||n<1||n>20||(c.garrison[o.unitId]||0)<n) return 'Not enough trained units in the city garrison';
-      if(dup.any(p=>p.type==='reinforce_army'&&(p.armyId===a.id||state.armies[p.armyId]?.territoryId===a.territoryId))) return 'A reinforcement is already queued here this turn';
-      const units={...a.units,[o.unitId]:(a.units[o.unitId]||0)+n};
+      const units={...a.units};
+      let reserved=0;
+      for(const p of dup.orders){
+        if(p.type==='reinforce_army'){
+          if(state.armies[p.armyId]?.territoryId===a.territoryId&&p.unitId===o.unitId)reserved+=p.count;
+          if(p.armyId===a.id)units[p.unitId]=(units[p.unitId]||0)+p.count;
+        }
+        if(p.type==='form_army'&&p.territoryId===a.territoryId)reserved+=p.units?.[o.unitId]||0;
+      }
+      if(reserved+n>(c.garrison[o.unitId]||0))return 'These trained units are already reserved';
+      units[o.unitId]=(units[o.unitId]||0)+n;
       if(!isFleet(a)&&(combatUnitCount(units)>maxArmyUnits(state,o.civId).cap||supportUnitCount(units)>maxSupportUnits(state,o.civId))) return 'Army organization capacity reached';
       if(Object.values(state.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(a.id))) return 'Cannot reinforce during an active battle';
       return true;
