@@ -151,6 +151,13 @@ export class Session {
            (order.type==='assign_gp' && p.type===order.type && p.role===order.role && (order.role==='leader'||(order.targetId && p.targetId===order.targetId))) ||
            (order.type==='assign_council' && p.type===order.type && p.seatId===order.seatId))))
           return {ok:false,reason:'Cancel the older queued appointment first.'};
+        if(order.gpId && (order.type==='assign_gp'||order.type==='assign_council')) {
+          const gp=draft.greatPeople[order.gpId];
+          if(gp?.role==='junior_commander'){
+            const army=draft.armies[gp.assignment];
+            if(army)army.juniorIds=(army.juniorIds||[]).filter(id=>id!==gp.id);
+          }
+        }
         applyOrder(draft, order, {});
         for (const a of Object.values(draft.armies)) if(a.owner===order.civId&&!a.generalId) a.auto=false;
         for (const t of Object.values(draft.territories)) if(t.owner===order.civId&&!t.governorId) t.automation=false;
