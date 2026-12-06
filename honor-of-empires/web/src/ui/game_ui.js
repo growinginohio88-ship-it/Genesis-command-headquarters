@@ -215,7 +215,7 @@ export class GameUI {
       const help = e.target.closest('[data-option-details]');
       if (!help) return;
       e.stopPropagation();
-      this.modal(help.dataset.optionLabel, '', `<p class="note">${esc(help.dataset.optionDetails)}</p>`, [['CLOSE', () => help.focus()]]);
+      this.modal(help.dataset.optionLabel, '', `<p class="note">${esc(help.dataset.optionDetails)}</p>`, [['CLOSE', null]], { informational: true, returnFocus: help });
     }, true);
     this.root.addEventListener('pointerdown', e => { const b = e.target.closest('button, .act, .tc, [data-nav], [data-tab], [data-mode]'); if (b && !b.disabled) this.playCue('click'); }, { passive: true });
     this.$('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const k = b.dataset.nav; if (k === 'diplomacy') this.selCiv = null; this.panel === k ? this.closeSheet() : this.openPanel(k); });
@@ -500,13 +500,19 @@ export class GameUI {
     this.$('toasts').append(t); setTimeout(() => t.remove(), bad ? 4200 : 3200);
     while (this.$('toasts').children.length > 3) this.$('toasts').firstChild.remove();
   }
-  modal(title, sub, html, buttons) {
+  modal(title, sub, html, buttons, { informational = false, returnFocus = null } = {}) {
     const m = document.createElement('div'); m.className = 'modal';
     // 0.35: the card wears the frame of the player's era (bronze and gold, iron and crimson… to a holo-panel)
     const eraId = this.st?.civilizations?.[this.s?.playerId]?.eraId || 'ancient', frame = eraId === 'world_wars' ? 'industrial' : eraId;
     m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}"><h2>${esc(title)}</h2>${sub ? `<div class="yr">${esc(sub)}</div>` : ''}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
-    m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; m.remove(); buttons[+b.dataset.i][1]?.(); this.afterModal?.(); });
+    const dismiss = i => { m.remove(); buttons[i]?.[1]?.(); if (informational) { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); } else this.afterModal?.(); };
+    m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) dismiss(+b.dataset.i); });
+    if (informational) {
+      const card = m.querySelector('.card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);
+      m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(0); } else if (e.key === 'Tab') { e.preventDefault(); m.querySelector('[data-i]')?.focus(); } });
+    }
     this.root.append(m);
+    if (informational) m.querySelector('[data-i]')?.focus({ preventScroll: true });
   }
   probe(o) { return validateOrder({ ...o, civId: this.s.playerId, orderId: 'probe', expectedTurn: this.st.turn }, this.st, this.s.pending); }
   order(o, okMsg) {
@@ -670,7 +676,7 @@ export class GameUI {
     g.addEventListener('pointerdown', e => { y0 = e.clientY; moved = false; g.setPointerCapture(e.pointerId); });
     g.addEventListener('pointermove', e => { if (y0 != null && Math.abs(e.clientY - y0) > 6) moved = true; });
     g.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (!this.isMapPanel()) return; if (moved && Math.abs(dy) > 24) step(dy < 0 ? 1 : -1); else if (!moved) { this.snap = this.snap === 'full' ? 'half' : this.snap === 'half' ? 'full' : 'half'; this.applySnap(); } });
-    g.addEventListener('keydown', e => { if (e.key === 'ArrowUp') step(1); if (e.key === 'ArrowDown') step(-1); });
+    g.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); if (this.isMapPanel()) step(e.key === 'ArrowUp' ? 1 : -1); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (this.isMapPanel()) { this.snap = this.snap === 'full' ? 'half' : 'full'; this.applySnap(); } } });
   }
   closeSheet(keepSel) { this.pickLeader = null; this.closeTechPop(); this.panel = null; this.$('sheet').classList.remove('open'); this.map.soft = null; if (!keepSel) { this.map.selectedArmy = null; } this.map.dirty = true; this.renderHud(); }
   setTabs(list, key) {
@@ -1392,7 +1398,7 @@ export class GameUI {
         const targets = (terr(a.territoryId)?.adj || []).filter(nid => { const nt = st.territories[nid]; return nt?.owner && nt.owner !== pid && atWar(st, pid, nt.owner); });
         if (targets.length) h += `<div class="acts">${targets.map(nid => `<button class="act sm danger" data-a="art-barrage" data-id="${a.id}" data-t="${nid}">💥 BARRAGE ${esc((st.cities[nid]?.name || terr(nid)?.name || nid).toUpperCase())}</button>`).join('')}</div>`;
       }
-      h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}">${os.icon} ${os.name.toUpperCase()}</button>${optionHelp(os.name, os.text)}`).join('')}</div>`;
+      h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<span class="tactic-action"><button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}">${os.icon} ${os.name.toUpperCase()}</button>${optionHelp(os.name, os.text)}</span>`).join('')}</div>`;
       h += this.tacticButtons(a);
       h += `<div class="slider compact"><label>CAPTURE</label><select data-fate>${['occupy', 'sack', 'raze'].map(f => `<option value="${f}" ${this.fate === f ? 'selected' : ''}>${f[0].toUpperCase() + f.slice(1)}</option>`).join('')}</select>${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] && !a.levyUntil ? `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>🏰 GARRISON</button>` : ''}<button class="act sm" data-a="rename" data-kind="army" data-id="${a.id}">✎</button><button class="act sm danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>✕</button></div>`;
       h += this.autoRow('army', a.id);
@@ -1884,17 +1890,17 @@ export class GameUI {
     const unity = religiousUnity(st, pid);
     const hwName = civ.faith ? holyWarTitle(civ.faith) : 'Great Holy War';
     const hOrd = civ.faith ? holyOrderUnitFor(civ.faith) : null;
-    const rivalFaiths = civ.faith ? Object.values(st.civilizations).filter(c => c.alive && !c.isTribe && c.id !== pid && c.faith !== civ.faith).slice(0, 6) : [];
+    const rivalFaiths = civ.faith ? Object.values(st.civilizations).filter(c => c.alive && !c.isTribe && c.id !== pid && c.faith !== civ.faith).sort((a, b) => a.displayName.localeCompare(b.displayName)) : [];
     let h = civ.faith ? `<div class="gov-card"><div class="gc-kicker">LIVING FAITH · ${esc(FAITH_BY_ID[civ.faith].name.toUpperCase())}</div>
       <div class="gc-meta">Fervor: <b>${rs.fervor}%</b>${rs.fervor >= 78 && rs.stance !== 'tolerance' ? ' <span class="pill war">ZEALOTRY (−8% RESEARCH)</span>' : ''} · Religious Unity: <b>${unity}%</b> (${same}/${lands.length} lands) · Blessings: ${fx(FAITH_BY_ID[civ.faith].effects)}</div>
-      <div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>${optionHelp(s.name, s.text)}`).join('')}</div>
+      <div class="acts">${Object.values(RELIGIOUS_STANCES).map(s => `<span class="tactic-action"><button class="act ${rs.stance === s.id ? 'primary' : ''}" data-a="rel-act" data-ract="set_rel_stance" data-stance="${s.id}">${s.icon} ${esc(s.name.toUpperCase())}${rs.stance === s.id ? ' ✓' : ' · ✶10'}</button>${optionHelp(s.name, s.text)}</span>`).join('')}</div>
       <div class="sec">RELIGIOUS ACTIONS</div>
       <div class="acts">
         <button class="act primary" data-a="rel-act" data-ract="raise_holy_order">⚔ RAISE ${esc((hOrd?.name || 'HOLY ORDER').toUpperCase())} · ✶15, 60g</button>
         <button class="act" data-a="rel-act" data-ract="grand_sanctuary" ${rs.sanctuaryTid ? 'disabled' : ''}>🏛 ${rs.sanctuaryTid ? 'GRAND SANCTUARY BUILT ✓' : 'GRAND SANCTUARY · ✶25, 120g'}</button>
         <button class="act" data-a="rel-act" data-ract="send_inquisitors">🔥 CONVERT PROVINCES · ✶10</button>
       </div>
-      ${rivalFaiths.length && rs.stance !== 'tolerance' ? `<div class="sec">PROCLAIM ${esc(hwName.toUpperCase())} (+18% ATK, +3K VOLUNTEERS · ✶25)</div><div class="acts">${rivalFaiths.map(c => `<button class="act danger" data-a="rel-act" data-ract="call_holy_war" data-target="${c.id}">⚔ ${esc(hwName.toUpperCase())} VS ${esc(c.displayName.toUpperCase())}</button>`).join('')}</div>` : ''}
+      ${rivalFaiths.length && rs.stance !== 'tolerance' ? `<details class="tactic-group"><summary>PROCLAIM ${esc(hwName.toUpperCase())} · ✶25</summary><div class="acts">${rivalFaiths.map(c => `<button class="act danger" data-a="rel-act" data-ract="call_holy_war" data-target="${c.id}">⚔ ${esc(c.displayName.toUpperCase())}</button>`).join('')}</div>${optionHelp(hwName, '+18% attack and 3k volunteers. Choose the rival nation.')}</details>` : ''}
       ${rs.holyWarTarget && (rs.holyWarUntil || 0) > st.turn ? `<p class="note"><b>Active ${esc(hwName)}</b> against ${esc(st.civilizations[rs.holyWarTarget]?.displayName || rs.holyWarTarget)} until turn ${rs.holyWarUntil} (+18% attack).</p>` : ''}
     </div>`
       : '<p class="note">Choose the faith of your realm. Your capital takes it at once; the rest of your lands follow over time.</p>';
@@ -2438,8 +2444,8 @@ export class GameUI {
     if (!free.length) { this.toast('No free field armies to form a front.', true); return; }
     const foes = [...near].filter(c => st.civilizations[c]?.alive && !Object.values(st.fronts || {}).some(f => f.owner === pid && f.enemy === c));
     if (!foes.length) { this.toast('No neighbour or enemy to face.', true); return; }
-    this.modal('NEW FRONT', `${free.length} free armies · ${fmt(free.reduce((n, a) => n + menOf(a.units), 0) / 1000)}k men`, '<p class="note">Choose the nation this army group faces. Every free field army joins it; release or add armies later. It starts on HOLD.</p>',
-      [...foes.slice(0, 6).map(c => [`${st.civilizations[c].displayName.toUpperCase()}${atWar(st, pid, c) ? ' ⚔' : ''}`, () => this.order({ type: 'create_front', enemyCivId: c, armyIds: free.map(a => a.id), stance: 'hold' }, `A front against ${st.civilizations[c].displayName} forms at End Turn.`)]), ['CANCEL', null]]);
+    const options = foes.map(c => [c, `${st.civilizations[c].displayName}${atWar(st, pid, c) ? ' · At war' : ''}`]).sort((a, b) => a[1].localeCompare(b[1]));
+    this.chooserList(`New front · ${free.length} free armies · starts on HOLD`, options, c => this.order({ type: 'create_front', enemyCivId: c, armyIds: free.map(a => a.id), stance: 'hold' }, `A front against ${st.civilizations[c].displayName} forms at End Turn.`), true, 'Search nations');
   }
   roadHome(tid, rail = false) {
     const st = this.st, pid = this.s.playerId, cap = this.player().capitalId;
@@ -2461,17 +2467,17 @@ export class GameUI {
     input.addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
     this.root.append(m); setTimeout(() => input.select(), 30);
   }
-  chooserList(title, items, fn, searchable = false) {
+  chooserList(title, items, fn, searchable = false, searchLabel = 'Search territories') {
     this.root.querySelector('.chooser')?.remove();
     const c = document.createElement('div');
     c.className = 'chooser centered-chooser';
     c.innerHTML = `<div class="hdr">${esc(title)}</div>` +
-      (searchable ? '<input type="search" aria-label="Search territories" placeholder="Search territories">' : '') +
+      (searchable ? `<input type="search" aria-label="${esc(searchLabel)}" placeholder="${esc(searchLabel)}">` : '') +
       '<div class="chooser-options"></div><button data-id="">Cancel</button>';
     const options = c.querySelector('.chooser-options');
     const render = (query = '') => {
       const matches = items.filter(([, label]) => String(label).toLowerCase().includes(query));
-      options.innerHTML = matches.map(([id, label]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join('') || '<p class="note">No matching territories.</p>';
+      options.innerHTML = matches.map(([id, label]) => `<button data-id="${esc(id)}">${esc(label)}</button>`).join('') || '<p class="note">No matching options.</p>';
     };
     render();
     c.querySelector('input')?.addEventListener('input', e => render(e.target.value.trim().toLowerCase()));
@@ -2785,7 +2791,7 @@ export class GameUI {
       ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
-      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${esc(engagementControlOf(st,army).toUpperCase())} · Standing plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
+      ${attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${esc(engagementControlOf(st,army).toUpperCase())} · Standing plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).map(plan => `<span class="tactic-action"><button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc, plan.requires && !knows(st, pid, plan.requires) && `Requires ${TECH_BY_ID[plan.requires]?.name || plan.requires}.`)}</span>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
       <div class="sec">TACTICS</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
@@ -3047,19 +3053,19 @@ export class GameUI {
     }).join('');
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="card"><h2>${esc(this.player().displayName.toUpperCase())}</h2><div class="yr">${yearLabel(this.st.calendar)}</div>
-      <div class="sec">SAVE CAMPAIGN · 10 MANUAL SLOTS</div>${slotRows}
+      <details class="tactic-group"><summary>SAVE CAMPAIGN · 10 MANUAL SLOTS</summary>${slotRows}</details>
       <div class="sec">OPTIONS</div>
       <div class="row"><div class="main"><b>ACCESSIBLE MAP COLORS</b>${optionHelp('Accessible map colors', 'Your realm is blue, enemies orange, allies teal, neutral nations use high-contrast colors. National flags are unchanged.')}</div><button class="act" data-pref="accessibleColors">${this.prefs.accessibleColors ? 'ON' : 'OFF'}</button></div>
-      <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
-      <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
-      <div class="row"><div class="main"><b>ACTION SFX</b><span>Tactile sound cues on major military and diplomatic commands.</span></div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
-      <div class="row"><div class="main"><b>TURN REPORTS</b><span>Show a summary after each turn</span></div><button class="act" data-pref="turnReports">${this.prefs.turnReports === false ? 'OFF' : 'ON'}</button></div>
-      <div class="row"><div class="main"><b>MUSIC</b><span>Era music: calm in peace, stirring in war</span></div><button class="act" data-pref="music">${this.musicWord()}</button></div>
-      <div class="row"><div class="main"><b>MAP TILT</b><span>Tilt the map when zoomed in close</span></div><button class="act" data-pref="tilt">${this.map.tiltOn ? 'ON' : 'OFF'}</button></div>
-      <div class="row"><div class="main"><b>SCREEN LAYOUT</b><span>Switch between Auto, Landscape, or Portrait</span></div><button class="act" data-pref="orient">${(this.prefs.orient || 'auto').toUpperCase()}</button></div>
-      <div class="row"><div class="main"><b>TEXT SIZE</b><span>Larger text in panels and cards</span></div><button class="act" data-pref="text">${['NORMAL', 'LARGE', 'LARGER'][this.prefs.textSize || 0]}</button></div>
-      <div class="row"><div class="main"><b>REDUCE MOTION</b><span>Fewer animations and smooth moves</span></div><button class="act" data-pref="motion">${this.prefs.motion ? 'ON' : 'OFF'}</button></div>
-      <div class="row"><div class="main"><b>MAP EFFECTS</b><span>Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery</span></div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
+      <div class="row"><div class="main"><b>MAP COUNTERS</b>${optionHelp("MAP COUNTERS", "Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.")}</div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
+      <div class="row"><div class="main"><b>CINEMATICS</b>${optionHelp("CINEMATICS", "Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.")}</div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
+      <div class="row"><div class="main"><b>ACTION SFX</b>${optionHelp("ACTION SFX", "Tactile sound cues on major military and diplomatic commands.")}</div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
+      <div class="row"><div class="main"><b>TURN REPORTS</b>${optionHelp("TURN REPORTS", "Show a summary after each turn")}</div><button class="act" data-pref="turnReports">${this.prefs.turnReports === false ? 'OFF' : 'ON'}</button></div>
+      <div class="row"><div class="main"><b>MUSIC</b>${optionHelp("MUSIC", "Era music: calm in peace, stirring in war")}</div><button class="act" data-pref="music">${this.musicWord()}</button></div>
+      <div class="row"><div class="main"><b>MAP TILT</b>${optionHelp("MAP TILT", "Tilt the map when zoomed in close")}</div><button class="act" data-pref="tilt">${this.map.tiltOn ? 'ON' : 'OFF'}</button></div>
+      <div class="row"><div class="main"><b>SCREEN LAYOUT</b>${optionHelp("SCREEN LAYOUT", "Switch between Auto, Landscape, or Portrait")}</div><button class="act" data-pref="orient">${(this.prefs.orient || 'auto').toUpperCase()}</button></div>
+      <div class="row"><div class="main"><b>TEXT SIZE</b>${optionHelp("TEXT SIZE", "Larger text in panels and cards")}</div><button class="act" data-pref="text">${['NORMAL', 'LARGE', 'LARGER'][this.prefs.textSize || 0]}</button></div>
+      <div class="row"><div class="main"><b>REDUCE MOTION</b>${optionHelp("REDUCE MOTION", "Fewer animations and smooth moves")}</div><button class="act" data-pref="motion">${this.prefs.motion ? 'ON' : 'OFF'}</button></div>
+      <div class="row"><div class="main"><b>MAP EFFECTS</b>${optionHelp("MAP EFFECTS", "Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery")}</div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button><button class="act" data-x="guide">GETTING STARTED</button><button class="act" data-x="report">REPORT A PROBLEM</button></div><p class="note" style="text-align:center">${esc(BUILD_INFO.label)}</p>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="menu">SAVE &amp; MAIN MENU</button><button class="act primary" data-x="close">RETURN</button></div></div>`;
     m.addEventListener('click', async e => {
