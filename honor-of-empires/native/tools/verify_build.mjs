@@ -71,6 +71,7 @@ async function verifyImports(file) {
   }
 }
 await verifyImports(path.join(webRoot, 'src/ui/main.js'));
+await verifyImports(path.join(webRoot, 'src/sim/turn_worker.js'));
 
 // If WO-026 is present, every activated clip must match its verified runtime manifest.
 const wo026Dir=path.join(webRoot,'src/assets/cinematics/wo026');

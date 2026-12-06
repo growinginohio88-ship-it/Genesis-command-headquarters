@@ -6,7 +6,21 @@
  *   - Monotonic playToken to prevent crossfade collisions on rapid mood/era changes
  *   - Automatic error recovery so a failed decode never leaves the game silent
  *   - Extended era-compatible pools + 3-track history memory + gentle quiet breath so long eras stay rich and varied */
+import { PACKED_MUSIC } from './music_delivery.js';
 const DIR = 'src/audio/';
+const packed = new Set(PACKED_MUSIC);
+let availablePacked = new Map(), packCheck = null;
+const unavailable = new Set();
+function refreshPack() {
+  if (!packed.size || packCheck) return packCheck;
+  const cap = globalThis.Capacitor, plugin = cap?.Plugins?.HoeMusic;
+  if (!plugin?.availableTracks || !cap?.convertFileSrc) return null;
+  packCheck = plugin.availableTracks().then(({tracks}) => {
+    availablePacked = new Map(Object.entries(tracks||{}).filter(([key,value])=>packed.has(key)&&typeof value==='string').map(([key,value])=>[key,cap.convertFileSrc(value)]));
+  }).catch(()=>{}).finally(()=>{packCheck=null;});
+  return packCheck;
+}
+const trackAvailable = t => !unavailable.has(t.file) && (!packed.has(t.file) || availablePacked.has(t.file));
 export const MENU_TRACK = { file: 'menu_valkyries.webm', title: 'Ride of the Valkyries', by: 'Wagner · Ulm Philharmonic', level: 0.7 };
 
 const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
@@ -120,6 +134,7 @@ function deck(i) {
   });
   el.addEventListener('error', () => {
     if (live !== i || !want) return;
+    if(current) { unavailable.add(current.file); if(packed.has(current.file))availablePacked.delete(current.file); }
     clearTimeout(breathTimer);
     const tok = playToken;
     breathTimer = setTimeout(() => { if (tok === playToken && want && !bgPaused) next(); }, 1500);
@@ -146,16 +161,18 @@ function ramp(d, to, secs) {
 }
 
 function pick(scene) {
-  const primary = scene.list || [];
-  if (primary.length === 1 && !(scene.extra?.length)) return primary[0];
+  const primary = (scene.list || []).filter(trackAvailable);
+  const extra = (scene.extra || []).filter(trackAvailable);
+  if (!primary.length) return extra[0] || null;
+  if (primary.length === 1 && !extra.length) return primary[0];
   const hist = recent.get(scene.key) || [];
   const lastFile = hist[hist.length - 1];
   // First track in a new era/mood always comes from that era's signature playlist
-  const useExtra = hist.length >= 2 && scene.extra?.length && Math.random() < 0.35;
-  const source = useExtra ? scene.extra : primary;
+  const useExtra = hist.length >= 2 && extra.length && Math.random() < 0.35;
+  const source = useExtra ? extra : primary;
   let pool = source.filter(t => !hist.includes(t.file));
   if (!pool.length) pool = source.filter(t => t.file !== lastFile);
-  if (!pool.length) pool = [...primary, ...(scene.extra || [])].filter(t => t.file !== lastFile);
+  if (!pool.length) pool = [...primary, ...extra].filter(t => t.file !== lastFile);
   if (!pool.length) pool = primary;
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -180,7 +197,7 @@ function play(track) {
   }
 
   to.el.loop = !!want?.loop;
-  to.el.src = DIR + track.file;
+  to.el.src = availablePacked.get(track.file) || DIR + track.file;
   try { to.el.currentTime = 0; } catch {}
   const target = level() * (track.level ?? 1);
   if (to.gain && ctx) { to.gain.gain.cancelScheduledValues(ctx.currentTime); to.gain.gain.setValueAtTime(0, ctx.currentTime); }
@@ -195,13 +212,14 @@ function play(track) {
       const oldEl = from.el;
       setTimeout(() => { if (live !== fromIdx) oldEl.pause(); }, FADE * 1000 + 120);
     }
-  }).catch(() => {
-    // Still blocked by browser autoplay policy: keep unlock listeners armed for next tap
-    if (tok === playToken) { unlocked = false; armUnlock(); }
+  }).catch((error) => {
+    if (tok !== playToken) return;
+    if (error?.name === 'NotAllowedError') { unlocked = false; armUnlock(); }
+    else { unavailable.add(track.file); if(packed.has(track.file))availablePacked.delete(track.file); breathTimer=setTimeout(()=>{if(tok===playToken&&want&&!bgPaused)next();},600); }
   });
 }
 
-function next() { if (want) play(pick(want)); }
+function next() { if (want) { refreshPack(); play(pick(want)); } }
 
 /** Scene changes: the menu theme, or an era's peace or war playlist. Re-asking for the same scene does nothing. */
 export function menuMusic() { setScene({ key: 'menu', list: [MENU_TRACK], extra: [], loop: true }); }
