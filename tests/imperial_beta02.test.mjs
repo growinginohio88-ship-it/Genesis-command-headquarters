@@ -19,7 +19,23 @@ test('Roman portrait routing uses reviewed classical paintings and is stable whe
 test('core UI uses only three army tabs, explicit menu and plain recruitment cost',()=>{
  const s=readFileSync(root+'src/ui/game_ui.js','utf8');
  assert.ok(s.includes("[['roster','Roster'],['orders','Orders'],['manage','Manage']]"));
- assert.ok(s.includes('Settings and saves">Menu'));
+ assert.ok(s.includes('id="imperial-settings" aria-label="Menu"'));
  assert.ok(s.includes('esc(plainCost(orderCost'));
  assert.ok(s.includes('data-rec-branch'));
+});
+
+test('Beta 03 exposes floating utilities, city navigation, and explicit destructive confirmation',()=>{
+ const ui=readFileSync(root+'src/ui/game_ui.js','utf8');
+ const session=readFileSync(root+'src/sim/session.js','utf8');
+ assert.ok(ui.includes('imperial-menu-flyout'));
+ assert.ok(ui.includes("navIcon('news')"));
+ assert.ok(ui.includes('World history time-lapse'));
+ assert.ok(ui.includes('phase3-city-card'));
+ assert.ok(ui.includes('data-a="city-section"'));
+ assert.ok(ui.includes('data-a="relieve-leader"'));
+ assert.ok(ui.includes("o.type==='disband'"));
+ assert.ok(ui.includes("this.confirmAction('Relieve officer?'"));
+ assert.ok(!ui.includes('data-ltab="intel"'));
+ assert.ok(session.includes("['assign_gp','assign_council','rename'].includes(order.type)"));
+ assert.ok(session.includes('applyOrder(draft, order, {})'));
 });
