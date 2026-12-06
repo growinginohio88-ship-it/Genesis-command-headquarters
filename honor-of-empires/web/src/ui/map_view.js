@@ -692,20 +692,20 @@ export class MapView {
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
-    if(this.cam.z>=2.6){this.drawRoads(ctx,vis);this.drawTowns(ctx,vis,s);}
-    this.drawFronts(ctx);
-    this.drawWarfareInfrastructure(ctx,vis);
-    this.drawTrade(ctx);
-    this.drawArrows(ctx);
-    if (this.cam.z >= LOD.WORK_ICONS) this.drawImprovements(ctx, vis, s);
-    if(this.cam.z>=3.2)this.drawLandmarks(ctx, vis, s);
-    this.drawLabels(ctx, vis, s);
-    if (this.cam.z >= LOD.CITY_SPRITE_START) this.drawSkiesAndBattles(ctx, vis, s);
-    this.drawFrontAirCover(ctx);
+    const zoom=this.cam.z,atlas=this.mode==='political'&&zoom<1.65,detail=zoom>=3.2;
+    if(zoom>=2.6){this.drawRoads(ctx,vis);this.drawTowns(ctx,vis,s);}
+    if(!atlas){
+      if(detail){this.drawFronts(ctx);this.drawWarfareInfrastructure(ctx,vis);this.drawTrade(ctx);this.drawArrows(ctx);this.drawFrontAirCover(ctx);}
+      if(detail&&zoom>=LOD.WORK_ICONS)this.drawImprovements(ctx,vis,s);
+      if(detail)this.drawLandmarks(ctx,vis,s);
+    }
+    this.drawLabels(ctx,vis,s);
+    if(detail&&zoom>=LOD.CITY_SPRITE_START)this.drawSkiesAndBattles(ctx,vis,s);
     this.drawGood(ctx);
     if(this.campaignPreview)this.drawPreviewCapitals(ctx,vis);
-    if (this.cam.z >= 3.2) this.drawDeposits(ctx, vis);
-    this.drawArmies(ctx, s);
+    if(detail){this.drawDeposits(ctx,vis);this.drawArmies(ctx,s);}
+    else if(!atlas&&this.selectedArmy){this.drawArmies(ctx,s);}
+
     // a faint vignette in the era's tone frames the map (0.35)
     ctx.setTransform(1, 0, 0, 1, 0, 0); drawEraVignette(ctx, this.canvas.width, this.canvas.height, this.era());
   }
