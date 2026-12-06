@@ -413,7 +413,7 @@ export class GameUI {
   }
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
-    if (this.busy) return; this.busy = true;
+    if (this.busy||this.root.querySelector('.modal')) return; this.busy = true;
     const btn = this.$('t-end'); btn.disabled = true; btn.textContent = '…';
     let r = null;
     try {
@@ -424,13 +424,14 @@ export class GameUI {
       console.error('End turn failed', err);
       this.toast('The turn could not be completed. Your last autosave is safe.', true);
     } finally {
-      btn.disabled = false; btn.textContent = 'END TURN'; this.busy = false;
+      btn.disabled = false; btn.textContent = 'END TURN';
     }
-    if (!r?.advanced) return;
-    try { await this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); }
+    try { if(r?.advanced)await this.afterTurn(r, auto); } catch (err) { console.error('Post-turn presentation failed', err); } finally {this.busy=false;}
   }
   /** Everything shown after a turn resolves, one step at a time: turn report → new age → wonder → victory → battles → event. */
   async afterTurn(r, auto) {
+    if(this.phase4PresentedTurn===this.st.turn)return;
+    this.phase4PresentedTurn=this.st.turn;
     const era = this.player().eraId;
     const newAge = this.lastEra && era !== this.lastEra ? era : null;
     this.lastEra = era;
@@ -562,7 +563,7 @@ export class GameUI {
     }
     const r = this.s.order(o);
     if(r.immediate){this.refresh();okMsg=o.type==='rename'?'Renamed.':relief?'Leader returned to pool.':o.type==='create_front'?'Front established.':['assign_gp','assign_council'].includes(o.type)?'Appointment effective immediately.':'Updated.';}
-    if(!r.accepted&&['assign_gp','assign_council','rename'].includes(o.type))this.toast(r.reason,true);
+    if(!r.accepted&&['assign_gp','assign_council','rename','create_front','set_front','set_automation','set_army_auto','customize_banner'].includes(o.type))this.toast(r.reason,true);
     if (r.accepted) {
       const curEra = this.player?.()?.eraId || 'ancient';
       if (o.type === 'recruit') this.playCue('recruit', curEra, UNIT_BY_ID[o.unitId]);
@@ -2082,7 +2083,7 @@ export class GameUI {
           ? `<div class="acts">${Object.values(INDUSTRIAL_DOCTRINES).map(d => `<button class="act ${curIndDoc === d.id ? 'primary' : ''}" data-a="set-ind-doc" data-doc="${d.id}" ${d.requires.every(t=>knows(st,pid,t))?'':'disabled'} title="${esc(d.desc+' · Research: '+d.requires.join(', '))}">${d.icon} ${esc(d.name.toUpperCase())}${curIndDoc === d.id ? ' ✓' : ''}</button>`).join('')}</div><p class="note">${curIndDoc ? esc(INDUSTRIAL_DOCTRINES[curIndDoc].desc) : 'Select a land warfare doctrine: Grand Battleplan (+20% def, −15% casualties), Blitzkrieg (+20% armor atk, +1 speed), or Superior Firepower (+22% artillery/air, +20% siege).'}</p>`
           : `<p class="note">Research <b>Telegraph</b> to unlock Industrial &amp; Modern Military Doctrines (Grand Battleplan, Blitzkrieg, Superior Firepower).</p>`);
     }
-    if (knows(st,pid,'orbital_mechanics')) {
+    if (domain==='air'&&knows(st,pid,'orbital_mechanics')) {
       const orbP = orbitalPower(st, pid);
       const curDoc = myCiv.galacticDoctrine;
       h += `<div class="sec">GALACTIC COMMAND · ORBITAL POWER ${orbP} ${hasOrbitalSupremacy(st, pid) ? '<span class="pill ally">ORBITAL SUPREMACY (+15%)</span>' : ''}</div>`
@@ -2802,7 +2803,7 @@ export class GameUI {
       <div class="sec">HERALDIC MOTIF</div>
       <input type="text" id="banner-motif" class="text-in" maxlength="64" value="${esc(civ.flagDescription || '')}" placeholder="e.g. Golden eagle on crimson field">
       <p class="note">Keywords like eagle, sun, star, cross, crescent, lion, crown, tree, anchor, or wave automatically shape your flag emblem.</p>
-      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-cancel>CANCEL</button><button class="act primary" data-apply>APPLY AT END TURN</button></div>
+      <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-cancel>CANCEL</button><button class="act primary" data-apply>APPLY</button></div>
     </div>`;
     let chosenHex = '#2b5da8';
     m.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => {
@@ -2813,7 +2814,7 @@ export class GameUI {
     m.querySelector('[data-cancel]').onclick = () => m.remove();
     m.querySelector('[data-apply]').onclick = () => {
       const motif = m.querySelector('#banner-motif').value.trim();
-      this.order({ type: 'customize_banner', colorHex: chosenHex, flagDescription: motif }, 'Banner customization will take effect at End Turn.');
+      this.order({ type: 'customize_banner', colorHex: chosenHex, flagDescription: motif }, 'Banner updated.');
       m.remove();
     };
     this.root.append(m);
@@ -3170,7 +3171,7 @@ export class GameUI {
   async gameMenu(mode='all') {
     this.setPlay(0);
     const storedSlots = await this.saveRepository.getManualSlots();
-    const autoSlots=mode==='save'?(await this.saveRepository.list()).filter(r=>r.id.startsWith('auto:')):[];
+    const autoSlots=mode==='save'?(await this.saveRepository.list()).filter(r=>r.id.startsWith('autosave:')):[];
     const manualSlots = await Promise.all(storedSlots.map(async record => record && (await this.saveRepository.getEnvelope(record.id))?.corrupt ? { ...record, corrupt: true } : record));
     const slotRows = manualSlots.map((record, i) => {
       const md = record?.metadata || {}; const mins = Math.floor(Math.max(0, Number(md.playtimeMs) || 0) / 60000); const label = record?.corrupt ? 'Unreadable save' : md.nation ? `${md.nation} · ${md.era || 'Era'} · turn ${md.turn} · ${mins}m played · ${md.savedAt ? new Date(md.savedAt).toLocaleDateString() : 'date unknown'}` : record ? 'Unreadable save' : 'empty';
