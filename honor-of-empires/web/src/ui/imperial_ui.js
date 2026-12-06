@@ -33,7 +33,7 @@ export function foldSections(html,panel,scope,opened={}) {
   let group=null;
   for (const n of nodes) {
     if(n.nodeType===1&&n.matches('.sec')) {
-      group={heading:n,body:[],name:nameOf(n)};groups.push(group);
+      group={heading:n,body:[],name:nameOf(n).replace(/\s*\?$/,'')};groups.push(group);
     } else if(group)group.body.push(n);else intro.push(n);
   }
   if (!groups.length)return t.innerHTML;
