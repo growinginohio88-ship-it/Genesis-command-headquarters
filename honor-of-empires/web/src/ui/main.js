@@ -33,7 +33,7 @@ async function getSaveRepository() {
   }
   return saveRepositoryPromise;
 }
-const prefs = Object.assign({ sfx: true, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
+const prefs = Object.assign({ sfx: true, haptics: false, music: true, musicVol: 25, mapFx: true, motion: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })(), orient: 'auto', turnReports: true }, (() => { try { const o = JSON.parse(storage.getItem('hoe_prefs') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { try { storage.removeItem('hoe_prefs'); } catch {} return {}; } })());
 prefs.save = () => storage.setItem('hoe_prefs', JSON.stringify({ ...prefs, save: undefined }));
 const $ = (id) => document.getElementById(id);
 installErrorCapture();
@@ -327,7 +327,7 @@ async function launch(session, fresh) {
     game.setPlay(0);
     root.classList.add('opening-enter');
     const intro=openingIntro(st,st.cities[cap]?.name||terr(cap).name);
-    const show=()=>{if(game!==active||root.hidden)return;active.modal(intro.title,yearLabel(st.calendar)+' · TURN 0',intro.html,[['QUICK GUIDE',()=>active.maybeCoach(true)],['BEGIN',null]]);};
+    const show=()=>{if(game!==active||root.hidden)return;active.modal(intro.title,yearLabel(st.calendar)+' · TURN 0',intro.html,[['QUICK GUIDE',()=>active.startingGuide()],['BEGIN',null]]);};
     if(prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)show();else requestAnimationFrame(show);
   }
 }

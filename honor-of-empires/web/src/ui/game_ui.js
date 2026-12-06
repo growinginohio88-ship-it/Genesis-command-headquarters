@@ -1,7 +1,8 @@
 import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
 import { BATTLE_PHASES, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
 import { renderTacticalVisual, renderDomainReportVisual } from './tactical_visual.js';
-import { BUILD_INFO, openProblemReport } from './beta_support.js';
+import { BUILD_INFO, openProblemReport, recordDiagnostic } from './beta_support.js';
+import { haptic } from './haptics.js';
 import { encodeSession } from '../sim/session.js';
 /**
  * Game screen: HUD, time controls, map interaction, panels. Reads frozen snapshots and dispatches
@@ -389,7 +390,7 @@ export class GameUI {
       await new Promise(res => setTimeout(res, 20));
       r = await this.s.endTurn();
     } catch (err) {
-      console.error('End turn failed', err);
+      console.error('End turn failed', err); recordDiagnostic(err,'turn');
       this.toast('The turn could not be completed. Your last autosave is safe.', true);
     } finally {
       btn.disabled = false; btn.textContent = 'END TURN'; btn.removeAttribute('aria-busy'); this.busy = false;
@@ -483,6 +484,7 @@ export class GameUI {
   }
   /** Build 1.9: Tiered tactile WebAudio cues & screen-shake for action weight (bigger actions = bigger feel). */
   playCue(tier = 'tap', eraId = null, extra = null) {
+    if (this.prefs?.haptics && ['click','turn','war','triumph','march','build','recruit'].includes(tier)) haptic(tier);
     if (this.prefs?.sfx === false) return;
     try {
       dispatchSfx(tier, eraId || this.player?.()?.eraId || 'ancient', extra);
@@ -2556,6 +2558,7 @@ export class GameUI {
   maybeCoach(force) {
     if (!force && this.storage?.getItem('hoe_coach_done')) return;
     let i = 0; const root = this.root;
+    root.querySelector('.coach')?.remove();
     const ov = document.createElement('div'); ov.className = 'coach'; root.append(ov);
     const show = () => {
       const c = COACH[i]; const el = root.querySelector(c.sel); const r = root.getBoundingClientRect(), b = el ? el.getBoundingClientRect() : { left: r.left, top: r.top, width: r.width, height: r.height };
@@ -3027,6 +3030,7 @@ export class GameUI {
     else if (k === 'mapfx') { P.mapFx = P.mapFx === false; p.textContent = P.mapFx === false ? 'MINIMAL' : 'FULL'; this.map?.setFxMode?.(P.mapFx === false || P.motion ? 'minimal' : 'full'); }
     else if (k === 'tilt') { this.map.tiltOn = !this.map.tiltOn; P.tilt = this.map.tiltOn; this.map.dirty = true; p.textContent = onOff(this.map.tiltOn); }
     else if (k === 'sfx') { P.sfx = P.sfx === false; p.textContent = onOff(P.sfx !== false); }
+    else if (k === 'haptics') { P.haptics = !P.haptics; p.textContent = onOff(P.haptics); if(P.haptics) haptic('turn'); }
     else if (k === 'basicCounters') { P.basicCounters = !P.basicCounters; this.map.basicCounters = P.basicCounters; this.map.dirty = true; p.textContent = P.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'; }
     else if (k === 'accessibleColors') { P.accessibleColors = !P.accessibleColors; p.textContent = onOff(P.accessibleColors); this.applyAccess(); }
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
@@ -3035,7 +3039,15 @@ export class GameUI {
   startingGuide() {
     const ancient = this.player().eraId === 'ancient';
     const steps = [ ['REALM','Appoint available Great People and inspect government and stability.'], ['CITIES', ancient ? 'Build food production and storage; settle a nearby empty province when affordable.' : 'Inspect your capital, resources, satellite towns and infrastructure.'], ['TECH','Choose a research priority appropriate to your era.'], ['ARMY','Inspect your forces and supply. Recruit or reinforce if necessary.'], ['ENVOYS','Check neighboring nations, alliances and threats.'], ['END TURN','Review pending orders, then advance. The map and Chronicle reveal what changed.'] ];
-    this.modal('GETTING STARTED','Optional guide', '<ol>'+steps.map(([name,desc])=>'<li><b>'+name+'</b> — '+desc+'</li>').join('')+'</ol>', [['CLOSE',null]]);
+    this.setPlay(0);
+    const page = (i) => {
+      const [name,desc] = steps[i], panel = ['realm','cities','tech','army','envoys'][i];
+      const actions = [['SKIP',null]];
+      if(i>0) actions.push(['BACK',()=>page(i-1)]);
+      if(i<steps.length-1) actions.push(['NEXT',()=>page(i+1)]);
+      else actions.push(['BEGIN',null]);
+      this.modal('GETTING STARTED', 'Optional guide · '+(i+1)+' / '+steps.length, '<h3>'+esc(name)+'</h3><p class="note">'+esc(desc)+'</p><progress max="'+steps.length+'" value="'+(i+1)+'" aria-label="Guide progress"></progress><p class="note">Nothing is spent and no order is issued by this guide. Open any panel for its detailed ? help.</p>', actions);
+    }; page(0);
   }
   async gameMenu() {
     this.setPlay(0);
@@ -3053,6 +3065,7 @@ export class GameUI {
       <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>ACTION SFX</b><span>Tactile sound cues on major military and diplomatic commands.</span></div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
+      <div class="row"><div class="main"><b>TOUCH FEEDBACK</b><span>Optional subtle haptic response on supported devices.</span></div><button class="act" data-pref="haptics">${this.prefs.haptics ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>TURN REPORTS</b><span>Show a summary after each turn</span></div><button class="act" data-pref="turnReports">${this.prefs.turnReports === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>MUSIC</b><span>Era music: calm in peace, stirring in war</span></div><button class="act" data-pref="music">${this.musicWord()}</button></div>
       <div class="row"><div class="main"><b>MAP TILT</b><span>Tilt the map when zoomed in close</span></div><button class="act" data-pref="tilt">${this.map.tiltOn ? 'ON' : 'OFF'}</button></div>

@@ -211,6 +211,7 @@ export class MapView {
     this.offSpriteLoad = onSpriteLoad(() => this.invalidate());
     this.cam = { x: 1000, y: 260, z: 1.2 };
     this.mode = 'political';
+    this.marches = new Map(); this.marchUntil = 0;
     this.state = null; this.pending = []; this.intel = null; this.visSet = null; this.expSet = null;
     this.selected = null; this.selectedArmy = null; this.highlight = null; this.soft = null; this.good = null; this.dimOthers = false;
     this.preview = null; // {from, path, color}
@@ -233,6 +234,7 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
+      if (this.marches.size && (t >= this.marchUntil || !this.fxOn() || document.hidden)) { this.marches.clear(); this.dirty = true; }
       if (this.dirty) { this.dirty = false; this.draw(); this.fxDirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
@@ -280,6 +282,21 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
+    const prev = this.state;
+    if (prev && state && state.turn === prev.turn + 1) {
+      this.marches.clear();
+      if (this.fxOn() && !document.hidden && prev.playerCivilizationId === state.playerCivilizationId) {
+        // Animate only the player's committed movements. Never expose hidden enemy travel.
+        for (const a of Object.values(state.armies || {})) {
+          const old = prev.armies?.[a.id];
+          if (a.owner !== state.playerCivilizationId || old?.owner !== a.owner || old.territoryId === a.territoryId) continue;
+          const from = pointOf(old.territoryId), to = pointOf(a.territoryId);
+          if (from && to) this.marches.set(a.id, { from, to });
+          if (this.marches.size >= 24) break;
+        }
+        this.marchUntil = performance.now() + 850;
+      }
+    } else if (!prev || !state || prev.turn !== state.turn) this.marches.clear();
     this.state = state; this.pending = pending; this.borderCache = null; this.statusCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
@@ -306,7 +323,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.marches.size || this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -341,6 +358,28 @@ export class MapView {
     while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
+    if (on && this.marches.size) this.drawMarches(g, t);
+  }
+  drawMarches(ctx, t) {
+    const progress = Math.max(0, Math.min(1, 1 - (this.marchUntil - t) / 850));
+    const k = progress * progress * (3 - 2 * progress);
+    for (const [id, m] of this.marches) {
+      const a = this.state.armies[id], civ = a && this.state.civilizations[a.owner];
+      if (!civ || a.owner !== this.state.playerCivilizationId) continue;
+      const pos = this.toScreenFlat(wrapMapX(m.from.x + wrapMapDeltaX(m.from.x, m.to.x) * k), m.from.y + (m.to.y - m.from.y) * k);
+      if (pos.x < -50 || pos.y < -50 || pos.x > this.CW + 50 || pos.y > this.CH + 50) continue;
+      const {n,label} = this.armySize(a, Object.values(a.units).reduce((q,w)=>q+w,0));
+      const fleet = isFleetA(a), tier = n >= 8 ? 2 : n >= 4 ? 1 : 0;
+      const img = this.basicCounters ? null : fleet ? fleetSprite(civ,a.territoryId,a) : armySprite(civ,a.territoryId,tier,'friendly');
+      ctx.save();
+      const w = this.cam.z < 2.2 ? 24 : 43 * this.armyScale();
+      ctx.fillStyle='rgba(12,27,46,.75)'; ctx.strokeStyle='#e4c16c'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.ellipse(pos.x,pos.y,w*.48,w*.18,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      if (img && this.cam.z >= 2.2) { const h=w*img.height/img.width; ctx.drawImage(img,pos.x-w/2,pos.y-h,w,h); }
+      else { ctx.fillStyle='#163f82';ctx.fillRect(pos.x-10,pos.y-22,20,17);ctx.strokeRect(pos.x-10,pos.y-22,20,17); }
+      ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff5cf';ctx.fillText(label,pos.x,pos.y+13);
+      ctx.restore();
+    }
   }
   /** Cached statuses of a city this draw (a new state clears them). */
   statusesOf(tid) {
@@ -1281,7 +1320,7 @@ export class MapView {
     const st = this.state; this.badges = []; if (!st) return;
     const z = this.cam.z;
     const byTerr = new Map();
-    for (const a of Object.values(st.armies)) { if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue; if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
+    for (const a of Object.values(st.armies)) { if (this.marches.has(a.id)) continue; if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue; if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
     for (const [tid, list] of byTerr) {
       const g = pointOf(tid); if (!g) continue; const atSea = isZone(tid);
       // once cities are drawn as sprites, land armies stand in a row to the right of the city

@@ -16,6 +16,14 @@ import java.nio.charset.StandardCharsets;
 @CapacitorPlugin(name = "HoeExport")
 public class HoeExportPlugin extends Plugin {
     @PluginMethod
+    public void haptic(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            boolean heavy = Boolean.TRUE.equals(call.getBoolean("heavy", false));
+            getActivity().getWindow().getDecorView().performHapticFeedback(heavy ? android.view.HapticFeedbackConstants.LONG_PRESS : android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            call.resolve();
+        });
+    }
+    @PluginMethod
     public void saveText(PluginCall call) {
         String text = call.getString("text");
         String name = call.getString("name");
