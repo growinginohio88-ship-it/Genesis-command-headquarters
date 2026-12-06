@@ -85,7 +85,7 @@ if (typeof window !== 'undefined') {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBack(); });
 
 /* ---------- new campaign ---------- */
-const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Multiple', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'ancient', selectedNationId: null, selectedNationName: null };
+const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'ancient', selectedNationId: null, selectedNationName: null };
 let people = null;
 const peopleGrid = $('people-grid');
 const ancientPeopleMarkup = peopleGrid.innerHTML;
@@ -98,6 +98,8 @@ function refreshWorldNote(){
  datedButton.disabled=!datedAvailable;
  if(setup.placement==='Dated'&&!datedAvailable)setup.placement='Historical';
  document.querySelectorAll('#placement-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.placement===setup.placement)));
+ document.querySelectorAll('#nation-size-seg button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.size===setup.nationSize)));
+ $('nation-size-note').textContent=SIZE_NOTE[setup.nationSize];
  const dated=setup.placement==='Dated';
  document.querySelectorAll('#density-seg button,#nation-size-seg button').forEach(x=>x.disabled=dated);
  $('placement-note').textContent=PLACEMENT_NOTE[setup.placement];
@@ -123,6 +125,7 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   document.querySelectorAll('#era-seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   b.setAttribute('aria-pressed', 'true');
   setup.startEra = b.dataset.era;
+  if (!setup.sizeExplicit) setup.nationSize = setup.startEra === 'ancient' ? 'Single' : 'Historical';
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
   $('era-note').textContent = ERA_NOTE[setup.startEra] || '';
@@ -139,7 +142,7 @@ const DIFF_NOTE = {
 };
 seg('difficulty-seg', 'data-diff', v => { setup.difficulty = v; const n = $('diff-note'); if (n) n.textContent = DIFF_NOTE[v] || ''; });
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
-seg('nation-size-seg','data-size',v=>{setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
+seg('nation-size-seg','data-size',v=>{setup.sizeExplicit=true;setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
 seg('placement-seg','data-placement',v=>{setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
 refreshWorldNote();
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
@@ -256,7 +259,7 @@ function beginSettlement() {
       applyOrientation();
       settleMap=new MapView($('settle-host'),{onTap:(tid,cands)=>onSettleTap(tid,cands,pv,settings)});
       settleMap.tiltOn=false;settleMap.setFxMode('minimal');
-      const reserved=pv.world.playerTerritories||pv.eligible;
+      const reserved=pv.world.deferredStart?pv.eligible:(pv.world.playerTerritories||pv.eligible);
       settleMap.setCampaignPreview({owners:pv.world.owners,civs:pv.world.civs,playerTerritories:pv.world.playerTerritories||[],era:settings.startEra});
       settleMap.highlight=new Set(pv.eligible);settleMap.dimOthers=false;
       const score=id=>terr(id).fertility*terr(id).pop*(terr(id).coastal?1.15:1);
@@ -264,7 +267,7 @@ function beginSettlement() {
       pv.best=ranked[0];pv.good=new Set(ranked.slice(0,Math.min(3,ranked.length)));settleMap.good=pv.good;
       const dated=settings.placement==='Dated';
       const realmName=$('nation-name').value.trim()||setup.selectedNationName||defaultName(people);
-      const count=pv.world.playerTerritories?.length||1;
+      const count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
       const head=document.createElement('header');head.id='opening-map-header';
       head.innerHTML='<div class="opening-map-title"><span class="opening-kicker">'+esc(eraLabel(settings.startEra))+' · '+esc(openingProfile(settings.startEra).name)+'</span><h2>'+esc(dated?'CONFIRM YOUR CAPITAL':count>1?'CONFIRM YOUR REALM':'CHOOSE YOUR HOMELAND')+'</h2><p>'+esc(realmName)+' · '+count+' starting '+(count===1?'territory':'territories')+'</p></div><button type="button" class="act" id="opening-back">BACK</button><div class="opening-legend"><span><i class="legend-home"></i>Your starting land</span><span><i class="legend-rival"></i>Rival realms</span><span><i class="legend-neutral"></i>Neutral land</span></div>';
       head.querySelector('#opening-back').onclick=returnToSetup;root.append(head);
@@ -292,7 +295,7 @@ function onSettleTap(tid,cands,pv,settings){
   const t=terr(tid);settleMap.selected=tid;settleMap.invalidate();
   document.querySelector('#settle-card')?.remove();
   const card=document.createElement('section');card.id='settle-card';card.className='opening-confirm';
-  const dated=settings.placement==='Dated',count=pv.world.playerTerritories?.length||1;
+  const dated=settings.placement==='Dated',count=pv.world.startingCount||pv.world.playerTerritories?.length||1;
   const label=dated?'SCENARIO CAPITAL':pv.best===tid?'RECOMMENDED CAPITAL':'SELECTED CAPITAL';
   card.innerHTML='<div class="opening-confirm-info"><span class="opening-kicker">'+label+'</span><h3>'+esc(t.name)+'</h3><p>'+esc(t.terrain[0].toUpperCase()+t.terrain.slice(1))+(t.coastal?' · Coastal':'')+' · Fertility '+esc(t.fertility)+'</p><span class="opening-confirm-hint">'+(dated?'Capital estimated from historical map data.':count>1?'Tap a highlighted territory to choose your capital.':'Drag or pinch to inspect the map.')+'</span></div><button class="act primary" id="opening-start">'+(dated?'BEGIN CAMPAIGN':count>1?'CONFIRM REALM':'SETTLE HERE')+'</button>';
   card.querySelector('button').onclick=async()=>{if(startingCampaign)return;startingCampaign=true;const btn=card.querySelector('button');btn.disabled=true;btn.textContent='PREPARING…';try{await startGame(pv,settings,tid);}catch(error){if(btn.isConnected){btn.disabled=false;btn.textContent='TRY AGAIN';}toast('Could not start campaign: '+error.message);}finally{startingCampaign=false;}};
@@ -301,7 +304,7 @@ function onSettleTap(tid,cands,pv,settings){
 async function startGame(pv,settings,tid){
   chime(520);const {Session}=await import('../sim/session.js');
   const name=$('nation-name').value.trim()||setup.selectedNationName||defaultName(people);
-  const session=Session.newGame({settings,people,playerName:name,homelandId:tid,seed:pv.seed,world:pv.world});
+  const session=Session.newGame({settings:pv.world.deferredStart ? {...settings,homelandId:tid} : settings,people,playerName:name,homelandId:tid,seed:pv.seed,world:pv.world.deferredStart ? undefined : pv.world});
   await launch(session,true);
 }
 function defaultName(p) { return ({ 'Woodland People': 'The Forest Clans', 'Mountain People': 'The Hill Clans', 'Plains People': 'The Plains Folk', 'Coastal People': 'The Shore Folk', 'Desert People': 'The Sand Tribes', 'Arctic People': 'The Northern Folk' })[p] || 'Your Nation'; }

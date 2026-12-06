@@ -903,3 +903,31 @@ body.no-motion .bt-front-spark { display:none; } body.no-motion .bt-result-tag {
   border-radius: 50%;
   font-size: 11px;
 }
+
+/* CEO beta pass: centered management windows and compact controls. */
+html #game .sheet, html.force-portrait #game .sheet, html.force-landscape #game .sheet {
+  left:50%; right:auto; top:50%; bottom:auto; width:min(560px,88vw);
+  max-height: min(76%, calc(100% - var(--hud-b,60px) - 62px)); height:auto;
+  border:1px solid var(--gold-400); border-radius:5px;
+  transform:translate(-50%,-50%); box-shadow:0 8px 32px #000a;
+  visibility:hidden; pointer-events:none; overflow:hidden;
+}
+html #game .sheet.open, html.force-portrait #game .sheet.open, html.force-landscape #game .sheet.open {
+  transform:translate(-50%,-50%); visibility:visible; pointer-events:auto;
+}
+html #game .sheet .grab {display:none}
+html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; padding:6px 10px 10px}
+#game .act {min-height:32px; padding:4px 7px; font-size:10px}
+#game .fab {width:32px;height:32px;font-size:14px}
+#game .nav {font-size:9px;letter-spacing:.01em;gap:3px}
+#game .nav .navi {width:18px;height:18px}
+#game .sheet-h .x {width:30px;height:30px}
+#game .hq-wrap {position:relative;flex:none}
+#game .hq-toggle {min-height:32px;padding:3px 8px;background:#153b27;color:#c8f4c9;border:1px solid #66a873;font-weight:700;border-radius:3px}
+#game .hq-toggle.attention {background:#54251f;color:#ffb3a0;border-color:#d66c53}
+#game .hq-list {position:absolute;top:calc(100% + 4px);right:0;width:170px;z-index:15;background:#101b2a;border:1px solid var(--gold-400);padding:4px;box-shadow:0 4px 16px #000a}
+#game .hq-list[hidden] {display:none}
+#game .hq-list button {display:flex;align-items:center;gap:8px;width:100%;min-height:32px;background:none;border:0;border-bottom:1px solid #ffffff18;color:var(--ink);text-align:left;padding:4px 6px}
+#game .hq-light {display:inline-block;width:12px;height:12px;border-radius:2px;background:#49ae65;flex:none}
+#game .hq-light.attention {background:#df584e}
+#game .hud-top {overflow:visible}

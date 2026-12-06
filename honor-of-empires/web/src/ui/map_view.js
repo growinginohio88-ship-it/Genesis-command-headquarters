@@ -795,12 +795,12 @@ export class MapView {
       if (room && Math.hypot(p.x - c.x, p.y - c.y) < room) p = { x: c.x - room, y: c.y + 4 };
       const info = { kind: 'landmark', tid: L.tid, img, landmark: L };
       if (sa < 1 && ia > 0) {
-        const r = Math.min(13, 7 + (z - LOD.ICONS_START) * 2.2);
+        const r = Math.min(9, 5 + (z - LOD.ICONS_START) * 1.3);
         ctx.save(); ctx.globalAlpha = ia * (1 - sa); drawMedallion(ctx, img, r, '#8fe0d0', false, p.x, p.y); ctx.restore();
         if (sa < 0.5) this.hit(p.x, p.y, r, info);
       }
       if (sa > 0) {
-        const w = Math.min(96, 30 + (z - LOD.CITY_SPRITE_START) * 9), h = w * img.height / img.width;
+        const w = Math.min(42, 14 + (z - LOD.CITY_SPRITE_START) * 4), h = w * img.height / img.width;
         ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, p.x - w / 2, p.y - h * 0.6, w, h); ctx.restore();
         if (sa >= 0.5) this.hit(p.x, p.y - h * 0.1, w * 0.42, info);
         if (z >= 5) {   // its name, small, once there is room
@@ -882,7 +882,7 @@ export class MapView {
     const st = this.state, preview=this.campaignPreview; if (!st&&!preview) return;
     const owner=id=>preview?preview.owners.get(id):this.knownTerritory(id)?.owner;
     const civs=preview?preview.civs:st.civilizations;
-    ctx.lineWidth = Math.max(1.4 / s, 0.5);
+    ctx.lineWidth = 2.1 / s; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const g of vis) {
       const own = owner(g.id); if (!own) continue;
       const civ = civs[own]; if (!civ) continue;
@@ -894,6 +894,7 @@ export class MapView {
           if (other && owner(other) === own) continue;
           ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
         }
+        ctx.save(); ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 3.6 / s; ctx.stroke(); ctx.restore();
         ctx.stroke(); ctx.restore();
       }
     }
