@@ -38,10 +38,14 @@ jobs:
       - name: Android SDK platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Set up isolated quality comparison environment
         run: |
-          python3 -m venv "$RUNNER_TEMP/hoe-image-venv"
-          "$RUNNER_TEMP/hoe-image-venv/bin/pip" install --quiet Pillow==11.3.0 numpy==2.2.6 scikit-image==0.25.2
+          python -m venv "$RUNNER_TEMP/hoe-image-venv"
+          "$RUNNER_TEMP/hoe-image-venv/bin/pip" install --quiet --only-binary=:all: Pillow==11.3.0 numpy==2.2.6 scikit-image==0.25.2
+          "$RUNNER_TEMP/hoe-image-venv/bin/python" -c "from PIL import Image; from skimage.metrics import structural_similarity; print('Image quality dependencies ready')"
 
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
