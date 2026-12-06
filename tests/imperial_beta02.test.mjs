@@ -39,3 +39,25 @@ test('Beta 03 exposes floating utilities, city navigation, and explicit destruct
  assert.ok(session.includes("['assign_gp','assign_council','rename'].includes(order.type)"));
  assert.ok(session.includes('applyOrder(draft, order, {})'));
 });
+
+test('Beta 03 appointments, replacement, relief and city rename take effect without advancing a turn',async()=>{
+ const {Session,previewWorld}=await import('../honor-of-empires/web/src/sim/session.js');
+ const opts={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:'ancient',selectedNationId:null,people:'Woodland People',seed:4242};
+ const pv=previewWorld(opts);
+ const session=Session.newGame({settings:opts,people:opts.people,playerName:'Beta 03 Realm',homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+ const pid=session.playerId,turn=session.state.turn,tid=session.state.civilizations[pid].capitalId;
+ const [g1,g2]=Object.values(session.state.greatPeople).filter(g=>g.civId===pid&&g.alive&&g.role==='none');
+ assert.ok(g1&&g2);
+ assert.equal(session.order({type:'assign_gp',gpId:g1.id,role:'governor',targetId:tid}).accepted,true);
+ assert.equal(session.state.territories[tid].governorId,g1.id);
+ assert.equal(session.order({type:'assign_gp',gpId:g2.id,role:'governor',targetId:tid}).accepted,true);
+ assert.equal(session.state.greatPeople[g1.id].role,'none');
+ assert.equal(session.state.greatPeople[g1.id].assignment,null);
+ assert.equal(session.order({type:'assign_gp',gpId:g2.id,role:'none'}).accepted,true);
+ assert.equal(session.state.territories[tid].governorId,null);
+ assert.equal(session.state.greatPeople[g2.id].role,'none');
+ assert.equal(session.order({type:'rename',kind:'city',id:tid,name:'New Capital'}).accepted,true);
+ assert.equal(session.state.cities[tid].name,'New Capital');
+ assert.equal(session.state.turn,turn);
+ assert.equal(session.pending.length,0);
+});
