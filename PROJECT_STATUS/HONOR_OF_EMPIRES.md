@@ -1,6 +1,6 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — internal beta UI candidate committed
+Last updated: 2026-12-05 — CEO-approved feature freeze, internal beta RC1 pinned
 
 ## Canonical source
 
@@ -85,4 +85,10 @@ Android workflow targets API 36, Node 20, JDK 21, Gradle 8.11.1. A prior build o
 - Source revision `47822056de11b060f561b6a65dad50c234919522`: read-only option help with focus return and Escape, grouped action/help pairs, all eligible front and religious-war targets exposed, searchable front selection, collapsible ten-slot save menu, compact settings help, keyboard sheet resizing. No game systems, art or strategic choices removed.
 - [Full-media baseline Android and emulator success](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47589790159) at `ad8c33e92de250f7b148831d997800c122bba9b7`; build artifact includes APK and unsigned AAB. Retain as fallback.
 - Exact new source [package](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47595322154) passed. [Reliability](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47595322127) and [Android/emulator](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/47595322151) were in progress at checkpoint; do not certify until checked.
-- Recommend feature freeze for internal beta after the exact candidate passes CI/native launch and Claude review. Physical phone readability, touch behavior, audiovisual quality, all eight starting eras, long-campaign balance, save/load recovery and actual APK/AAB size remain acceptance checks; these are not claimed passed. Existing WO-022 and extended-testing holds remain recorded until CEO changes them. No public publication.
+- CEO approved feature freeze now. Internal beta admission requires the exact candidate to pass CI/native launch and master handoff; no new features. Physical phone readability, touch behavior, audiovisual quality, all eight starting eras, long-campaign balance, save/load recovery and actual APK/AAB size remain acceptance checks; these are not claimed passed. Existing WO-022 and extended-testing holds remain recorded until CEO changes them. No public publication.
+
+## CEO-approved feature freeze — internal beta RC1
+
+- Immutable candidate identity for review: `47822056de11b060f561b6a65dad50c234919522`, pinned at [beta/internal-1.1-rc1](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/tree/beta/internal-1.1-rc1). Do not advance this reference; a necessary defect fix gets a new candidate revision. Main remains the engineering source.
+- The previous complete full-media APK remains a known-good fallback for internal smoke testing, not the final UI candidate. Distribute the RC1 APK only after its exact native/emulator and reliability checks pass. Do not distribute the unsigned AAB as an installable app or publish publicly.
+- Beta scope: verify Android phone navigation/touch/readability, settings and contextual help, all eight starts, resource choices, battle controls and sound/visual routing, save/recovery, and campaign balance. Log reproducible defects; reserve expansion ideas for after beta. A real-phone playthrough and compact-size target are not certified. Do not hold up internal beta merely to claim final release quality; resolve actual install/launch, save-loss or progression blockers before distribution. Existing extended-test/art holds remain recorded; no public release.
