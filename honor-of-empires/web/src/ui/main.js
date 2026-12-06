@@ -125,6 +125,7 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   document.querySelectorAll('#era-seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   b.setAttribute('aria-pressed', 'true');
   setup.startEra = b.dataset.era;
+  if(!setup.placementExplicit)setup.placement=setup.startEra!=='ancient'&&datedScenarioNations(setup.startEra).length?'Dated':'Historical';
   if (!setup.sizeExplicit) setup.nationSize = setup.startEra === 'ancient' ? 'Single' : 'Historical';
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
@@ -143,8 +144,9 @@ const DIFF_NOTE = {
 seg('difficulty-seg', 'data-diff', v => { setup.difficulty = v; const n = $('diff-note'); if (n) n.textContent = DIFF_NOTE[v] || ''; });
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
 seg('nation-size-seg','data-size',v=>{setup.sizeExplicit=true;setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
-seg('placement-seg','data-placement',v=>{setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
+seg('placement-seg','data-placement',v=>{setup.placementExplicit=true;setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
 refreshWorldNote();
+for(const id of ['era-note','diff-note','density-note','nation-size-note','placement-note','pace-note','world-load-note']){const note=$(id);if(!note)continue;const btn=document.createElement('button');btn.type='button';btn.className='setup-help';btn.textContent='?';btn.setAttribute('aria-label','Explain '+id.replaceAll('-',' '));btn.addEventListener('click',()=>{const dialog=document.createElement('dialog');dialog.className='setup-help-dialog';const p=document.createElement('p');p.textContent=note.textContent||'No additional information.';const close=document.createElement('button');close.className='btn solid';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(p,close);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});note.before(btn);note.hidden=true;}
 $('sw-disasters').addEventListener('click', () => { setup.naturalDisasters = !setup.naturalDisasters; $('sw-disasters').setAttribute('aria-pressed', String(setup.naturalDisasters)); chime(); });
 if ($('sw-wonders')) $('sw-wonders').addEventListener('click', () => { setup.wondersEnabled = !setup.wondersEnabled; $('sw-wonders').setAttribute('aria-pressed', String(setup.wondersEnabled)); chime(); });
 seg('pace-seg', 'data-pace', v => { setup.pace = v; const n = $('pace-note'); if (n) n.textContent = WORLD_PACES[v]?.note || ''; });
@@ -319,7 +321,7 @@ async function launch(session, fresh) {
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
-  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu });
+  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadCampaign: async id=>{const env=await repository.getEnvelope(id);if(!env||env.corrupt)throw Error('Save missing or unreadable');const {Session}=await import('../sim/session.js');const result=Session.fromEnvelope(env);if(!result.session)throw Error(result.error||'Cannot load save');await launch(result.session,false);} });
   applyOrientation();
   root.classList.remove('opening-map');
   if (fresh) {
@@ -371,7 +373,7 @@ async function renderSlots() {
   ];
   $('slots').innerHTML = rows.map(row => {
     const r = row.record, l = slotLabel(r);
-    return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${r ? '' : 'empty'}" data-slot="${row.id}" style="flex:1"><span class="num">${row.kind === 'AUTO' ? 'A' + (rows.indexOf(row)+1) : String(rows.indexOf(row)-2).padStart(2,'0')}</span><span><b>${row.label}</b><span>${esc(l)}</span></span></button>${r && row.kind === 'MANUAL' && !r.corrupt ? `<button ${slotTool} data-rename="${row.id}">RENAME</button>` : ''}${r && !r.corrupt ? `<button ${slotTool} data-export="${row.id}">EXPORT</button>` : ''}${r ? `<button ${slotTool} data-del="${row.id}">DELETE</button>` : ''}</div>`;
+    return `<div style="display:flex;gap:6px;align-items:stretch"><button class="slot ${r ? '' : 'empty'}" data-slot="${row.id}" style="flex:1"><span class="num">${row.kind === 'AUTO' ? 'A' + (rows.indexOf(row)+1) : String(rows.indexOf(row)-2).padStart(2,'0')}</span><span><b>${row.label}</b><span>${esc(l)}</span></span></button>${r && row.kind === 'MANUAL' && !r.corrupt ? `<button ${slotTool} data-rename="${row.id}" aria-label="Rename saved campaign">✎</button>` : ''}${r && !r.corrupt ? `<button ${slotTool} data-export="${row.id}">EXPORT</button>` : ''}${r ? `<button ${slotTool} data-del="${row.id}">DELETE</button>` : ''}</div>`;
   }).join('') + `<div style="margin-top:10px;text-align:center"><button ${slotTool} id="import-save">IMPORT A SAVE FILE…</button><input type="file" id="import-file" accept=".hoe,.txt,.json" hidden></div>`;
   $('slots').querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => loadSlot(b.dataset.slot)));
   $('slots').querySelectorAll('[data-rename]').forEach(b => b.addEventListener('click', async () => {
