@@ -92,13 +92,13 @@ export const BATTLE_PHASES = Object.freeze({
     weights: { cav: 1.2, lightcav: 1.25, armor: 1.2, gunship: 1.1 },
     tactics: ['charge', 'armored_breakthrough', 'escort_screen'], plans: { shock_assault: 4, hold_line: 4 },
     commands: ['plan', 'tactic', 'withdraw'],
-    text: 'One side presses home and the other covers its withdrawal. Pursuit troops and morale decide the outcome.',
+    text: 'Commanders attempt a decisive breakthrough or cover a withdrawal. If both forces hold, fighting returns to the main engagement.',
   },
 });
 
 /**
  * R10: era-specific battle length. mainRounds: how long the main engagement lasts. simpleRounds: rounds
- * before a single-phase battle is decided. roundDays: how much fighting one round represents, for reports
+ * in the initial single-phase cycle. roundDays: how much fighting one round represents, for reports
  * (a campaign turn still passes per round; the calendar is unchanged).
  */
 export const BATTLE_TEMPO = Object.freeze({
@@ -124,12 +124,15 @@ export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO
   if (phaseDepth <= 1) return 'engagement';
   const main = Math.max(1, tempo?.mainRounds ?? 1);
   if (round <= 1) return 'opening';
-  if (round <= 1 + main) return 'main_engagement';
-  if (round === 2 + main || phaseDepth < 4) return 'maneuver';
+  // Opening happens once. A contested operation returns to its sustained fighting cycle.
+  const cycleLength = main + 1 + (phaseDepth >= 4 ? 1 : 0);
+  const phaseRound = (Math.max(2, round) - 2) % cycleLength;
+  if (phaseRound < main) return 'main_engagement';
+  if (phaseRound === main || phaseDepth < 4) return 'maneuver';
   return 'resolution';
 }
 
-/** The round at whose end an undecided battle is settled: the side behind withdraws. */
+/** The end of the initial phase cycle, not a forced end to the battle. */
 export function engagementFinalRound(phaseDepth, tempo = DEFAULT_TEMPO) {
   if (phaseDepth <= 1) return Math.max(2, tempo?.simpleRounds ?? 3);
   return 2 + Math.max(1, tempo?.mainRounds ?? 1) + (phaseDepth >= 4 ? 1 : 0);
@@ -163,6 +166,10 @@ export function battleDurationLabel(days) {
   if (d < 14) return `${d} ${d === 1 ? 'day' : 'days'}`;
   if (d < 70) return `${Math.round(d / 7)} weeks`;
   const months = Math.round(d / 30);
+  if (months >= 24) {
+    const years = Math.floor(months / 12), rest = months % 12;
+    return `${years} years${rest ? ` ${rest} ${rest === 1 ? 'month' : 'months'}` : ''}`;
+  }
   return `${months} ${months === 1 ? 'month' : 'months'}`;
 }
 
