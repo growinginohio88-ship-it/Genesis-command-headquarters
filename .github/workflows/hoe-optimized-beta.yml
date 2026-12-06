@@ -32,6 +32,8 @@ jobs:
         run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
       - name: Cinematic audio routing regression
         run: node --experimental-default-type=module tests/cinematic_audio.test.mjs
+      - name: Four-period soundtrack regression
+        run: node --experimental-default-type=module tests/four_period_soundtrack.test.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,6 +56,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build:web
+          node --experimental-default-type=module tools/stage_soundtrack.mjs "$GITHUB_WORKSPACE/HonorOfEmpires-soundtrack-report.json"
           "$RUNNER_TEMP/hoe-image-venv/bin/python" tools/optimize_candidate_images.py ../web www "$GITHUB_WORKSPACE/HonorOfEmpires-image-optimization.json"
           npm run verify
           npx cap add android
@@ -101,6 +104,22 @@ jobs:
             if [ "$bytes" -ge 100000000 ]; then echo "::warning::$(basename "$f") exceeds 100 MB target"; fi
           done
           if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
+
+      - name: Verify packaged soundtrack recordings and hashes
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib, json, zipfile
+          report=json.loads(pathlib.Path("HonorOfEmpires-soundtrack-report.json").read_text())
+          expected={x["name"]:x["sha256"] for x in report["selected"]}
+          for p in sorted(pathlib.Path(".").glob("HonorOfEmpires-*")):
+              if p.suffix not in (".apk",".aab"): continue
+              with zipfile.ZipFile(p) as z:
+                  actual={n.split("assets/public/src/audio/",1)[1]:n for n in z.namelist() if "assets/public/src/audio/" in n and n.endswith(".webm")}
+                  assert set(actual)==set(expected), (p.name,set(actual)^set(expected))
+                  for name,digest in expected.items():
+                      assert hashlib.sha256(z.read(actual[name])).hexdigest()==digest, name
+                  print(p.name,"verified",len(actual),"original soundtrack recordings")
+          PY
 
       - name: Record reproducible build manifest
         working-directory: honor-of-empires/native/android
