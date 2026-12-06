@@ -19,6 +19,7 @@ import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, ha
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
+import { setMapAmbience } from './recorded_audio.js';
 import { commanderRankBadgeSvg, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
@@ -175,7 +176,7 @@ export class GameUI {
     window.addEventListener('pagehide', this._saveOnHide);
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
   }
-  destroy() { this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { setMapAmbience(false); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -326,7 +327,7 @@ export class GameUI {
     if (D?.exodus && this.exodusShown !== D.exodus) { this.exodusShown = D.exodus; this.setPlay(0); this.modal('THE EXODUS', yearLabel(st.calendar), `<div class="modal-banner"><img onerror="this.style.display='none'" src="${eraBannerArt('future')}" alt=""></div><p class="note">Midnight came. The Earth burned. But your colonies beyond it endured, and ${esc(this.player().displayName)} lives on — among the ruins at home and among the stars.</p><p class="note">The few survivors rebuild. The game continues.</p>`, [['CONTINUE', null]]); }
     this.root.querySelectorAll('[data-nav]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.nav === this.panel)));
 
-    if (st.victoryStatus.outcome === 'defeat' && !this.defeatShown) { this.defeatShown = true; this.setPlay(0); this.modal('YOUR NATION HAS FALLEN', yearLabel(st.calendar), `<div class="modal-banner defeat-banner" role="img" aria-label="The fall of a realm"><span aria-hidden="true">⚔</span></div><p class="note">${esc(this.player().displayName)} has lost its last territory. Its story ends here.</p><p class="note">Legacy score: <b>${this.player().score}</b></p>`, [['MAIN MENU', () => this.onExitToMenu()]]); }
+    if (st.victoryStatus.outcome === 'defeat' && !this.defeatShown) { this.defeatShown = true; this.setPlay(0); this.modal('YOUR NATION HAS FALLEN', yearLabel(st.calendar), `<div class="modal-banner cine-stage fall-reveal"><img class="cine-art" src="${eraBannerArt(this.player().eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">THE FINAL CHAPTER</div></div><p class="note">${esc(this.player().displayName)} has lost its last territory. Its story ends here.</p><p class="note">Legacy score: <b>${this.player().score}</b></p>`, [['MAIN MENU', () => this.onExitToMenu()]]); }
   }
   setPlay(speed) {
     if (this.st?.campaignRetired && speed) speed = 0;
@@ -1069,7 +1070,11 @@ export class GameUI {
     });
     this.root.append(m);
     const battleEra = rep.eraId || this.player()?.eraId || 'ancient';
-    this.playCue('battle', battleEra, rep);
+    // Start the sound design with the footage if it plays; stills and failed video retain a cue.
+    const movie=m.querySelector('video');
+    let cued=false;
+    const cue=()=>{if(cued||!m.isConnected)return;cued=true;this.playCue('battle',battleEra,rep);};
+    if(movie&&!this.prefs?.motion&&!reducedMotion()){movie.addEventListener('playing',cue,{once:true});if(!movie.paused)cue();setTimeout(cue,800);}else cue();
     if (rep.isLegendary || ((att.deployed || 0) + (def.deployed || 0)) > 8000) this.shakeMap();
     requestAnimationFrame(() => {
       const calm = document.body.classList.contains('no-motion') ||
@@ -1778,7 +1783,7 @@ export class GameUI {
     this.playCue('triumph');
     const st = this.st, civ = this.player();
     const html = `
-      <div class="modal-banner">${['exodus', 'ascension'].includes(vp.achieved.id) ? '<video src="src/assets/cinematics/victory_exodus.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;border-radius:8px"></video>' : `<img onerror="this.style.display='none'" src="${eraBannerArt(civ.eraId)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`}</div>
+      <div class="modal-banner cine-stage${videoAllowed(this.prefs,reducedMotion())&&['exodus','ascension'].includes(vp.achieved.id)?' has-vid':''}">${videoAllowed(this.prefs,reducedMotion())&&['exodus','ascension'].includes(vp.achieved.id)?'<video class="cine-vid" src="src/assets/cinematics/victory_exodus.mp4" autoplay muted playsinline></video>':`<img class="cine-art${videoAllowed(this.prefs,reducedMotion())?' finite-reveal':''}" src="${eraBannerArt(civ.eraId)}" alt="">`}<div class="cine-vignette"></div><div class="cine-kicker">LEGACY OF YOUR EMPIRE</div></div>
       <div class="battle-banner" style="border-color:#f7d560">
         <div class="bb-rank" style="color:#f7d560">${vp.achieved.icon} ${esc(vp.achieved.name.toUpperCase())}</div>
         <div class="bb-meta">${esc(civ.displayName)} · ${esc(yearLabel(st.calendar))} · Campaign Grade: <b>${vp.grade}</b></div>
@@ -2592,6 +2597,7 @@ export class GameUI {
     for (const [k, r] of Object.entries(st.diplomacy)) { if (r.status !== 'war') continue; const [a, b] = k.split('|'); const o = a === pid ? b : b === pid ? a : null; if (o && st.civilizations[o]?.alive && !st.civilizations[o].isTribe) { war = true; break; } }
     if (!war) war = Object.values(st.armies).some(a => a.owner !== pid && st.territories[a.territoryId]?.owner === pid && st.diplomacy[[pid, a.owner].sort().join('|')]?.status === 'war');
     eraMusic(me.eraId, war);
+    setMapAmbience(this.prefs?.ambience === true);
   }
   musicWord() { const v = this.prefs.musicVol ?? 25; return !this.prefs.music || !v ? 'OFF' : v <= 25 ? 'SOFT' : v <= 50 ? 'MEDIUM' : 'FULL'; }
   vCityWonders(tid) {
@@ -3031,6 +3037,7 @@ export class GameUI {
     else if (k === 'tilt') { this.map.tiltOn = !this.map.tiltOn; P.tilt = this.map.tiltOn; this.map.dirty = true; p.textContent = onOff(this.map.tiltOn); }
     else if (k === 'sfx') { P.sfx = P.sfx === false; p.textContent = onOff(P.sfx !== false); }
     else if (k === 'haptics') { P.haptics = !P.haptics; p.textContent = onOff(P.haptics); if(P.haptics) haptic('turn'); }
+    else if (k === 'ambience') { P.ambience = !P.ambience; p.textContent = onOff(P.ambience); setMapAmbience(P.ambience); }
     else if (k === 'basicCounters') { P.basicCounters = !P.basicCounters; this.map.basicCounters = P.basicCounters; this.map.dirty = true; p.textContent = P.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'; }
     else if (k === 'accessibleColors') { P.accessibleColors = !P.accessibleColors; p.textContent = onOff(P.accessibleColors); this.applyAccess(); }
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
@@ -3065,6 +3072,7 @@ export class GameUI {
       <div class="row"><div class="main"><b>MAP COUNTERS</b><span>Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.</span></div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b><span>Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.</span></div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>ACTION SFX</b><span>Tactile sound cues on major military and diplomatic commands.</span></div><button class="act" data-pref="sfx">${this.prefs.sfx === false ? 'OFF' : 'ON'}</button></div>
+      <div class="row"><div class="main"><b>MAP AMBIENCE</b><span>Quiet recorded wind bed, independent of music and action sounds.</span></div><button class="act" data-pref="ambience">${this.prefs.ambience ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>TOUCH FEEDBACK</b><span>Optional subtle haptic response on supported devices.</span></div><button class="act" data-pref="haptics">${this.prefs.haptics ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>TURN REPORTS</b><span>Show a summary after each turn</span></div><button class="act" data-pref="turnReports">${this.prefs.turnReports === false ? 'OFF' : 'ON'}</button></div>
       <div class="row"><div class="main"><b>MUSIC</b><span>Era music: calm in peace, stirring in war</span></div><button class="act" data-pref="music">${this.musicWord()}</button></div>

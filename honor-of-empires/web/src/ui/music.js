@@ -21,7 +21,8 @@ function refreshPack() {
   return packCheck;
 }
 const trackAvailable = t => !unavailable.has(t.file) && (!packed.has(t.file) || availablePacked.has(t.file));
-export const MENU_TRACK = { file: 'menu_valkyries.webm', title: 'Ride of the Valkyries', by: 'Wagner · Ulm Philharmonic', level: 0.7 };
+export const MENU_TRACK = { file: 'honor_theme.webm', title: 'Oath of Ages', by: 'Honor of Empires original theme', level: 0.9 };
+const MENU_FALLBACK = { file: 'menu_valkyries.webm', title: 'Ride of the Valkyries', by: 'Wagner · Ulm Philharmonic', level: 0.7 };
 
 const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
 
@@ -164,6 +165,7 @@ function pick(scene) {
   const primary = (scene.list || []).filter(trackAvailable);
   const extra = (scene.extra || []).filter(trackAvailable);
   if (!primary.length) return extra[0] || null;
+  if(scene.key==='menu') return primary[0];
   if (primary.length === 1 && !extra.length) return primary[0];
   const hist = recent.get(scene.key) || [];
   const lastFile = hist[hist.length - 1];
@@ -222,7 +224,7 @@ function play(track) {
 function next() { if (want) { refreshPack(); play(pick(want)); } }
 
 /** Scene changes: the menu theme, or an era's peace or war playlist. Re-asking for the same scene does nothing. */
-export function menuMusic() { setScene({ key: 'menu', list: [MENU_TRACK], extra: [], loop: true }); }
+export function menuMusic() { setScene({ key: 'menu', list: [MENU_TRACK, MENU_FALLBACK], extra: [], loop: true }); }
 export function eraMusic(eraId, atWar) {
   const e = PLAYLISTS[eraId] ? eraId : 'ancient';
   const mood = atWar ? 'war' : 'peace';
