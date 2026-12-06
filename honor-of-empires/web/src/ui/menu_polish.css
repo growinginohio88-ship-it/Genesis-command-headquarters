@@ -156,3 +156,14 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 body.no-motion .opening-loading-track i{animation:none;width:100%;background:#b69a60;}
 body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 @media(prefers-reduced-motion:reduce){.opening-loading-track i{animation:none;width:100%;background:#b69a60;}#game.opening-enter .modal:has(.opening-intro){animation:none;}}
+
+/* Beta 04: concise, finger-friendly campaign options. */
+#stage-setup .setup-block{padding:9px}
+#stage-setup .setup-block h3{margin-bottom:5px}
+#stage-setup .seg button{min-height:37px;padding:6px 4px}
+#stage-setup #era-seg button{min-height:43px}
+#stage-setup .setup-help{min-width:26px;min-height:26px;border-radius:50%;background:#162b40;border:1px solid #c9a35c;color:#f4db9d;font-weight:800;margin:4px 0;float:right}
+#stage-setup .idline[hidden]{display:none!important}
+.setup-help-dialog{max-width:min(440px,90vw);padding:18px;background:#13263b;color:#f3e5c9;border:1px solid #c9a35c;border-radius:8px;font:15px/1.5 system-ui,sans-serif}
+.setup-help-dialog::backdrop{background:#0009}
+.setup-help-dialog button{width:100%;margin-top:10px}
