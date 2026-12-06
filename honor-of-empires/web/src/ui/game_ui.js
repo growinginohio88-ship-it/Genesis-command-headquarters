@@ -988,7 +988,7 @@ export class GameUI {
     const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
     const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
     const phaseLog = (rep.phases || []).filter(r => r && r.phase && r.phase !== 'withdrawal');
-    const resolutionLabel = { collapse: 'Army collapse', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
+    const resolutionLabel = { collapse: 'Army collapse', morale: 'Morale failure', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
     const pressure = phaseLog.at(-1)?.pressure ?? rep.combatRounds?.at(-1)?.attackerPressure;
     const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
     const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
@@ -2781,7 +2781,7 @@ export class GameUI {
       <div class="yr">Round ${engagement.rounds} · ${phaseNumber ? 'PHASE ' + phaseNumber + ' / ' + (engagement.phaseDepth || 1) + ' · ' : ''}${phase} · ${esc(duration)} fighting · next: ${esc(nextPhase.name)}</div>
       ${renderTacticalVisual(st, engagement, attacker.armies, defender.armies, !this.prefs.motion && !document.body.classList.contains("no-motion") && !(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches))}
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
+      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
       ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}
       <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       <div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>
