@@ -132,7 +132,7 @@ const GEO = (() => {
   // Neighbours whose shared border was digitised with different vertices never match by endpoint, so their common edge
   // would be drawn as a national border inside one nation (the "glow inside the nation" bug). Pair each unmatched edge
   // with the adjacent territory whose outline runs within EDGE_TOL of its midpoint; coastlines stay unmatched.
-  const EDGE_TOL = 3, SC = 8, segGrid = new Map();
+  const EDGE_TOL = 1.6, SC = 8, segGrid = new Map();
   for (const e of edgeOwner.values()) {
     const [ax, ay, bx, by, t1] = e;
     for (let gx = Math.floor(Math.min(ax, bx) / SC); gx <= Math.floor(Math.max(ax, bx) / SC); gx++) for (let gy = Math.floor(Math.min(ay, by) / SC); gy <= Math.floor(Math.max(ay, by) / SC); gy++) {
@@ -147,6 +147,7 @@ const GEO = (() => {
     for (let gx = Math.floor((mx - EDGE_TOL) / SC); gx <= Math.floor((mx + EDGE_TOL) / SC); gx++) for (let gy = Math.floor((my - EDGE_TOL) / SC); gy <= Math.floor((my + EDGE_TOL) / SC); gy++) {
       for (const f of segGrid.get(gx * 100000 + gy) || []) {
         const o = f[4]; if (o === t1 || !adj.has(o)) continue;
+        const dx=bx-ax,dy=by-ay,ex=f[2]-f[0],ey=f[3]-f[1],l=Math.hypot(dx,dy)*Math.hypot(ex,ey); if(!l||Math.abs(dx*ex+dy*ey)/l<0.85)continue;
         const d = segDist(mx, my, f[0], f[1], f[2], f[3]); if (d < bd) { bd = d; best = o; }
       }
     }
@@ -882,22 +883,28 @@ export class MapView {
     const st = this.state, preview=this.campaignPreview; if (!st&&!preview) return;
     const owner=id=>preview?preview.owners.get(id):this.knownTerritory(id)?.owner;
     const civs=preview?preview.civs:st.civilizations;
-    ctx.lineWidth = 2.1 / s; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    for (const g of vis) {
-      const own = owner(g.id); if (!own) continue;
-      const civ = civs[own]; if (!civ) continue;
-      ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95);
-      for (const off of wrapOffsets) {
-        ctx.save(); if (off) ctx.translate(off, 0);
-        ctx.beginPath();
-        for (const [ax, ay, bx, by, other] of g.edges) {
-          if (other && owner(other) === own) continue;
-          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-        }
-        ctx.save(); ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 3.6 / s; ctx.stroke(); ctx.restore();
-        ctx.stroke(); ctx.restore();
+    // Two-pass national boundaries: no repeated casing can obscure a neighbour's color.
+    // Same-owner shared edges are never national borders. Preserve remembered ownership.
+    const paths=new Map();
+    for(const g of vis){
+      const own=owner(g.id);if(!own||!civs[own])continue;
+      let path=paths.get(own);if(!path){path=new Path2D();paths.set(own,path);}
+      for(const [ax,ay,bx,by,other] of g.edges){
+        if(other&&owner(other)===own)continue;
+        path.moveTo(ax,ay);path.lineTo(bx,by);
       }
     }
+    const entries=[...paths].sort(([a],[b])=>Number(!!civs[a].isPlayer)-Number(!!civs[b].isPlayer));
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    for(const off of wrapOffsets){
+      ctx.save();if(off)ctx.translate(off,0);
+      ctx.strokeStyle='rgba(10,12,16,.9)';ctx.lineWidth=3.5/s;
+      for(const [,p] of entries)ctx.stroke(p);
+      ctx.lineWidth=1.8/s;
+      for(const [id,p] of entries){const c=civs[id];ctx.strokeStyle=c.isPlayer?'#f9de83':hsl(c.color,15,.98);ctx.stroke(p);}
+      ctx.restore();
+    }
+    ctx.restore();
   }
   /** Strategic deposits the player's technology has revealed (0.11): small icons in the corner of each land. */
   drawDeposits(ctx, vis) {
@@ -911,6 +918,13 @@ export class MapView {
       dep.forEach((id, i) => { const x = p.x - 12 + i * 13, y = p.y + 14; ctx.fillStyle = 'rgba(20,16,10,.7)'; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(STRATEGIC_BY_ID[id].icon, x, y + 0.5); });
     }
   }
+  settlementDot(ctx,x,y,level,capital,color){
+    const r=Math.min(7,1.8+Math.max(1,level||1)*.65+(capital?1.4:0));
+    ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color||'#ebd9ae';ctx.fill();
+    ctx.strokeStyle=capital?'#ffe8a2':'#191b21';ctx.lineWidth=capital?1.8:1;ctx.stroke();
+    if(capital){ctx.beginPath();ctx.arc(x,y,r*.35,0,Math.PI*2);ctx.fillStyle='#fff0bb';ctx.fill();}
+    ctx.restore();return r;
+  }
   drawLabels(ctx, vis, s) {
     const st = this.state; if (!st) return;
     const z = this.cam.z;
@@ -918,7 +932,7 @@ export class MapView {
     if (z < 3.2) {
       if (this.mode === 'terrain') return;   // terrain mode is the land itself: no nation names
       // cities as detailed icons once there is room to tell them apart (borders only further out)
-      const ia = sprAlpha(z, LOD.ICONS_START, LOD.ICONS_FULL);
+      const ia = 1;
       if (ia > 0) {
         const list = [];
         for (const g of vis) {
@@ -932,13 +946,13 @@ export class MapView {
         const placed = [];
         ctx.save(); ctx.globalAlpha = ia;
         for (const { g, city, civ, cap } of list) {
-          const r = this.cityIconR(city, cap), p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y - r * 0.6;
+          const r = Math.min(7,1.8+Math.max(1,city.level||1)*.65+(cap?1.4:0)), p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y;
           if (x < -r || x > this.CW + r || y < -r || y > this.CH + r) continue;
           if (placed.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + 1)) continue;   // keep the map legible: no stacked icons
-          const img = citySprite(civ, g.id, city); if (!img) continue;
+          const img = citySprite(civ, g.id, city);
           placed.push({ x, y, r });
-          drawMedallion(ctx, img, r, RING[this.armyRelation(st, civ)], cap, x, y);
-          this.hit(x, y, r, { kind: 'city', tid: g.id, img });
+          this.settlementDot(ctx,x,y,city.level,cap,city.ruins?'#756d5c':hsl(civ.color,18,1));
+          this.hit(x,y,Math.max(7,r),{kind:'city',tid:g.id,img});
           // its most pressing status (siege, plague, unrest…) as a small badge on the rim (0.35)
           const top = this.isVisible(g.id) ? this.statusesOf(g.id).find(q => STATUS[q.id].major) : null;
           if (top) this.drawStatus(ctx, top, x + r * 0.78, y - r * 0.72, Math.max(12, r * 0.95), g.id);
@@ -995,11 +1009,11 @@ export class MapView {
             ny = p.y + 11; mx = p.x - w / 2 - 6; my = p.y + 3 - h * 0.6;
             if (a >= 0.5) this.hit(p.x, p.y + 3 - h * 0.45, Math.max(10, w * 0.45), { kind: 'city', tid: g.id, img });
           }
-          if (a < 1 && img) {
+          if (a < 1) {
             // the zoomed-out icon fading into the city
             const cap = civ.capitalId === g.id, r = this.cityIconR(city, cap), y = p.y - r * 0.6;
             ctx.save(); ctx.globalAlpha = 1 - a;
-            drawMedallion(ctx, img, r, RING[this.armyRelation(st, civ)], cap, p.x, y);
+            this.settlementDot(ctx,p.x,y,city.level,cap,city.ruins?'#756d5c':hsl(civ.color,18,1));
             ctx.restore();
             if (a < 0.5) { this.hit(p.x, y, r, { kind: 'city', tid: g.id, img }); ny = p.y + r * 0.4 + 7; mx = p.x - r - 8; my = y; }
           }
@@ -1021,7 +1035,7 @@ export class MapView {
   /** Satellite towns on the roads (5 Dec 2026): founded towns in sight, and your own open sites as rings, close in. */
   drawTowns(ctx, vis, s) {
     const st = this.state, z = this.cam.z;
-    if (!st || z < 2.4 || !['political', 'terrain', 'trade'].includes(this.mode)) return;
+    if (!st || !['political', 'terrain', 'trade'].includes(this.mode)) return;
     const pid = st.playerCivilizationId, names = z >= 4.2, r0 = Math.min(5, 1.6 + z * 0.35);
     const plans = new Map();
     for (const o of this.pending ?? []) if (o.type === 'found_town' || o.type === 'upgrade_town') plans.set(`${o.territoryId}:${o.site}`,o);
@@ -1041,6 +1055,7 @@ export class MapView {
         if (shown) {
           const status = plan ? 'under_construction' : ruin ? 'burned_ruined' : null;
           const owner = ruin ? st.civilizations[ruin.ownerId] || civ : civ;
+          if(z<3.2){if(!town&&!ruin)return;const r=this.settlementDot(ctx,p.x,p.y,Math.max(1,shown.level-1),false,ruin?'#756d5c':owner?hsl(owner.color,18,1):'#ddcdae');this.hit(p.x,p.y,Math.max(r,6),{kind:'town',tid:g.id,site:i});return;}
           const art = townArtImages(owner, g.id, shown, status, z < 3.2);
           const r = r0 * (0.75 + 0.25 * shown.level);
           const city = st.cities?.[g.id];

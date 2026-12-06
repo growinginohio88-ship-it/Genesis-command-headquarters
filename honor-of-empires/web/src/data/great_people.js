@@ -11,8 +11,8 @@
 
 export const GP_BALANCE = {
   poolTargets: { ancient: 20, bronze: 30, iron: 45, medieval: 60, renaissance: 80, industrial: 110, modern: 150, future: 200 },
-  startingPool: 12,            // candidates waiting at the start of a campaign
-  startingPeople: [5, 8],      // basic people already in service at the start (min, max)
+  startingPool: 20,            // candidates waiting at the start of a campaign
+  startingPeople: [8, 10],      // basic people already in service at the start (min, max)
   reserveSlots: 3,             // unassigned people a nation may keep beyond its posts
   maxGovernorPosts: 24,        // governors count toward posts up to this many
   maxGeneralPosts: 20,

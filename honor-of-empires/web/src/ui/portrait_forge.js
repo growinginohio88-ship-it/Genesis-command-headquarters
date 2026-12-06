@@ -65,14 +65,47 @@ export function forgedPortraitFor(gp, civ) {
   const named = gp?.historical === true && NAMED_PORTRAITS.get(gp.name);
   if (named) return { src: `./src/assets/portraits/${named}`, group, faceIdx: 0, variant: 0, uniqueIndex: 137 + Number(named.slice(2,4)), style: '', named: true };
 
-  const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.role || ''}|${group}`;
+  const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.cultureId || civ?.cultureId || ''}`;
   const h = hash32(key);
   const faceIdx = (h % 17) + 1;
   const variant = (h >>> 4) % 8;
   const pad = String(faceIdx).padStart(2, '0');
-  const src = faceIdx === 17
+  let src = faceIdx === 17
     ? `./src/assets/portraits/wo002_${group}.webp`
     : `./src/assets/portraits/${group}_${pad}.webp`;
+
+  // Terrain groups contain unrelated civilizations and historical periods.
+  // Prefer visually reviewed culture-specific assets; never choose an unrelated
+  // face merely to fill a slot. The generic emblem is a neutral fallback.
+  const cid=String(gp?.cultureId||civ?.cultureId||'').toLowerCase();
+  const era=gp?.portraitEra||civ?.eraId||'ancient';
+  const early=['ancient','bronze','iron'].includes(era);
+  const medieval=era==='medieval',renaissance=era==='renaissance',industrial=era==='industrial',modern=era==='modern',future=era==='future';
+  let pool=[];
+  if(/italic|roman|aegean|greek|balkan/.test(cid)){
+    if(early)pool=['mountain_01','coastal_01','mountain_10'];
+    else if(medieval)pool=['coastal_03'];
+    else if(renaissance)pool=['coastal_05','coastal_11'];
+    else if(industrial)pool=['mountain_14','coastal_06'];
+  }else if(/iranian|persian|anatolian|mesopotamian|levantine/.test(cid)){
+    if(early)pool=['mountain_02'];
+    else if(medieval||renaissance)pool=['mountain_06','mountain_09','mountain_13'];
+  }else if(/andean|inca/.test(cid)&&early)pool=['mountain_03','mountain_11'];
+  else if(/bantu|ethiop|african/.test(cid)){
+    if(early)pool=['mountain_04'];
+    else if(medieval||renaissance)pool=['mountain_08'];
+    else if(modern)pool=['mountain_15'];
+    else if(future)pool=['coastal_08'];
+  }else if(/celtic|germanic|norse|scandinavian/.test(cid)){
+    if(early)pool=['woodland_01'];
+    else if(medieval)pool=['woodland_03','woodland_04','mountain_05'];
+    else if(industrial)pool=['mountain_14'];
+  }else if(/iberian/.test(cid)){
+    if(renaissance)pool=['coastal_05','coastal_11'];
+    else if(industrial)pool=['coastal_06'];
+  }else if(/oceanian|austronesian|polynes/.test(cid)&&early)pool=['coastal_04','coastal_12'];
+  else if(/sinitic|east_asian/.test(cid)&&future)pool=['mountain_07'];
+  src=pool.length?'./src/assets/portraits/'+pool[h%pool.length]+'.webp':'./src/assets/portraits/neutral-officer.svg';
 
   // 8 subtle painterly lighting/mirror variants so 16 base faces yield 128 distinct visual identities per culture
   const filters = [

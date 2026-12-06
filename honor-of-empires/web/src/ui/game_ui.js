@@ -102,6 +102,7 @@ const ICON = new Proxy(ICON_FALLBACK, { get: (t, k) => (typeof k === 'string' &&
 const TOWN_EFFECT_LABEL = { foodPct: 'food', capacityPct: 'room to grow', growth: 'growth', wood: 'wood', stone: 'stone', gold: 'gold', goldPct: 'gold', research: 'research', influence: 'influence', stability: 'stability', manpower: 'manpower', manpowerPct: 'manpower', recruitSpeed: 'recruit speed', unitStrength: 'defence', startRank: 'veteran rank', buildSpeed: 'build speed', tradeRoutes: 'trade route', food: 'food' };
 const PCT_KEYS = new Set(['foodPct', 'capacityPct', 'goldPct', 'manpowerPct', 'recruitSpeed', 'unitStrength', 'buildSpeed']);
 const fmtEff = (k, v) => PCT_KEYS.has(k) ? `${+v.toFixed(1)}%` : `${+v.toFixed(2)}`;
+const plainCost = (c) => Object.entries(c||{}).filter(([,v])=>v).map(([k,v])=>fmt(v)+' '+(RESOURCE_LABELS[k]||k)).join(' · ');
 const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]) => `${ICON[k] || ''}${fmt(v)}`).join(' ');
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
@@ -120,8 +121,8 @@ export class GameUI {
         <div class="date" id="date"></div>
         <div class="hq-wrap"><button class="hq-toggle" id="hq-toggle" aria-expanded="false">HQ</button><div class="hq-list" id="hq-list" hidden></div></div>
         <div class="time">
-          <button class="tbtn imperial-utility" id="imperial-news" aria-label="World news" title="World news">▤</button>
-          <button class="tbtn imperial-utility" id="imperial-settings" aria-label="Settings and saves" title="Settings and saves">⚙</button>
+          <button class="tbtn imperial-utility" id="imperial-news" aria-label="World news" title="World news">News</button>
+          <button class="tbtn imperial-utility" id="imperial-settings" aria-label="Settings and saves" title="Settings and saves">Menu</button>
           <button class="tbtn" id="t-pause" aria-pressed="true" title="Pause">❚❚</button>
           <button class="tbtn" id="t-play" aria-pressed="false" title="Play (auto end turn)">▶</button>
           <button class="endturn" id="t-end">END TURN</button>
@@ -315,7 +316,7 @@ export class GameUI {
     const d = { food: (y.food - y.foodUse - y.upkeepFood) * pace, wood: y.wood * pace, stone: y.stone * pace, gold: (y.gold - y.upkeepGold) * pace, influence: y.influence * pace, manpower: y.manpower * pace };
     this.root.dataset.era = this.player().eraId;
     const hf = this.$('hud-flag'); if (hf) hf.innerHTML = flagSvg(this.player(), 'md');
-    this.$('res').innerHTML = ['food', 'wood', 'stone', 'gold', 'influence', 'manpower'].map(k => `<span class="chip" data-help="${k}" title="${RESOURCE_LABELS[k]}${k === 'influence' ? ` (stores up to ${influenceCap(st, pid)})` : k === 'wood' || k === 'stone' ? ` (storehouses hold ${storeCap(st, pid)})` : ''}"><span class="ic">${ICON[k]}</span><span class="v">${fmt(r[k] ?? 0)}${k === 'manpower' ? 'k' : ''}</span><span class="d ${d[k] >= 0 ? 'pos' : 'neg'}">${d[k] >= 0 ? '+' : ''}${fmt(d[k])}</span></span>`).join('');
+    this.$('res').innerHTML = ['gold', 'food', 'wood', 'stone', 'influence', 'manpower'].map(k => `<span class="chip" data-help="${k}" title="${RESOURCE_LABELS[k]}${k === 'influence' ? ` (stores up to ${influenceCap(st, pid)})` : k === 'wood' || k === 'stone' ? ` (storehouses hold ${storeCap(st, pid)})` : ''}"><span class="ic">${ICON[k]}</span><span class="resource-label">${esc(RESOURCE_LABELS[k]||k)}</span><span class="v">${fmt(r[k] ?? 0)}${k === 'manpower' ? 'k' : ''}</span><span class="d ${d[k] >= 0 ? 'pos' : 'neg'}">${d[k] >= 0 ? '+' : ''}${fmt(d[k])}</span></span>`).join('');
     { // strategic resources appear as each age reveals them (0.11)
       const si = strategicIncome(st, pid); const short = this.player().shortages || {};
       // only what matters now: iron, this age's and the last age's resources, and anything burned or short (full list: Realm → Overview)
@@ -881,7 +882,7 @@ export class GameUI {
       const o = mk(id); const v = this.probe(o);
       return `<button class="act sm" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? `disabled title="${esc(v)}"` : `title="${esc(f.text)}"`}>${focusIcon(id, f)}</button>`;
     }).join('');
-    let h = `<div class="sec">TOWNS · ${towns.length}/${slots} OF ${sites.length} SITES</div><p class="note">Towns grow along the roads. Your city supports ${slots} town${slots === 1 ? '' : 's'}; a town grows no larger than the city. Each focus yields more as the town grows, has needs, and unlocks a bonus at Town and City.</p>`;
+    let h = `<div class="sec">TOWNS · ${towns.length}/${slots} OF ${sites.length} SITES</div><p class="note">Roads improve connections but are not required to found villages. Your city supports ${slots} town${slots === 1 ? '' : 's'}; a town grows no larger than the city. Each focus yields more as the town grows, has needs, and unlocks a bonus at Town and City.</p>`;
     sites.forEach((site, i) => {
       const town = townAt(st, tid, i);
       const pend = this.pendingFor(o => o.territoryId === tid && o.site === i && ['found_town', 'upgrade_town', 'set_town_focus'].includes(o.type));
@@ -897,7 +898,7 @@ export class GameUI {
         if (!pend.length) h += `<details class="auto"><summary>CHANGE FOCUS</summary><div class="acts">${focusChips(id => ({ type: 'set_town_focus', territoryId: tid, site: i, focus: id }), town.focus)}</div></details>`;
       } else {
         const probe = this.probe({ type: 'found_town', territoryId: tid, site: i, focus: 'farming' });
-        h += `<div class="row">${pend.some(o=>o.type==='found_town') ? artThumb({level:1},'under_construction') : st.townArtRuins?.[tid]?.[i] ? artThumb(st.townArtRuins[tid][i],'burned_ruined') : ''}<div class="main"><b>○ ${esc(site.n)}</b><span>${site.r ? `On the road to ${esc(terr(site.r)?.name ?? '')}` : 'By the shore'}${site.h ? '' : ' · unnamed site'}</span><span class="cost">Found a village: ${costText(foundTownCost(st, pid))}</span>${probe !== true && !pend.length ? `<span class="why">${esc(probe)}</span>` : ''}</div>${pendTag}</div>`;
+        h += `<div class="row">${pend.some(o=>o.type==='found_town') ? artThumb({level:1},'under_construction') : st.townArtRuins?.[tid]?.[i] ? artThumb(st.townArtRuins[tid][i],'burned_ruined') : ''}<div class="main"><b>○ ${esc(site.n)}</b><span>${site.r ? `Near ${esc(terr(site.r)?.name ?? '')}` : 'By the shore'}${site.h ? '' : ' · unnamed site'}</span><span class="cost">Found a village: ${costText(foundTownCost(st, pid))}</span>${probe !== true && !pend.length ? `<span class="why">${esc(probe)}</span>` : ''}</div>${pendTag}</div>`;
         if (!pend.length && probe === true) h += `<div class="acts">${focusChips(id => ({ type: 'found_town', territoryId: tid, site: i, focus: id }), null)}</div>`;
       }
     });
@@ -944,10 +945,10 @@ export class GameUI {
     const recQ = Math.max(1, Math.min(20, this.recruitQty || 1));
     const qtyHtml = `<div class="slider-card compact"><div class="sl-h"><span>⚔ RECRUIT BATCH SIZE</span><b id="rec-qty-val">×${recQ}</b></div><input id="rec-qty-sl" type="range" min="1" max="12" step="1" value="${recQ}"></div>`;
     const toolsHtml = qtyHtml + `<div class="rec-tools"><button class="mini ${this.recruitScope === 'current' ? 'on' : ''}" data-a="recruit-scope" data-s="current">CURRENT</button><button class="mini ${this.recruitScope === 'all' ? 'on' : ''}" data-a="recruit-scope" data-s="all">ALL (${allUnlocked.length})</button><input class="rec-search" id="rec-search" type="search" placeholder="Search…" value="${esc(this.recruitQuery)}"></div>`;
-    const pillsHtml = `<div class="rec-pills">` + UNIT_BRANCHES.map(b => `<button class="rpill ${this.recruitBranch === b.id ? 'on' : ''}" data-a="recruit-branch" data-b="${b.id}">${b.icon} ${esc(b.name)} <em>${counts[b.id] || 0}</em></button>`).join('') + `</div>`;
+    const pillsHtml = `<label class="rec-branch-select">Unit type <select data-rec-branch>${UNIT_BRANCHES.filter(b=>b.id==='all'||counts[b.id]>0||this.recruitBranch===b.id).map(b=>`<option value="${b.id}" ${this.recruitBranch===b.id?'selected':''}>${esc(b.name)} (${counts[b.id]||0})</option>`).join('')}</select></label>`;
 
     this._lastRecruitUnits = units;
-    return cityTabs(tid, 'recruit') + tplHtml + toolsHtml + pillsHtml + `<div class="cards units" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
+    return cityTabs(tid, 'recruit') + `<div class="rec-filterbar">${pillsHtml}${toolsHtml}</div><details class="imperial-disclosure"><summary>Army templates</summary>${tplHtml}</details>` + `<div class="cards units" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
   }
   vRecruitCardsHtml(tid, preUnits = null) {
     const st = this.st, pid = this.s.playerId, pace = civPace(st, pid);
@@ -966,7 +967,9 @@ export class GameUI {
       const baseC = unitCost(st, pid, u.id);
       const batchC = Object.fromEntries(Object.entries(baseC).map(([k, val]) => [k, val * recQ]));
       const batchMp = Math.round(unitManpower(u.id) * recQ * 10) / 10;
-      return `<button class="card art-card unit-card ${v === true ? '' : 'off'}${uu ? ' unique-u' : ''}" data-rec-unit="${u.id}" data-a="order" data-o='${JSON.stringify({ type: 'recruit', territoryId: tid, unitId: u.id, count: recQ })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${uArt}" alt="" loading="lazy"><span class="art-ic">${unitIcon(u)}</span>${uu ? `<span class="art-badge">${uu.cultural ? 'CULTURAL' : 'UNIQUE'}</span>` : u.elite ? '<span class="art-badge">ELITE</span>' : ''}</div><div class="card-body"><b>${recQ > 1 ? `${recQ}× ` : ''}${esc(uu ? uu.name : u.name)}</b><span class="stats">⚔${u.attack} ⛨${u.defense}${u.speed > 1 ? ' »' + u.speed : ''} · ${esc(eraTag)} ${u.naval ? 'Navy' : u.air ? 'Air' : esc(R?.name ?? '')}</span>${uu ? `<span class="good">Unique: ${esc(uuBonusText(uu))}</span>` : ''}${sup ? `<span class="good">Army: ${sup}</span>` : ''}${b.length ? `<span class="good">Beats ${b.join(', ')}</span>` : ''}${w.length ? `<span class="bad">Weak vs ${w.join(', ')}</span>` : ''}<small>${costText(batchC)} ⚔${batchMp}k · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button>`;
+      const name=String(uu?.name||u.name||'Unit');
+      const info=[u.text,uu?uuBonusText(uu):'',sup,b.length?'Strong against '+b.join(', '):'',w.length?'Weak against '+w.join(', '):'',v!==true?String(v):''].filter(Boolean).join(' · ');
+      return `<article class="rec-unit"><img src="${uArt}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="rec-unit-info"><b>${esc(name)}</b><small>${esc(plainCost(batchC))} · ${batchMp}k manpower · ${turns}t</small><small>${u.naval?'Navy':u.air?'Air':esc(R?.name||'Land')} · ⚔ ${u.attack} · ⛨ ${u.defense}</small></div>${optionHelp(name,info)}<button class="act primary" data-rec-unit="${u.id}" data-a="order" data-o='${JSON.stringify({type:'recruit',territoryId:tid,unitId:u.id,count:recQ})}' ${v!==true?'disabled':''}>Recruit${recQ>1?' ×'+recQ:''}</button></article>`;
     }).join('') || '<p class="note">No unlocked units match this filter. Try switching to All Unlocked or another branch.</p>';
   }
   queueArmyTemplate(tid, tplId) {
@@ -1408,9 +1411,10 @@ export class GameUI {
     const org = fleet ? null : organizationCapabilities(st, a.owner);
     const cCnt = fleet ? 0 : combatUnitCount(a.units), sCnt = fleet ? 0 : supportUnitCount(a.units);
     const jrs = fleet ? [] : (a.juniorIds || []).map(id => st.greatPeople?.[id]).filter(g => g && g.alive);
-    const aTab = mine ? this.setTabs(fleet ? [['roster','ROSTER'],['orders','ORDERS']] : [['roster','ROSTER'],['orders','ORDERS'],['org','ORGANIZE'],['cmd','COMMAND & GEAR']], 'army') : 'orders';
+    const aTab = mine ? this.setTabs(fleet ? [['roster','ROSTER'],['orders','ORDERS']] : [['roster','Roster'],['orders','Orders'],['manage','Manage']], 'army') : 'orders';
     const capBadges = fleet ? '' : `<div class="org-bar"><span class="pill">${esc(org.label.toUpperCase())}</span><span class="pill">⚔ ${cCnt}/${org.cap}</span>${org.supportCap > 0 || sCnt > 0 ? `<span class="pill ally">✚ ${sCnt}/${org.supportCap}</span>` : ''}${org.jrCap > 0 ? `<span class="pill">★ ${jrs.length}/${org.jrCap} JR</span>` : ''}<button class="act sm" data-a="army-dossier" data-id="${a.id}" style="margin-left:auto">📋 DOSSIER</button></div>`;
-    const headerHtml = `<div class="army-cmd">${gp ? `<div class="gp-frame${gp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(gp, civ)}" alt=""></div>` : `<div class="gp-frame empty-cmd"><span>${fleet ? '⚓' : '⚔'}</span></div>`}<div class="ac-info"><div class="flag-inline">${flagSvg(civ, 'sm')}<b>${esc(civ.displayName)}</b></div><div class="ac-sub">${gp ? `${esc(gp.name)} · ${TRAIT_BY_ID[gp.trait].name}` : fleet ? 'Fleet (No Admiral)' : 'Army (No General)'} · ${esc(placeName(st, a.territoryId))}</div><div class="ac-stats"><span>⚔ ${atkStr}</span><span>⛨ ${defStr}</span><span>${fleet ? '⚓ ' + unitCount(a.units) + ' ships' : `${fmt(livingMen)} men (${hpPct}%)`}</span></div></div></div>` + capBadges;
+    const autoHtml=mine&&!fleet?'<div class="army-auto-control">'+autoBox(this,'army',a.id)+'<small>Automate</small></div>':'';
+    const headerHtml = `<div class="army-cmd">${autoHtml}${gp ? `<div class="gp-frame${gp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(gp, civ)}" alt=""></div>` : `<div class="gp-frame empty-cmd"><span>${fleet ? '⚓' : '⚔'}</span></div>`}<div class="ac-info"><div class="flag-inline">${flagSvg(civ, 'sm')}<b>${esc(civ.displayName)}</b></div><div class="ac-sub">${gp ? `${esc(gp.name)} · ${TRAIT_BY_ID[gp.trait].name}` : fleet ? 'Fleet (No Admiral)' : 'Army (No General)'} · ${esc(placeName(st, a.territoryId))}</div><div class="ac-stats"><span>⚔ ${atkStr}</span><span>⛨ ${defStr}</span><span>${fleet ? '⚓ ' + unitCount(a.units) + ' ships' : `${fmt(livingMen)} men (${hpPct}%)`}</span></div></div></div>` + capBadges;
     if (!mine) {
       let h = headerHtml + armyUnitStripHtml(a.units, civ, UNIT_BY_ID, (uid) => uniqueUnitFor(st, a.owner, uid), a, menPerUnit);
       if (!fleet) h += this.armyMakeup(a);
@@ -1437,16 +1441,16 @@ export class GameUI {
       h += `<div class="sec">STANCE &amp; TACTICS</div><div class="acts">${Object.values(OP_STANCES).map(os => `<span class="tactic-action"><button class="act sm ${(a.opStance || 'normal') === os.id ? 'primary' : ''}" data-a="set-op-stance" data-id="${a.id}" data-op="${os.id}">${os.icon} ${os.name.toUpperCase()}</button>${optionHelp(os.name, os.text)}</span>`).join('')}</div>`;
       h += this.tacticButtons(a);
       h += `<div class="slider compact"><label>CAPTURE</label><select data-fate>${['occupy', 'sack', 'raze'].map(f => `<option value="${f}" ${this.fate === f ? 'selected' : ''}>${f[0].toUpperCase() + f.slice(1)}</option>`).join('')}</select>${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] && !a.levyUntil ? `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>🏰 GARRISON</button>` : ''}<button class="act sm" data-a="rename" data-kind="army" data-id="${a.id}">✎</button><button class="act sm danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>✕</button></div>`;
-      h += this.autoRow('army', a.id);
       return [a.name, h];
     }
-    if (aTab === 'org') {
-      let h = headerHtml + (org?.canGroupOOB ? this.armyOOBHtml(a) : '') + this.armyMakeup(a) + this.armyOrganizationHtml(a, org, jrs);
+    let organization='';
+    if (aTab === 'manage') {
+      let h = (org?.canGroupOOB ? this.armyOOBHtml(a) : '') + this.armyMakeup(a) + this.armyOrganizationHtml(a, org, jrs);
       const peers = Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && !isFleet(x));
       if (peers.length) h += `<div class="sec">MERGE WITH CO-LOCATED</div><div class="acts">${peers.map(x => `<button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>⊕ ${esc(x.name.toUpperCase())}</button>`).join('')}</div>`;
-      return [a.name, h];
+      organization='<details class="imperial-disclosure"><summary>Organization & officers</summary><div class="imperial-disclosure-body">'+h+'</div></details>';
     }
-    let h = headerHtml + `<div class="stat-strip"><span>${rk.rank > 0 ? `${rk.glyph} ${esc(rk.label)}` : 'Rank 0'}</span><span>${eqW.tier > 0 ? `⚔ ${eqW.name} +${eqW.atkPct}%` : 'Std Gear'}</span>${doc.label ? `<span>${esc(doc.label)}</span>` : ''}</div>`;
+    let h = `<div class="stat-strip"><span>${rk.rank > 0 ? `${rk.glyph} ${esc(rk.label)}` : 'Rank 0'}</span><span>${eqW.tier > 0 ? `⚔ ${eqW.name} +${eqW.atkPct}%` : 'Std Gear'}</span>${doc.label ? `<span>${esc(doc.label)}</span>` : ''}</div>`;
     if (rk.rank >= 2) h += `<div class="acts"><button class="act sm primary" data-a="order" data-o='${JSON.stringify({ type: 'promote_officer', armyId: a.id })}'>★ PROMOTE OFFICER · ✶15</button></div>`;
     const gearTier = cityEquipTier(st, pid, a.territoryId);
     if (gearTier > (a.equip?.w || 0) && st.territories[a.territoryId]?.owner === pid && st.cities[a.territoryId] && !st.cities[a.territoryId].ruins) {
@@ -1457,9 +1461,10 @@ export class GameUI {
     }
     const ups = Object.keys(a.units).filter(u => upgradeTarget(st, pid, u));
     if (ups.length) h += `<div class="sec">UPGRADE UNITS</div>` + ups.map(u => { const o = { type: 'upgrade_units', armyId: a.id, unitId: u }; const v = validateOrder({ ...o, civId: pid, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending); return `<div class="row"><div class="main"><b>${a.units[u]}× ${UNIT_BY_ID[u].name} → ${upgradeTarget(st, pid, u).name}</b><span class="cost">${costText(orderCost(st, { ...o, civId: pid }))}</span></div><button class="act sm" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>UPGRADE</button></div>`; }).join('');
+    const gear='<details class="imperial-disclosure" open><summary>Equipment & upgrades</summary><div class="imperial-disclosure-body">'+h+'</div></details>';h='';
     const free = Object.values(st.greatPeople).filter(g => g.civId === pid && g.alive && g.role !== 'general');
     if (free.length) h += `<div class="sec">APPOINT GENERAL</div>` + free.map(g => `<div class="row gp-row"><div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div><div class="main"><b>${esc(g.name)}</b><span>${TRAIT_BY_ID[g.trait].name}${g.role !== 'none' ? ` · ${g.role}` : ''}</span></div><button class="act sm" data-a="order" data-o='${JSON.stringify({ type: 'assign_gp', gpId: g.id, role: 'general', targetId: a.id })}'>APPOINT</button></div>`).join('');
-    return [a.name, h];
+    return [a.name,headerHtml+organization+gear+'<details class="imperial-disclosure"><summary>Appoint or replace general</summary><div class="imperial-disclosure-body">'+h+'</div></details>'];
   }
   /** Build 3.9: Grouped Order of Battle (unlocked by Military Drill) separating combat branches and support attachments. */
   armyOOBHtml(a) {
@@ -1715,7 +1720,7 @@ export class GameUI {
       });
     }
     if(tab==='overview'){
-      const lead=st.greatPeople?.[civ.leaderId]; const r=st.resources[pid];const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);const cityCount=Object.values(st.cities||{}).filter(c=>st.territories[c.territoryId]?.owner===pid&&!c.ruins).length;
+      const lead=st.greatPeople?.[civ.leaderGpId]; const r=st.resources[pid];const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);const cityCount=Object.values(st.cities||{}).filter(c=>st.territories[c.territoryId]?.owner===pid&&!c.ruins).length;
       const metrics=[['Gold',fmt(r.gold),fmt((y.gold-y.upkeepGold)*pace)],['Food',fmt(r.food),fmt((y.food-y.foodUse-y.upkeepFood)*pace)],['Influence',fmt(r.influence),fmt(y.influence*pace)]];
       h='<div class="imperial-realm-hero">'+(lead?'<img src="'+portraitArt(lead,civ)+'" alt="" loading="lazy">':'')+'<div><h2>'+esc(civ.displayName)+'</h2><p>'+esc(lead?.name||'')+' · '+esc(GOVERNMENT_BY_ID[civ.government]?.name||'')+'</p><span>'+esc(ERA_BY_ID[civ.eraId].name)+'</span></div>'+flagSvg(civ,'lg')+'</div><div class="imperial-dashboard">'+metrics.map(([name,value,net])=>'<div><small>'+name+'</small><b>'+value+'</b><span>Net '+net+'/turn</span></div>').join('')+'<div><small>Stability</small><b>'+nationStability(st,pid)+'</b><span>Realm status</span></div><div><small>Field forces</small><b>'+armies.length+'</b><span>'+menOf(armies.reduce((u,a)=>{for(const [id,n] of Object.entries(a.units||{}))u[id]=(u[id]||0)+n;return u;},{})).toLocaleString()+' soldiers</span></div><div><small>Cities</small><b>'+cityCount+'</b><span>Owned settlements</span></div></div><div class="acts imperial-quick"><button class="act" data-a="realm-sub" data-sub="decisions">Decisions</button><button class="act" data-a="realm-sub" data-sub="laws">Laws</button><button class="act" data-a="realm-sub" data-sub="council">Council</button><button class="act" data-a="imperial-open" data-panel="cities">Cities</button><button class="act" data-a="imperial-open" data-panel="military">Military</button></div><details class="imperial-disclosure" data-imperial-key="realm-full" '+(this.imperialOpen['realm-full']?'open':'')+'><summary>Full realm details & resources</summary><div class="imperial-disclosure-body">'+h+'</div></details>';
     }
@@ -2544,6 +2549,7 @@ export class GameUI {
       this.renderSheet();
       return;
     }
+    if(t.matches('[data-rec-branch]')){this.recruitBranch=t.value;this.rerenderCity?.();return;}
     if(t.matches('[data-imperial-realm-sub]')){this.tab.realm=t.value;this.renderSheet();return;}
     if (t.matches('[data-policy-category]')) { this.tab[t.dataset.policyCategory + 'Category'] = t.value; this.renderSheet(); return; }
     if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: true, priorities: cur }); }
@@ -2564,6 +2570,7 @@ export class GameUI {
     const type = kind === 'terr' ? 'set_automation' : 'set_army_auto', key = kind === 'terr' ? 'territoryId' : 'armyId';
     if (S.pending) { for (const p of this.pendingFor(x => (x.type === type && x[key] === id) || (x.type === 'assign_gp' && x.targetId === id && x.role === (kind === 'terr' ? 'governor' : 'general')))) this.s.cancel(p.orderId); this.toast('Automation cancelled.'); this.rerender(); return; }
     if (S.on) { this.order({ type, [key]: id, enabled: false }, `${kind === 'terr' ? (st.cities[id]?.name ?? 'The territory') : st.armies[id].name} returns to your hand at End Turn.`); this.rerender(); return; }
+    if(S.leader?.alive){this.order({type,[key]:id,enabled:true});this.rerender();return;}
     this.pickLeader = { kind, id, from: this.panel }; this.tab.realm = 'people'; this.openPanel('realm');
   }
   endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.selTerr = P.id; this.openPanel('territory'); } else if (from && from !== 'realm') this.openPanel(from); else this.renderSheet(); }
@@ -2906,10 +2913,10 @@ export class GameUI {
     const peers=Object.values(st.armies).filter(x=>x.id!==a.id&&x.owner===pid&&x.territoryId===a.territoryId&&isFleet(x)===fleet);
     const merge=peers.map(x=>btn({type:'merge_armies',armyId:x.id,intoArmyId:a.id},'MERGE '+x.name)).join('');
     const pending=orders.map(o=>'<div class="row"><div class="main"><b>'+esc(o.type==='reinforce_army'?'Add '+o.count+' '+(UNIT_BY_ID[o.unitId]?.name||o.unitId):o.type.replaceAll('_',' '))+' <span class="pill queued">QUEUED</span></b></div><button class="act" data-a="cancel" data-id="'+esc(o.orderId)+'">UNDO</button></div>').join('');
-    return '<div class="army-roster"><div class="roster-summary"><b>'+esc(placeName(st,a.territoryId))+'</b><span>'+ (fleet?unitCount(a.units)+' ships':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers')+'</span><span>Morale '+Math.round(a.morale??70)+'% · '+(isArmyInSupply(st,a)?'In supply':'Low supply')+'</span>'+(fleet?'':'<span>'+combatUnitCount(projected)+'/'+org.cap+' combat · '+supportUnitCount(projected)+'/'+org.supportCap+' support</span>')+'</div><div class="imperial-roster-command"><div class="sec">COMMAND STAFF</div><div class="roster-staff">'+person(gp,fleet?'ADMIRAL':'COMMANDER')+officers.map(g=>person(g,'OFFICER')+'<button class="act" data-a="inline-rmjr" data-id="'+a.id+'" data-gp="'+g.id+'">REMOVE</button>').join('')+'</div>'+
-    (options?'<div class="roster-select"><select id="roster-general" aria-label="Choose commander">'+options+'</select><button class="act" data-a="roster-general" data-id="'+a.id+'">'+(gp?'REPLACE':'APPOINT')+'</button></div>':'')+
-    (!fleet&&org.jrCap>officers.length&&options?'<div class="roster-select"><select id="roster-junior" aria-label="Choose officer">'+options+'</select><button class="act" data-a="roster-junior" data-id="'+a.id+'">ADD OFFICER</button></div>':'')+
-    '</div><div class="imperial-roster-columns"><section><div class="sec">ARMY COMPOSITION</div><div class="roster-grid">'+cards+'</div></section><section><div class="sec">REINFORCE &amp; RECRUIT</div>'+(validCity?(reserve||'<p class="note">No trained reserves available.</p>')+(train.length?'<div class="roster-select"><select id="roster-train-unit" aria-label="Unit to recruit">'+train.map(u=>'<option value="'+u.id+'">'+esc(u.name)+' · '+esc(costText(orderCost(st,{type:'recruit',civId:pid,territoryId:a.territoryId,unitId:u.id,count:1})))+'</option>').join('')+'</select><input id="roster-train-qty" type="number" min="1" max="20" value="1" aria-label="Quantity"><button class="act primary" data-a="roster-train" data-t="'+a.territoryId+'">TRAIN</button></div>':'')+'<p class="note">New recruits train in the city reserve before joining the army. Depleted units replenish from manpower on friendly land.</p>':'<p class="note">Move to a friendly, unbesieged city to add or train units.</p>')+
+    return '<div class="army-roster"><div class="roster-summary"><b>'+esc(placeName(st,a.territoryId))+'</b><span>'+ (fleet?unitCount(a.units)+' ships':menOf(a.units,a.hp).toLocaleString()+' / '+menOf(a.units).toLocaleString()+' soldiers')+'</span><span>Morale '+Math.round(a.morale??70)+'% · '+(isArmyInSupply(st,a)?'In supply':'Low supply')+'</span>'+(fleet?'':'<span>'+combatUnitCount(projected)+'/'+org.cap+' combat · '+supportUnitCount(projected)+'/'+org.supportCap+' support</span>')+'</div><div class="imperial-roster-command"><div class="sec">COMMAND STAFF</div><div class="roster-staff">'+(fleet?'':'<div class="army-auto-control">'+autoBox(this,'army',a.id)+'<small>Automate</small></div>')+person(gp,fleet?'ADMIRAL':'COMMANDER')+officers.map(g=>person(g,'OFFICER')+'<button class="act" data-a="inline-rmjr" data-id="'+a.id+'" data-gp="'+g.id+'">REMOVE</button>').join('')+'</div>'+
+    (options?'<details class="imperial-disclosure"><summary>Appoint or replace commander</summary><div class="roster-select"><select id="roster-general" aria-label="Choose commander"><option value="" selected>Choose general…</option>'+options+'</select><button class="act" data-a="roster-general" data-id="'+a.id+'">'+(gp?'REPLACE':'APPOINT')+'</button></div></details>':'')+
+    (!fleet&&org.jrCap>officers.length&&options?'<div class="roster-select"><select id="roster-junior" aria-label="Choose officer"><option value="" selected>Choose officer…</option>'+options+'</select><button class="act" data-a="roster-junior" data-id="'+a.id+'">ADD OFFICER</button></div>':'')+
+    '</div><div class="imperial-roster-columns"><section><div class="sec">ARMY COMPOSITION</div><div class="roster-grid">'+cards+'</div></section><section><div class="sec">REINFORCE &amp; RECRUIT</div>'+(validCity?(reserve||'<p class="note">No trained reserves available.</p>')+(train.length?'<div class="roster-select"><select id="roster-train-unit" aria-label="Unit to recruit">'+train.map(u=>'<option value="'+u.id+'">'+esc(u.name)+' · '+esc(plainCost(orderCost(st,{type:'recruit',civId:pid,territoryId:a.territoryId,unitId:u.id,count:1})))+'</option>').join('')+'</select><input id="roster-train-qty" type="number" min="1" max="20" value="1" aria-label="Quantity"><button class="act primary" data-a="roster-train" data-t="'+a.territoryId+'">TRAIN</button></div>':'')+'<p class="note">New recruits train in the city reserve before joining the army. Depleted units replenish from manpower on friendly land.</p>':'<p class="note">Move to a friendly, unbesieged city to add or train units.</p>')+
     '</section></div><div class="acts imperial-quick">'+(!fleet&&!a.levyUntil&&unitCount(a.units)>1?'<button class="act" data-a="split-modal" data-id="'+a.id+'">SPLIT / EDIT</button>':'')+merge+btn({type:'rearm_army',armyId:a.id},'REARM')+'<button class="act" data-a="army-dossier" data-id="'+a.id+'">DOSSIER</button><button class="act" data-a="army-view" data-id="'+a.id+'">VIEW MAP</button></div>'+(pending?'<div class="sec">PENDING CHANGES</div>'+pending:'')+'</div>';
   }
   armyReinforcementHtml(a) {
@@ -2966,7 +2973,7 @@ export class GameUI {
     m.addEventListener('click', e => {
       const reinforce=e.target.closest('[data-reinforce]');
       if(reinforce){this.order({type:'reinforce_army',armyId,unitId:reinforce.dataset.reinforce,count:Number(reinforce.dataset.count)},'Reinforcements will join at End Turn.');render();return;}
-      if(e.target.closest('[data-army-manage]')){m.remove();this.onArmyTap(armyId);this.tab.army='org';this.renderSheet();return;}
+      if(e.target.closest('[data-army-manage]')){m.remove();this.onArmyTap(armyId);this.tab.army='manage';this.renderSheet();return;}
       if(e.target.closest('[data-army-recruit]')){const tid=this.st.armies[armyId]?.territoryId;if(!tid)return;m.remove();this.panel='cityview';this.cityView=tid;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent='Recruit · '+this.st.cities[tid].name;this.rerenderCity=()=>{this.$('sheet-b').innerHTML=this.vRecruit(tid);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
       const bpBtn = e.target.closest('[data-bplan]');
       if (bpBtn) {
@@ -3217,7 +3224,7 @@ function autoBox(ui, kind, id) {
 function armyRow(st, a, pid, withGoto, ui) {
   const civ = st.civilizations[a.owner];
   const gp = a.generalId ? st.greatPeople[a.generalId] : null;
-  return `<div class="row army-row-art">${ui && a.owner === pid && !isFleet(a) ? autoBox(ui, 'army', a.id) : ''}${gp ? `<div class="gp-frame sm${gp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(gp, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b class="flag-inline">${flagSvg(civ, 'sm')}${esc(a.name.toUpperCase())}${ui && a.owner === pid && !isFleet(a) && autoState(ui, 'army', a.id).on ? ' <span class="pill ally">AUTO</span>' : ''}${a.owner !== pid && atWar(st, pid, a.owner) ? ' <span class="pill war">ENEMY</span>' : ''}</b><span>${esc(civ.displayName)} · ${unitList(a.units)}${a.order ? ` · ${(isFleet(a) ? FLEET_STANCE : STANCE)[a.order.stance]} → ${esc(placeName(st, a.order.targetId))}` : ''}</span></div>${withGoto ? `<button class="act" data-a="army-view" data-id="${a.id}">VIEW</button>` : ''}<button class="act" data-a="army-details" data-id="${a.id}">DETAILS</button><button class="act ${a.owner === pid ? 'primary' : ''}" data-a="army" data-id="${a.id}">${a.owner === pid ? 'COMMAND' : 'INSPECT'}</button></div>`;
+  return `<div class="row army-row-art">${ui && a.owner === pid && !isFleet(a) ? '<div class="army-auto-control">'+autoBox(ui,'army',a.id)+'<small>Automate</small></div>' : ''}${gp ? `<div class="gp-frame sm${gp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(gp, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b class="flag-inline">${flagSvg(civ, 'sm')}${esc(a.name.toUpperCase())}${ui && a.owner === pid && !isFleet(a) && autoState(ui, 'army', a.id).on ? ' <span class="pill ally">AUTO</span>' : ''}${a.owner !== pid && atWar(st, pid, a.owner) ? ' <span class="pill war">ENEMY</span>' : ''}</b><span>${gp?esc(gp.name):'No general'} · ${isFleet(a)?unitCount(a.units)+' ships':menOf(a.units,a.hp).toLocaleString()+' soldiers'} · Morale ${Math.round(a.morale??70)}%${a.order ? ` · ${(isFleet(a) ? FLEET_STANCE : STANCE)[a.order.stance]} → ${esc(placeName(st, a.order.targetId))}` : ''}</span></div>${withGoto ? `<button class="act" data-a="army-view" data-id="${a.id}">View</button>` : ''}<button class="act ${a.owner===pid?'primary':''}" data-a="army" data-id="${a.id}">${a.owner===pid?'Manage':'Inspect'}</button></div>`;
 }
 function cultureName(st, t) { if (t.cultureId === 'player') return st.civilizations[st.playerCivilizationId].displayName; return CULTURE_BY_ID[t.cultureId]?.name ?? t.cultureId; }
 const FXN = { role_inf: '% infantry', role_cav: '% cavalry', role_lightcav: '% light cavalry', role_ranged: '% archers & gunmen', role_spear: '% spears & pikes', role_siege: '% siege engines', role_art: '% artillery', role_armor: '% armour', role_elephant: '% war elephants', navalPct: '% naval strength', siegePct: '% siege', airPct: '% air power', spacePct: '% from space', launchPct: '% launch cost', colonialPct: '% colonial goods', airDefence: '% air defence', capacityPct: '% capacity', gold: ' gold', stone: ' stone', foodPct: '% food', woodPct: '% wood', stonePct: '% stone', goldPct: '% gold', researchPct: '% research', manpowerPct: '% manpower', attackPct: '% attack', defensePct: '% defence', tradePct: '% trade', growthPct: '% growth', mountedCostPct: '% mounted cost', upkeepPct: '% upkeep', stability: ' stability', influence: ' influence/yr', integration: ' integration/yr', buildSpeed: '% build speed', growth: '% growth/yr', research: ' research/yr', walls: ' walls', siege: '% siege', speed: ' speed', mountedPct: '% mounted', conversion: ' conversion', leviesPct: '% levies', tolerance: ' tolerance', tradeRoutes: ' trade route', faith: ' faith', harbor: ' harbor', warExhaustionPct: '% war exhaustion gain', piracyPct: '% pirate pressure', disasterPct: '% disaster harm', fuelPct: '% fuel burned', recruitCostPct: '% land unit gold cost', fuelCap: ' strategic storage', storeCap: ' wood & stone storage', quarantine: ' quarantine' };

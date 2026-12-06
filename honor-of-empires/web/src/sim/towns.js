@@ -121,7 +121,6 @@ export function validateTownOrder(state, o, civ, dup) {
     case 'found_town': {
       if (town) return 'A town already stands there';
       if (state.cities[o.territoryId]?.ruins) return 'Rebuild the city first';
-      if (site.r != null && !(t.roads > 0)) return 'Build a road here first: towns grow along the road';
       const planned = townsOf(state, o.territoryId).length + (dup(p => p.territoryId === o.territoryId) ? 1 : 0);
       if (dup(p => p.territoryId === o.territoryId && p.site === o.site)) return 'Already ordered';
       if (planned >= townSlots(state, o.territoryId)) return townSlots(state, o.territoryId) < townSites(o.territoryId).length ? 'Grow the city to support another town' : 'No more town sites here';
