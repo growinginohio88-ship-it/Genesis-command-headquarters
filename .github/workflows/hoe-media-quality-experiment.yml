@@ -1,0 +1,116 @@
+name: Honor of Empires media quality experiment
+on:
+  push:
+    branches: ["eng/beta-lossless-size-optimization"]
+    paths: [".github/workflows/hoe-media-quality-experiment.yml"]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare comparison tools
+        run: |
+          command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+          python3 -m pip install --quiet Pillow numpy scikit-image
+      - name: Compare media candidates without modifying runtime assets
+        run: |
+          python3 - <<'PY'
+          import pathlib, json, subprocess, tempfile, collections, re, math
+          from PIL import Image
+          import numpy as np
+          from skimage.metrics import structural_similarity as ssim
+          root=pathlib.Path('honor-of-empires/web/src')
+          out=pathlib.Path('media-quality'); out.mkdir()
+          result={'policy':'Experiments only. Original dimensions, alpha, colors and quality are not presumed interchangeable; never deploy automatically.','images':[],'video':[],'audio_inventory':[],'audio_samples':[]}
+          def cmd(args):
+              return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+          def probe(p):
+              return json.loads(cmd(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)]).stdout)
+          def size(p): return p.stat().st_size
+          def comparison(a,b):
+              # Compare composited artwork at a realistic high-density preview size on both dark and light grounds.
+              scores=[]
+              for color in [(17,24,39,255),(215,190,135,255)]:
+                  def flatten(im):
+                      return np.asarray(Image.alpha_composite(Image.new('RGBA',im.size,color),im).convert('RGB'))
+                  scores.append(float(ssim(flatten(a),flatten(b),channel_axis=2,data_range=255)))
+              return min(scores)
+          # Direct sprite files only. Atlas sheets, terrain lookup maps, and coordinate-bound assets are excluded.
+          maps=root/'assets/map_sprites'
+          pool=sorted([p for p in maps.rglob('*.webp') if p.parent!=maps],key=size,reverse=True)
+          groups=collections.defaultdict(list)
+          for p in pool:
+              rel=p.relative_to(maps)
+              groups[rel.parts[0]].append(p)
+          sample=[]
+          for group,ps in sorted(groups.items()):
+              sample+=ps[:min(4,len(ps))]
+          sample=sorted(sample,key=size,reverse=True)[:24]
+          for ix,p in enumerate(sample):
+              with Image.open(p) as opened:
+                  if getattr(opened,'n_frames',1)!=1: continue
+                  src=opened.convert('RGBA')
+                  original=src.copy()
+                  meta={k:opened.info[k] for k in ('icc_profile','exif','xmp') if k in opened.info}
+                  row={'path':str(p.relative_to(root)),'bytes':size(p),'dimensions':src.size,'candidates':[]}
+                  preview=src.copy();preview.thumbnail((384,384),Image.Resampling.LANCZOS)
+                  for maxside,q in [(None,'lossless'),(None,88),(None,80),(384,88),(384,80),(256,88)]:
+                      dst=original.copy()
+                      if maxside: dst.thumbnail((maxside,maxside),Image.Resampling.LANCZOS)
+                      name=f'{ix:02d}-{maxside or "native"}-{q}.webp'; dest=out/name
+                      args={'method':6,'exact':True,**meta}
+                      if q=='lossless': args.update(lossless=True,quality=100)
+                      else: args.update(quality=q,alpha_quality=100)
+                      dst.save(dest,'WEBP',**args)
+                      with Image.open(dest) as test:
+                          decoded=test.convert('RGBA')
+                          same=decoded.size==original.size and decoded.tobytes()==original.tobytes()
+                          same_alpha=decoded.size==dst.size and decoded.getchannel('A').tobytes()==dst.getchannel('A').tobytes()
+                          render=decoded.resize(preview.size,Image.Resampling.LANCZOS)
+                          score=comparison(preview,render)
+                          row['candidates'].append({'file':name,'bytes':size(dest),'dimensions':decoded.size,'same_pixels':same,'alpha_equal_to_input':same_alpha,'preview_ssim_min':round(score,6)})
+                  original.save(out/f'{ix:02d}-original.png')
+                  result['images'].append(row)
+          videos=sorted((root/'assets/cinematics').rglob('*.mp4'),key=size,reverse=True)
+          for ix,p in enumerate(videos[:4]):
+              src=probe(p); row={'path':str(p.relative_to(root)),'bytes':size(p),'streams':[{k:s.get(k) for k in ('codec_type','codec_name','width','height','r_frame_rate','duration','bit_rate')} for s in src['streams']],'candidates':[]}
+              for codec,crf,ext,opts in [('libx264',24,'mp4',['-preset','slow']),('libx264',27,'mp4',['-preset','slow']),('libvpx-vp9',30,'webm',['-b:v','0','-deadline','good','-cpu-used','3','-row-mt','1'])]:
+                  dest=out/f'video-{ix}-{codec}-{crf}.{ext}'
+                  # Preserve all audio if present; VP9/WebM sample is only tested on silent clips.
+                  if ext=='webm' and any(s['codec_type']=='audio' for s in src['streams']): continue
+                  args=['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-map','0:v:0','-map','0:a?','-c:v',codec,'-crf',str(crf),*opts,'-c:a','copy','-threads','2',str(dest)]
+                  try:
+                      cmd(args)
+                      c=probe(dest)
+                      s=cmd(['ffmpeg','-nostdin','-i',str(p),'-i',str(dest),'-lavfi','[0:v][1:v]ssim','-an','-f','null','-']).stderr
+                      score=re.findall(r'All:([0-9.]+)',s)
+                      row['candidates'].append({'file':dest.name,'bytes':size(dest),'ssim':float(score[-1]) if score else None,'duration':c['format'].get('duration'),'streams':[{k:t.get(k) for k in ('codec_type','codec_name','width','height','r_frame_rate','duration')} for t in c['streams']]})
+                  except subprocess.CalledProcessError as e: row['candidates'].append({'codec':codec,'crf':crf,'error':e.stderr[-1000:]})
+              result['video'].append(row)
+          tracks=sorted((root/'audio').rglob('*.webm'),key=size,reverse=True)
+          for p in tracks:
+              meta=probe(p); s=next(t for t in meta['streams'] if t['codec_type']=='audio')
+              result['audio_inventory'].append({'path':str(p.relative_to(root)),'bytes':size(p),'duration':float(meta['format']['duration']),'bit_rate':meta['format'].get('bit_rate'),'codec':s['codec_name'],'channels':s.get('channels'),'sample_rate':s.get('sample_rate')})
+          # A sample only: shorter representative excerpt, original stereo channels preserved. No audio files replaced.
+          for ix,p in enumerate(tracks[:4]):
+              row={'path':str(p.relative_to(root)),'candidates':[]}
+              for rate in (24,20):
+                  dest=out/f'audio-{ix}-{rate}k.webm'
+                  cmd(['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-t','30','-c:a','libopus','-b:a',f'{rate}k','-vbr','on','-compression_level','10',str(dest)])
+                  row['candidates'].append({'file':dest.name,'bytes':size(dest),'duration':probe(dest)['format'].get('duration')})
+              orig=out/f'audio-{ix}-original.webm'
+              cmd(['ffmpeg','-nostdin','-v','error','-y','-i',str(p),'-t','30','-c','copy',str(orig)])
+              row['original_excerpt_bytes']=size(orig);result['audio_samples'].append(row)
+          (out/'report.json').write_text(json.dumps(result,indent=2)+'\n')
+          print('IMAGE RESULTS',json.dumps(result['images']))
+          print('VIDEO RESULTS',json.dumps(result['video']))
+          print('AUDIO TOTAL',len(tracks),sum(x['bytes'] for x in result['audio_inventory']),'bytes',sum(x['duration'] for x in result['audio_inventory']),'seconds')
+          print('AUDIO SAMPLE RESULTS',json.dumps(result['audio_samples']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media-quality-comparison
+          path: media-quality/
