@@ -30,6 +30,8 @@ jobs:
           node-version: "20"
       - name: Historical event Chronicle regression
         run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
+      - name: Cinematic audio routing regression
+        run: node --experimental-default-type=module tests/cinematic_audio.test.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
