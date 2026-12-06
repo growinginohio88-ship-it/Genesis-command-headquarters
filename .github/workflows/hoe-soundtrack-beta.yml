@@ -1,0 +1,194 @@
+name: Honor of Empires 25-track beta (original art)
+
+# A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
+# AndroidX classes and crashed on launch). Produces:
+#   - HonorOfEmpires-<ver>-UNSIGNED.aab : the Play bundle, to be signed with the upload key (Play rejects it unsigned)
+#   - HonorOfEmpires-<ver>-test.apk     : an installable test build (debug-signed)
+# then installs the test APK on an emulator and fails if the app does not stay open.
+on:
+  push:
+    branches: ["eng/beta-lossless-size-optimization"]
+    paths: [".github/workflows/hoe-soundtrack-beta.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION_CODE: "3"
+  VERSION_NAME: "1.1"
+  HOE_COMPACT_MEDIA: "0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Historical event Chronicle regression
+        run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
+      - name: Cinematic audio routing regression
+        run: node --experimental-default-type=module tests/cinematic_audio.test.mjs
+      - name: Four-period soundtrack regression
+        run: node --experimental-default-type=module tests/four_period_soundtrack.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK platform 36
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Create the Capacitor Android project around the game
+        working-directory: honor-of-empires/native
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:web
+          node --experimental-default-type=module tools/stage_soundtrack.mjs "$GITHUB_WORKSPACE/HonorOfEmpires-soundtrack-report.json"
+          npm run verify
+          npx cap add android
+          npx capacitor-assets generate --android || echo "::warning::icon generation failed; default icons used"
+          cp android-templates/variables.gradle android/variables.gradle
+          grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
+          mkdir -p android/app/src/main/java/com/honorofempires/game
+          cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
+          npx cap sync android
+          # Lock the actual generated Capacitor activity to sensor landscape.
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p = 'android/app/src/main/AndroidManifest.xml'
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(p)
+          activities = [a for a in tree.findall('./application/activity') if a.get('{'+ns+'}name', '').endswith('MainActivity')]
+          if len(activities) != 1:
+              raise SystemExit('Expected exactly one Capacitor MainActivity')
+          activities[0].set('{'+ns+'}screenOrientation', 'sensorLandscape')
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          PY
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          grep -E "applicationId|versionCode|versionName|minSdk|targetSdk" android/app/build.gradle
+          grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }
+          for f in android/app/src/main/assets/public/index.html android/app/src/main/assets/capacitor.config.json android/app/src/main/assets/capacitor.plugins.json; do test -f "$f" || { echo "missing $f"; exit 1; }; done
+          cat android/app/src/main/assets/capacitor.plugins.json
+
+      - name: Gradle build (Play bundle + test APK)
+        working-directory: honor-of-empires/native/android
+        run: |
+          chmod +x gradlew
+          # Transient upstream Maven errors must not discard an otherwise valid candidate.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon bundleRelease assembleDebug; then break; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep $((attempt * 10))
+          done
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
+          ls -l "$GITHUB_WORKSPACE"/HonorOfEmpires-*
+          for f in "$GITHUB_WORKSPACE"/HonorOfEmpires-*.apk "$GITHUB_WORKSPACE"/HonorOfEmpires-*.aab; do
+            bytes=$(stat -c %s "$f")
+            echo "$(basename "$f"): $bytes bytes" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$bytes" -ge 100000000 ]; then echo "::warning::$(basename "$f") exceeds 100 MB target"; fi
+          done
+          if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
+
+      - name: Verify packaged soundtrack recordings and hashes
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib, json, zipfile
+          report=json.loads(pathlib.Path("HonorOfEmpires-soundtrack-report.json").read_text())
+          expected={x["name"]:x["sha256"] for x in report["selected"]}
+          for p in sorted(pathlib.Path(".").glob("HonorOfEmpires-*")):
+              if p.suffix not in (".apk",".aab"): continue
+              with zipfile.ZipFile(p) as z:
+                  actual={n.split("assets/public/src/audio/",1)[1]:n for n in z.namelist() if "assets/public/src/audio/" in n and n.endswith(".webm")}
+                  assert set(actual)==set(expected), (p.name,set(actual)^set(expected))
+                  for name,digest in expected.items():
+                      assert hashlib.sha256(z.read(actual[name])).hexdigest()==digest, name
+                  print(p.name,"verified",len(actual),"original soundtrack recordings")
+          PY
+
+      - name: Record reproducible build manifest
+        working-directory: honor-of-empires/native/android
+        run: |
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "UTC build time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Node: $(node --version)"
+            echo "npm: $(npm --version)"
+            echo "Android SDK: platform 36 / build-tools 36.0.0"
+            echo "Java:"
+            java -version 2>&1
+            echo "Gradle:"
+            ./gradlew --version
+            echo "Package lock SHA256:"
+            sha256sum ../package-lock.json
+            echo "Play AAB SHA256:"
+            sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-UNSIGNED.aab"
+            echo "Test APK SHA256:"
+            sha256sum "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
+            echo "Test APK signing certificate:"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/HonorOfEmpires-${VERSION_NAME}-test.apk"
+          } > "$GITHUB_WORKSPACE/HonorOfEmpires-build-manifest.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: honor-of-empires-25-track-build
+          path: HonorOfEmpires-*
+
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: honor-of-empires-25-track-build
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Launch on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048M
+          heap-size: 256M
+          disk-size: 6G
+          disable-animations: true
+          emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
+          script: |
+            adb install -r HonorOfEmpires-1.1-test.apk
+            adb logcat -c
+            (adb logcat -v threadtime > logcat.txt 2>&1 &)
+            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during initial launch"; exit 1; }
+            adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
+            # WebView JavaScript console output is not guaranteed in logcat; inspect the real IndexedDB store.
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
+            adb shell input keyevent 3
+            sleep 2
+            adb shell am force-stop com.honorofempires.game
+            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during relaunch"; exit 1; }
+            adb shell pidof com.honorofempires.game || { echo "Game process did not survive relaunch"; exit 1; }
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
+            if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
+            adb exec-out screencap -p > screen.png || true
+            adb logcat -d -v threadtime > logcat-final.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: 25-track-emulator-launch
+          path: |
+            screen.png
+            logcat.txt
+            logcat-final.txt
+
