@@ -57,7 +57,6 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
       - name: Install runtime media tools
-        if: env.HOE_BETA_COMPACT == '1'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
 
       - name: Create the Capacitor Android project around the game
@@ -68,7 +67,9 @@ jobs:
           if [ "$HOE_BETA_COMPACT" = 1 ]; then /usr/bin/python3 tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
-          npx capacitor-assets generate --android || echo "::warning::icon generation failed; default icons used"
+          npx capacitor-assets generate --android
+          /usr/bin/python3 tools/install_approved_icon.py
+
           cp android-templates/variables.gradle android/variables.gradle
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           mkdir -p android/app/src/main/java/com/honorofempires/game
