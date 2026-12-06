@@ -4,19 +4,19 @@
  * validateOrder() is pure (reads state + pending orders, accounts for resources already
  * committed by pending orders). applyOrder() runs at End Turn after revalidation.
  *
- * Existing production comparator is retained unchanged pending CEO-SEQ-001.
- * The current legacy ordering is phase, civilization hash for the turn, submitted sequence,
- * then orderId. This comment documents implementation only; it is not a policy approval.
+ * Order of resolution (CEO-SEQ-001, decided by the CEO on 2026-12-05): orders in the same step of a
+ * turn resolve in a fixed, predictable order instead of by chance. Defender first, then the higher
+ * initiative; see compareOrders and sequenceOrders.
  */
 import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, settleCost, CITY_LEVELS, INFLUENCE_COSTS as IC, DECISION_BY_ID, BALANCE, ROAD, ASSIMILATION, FEUDAL, ERA_BY_ID, COLONY, RAIL, FRONT, IDEOLOGY, ORG } from '../data/rules.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
-import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
+import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
-import { hashString, pairKey, civPace } from './util.js';
+import { pairKey, civPace } from './util.js';
 import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -54,11 +54,40 @@ const PHASE = {
 Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS);
 export const ORDER_TYPES = Object.keys(PHASE);
 
+/**
+ * CEO-SEQ-001: how orders given in the same turn are ordered. Steps first (PHASE: diplomacy, then
+ * state affairs, then building, then armies). Within a step:
+ * 1. Defender first: orders that act against another nation (attacks and raids, declarations of war,
+ *    denunciations, demands, claims, covert operations and strikes) resolve after all other orders.
+ * 2. Higher initiative first: a nation's initiative is its stability, as shown on screen at the start
+ *    of the turn (sequenceOrders; compareOrders has no state and skips this rule).
+ * 3. Then each nation's orders in the order it gave them, and fixed ids for anything still tied.
+ * Army movement follows the same rule (systems.js marchOrder).
+ */
+const HOSTILE_DIPLOMACY = new Set(['declare_war', 'denounce', 'demand_vassal', 'fabricate_claim']);
+const HOSTILE_ORDERS = new Set(['covert_op', 'assault', 'set_bomb_target', 'wmd_strike', 'cyber_strike', 'proxy_arms', 'kinetic_strike']);
+export function orderActsAgainstNation(o) {
+  if (o.type === 'army_move') return o.stance === 'attack' || o.stance === 'raid';
+  if (o.type === 'diplomacy') return HOSTILE_DIPLOMACY.has(o.action);
+  return HOSTILE_ORDERS.has(o.type);
+}
+const hostileRank = (o) => (orderActsAgainstNation(o) ? 1 : 0);
+const fixedOrder = (a, b) => (a.civId < b.civId ? -1 : a.civId > b.civId ? 1 : 0)
+  || ((a.submittedSequence ?? 0) - (b.submittedSequence ?? 0))
+  || (a.orderId < b.orderId ? -1 : a.orderId > b.orderId ? 1 : 0);
 export function compareOrders(a, b) {
-  return (PHASE[a.type] - PHASE[b.type])
-    || (hashString(`${a.civId}:${a.expectedTurn}`) - hashString(`${b.civId}:${b.expectedTurn}`))
-    || ((a.submittedSequence ?? 0) - (b.submittedSequence ?? 0))
-    || (a.orderId < b.orderId ? -1 : a.orderId > b.orderId ? 1 : 0);
+  return (PHASE[a.type] - PHASE[b.type]) || (hostileRank(a) - hostileRank(b)) || fixedOrder(a, b);
+}
+/** A nation's initiative when its orders tie with another nation's (CEO-SEQ-001): its stability. */
+export function nationInitiative(state, civId) {
+  return state.civilizations?.[civId] ? nationStability(state, civId) : 0;
+}
+/** The full CEO-SEQ-001 order for a turn's orders, with initiative measured once, before any resolves. */
+export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
+  const initiative = new Map();
+  for (const o of orders) if (!initiative.has(o.civId)) initiative.set(o.civId, Number(initiativeOf(state, o.civId)) || 0);
+  return orders.slice().sort((a, b) => (PHASE[a.type] - PHASE[b.type]) || (hostileRank(a) - hostileRank(b))
+    || (initiative.get(b.civId) - initiative.get(a.civId)) || fixedOrder(a, b));
 }
 
 /* ---------- costs ---------- */

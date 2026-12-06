@@ -1,10 +1,11 @@
 /**
- * CODE-WO-021 — Production comparator regression and fairness baseline.
- * Imports production orders.js and GameCore. Does not change or bless comparator policy:
- * CEO-SEQ-001 remains pending the CEO vote.
+ * CODE-WO-021 — Production comparator regression.
+ * Imports production orders.js and GameCore. CEO-SEQ-001 was decided by the CEO on 2026-12-05: orders in
+ * the same step resolve defender first, then by the higher initiative (a nation's stability), then in each
+ * nation's own order of submission. No chance is involved.
  */
 import { strict as assert } from 'node:assert';
-import { compareOrders } from '../honor-of-empires/web/src/sim/orders.js';
+import { compareOrders, sequenceOrders, orderActsAgainstNation } from '../honor-of-empires/web/src/sim/orders.js';
 import { GameCore, createCampaignState } from '../honor-of-empires/web/src/core/game_core_shell.js';
 
 let passed = 0, failed = 0;
@@ -36,22 +37,36 @@ await test('Production comparator is deterministic for independent order batches
   assert.deepEqual(a,b);
   assert.deepEqual(a.filter(o => o.civId === 'Rome').map(o => o.orderId), ['r1','r2']);
 });
-await test('Current production fairness baseline is measured for 6/8/12/20 nations', () => {
-  for (const n of [6,8,12,20]) {
-    const ids = Array.from({length:n}, (_,i) => 'CIV-' + String(i+1).padStart(2,'0'));
-    const counts = Object.fromEntries(ids.map(id => [id,0]));
-    const turns = 200;
-    for (let turn=0; turn<turns; turn++) {
-      const orders = ids.map((civId,i) => ({ civId, expectedTurn:turn, type:'recruit', submittedSequence:i, orderId:turn + '-' + i }));
-      orders.sort(compareOrders);
-      counts[orders[0].civId]++;
-    }
-    assert.equal(Object.values(counts).reduce((a,b)=>a+b,0), turns);
-    assert.equal(Object.keys(counts).length,n);
-    const values=Object.values(counts);
-    console.log('    FAIRNESS BASELINE n=' + n + ': min=' + Math.min(...values) + ', max=' + Math.max(...values) + ', counts=' + values.join(','));
-  }
-  console.log('    POLICY HOLD: measurements are evidence for the CEO vote, not approval to change the comparator.');
+await test('CEO-SEQ-001: defender first within each step', () => {
+  const orders = [
+    { civId:'A', expectedTurn:3, type:'army_move', stance:'attack', submittedSequence:1, orderId:'a-attack' },
+    { civId:'B', expectedTurn:3, type:'army_move', stance:'defend', submittedSequence:1, orderId:'b-defend' },
+    { civId:'A', expectedTurn:3, type:'diplomacy', action:'declare_war', submittedSequence:2, orderId:'a-war' },
+    { civId:'B', expectedTurn:3, type:'diplomacy', action:'propose_alliance', submittedSequence:2, orderId:'b-ally' },
+    { civId:'A', expectedTurn:3, type:'covert_op', submittedSequence:3, orderId:'a-spy' },
+  ];
+  orders.sort(compareOrders);
+  assert.deepEqual(orders.map(o => o.orderId), ['b-ally','a-war','a-spy','b-defend','a-attack']);
+  assert.equal(orderActsAgainstNation({ type:'army_move', stance:'raid' }), true);
+  assert.equal(orderActsAgainstNation({ type:'army_move', stance:'move' }), false);
+  assert.equal(orderActsAgainstNation({ type:'recruit' }), false);
+});
+await test('CEO-SEQ-001: the higher initiative goes first, and each nation keeps its own order', () => {
+  const initiative = { Rome: 55, Carthage: 80, Egypt: 80 };
+  const orders = [
+    { civId:'Rome', expectedTurn:5, type:'settle', submittedSequence:1, orderId:'r1' },
+    { civId:'Carthage', expectedTurn:5, type:'settle', submittedSequence:2, orderId:'c2' },
+    { civId:'Egypt', expectedTurn:5, type:'settle', submittedSequence:1, orderId:'e1' },
+    { civId:'Carthage', expectedTurn:5, type:'settle', submittedSequence:1, orderId:'c1' },
+    { civId:'Rome', expectedTurn:5, type:'diplomacy', action:'denounce', submittedSequence:2, orderId:'r-denounce' },
+  ];
+  const sequenced = sequenceOrders({}, orders, (_, civId) => initiative[civId]);
+  // Diplomacy is an earlier step; then the settlers: Carthage and Egypt (80) before Rome (55), the tie
+  // between Carthage and Egypt broken by their fixed ids, and Carthage's own orders kept in its order.
+  assert.deepEqual(sequenced.map(o => o.orderId), ['r-denounce','c1','c2','e1','r1']);
+  assert.deepEqual(orders.map(o => o.orderId), ['r1','c2','e1','c1','r-denounce'], 'the input list is not reordered in place');
+  const again = sequenceOrders({}, structuredClone(orders).reverse(), (_, civId) => initiative[civId]);
+  assert.deepEqual(again.map(o => o.orderId), sequenced.map(o => o.orderId), 'the result never depends on arrival order');
 });
 await test('GameCore.advanceTurn resolves orders through the production comparator', async () => {
   const initialState=createCampaignState({campaignId:'wo021-production-e2e',playerCivilizationId:'P'});

@@ -52,54 +52,57 @@ export function availableCombatCapabilities(state, civId) {
 }
 
 /**
- * R10: the four battle phases (TACTICAL-WO-001). Every era uses the same phases and rules; research
- * decides how many phases a battle has (see tacticalPhaseDepth). Before Chivalry a battle is a single
- * repeated `engagement` phase. Commands are given between phases, so they take effect in the next one.
- * - weights: role multipliers for the phase (roles not listed fight at 1).
- * - loss: casualty scale for the phase. withdrawLoss: cost of breaking off before the next phase.
- * - tactics / plans: choices that suit the phase (+% strength), shown to the player and used by generals.
- * - commander: share of the general's command skill added as a strength bonus in this phase.
+ * R10: the four battle stages (TACTICAL-WO-001). Every era and domain uses the same stages and rules;
+ * research decides which named phases a battle has (combatProfile, PHASE_STAGE maps them to stages).
+ * Before Chivalry a battle is a single repeated `engagement` phase. Commands are given between phases,
+ * so they take effect in the next one. Casualties per phase come from engagementPhaseIntensity.
+ * - weights: role multipliers for the stage (roles not listed fight at 1).
+ * - withdrawLoss: scale of the retreat losses for breaking off right after this stage.
+ * - tactics / plans: choices that suit the stage (+% strength), shown to the player and used by generals.
+ * - commander: share of the general's command skill added as a strength bonus in this stage.
+ * BATTLE_PHASES (below) holds these stage rules under every named phase too, so any phase id looks up
+ * its stage's rules with its own name and description.
  */
-export const BATTLE_PHASES = Object.freeze({
+const STAGE_RULES = Object.freeze({
   engagement: {
-    id: 'engagement', name: 'Engagement', order: 0, loss: 1, withdrawLoss: 1, weights: {}, tactics: [], plans: {}, commander: 0,
+    id: 'engagement', name: 'Engagement', order: 0, withdrawLoss: 1, weights: {}, tactics: [], plans: {}, commander: 0,
     commands: ['tactic', 'withdraw'],
     text: 'The lines meet and fight it out. Change tactics or withdraw between rounds.',
   },
   opening: {
-    id: 'opening', name: 'Opening', order: 1, loss: 0.6, withdrawLoss: 0.5, commander: 0,
+    id: 'opening', name: 'Opening', order: 1, withdrawLoss: 0.5, commander: 0,
     weights: { ranged: 1.25, art: 1.3, siege: 1.1, gunship: 1.2, aa: 1.1, lightcav: 1.1, inf: 0.9, spear: 0.9, cav: 0.85, elephant: 0.9, armor: 0.95 },
     tactics: ['skirmish', 'loose_formation', 'volley_fire', 'standoff_fire'], plans: { hold_line: 5 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'Missiles, guns and aircraft open the battle as the lines close. Ranged troops and artillery count most, losses are light, and breaking off now is cheap.',
   },
   main_engagement: {
-    id: 'main_engagement', name: 'Main Engagement', order: 2, loss: 1.25, withdrawLoss: 1.5, commander: 0,
+    id: 'main_engagement', name: 'Main Engagement', order: 2, withdrawLoss: 1.5, commander: 0,
     weights: { inf: 1.2, spear: 1.15, armor: 1.15, elephant: 1.15, at: 1.1, siege: 0.8, lightcav: 0.9 },
     tactics: ['hold', 'charge', 'spear_wall', 'shield_wall', 'trench_defense', 'boarding'], plans: { shock_assault: 5 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'The main lines lock together. Infantry, pikes and armour carry the day, losses are heaviest, and withdrawing is costly.',
   },
   maneuver: {
-    id: 'maneuver', name: 'Maneuver', order: 3, loss: 0.9, withdrawLoss: 1, commander: 0.6,
+    id: 'maneuver', name: 'Maneuver', order: 3, withdrawLoss: 1, commander: 0.6,
     weights: { cav: 1.3, lightcav: 1.3, armor: 1.25, gunship: 1.2, elephant: 1.05, art: 0.85, siege: 0.7 },
     tactics: ['flank', 'feigned_retreat', 'armored_breakthrough', 'dispersed_cells', 'escort_screen'], plans: { flank_encircle: 6 },
     commands: ['plan', 'tactic', 'withdraw'],
     text: 'Commanders look for a flank. Cavalry, armour and the general\'s skill decide it.',
   },
-  resolution: {
-    id: 'resolution', name: 'Resolution', order: 4, loss: 1.1, withdrawLoss: 1.25, commander: 0.4,
+  assessment: {
+    id: 'assessment', name: 'Assessment', order: 4, withdrawLoss: 0.75, commander: 0.4,
     weights: { cav: 1.2, lightcav: 1.25, armor: 1.2, gunship: 1.1 },
     tactics: ['charge', 'armored_breakthrough', 'escort_screen'], plans: { shock_assault: 4, hold_line: 4 },
     commands: ['plan', 'tactic', 'withdraw'],
-    text: 'Commanders attempt a decisive breakthrough or cover a withdrawal. If both forces hold, fighting returns to the main engagement.',
+    text: 'Commanders take stock: a side ahead tries a decisive breakthrough, a side behind covers its withdrawal. A side whose morale has given way falls back; if both forces hold, fighting returns to the main engagement. Breaking off is cheaper now.',
   },
 });
 
 /**
- * R10: era-specific battle length. mainRounds: how long the main engagement lasts. simpleRounds: rounds
- * in the initial single-phase cycle. roundDays: how much fighting one round represents, for reports
- * (a campaign turn still passes per round; the calendar is unchanged).
+ * R10: era-specific battle length. mainRounds: how many rounds the main engagement lasts on land in each
+ * cycle. simpleRounds: rounds in each cycle of a single-phase battle. roundDays: how much fighting one
+ * round represents, for reports (a campaign turn still passes per round; the calendar is unchanged).
  */
 export const BATTLE_TEMPO = Object.freeze({
   ancient: { mainRounds: 1, simpleRounds: 3, roundDays: 1 },
@@ -119,31 +122,264 @@ export function battleTempo(...eraIds) {
   return BATTLE_TEMPO[era] || DEFAULT_TEMPO;
 }
 
-/** Resolve the tactical phase of a round from researched depth and era tempo. */
+/** Resolve the tactical stage of a round from researched depth and era tempo. The opening is fought once;
+ *  an undecided battle then cycles through its main engagement (the tempo's mainRounds), the manoeuvre
+ *  and, with four phases, the assessment. See battleRound for the named phases of each profile. */
 export function engagementPhaseForRound(round, phaseDepth, tempo = DEFAULT_TEMPO) {
   if (phaseDepth <= 1) return 'engagement';
   const main = Math.max(1, tempo?.mainRounds ?? 1);
-  if (round <= 1) return 'opening';
-  // Opening happens once. A contested operation returns to its sustained fighting cycle.
-  const cycleLength = main + 1 + (phaseDepth >= 4 ? 1 : 0);
-  const phaseRound = (Math.max(2, round) - 2) % cycleLength;
-  if (phaseRound < main) return 'main_engagement';
-  if (phaseRound === main || phaseDepth < 4) return 'maneuver';
-  return 'resolution';
+  const r = Math.max(1, Math.floor(Number(round) || 1));
+  if (r === 1) return 'opening';
+  // The opening is fought once. An undecided battle returns to its sustained cycle.
+  const cycle = [...Array(main).fill('main_engagement'), 'maneuver', ...(phaseDepth >= 4 ? ['assessment'] : [])];
+  return cycle[(r - 2) % cycle.length];
 }
 
-/** The end of the initial phase cycle, not a forced end to the battle. */
-export function engagementFinalRound(phaseDepth, tempo = DEFAULT_TEMPO) {
-  if (phaseDepth <= 1) return Math.max(2, tempo?.simpleRounds ?? 3);
-  return 2 + Math.max(1, tempo?.mainRounds ?? 1) + (phaseDepth >= 4 ? 1 : 0);
+/** Phase intensity applies to the existing casualty resolver, never a second engine. */
+export function engagementPhaseIntensity(phase) {
+  return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75, naval_contact:.7,naval_exchange:1.2,naval_position:1,naval_reorganize:.75,preparation:.8,offensive:1.2,exploitation:1.05,consolidation:.7,network_contest:.75,precision_strike:1.2,multi_domain_maneuver:1.05,systems_recovery:.7,orbital_detection:.65,orbital_contest:1,orbital_strike:1.2,orbital_recovery:.7 })[phase] ?? 1;
+}
+
+/** Command execution scales with existing commander competence; unled forces still attempt orders. */
+export function tacticalCommandExecution(state, army) {
+  return 0.65 + commanderBonus(state, army) / 16 * 0.35;
+}
+
+/** Where an army stands in its current battle: whether it defends, and its side's pressure (100 = even). */
+function engagementContextOf(state, army) {
+  for (const engagement of Object.values(state?.activeEngagements || {})) {
+    const defending = (engagement.defenderArmyIds || []).includes(army?.id);
+    if (!defending && !(engagement.attackerArmyIds || []).includes(army?.id)) continue;
+    const pressure = Number(engagement.attackerPressure) || 100;
+    return { defending, pressure: defending ? 10000 / Math.max(1, pressure) : pressure };
+  }
+  return { defending: false, pressure: 100 };
+}
+
+/**
+ * Stable, research-gated plan choice for delegated and AI armies, from the same plans used by direct
+ * commands. Strained or losing armies hold the line, as does a defender receiving the opening barrage;
+ * the main engagement brings Total War assaults, the maneuver stage brings flanking, and at the
+ * assessment only a side clearly ahead presses on. `context` ({ defending, pressure }) is read from the
+ * army's current battle when not given, so previews match what the general will order.
+ */
+export function delegatedBattlePlan(state, army, phase = 'engagement', context = null) {
+  const known = knownTechs(state, army?.owner);
+  if (!army || !known.has('chivalry')) return 'standard';
+  const { defending = false, pressure = 100 } = context || engagementContextOf(state, army);
+  const stage = phaseStage(phase);
+  const morale = army.morale ?? 70;
+  const ahead = pressure >= 115, behind = pressure <= 85;
+  if (army.lowSupply || morale < 45 || (army.fatigue ?? 0) > 65 || behind || (stage === 'opening' && defending)) return 'hold_line';
+  if (stage === 'assessment') {
+    if (ahead && morale >= 70 && known.has('total_war')) return 'shock_assault';
+    if (ahead && mobileShare(army.units) >= 0.25) return 'flank_encircle';
+    return 'hold_line';
+  }
+  if (stage === 'main_engagement' && known.has('total_war') && morale >= 70) return 'shock_assault';
+  if (stage === 'maneuver') return 'flank_encircle';
+  return 'standard';
+}
+const mobileShare = (units) => {
+  let all = 0, mobile = 0;
+  for (const [id, count] of Object.entries(units || {})) {
+    const unit = UNIT_BY_ID[id]; const n = Math.max(0, Number(count) || 0);
+    if (!unit || !n) continue;
+    all += n;
+    if (unit.mounted || unit.role === 'armor') mobile += n;
+  }
+  return all ? mobile / all : 0;
+};
+
+/** Domain-specific phases share the same persistent combat resolver. No era/date grants capability. */
+export const COMBAT_PHASE_LABELS = Object.freeze({
+  engagement:'Engagement',opening:'Opening',main_engagement:'Main engagement',maneuver:'Maneuver',assessment:'Assessment',resolution:'Resolution',
+  naval_contact:'Contact',naval_exchange:'Exchange',naval_position:'Position',naval_reorganize:'Reorganize',
+  preparation:'Preparation',offensive:'Offensive',exploitation:'Exploitation',consolidation:'Consolidation',
+  network_contest:'Network contest',precision_strike:'Precision strike',multi_domain_maneuver:'Multi-domain maneuver',systems_recovery:'Systems recovery',
+  air_detection:'Detection',air_interception:'Interception',air_engagement:'Engagement',air_recovery:'Return to base',
+  orbital_detection:'Tracking',orbital_contest:'Supremacy contest',orbital_strike:'Fleet exchange',orbital_recovery:'Recovery'
+});
+
+/**
+ * R10: every named phase belongs to one of the stages of TACTICAL-WO-001 (see BATTLE_PHASES), so
+ * industrial, networked and naval battles use the same stage rules as a medieval field battle.
+ */
+export const PHASE_STAGE = Object.freeze({
+  engagement: 'engagement',
+  opening: 'opening', preparation: 'opening', network_contest: 'opening', naval_contact: 'opening', air_detection: 'opening', orbital_detection: 'opening',
+  main_engagement: 'main_engagement', offensive: 'main_engagement', precision_strike: 'main_engagement', naval_exchange: 'main_engagement', air_interception: 'main_engagement', orbital_contest: 'main_engagement',
+  maneuver: 'maneuver', exploitation: 'maneuver', multi_domain_maneuver: 'maneuver', naval_position: 'maneuver', air_engagement: 'maneuver', orbital_strike: 'maneuver',
+  assessment: 'assessment', consolidation: 'assessment', systems_recovery: 'assessment', naval_reorganize: 'assessment', air_recovery: 'assessment', orbital_recovery: 'assessment',
+  resolution: 'assessment', // the final round of saves made before battles ran in cycles
+});
+export const phaseStage = (phase) => PHASE_STAGE[phase] || 'engagement';
+
+const PHASE_TEXT = Object.freeze({
+  preparation: 'Guns and scouts prepare the attack. Artillery counts most, losses are light, and breaking off now is cheap.',
+  offensive: 'The infantry goes over the top with armour in support. Losses are heaviest, and withdrawing is costly.',
+  exploitation: 'Armour and motorised troops push through any gap. Mobile troops and the general\'s skill decide it.',
+  consolidation: 'Both sides dig in, bring up supplies and take stock. A side whose morale has given way falls back; if both hold, the next offensive begins. Breaking off is cheaper now.',
+  network_contest: 'Sensors, jammers and drones fight to see the battlefield first. Breaking off now is cheap.',
+  precision_strike: 'Precision fire and the main forces strike together. Losses are heaviest, and withdrawing is costly.',
+  multi_domain_maneuver: 'Forces move by land, air and network at once to turn a flank. Mobile troops and the general\'s skill decide it.',
+  systems_recovery: 'Units rearm, repair and reconnect while commanders take stock. A side whose morale has given way falls back; if both hold, the strikes resume.',
+  naval_contact: 'Scouts and screening ships find the enemy fleet. Escorts count most, and breaking off now is cheap.',
+  naval_exchange: 'The battle lines trade fire. Losses are heaviest, and withdrawing is costly.',
+  naval_position: 'Captains manoeuvre for position and submarines strike from below. The admiral\'s skill decides it.',
+  naval_reorganize: 'The fleets regroup, repair and take stock. A fleet whose crews have lost heart withdraws; if both hold, the battle lines close again.',
+  air_detection: 'Radar and scouts find the enemy formations.',
+  air_interception: 'Fighters climb to intercept.',
+  air_engagement: 'Aircraft fight for the sky and strike their targets.',
+  air_recovery: 'Squadrons return to base to rearm.',
+  orbital_detection: 'Sensors track the enemy fleet in orbit.',
+  orbital_contest: 'The fleets contest orbital supremacy.',
+  orbital_strike: 'The fleets exchange fire.',
+  orbital_recovery: 'Ships pull back to repair and rearm.',
+  resolution: 'The battle is settled and one side holds the field.',
+});
+/** Stage rules for every phase id: the four stages and `engagement` as defined, and each named phase
+ *  with its stage's rules under its own id, name and description. */
+export const BATTLE_PHASES = Object.freeze(Object.fromEntries([
+  ...Object.entries(STAGE_RULES).map(([id, rules]) => [id, Object.freeze({ ...rules, stage: id })]),
+  ...Object.entries(PHASE_STAGE).filter(([id]) => !STAGE_RULES[id]).map(([id, stage]) =>
+    [id, Object.freeze({ ...STAGE_RULES[stage], id, stage, name: COMBAT_PHASE_LABELS[id] || id, text: PHASE_TEXT[id] || STAGE_RULES[stage].text })]),
+]));
+
+export function combatProfile(state, civId, domain = 'land') {
+  const k = knownTechs(state,civId);
+  if (domain === 'naval') {
+    if (k.has('guided_missiles') || k.has('radar') || k.has('railguns')) return 'naval_advanced';
+    if (k.has('ocean_navigation')) return 'naval_ocean';
+    return 'simple';
+  }
+  if (domain === 'air') return k.has('aviation') ? 'air' : 'simple';
+  if (domain === 'orbital') return k.has('orbital_mechanics') ? 'orbital' : 'simple';
+  if (k.has('neural_networks') || k.has('drone_warfare')) return 'networked';
+  if (k.has('telegraph') || k.has('combined_arms') || k.has('mechanized_warfare')) return 'industrial';
+  if (k.has('chivalry')) return 'commanded';
+  return 'simple';
+}
+const PROFILE_PHASES = {
+  simple:['engagement'],commanded:['opening','main_engagement','maneuver'],
+  industrial:['preparation','offensive','exploitation','consolidation'],
+  networked:['network_contest','precision_strike','multi_domain_maneuver','systems_recovery'],
+  naval_ocean:['naval_contact','naval_exchange','naval_position'],
+  naval_advanced:['naval_contact','naval_exchange','naval_position','naval_reorganize'],
+  air:['air_detection','air_interception','air_engagement','air_recovery'],
+  orbital:['orbital_detection','orbital_contest','orbital_strike','orbital_recovery']
+};
+export function combatPhases(profile) { return (PROFILE_PHASES[profile] || PROFILE_PHASES.simple).slice(); }
+
+/**
+ * R10: one cycle of a battle's phases with the era's tempo applied. On land the main-engagement phase
+ * repeats `mainRounds` times (the long offensives of the industrial age); a single-phase battle runs
+ * `simpleRounds` rounds. The opening is fought once: `{ sustained: true }` gives the cycle a battle still
+ * undecided after its first cycle returns to, which starts at the main engagement. At the end of each
+ * cycle the commanders assess the field (assessEngagement). Without a tempo the cycle is the profile's
+ * phase list.
+ */
+export function phaseCycle(profile, tempo = null, domain = 'land', { sustained = false } = {}) {
+  const phases = combatPhases(profile);
+  if (phases.length === 1) return Array(Math.max(1, tempo?.simpleRounds ?? 1)).fill(phases[0]);
+  const main = domain === 'land' ? Math.max(1, tempo?.mainRounds ?? 1) : 1;
+  return phases.filter(id => !sustained || phaseStage(id) !== 'opening')
+    .flatMap(id => phaseStage(id) === 'main_engagement' ? Array(main).fill(id) : [id]);
+}
+/**
+ * Where a round falls in its battle: its phase, the cycle it belongs to (the first cycle has the opening,
+ * later ones do not), whether the commanders assess the field at its end, the phase the next orders are
+ * for, and the round of the next assessment.
+ */
+export function battleRound(profile, round, tempo = null, domain = 'land') {
+  const first = phaseCycle(profile, tempo, domain), later = phaseCycle(profile, tempo, domain, { sustained: true });
+  const r = Math.max(1, Math.floor(Number(round) || 1));
+  const cycle = r <= first.length ? 1 : 2 + Math.floor((r - first.length - 1) / later.length);
+  const phases = cycle === 1 ? first : later;
+  const cycleEnd = first.length + (cycle - 1) * later.length;
+  const position = phases.length - (cycleEnd - r); // 1-based within the cycle
+  const endsCycle = r === cycleEnd;
+  return {
+    phase: phases[position - 1], cycle, position, cycleLength: phases.length, endsCycle,
+    nextPhase: endsCycle ? later[0] : phases[position],
+    nextAssessmentRound: endsCycle ? r + later.length : cycleEnd,
+  };
+}
+export function domainPhase(profile, round, tempo = null, domain = 'land') {
+  return battleRound(profile, round, tempo, domain).phase;
+}
+
+/**
+ * R10: at the end of each phase cycle the commanders assess the field. Forces that still hold fight on
+ * into another cycle, however the fight is going: no victor is forced at a cycle boundary. A side whose
+ * morale has given way falls back and the other holds the field. If both have given way, a clear edge
+ * over the cycle (average pressure, weighted by both sides' resolve) decides who holds it; without one
+ * the attack stalls with no victor ('stalemate'). Returns 'attacker' or 'defender' (the side that holds
+ * the field), 'stalemate', or null (fight on).
+ */
+export const MORALE_BREAK = 35;
+export function assessEngagement({ pressure = 100, attackerResolve = 50, defenderResolve = 50, attackerMorale = 70, defenderMorale = 70, margin = 1.15 } = {}) {
+  const attackerSpent = Number(attackerMorale) < MORALE_BREAK, defenderSpent = Number(defenderMorale) < MORALE_BREAK;
+  if (!attackerSpent && !defenderSpent) return null;
+  if (attackerSpent !== defenderSpent) return attackerSpent ? 'defender' : 'attacker';
+  const edge = Math.max(0, Number(pressure) || 0) / 100 *
+    (0.6 + clamp(Number(attackerResolve), 0, 100) / 250) / (0.6 + clamp(Number(defenderResolve), 0, 100) / 250);
+  if (edge >= margin) return 'attacker';
+  if (edge <= 1 / margin) return 'defender';
+  return 'stalemate';
+}
+export function sharedCombatProfile(state, a, b, domain) {
+  const x=combatProfile(state,a,domain), y=combatProfile(state,b,domain);
+  const rank=['simple','commanded','industrial','networked','naval_ocean','naval_advanced','air','orbital'];
+  return rank.indexOf(x)>=rank.indexOf(y)?x:y;
+}
+/** Only actually fielded, research-legal equipment contributes to the specialized phase modifier. */
+export function domainForceProfile(state, civId, units = {}) {
+  const known=knownTechs(state,civId);
+  const result={ total:0,armor:0,artillery:0,screen:0,subsurface:0,carrier:0,standoff:0,unmanned:0,network:0 };
+  for (const [id,count] of Object.entries(units)) {
+    const u=UNIT_BY_ID[id]; const n=Math.max(0,Number(count)||0);
+    if (!u || !n || (u.requires && !known.has(u.requires))) continue;
+    const power=n*Math.max(1, (Number(u.attack)||0)+(Number(u.defense)||0));
+    result.total+=power;
+    if (/tank|armou?red|armor|walker|mech_infantry|hover/.test(id) || u.role==='armor') result.armor+=power;
+    if (u.role==='art' || u.role==='arty' || /artillery|howitzer|rocket_battery/.test(id)) result.artillery+=power;
+    if (u.naval && /destroyer|frigate|corvette|escort/.test(id)) result.screen+=power;
+    if (u.naval && /submarine|submersible/.test(id)) result.subsurface+=power;
+    if (u.naval && /carrier/.test(id)) result.carrier+=power;
+    if (u.naval && /missile|railgun|laser|battleship|dreadnought/.test(id)) result.standoff+=power;
+    if (/drone|ucav/.test(id)) result.unmanned+=power;
+    if (/ew_battalion|ai_command_node/.test(id)) result.network+=power;
+  }
+  for (const key of Object.keys(result)) if(key!=='total') result[key]/=Math.max(1,result.total);
+  return result;
+}
+export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',options={}) {
+  const k=knownTechs(state,civId), a=own||{}, b=enemy||{};
+  const n=(v)=>Number(v)||0; let bonus=0;
+  if(domain==='naval'){
+    if(k.has('ocean_navigation') && phase==='naval_contact') bonus+=.12*n(a.screen);
+    if(k.has('submarines') && phase==='naval_position') bonus+=.22*n(a.subsurface)*(1-n(b.screen));
+    if(k.has('guided_missiles') && phase==='naval_exchange') bonus+=.14*n(a.standoff);
+    if(k.has('radar')) bonus+=.12*n(a.screen)*n(b.subsurface);
+  }else{
+    if(k.has('field_artillery') && ['preparation','offensive'].includes(phase)) bonus+=.18*n(a.artillery);
+    if(k.has('mechanized_warfare') && phase==='exploitation') bonus+=.2*n(a.armor);
+    if(k.has('combined_arms') && ['offensive','exploitation','multi_domain_maneuver'].includes(phase)) bonus+=.16*Math.min(1,2*Math.min(n(a.armor),n(a.artillery)));
+    if(k.has('computers') && phase==='network_contest') bonus+=.18*Math.min(1,n(a.network)*3)*n(b.unmanned);
+    if(k.has('neural_networks') && ['precision_strike','multi_domain_maneuver'].includes(phase)) bonus+=.14*Math.min(1,n(a.network)*3);
+  }
+  if(options.lowSupply) bonus*=.45;
+  return 1+clamp(bonus,0,.25);
 }
 
 /** Mounted, armoured and wheeled troops lose half of a phase's edge on broken ground. */
 const ROUGH_GROUND_ROLES = new Set(['cav', 'lightcav', 'elephant', 'armor', 'art']);
-/** Strength-weighted role multiplier of a force in a phase (support troops fight at 1).
- *  `rough` is the battlefield's roughness (0 open ground, 1 forest, jungle or mountains). */
+/** Strength-weighted role multiplier of a force in a phase (support troops fight at 1). Named domain
+ *  phases use their stage's weights. `rough` is the battlefield's roughness (0 open ground, 1 forest,
+ *  jungle or mountains). */
 export function phaseRoleFactor(units, phaseId, rough = 0) {
-  const weights = BATTLE_PHASES[phaseId]?.weights;
+  const weights = BATTLE_PHASES[phaseStage(phaseId)]?.weights;
   if (!weights || !Object.keys(weights).length) return 1;
   const damp = 1 - 0.5 * clamp(Number(rough) || 0, 0, 1);
   let total = 0, weighted = 0;
@@ -364,84 +600,4 @@ export function combatReadinessMultiplier(state, armies) {
   if (!list.length) return 1;
   const average = list.reduce((sum, army) => sum + combatResolveForArmy(state, army), 0) / list.length;
   return 0.80 + average * 0.002;
-}
-
-export const COMBAT_PHASE_LABELS = Object.freeze({engagement:'Engagement',opening:'Opening',main_engagement:'Main engagement',maneuver:'Maneuver',resolution:'Resolution',air_detection:'Detection',air_interception:'Interception',air_engagement:'Engagement',air_recovery:'Return to base',orbital_detection:'Tracking',orbital_contest:'Supremacy contest',orbital_strike:'Fleet exchange',orbital_recovery:'Recovery'});
-
-export function combatProfile(state, civId, domain = 'land') {
-  const k = knownTechs(state,civId);
-  if (domain === 'naval') {
-    if (k.has('guided_missiles') || k.has('radar') || k.has('railguns')) return 'naval_advanced';
-    if (k.has('ocean_navigation')) return 'naval_ocean';
-    return 'simple';
-  }
-  if (domain === 'air') return k.has('aviation') ? 'air' : 'simple';
-  if (domain === 'orbital') return k.has('orbital_mechanics') ? 'orbital' : 'simple';
-  if (k.has('neural_networks') || k.has('drone_warfare')) return 'networked';
-  if (k.has('telegraph') || k.has('combined_arms') || k.has('mechanized_warfare')) return 'industrial';
-  if (k.has('chivalry')) return 'commanded';
-  return 'simple';
-}
-const PROFILE_PHASES = {
-  simple:['engagement'],commanded:['opening','main_engagement','maneuver'],
-  industrial:['preparation','offensive','exploitation','consolidation'],
-  networked:['network_contest','precision_strike','multi_domain_maneuver','systems_recovery'],
-  naval_ocean:['naval_contact','naval_exchange','naval_position'],
-  naval_advanced:['naval_contact','naval_exchange','naval_position','naval_reorganize'],
-  air:['air_detection','air_interception','air_engagement','air_recovery'],
-  orbital:['orbital_detection','orbital_contest','orbital_strike','orbital_recovery']
-};
-export function combatPhases(profile) { return (PROFILE_PHASES[profile] || PROFILE_PHASES.simple).slice(); }
-export function domainPhase(profile, round) {
-  const phases = combatPhases(profile);
-  return phases[(Math.max(1,Math.floor(Number(round)||1))-1)%phases.length];
-}
-export function sharedCombatProfile(state, a, b, domain) {
-  const x=combatProfile(state,a,domain), y=combatProfile(state,b,domain);
-  const rank=['simple','commanded','industrial','networked','naval_ocean','naval_advanced','air','orbital'];
-  return rank.indexOf(x)>=rank.indexOf(y)?x:y;
-}
-/** Only actually fielded, research-legal equipment contributes to the specialized phase modifier. */
-export function domainForceProfile(state, civId, units = {}) {
-  const known=knownTechs(state,civId);
-  const result={ total:0,armor:0,artillery:0,screen:0,subsurface:0,carrier:0,standoff:0,unmanned:0,network:0 };
-  for (const [id,count] of Object.entries(units)) {
-    const u=UNIT_BY_ID[id]; const n=Math.max(0,Number(count)||0);
-    if (!u || !n || (u.requires && !known.has(u.requires))) continue;
-    const power=n*Math.max(1, (Number(u.attack)||0)+(Number(u.defense)||0));
-    result.total+=power;
-    if (/tank|armou?red|armor|walker|mech_infantry|hover/.test(id) || u.role==='armor') result.armor+=power;
-    if (u.role==='art' || u.role==='arty' || /artillery|howitzer|rocket_battery/.test(id)) result.artillery+=power;
-    if (u.naval && /destroyer|frigate|corvette|escort/.test(id)) result.screen+=power;
-    if (u.naval && /submarine|submersible/.test(id)) result.subsurface+=power;
-    if (u.naval && /carrier/.test(id)) result.carrier+=power;
-    if (u.naval && /missile|railgun|laser|battleship|dreadnought/.test(id)) result.standoff+=power;
-    if (/drone|ucav/.test(id)) result.unmanned+=power;
-    if (/ew_battalion|ai_command_node/.test(id)) result.network+=power;
-  }
-  for (const key of Object.keys(result)) if(key!=='total') result[key]/=Math.max(1,result.total);
-  return result;
-}
-export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',options={}) {
-  const k=knownTechs(state,civId), a=own||{}, b=enemy||{};
-  const n=(v)=>Number(v)||0; let bonus=0;
-  if(domain==='naval'){
-    if(k.has('ocean_navigation') && phase==='naval_contact') bonus+=.12*n(a.screen);
-    if(k.has('submarines') && phase==='naval_position') bonus+=.22*n(a.subsurface)*(1-n(b.screen));
-    if(k.has('guided_missiles') && phase==='naval_exchange') bonus+=.14*n(a.standoff);
-    if(k.has('radar')) bonus+=.12*n(a.screen)*n(b.subsurface);
-  }else{
-    if(k.has('field_artillery') && ['preparation','offensive'].includes(phase)) bonus+=.18*n(a.artillery);
-    if(k.has('mechanized_warfare') && phase==='exploitation') bonus+=.2*n(a.armor);
-    if(k.has('combined_arms') && ['offensive','exploitation','multi_domain_maneuver'].includes(phase)) bonus+=.16*Math.min(1,2*Math.min(n(a.armor),n(a.artillery)));
-    if(k.has('computers') && phase==='network_contest') bonus+=.18*Math.min(1,n(a.network)*3)*n(b.unmanned);
-    if(k.has('neural_networks') && ['precision_strike','multi_domain_maneuver'].includes(phase)) bonus+=.14*Math.min(1,n(a.network)*3);
-  }
-  if(options.lowSupply) bonus*=.45;
-  return 1+clamp(bonus,0,.25);
-}
-
-
-export function engagementPhaseIntensity(phase) {
-  return ({ opening: 0.8, main_engagement: 1.15, maneuver: 1.0, assessment: 0.75, naval_contact:.7,naval_exchange:1.2,naval_position:1,naval_reorganize:.75,preparation:.8,offensive:1.2,exploitation:1.05,consolidation:.7,network_contest:.75,precision_strike:1.2,multi_domain_maneuver:1.05,systems_recovery:.7,orbital_detection:.65,orbital_contest:1,orbital_strike:1.2,orbital_recovery:.7 })[phase] ?? 1;
 }
