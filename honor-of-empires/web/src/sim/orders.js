@@ -12,7 +12,7 @@ import { TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, se
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
-import { unitManpower, menOf, manpowerFactor, realmYield } from './effects.js';
+import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
@@ -722,7 +722,7 @@ export function applyOrder(state, o, ctx) {
         ctx.news({ kind: 'transformation', text: `${civ.displayName} adopt the ways of the ${civ.assimilation.people}. A new Nation Path opens.`, civIds: [civ.id], importance: 3 }); }
       if (d.levies) ctx.raiseLevies(o.civId, d.turns);
       if (d.deterrent) { civ.nuclear = true; ctx.news({ kind: 'diplomacy', text: `${civ.displayName} now hold${civ.isPlayer ? '' : 's'} a nuclear deterrent.`, civIds: [civ.id], importance: 3, public: true }); }
-      if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * manpowerFactor(civ.eraId) * d.instant.manpowerPct / 100; }
+      if (d.instant?.manpowerPct) { let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === o.civId) pop += t.pop; state.resources[o.civId].manpower += pop * BALANCE.manpowerCapShare * manpowerFactorForCiv(state, o.civId) * d.instant.manpowerPct / 100; }
       for (const r of ['wood', 'stone', 'food', 'gold']) if (d.instant?.[r]) state.resources[o.civId][r] += Math.round(d.instant[r] * (d.scaleByEra ? eraScale(state, o.civId) : 1));
       if (d.project && !d.special) applyProjectSpecial(state, o.civId, d, ctx.news); // R04b: record the great work
       if (d.special) applyDecisionSpecial(state, o.civId, d, ctx.news);

@@ -5,6 +5,13 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/hoe-review-package.yml'
+      - 'honor-of-empires/web/**'
+      - 'honor-of-empires/native/**'
+      - 'honor-of-empires/docs/**'
+      - 'honor-of-empires/tests/**'
+      - 'honor-of-empires/*.md'
+      - 'tests/**'
+      - 'PROJECT_STATUS/HONOR_OF_EMPIRES.md'
 permissions:
   contents: read
 jobs:
@@ -23,7 +30,7 @@ jobs:
           for s in paths:
             if not s: continue
             p=pathlib.Path(s)
-            eligible=s.startswith(('honor-of-empires/web/src/','honor-of-empires/native/','honor-of-empires/docs/','tests/','PROJECT_STATUS/','.github/workflows/')) or s.startswith('honor-of-empires/web/') and len(p.parts)==3
+            eligible=s.startswith(('honor-of-empires/web/src/','honor-of-empires/native/','honor-of-empires/docs/','honor-of-empires/tests/','tests/','PROJECT_STATUS/','.github/workflows/')) or (s.startswith('honor-of-empires/web/') and len(p.parts)==3) or (s.startswith('honor-of-empires/') and len(p.parts)==2)
             if not eligible or not p.is_file(): continue
             if p.suffix.lower() not in {'.js','.mjs','.cjs','.json','.html','.css','.md','.txt','.csv','.yml','.yaml','.xml','.gradle','.properties','.java','.kt','.ts','.sh','.py'}: continue
             if p.stat().st_size>2_000_000: continue
