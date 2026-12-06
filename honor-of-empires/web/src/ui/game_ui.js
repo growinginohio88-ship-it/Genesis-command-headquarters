@@ -18,6 +18,7 @@ import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, ha
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
+import { attachCinematicAudio } from './cinematic_audio.js';
 import { commanderRankBadgeSvg, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
@@ -512,6 +513,7 @@ export class GameUI {
       m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss(0); } else if (e.key === 'Tab') { e.preventDefault(); m.querySelector('[data-i]')?.focus(); } });
     }
     this.root.append(m);
+    if (!informational) attachCinematicAudio(m,{era:eraId,enabled:()=>this.prefs?.sfx!==false});
     if (informational) m.querySelector('[data-i]')?.focus({ preventScroll: true });
   }
   probe(o) { return validateOrder({ ...o, civId: this.s.playerId, orderId: 'probe', expectedTurn: this.st.turn }, this.st, this.s.pending); }
@@ -1073,7 +1075,7 @@ export class GameUI {
     });
     this.root.append(m);
     const battleEra = rep.eraId || this.player()?.eraId || 'ancient';
-    this.playCue('battle', battleEra, rep);
+    if (!attachCinematicAudio(m,{era:battleEra,report:rep,enabled:()=>this.prefs?.sfx!==false})) this.playCue('battle', battleEra, rep);
     if (rep.isLegendary || ((att.deployed || 0) + (def.deployed || 0)) > 8000) this.shakeMap();
     requestAnimationFrame(() => {
       const calm = document.body.classList.contains('no-motion') ||
@@ -2692,6 +2694,7 @@ export class GameUI {
     </div>`;
     m.querySelector('[data-skip]').onclick = () => { m.remove(); onDone?.(); };
     this.root.append(m);
+    attachCinematicAudio(m,{era:this.player()?.eraId||'ancient',enabled:()=>this.prefs?.sfx!==false});
   }
   showHistoricalEvent(ev) {
     if (!ev || document.querySelector('#game .hist-event-modal')) return;
