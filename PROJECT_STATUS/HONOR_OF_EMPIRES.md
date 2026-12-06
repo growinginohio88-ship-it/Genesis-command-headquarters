@@ -79,3 +79,12 @@ Closed superseded PRs #118, #119, #120, #123, #122 and #76 in favor of #124; #11
 ## Build and retention
 
 Android workflow targets API 36, Node 20, JDK 21, Gradle 8.11.1. A prior build or a merged PR is not proof of current runtime reliability. Preserve approved assets and historical manifests; remove non-duplicate files only after their exact replacement/archive and checksums are verified. Do not rewrite history.
+
+
+## Production refinement (December 5–6, 2026; PR #130)
+- Moved turn resolution to a persistent module Web Worker with authoritative single-flight commit, worker rollback and deterministic parity tests. Browser-worker opening acceptance and reliability passed.
+- New dated snapshots: Bronze 1500 BC, Iron 200 BC, Industrial 1936, Modern 2000. Medieval/Renaissance retained. Historical GIS centroid assignment, no frozen-map geometry edits. Bronze has sparse source coverage (23 mapped territories). Dated placement default where available; era-inspired sandbox remains selectable.
+- Compact Android build 47592042094 compiled and passed emulator launch. AAB total 155,006,966 bytes, compressed base module 104,507,038 bytes, APK 107,578,481 bytes. Music pack 53 tracks, 51,184,494 bytes deferred (16 base tracks cover every era/mood). These are not Play Store download measurements. First pass saved 3,830,242 bytes of visuals. Expanded transparent-art optimization now compares visible colors on two backgrounds, retaining exact resized alpha; final size still requires measurement. Full-offline variant preserved. No source art deleted.
+- Original Oath of Ages theme rendered and integrated; 13 CC0 recorded audio/ambience files with pinned sources and unchanged blob identities. Sample-based cues, procedural fallback, optional map ambience, cinematics synchronized at playback start; audio mix and individual clip sync require listening/device review.
+- Actual player movement shown on FX layer; optional haptics, guided onboarding, bounded local diagnostics, finite opening/finale reveal, accessibility settings honored. No enemy fog leak intentionally introduced. Device-level acceptance and full localization still outstanding.
+- PR #130 is a production candidate, not a public release. Build, size, Play fast-follow delivery, visual/audio and campaign playthrough acceptance remain mandatory before calling AAA-ready.

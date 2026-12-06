@@ -11,27 +11,38 @@ def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def save_image(p,limit,quality):
     with Image.open(p) as raw:
         im=raw.convert('RGBA') if 'A' in raw.getbands() or 'transparency' in raw.info else raw.convert('RGB')
-        if im.width <= limit and im.height <= limit: return
         target=im.copy(); target.thumbnail((limit,limit),Image.Resampling.LANCZOS)
         tmp=p.with_name(p.stem+'.candidate'+p.suffix)
         try:
-            if p.suffix.lower()=='.webp': target.save(tmp,'WEBP',quality=quality,method=6,alpha_quality=100)
+            if p.suffix.lower()=='.webp': target.save(tmp,'WEBP',quality=quality,method=4,alpha_quality=100)
             else: target.save(tmp,'PNG',optimize=True)
             with Image.open(tmp) as decoded:
                 dec=decoded.convert(target.mode)
                 if dec.size!=target.size: raise ValueError('dimension mismatch')
                 # Bound compression deviation from the resized reference; no palette substitutions.
-                diff=ImageChops.difference(dec,target)
-                rms=math.sqrt(sum(x*x for x in ImageStat.Stat(diff).rms)/len(target.getbands()))
-                if rms>9 or ('A' in target.getbands() and ImageChops.difference(dec.getchannel('A'),target.getchannel('A')).getbbox()):
-                    return
+                # Compare visible colors on dark and pale backgrounds, never meaningless RGB
+                # behind zero alpha. Preserve the resized silhouette pixel-for-pixel.
+                if target.mode=='RGBA':
+                    if ImageChops.difference(dec.getchannel('A'),target.getchannel('A')).getbbox(): return
+                    comparisons=[]
+                    for bg in [(17,25,34,255),(226,214,186,255)]:
+                        backdrop=Image.new('RGBA',target.size,bg)
+                        a=Image.alpha_composite(backdrop,target).convert('RGB')
+                        b=Image.alpha_composite(backdrop,dec).convert('RGB')
+                        comparisons.append(math.sqrt(sum(x*x for x in ImageStat.Stat(ImageChops.difference(a,b)).rms)/3))
+                    rms=max(comparisons)
+                else:
+                    rms=math.sqrt(sum(x*x for x in ImageStat.Stat(ImageChops.difference(dec,target)).rms)/3)
+                if rms>9: return
             before=p.stat().st_size; after=tmp.stat().st_size
             if after<before:
-                report.append({'path':str(p.relative_to(root)),'before':before,'after':after,'source_sha256':sha(p),'runtime_sha256':sha(tmp),'dimensions':target.size})
+                report.append({'path':str(p.relative_to(root)),'before':before,'after':after,'source_sha256':sha(p),'runtime_sha256':sha(tmp),'dimensions':target.size,'visible_rms':round(rms,3)})
                 tmp.replace(p)
         finally: tmp.unlink(missing_ok=True)
-# Atlas roots are deliberately excluded: their pixel rectangles must remain exact.
-for directory,limit,q in [('map_sprites/cultures',256,83),('map_sprites/towns',256,84),('flags',256,90),('emblems',256,90)]:
+# Atlas roots are deliberately excluded: pixel rectangles must remain exact.
+# Town crop metadata assumes 256x256, so town dimensions stay at 256.
+# Card images have larger viewing surfaces; maintain at least a 512px cap.
+for directory,limit,q in [('map_sprites/cultures',256,83),('map_sprites/towns',256,84),('map_armies',256,90),('flags',256,90),('emblems',256,90),('tech/icons',192,85),('cards',512,87),('events',768,88)]:
     for p in sorted((assets/directory).rglob('*')):
         if p.is_file() and p.suffix.lower() in ('.png','.webp'): save_image(p,limit,q)
 def probe(p):
@@ -72,3 +83,7 @@ for p in sorted((assets/'cinematics').rglob('*.mp4')):
     if wo not in p.parents:video(p)
 out=Path(sys.argv[2]);out.write_text(json.dumps({'profile':'compact visual derivatives','saved_bytes':sum(x['before']-x['after'] for x in report),'files':report},indent=2)+'\n')
 print('Compact visual savings:',sum(x['before']-x['after'] for x in report),'bytes;',len(report),'derivatives')
+by_kind={}
+for entry in report:
+    group='/'.join(entry['path'].split('/')[:3]); by_kind[group]=by_kind.get(group,0)+entry['before']-entry['after']
+print('Visual savings by category:',json.dumps(by_kind,sort_keys=True))

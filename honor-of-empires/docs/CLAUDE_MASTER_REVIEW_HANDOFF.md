@@ -27,3 +27,7 @@ CEO upload and checksum-pinned installer completed (run 47589766016). Commit ad8
 
 ## CEO-authorized refinement checkpoint
 PR #129 contains the ongoing-battle, morale, demographic and casualty-accounting refinement. Review the actual merged main revision and its corresponding checks; earlier passing runs are not proof of later commits. The installer has been exercised on the exact runtime archive, not a synthetic placeholder. Runtime media transfer is complete; visual/audio listening, extended eight-era balance and physical-device acceptance remain open. No unapproved features or public release.
+
+
+## Production refinement handoff — PR #130
+Use the latest production candidate only after its checks pass; do not confuse the earlier 158 MB AAB / 162 MB APK with the compact profile. Worker parity and browser acceptance passed. Compact profile 47592042094: APK 107.58 MB, compressed base AAB module 104.51 MB, total AAB 155.01 MB; emulator passed. Expanded quality-guarded optimization added afterward; remeasure latest artifacts. Inspect Play fast-follow delivery on an internal testing device, not merely the emulator sideload. The new dated scenario snapshots, original theme, licensed recorded effects, army movement, onboarding and haptics are implemented; final listening, full localization, native crash/ANR coverage and long campaign/device acceptance are not certified. No public publishing authorized.
