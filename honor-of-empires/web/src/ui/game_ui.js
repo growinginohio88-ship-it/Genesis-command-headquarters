@@ -109,8 +109,8 @@ const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
 const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle'];
 
 export class GameUI {
-  constructor(root, session, { storage, saveRepository, onExitToMenu, prefs }) {
-    this.root = root; this.s = session; this.storage = storage; this.saveRepository = saveRepository; this.onExitToMenu = onExitToMenu; this.prefs = prefs || {};
+  constructor(root, session, { storage, saveRepository, onExitToMenu, onLoadCampaign, prefs }) {
+    this.root = root; this.s = session; this.storage = storage; this.saveRepository = saveRepository; this.onExitToMenu = onExitToMenu; this.onLoadCampaign=onLoadCampaign; this.prefs = prefs || {};
     root.classList.add('imperial-prototype'); this.imperialOpen={};
     this.panel = null; this.tab = {}; this.targeting = null; this.playing = 0; this.busy = false;
     root.innerHTML = `
@@ -2593,7 +2593,7 @@ export class GameUI {
     const S = autoState(this, kind, id), st = this.st;
     const type = kind === 'terr' ? 'set_automation' : 'set_army_auto', key = kind === 'terr' ? 'territoryId' : 'armyId';
     if (S.pending) { for (const p of this.pendingFor(x => (x.type === type && x[key] === id) || (x.type === 'assign_gp' && x.targetId === id && x.role === (kind === 'terr' ? 'governor' : 'general')))) this.s.cancel(p.orderId); this.toast('Automation cancelled.'); this.rerender(); return; }
-    if (S.on) { this.order({ type, [key]: id, enabled: false }, `${kind === 'terr' ? (st.cities[id]?.name ?? 'The territory') : st.armies[id].name} returns to your hand at End Turn.`); this.rerender(); return; }
+    if (S.on) { this.order({ type, [key]: id, enabled: false }, `${kind === 'terr' ? (st.cities[id]?.name ?? 'The territory') : st.armies[id].name} returns to your control.`); this.rerender(); return; }
     if(S.leader?.alive){this.order({type,[key]:id,enabled:true});this.rerender();return;}
     this.pickLeader = { kind, id, from: this.panel }; this.tab.realm = 'people'; this.openPanel('realm');
   }
@@ -3170,10 +3170,11 @@ export class GameUI {
   async gameMenu(mode='all') {
     this.setPlay(0);
     const storedSlots = await this.saveRepository.getManualSlots();
+    const autoSlots=mode==='save'?(await this.saveRepository.list()).filter(r=>r.id.startsWith('auto:')):[];
     const manualSlots = await Promise.all(storedSlots.map(async record => record && (await this.saveRepository.getEnvelope(record.id))?.corrupt ? { ...record, corrupt: true } : record));
     const slotRows = manualSlots.map((record, i) => {
       const md = record?.metadata || {}; const mins = Math.floor(Math.max(0, Number(md.playtimeMs) || 0) / 60000); const label = record?.corrupt ? 'Unreadable save' : md.nation ? `${md.nation} · ${md.era || 'Era'} · turn ${md.turn} · ${mins}m played · ${md.savedAt ? new Date(md.savedAt).toLocaleDateString() : 'date unknown'}` : record ? 'Unreadable save' : 'empty';
-      return `<div class="row"><div class="main"><b>SLOT ${i+1}</b><span>${esc(label)}</span></div><button class="act" data-save="${i+1}">SAVE</button></div>`;
+      return `<div class="row"><div class="main"><b>SLOT ${i+1}</b><span>${esc(label)}</span></div><button class="act" data-save="${i+1}">SAVE</button>${record&&!record.corrupt?`<button class="act" data-load="${esc(record.id)}">LOAD</button>`:''} </div>`;
     }).join('');
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="card"><h2>${esc(this.player().displayName.toUpperCase())}</h2><div class="yr">${yearLabel(this.st.calendar)}</div>
@@ -3192,9 +3193,10 @@ export class GameUI {
       <div class="row"><div class="main"><b>MAP EFFECTS</b>${optionHelp("MAP EFFECTS", "Battle sparks, siege smoke, marching orders, moving trade. Minimal saves battery")}</div><button class="act" data-pref="mapfx">${this.prefs.mapFx === false ? 'MINIMAL' : 'FULL'}</button></div>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="handbook">EMPIRE HANDBOOK</button><button class="act" data-x="guide">GETTING STARTED</button><button class="act" data-x="report">REPORT A PROBLEM</button></div><p class="note" style="text-align:center">${esc(BUILD_INFO.label)}</p>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-x="menu">SAVE &amp; MAIN MENU</button><button class="act primary" data-x="close">RETURN</button></div></div>`;
-    if(mode==='save'){m.querySelector('.tactic-group').open=true;const card=m.querySelector('.card'),save=card.querySelector('.tactic-group');for(const el of [...card.children])if(el!==save&&!el.matches('h2,.yr'))el.remove();card.insertAdjacentHTML('beforeend','<div class="acts"><button class="act" data-x="menu">Load via main menu</button><button class="act primary" data-x="close">Close</button></div>');}
-    if(mode==='options'){m.querySelector('.tactic-group')?.remove();m.querySelector('[data-x="timelapse"]')?.parentElement.remove();}
+    if(mode==='save'){m.querySelector('.tactic-group').open=true;const card=m.querySelector('.card'),save=card.querySelector('.tactic-group');for(const el of [...card.children])if(el!==save&&!el.matches('h2,.yr'))el.remove();card.insertAdjacentHTML('beforeend','<div class="sec">AUTOSAVES</div>'+autoSlots.map(r=>'<div class="row"><div class="main"><b>'+esc(r.metadata?.nation||'Autosave')+'</b><span>Turn '+esc(r.metadata?.turn??'?')+'</span></div><button class="act" data-load="'+esc(r.id)+'">LOAD</button></div>').join('')+'<div class="acts"><button class="act primary" data-x="close">Close</button></div>');}
+    if(mode==='options'){m.querySelector('.tactic-group')?.remove();m.querySelector('[data-x="timelapse"]')?.parentElement.remove();m.querySelector('[data-x="menu"]')?.remove();m.querySelector('[data-x="handbook"]')?.remove();m.querySelector('[data-x="guide"]')?.remove();}
     m.addEventListener('click', async e => {
+      const loadButton=e.target.closest('[data-load]');if(loadButton){const id=loadButton.dataset.load;this.confirmAction('Load saved campaign?','Your current unsaved changes will be replaced.',async()=>{try{if(!this.onLoadCampaign)throw Error('Load unavailable');await this.onLoadCampaign(id);m.remove();}catch(error){this.toast('Could not load: '+error.message,true);}});return;}
       const saveButton = e.target.closest('[data-save]');
       if (saveButton) {
         const slot = Number(saveButton.dataset.save);
