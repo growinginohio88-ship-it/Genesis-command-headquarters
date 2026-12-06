@@ -24,7 +24,7 @@ import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TA
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
-import { medianResearchEra, researchPaceMultiplier } from './research_pace.js';
+import { medianResearchEra, researchPaceMultiplier, researchEfficiency, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
@@ -904,9 +904,10 @@ function researchAndEraChecks(s) {
     }
     if (!R.current && !nextFromQueue(R, s, id)) { if (R.progress > 50) R.progress = 50; continue; }
     const diffusion = researchPaceMultiplier(s, id, medianEra);
-    R.progress += realmYield(s, id).research * y * diffusion;
     const tech = TECH_BY_ID[R.current];
     const cost = techCost(s, id, tech);
+    const efficiency=researchEfficiency(s,id,realmYield(s,id).research*diffusion);
+    R.progress += researchPointsPerTurn(cost,efficiency);
     if (R.progress >= cost) {
       R.progress -= cost;
       learnTech(s, id, tech.id, news(s));
