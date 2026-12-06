@@ -88,9 +88,12 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   if (army.juniorIds.includes(gpId)) return { ok: false, reason: 'Already assigned as a Junior Commander here.' };
   if (army.juniorIds.length >= cap) return { ok: false, reason: `Maximum ${cap} Junior Commanders reached (${cap === 2 ? 'research Telegraph for 4' : 'cap reached'}).` };
 
-  // Release from any prior assignment
+  // Release from any prior assignment, including nonmilitary posts.
+  if(gp.role==='governor'&&state.territories[gp.assignment]?.governorId===gpId){state.territories[gp.assignment].governorId=null;state.territories[gp.assignment].automation=false;}
+  if(gp.role==='leader'&&state.civilizations[civId].leaderGpId===gpId)state.civilizations[civId].leaderGpId=null;
+  if(gp.role==='council'&&state.councils?.[civId]?.[gp.assignment]===gpId)delete state.councils[civId][gp.assignment];
   for (const other of Object.values(state.armies || {})) {
-    if (other.generalId === gpId) other.generalId = null;
+    if (other.generalId === gpId) {other.generalId = null;other.auto=false;}
     if (other.juniorIds?.includes(gpId)) other.juniorIds = other.juniorIds.filter(x => x !== gpId);
   }
   gp.role = 'junior_commander';
@@ -105,7 +108,7 @@ export function removeJuniorCommander(state, civId, armyId, gpId) {
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   army.juniorIds = (army.juniorIds || []).filter(x => x !== gpId);
   const gp = state.greatPeople?.[gpId];
-  if (gp && gp.assignment === armyId) { gp.role = null; gp.assignment = null; }
+  if (gp && gp.role === 'junior_commander' && gp.assignment === armyId) { gp.role = 'none'; gp.assignment = null; }
   return { ok: true, summary: 'Junior Commander reassigned to reserve.' };
 }
 
