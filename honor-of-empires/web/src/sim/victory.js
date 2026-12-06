@@ -18,10 +18,10 @@ export const WORLD_MIN_ERA = 6;
 
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
-  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
+  { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 40% of inhabited territories and 20% of world land, or stand as sole Great Power with 10% of world land.' },
   { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject.' },
-  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later, once the world has reached the Modern era.' },
-  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence, once the world has reached the Modern era.' },
+  { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build or control 6 World Wonders and reach 2,500 Legacy score.' },
+  { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 60% of at least two remaining rival nations while holding 120 Influence.' },
 ];
 
 export function evaluateVictoryProgress(state, civId, _cache = null) {
@@ -40,6 +40,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     rivalsAlive = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId).length;
   }
   const domPct = (owned / Math.max(1, inhabited)) * 100;
+  const worldShare = 100 * owned / Math.max(1,Object.keys(state.territories||{}).length);
+  const domWon = (domPct>=40 && worldShare>=20) || (rivalsAlive===0 && worldShare>=10);
 
   const sp = state.space?.[civId] || { colonies: [], done: [] };
   const activeColonies = new Set((sp.colonies || []).filter(c => SPACE_BODY_BY_ID[c.body] && !SPACE_BODY_BY_ID[c.body].station && (c.arriveTurn || 0) <= (state.turn || 0)).map(c => c.body)).size;
@@ -62,13 +64,10 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const worldEra = _cache ? _cache.medianEra : medianEraOf(state);
   const worldOk = worldEra >= WORLD_MIN_ERA;
   const legacyEraOk = eraIdx >= LEGACY_MIN_ERA;
-  // Later-era scenarios still need a meaningful campaign before peaceful endgame wins.
-  // Conquest and extinction remain unrestricted by this pacing gate.
-  const start = state.settings?.startEra ?? state.meta?.settings?.startEra;
-  const minPeacefulTurns = ['industrial','modern','future'].includes(start) ? 150 : 0;
-  const peacefulReady = (state.turn || 0) >= minPeacefulTurns;
-  const futureReady = civ.eraId === 'future' && peacefulReady;
-  const pacingDetail = peacefulReady ? '' : ` · eligible from turn ${minPeacefulTurns}`;
+  // No arbitrary campaign-turn gate: every path is earned by achievements.
+  const futureReady = civ.eraId === 'future';
+  const culturalWon = builtWonders>=6 && legacy>=LEGACY_SCORE_TARGET;
+  const diplomaticWon = living.length>=2 && dipPct>=60 && inf>=120;
   const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
 
   const paths = [
@@ -84,33 +83,33 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: rivalsAlive === 0 && state.turn > 5 ? 100 : Math.min(state.turn > 5 && domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
-      detail: `${owned} provinces (${domPct.toFixed(1)}% / 30% goal)`,
-      won: (state.turn > 5 && (domPct >= 30 || rivalsAlive === 0)),
+      pct: domWon?100:Math.min(99,Math.round(Math.min(domPct/40,worldShare/20)*100)),
+      detail: `${owned} provinces · ${domPct.toFixed(1)}%/40% inhabited · ${worldShare.toFixed(1)}%/20% world land`,
+      won: domWon,
     },
     {
       id: 'exodus',
       name: 'Galactic Hegemony',
       icon: '🚀',
       pct: Math.min(futureReady ? 100 : 99, Math.round(((Math.min(3, activeColonies) / 3) * 60) + (Math.min(1, megas) * 40))),
-      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject${civ.eraId === 'future' ? '' : ' · needs the Future era'}${pacingDetail}`,
+      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject${civ.eraId === 'future' ? '' : ' · needs the Future era'}`,
       won: futureReady && activeColonies >= 3 && megas >= 1,
     },
     {
       id: 'cultural',
       name: 'Wonder & Legacy',
       icon: '★',
-      pct: Math.min(legacyEraOk && worldOk && peacefulReady ? 100 : 99, Math.round(((Math.min(5, builtWonders) / 5) * 50) + ((Math.min(LEGACY_SCORE_TARGET, legacy) / LEGACY_SCORE_TARGET) * 50))),
-      detail: `${builtWonders}/5 World Wonders · ${legacy}/${LEGACY_SCORE_TARGET} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}${pacingDetail}`,
-      won: peacefulReady && legacyEraOk && worldOk && builtWonders >= 5 && legacy >= LEGACY_SCORE_TARGET,
+      pct: Math.min(culturalWon?100:99,Math.round(Math.min(1,builtWonders/6)*50+Math.min(1,legacy/LEGACY_SCORE_TARGET)*50)),
+      detail: `${builtWonders}/6 World Wonders · ${legacy}/${LEGACY_SCORE_TARGET} Legacy`,
+      won: culturalWon,
     },
     {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: Math.min(peacefulReady && worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120 ? 100 : 99, Math.round(((Math.min(45, dipPct) / 45) * 70) + ((Math.min(120, inf) / 120) * 30))),
-      detail: `${dipPct.toFixed(1)}%/45% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}${pacingDetail}`,
-      won: peacefulReady && worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120,
+      pct: Math.min(diplomaticWon?100:99,Math.round(Math.min(1,dipPct/60)*70+Math.min(1,inf/120)*30)),
+      detail: `${dipPct.toFixed(1)}%/60% allies & vassals · ${inf.toFixed(1)}/120 Influence · at least two rival nations`,
+      won: diplomaticWon,
     },
   ];
 
