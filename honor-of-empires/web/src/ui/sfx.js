@@ -17,6 +17,11 @@ import { UNIT_BY_ID, TECH_BY_ID, ERAS } from "../data/rules.js";
 let _ac = null;
 let _mix = null;
 let _noiseBuf = null;
+let cinematicBus = null;
+function routeSound(node, gain, ac) {
+  gain.connect(cinematicBus?.gain || _mix || ac.destination);
+  if (cinematicBus) { const scope = cinematicBus; scope.nodes.add(node); node.addEventListener('ended', () => scope.nodes.delete(node), {once:true}); }
+}
 // Never play or resume sounds while the application is backgrounded.
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
   if (!_ac) return;
@@ -68,7 +73,7 @@ function tone(ac, { type = 'triangle', f0 = 440, f1 = null, t = 0, dur = 0.1, ga
   g.gain.linearRampToValueAtTime(gain, now + Math.min(attack, dur * 0.4));
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   osc.connect(g);
-  g.connect(_mix || ac.destination);
+  routeSound(osc, g, ac);
   osc.start(now);
   osc.stop(now + dur + 0.02);
 }
@@ -87,8 +92,9 @@ function noiseBurst(ac, { t = 0, dur = 0.08, gain = 0.1, filter = 'bandpass', fr
   g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
   src.connect(flt);
   flt.connect(g);
-  g.connect(_mix || ac.destination);
-  src.start(now, Math.random() * 0.4, dur + 0.02);
+  routeSound(src, g, ac);
+  const offset = Math.random() * 0.4;
+  src.start(now, offset, Math.min(dur + 0.02, src.buffer.duration-offset));
 }
 
 /** Metallic sword/spear clash burst */
@@ -338,4 +344,43 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
     default:
       return playClick();
   }
+}
+
+/** Private cinematic mix: closing a scene cancels only its own nodes, not gameplay sounds. */
+export function createCinematicSfx() {
+  const ac=getCtx(); if(!ac) return null;
+  const gain=ac.createGain(), scope={gain,nodes:new Set()};
+  gain.gain.value=.62; gain.connect(_mix||ac.destination);
+  let closed=false;
+  return {
+    cue(kind,era='ancient',extra=null) {
+      if(closed||document.hidden) return;
+      cinematicBus=scope;
+      try {
+        if(kind==='sea') noiseBurst(ac,{dur:1.0,gain:.055,filter:'lowpass',freq:440,freqEnd:170,q:.8});
+        else if(kind==='air') {
+          noiseBurst(ac,{dur:.9,gain:.065,filter:'bandpass',freq:1350,freqEnd:300,q:1.4});
+          tone(ac,{type:'triangle',f0:era==='industrial'?160:370,f1:105,dur:.85,gain:.034,attack:.12});
+        } else if(kind==='engine') {
+          tone(ac,{type:'sine',f0:42,f1:95,dur:1.05,gain:.09,attack:.15});
+          noiseBurst(ac,{dur:1.0,gain:.085,filter:'lowpass',freq:260,freqEnd:650,q:.7});
+        } else if(kind==='space') {
+          tone(ac,{type:'sine',f0:85,f1:130,dur:1.15,gain:.045,attack:.25});
+          tone(ac,{type:'triangle',f0:220,f1:330,dur:.8,gain:.018,attack:.15});
+        } else if(kind==='wood') {
+          noiseBurst(ac,{dur:.18,gain:.065,filter:'bandpass',freq:680,freqEnd:230,q:1});
+          tone(ac,{type:'sine',f0:135,f1:50,dur:.14,gain:.07});
+        } else if(kind==='wind') noiseBurst(ac,{dur:.95,gain:.037,filter:'bandpass',freq:520,freqEnd:360,q:.6});
+        else if(kind==='shell') cannonBoom(ac,0,.10);
+        else dispatchSfx(kind,era,extra);
+      } finally {cinematicBus=null;}
+    },
+    stop() {
+      if(closed)return;closed=true;
+      // Immediate disconnect prevents sound leaking after a skip or a background transition.
+      try {gain.disconnect();}catch{}
+      for(const node of scope.nodes){try{node.stop();}catch{}}
+      scope.nodes.clear();
+    }
+  };
 }
