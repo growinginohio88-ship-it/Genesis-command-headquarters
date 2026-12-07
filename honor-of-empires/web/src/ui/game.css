@@ -985,3 +985,6 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .phase6-tech-node .tc.current{border-color:#d8b65c}
 #game .phase6-tech-node .tc.locked{border-color:#667080}
 @media(max-width:420px){#game .phase6-army-row{grid-template-columns:minmax(75px,1fr) minmax(44px,.5fr) minmax(42px,.45fr) auto;gap:3px}#game .phase6-army-row button[data-a="army-view"]{grid-column:4;grid-row:1}#game .phase6-army-row button[data-a="army"]{grid-column:4;grid-row:2}#game .phase6-army-row .phase6-army-name,#game .phase6-army-row .phase6-army-stat{grid-row:1/span 2}}
+
+/* Phase 6 quantity-first recruitment */
+.phase6-recruit-list{display:grid;gap:6px}.phase6-recruit-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;background:rgba(24,21,16,.55);border:1px solid #8e7748;border-radius:5px}.phase6-recruit-row img{width:54px;height:54px;object-fit:cover;border-radius:3px}.phase6-recruit-row .main{display:grid;gap:4px;min-width:0}.phase6-recruit-row select,#rec-destination{width:100%;min-width:0;background:#29251e;color:#f2dfb9;padding:5px;border:1px solid #89734d;border-radius:4px}.phase6-recruit-row small{opacity:.85}

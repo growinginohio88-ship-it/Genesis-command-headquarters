@@ -29,7 +29,7 @@ import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '.
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
-import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid } from './orders.js';
+import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
@@ -817,6 +817,7 @@ function complete(s, t, city, item) {
     if (civ.isPlayer) news(s)({ kind: 'built', text: `A road now runs through ${terr(t.id).name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'unit') {
     city.garrison[item.id] = (city.garrison[item.id] || 0) + item.count;
+    if(item.toArmyId && item.recruitOwner===t.owner)attachTrainedRecruits(s,t.owner,t.id,item.toArmyId,item.id,item.count);
     if (civ.isPlayer) news(s)({ kind: 'recruited', text: `${item.count} ${UNIT_BY_ID[item.id].name} ready in ${city.name}.`, civIds: [civ.id], territoryId: t.id, importance: 1 });
   } else if (item.kind === 'upgrade') {
     city.level = item.level;
