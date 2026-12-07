@@ -1,0 +1,2841 @@
+{
+ "straits": [
+  {
+   "strait": "Strait of Gibraltar",
+   "territory": "607",
+   "name": "Rabat",
+   "land_removed": 1.072
+  },
+  {
+   "strait": "Strait of Gibraltar",
+   "territory": "1244",
+   "name": "Andalusia",
+   "land_removed": 1.323
+  },
+  {
+   "strait": "Strait of Gibraltar",
+   "territory": "1245",
+   "name": "Cordoba",
+   "land_removed": 0.178
+  },
+  {
+   "strait": "Strait of Messina",
+   "territory": "1446",
+   "name": "Palermo",
+   "land_removed": 0.003
+  },
+  {
+   "strait": "Strait of Messina",
+   "territory": "1455",
+   "name": "Reggio Calabria",
+   "land_removed": 2.135
+  },
+  {
+   "strait": "Strait of Bonifacio",
+   "territory": "723",
+   "name": "Corsica",
+   "land_removed": 0.041
+  },
+  {
+   "strait": "Strait of Bonifacio",
+   "territory": "1458",
+   "name": "Sassari",
+   "land_removed": 1.298
+  },
+  {
+   "strait": "Sunda Strait",
+   "territory": "1155",
+   "name": "Serang",
+   "land_removed": 1.418
+  },
+  {
+   "strait": "Sunda Strait",
+   "territory": "1158",
+   "name": "Pandeglang",
+   "land_removed": 0.1
+  },
+  {
+   "strait": "Cook Strait",
+   "territory": "1384",
+   "name": "Southland",
+   "land_removed": 3.018
+  },
+  {
+   "strait": "Cook Strait",
+   "territory": "1385",
+   "name": "Auckland",
+   "land_removed": 0.136
+  },
+  {
+   "strait": "Kerch Strait",
+   "territory": "416",
+   "name": "Dzhankoi",
+   "land_removed": 0.377
+  },
+  {
+   "strait": "Nemuro Strait (Kunashir / Hokkaido)",
+   "territory": "443",
+   "name": "Khabarovsk",
+   "land_removed": 2.391
+  },
+  {
+   "strait": "Nemuro Strait (Kunashir / Hokkaido)",
+   "territory": "1350",
+   "name": "Hokkaido",
+   "land_removed": 3.415
+  }
+ ],
+ "suez": [
+  {
+   "territory": "1197",
+   "land_added": 4.585
+  },
+  {
+   "territory": "1553",
+   "land_added": 7.251
+  }
+ ],
+ "reassigned": [
+  {
+   "from": "1472",
+   "to": "1462",
+   "area": 4.235,
+   "why": "Galloway is Scottish mainland; it was a detached piece of Newcastle (England)"
+  },
+  {
+   "from": "1462",
+   "to": "1459",
+   "area": 10.42,
+   "why": "Orkney/Caithness piece cut off from Aberdeen by the Highlands"
+  },
+  {
+   "from": "1455",
+   "to": "1446",
+   "area": 1.273,
+   "why": "cut off across a reopened strait"
+  },
+  {
+   "from": "1458",
+   "to": "723",
+   "area": 0.28,
+   "why": "cut off across a reopened strait"
+  }
+ ],
+ "slivers_dropped": [
+  {
+   "territory": "416",
+   "area": 0.0
+  },
+  {
+   "territory": "979",
+   "area": 0.055
+  },
+  {
+   "territory": "1007",
+   "area": 0.085
+  },
+  {
+   "territory": "1039",
+   "area": 0.145
+  },
+  {
+   "territory": "1158",
+   "area": 0.105
+  },
+  {
+   "territory": "1384",
+   "area": 0.0248
+  }
+ ],
+ "gaps_filled": [
+  {
+   "territory": "54",
+   "area": 0.0471
+  },
+  {
+   "territory": "20",
+   "area": 0.0963
+  },
+  {
+   "territory": "171",
+   "area": 0.0251
+  },
+  {
+   "territory": "169",
+   "area": 0.0205
+  },
+  {
+   "territory": "254",
+   "area": 0.0018
+  },
+  {
+   "territory": "254",
+   "area": 0.0042
+  },
+  {
+   "territory": "224",
+   "area": 0.06
+  },
+  {
+   "territory": "230",
+   "area": 0.0096
+  },
+  {
+   "territory": "230",
+   "area": 0.045
+  },
+  {
+   "territory": "224",
+   "area": 0.015
+  },
+  {
+   "territory": "224",
+   "area": 0.0281
+  },
+  {
+   "territory": "237",
+   "area": 0.0114
+  },
+  {
+   "territory": "224",
+   "area": 0.0133
+  },
+  {
+   "territory": "225",
+   "area": 0.04
+  },
+  {
+   "territory": "249",
+   "area": 0.0023
+  },
+  {
+   "territory": "236",
+   "area": 0.0281
+  },
+  {
+   "territory": "249",
+   "area": 0.0427
+  },
+  {
+   "territory": "249",
+   "area": 0.002
+  },
+  {
+   "territory": "374",
+   "area": 0.1615
+  },
+  {
+   "territory": "414",
+   "area": 0.0043
+  },
+  {
+   "territory": "415",
+   "area": 0.0045
+  },
+  {
+   "territory": "433",
+   "area": 0.015
+  },
+  {
+   "territory": "433",
+   "area": 0.0047
+  },
+  {
+   "territory": "433",
+   "area": 0.0039
+  },
+  {
+   "territory": "433",
+   "area": 0.0094
+  },
+  {
+   "territory": "463",
+   "area": 0.0073
+  },
+  {
+   "territory": "443",
+   "area": 0.1453
+  },
+  {
+   "territory": "443",
+   "area": 0.0438
+  },
+  {
+   "territory": "566",
+   "area": 0.0296
+  },
+  {
+   "territory": "566",
+   "area": 0.006
+  },
+  {
+   "territory": "563",
+   "area": 0.0015
+  },
+  {
+   "territory": "565",
+   "area": 0.0214
+  },
+  {
+   "territory": "563",
+   "area": 0.008
+  },
+  {
+   "territory": "566",
+   "area": 0.0076
+  },
+  {
+   "territory": "567",
+   "area": 0.05
+  },
+  {
+   "territory": "895",
+   "area": 0.0208
+  },
+  {
+   "territory": "583",
+   "area": 0.0657
+  },
+  {
+   "territory": "598",
+   "area": 0.005
+  },
+  {
+   "territory": "593",
+   "area": 0.0069
+  },
+  {
+   "territory": "593",
+   "area": 0.0776
+  },
+  {
+   "territory": "594",
+   "area": 0.0007
+  },
+  {
+   "territory": "594",
+   "area": 0.07
+  },
+  {
+   "territory": "596",
+   "area": 0.0011
+  },
+  {
+   "territory": "603",
+   "area": 0.0135
+  },
+  {
+   "territory": "603",
+   "area": 0.1305
+  },
+  {
+   "territory": "597",
+   "area": 0.0636
+  },
+  {
+   "territory": "600",
+   "area": 0.004
+  },
+  {
+   "territory": "597",
+   "area": 0.105
+  },
+  {
+   "territory": "600",
+   "area": 0.1
+  },
+  {
+   "territory": "597",
+   "area": 0.02
+  },
+  {
+   "territory": "600",
+   "area": 0.025
+  },
+  {
+   "territory": "597",
+   "area": 0.0021
+  },
+  {
+   "territory": "597",
+   "area": 0.135
+  },
+  {
+   "territory": "597",
+   "area": 0.04
+  },
+  {
+   "territory": "606",
+   "area": 0.16
+  },
+  {
+   "territory": "597",
+   "area": 0.045
+  },
+  {
+   "territory": "606",
+   "area": 0.0066
+  },
+  {
+   "territory": "607",
+   "area": 0.0492
+  },
+  {
+   "territory": "616",
+   "area": 0.0052
+  },
+  {
+   "territory": "616",
+   "area": 0.0007
+  },
+  {
+   "territory": "620",
+   "area": 0.008
+  },
+  {
+   "territory": "624",
+   "area": 0.0047
+  },
+  {
+   "territory": "619",
+   "area": 0.018
+  },
+  {
+   "territory": "620",
+   "area": 0.0139
+  },
+  {
+   "territory": "621",
+   "area": 0.036
+  },
+  {
+   "territory": "1480",
+   "area": 0.0124
+  },
+  {
+   "territory": "681",
+   "area": 0.0319
+  },
+  {
+   "territory": "777",
+   "area": 0.0674
+  },
+  {
+   "territory": "777",
+   "area": 0.0013
+  },
+  {
+   "territory": "1547",
+   "area": 0.0204
+  },
+  {
+   "territory": "830",
+   "area": 0.021
+  },
+  {
+   "territory": "830",
+   "area": 0.0002
+  },
+  {
+   "territory": "830",
+   "area": 0.0138
+  },
+  {
+   "territory": "830",
+   "area": 0.0097
+  },
+  {
+   "territory": "830",
+   "area": 0.0027
+  },
+  {
+   "territory": "836",
+   "area": 0.0338
+  },
+  {
+   "territory": "1544",
+   "area": 0.0816
+  },
+  {
+   "territory": "1539",
+   "area": 0.008
+  },
+  {
+   "territory": "1544",
+   "area": 0.035
+  },
+  {
+   "territory": "1546",
+   "area": 0.0026
+  },
+  {
+   "territory": "914",
+   "area": 0.0026
+  },
+  {
+   "territory": "1200",
+   "area": 0.0
+  },
+  {
+   "territory": "914",
+   "area": 0.0143
+  },
+  {
+   "territory": "978",
+   "area": 0.005
+  },
+  {
+   "territory": "978",
+   "area": 0.0095
+  },
+  {
+   "territory": "1068",
+   "area": 0.0038
+  },
+  {
+   "territory": "1068",
+   "area": 0.0064
+  },
+  {
+   "territory": "1036",
+   "area": 0.0225
+  },
+  {
+   "territory": "1007",
+   "area": 0.8414
+  },
+  {
+   "territory": "1007",
+   "area": 0.0139
+  },
+  {
+   "territory": "1007",
+   "area": 0.07
+  },
+  {
+   "territory": "1012",
+   "area": 0.0043
+  },
+  {
+   "territory": "1012",
+   "area": 0.2649
+  },
+  {
+   "territory": "1067",
+   "area": 0.0036
+  },
+  {
+   "territory": "1067",
+   "area": 0.028
+  },
+  {
+   "territory": "1067",
+   "area": 0.0114
+  },
+  {
+   "territory": "1121",
+   "area": 0.0111
+  },
+  {
+   "territory": "1067",
+   "area": 0.015
+  },
+  {
+   "territory": "1067",
+   "area": 0.0492
+  },
+  {
+   "territory": "1099",
+   "area": 0.1187
+  },
+  {
+   "territory": "1099",
+   "area": 0.035
+  },
+  {
+   "territory": "1067",
+   "area": 0.07
+  },
+  {
+   "territory": "1074",
+   "area": 0.0177
+  },
+  {
+   "territory": "1076",
+   "area": 0.0171
+  },
+  {
+   "territory": "1077",
+   "area": 0.0006
+  },
+  {
+   "territory": "1078",
+   "area": 0.065
+  },
+  {
+   "territory": "1079",
+   "area": 0.0061
+  },
+  {
+   "territory": "1106",
+   "area": 0.0046
+  },
+  {
+   "territory": "1106",
+   "area": 0.265
+  },
+  {
+   "territory": "1105",
+   "area": 0.13
+  },
+  {
+   "territory": "1105",
+   "area": 0.0008
+  },
+  {
+   "territory": "1105",
+   "area": 0.0029
+  },
+  {
+   "territory": "1106",
+   "area": 0.001
+  },
+  {
+   "territory": "1199",
+   "area": 0.0022
+  },
+  {
+   "territory": "1548",
+   "area": 0.0193
+  },
+  {
+   "territory": "1203",
+   "area": 0.0405
+  },
+  {
+   "territory": "1243",
+   "area": 0.0179
+  },
+  {
+   "territory": "1244",
+   "area": 0.0267
+  },
+  {
+   "territory": "1244",
+   "area": 0.035
+  },
+  {
+   "territory": "1244",
+   "area": 0.06
+  },
+  {
+   "territory": "1244",
+   "area": 0.135
+  },
+  {
+   "territory": "1471",
+   "area": 0.0545
+  },
+  {
+   "territory": "1369",
+   "area": 0.048
+  },
+  {
+   "territory": "1369",
+   "area": 0.0185
+  },
+  {
+   "territory": "1406",
+   "area": 0.0097
+  },
+  {
+   "territory": "1464",
+   "area": 0.0042
+  },
+  {
+   "territory": "1472",
+   "area": 0.0044
+  },
+  {
+   "territory": "1466",
+   "area": 0.016
+  },
+  {
+   "territory": "1472",
+   "area": 0.109
+  },
+  {
+   "territory": "1487",
+   "area": 0.0404
+  },
+  {
+   "territory": "1528",
+   "area": 0.0132
+  },
+  {
+   "territory": "1527",
+   "area": 0.0013
+  },
+  {
+   "territory": "1526",
+   "area": 0.0665
+  },
+  {
+   "territory": "1536",
+   "area": 0.007
+  },
+  {
+   "territory": "1526",
+   "area": 0.0173
+  },
+  {
+   "territory": "1531",
+   "area": 0.0612
+  },
+  {
+   "territory": "1540",
+   "area": 0.0011
+  }
+ ],
+ "notches_closed": [
+  {
+   "territory": "571",
+   "between": [
+    "571",
+    "572"
+   ],
+   "area": 0.0036
+  },
+  {
+   "territory": "624",
+   "between": [
+    "624",
+    "667"
+   ],
+   "area": 0.0114
+  },
+  {
+   "territory": "1369",
+   "between": [
+    "1369",
+    "1480"
+   ],
+   "area": 0.0274
+  },
+  {
+   "territory": "1245",
+   "between": [
+    "1244",
+    "1245"
+   ],
+   "area": 0.0609
+  },
+  {
+   "territory": "1499",
+   "between": [
+    "1496",
+    "1499"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "433",
+   "between": [
+    "374",
+    "433"
+   ],
+   "area": 0.0004
+  },
+  {
+   "territory": "1526",
+   "between": [
+    "1520",
+    "1526"
+   ],
+   "area": 0.025
+  },
+  {
+   "territory": "608",
+   "between": [
+    "607",
+    "608"
+   ],
+   "area": 0.0081
+  },
+  {
+   "territory": "1348",
+   "between": [
+    "1348",
+    "1351"
+   ],
+   "area": 0.0145
+  },
+  {
+   "territory": "1121",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0126
+  },
+  {
+   "territory": "995",
+   "between": [
+    "1057",
+    "995"
+   ],
+   "area": 0.0549
+  },
+  {
+   "territory": "1012",
+   "between": [
+    "1007",
+    "1012"
+   ],
+   "area": 0.0097
+  },
+  {
+   "territory": "1078",
+   "between": [
+    "1076",
+    "1078"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "1076",
+   "between": [
+    "1076",
+    "1078"
+   ],
+   "area": 0.0043
+  },
+  {
+   "territory": "1078",
+   "between": [
+    "1076",
+    "1078"
+   ],
+   "area": 0.0212
+  },
+  {
+   "territory": "1078",
+   "between": [
+    "1076",
+    "1078"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "1076",
+   "between": [
+    "1076",
+    "1078"
+   ],
+   "area": 0.006
+  },
+  {
+   "territory": "979",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.0067
+  },
+  {
+   "territory": "978",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.0138
+  },
+  {
+   "territory": "979",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.0002
+  },
+  {
+   "territory": "979",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.0089
+  },
+  {
+   "territory": "979",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.002
+  },
+  {
+   "territory": "979",
+   "between": [
+    "978",
+    "979"
+   ],
+   "area": 0.003
+  },
+  {
+   "territory": "1068",
+   "between": [
+    "1068",
+    "979"
+   ],
+   "area": 0.0019
+  },
+  {
+   "territory": "1068",
+   "between": [
+    "1068",
+    "979"
+   ],
+   "area": 0.0043
+  },
+  {
+   "territory": "979",
+   "between": [
+    "1068",
+    "979"
+   ],
+   "area": 0.0075
+  },
+  {
+   "territory": "1068",
+   "between": [
+    "1068",
+    "979"
+   ],
+   "area": 0.0004
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0016
+  },
+  {
+   "territory": "1121",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0118
+  },
+  {
+   "territory": "1121",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0082
+  },
+  {
+   "territory": "1121",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0093
+  },
+  {
+   "territory": "1121",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0044
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0095
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1067",
+    "1121"
+   ],
+   "area": 0.0141
+  },
+  {
+   "territory": "1077",
+   "between": [
+    "1076",
+    "1077"
+   ],
+   "area": 0.0093
+  },
+  {
+   "territory": "1076",
+   "between": [
+    "1076",
+    "1077"
+   ],
+   "area": 0.0477
+  },
+  {
+   "territory": "1099",
+   "between": [
+    "1067",
+    "1099"
+   ],
+   "area": 0.0164
+  },
+  {
+   "territory": "1099",
+   "between": [
+    "1067",
+    "1099"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "1105",
+   "between": [
+    "1067",
+    "1105"
+   ],
+   "area": 0.0046
+  },
+  {
+   "territory": "1105",
+   "between": [
+    "1101",
+    "1105"
+   ],
+   "area": 0.0097
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1066",
+    "1067"
+   ],
+   "area": 0.0124
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1066",
+    "1067"
+   ],
+   "area": 0.0055
+  },
+  {
+   "territory": "1073",
+   "between": [
+    "1073",
+    "1074"
+   ],
+   "area": 0.225
+  },
+  {
+   "territory": "1074",
+   "between": [
+    "1074",
+    "1076"
+   ],
+   "area": 0.0193
+  },
+  {
+   "territory": "1076",
+   "between": [
+    "1074",
+    "1076"
+   ],
+   "area": 0.05
+  },
+  {
+   "territory": "1067",
+   "between": [
+    "1067",
+    "1073"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "1012",
+   "between": [
+    "1007",
+    "1012"
+   ],
+   "area": 0.0048
+  },
+  {
+   "territory": "1012",
+   "between": [
+    "1007",
+    "1012"
+   ],
+   "area": 0.0328
+  },
+  {
+   "territory": "1007",
+   "between": [
+    "1007",
+    "1012"
+   ],
+   "area": 0.0023
+  },
+  {
+   "territory": "1036",
+   "between": [
+    "1007",
+    "1036"
+   ],
+   "area": 0.0048
+  },
+  {
+   "territory": "1036",
+   "between": [
+    "1007",
+    "1036"
+   ],
+   "area": 0.0041
+  },
+  {
+   "territory": "1036",
+   "between": [
+    "1007",
+    "1036"
+   ],
+   "area": 0.0037
+  },
+  {
+   "territory": "1081",
+   "between": [
+    "1080",
+    "1081"
+   ],
+   "area": 0.0095
+  },
+  {
+   "territory": "1078",
+   "between": [
+    "1078",
+    "1079"
+   ],
+   "area": 0.0152
+  },
+  {
+   "territory": "1078",
+   "between": [
+    "1078",
+    "1079"
+   ],
+   "area": 0.0051
+  },
+  {
+   "territory": "20",
+   "between": [
+    "20",
+    "54"
+   ],
+   "area": 0.0338
+  },
+  {
+   "territory": "54",
+   "between": [
+    "20",
+    "54"
+   ],
+   "area": 0.0042
+  },
+  {
+   "territory": "1466",
+   "between": [
+    "1466",
+    "1477"
+   ],
+   "area": 0.0508
+  },
+  {
+   "territory": "1462",
+   "between": [
+    "1459",
+    "1462"
+   ],
+   "area": 0.0067
+  },
+  {
+   "territory": "1459",
+   "between": [
+    "1459",
+    "1464"
+   ],
+   "area": 0.0474
+  },
+  {
+   "territory": "1472",
+   "between": [
+    "1466",
+    "1472"
+   ],
+   "area": 0.0216
+  },
+  {
+   "territory": "1466",
+   "between": [
+    "1466",
+    "1472"
+   ],
+   "area": 0.0009
+  },
+  {
+   "territory": "1471",
+   "between": [
+    "1471",
+    "1472"
+   ],
+   "area": 0.0213
+  },
+  {
+   "territory": "1472",
+   "between": [
+    "1462",
+    "1472"
+   ],
+   "area": 0.0086
+  },
+  {
+   "territory": "1204",
+   "between": [
+    "1203",
+    "1204"
+   ],
+   "area": 0.0481
+  },
+  {
+   "territory": "751",
+   "between": [
+    "751",
+    "766"
+   ],
+   "area": 0.0082
+  },
+  {
+   "territory": "751",
+   "between": [
+    "751",
+    "766"
+   ],
+   "area": 0.0134
+  },
+  {
+   "territory": "766",
+   "between": [
+    "676",
+    "766"
+   ],
+   "area": 0.0567
+  },
+  {
+   "territory": "766",
+   "between": [
+    "676",
+    "766"
+   ],
+   "area": 0.0039
+  },
+  {
+   "territory": "1245",
+   "between": [
+    "1244",
+    "1245"
+   ],
+   "area": 0.0042
+  },
+  {
+   "territory": "1244",
+   "between": [
+    "1244",
+    "1245"
+   ],
+   "area": 0.0413
+  },
+  {
+   "territory": "828",
+   "between": [
+    "825",
+    "828"
+   ],
+   "area": 0.0007
+  },
+  {
+   "territory": "776",
+   "between": [
+    "776",
+    "825"
+   ],
+   "area": 0.0006
+  },
+  {
+   "territory": "776",
+   "between": [
+    "776",
+    "823"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "639",
+   "between": [
+    "639",
+    "827"
+   ],
+   "area": 0.0028
+  },
+  {
+   "territory": "639",
+   "between": [
+    "639",
+    "827"
+   ],
+   "area": 0.0086
+  },
+  {
+   "territory": "676",
+   "between": [
+    "1480",
+    "676"
+   ],
+   "area": 0.0016
+  },
+  {
+   "territory": "681",
+   "between": [
+    "1487",
+    "681"
+   ],
+   "area": 0.0203
+  },
+  {
+   "territory": "621",
+   "between": [
+    "616",
+    "621"
+   ],
+   "area": 0.0006
+  },
+  {
+   "territory": "621",
+   "between": [
+    "616",
+    "621"
+   ],
+   "area": 0.0013
+  },
+  {
+   "territory": "621",
+   "between": [
+    "621",
+    "627"
+   ],
+   "area": 0.0089
+  },
+  {
+   "territory": "620",
+   "between": [
+    "620",
+    "621"
+   ],
+   "area": 0.0091
+  },
+  {
+   "territory": "619",
+   "between": [
+    "619",
+    "624"
+   ],
+   "area": 0.0067
+  },
+  {
+   "territory": "619",
+   "between": [
+    "619",
+    "624"
+   ],
+   "area": 0.0094
+  },
+  {
+   "territory": "1490",
+   "between": [
+    "1369",
+    "1490"
+   ],
+   "area": 0.0187
+  },
+  {
+   "territory": "621",
+   "between": [
+    "1490",
+    "621"
+   ],
+   "area": 0.0002
+  },
+  {
+   "territory": "621",
+   "between": [
+    "620",
+    "621"
+   ],
+   "area": 0.006
+  },
+  {
+   "territory": "620",
+   "between": [
+    "620",
+    "621"
+   ],
+   "area": 0.0006
+  },
+  {
+   "territory": "629",
+   "between": [
+    "620",
+    "629"
+   ],
+   "area": 0.0186
+  },
+  {
+   "territory": "681",
+   "between": [
+    "616",
+    "681"
+   ],
+   "area": 0.0406
+  },
+  {
+   "territory": "681",
+   "between": [
+    "616",
+    "681"
+   ],
+   "area": 0.1792
+  },
+  {
+   "territory": "622",
+   "between": [
+    "616",
+    "622"
+   ],
+   "area": 0.0073
+  },
+  {
+   "territory": "622",
+   "between": [
+    "616",
+    "622"
+   ],
+   "area": 0.0141
+  },
+  {
+   "territory": "558",
+   "between": [
+    "558",
+    "665"
+   ],
+   "area": 0.0549
+  },
+  {
+   "territory": "751",
+   "between": [
+    "681",
+    "751"
+   ],
+   "area": 0.0175
+  },
+  {
+   "territory": "751",
+   "between": [
+    "681",
+    "751"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "681",
+   "between": [
+    "681",
+    "751"
+   ],
+   "area": 0.0091
+  },
+  {
+   "territory": "681",
+   "between": [
+    "681",
+    "751"
+   ],
+   "area": 0.0225
+  },
+  {
+   "territory": "681",
+   "between": [
+    "681",
+    "688"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "665",
+   "between": [
+    "639",
+    "665"
+   ],
+   "area": 0.0021
+  },
+  {
+   "territory": "1400",
+   "between": [
+    "1400",
+    "1421"
+   ],
+   "area": 0.0285
+  },
+  {
+   "territory": "1421",
+   "between": [
+    "1400",
+    "1421"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "1453",
+   "between": [
+    "1406",
+    "1453"
+   ],
+   "area": 0.0021
+  },
+  {
+   "territory": "1453",
+   "between": [
+    "1406",
+    "1453"
+   ],
+   "area": 0.0349
+  },
+  {
+   "territory": "582",
+   "between": [
+    "582",
+    "890"
+   ],
+   "area": 0.0034
+  },
+  {
+   "territory": "826",
+   "between": [
+    "1499",
+    "826"
+   ],
+   "area": 0.0185
+  },
+  {
+   "territory": "1496",
+   "between": [
+    "1496",
+    "583"
+   ],
+   "area": 0.0113
+  },
+  {
+   "territory": "583",
+   "between": [
+    "1496",
+    "583"
+   ],
+   "area": 0.0078
+  },
+  {
+   "territory": "1512",
+   "between": [
+    "1512",
+    "582"
+   ],
+   "area": 0.0002
+  },
+  {
+   "territory": "895",
+   "between": [
+    "582",
+    "895"
+   ],
+   "area": 0.0353
+  },
+  {
+   "territory": "583",
+   "between": [
+    "583",
+    "585"
+   ],
+   "area": 0.0005
+  },
+  {
+   "territory": "828",
+   "between": [
+    "826",
+    "828"
+   ],
+   "area": 0.0043
+  },
+  {
+   "territory": "584",
+   "between": [
+    "1512",
+    "584"
+   ],
+   "area": 0.0036
+  },
+  {
+   "territory": "584",
+   "between": [
+    "583",
+    "584"
+   ],
+   "area": 0.0021
+  },
+  {
+   "territory": "583",
+   "between": [
+    "583",
+    "826"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "1512",
+   "between": [
+    "1496",
+    "1512"
+   ],
+   "area": 0.0645
+  },
+  {
+   "territory": "1503",
+   "between": [
+    "1498",
+    "1503"
+   ],
+   "area": 0.016
+  },
+  {
+   "territory": "1503",
+   "between": [
+    "1498",
+    "1503"
+   ],
+   "area": 0.0179
+  },
+  {
+   "territory": "1499",
+   "between": [
+    "1499",
+    "1503"
+   ],
+   "area": 0.0527
+  },
+  {
+   "territory": "1499",
+   "between": [
+    "1496",
+    "1499"
+   ],
+   "area": 0.0048
+  },
+  {
+   "territory": "607",
+   "between": [
+    "607",
+    "855"
+   ],
+   "area": 0.0005
+  },
+  {
+   "territory": "607",
+   "between": [
+    "607",
+    "855"
+   ],
+   "area": 0.0028
+  },
+  {
+   "territory": "607",
+   "between": [
+    "607",
+    "855"
+   ],
+   "area": 0.0001
+  },
+  {
+   "territory": "566",
+   "between": [
+    "566",
+    "568"
+   ],
+   "area": 0.0156
+  },
+  {
+   "territory": "568",
+   "between": [
+    "566",
+    "568"
+   ],
+   "area": 0.062
+  },
+  {
+   "territory": "568",
+   "between": [
+    "566",
+    "568"
+   ],
+   "area": 0.0005
+  },
+  {
+   "territory": "566",
+   "between": [
+    "566",
+    "568"
+   ],
+   "area": 0.019
+  },
+  {
+   "territory": "567",
+   "between": [
+    "567",
+    "568"
+   ],
+   "area": 0.0771
+  },
+  {
+   "territory": "567",
+   "between": [
+    "567",
+    "568"
+   ],
+   "area": 0.0569
+  },
+  {
+   "territory": "567",
+   "between": [
+    "567",
+    "568"
+   ],
+   "area": 0.0267
+  },
+  {
+   "territory": "567",
+   "between": [
+    "567",
+    "568"
+   ],
+   "area": 0.0337
+  },
+  {
+   "territory": "566",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0024
+  },
+  {
+   "territory": "563",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0011
+  },
+  {
+   "territory": "566",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0042
+  },
+  {
+   "territory": "566",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0074
+  },
+  {
+   "territory": "563",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0031
+  },
+  {
+   "territory": "563",
+   "between": [
+    "563",
+    "566"
+   ],
+   "area": 0.0033
+  },
+  {
+   "territory": "565",
+   "between": [
+    "563",
+    "565"
+   ],
+   "area": 0.0043
+  },
+  {
+   "territory": "1514",
+   "between": [
+    "1514",
+    "1515"
+   ],
+   "area": 0.0002
+  },
+  {
+   "territory": "241",
+   "between": [
+    "224",
+    "241"
+   ],
+   "area": 0.0248
+  },
+  {
+   "territory": "241",
+   "between": [
+    "224",
+    "241"
+   ],
+   "area": 0.0031
+  },
+  {
+   "territory": "241",
+   "between": [
+    "224",
+    "241"
+   ],
+   "area": 0.0187
+  },
+  {
+   "territory": "224",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0301
+  },
+  {
+   "territory": "230",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0138
+  },
+  {
+   "territory": "230",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0988
+  },
+  {
+   "territory": "224",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "224",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0488
+  },
+  {
+   "territory": "230",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0046
+  },
+  {
+   "territory": "230",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0036
+  },
+  {
+   "territory": "224",
+   "between": [
+    "224",
+    "230"
+   ],
+   "area": 0.0183
+  },
+  {
+   "territory": "224",
+   "between": [
+    "224",
+    "664"
+   ],
+   "area": 0.0096
+  },
+  {
+   "territory": "836",
+   "between": [
+    "830",
+    "836"
+   ],
+   "area": 0.0025
+  },
+  {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "1544"
+   ],
+   "area": 0.0063
+  },
+  {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "596"
+   ],
+   "area": 0.021
+  },
+  {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "596"
+   ],
+   "area": 0.0257
+  },
+  {
+   "territory": "911",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0084
+  },
+  {
+   "territory": "596",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0101
+  },
+  {
+   "territory": "911",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0125
+  },
+  {
+   "territory": "1513",
+   "between": [
+    "1513",
+    "1518"
+   ],
+   "area": 0.0008
+  },
+  {
+   "territory": "603",
+   "between": [
+    "603",
+    "606"
+   ],
+   "area": 0.0047
+  },
+  {
+   "territory": "603",
+   "between": [
+    "597",
+    "603"
+   ],
+   "area": 0.0658
+  },
+  {
+   "territory": "597",
+   "between": [
+    "597",
+    "598"
+   ],
+   "area": 0.0088
+  },
+  {
+   "territory": "593",
+   "between": [
+    "593",
+    "598"
+   ],
+   "area": 0.0146
+  },
+  {
+   "territory": "593",
+   "between": [
+    "593",
+    "598"
+   ],
+   "area": 0.0207
+  },
+  {
+   "territory": "604",
+   "between": [
+    "603",
+    "604"
+   ],
+   "area": 0.0195
+  },
+  {
+   "territory": "596",
+   "between": [
+    "594",
+    "596"
+   ],
+   "area": 0.0005
+  },
+  {
+   "territory": "1530",
+   "between": [
+    "1528",
+    "1530"
+   ],
+   "area": 0.0319
+  },
+  {
+   "territory": "606",
+   "between": [
+    "599",
+    "606"
+   ],
+   "area": 0.0044
+  },
+  {
+   "territory": "599",
+   "between": [
+    "599",
+    "606"
+   ],
+   "area": 0.0094
+  },
+  {
+   "territory": "1533",
+   "between": [
+    "1533",
+    "594"
+   ],
+   "area": 0.0041
+  },
+  {
+   "territory": "1518",
+   "between": [
+    "1518",
+    "606"
+   ],
+   "area": 0.0053
+  },
+  {
+   "territory": "597",
+   "between": [
+    "593",
+    "597"
+   ],
+   "area": 0.0004
+  },
+  {
+   "territory": "593",
+   "between": [
+    "593",
+    "597"
+   ],
+   "area": 0.0171
+  },
+  {
+   "territory": "606",
+   "between": [
+    "597",
+    "606"
+   ],
+   "area": 0.0095
+  },
+  {
+   "territory": "606",
+   "between": [
+    "597",
+    "606"
+   ],
+   "area": 0.0009
+  },
+  {
+   "territory": "606",
+   "between": [
+    "597",
+    "606"
+   ],
+   "area": 0.0538
+  },
+  {
+   "territory": "597",
+   "between": [
+    "597",
+    "606"
+   ],
+   "area": 0.0341
+  },
+  {
+   "territory": "600",
+   "between": [
+    "597",
+    "600"
+   ],
+   "area": 0.0046
+  },
+  {
+   "territory": "600",
+   "between": [
+    "597",
+    "600"
+   ],
+   "area": 0.002
+  },
+  {
+   "territory": "1544",
+   "between": [
+    "1532",
+    "1544"
+   ],
+   "area": 0.0032
+  },
+  {
+   "territory": "1527",
+   "between": [
+    "1520",
+    "1527"
+   ],
+   "area": 0.002
+  },
+  {
+   "territory": "1527",
+   "between": [
+    "1526",
+    "1527"
+   ],
+   "area": 0.0077
+  },
+  {
+   "territory": "1195",
+   "between": [
+    "1195",
+    "1199"
+   ],
+   "area": 0.0279
+  },
+  {
+   "territory": "1195",
+   "between": [
+    "1195",
+    "1199"
+   ],
+   "area": 0.0351
+  },
+  {
+   "territory": "1195",
+   "between": [
+    "1195",
+    "1199"
+   ],
+   "area": 0.0369
+  },
+  {
+   "territory": "225",
+   "between": [
+    "225",
+    "226"
+   ],
+   "area": 0.0089
+  },
+  {
+   "territory": "240",
+   "between": [
+    "240",
+    "249"
+   ],
+   "area": 0.0398
+  },
+  {
+   "territory": "249",
+   "between": [
+    "240",
+    "249"
+   ],
+   "area": 0.0231
+  },
+  {
+   "territory": "245",
+   "between": [
+    "245",
+    "249"
+   ],
+   "area": 0.0051
+  },
+  {
+   "territory": "433",
+   "between": [
+    "433",
+    "556"
+   ],
+   "area": 0.028
+  },
+  {
+   "territory": "510",
+   "between": [
+    "433",
+    "510"
+   ],
+   "area": 0.0088
+  },
+  {
+   "territory": "374",
+   "between": [
+    "374",
+    "416"
+   ],
+   "area": 0.0091
+  },
+  {
+   "territory": "414",
+   "between": [
+    "414",
+    "433"
+   ],
+   "area": 0.0091
+  },
+  {
+   "territory": "414",
+   "between": [
+    "414",
+    "433"
+   ],
+   "area": 0.0082
+  },
+  {
+   "territory": "433",
+   "between": [
+    "432",
+    "433"
+   ],
+   "area": 0.005
+  },
+  {
+   "territory": "375",
+   "between": [
+    "374",
+    "375"
+   ],
+   "area": 0.0007
+  },
+  {
+   "territory": "374",
+   "between": [
+    "374",
+    "433"
+   ],
+   "area": 0.0019
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1203",
+    "830"
+   ],
+   "area": 0.0729
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1203",
+    "830"
+   ],
+   "area": 0.015
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1203",
+    "830"
+   ],
+   "area": 0.023
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1203",
+    "830"
+   ],
+   "area": 0.0041
+  },
+  {
+   "territory": "1203",
+   "between": [
+    "1203",
+    "830"
+   ],
+   "area": 0.0097
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1204",
+    "830"
+   ],
+   "area": 0.0348
+  },
+  {
+   "territory": "1546",
+   "between": [
+    "1546",
+    "914"
+   ],
+   "area": 0.001
+  },
+  {
+   "territory": "914",
+   "between": [
+    "912",
+    "914"
+   ],
+   "area": 0.032
+  },
+  {
+   "territory": "912",
+   "between": [
+    "912",
+    "914"
+   ],
+   "area": 0.0045
+  },
+  {
+   "territory": "913",
+   "between": [
+    "591",
+    "913"
+   ],
+   "area": 0.0094
+  },
+  {
+   "territory": "913",
+   "between": [
+    "911",
+    "913"
+   ],
+   "area": 0.003
+  },
+  {
+   "territory": "911",
+   "between": [
+    "591",
+    "911"
+   ],
+   "area": 0.0191
+  },
+  {
+   "territory": "591",
+   "between": [
+    "591",
+    "911"
+   ],
+   "area": 0.0175
+  },
+  {
+   "territory": "591",
+   "between": [
+    "591",
+    "911"
+   ],
+   "area": 0.0028
+  },
+  {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "1542"
+   ],
+   "area": 0.0467
+  },
+  {
+   "territory": "1545",
+   "between": [
+    "1545",
+    "830"
+   ],
+   "area": 0.0219
+  },
+  {
+   "territory": "914",
+   "between": [
+    "914",
+    "915"
+   ],
+   "area": 0.0016
+  },
+  {
+   "territory": "1545",
+   "between": [
+    "1545",
+    "1547"
+   ],
+   "area": 0.0038
+  },
+  {
+   "territory": "917",
+   "between": [
+    "914",
+    "917"
+   ],
+   "area": 0.0048
+  },
+  {
+   "territory": "914",
+   "between": [
+    "914",
+    "917"
+   ],
+   "area": 0.0073
+  },
+  {
+   "territory": "914",
+   "between": [
+    "914",
+    "917"
+   ],
+   "area": 0.0094
+  },
+  {
+   "territory": "1547",
+   "between": [
+    "1200",
+    "1547"
+   ],
+   "area": 0.0037
+  },
+  {
+   "territory": "1200",
+   "between": [
+    "1200",
+    "914"
+   ],
+   "area": 0.0256
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1395",
+    "830"
+   ],
+   "area": 0.01
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1395",
+    "830"
+   ],
+   "area": 0.0118
+  },
+  {
+   "territory": "830",
+   "between": [
+    "1395",
+    "830"
+   ],
+   "area": 0.0617
+  },
+  {
+   "territory": "1203",
+   "between": [
+    "1203",
+    "1204"
+   ],
+   "area": 0.0086
+  },
+  {
+   "territory": "1204",
+   "between": [
+    "1203",
+    "1204"
+   ],
+   "area": 0.0006
+  },
+  {
+   "territory": "239",
+   "between": [
+    "224",
+    "239"
+   ],
+   "area": 0.0156
+  },
+  {
+   "territory": "166",
+   "between": [
+    "166",
+    "171"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "169",
+   "between": [
+    "169",
+    "171"
+   ],
+   "area": 0.0083
+  },
+  {
+   "territory": "171",
+   "between": [
+    "169",
+    "171"
+   ],
+   "area": 0.0029
+  },
+  {
+   "territory": "443",
+   "between": [
+    "153",
+    "443"
+   ],
+   "area": 0.0089
+  },
+  {
+   "territory": "443",
+   "between": [
+    "440",
+    "443"
+   ],
+   "area": 0.0495
+  },
+  {
+   "territory": "440",
+   "between": [
+    "440",
+    "443"
+   ],
+   "area": 0.182
+  },
+  {
+   "territory": "1343",
+   "between": [
+    "1343",
+    "1348"
+   ],
+   "area": 0.142
+  }
+ ],
+ "crumbs": [
+  {
+   "territory": "171",
+   "to": "169",
+   "area": 0.001
+  },
+  {
+   "territory": "224",
+   "to": "253",
+   "area": 0.006
+  },
+  {
+   "territory": "562",
+   "to": "563",
+   "area": 0.001
+  },
+  {
+   "territory": "582",
+   "to": "1512",
+   "area": 0.002
+  },
+  {
+   "territory": "620",
+   "to": "1490",
+   "area": 0.0008
+  },
+  {
+   "territory": "1472",
+   "to": "1471",
+   "area": 0.0005
+  },
+  {
+   "territory": "1530",
+   "to": "1520",
+   "area": 0.0005
+  }
+ ],
+ "pinholes_filled": [
+  {
+   "territory": "1459",
+   "count": 1
+  }
+ ],
+ "renamed": [
+  {
+   "territory": "1243",
+   "from": "Gibraltar",
+   "to": "Albacete",
+   "why": "holds Albacete and the Valencia hinterland; Gibraltar itself is in Andalusia (1244)"
+  },
+  {
+   "territory": "1258",
+   "from": "Navarre",
+   "to": "Valencia",
+   "why": "holds Valencia and Teruel; Pamplona (Navarre) is in Aragon (1227)"
+  },
+  {
+   "territory": "1259",
+   "from": "Basque Country",
+   "to": "Cuenca",
+   "why": "holds Cuenca in New Castile; the Basque coast is Bilbao (1262)"
+  }
+ ],
+ "adjacency_added": [
+  {
+   "a": "1197",
+   "b": "1553",
+   "why": "Suez isthmus restored: Cairo and Sinai share a land border"
+  }
+ ],
+ "summary": {
+  "territories": 807,
+  "ids_unchanged": true,
+  "outlines_changed": 806,
+  "faces": 895,
+  "overlap_faces_resolved": 1104,
+  "area_field": "unchanged (balance input; geometric area deltas listed in area_delta)"
+ },
+ "area_delta": [
+  {
+   "territory": "1350",
+   "name": "Hokkaido",
+   "before": 85.02,
+   "after": 81.61
+  },
+  {
+   "territory": "1455",
+   "name": "Reggio Calabria",
+   "before": 44.59,
+   "after": 41.18
+  },
+  {
+   "territory": "1458",
+   "name": "Sassari",
+   "before": 73.04,
+   "after": 71.46
+  },
+  {
+   "territory": "1459",
+   "name": "Highlands",
+   "before": 100.12,
+   "after": 110.07
+  },
+  {
+   "territory": "1462",
+   "name": "Aberdeen",
+   "before": 176.58,
+   "after": 168.82
+  },
+  {
+   "territory": "1472",
+   "name": "Newcastle",
+   "before": 171.7,
+   "after": 164.91
+  },
+  {
+   "territory": "1480",
+   "name": "Liege",
+   "before": 78.71,
+   "after": 77.0
+  },
+  {
+   "territory": "1499",
+   "name": "Thessaloniki",
+   "before": 95.68,
+   "after": 93.59
+  },
+  {
+   "territory": "1536",
+   "name": "Amman",
+   "before": 118.43,
+   "after": 115.48
+  },
+  {
+   "territory": "1553",
+   "name": "Sinai",
+   "before": 134.44,
+   "after": 140.31
+  },
+  {
+   "territory": "681",
+   "name": "Metz",
+   "before": 84.0,
+   "after": 82.32
+  },
+  {
+   "territory": "823",
+   "name": "Split",
+   "before": 104.11,
+   "after": 102.02
+  },
+  {
+   "territory": "828",
+   "name": "Tirana",
+   "before": 121.51,
+   "after": 118.74
+  },
+  {
+   "territory": "836",
+   "name": "Tabuk",
+   "before": 502.28,
+   "after": 489.98
+  }
+ ],
+ "ferries": [
+  {
+   "a": "1244",
+   "b": "607",
+   "road_marked": 1
+  },
+  {
+   "a": "1245",
+   "b": "607",
+   "road_marked": 1
+  },
+  {
+   "a": "1446",
+   "b": "1455",
+   "road_marked": 1
+  },
+  {
+   "a": "1458",
+   "b": "723",
+   "road_marked": 1
+  },
+  {
+   "a": "1155",
+   "b": "1158",
+   "road_marked": 1
+  },
+  {
+   "a": "1384",
+   "b": "1385",
+   "road_marked": 1
+  },
+  {
+   "a": "1350",
+   "b": "443",
+   "road_marked": 0
+  }
+ ],
+ "towns": [
+  {
+   "territory": "350",
+   "index": 0,
+   "name": "Babamba",
+   "from": [
+    1036.9,
+    439.4
+   ],
+   "to": [
+    1037.0,
+    439.7
+   ]
+  },
+  {
+   "territory": "681",
+   "index": 1,
+   "name": "Luxembourg",
+   "from": [
+    930.4,
+    203
+   ],
+   "to": [
+    930.4,
+    203.4
+   ]
+  },
+  {
+   "territory": "836",
+   "index": 1,
+   "name": "\u0162ubarjal",
+   "from": [
+    1090.7,
+    295.7
+   ],
+   "to": [
+    1091.0,
+    295.9
+   ]
+  },
+  {
+   "territory": "1401",
+   "index": 2,
+   "name": "Sora",
+   "from": [
+    968.3,
+    241
+   ],
+   "to": [
+    968.6,
+    240.9
+   ]
+  },
+  {
+   "territory": "1455",
+   "index": 1,
+   "from": "Giarre",
+   "to": "Villa San Giovanni",
+   "why": "its old spot is on Sicily now"
+  },
+  {
+   "territory": "1472",
+   "index": 2,
+   "name": "Nottingham",
+   "from": [
+    894.2,
+    186.4
+   ],
+   "to": [
+    893.9,
+    186.7
+   ]
+  }
+ ]
+}

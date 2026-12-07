@@ -6,7 +6,8 @@ import { SEA_ZONES, TERRITORY_ZONES } from '../honor-of-empires/web/src/data/sea
 
 const EXPECTED_TERRITORIES = 807;
 const EXPECTED_ID_SHA256 = '86b6b96c6a84406154b123696ca824ff083ad8c9022351c0535786ba3315dd9d';
-const EXPECTED_GEOMETRY_SHA256 = '98e41dd5d6434056b77f89951c6f335780bc6a89bdcf466d2239298f3a27bf70';
+// HOE-MAP-BETA-01 (Dec 2026): geometry re-frozen after the approved map correction (tools/map_geometry_repair.py); ids unchanged.
+const EXPECTED_GEOMETRY_SHA256 = '4e76306335efe799766a569ac8a14ff9ca6ead78655bcba1f7c84a299edf05f7';
 const byId = new Map(TERRITORIES.map(t => [t.id, t]));
 const zoneById = new Map(SEA_ZONES.map(z => [z.id, z]));
 let passed = 0, failed = 0;
