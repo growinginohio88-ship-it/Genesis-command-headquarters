@@ -306,6 +306,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'build': {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
+      if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (dup(p => p.territoryId === o.territoryId && p.buildingId === o.buildingId)) return 'Already ordered';
       if (!availableBuildings(state, o.territoryId).some(b => b.id === o.buildingId)) return 'Cannot build that here';
@@ -368,7 +369,7 @@ function validateBody(o, state, civ, dup) {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
-      if (!Number.isInteger(o.count || 1) || (o.count || 1) < 1 || (o.count || 1) > 20) return 'Count must be 1–20';
+      if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
       if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a))return 'Choose a compatible army in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
