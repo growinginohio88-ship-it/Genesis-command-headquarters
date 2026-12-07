@@ -19,7 +19,7 @@ import { UNREST, REBELS, SEPARATISTS, TAX } from '../data/administration.js';
 import { terr } from '../sim/world.js';
 import { treasurySummary, loanLimit, canSetTax, canSetExemption } from '../sim/taxation.js';
 import { EXEMPTIONS, LOANS, INFLATION, TAX_KINDS } from '../data/taxation.js';
-import { realmYield } from '../sim/effects.js';
+import { realmYield, knows } from '../sim/effects.js';
 import { civPace } from '../sim/util.js';
 import { orderCost } from '../sim/orders.js';
 import { clergyLadder, isMissionaryFaith, institutionKindFor, faithHeadOf, headTitle, headedFaiths, missionTargetOk, religiousUnity } from '../sim/religion.js';
@@ -106,13 +106,21 @@ export function governmentCouncilPanelHtml(state, civId, { probe } = {}) {
 
 const costLine = (c) => Object.entries(c || {}).map(([k, v]) => `${v} ${k}`).join(', ') || 'free';
 
+/** Only era-appropriate, researched laws and decrees appear; active laws can always be repealed. */
+export function policyVisible(state,civId,policy){
+  const civ=state.civilizations[civId]; if(!civ)return false;
+  if(policy.eras&&!policy.eras.includes(civ.eraId))return false;
+  if(policy.requires&&!knows(state,civId,policy.requires)&&!(policy.alsoBy&&knows(state,civId,policy.alsoBy)))return false;
+  return true;
+}
 /** R04 — laws by category with capacity, groups and the reason any law is unavailable. */
 export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
   const cap = lawCapacity(state, civId);
   const active = state.lawsAndDecisions?.[civId]?.laws || [];
   let h = `<div class="sec">LAWS · ${active.length}/${cap.total} IN FORCE</div><p class="note">Capacity: ${cap.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Laws in one group (for example military service or trade policy) replace each other.</p>`;
   const cats = lawsByCategory();
-  for (const [cat, list] of Object.entries(cats)) {
+  for (const [cat, raw] of Object.entries(cats)) {
+    const list=raw.filter(l=>active.includes(l.id)||policyVisible(state,civId,l));
     if (category && cat !== category) continue;
     if (!list.length) continue;
     h += `<div class="sec">${esc(cat.toUpperCase())}</div>`;
@@ -131,7 +139,8 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
 export function decisionsPanelHtml(state, civId, { probe, category = null } = {}) {
   const LD = state.lawsAndDecisions?.[civId] || {};
   let h = '';
-  for (const [cat, list] of Object.entries(decisionsByCategory())) {
+  for (const [cat, raw] of Object.entries(decisionsByCategory())) {
+    const list=raw.filter(d=>policyVisible(state,civId,d));
     if (category && cat !== category) continue;
     if (!list.length) continue;
     h += `<div class="sec">${esc(cat.toUpperCase())} DECISIONS</div>`;
