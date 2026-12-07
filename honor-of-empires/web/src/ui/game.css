@@ -953,3 +953,47 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .roster-select{display:flex;align-items:center;gap:5px;margin:5px 0}
 #game .roster-select select{flex:1;min-width:0;max-width:100%;height:32px;background:#0b1426;color:var(--ink);border:1px solid var(--gold-dim);font-size:11px}
 #game .roster-select input{width:42px;height:32px;background:#0b1426;color:var(--ink);border:1px solid var(--gold-dim)}
+
+/* Phase 6: mobile-first notification, folder tabs, army list and research graph. */
+#game .map-ctl .hq-wrap{width:100%;height:auto}
+#game .map-ctl .hq-toggle{width:100%;min-width:0;min-height:0;padding:0;display:grid;place-items:center}
+#game .hq-toggle.attention{background:#56391b;color:#ffcc82;border-color:#e4a247}
+#game .hq-toggle.emergency{background:#54251f;color:#ffb3a0;border-color:#d66c53}
+#game .hq-light.attention{background:#e8a044}
+#game .hq-light.emergency{background:#df584e}
+#game .map-ctl .hq-list{right:calc(100% + 6px);top:0}
+#game .time .tbtn{width:34px;min-width:34px;padding:0;text-align:center}
+#game .phase6-pencil{min-width:26px;padding:2px 5px;line-height:1.2}
+#game .phase6-folder-tabs{gap:3px;overflow-x:auto;scrollbar-width:thin;mask-image:none;-webkit-mask-image:none}
+#game .phase6-folder-tabs button{background:linear-gradient(#9c8b69,#746248);border:1px solid #aa9163;border-radius:7px 7px 0 0;color:#f4e6c6;padding:8px 9px;white-space:nowrap}
+#game .phase6-folder-tabs button[aria-pressed="true"]{background:#d9c5a0;color:#2e261b;border-color:#e0c998}
+#game .phase6-state-tabs{padding:4px 0;margin-bottom:10px}
+#game .phase6-history{display:grid;grid-template-columns:1fr 1fr}
+#game .phase6-army-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(50px,.55fr) minmax(48px,.45fr) auto auto;gap:6px;align-items:center;padding:8px 4px;border-bottom:1px solid #9f86593b}
+#game .phase6-army-name{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#game .phase6-army-name b{overflow-wrap:break-word;min-width:0}
+#game .phase6-army-name small{display:block;width:100%;color:var(--ink-dim)}
+#game .phase6-army-stat{display:grid;gap:2px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#game .phase6-army-stat small{font-size:9px;color:var(--ink-dim)}
+#game .phase6-tree-scroll{overflow:auto;position:relative;max-height:55vh;border:1px solid #b69a58;border-radius:5px;background:#0a1427;touch-action:pan-x pan-y}
+#game .phase6-tree{position:relative}
+#game .phase6-tree-lines{position:absolute;inset:0;pointer-events:none}
+#game .phase6-tech-node{position:absolute;width:180px;height:74px}
+#game .phase6-tech-node .tc{width:100%;min-height:66px;max-height:74px;overflow:hidden}
+#game .phase6-tech-node .tc.known{border-color:#54966a}
+#game .phase6-tech-node .tc.open{border-color:#608bb5}
+#game .phase6-tech-node .tc.current{border-color:#d8b65c}
+#game .phase6-tech-node .tc.locked{border-color:#667080}
+@media(max-width:420px){#game .phase6-army-row{grid-template-columns:minmax(75px,1fr) minmax(44px,.5fr) minmax(42px,.45fr) auto;gap:3px}#game .phase6-army-row button[data-a="army-view"]{grid-column:4;grid-row:1}#game .phase6-army-row button[data-a="army"]{grid-column:4;grid-row:2}#game .phase6-army-row .phase6-army-name,#game .phase6-army-row .phase6-army-stat{grid-row:1/span 2}}
+
+/* Phase 6 quantity-first recruitment */
+.phase6-recruit-list{display:grid;gap:6px}.phase6-recruit-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;background:rgba(24,21,16,.55);border:1px solid #8e7748;border-radius:5px}.phase6-recruit-row img{width:54px;height:54px;object-fit:cover;border-radius:3px}.phase6-recruit-row .main{display:grid;gap:4px;min-width:0}.phase6-recruit-row select,#rec-destination{width:100%;min-width:0;background:#29251e;color:#f2dfb9;padding:5px;border:1px solid #89734d;border-radius:4px}.phase6-recruit-row small{opacity:.85}
+
+/* Phase 6 final: touch-sized tree controls and quantity-first recruitment */
+#game .phase6-tree-controls{display:flex;align-items:center;gap:6px;margin:6px 0;color:var(--ink-dim)}
+#game .phase6-tree-controls .mini{min-width:36px;min-height:34px}
+#game .phase6-tree-controls span{margin-left:auto;font-size:11px}
+#game .phase6-tree-scroll{overscroll-behavior:contain}
+#game .phase6-recruit-quantity{display:grid;gap:4px;font-size:11px;color:var(--ink)}
+#game .phase6-recruit-quantity input{width:100%;min-width:0;accent-color:#c8a65c;min-height:24px}
+#game .schip .res-icon,#game .chip .res-icon{flex-shrink:0;vertical-align:middle}

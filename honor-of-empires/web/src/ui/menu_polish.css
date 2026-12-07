@@ -156,3 +156,14 @@ body.no-motion #stage::before,body:has(#game:not([hidden])) #stage::before,body:
 body.no-motion .opening-loading-track i{animation:none;width:100%;background:#b69a60;}
 body.no-motion #game.opening-enter .modal:has(.opening-intro){animation:none;}
 @media(prefers-reduced-motion:reduce){.opening-loading-track i{animation:none;width:100%;background:#b69a60;}#game.opening-enter .modal:has(.opening-intro){animation:none;}}
+
+/* Phase 6: prevent nation dossier from inheriting narrow shared menu layout. */
+#stage-people .nation-dossier,#stage-people #chosen-collage{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#stage-people .chosen{width:100%;min-width:0;box-sizing:border-box}
+#stage-people .chosen-mid{flex:1 1 auto;min-width:0;max-width:100%}
+#stage-people .nation-hero-overlay{box-sizing:border-box;flex-wrap:wrap}
+#stage-people .nation-hero-overlay>div{flex:1 1 180px}
+#stage-people .nation-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+#stage-people .nation-facts dt,#stage-people .nation-facts dd{display:block;width:auto;min-width:0;max-width:none;white-space:normal;word-break:normal;overflow-wrap:break-word;writing-mode:horizontal-tb;letter-spacing:normal}
+#stage-people .nation-unit>div{min-width:0}
+#stage-people .nation-dossier{border-color:#ba9957;box-shadow:0 3px 16px #0005}

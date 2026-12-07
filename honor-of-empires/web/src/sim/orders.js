@@ -134,6 +134,18 @@ export function affordable(state, civId, cost, pending = [], excludeId) {
 
 /* ---------- validation (pure) ---------- */
 const ownsT = (state, civId, tid) => state.territories[tid]?.owner === civId;
+// Training completes in the city first. Attach only if the intended army remains eligible.
+export function attachTrainedRecruits(state, civId, territoryId, armyId, unitId, count) {
+  const a=state.armies[armyId];
+  if(!a || a.territoryId!==territoryId || validateOrder({type:'reinforce_army',civId,armyId,unitId,count,orderId:'training',expectedTurn:state.turn},state)!==true) return false;
+  const g=state.cities[territoryId].garrison, old=a.units[unitId]||0;
+  a.hp??={}; a.xp??={};
+  a.hp[unitId]=(old*(a.hp[unitId]??1)+count)/(old+count);
+  a.xp[unitId]=old*(a.xp[unitId]??0)/(old+count);
+  a.units[unitId]=old+count; g[unitId]-=count;
+  if(g[unitId]<=0)delete g[unitId];
+  return true;
+}
 export function validateOrder(o, state, pending = []) {
   if (!o || typeof o !== 'object') return 'Order must be an object';
   if (!PHASE.hasOwnProperty(o.type)) return `Unknown order type ${o.type}`;
@@ -294,6 +306,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'build': {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
+      if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (dup(p => p.territoryId === o.territoryId && p.buildingId === o.buildingId)) return 'Already ordered';
       if (!availableBuildings(state, o.territoryId).some(b => b.id === o.buildingId)) return 'Cannot build that here';
@@ -356,8 +369,9 @@ function validateBody(o, state, civ, dup) {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
-      if (!Number.isInteger(o.count || 1) || (o.count || 1) < 1 || (o.count || 1) > 20) return 'Count must be 1–20';
+      if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
+      if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a))return 'Choose a compatible army in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
       if (u.coastal && !terr(o.territoryId)?.coastal) return `${u.name}s need a coastal city`;
       return true;
@@ -794,8 +808,8 @@ export function applyOrder(state, o, ctx) {
       state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'upgrade', id: 'city_level', level: n.level, yearsLeft: 20, totalYears: 20 }); break; }
     case 'recruit': {
       const u = UNIT_BY_ID[o.unitId];
-      if (u.years === 0) { const g = state.cities[o.territoryId].garrison; g[o.unitId] = (g[o.unitId] || 0) + (o.count || 1); }
-      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: u.years, totalYears: u.years });
+      if (u.years === 0) { const g = state.cities[o.territoryId].garrison; g[o.unitId] = (g[o.unitId] || 0) + (o.count || 1); if(o.toArmyId)attachTrainedRecruits(state,o.civId,o.territoryId,o.toArmyId,o.unitId,o.count||1); }
+      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: u.years, totalYears: u.years, ...(o.toArmyId?{toArmyId:o.toArmyId,recruitOwner:o.civId}:{}) });
       break;
     }
     case 'upgrade_units': {

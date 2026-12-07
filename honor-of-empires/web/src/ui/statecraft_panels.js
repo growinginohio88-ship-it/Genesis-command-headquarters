@@ -111,7 +111,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
   const cap = lawCapacity(state, civId);
   const active = state.lawsAndDecisions?.[civId]?.laws || [];
   let h = `<div class="sec">LAWS · ${active.length}/${cap.total} IN FORCE</div><p class="note">Capacity: ${cap.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Laws in one group (for example military service or trade policy) replace each other.</p>`;
-  const cats = lawsByCategory();
+  const cats = lawsByCategory(state, civId);
   for (const [cat, list] of Object.entries(cats)) {
     if (category && cat !== category) continue;
     if (!list.length) continue;
@@ -131,7 +131,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
 export function decisionsPanelHtml(state, civId, { probe, category = null } = {}) {
   const LD = state.lawsAndDecisions?.[civId] || {};
   let h = '';
-  for (const [cat, list] of Object.entries(decisionsByCategory())) {
+  for (const [cat, list] of Object.entries(decisionsByCategory(state, civId))) {
     if (category && cat !== category) continue;
     if (!list.length) continue;
     h += `<div class="sec">${esc(cat.toUpperCase())} DECISIONS</div>`;
