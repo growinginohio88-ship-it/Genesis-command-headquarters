@@ -1150,3 +1150,28 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .hud-top .chip .gi-res{width:24px;height:24px}
 #game.imperial-prototype .sheet .option-help{vertical-align:middle;min-width:23px;min-height:23px;padding:0;margin-left:3px}
 #game.imperial-prototype .modal .card .row{min-height:36px}
+
+/* Imperial Beta 05 — recruitment, commander and resource detail */
+#game.imperial-prototype .phase5-recruit-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}
+#game.imperial-prototype .phase5-recruit-tabs .folder-tab{background:#cbb68f;color:#302619;border:1px solid #a18757;border-radius:5px;padding:6px 9px;font-weight:700;min-height:30px}
+#game.imperial-prototype .phase5-recruit-tabs .folder-tab.on{background:#564021;color:#fff1ce}
+#game.imperial-prototype .phase5-recruit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px}
+#game.imperial-prototype .phase5-recruit-card{min-width:0;padding:7px;border:1px solid #aa905f;border-radius:5px;background:#f5e8cb;display:flex;flex-direction:column;gap:5px;color:#342919}
+#game.imperial-prototype .phase5-unit-top{display:flex;align-items:center;gap:7px}
+#game.imperial-prototype .phase5-unit-top img{width:47px;height:55px;object-fit:cover;border-radius:3px;flex:none}
+#game.imperial-prototype .phase5-unit-top .rec-unit-info{flex:1;min-width:0}
+#game.imperial-prototype .phase5-recruit-card small{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#game.imperial-prototype .phase5-quantity label{display:flex;justify-content:space-between;font-size:11px}
+#game.imperial-prototype .phase5-quantity input{display:block;width:100%;min-height:27px;accent-color:#83602c}
+#game.imperial-prototype .phase5-recruit-card .act{min-height:30px}
+#game.imperial-prototype .phase5-recruit-card [data-recruit-error]:empty{display:none}
+#game.imperial-prototype .phase5-commander{display:flex;align-items:center;flex-direction:column;gap:2px;flex:none;padding:3px;border:1px solid #ad8d56;border-radius:5px;background:#ead8b4;color:#302619;cursor:pointer}
+#game.imperial-prototype .phase5-commander .gp-frame{width:35px;height:39px;display:grid;place-items:center;font-size:22px}
+#game.imperial-prototype .phase5-commander small{font-size:9px}
+#game.imperial-prototype .phase5-support-grid .roster-unit{border-color:#7c9c91}
+#game.imperial-prototype .phase5-support-grid .roster-unit img{max-width:36px}
+#game.imperial-prototype .phase5-dashboard-button{display:flex;flex-direction:column;align-items:flex-start;padding:7px;background:#f1dfbb;border:1px solid #ad8d56;color:#342919;border-radius:5px}
+#game.imperial-prototype .phase5-resource-hero{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#e6d0a6;border:1px solid #ad8d56;border-radius:6px}
+#game.imperial-prototype .phase5-resource-hero .gi{width:36px;height:36px}
+#game.imperial-prototype .phase5-resource-hero b{font-size:20px}
+#game.imperial-prototype .army-row-art>.act.danger{order:99;font-size:10px;min-width:0;min-height:24px;padding:3px 5px}
