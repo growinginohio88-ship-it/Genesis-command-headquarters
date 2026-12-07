@@ -387,7 +387,7 @@ for (const u of UNITS) {
 }
 // Beta 05: explicit foundational branches. Branches converge only as military technology changes roles.
 const CORE_LINES = [
- ['clubmen','warriors','stone_axe_raiders','copper_axemen','bronze_axemen','swordsmen','legionaries','men_at_arms','grenadiers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['clubmen','stone_axe_raiders','copper_axemen','bronze_axemen','swordsmen','legionaries','men_at_arms','grenadiers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
  ['bone_spears','fire_hardened_spears','spearmen','hoplites','pikemen','pike_and_shot','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
  ['slingers','archers','composite_archers','crossbowmen','musketeers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
  ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
@@ -401,6 +401,7 @@ const CORE_LINES = [
 ];
 const byUnit = Object.fromEntries(UNITS.map(u=>[u.id,u]));
 for(const line of CORE_LINES)for(let i=0;i<line.length-1;i++)if(byUnit[line[i]]&&byUnit[line[i+1]])byUnit[line[i]].upgradesTo=line[i+1];
+if(byUnit.warriors)byUnit.warriors.upgradesTo='stone_axe_raiders';
 const supportMen={ancient:80,bronze:100,iron:150,medieval:200,renaissance:250,industrial:500,modern:600,future:400};
 const standardMen={ancient:500,bronze:600,iron:800,medieval:1000,renaissance:2000,industrial:10000,modern:12000,future:10000};
 for(const u of UNITS){
