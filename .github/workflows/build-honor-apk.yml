@@ -23,9 +23,9 @@ on:
   workflow_dispatch:
     inputs:
       compact_media:
-        description: 'Experimental compact offline audio candidate (retains all tracks)'
+        description: 'Compact beta runtime (25 tracks; original media retained in source)'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
@@ -34,7 +34,8 @@ env:
   VERSION_CODE: "3"
   VERSION_NAME: "1.1"
   RELEASE_TAG: "honor-of-empires-test"
-  HOE_COMPACT_MEDIA: ${{ inputs.compact_media && '1' || '0' }}
+  HOE_COMPACT_MEDIA: '0'
+  HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
 
 jobs:
   build:
@@ -55,24 +56,26 @@ jobs:
       - name: Android SDK platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
-      - name: Install media encoder for compact candidate
-        if: inputs.compact_media
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install runtime media tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
 
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
         run: |
           npm ci --no-audit --no-fund
           npm run build:web
+          if [ "$HOE_BETA_COMPACT" = 1 ]; then /usr/bin/python3 tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
-          npx capacitor-assets generate --android || echo "::warning::icon generation failed; default icons used"
+          npx capacitor-assets generate --android
+          /usr/bin/python3 tools/install_approved_icon.py
+
           cp android-templates/variables.gradle android/variables.gradle
           grep -q "android.suppressUnsupportedCompileSdk" android/gradle.properties || echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           mkdir -p android/app/src/main/java/com/honorofempires/game
           cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
           npx cap sync android
-          # Lock the actual generated Capacitor activity to sensor landscape.
+          # Permit both physical orientations; the in-game setting can request a lock.
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           p = 'android/app/src/main/AndroidManifest.xml'
@@ -82,7 +85,7 @@ jobs:
           activities = [a for a in tree.findall('./application/activity') if a.get('{'+ns+'}name', '').endswith('MainActivity')]
           if len(activities) != 1:
               raise SystemExit('Expected exactly one Capacitor MainActivity')
-          activities[0].set('{'+ns+'}screenOrientation', 'sensorLandscape')
+          activities[0].set('{'+ns+'}screenOrientation', 'fullSensor')
           tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
@@ -138,6 +141,12 @@ jobs:
         with:
           name: honor-of-empires-build
           path: HonorOfEmpires-*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: honor-of-empires-APK-only
+          path: HonorOfEmpires-*-test.apk
+          compression-level: 0
+          if-no-files-found: error
 
   emulator-test:
     needs: build

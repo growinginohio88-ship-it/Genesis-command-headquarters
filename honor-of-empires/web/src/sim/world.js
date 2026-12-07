@@ -165,9 +165,9 @@ export function historicalNationAnchor(nation) {
  * Generate AI nations for the chosen density. Returns { civilizations, owners } without the player.
  * Deterministic for a given seed and settings.
  */
-export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random', nationSize = null, placement = null, people = null }) {
+export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classic', startEra = 'ancient', selectedNationId = null, aiMix = 'Random', nationSize = null, placement = null, people = null, homelandId = null, deferHomeland = false }) {
   if (placement==='Dated') return generateDatedWorld({seed,difficulty,startEra,selectedNationId,aiMix});
-  if (nationSize || placement) return generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize:nationSize||'Multiple',placement:placement||'Historical',people});
+  if (nationSize || placement) return generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize:nationSize||(startEra==='ancient'?'Single':'Multiple'),placement:placement||'Historical',people,homelandId,deferHomeland});
   const rng = createRng(hashString(`world:${seed}`));
   const share = AI_DENSITY[aiDensity] ?? AI_DENSITY.Medium;
   const avgSize = aiDensity === 'Low' ? 2.5 : aiDensity === 'Full' ? 8 : 5;
@@ -326,7 +326,7 @@ export function generateDatedWorld({seed,difficulty,startEra,selectedNationId,ai
 }
 
 // Explicit new-game controls. Legacy callers retain the original generator.
-export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize,placement,people}){
+export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,selectedNationId,aiMix,nationSize,placement,people,homelandId=null,deferHomeland=false}){
   if(!['Single','Multiple','Historical'].includes(nationSize))throw Error('Unknown starting nation size');
   if(!['Random','Historical'].includes(placement))throw Error('Unknown nation placement');
   const selected=selectedNationId?ROSTER.find(n=>n.id===selectedNationId):null;
@@ -340,16 +340,19 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
   const desiredPeople=selected?.people||people||'Plains People';
   const p=PEOPLES[desiredPeople]||PEOPLES['Plains People'];
   const candidates=pool.filter(id=>!p.coastal||terr(id).coastal);
-  const preferred=candidates.filter(id=>peopleOfLand(terr(id))===desiredPeople);
+  const terrainFor={'Arctic People':['arctic'],'Desert People':['desert'],'Mountain People':['mountains'],'Woodland People':['woodland','jungle'],'Plains People':['plains']};
+  const preferred=candidates.filter(id=>desiredPeople==='Coastal People'?terr(id).coastal:(terrainFor[desiredPeople]||[]).includes(terr(id).terrain));
   const geographic=placement==='Historical'&&selected;
   const point=geographic?historicalNationAnchor(selected):null;
   const distance=(id,pt)=>geoDistanceDegrees(terr(id).lon,terr(id).lat,pt[0],pt[1]);
-  const startPool=point?candidates:(preferred.length?preferred:candidates);
+  const startPool=startEra==='ancient'?preferred:(point?candidates:(preferred.length?preferred:candidates));
   const rankedHome=point?startPool.slice().sort((a,b)=>distance(a,point)-distance(b,point)||a.localeCompare(b)):startPool.slice().sort((a,b)=>a.localeCompare(b));
-  const home=point?rankedHome[0]:rankedHome[rng.int(rankedHome.length)];
+  const home=homelandId|| (point?rankedHome[0]:rankedHome[rng.int(rankedHome.length)]);
+  if (homelandId && startEra==='ancient' && !startPool.includes(homelandId)) throw Error('Choose a homeland matching your founding culture.');
   if(!home)throw Error('No valid starting homeland');
   const profile=selected&&historicalProfileFor(startEra,selected.name);
   const want=nationSize==='Single'?1:nationSize==='Historical'?(profile?.territories||Math.min(8,2+(ERAS.find(e=>e.id===startEra)?.index||0))):4;
+  if(startEra==='ancient'&&deferHomeland&&!homelandId) return {civs:{},owners:new Map(),eligible:rankedHome,playerTerritories:[],startingCount:want,deferredStart:true};
   reserved.add(home);
   const homeQueue=[home];
   while(homeQueue.length&&reserved.size<want){
@@ -528,7 +531,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   state.meta.seed = seed;
   state.newsLog = [];
   const rng = createRng(hashString(`init:${seed}`));
-  const generated = world ?? generateWorld({ ...settings, seed, people });
+  const generated = world && !world.deferredStart ? world : generateWorld({ ...settings, seed, people, homelandId });
   const { civs } = generated; const owners = new Map(generated.owners);
   const pTerr = terr(homelandId);
   if (!pTerr) throw new Error(`Unknown homeland ${homelandId}`);
@@ -561,7 +564,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   if (generated.playerTerritories) {
     if(!generated.playerTerritories.includes(homelandId))throw Error('Homeland is outside the reserved starting region');
     for(const id of generated.playerTerritories)if(!owners.has(id))owners.set(id,player.id);
-  } else if (start.index > 0 || settings.aiDensity === 'Full') {
+  } else if (start.index > 0) {
     const targetPlayerProvinces = start.index > 0 ? Math.min(8, 2 + start.index) : 4;
     const playerOwned = [homelandId];
     const capitals = new Set(Object.values(state.civilizations).map(c => c.capitalId).filter(Boolean));

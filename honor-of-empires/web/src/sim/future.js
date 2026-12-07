@@ -249,7 +249,7 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
 /* ---------- research hook: Future Tech is repeatable ---------- */
 /** Research needed for a tech (0.15): its listed cost, rising KNOWN_STEP for every tech of the same era already
  *  known — so collecting an era's bonuses makes the rest of it dearer, and racing to the breakthrough stays cheap. */
-export const KNOWN_STEP = 0.015;
+export const KNOWN_STEP = 0.005;
 export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;

@@ -1,0 +1,1 @@
+WO-026 runtime add-on for Honor of Empires. Extract at repository root, preserving paths and replacing only the empty wo026_media_manifest.js registry. All 30 five-second clips and posters are included; original masters remain separately preserved. Build verifies SHA-256 for every runtime file. Visual/device acceptance and total APK size remain to be checked.
