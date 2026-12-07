@@ -93,14 +93,21 @@ export function lapseInvalidLaws(state, civId, say) {
 }
 
 /* ---------- decisions ---------- */
-export function decisionsByCategory() {
+// With a player context, expose only discovered policies. Preserve the full catalog
+// for simulation/AI callers and keep previously enacted laws visible for repeal.
+function discoveredPolicy(state, civId, policy) {
+  if (!state || !civId) return true;
+  return !policy.requires || knows(state, civId, policy.requires) || (policy.alsoBy && knows(state, civId, policy.alsoBy));
+}
+export function decisionsByCategory(state = null, civId = null) {
   const out = Object.fromEntries(LAW_CATEGORIES.map(c => [c, []]));
-  for (const d of DECISIONS) if (!d.hidden) (out[d.category] ??= []).push(d);
+  for (const d of DECISIONS) if (!d.hidden && discoveredPolicy(state, civId, d)) (out[d.category] ??= []).push(d);
   return out;
 }
-export function lawsByCategory() {
+export function lawsByCategory(state = null, civId = null) {
   const out = Object.fromEntries(LAW_CATEGORIES.map(c => [c, []]));
-  for (const l of LAWS) (out[l.category] ??= []).push(l);
+  const active = state && civId ? lawsOf(state, civId) : [];
+  for (const l of LAWS) if (active.includes(l.id) || discoveredPolicy(state, civId, l)) (out[l.category] ??= []).push(l);
   return out;
 }
 
