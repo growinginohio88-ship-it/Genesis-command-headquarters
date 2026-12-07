@@ -31,8 +31,8 @@ permissions:
   contents: write
 
 env:
-  VERSION_CODE: "4"
-  VERSION_NAME: "1.1-beta04"
+  VERSION_CODE: "5"
+  VERSION_NAME: "1.1-beta05"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
