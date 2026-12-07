@@ -987,7 +987,7 @@ export class GameUI {
       const eraTag = ERA_BY_ID[u.era]?.name?.split(' ')[0] || '';
       const baseC = unitCost(st, pid, u.id);
       const batchC = Object.fromEntries(Object.entries(baseC).map(([k, val]) => [k, val * recQ]));
-      const batchMp = Math.round(unitManpower(u.id) * recQ * 10) / 10;
+      const batchMp = Math.round(unitManpower(u.id) * recQ * 1000) / 1000;
       const name=String(uu?.name||u.name||'Unit');
       const info=[u.text,uu?uuBonusText(uu):'',sup,b.length?'Strong against '+b.join(', '):'',w.length?'Weak against '+w.join(', '):'',v!==true?String(v):''].filter(Boolean).join(' · ');
       const cost=esc(plainCost(batchC)),soldiers=u.naval?recQ+' ships':u.air?recQ+' wings':(menPerUnit(u.id)*recQ).toLocaleString()+' personnel';
@@ -2105,7 +2105,7 @@ export class GameUI {
         + `<div class="acts">${Object.values(GALACTIC_DOCTRINES).map(gd => `<button class="act ${curDoc === gd.id ? 'primary' : ''}" data-a="set-galactic-doc" data-doc="${gd.id}" title="${esc(gd.text)}">${gd.icon} ${esc(gd.name.toUpperCase())}${curDoc === gd.id ? ' ✓' : ` · ✶${gd.cost}`}</button>`).join('')}</div>`
         + `<p class="note">${curDoc ? esc(GALACTIC_DOCTRINES[curDoc].text) : 'Choose a Galactic Military Doctrine. Tap any enemy territory at war to launch Orbital Drops, Orbital Plasma Barrages, Ion Cannon Shield-Breakers, or Sector Blockades.'}</p>`;
     }
-    if(domain!=='air')h += `<div class="sec">${domain==='fleet'?'FLEET':'ARMY'} LOGISTICS</div><div class="acts"><button class="act primary" data-a="upgrade-all-armies">⬆ UPGRADE ALL ELIGIBLE</button><button class="act" data-a="rearm-all-armies">⚔ REARM ALL IN CITIES</button></div>`;
+    if(domain!=='air')h += `<div class="sec">${domain==='fleet'?'FLEET':'ARMY'} LOGISTICS</div><div class="acts"><button class="act primary" data-a="upgrade-all-armies">⬆ UPGRADE ALL ELIGIBLE</button>${domain==='army'?'<button class="act" data-a="rearm-all-armies">⚔ REARM ALL IN CITIES</button>':''}</div>`;
     if(domain==='army')h += `<div class="sec">ARMIES</div>` + (armies.filter(a => !isFleet(a)).map(a => armyRow(st, a, pid, true, this)).join('') || '<p class="note">No field armies. Recruit in a city, then Raise Army from its garrison.</p>');
     if (domain==='fleet') h += `<div class="sec">FLEETS</div>` + (armies.filter(isFleet).map(a => armyRow(st, a, pid, true)).join('') || '<p class="note">No fleets. Build galleys in a city with a Harbor, then Raise Fleet.</p>');
     h += '<div class="sec">'+(domain==='fleet'?'PORT RESERVES':domain==='air'?'AIR BASES':'GARRISONS')+'</div>'+Object.values(st.territories).filter(t=>t.owner===pid).map(t=>{const c=st.cities[t.id];if(!c)return '';const units=Object.fromEntries(Object.entries(c.garrison||{}).filter(([u,n])=>n>0&&(domain==='fleet'?UNIT_BY_ID[u]?.naval:domain==='air'?UNIT_BY_ID[u]?.air:!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air)));if(!unitCount(units))return '';return `<div class="row"><div class="main"><b>${esc(c.name.toUpperCase())}</b><span>${unitList(units)}</span></div><button class="act" data-a="recruit-menu" data-t="${t.id}">RECRUIT</button>${domain==='army'?'<button class="act" data-a="form-menu" data-t="'+t.id+'">RAISE ARMY</button>':domain==='fleet'?'<button class="act" data-a="fleet-menu" data-t="'+t.id+'">RAISE FLEET</button>':''}</div>`;}).join('');
@@ -2273,10 +2273,11 @@ export class GameUI {
     const a = b.dataset.a, st = this.st;
     if (a === 'order') { const o = JSON.parse(b.dataset.o); if (o.type === 'research') for (const p of this.pendingFor(x => x.type === 'research')) this.s.cancel(p.orderId); this.order(o); return; }
     if (a === 'auto-toggle') { this.toggleAuto(b.dataset.kind, b.dataset.id); return; }
-    if(a==='appoint-general'){const army=st.armies[b.dataset.id];if(!army||army.owner!==this.s.playerId)return;this.pickLeader={kind:'army',id:army.id,from:this.panel,appointmentOnly:true};this.phase5RealmDetail=null;this.tab.realm='people';this.openPanel('realm');return;}
+    if(a==='appoint-general'){const army=st.armies[b.dataset.id];if(!army||army.owner!==this.s.playerId)return;this.pickLeader={kind:'army',id:army.id,from:this.panel,appointmentOnly:true};this.phase5RealmDetail=null;this.tab.realm='people';this.tab.realmHub='society';this.openPanel('realm');return;}
     if (a === 'pick-cancel') { this.endPick(); return; }
     if (a === 'pick-leader') {
       const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : 'general';
+      if(P.appointmentOnly&&!P.confirmed){const incumbent=st.armies[P.id]?.generalId;if(incumbent&&incumbent!==gp.id){this.confirmAction('Replace commander?','The current commander returns to the Great People pool.',()=>{P.confirmed=true;b.click();});return;}}
       if (!(gp.role === role && String(gp.assignment) === String(P.id))) { const r = this.order({ type: 'assign_gp', gpId: gp.id, role, targetId: P.id }); if (!r.accepted) { this.toast(r.reason || 'Cannot appoint.', true); return; } }
       if(P.appointmentOnly){this.toast(gp.name+' appointed.');this.endPick();return;}
       const r2 = this.order(P.kind === 'terr' ? { type: 'set_automation', territoryId: P.id, enabled: true } : { type: 'set_army_auto', armyId: P.id, enabled: true });
@@ -2292,7 +2293,7 @@ export class GameUI {
     if(a==='city-territory'){this.selTerr=b.dataset.t;this.openPanel('territory');return;}
     if(a==='relieve-leader'){this.order({type:'assign_gp',gpId:b.dataset.gp,role:'none'});return;}
     if (a === 'city') { this.selTerr=b.dataset.t;this.panel='cityview';this.cityView=b.dataset.t;this.citySection='build';this.$('sheet').classList.add('open');this.applySnap(false);this.$('sheet-tabs').innerHTML='';this.rerenderCity=()=>{this.$('sheet-title').textContent=this.st.cities[this.cityView].name;this.$('sheet-rename').hidden=false;this.$('sheet-b').innerHTML=this.vCity(this.cityView);};this.rerenderCity();return; }
-    if (a === 'recruit-menu') { this.panel = 'cityview'; this.$('sheet-rename').hidden=true; this.$('sheet-tabs').innerHTML = ''; this.$('sheet-title').textContent = `Recruit · ${st.cities[b.dataset.t].name}`; this.cityView = b.dataset.t; this.rerenderCity = () => { this.$('sheet-b').innerHTML = this.vRecruit(this.cityView); }; this.rerenderCity(); this.$('sheet').classList.add('open'); this.applySnap(false); return; }
+    if (a === 'recruit-menu') { this.panel = 'cityview'; this.$('sheet-rename').hidden=true; this.$('sheet-tabs').innerHTML = ''; this.$('sheet-title').textContent = `Recruit · ${st.cities[b.dataset.t].name}`; this.cityView = b.dataset.t; if(this.tab.military==='fleet'&&this.recruitBranch==='all')this.recruitBranch='naval'; this.rerenderCity = () => { this.$('sheet-b').innerHTML = this.vRecruit(this.cityView); }; this.rerenderCity(); this.$('sheet').classList.add('open'); this.applySnap(false); return; }
     if (a === 'wonder-menu') { this.panel = 'cityview'; this.$('sheet-rename').hidden=true; this.$('sheet-tabs').innerHTML = ''; this.$('sheet-title').textContent = `Wonders · ${st.cities[b.dataset.t].name}`; this.cityView = b.dataset.t; this.rerenderCity = () => { this.$('sheet-b').innerHTML = this.vCityWonders(this.cityView); }; this.rerenderCity(); this.$('sheet').classList.add('open'); this.applySnap(false); return; }
     if (a === 'customize-banner') { this.openBannerCustomizer(); return; }
     if (a === 'fleet-menu') { const g = st.cities[b.dataset.t].garrison; const ships = {}; let tot = 0; for (const [u, n] of Object.entries(g || {})) if (UNIT_BY_ID[u]?.naval && n > 0) { ships[u] = n; tot += n; } if (tot) this.order({ type: 'form_army', territoryId: b.dataset.t, units: ships }, `A fleet of ${tot} warships will put to sea from ${st.cities[b.dataset.t].name} at End Turn.`); return; }
@@ -2469,7 +2470,7 @@ export class GameUI {
     if (a === 'upgrade-all-armies') {
       let n = 0;
       this.s.batch(() => { for (const ar of Object.values(st.armies)) {
-        if (ar.owner !== this.s.playerId) continue;
+        if(ar.owner!==this.s.playerId||isFleet(ar)!==(this.tab.military==='fleet'))continue;
         for (const u of Object.keys(ar.units || {})) {
           if (!upgradeTarget(st, this.s.playerId, u)) continue;
           const r = this.s.order({ type: 'upgrade_units', armyId: ar.id, unitId: u });
