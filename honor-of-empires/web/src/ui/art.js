@@ -808,6 +808,25 @@ function phase6Flag(id){
  case 'nat_modern_191':case 'nat_industrial_161':{const stripes=Array.from({length:13},(_,i)=>rect(0,i*24/13,36,24/13,i%2?'#fff':'#b22234')).join('');const rows=id==='nat_modern_191'?9:8;return stripes+rect(0,0,15,24*7/13,'#3c3b6e')+Array.from({length:rows},(_,r)=>Array.from({length:rows===8?6:r%2?5:6},(_,c)=>star(1.25+c*2.5+(rows===9&&r%2?1.25:0),.8+r*(11.6/(rows-1)),.48,'#fff')).join('')).join('');}
  case 'nat_industrial_162':return h('#141414','#fff','#c52230');
  case 'nat_industrial_166':return field('#e30a17')+circle(14,12,6.2,'#fff')+circle(16,12,4.9,'#e30a17')+star(23,12,3,'#fff');
+
+ case 'nat_modern_183':return field('#fff')+rect(0,0,9,24,'#d80621')+rect(27,0,9,24,'#d80621')+'<path fill="#d80621" d="M18 3l2 5 2-1-1 5 4-2 1 3 2 1-6 4 1 2-4-1v3h-2v-3l-4 1 1-2-6-4 2-1 1-3 4 2-1-5 2 1z"/>';
+ case 'nat_industrial_158':return v('#c8102e','#fff','#c8102e');
+ case 'nat_industrial_156':return v('#008c45','#fff','#cd212a')+rect(15,8,6,8,'#d21f35')+rect(17,8,2,8,'#fff')+rect(15,11,6,2,'#fff');
+ case 'nat_industrial_159':case 'nat_modern_188':return h('#239f40','#fff','#da0000')+circle(18,12,2.1,id==='nat_modern_188'?'#da0000':'#d4a32c');
+ case 'nat_industrial_160':case 'nat_modern_189':return field('#182e53')+'<path d="M3 2L29 12H13L32 22H3Z" fill="#dc143c" stroke="#003893" stroke-width="1.6"/>'+circle(9,9,2.4,'#fff')+circle(10,7.8,2,'#dc143c')+star(10,18,3,'#fff');
+ case 'nat_modern_190':return h('#078930','#fcdd09','#da121a')+circle(18,12,6,'#0f47af')+star(18,12,4.5,'#fcdd09');
+ case 'nat_modern_194':return field('#00afca')+circle(20,10,4,'#fec50c')+'<path d="M11 15Q20 20 29 15L20 19Z" fill="#fec50c"/>'+rect(3,2,1.8,20,'#fec50c');
+ case 'nat_industrial_167':return field('#176b42')+circle(18,12,8,'#fff')+circle(20,12,6.2,'#176b42')+[[19,8],[23,12],[19,16]].map(([x,y])=>star(x,y,1.5,'#fff')).join('');
+ case 'nat_modern_198':return h('#ce1126','#fff','#111')+'<path d="M12 10L18 12L24 10L22 16H14Z" fill="#c6a34f"/>';
+ case 'nat_modern_200':return field('#c1272d')+'<path d="M18 5L22 17L12 9H24L14 17Z" fill="none" stroke="#006233" stroke-width="1.3"/>';
+ case 'nat_modern_202':return field('#fff')+circle(18,12,5,'#cd2e3a')+'<path d="M13 12a5 5 0 0 0 10 0a2.5 2.5 0 0 0-5 0a2.5 2.5 0 0 1-5 0Z" fill="#0047a0"/>'+[[7,5,-45],[29,5,45],[7,19,45],[29,19,-45]].map(([x,y,a],i)=>'<g transform="translate('+x+' '+y+') rotate('+a+')">'+[-2,0,2].map((v,j)=>j===1&&i!==0?rect(-3,v,2.5,1,'#111')+rect(.5,v,2.5,1,'#111'):rect(-3,v,6,1,'#111')).join('')+'</g>').join('');
+ case 'nat_industrial_172':case 'nat_modern_203':return field('#aa151b')+rect(0,6,36,12,'#f1bf00')+rect(9,9,3,6,'#aa151b');
+ case 'nat_industrial_173':return field('#da291c')+rect(0,0,14.4,24,'#006600')+circle(14.4,12,4,'#ffdf00')+rect(13,9,3,6,'#fff');
+ case 'nat_industrial_175':case 'nat_modern_205':return field('#012169')+'<g transform="scale(.5)">'+jack+'</g>'+[[9,18,3],[26,5,2],[22,12,1.8],[30,11,2],[26,19,2],[29,15,1]].map(([x,y,r])=>star(x,y,r,'#fff')).join('');
+ case 'nat_industrial_178':case 'nat_modern_207':return field('#009739')+'<path d="M18 3L33 12L18 21L3 12Z" fill="#ffdf00"/>'+circle(18,12,5.5,id==='nat_modern_207'?'#002776':'#176b42')+(id==='nat_modern_207'?'<path d="M13 10Q19 9 23 14" fill="none" stroke="#fff" stroke-width="1.5"/>':'<path d="M14 10L15 13H21L22 10L19 11L18 8L17 11Z" fill="#ffdf00"/>');
+ case 'nat_industrial_180':return field('#563c78')+rect(0,11,36,2,'#fff')+[5,12,24,31].map(x=>rect(x-2,8,4,8,'#fff')).join('')+'<path d="M18 4L23 13H20L23 17H13L16 13H13Z" fill="#fff"/>';
+ case 'offshoot_009':return h('#111','#fff','#ce2028');
+ case 'offshoot_014':return field('#fcd116')+rect(0,12,36,6,'#003893')+rect(0,18,36,6,'#ce1126');
  default:return '';
  }
 }
