@@ -20,8 +20,9 @@ test('core UI uses only three army tabs, explicit menu and plain recruitment cos
  const s=readFileSync(root+'src/ui/game_ui.js','utf8');
  assert.ok(s.includes("[['roster','Roster'],['orders','Orders'],['manage','Manage']]"));
  assert.ok(s.includes('id="imperial-settings" aria-label="Menu"'));
- assert.ok(s.includes('esc(plainCost(orderCost'));
- assert.ok(s.includes('data-rec-branch'));
+ assert.ok(s.includes('esc(plainCost(batchC))'));
+ assert.ok(s.includes('data-recruit-slider'));
+ assert.ok(s.includes('phase5-recruit-tabs'));
 });
 
 test('Beta 03 exposes floating utilities, city navigation, and explicit destructive confirmation',()=>{
@@ -76,4 +77,32 @@ test('Beta 04 menu, tech branch organization, HQ triage and victory rules',()=>{
  assert.ok(!victory.includes('state.turn > 5'));
  assert.ok(!victory.includes('state.turn > 10'));
  assert.ok(map.includes('z>=1.65'));
+});
+
+test('Beta 05: unit branches, support size, obsolete validation and first-turn constitution',async()=>{
+ const {Session,previewWorld}=await import('../honor-of-empires/web/src/sim/session.js');
+ const {UNIT_BY_ID}=await import('../honor-of-empires/web/src/data/rules.js');
+ const {unitManpower,menPerUnit,modernUnitTarget,unitObsolete,availableUnits,supportOf}=await import('../honor-of-empires/web/src/sim/effects.js');
+ const {validateOrder}=await import('../honor-of-empires/web/src/sim/orders.js');
+ const opts={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:'ancient',selectedNationId:null,people:'Woodland People',seed:4242};
+ const pv=previewWorld(opts),session=Session.newGame({settings:opts,people:opts.people,playerName:'Beta 05 Realm',homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+ const pid=session.playerId,tid=session.state.civilizations[pid].capitalId;
+ const snapshot=structuredClone(session.state);snapshot.research[pid].known.push('iron_working');
+ // The cultural special case is allowed; a standard club formation has an unlocked later generation.
+ assert.ok(modernUnitTarget(snapshot,pid,'clubmen'));
+ if(unitObsolete(snapshot,pid,'clubmen')){
+  assert.ok(!availableUnits(snapshot,pid).some(u=>u.id==='clubmen'));
+  assert.match(validateOrder({type:'recruit',civId:pid,territoryId:tid,unitId:'clubmen',count:1,orderId:'probe',expectedTurn:0},snapshot,[]),/Obsolete/);
+ }
+ assert.equal(unitManpower('rifle_division')*1000,menPerUnit('rifle_division'));
+ assert.ok(menPerUnit('tribal_healers')<menPerUnit('clubmen'));
+ assert.equal(supportOf({tribal_healers:1}).casualtyPct,0);
+ assert.ok(supportOf({clubmen:4,tribal_healers:1}).casualtyPct<0);
+ const gov=session.state.civilizations[pid].government==='chiefdom'?'tribal_despotism':'chiefdom';
+ const influence=session.state.resources[pid].influence;
+ assert.equal(session.order({type:'set_government',govId:gov}).accepted,true);
+ assert.equal(session.state.civilizations[pid].government,gov);
+ assert.equal(session.state.resources[pid].influence,influence);
+ assert.equal(session.state.turn,0);
+ assert.equal(session.pending.length,0);
 });
