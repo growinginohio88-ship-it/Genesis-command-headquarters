@@ -988,3 +988,12 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 
 /* Phase 6 quantity-first recruitment */
 .phase6-recruit-list{display:grid;gap:6px}.phase6-recruit-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px;background:rgba(24,21,16,.55);border:1px solid #8e7748;border-radius:5px}.phase6-recruit-row img{width:54px;height:54px;object-fit:cover;border-radius:3px}.phase6-recruit-row .main{display:grid;gap:4px;min-width:0}.phase6-recruit-row select,#rec-destination{width:100%;min-width:0;background:#29251e;color:#f2dfb9;padding:5px;border:1px solid #89734d;border-radius:4px}.phase6-recruit-row small{opacity:.85}
+
+/* Phase 6 final: touch-sized tree controls and quantity-first recruitment */
+#game .phase6-tree-controls{display:flex;align-items:center;gap:6px;margin:6px 0;color:var(--ink-dim)}
+#game .phase6-tree-controls .mini{min-width:36px;min-height:34px}
+#game .phase6-tree-controls span{margin-left:auto;font-size:11px}
+#game .phase6-tree-scroll{overscroll-behavior:contain}
+#game .phase6-recruit-quantity{display:grid;gap:4px;font-size:11px;color:var(--ink)}
+#game .phase6-recruit-quantity input{width:100%;min-width:0;accent-color:#c8a65c;min-height:24px}
+#game .schip .res-icon,#game .chip .res-icon{flex-shrink:0;vertical-align:middle}
