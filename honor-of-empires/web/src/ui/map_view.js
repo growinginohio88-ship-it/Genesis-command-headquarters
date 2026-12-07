@@ -41,6 +41,7 @@ import { roadLine, followRoads } from '../sim/roadnet.js';
 import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
+import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
@@ -714,11 +715,10 @@ export class MapView {
   }
   /** On-screen width of a city sprite: grows with its level and with zoom, never wider than its land. */
   cityWidth(g, city, s) {
-    const zf = Math.max(1, Math.min(4, this.cam.z / 3.2));
-    return Math.max(16, Math.min(g.inner * s * 0.6, (14 + (city?.level || 1) * 4) * zf));
+    return cityMiniatureWidth(city?.level, this.cam.z, g.inner*s);
   }
   /** Radius of a city's icon in the zoomed-out view: capitals and great cities read larger. */
-  cityIconR(city, capital) { return Math.min(19, (capital ? 10 : 7.5) + (city.level || 1) * 1.2 + Math.max(0, this.cam.z - LOD.ICONS_START) * 2.6); }
+  cityIconR(city, capital) { return cityDotRadius(capital); }
   /** A tappable thing on the map: tapping it opens its pop-up. */
   hit(x, y, r, info) { this.hits.push({ x, y, r, info }); }
   /** Army sprite scale with zoom (also used to space armies beside a city). */
@@ -931,49 +931,72 @@ export class MapView {
     }
   }
   drawLabels(ctx, vis, s) {
-    const st = this.state; if (!st) return;
-    const z = this.cam.z;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (z < 3.2) {
-      if (this.mode === 'terrain') return;   // terrain mode is the land itself: no nation names
-      // cities as detailed icons once there is room to tell them apart (borders only further out)
-      const ia = sprAlpha(z, LOD.ICONS_START, LOD.ICONS_FULL);
-      if (ia > 0) {
-        const list = [];
-        for (const g of vis) {
-          if (!this.isExplored(g.id)) continue;
-          const kt = this.knownTerritory(g.id); if (!kt?.owner) continue;
-          const seen = this.isVisible(g.id), city = seen ? st.cities[g.id] : kt.cityName ? { name: kt.cityName, level: kt.cityLevel || 1, ruins: kt.ruins } : null;
-          const civ = st.civilizations[kt.owner]; if (!city || !civ) continue;
-          list.push({ g, city, civ, cap: civ.capitalId === g.id });
-        }
-        list.sort((p, q) => (q.cap - p.cap) || ((q.city.level || 1) - (p.city.level || 1)));
-        const placed = [];
-        ctx.save(); ctx.globalAlpha = ia;
-        for (const { g, city, civ, cap } of list) {
-          const r = this.cityIconR(city, cap), p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y - r * 0.6;
-          if (x < -r || x > this.CW + r || y < -r || y > this.CH + r) continue;
-          if (placed.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + 1)) continue;   // keep the map legible: no stacked icons
-          const img = citySprite(civ, g.id, city); if (!img) continue;
-          placed.push({ x, y, r });
-          drawMedallion(ctx, img, r, RING[this.armyRelation(st, civ)], cap, x, y);
-          this.hit(x, y, r, { kind: 'city', tid: g.id, img });
-          // its most pressing status (siege, plague, unrest…) as a small badge on the rim (0.35)
-          const top = this.isVisible(g.id) ? this.statusesOf(g.id).find(q => STATUS[q.id].major) : null;
-          if (top) this.drawStatus(ctx, top, x + r * 0.78, y - r * 0.72, Math.max(12, r * 0.95), g.id);
-          // Release 1.0: a world wonder built or rising here
-          const wm = wonderAtTerritory(st, g.id);
-          if (wm && wm.wonder && (this.isVisible(g.id) || wm.status === 'built')) {
-            const wx = x + r + 9, wy = y + r * 0.2;
-            ctx.save(); ctx.beginPath(); ctx.arc(wx, wy, wm.status === 'built' ? 8.5 : 7, 0, Math.PI * 2);
-            ctx.fillStyle = wm.status === 'built' ? 'rgba(246, 206, 98, 0.94)' : 'rgba(218, 146, 54, 0.85)'; ctx.fill();
-            ctx.lineWidth = 1.6; ctx.strokeStyle = wm.status === 'built' ? '#2c1d04' : '#fff2c2'; ctx.stroke();
-            this.drawWonderSilhouette(ctx, wm.wonder.id, wx, wy, wm.status === 'built' ? 7 : 5.5, wm.wonder.glyph || '★');
-            ctx.restore();
-          }
-        }
-        ctx.restore();
+    const st=this.state, z=this.cam.z;
+    this.cityMarkerLayout=new Map();
+    if(!st)return;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const entries=[];
+    if(z>=CITY_DOT_ZOOM && (z>=CITY_MODEL_ZOOM || this.mode!=='terrain')) {
+      for(const g of vis) {
+        if(!this.isExplored(g.id))continue;
+        const kt=this.knownTerritory(g.id);if(!kt?.owner)continue;
+        const seen=this.isVisible(g.id),city=seen?st.cities[g.id]:kt.cityName?{name:kt.cityName,level:kt.cityLevel||1,ruins:kt.ruins}:null;
+        const civ=st.civilizations[kt.owner];if(!city||!civ)continue;
+        const p=this.toScreenFlat(g.lx,g.ly);
+        if(p.x< -50||p.x>this.CW+50||p.y< -50||p.y>this.CH+50)continue;
+        const w=this.cityWidth(g,city,s),img=z>=CITY_MODEL_ZOOM?citySprite(civ,g.id,city):null;
+        const h=img&&img.width?w*img.height/img.width:0;
+        entries.push({id:g.id,g,city,civ,seen,cap:civ.capitalId===g.id,level:city.level||1,x:p.x,y:p.y,width:w,height:h,hasArt:!!img,img});
       }
+    }
+    this.cityMarkerLayout=layoutCityMarkers(entries,z);
+    // Render miniatures first and dots last. All markers share the unmodified territory anchor.
+    const drawOrder=[...entries].sort((a,b)=>Number(this.cityMarkerLayout.get(b.id).mode==='sprite')-Number(this.cityMarkerLayout.get(a.id).mode==='sprite')||a.y-b.y||Number(a.cap)-Number(b.cap));
+    for(const e of drawOrder) {
+      const {g,city,civ,seen,cap,img,x,y}=e,m=this.cityMarkerLayout.get(e.id);
+      if(m.mode==='hidden')continue;
+      const relation=this.armyRelation(st,civ),selected=this.selected===g.id;
+      const info={kind:'city',tid:g.id,img:img||undefined};
+      const model=m.mode==='sprite';
+      let mx=x-m.r-6,my=y-3,ny=y+m.r+7;
+      if(model) {
+        const {w,h,bounds}=m;
+        ctx.save();
+        // Ground shadow is centered at the city coordinate, not at an offset display marker.
+        ctx.fillStyle='rgba(10,8,5,.23)';ctx.beginPath();ctx.ellipse(x,y,w*.43,Math.max(2,w*.10),0,0,7);ctx.fill();
+        if(city.walls||selected){ctx.strokeStyle=selected?'#fff3c4':'rgba(246,227,161,.75)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,w*.47,w*.12,0,0,7);ctx.stroke();}
+        ctx.drawImage(img,bounds.left,bounds.top,w,h);ctx.restore();
+        this.hit(x,y,Math.max(7,w*.25),info);
+        // The upper silhouette remains tappable without relocating the ground anchor.
+        this.hit(x,y-h*.32,Math.max(7,w*.32),info);
+        ny=bounds.bottom+7;mx=bounds.left-4;my=bounds.top+h*.32;
+      } else {
+        ctx.save();ctx.beginPath();ctx.arc(x,y,m.r,0,7);ctx.fillStyle=city.ruins?'#807769':CITY_DOT_COLORS[relation]||CITY_DOT_COLORS.neutral;ctx.fill();
+        ctx.strokeStyle=selected?'#f6d56a':'rgba(15,12,9,.92)';ctx.lineWidth=selected?2:1.2;ctx.stroke();
+        if(cap){ctx.beginPath();ctx.arc(x,y,m.r+1.7,0,7);ctx.strokeStyle=selected?'#f6d56a':'rgba(246,227,161,.88)';ctx.lineWidth=1;ctx.stroke();}
+        ctx.restore();this.hit(x,y,m.r,info);
+      }
+      // At close zoom, names and statuses accompany models; crowded dots stay uncluttered.
+      if(z>=CITY_MODEL_ZOOM&&(model||selected)) {
+        const size=Math.max(9,Math.min(13,g.inner*s*.18));
+        ctx.font=`600 ${size}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.fillStyle='rgba(255,255,255,.92)';
+        ctx.strokeText(city.name,x,ny);ctx.fillText(city.name,x,ny);
+        if(seen) {
+          const list=this.statusesOf(g.id).slice(0,model?3:1),bs=Math.max(12,Math.min(20,10+z));
+          list.forEach((q,i)=>this.drawStatus(ctx,q,mx-bs*.2,my-i*(bs+2),bs,g.id));
+          if(city.siege&&model)this.fxSieges.push({x,y:y-6,w:m.w});
+          if(st.territories[g.id].blockadedBy){ctx.font='700 12px system-ui,sans-serif';ctx.fillStyle='#ff6b5b';ctx.fillText('⚓',mx-(list.length?bs+2:0),my);}
+        }
+        const wm=wonderAtTerritory(st,g.id);
+        if(wm?.wonder&&(seen||wm.status==='built')) {
+          const wx=x+(model?m.w/2:m.r)+6,wy=y-5;
+          ctx.save();ctx.beginPath();ctx.arc(wx,wy,6.5,0,7);ctx.fillStyle=wm.status==='built'?'rgba(246,206,98,.94)':'rgba(218,146,54,.85)';ctx.fill();
+          ctx.lineWidth=1.3;ctx.strokeStyle='#2c1d04';ctx.stroke();this.drawWonderSilhouette(ctx,wm.wonder.id,wx,wy,5,wm.wonder.glyph||'★');ctx.restore();
+        }
+      }
+    }
+    if(z<CITY_MODEL_ZOOM) {
+      if(this.mode==='terrain')return;
       // nation names at the centre of their land
       const groups = new Map();
       for (const id of Object.keys(st.territories)) { const owner = this.knownTerritory(id)?.owner; if (!owner) continue; const g = GEO.byId.get(id); if (!g) continue; const e = groups.get(owner) || { x: 0, y: 0, w: 0, n: 0 }; e.x += g.lx * g.area; e.y += g.ly * g.area; e.w += g.area; e.n++; groups.set(owner, e); }
@@ -989,50 +1012,13 @@ export class MapView {
         ctx.strokeText(txt, p.x, p.y); ctx.fillText(txt, p.x, p.y);
       }
     } else {
-      for (const g of vis) {
-        if (g.inner * s < 16 || !this.isExplored(g.id)) continue;
-        const p = this.toScreenFlat(g.lx, g.ly);
-        if (p.x < -40 || p.x > this.CW + 40 || p.y < -10 || p.y > this.CH + 10) continue;
-        // in sight: the live city; out of sight: the city as last seen (name, size, ruin)
-        const kt = this.knownTerritory(g.id) || {}, seen = this.isVisible(g.id);
-        const city = seen ? st.cities[g.id] : kt.cityName ? { name: kt.cityName, level: kt.cityLevel || 1, ruins: kt.ruins } : null;
-        const name = city && kt.owner ? city.name : g.name;
-        const size = Math.max(9, Math.min(14, g.inner * s * 0.18));
-        let ny = p.y + 6;
-        if (city && kt.owner) {
-          // the city itself (0.32 map package): owner's era and culture; burning under siege, rubble when razed
-          const civ = st.civilizations[kt.owner];
-          const img = civ ? citySprite(civ, g.id, city) : null;
-          const a = img ? sprAlpha(z, LOD.CITY_SPRITE_START, LOD.CITY_SPRITE_FULL) : 0;
-          const w = this.cityWidth(g, city, s), h = img ? w * img.height / img.width : 0;
-          let mx = p.x - 9, my = p.y - 7;
-          if (a > 0) {
-            ctx.save(); ctx.globalAlpha = a;
-            if (city.walls) { ctx.strokeStyle = 'rgba(246,227,161,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, w * 0.5, w * 0.17, 0, 0, 7); ctx.stroke(); }
-            ctx.drawImage(img, p.x - w / 2, p.y + 3 - h, w, h);
-            ctx.restore();
-            ny = p.y + 11; mx = p.x - w / 2 - 6; my = p.y + 3 - h * 0.6;
-            if (a >= 0.5) this.hit(p.x, p.y + 3 - h * 0.45, Math.max(10, w * 0.45), { kind: 'city', tid: g.id, img });
-          }
-          if (a < 1 && img) {
-            // the zoomed-out icon fading into the city
-            const cap = civ.capitalId === g.id, r = this.cityIconR(city, cap), y = p.y - r * 0.6;
-            ctx.save(); ctx.globalAlpha = 1 - a;
-            drawMedallion(ctx, img, r, RING[this.armyRelation(st, civ)], cap, p.x, y);
-            ctx.restore();
-            if (a < 0.5) { this.hit(p.x, y, r, { kind: 'city', tid: g.id, img }); ny = p.y + r * 0.4 + 7; mx = p.x - r - 8; my = y; }
-          }
-          // status badges (0.35) stacked beside the city; a blockade keeps its anchor
-          if (seen) {
-            const list = this.statusesOf(g.id).slice(0, a >= 0.5 ? 3 : 1), bs = Math.max(15, Math.min(24, 12 + z * 1.2));
-            list.forEach((q, i) => this.drawStatus(ctx, q, mx - bs * 0.2, my - i * (bs + 2), bs, g.id));
-            if (city.siege && a > 0) { const smk = this.toScreenFlat(g.lx, g.ly); this.fxSieges.push({ x: smk.x, y: smk.y - 6, w: this.cityWidth(g, city, s) }); }
-            if (st.territories[g.id].blockadedBy) { ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#ff6b5b'; ctx.fillText('⚓', mx - (list.length ? bs + 2 : 0), my); }
-          }
-        }
-        ctx.font = `600 ${size}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = 'rgba(255,255,255,.92)';
-        ctx.strokeText(name, p.x, ny); ctx.fillText(name, p.x, ny);
+      // Unsettled provinces retain their own geographic labels.
+      for(const g of vis) {
+        if(this.cityMarkerLayout.has(g.id)||g.inner*s<16||!this.isExplored(g.id))continue;
+        const p=this.toScreenFlat(g.lx,g.ly);if(p.x< -40||p.x>this.CW+40||p.y< -10||p.y>this.CH+10)continue;
+        const size=Math.max(9,Math.min(14,g.inner*s*.18));
+        ctx.font=`600 ${size}px "Cormorant Garamond", "HOE Serif", Georgia, serif`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.fillStyle='rgba(255,255,255,.92)';
+        ctx.strokeText(g.name,p.x,p.y+6);ctx.fillText(g.name,p.x,p.y+6);
       }
     }
   }
@@ -1070,7 +1056,8 @@ export class MapView {
           ctx.beginPath(); ctx.ellipse(x,y,Math.max(3,w*.30),Math.max(2,w*.11),0,0,Math.PI*2);
           ctx.fillStyle = ruin ? '#766e60' : owner ? hsl(owner.color) : '#cfc6a8'; ctx.fill();
           ctx.strokeStyle = 'rgba(25,16,4,.9)'; ctx.lineWidth = 1; ctx.stroke();
-          if (art.base) {
+          const showTownArt=z>=3.2&&w>=10&&!!art.base;
+          if (showTownArt) {
             const [sx,sy,sw,sh]=townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=y-h+2;
             ctx.globalAlpha = ruin ? .48 : plan && !town ? .62 : 1;
             ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
@@ -1082,7 +1069,7 @@ export class MapView {
           }
           ctx.restore();
           if (names) { const label=site.n;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.fillStyle='#f3e6c4';ctx.strokeText(label,x,y+3);ctx.fillText(label,x,y+3); }
-          this.hit(x,y-w*.22,Math.max(7,w*.54),{kind:'town',tid:g.id,site:i,img:art.base||undefined,townArtStatus:status});
+          this.hit(x,showTownArt?y-w*.22:y,showTownArt?Math.max(7,w*.54):r,{kind:'town',tid:g.id,site:i,img:art.base||undefined,townArtStatus:status});
         } else {
           ctx.beginPath(); ctx.arc(p.x,p.y,r0*.8,0,Math.PI*2);
           ctx.setLineDash([2,2]);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(243,230,196,.75)';ctx.stroke();ctx.setLineDash([]);
@@ -1306,7 +1293,7 @@ export class MapView {
       const g = pointOf(tid); if (!g) continue; const atSea = isZone(tid);
       // once cities are drawn as sprites, land armies stand in a row to the right of the city
       const gg = !atSea && z >= LOD.CITY_SPRITE_START ? GEO.byId.get(tid) : null, kc = gg && this.knownTerritory(tid)?.owner && st.cities[tid];
-      const aw = 62 * this.armyScale(), cityHalf = kc ? this.cityWidth(gg, kc, s) * 0.5 : 0;
+      const aw = 62 * this.armyScale(), cityMark=this.cityMarkerLayout?.get(tid), cityHalf = kc && cityMark?.mode==='sprite' ? cityMark.w*.5 : 0;
       list.sort((a, b) => (st.civilizations[b.owner]?.isPlayer ? 1 : 0) - (st.civilizations[a.owner]?.isPlayer ? 1 : 0));
       list.forEach((a, i) => {
         const civ = st.civilizations[a.owner]; if (!civ) return;

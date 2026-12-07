@@ -7,6 +7,7 @@ import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
+import { CITY_ATLAS_PATH, cutCitySprite } from './city_visuals.js';
 import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -304,7 +305,8 @@ export function citySprite(civ, territoryId, city) {
   const cul = artCulture(civ, territoryId);
   if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
   if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  return sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
+  const miniature = cutCitySprite(fileSprite(CITY_ATLAS_PATH), civ?.eraId, townArtCulture(civ, territoryId));
+  return miniature || sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
 }
 export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp', { eraId: civ?.eraId, territoryId }); }
 
