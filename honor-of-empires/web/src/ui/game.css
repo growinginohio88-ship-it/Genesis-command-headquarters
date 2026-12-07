@@ -953,3 +953,7 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .roster-select{display:flex;align-items:center;gap:5px;margin:5px 0}
 #game .roster-select select{flex:1;min-width:0;max-width:100%;height:32px;background:#0b1426;color:var(--ink);border:1px solid var(--gold-dim);font-size:11px}
 #game .roster-select input{width:42px;height:32px;background:#0b1426;color:var(--ink);border:1px solid var(--gold-dim)}
+
+/* Phase 6: distinguish optional review from urgent attention. */
+#game .hq-toggle.warning{background:#4d3b17;color:#ffe2a1;border-color:#d2a950}
+#game .hq-light.warning{background:#e4ae47}
