@@ -250,8 +250,8 @@ export function peopleOf(state, civId) {
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
 export function unitManpower(unitId) {
   const d = UNIT_BY_ID[unitId]; if (!d) return 0.5;
-  if (d.naval || d.air) return d.manpower ?? 0.5;
-  return Math.max(d.manpower ?? 0.5, menPerUnit(unitId) / 1000);
+  if (d.naval || d.air) return isDroneUnit(unitId)?(d.manpower??0.2):(d.men?d.men/1000:d.manpower??0.5);
+  return menPerUnit(unitId) / 1000;
 }
 export function territoryYield(state, tid) {
   const t = state.territories[tid];
@@ -612,8 +612,22 @@ export function availableBuildings(state, tid) {
 import { BUILDINGS } from '../data/rules.js';
 const BUILDINGS_REF = { BUILDINGS };
 
+/** Follow the complete generation chain, including skipped optional prerequisites.
+ * The newest unlocked successor is eligible even if an intermediate design was skipped. */
+export function modernUnitTarget(state,civId,unitId){
+  let id=UNIT_BY_ID[unitId]?.upgradesTo,best=null;const seen=new Set([unitId]);
+  while(id&&!seen.has(id)){seen.add(id);const u=UNIT_BY_ID[id];if(!u)break;
+    if(!u.requires||knows(state,civId,u.requires))best=u;
+    id=u.upgradesTo;
+  }
+  return best;
+}
+export function unitObsolete(state,civId,unitId){
+  const u=UNIT_BY_ID[unitId];if(!u||u.specialty||u.levy||uniqueUnitFor(state,civId,unitId))return false;
+  return !!modernUnitTarget(state,civId,unitId);
+}
 export function availableUnits(state, civId) {
-  return Object.values(UNIT_BY_ID).filter(u => !u.requires || knows(state, civId, u.requires));
+  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!unitObsolete(state,civId,u.id));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];
