@@ -6,6 +6,7 @@ import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
+import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
 import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -278,6 +279,9 @@ function rtk13ArmySprite(civ, tier, relation) {
 
 /** Army formation: small (1–3), medium (4–7), large (8+). RTK13 art takes priority when staged. */
 export function armySprite(civ, territoryId, tier, relation = 'friendly') {
+  const atlas = fileSprite(ARMY_ATLAS_PATH);
+  const massed = composeArmyFormation(atlas, civ?.eraId, townArtCulture(civ, territoryId), tier, relation);
+  if (massed) return massed;
   const rtk13 = rtk13ArmySprite(civ, tier, relation);
   if (rtk13) return rtk13;
   const cul = artCulture(civ, territoryId);
