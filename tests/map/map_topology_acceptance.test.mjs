@@ -193,3 +193,23 @@ test('territory names sit on the land they name (tools/territory_name_repair.py)
   assert.equal(name('1462'), 'Edinburgh');
   assert.deepEqual(['1453', '1429', '1406'].map(name), ['Milan', 'Turin', 'Venice']);
 });
+
+test('capitals sit inside the territory named after them; countries match the land', () => {
+  const inside = (id, lon, lat) => {
+    const x = (lon + 180) * 5, y = (90 - lat) * 5; let c = false;
+    for (const r of rings(BY.get(id).d)) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const byName = n => TERRITORIES.find(t => t.name === n).id;
+  for (const [n, lon, lat] of [['London', -0.118, 51.5], ['Paris', 2.35, 48.86], ['Madrid', -3.7, 40.42], ['Beijing', 116.39, 39.91],
+    ['Kuala Lumpur', 101.689, 3.14], ['Tehran', 51.422, 35.674], ['Mexico City', -99.133, 19.444], ['Nairobi', 36.815, -1.281],
+    ['Bogota', -74.085, 4.598], ['Canberra', 149.129, -35.283], ['Accra', -0.219, 5.552], ['Tallinn', 24.728, 59.434],
+    ['Helsinki', 24.94, 60.17], ['Edinburgh', -3.19, 55.95]]) assert.ok(inside(byName(n), lon, lat), n + ' lies in its own territory');
+  const country = id => BY.get(id).country;
+  assert.equal(country('1166'), 'Malaysia'); assert.equal(country('651'), 'Nigeria'); assert.equal(country('688'), 'Switzerland');
+  assert.equal(country('255'), 'Uruguay'); assert.equal(name('255'), 'Montevideo');
+  function name(id) { return BY.get(id).name; }
+});

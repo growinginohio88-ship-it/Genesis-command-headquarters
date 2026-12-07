@@ -8,6 +8,10 @@ admin-1 regions; a name is flagged when its real place lies 8+ map units (about 
 Each flagged territory takes the best-known real city inside its outline (same country first), so ids, borders,
 owners and capitals are untouched: only the display names change.
 
+Capitals: where a national capital (Natural Earth admin-0) lay in a territory and no territory carried its name, that
+territory takes the capital's name (London, Paris, Madrid, Beijing, Athens...). Historic names are kept where the
+capital is a twin or later city (Samarkand, Carthage, Kilwa, Jerusalem, Lahore, Auckland, Yangon, Johannesburg).
+
 Also renamed, for the historical formations in the work order: Scotland's Lowlands (Edinburgh, Glasgow) and the
 Italian provinces holding Milan, Turin and Venice.
 
@@ -104,6 +108,17 @@ RENAME = {
     '1429': ('Aosta', 'Turin'),
     '1453': ('Trento', 'Milan'),
     '1462': ('Aberdeen', 'Edinburgh'),
+    # capitals: the territory that holds a national capital is named after it when no territory carried the name
+    '1275': ('Southampton', 'London'), '766': ('Amiens', 'Paris'), '1270': ('Toledo', 'Madrid'),
+    '185': ('Chengde', 'Beijing'), '1503': ('Tripoli', 'Athens'), '1480': ('Liege', 'Brussels'),
+    '1339': ('Kaohsiung', 'Taipei'), '784': ('Saint-Louis', 'Dakar'), '1158': ('Pandeglang', 'Jakarta'),
+    '1371': ('Saint Ann', 'Kingston'), '329': ('Mahaica-Berbice', 'Georgetown'), '328': ('Sipaliwini', 'Paramaribo'),
+    '902': ('Gobi', 'Ulaanbaatar'), '795': ('Benue', 'Abuja'), '1323': ('Antsirabe', 'Antananarivo'),
+    '880': ('Tumbes', 'Quito'), '1387': ('Fiji Islands', 'Suva'), '825': ('Dubrovnik', 'Sarajevo'),
+    '335': ('Kaesong', 'Pyongyang'), '318': ('Goiania', 'Brasília'), '1133': ('Cucuta', 'Caracas'),
+    '395': ('Nizwa', 'Muscat'), '949': ('Omdurman', 'Khartoum'),
+    '1119': ('San Salvador', 'Tuxtla Gutiérrez'),   # Chiapas; San Salvador itself lies in 1113
+    '426': ('Helsinki', 'Saint Petersburg'), '572': ('Turku', 'Helsinki'),   # Russia's "Helsinki" holds St Petersburg
 }
 
 
@@ -117,8 +132,9 @@ def main():
         t = by[tid]
         if t['name'] == new:
             continue
-        if t['name'] != old:
-            sys.exit(f'{tid}: expected {old!r}, found {t["name"]!r}')
+        if t['name'] != old:   # renamed since by a later tool (territory_country_repair.py)
+            print(f'{tid}: {t["name"]!r} kept (expected {old!r})', file=sys.stderr)
+            continue
         t['name'] = new; done += 1
     MAP_JS.write_text(src[:m.start(1)] + json.dumps(T, ensure_ascii=True, separators=(',', ':')) + src[m.end(1):], encoding='utf-8')
     s = SITES_JS.read_text(encoding='utf-8')

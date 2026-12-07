@@ -27,7 +27,7 @@ from collections import defaultdict
 
 from shapely import set_precision
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
-from shapely.ops import polygonize, unary_union
+from shapely.ops import nearest_points, polygonize, unary_union
 from shapely.strtree import STRtree
 
 DATA = 'honor-of-empires/web/src/data/map_data.js'
@@ -56,6 +56,28 @@ REASSIGN = [
     ('1472', (877.7, 178.6), '1462', 'Galloway is Scottish mainland; it was a detached piece of Newcastle (England)'),
     ('1462', (883.8, 157.2), '1459', 'Orkney/Caithness piece cut off from Aberdeen by the Highlands'),
 ]
+# Capitals that sat just over the border from the territory named after them: (capital, lon, lat, holder, owner).
+# The owner gains the city and a short land corridor to it (CAPITAL_R around the city, CAPITAL_W wide), taken from the
+# holder (a wedge from the owner's border, widening with distance); anything of the holder it cuts off goes to the owner. Source: Natural Earth admin-0 capitals.
+CAPITALS = [
+    ('Yamoussoukro', -5.276, 6.818, '653', '675'), ("N'Djamena", 15.047, 12.115, '966', '847'),
+    ('Yangon', 96.165, 16.785, '926', '927'), ('Niamey', 2.115, 13.519, '976', '968'),
+    ('Bamako', -8.002, 12.652, '779', '778'), ('Ashgabat', 58.383, 37.95, '916', '908'),
+    ('Ouagadougou', -1.527, 12.372, '972', '975'), ('Yaoundé', 11.515, 3.869, '964', '965'),
+    ('Tallinn', 24.728, 59.434, '426', '1381'), ('Tegucigalpa', -87.219, 14.104, '339', '852'),
+    ('Kuala Lumpur', 101.689, 3.14, '1166', '36'), ('Tehran', 51.422, 35.674, '912', '916'),
+    ('Mexico City', -99.133, 19.444, '1124', '1114'), ('Dhaka', 90.407, 23.725, '871', '873'),
+    ('Asmara', 38.933, 15.333, '225', '663'), ('Windhoek', 17.084, -22.57, '377', '379'),
+    ('Guatemala City', -90.529, 14.623, '1119', '854'), ('Kampala', 32.581, 0.319, '245', '1223'),
+    ('Nairobi', 36.815, -1.281, '249', '240'), ('Managua', -86.27, 12.155, '1113', '339'),
+    ('Lilongwe', 33.783, -13.983, '865', '242'), ('Bangui', 18.558, 4.367, '346', '658'),
+    ('Mogadishu', 45.365, 2.069, '239', '237'), ('Bogotá', -74.085, 4.598, '1129', '1128'),
+    ('Canberra', 149.129, -35.283, '1285', '1313'), ('Lusaka', 28.281, -15.415, '937', '645'),
+    ('Dodoma', 35.75, -6.183, '250', '249'), ('Accra', -0.219, 5.552, '653', '973'),
+    ('New Delhi', 77.209, 28.614, '79', '124'),
+]
+CAPITAL_R = 1.0
+CAPITAL_W = 0.8
 # Label fixes where a name points at a place the territory does not contain (ids never change).
 RENAME = {
     '1243': ('Gibraltar', 'Albacete', 'holds Albacete and the Valencia hinterland; Gibraltar itself is in Andalusia (1244)'),
@@ -237,6 +259,28 @@ def main():
             keep.append(p)
         geo[i] = as_poly(unary_union(keep))
 
+    # 4c. capitals into the territory named after them
+    for cap, lon, lat, frm, to in CAPITALS:
+        P = Point(LL(lon, lat))
+        if geo[to].buffer(-0.3).contains(P):
+            continue
+        if not geo[frm].contains(P):
+            report['capitals'].append({'capital': cap, 'skipped': f'not inside {frm}'}); continue
+        q = nearest_points(geo[to], P)[0]
+        # a wedge, not a thin corridor: the hull of the city and a stretch of the owner's border, both scaled with distance
+        d = q.distance(P)
+        base = geo[to].boundary.intersection(q.buffer(max(CAPITAL_W, 0.7 * d)))
+        reach = unary_union([P.buffer(max(CAPITAL_R, 0.3 * d)), base, LineString([q, P]).buffer(CAPITAL_W)]).convex_hull
+        take = geo[frm].intersection(reach)
+        rest = sorted(polys(geo[frm].difference(reach)), key=lambda p: -p.area)
+        for p in rest[1:]:
+            if p.area < 0.25 * rest[0].area and p.distance(geo[to].union(take)) < 0.05:
+                take = take.union(p)
+        geo[frm] = as_poly(geo[frm].difference(take))
+        geo[to] = as_poly(geo[to].union(take))
+        report['capitals'].append({'capital': cap, 'from': frm, 'to': to, 'distance': round(geo[to].distance(P), 2),
+                                   'area_moved': round(take.area, 3)})
+
     # 5. planar partition: node every boundary, rebuild faces, assign each face to one territory
     ids = list(geo)
     lines = unary_union([g.boundary for g in geo.values()])
@@ -342,6 +386,30 @@ def main():
             p = out[i].representative_point() if out[i].geom_type == 'Polygon' else max(polys(out[i]), key=lambda p: p.area).representative_point()
             report['labels_moved'].append({'territory': i, 'from': [t['lx'], t['ly']], 'to': [round(p.x, 1), round(p.y, 1)]})
             t['lx'], t['ly'] = round(p.x, 1), round(p.y, 1)
+    # a capital corridor can give its owner a new neighbour: land that now shares a border becomes adjacent
+    for cap, _, _, frm, to in CAPITALS:
+        for j in ids:
+            if j == to or j in by[to]['adj']:
+                continue
+            if out[to].boundary.intersection(out[j].boundary).length > 0.05:
+                for u, v in ((to, j), (j, to)):
+                    by[u]['adj'].append(v); by[u]['adj'].sort()
+                report['adjacency_added'].append({'a': to, 'b': j, 'why': f'{cap} corridor'})
+    # ...and a holder can lose one: a land border that existed before and is gone now is dropped with its road
+    ferry = {frozenset(x) for x in STRAIT_CROSSINGS}
+    dropped = []
+    holders = defaultdict(list)
+    for cap, _, _, frm, _ in CAPITALS:
+        holders[frm].append(cap)
+    for frm, caps in holders.items():
+        cap = ' / '.join(caps)
+        for j in list(by[frm]['adj']):
+            if frozenset((frm, j)) in ferry or orig[frm].distance(orig[j]) > 0.01:
+                continue
+            if out[frm].boundary.intersection(out[j].boundary).length > 0.05 or out[frm].distance(out[j]) < 1e-6:
+                continue
+            by[frm]['adj'].remove(j); by[j]['adj'].remove(frm); dropped.append((frm, j))
+            report['adjacency_dropped'].append({'a': frm, 'b': j, 'why': f'{cap} wedge took the land where they met'})
     for x, y, why in ADJ_ADD:
         for u, v in ((x, y), (y, x)):
             if v not in by[u]['adj']:
@@ -374,6 +442,11 @@ def main():
         for h in reversed(hits):
             roads = roads[:h.end() - 1] + ',"f":1' + roads[h.end() - 1:]
         report['ferries'].append({'a': x, 'b': y, 'road_marked': len(hits)})
+    for x, y in dropped:
+        pat = re.compile(r',?\{"a":"(%s|%s)","b":"(%s|%s)","p":\[[^\]]*\](?:,"[nf]":1)*\}' % (x, y, x, y))
+        for h in reversed([h for h in pat.finditer(roads) if {h.group(1), h.group(2)} == {x, y}]):
+            roads = roads[:h.start()] + roads[h.end():]
+            report['roads_removed'].append({'a': x, 'b': y})
     open(ROADS, 'w', encoding='utf-8').write(roads)
     # town sites that the repaired borders left outside their own land move just inside it (nearest point)
     tsrc = open(TOWNS, encoding='utf-8').read()

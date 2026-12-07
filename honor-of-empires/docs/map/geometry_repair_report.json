@@ -147,6 +147,211 @@
    "area": 0.0248
   }
  ],
+ "capitals": [
+  {
+   "capital": "Yamoussoukro",
+   "from": "653",
+   "to": "675",
+   "distance": 0.0,
+   "area_moved": 1.597
+  },
+  {
+   "capital": "N'Djamena",
+   "from": "966",
+   "to": "847",
+   "distance": 0.0,
+   "area_moved": 2.114
+  },
+  {
+   "capital": "Yangon",
+   "from": "926",
+   "to": "927",
+   "distance": 0.0,
+   "area_moved": 2.231
+  },
+  {
+   "capital": "Niamey",
+   "from": "976",
+   "to": "968",
+   "distance": 0.0,
+   "area_moved": 2.851
+  },
+  {
+   "capital": "Bamako",
+   "from": "779",
+   "to": "778",
+   "distance": 0.0,
+   "area_moved": 2.91
+  },
+  {
+   "capital": "Ashgabat",
+   "from": "916",
+   "to": "908",
+   "distance": 0.0,
+   "area_moved": 3.144
+  },
+  {
+   "capital": "Ouagadougou",
+   "from": "972",
+   "to": "975",
+   "distance": 0.0,
+   "area_moved": 3.415
+  },
+  {
+   "capital": "Yaound\u00e9",
+   "from": "964",
+   "to": "965",
+   "distance": 0.0,
+   "area_moved": 3.639
+  },
+  {
+   "capital": "Tallinn",
+   "from": "426",
+   "to": "1381",
+   "distance": 0.0,
+   "area_moved": 13.533
+  },
+  {
+   "capital": "Tegucigalpa",
+   "from": "339",
+   "to": "852",
+   "distance": 0.0,
+   "area_moved": 5.962
+  },
+  {
+   "capital": "Kuala Lumpur",
+   "from": "1166",
+   "to": "36",
+   "distance": 0.0,
+   "area_moved": 5.224
+  },
+  {
+   "capital": "Tehran",
+   "from": "912",
+   "to": "916",
+   "distance": 0.0,
+   "area_moved": 5.553
+  },
+  {
+   "capital": "Mexico City",
+   "from": "1124",
+   "to": "1114",
+   "distance": 0.0,
+   "area_moved": 6.345
+  },
+  {
+   "capital": "Dhaka",
+   "from": "871",
+   "to": "873",
+   "distance": 0.0,
+   "area_moved": 6.172
+  },
+  {
+   "capital": "Asmara",
+   "from": "225",
+   "to": "663",
+   "distance": 0.0,
+   "area_moved": 10.913
+  },
+  {
+   "capital": "Windhoek",
+   "from": "377",
+   "to": "379",
+   "distance": 0.0,
+   "area_moved": 10.198
+  },
+  {
+   "capital": "Guatemala City",
+   "from": "1119",
+   "to": "854",
+   "distance": 0.0,
+   "area_moved": 25.588
+  },
+  {
+   "capital": "Kampala",
+   "from": "245",
+   "to": "1223",
+   "distance": 0.0,
+   "area_moved": 11.406
+  },
+  {
+   "capital": "Nairobi",
+   "from": "249",
+   "to": "240",
+   "distance": 0.0,
+   "area_moved": 12.057
+  },
+  {
+   "capital": "Managua",
+   "from": "1113",
+   "to": "339",
+   "distance": 0.0,
+   "area_moved": 13.258
+  },
+  {
+   "capital": "Lilongwe",
+   "from": "865",
+   "to": "242",
+   "distance": 0.0,
+   "area_moved": 13.247
+  },
+  {
+   "capital": "Bangui",
+   "from": "346",
+   "to": "658",
+   "distance": 0.0,
+   "area_moved": 13.115
+  },
+  {
+   "capital": "Mogadishu",
+   "from": "239",
+   "to": "237",
+   "distance": 0.0,
+   "area_moved": 32.54
+  },
+  {
+   "capital": "Bogot\u00e1",
+   "from": "1129",
+   "to": "1128",
+   "distance": 0.0,
+   "area_moved": 40.253
+  },
+  {
+   "capital": "Canberra",
+   "from": "1285",
+   "to": "1313",
+   "distance": 0.0,
+   "area_moved": 32.425
+  },
+  {
+   "capital": "Lusaka",
+   "from": "937",
+   "to": "645",
+   "distance": 0.0,
+   "area_moved": 42.442
+  },
+  {
+   "capital": "Dodoma",
+   "from": "250",
+   "to": "249",
+   "distance": 0.0,
+   "area_moved": 65.6
+  },
+  {
+   "capital": "Accra",
+   "from": "653",
+   "to": "973",
+   "distance": 0.0,
+   "area_moved": 26.497
+  },
+  {
+   "capital": "New Delhi",
+   "from": "79",
+   "to": "124",
+   "distance": 0.0,
+   "area_moved": 1.608
+  }
+ ],
  "gaps_filled": [
   {
    "territory": "54",
@@ -1539,100 +1744,12 @@
    "area": 0.0034
   },
   {
-   "territory": "826",
-   "between": [
-    "1499",
-    "826"
-   ],
-   "area": 0.0185
-  },
-  {
-   "territory": "1496",
-   "between": [
-    "1496",
-    "583"
-   ],
-   "area": 0.0113
-  },
-  {
-   "territory": "583",
-   "between": [
-    "1496",
-    "583"
-   ],
-   "area": 0.0078
-  },
-  {
-   "territory": "1512",
-   "between": [
-    "1512",
-    "582"
-   ],
-   "area": 0.0002
-  },
-  {
    "territory": "895",
    "between": [
     "582",
     "895"
    ],
    "area": 0.0353
-  },
-  {
-   "territory": "583",
-   "between": [
-    "583",
-    "585"
-   ],
-   "area": 0.0005
-  },
-  {
-   "territory": "828",
-   "between": [
-    "826",
-    "828"
-   ],
-   "area": 0.0043
-  },
-  {
-   "territory": "584",
-   "between": [
-    "1512",
-    "584"
-   ],
-   "area": 0.0036
-  },
-  {
-   "territory": "584",
-   "between": [
-    "583",
-    "584"
-   ],
-   "area": 0.0021
-  },
-  {
-   "territory": "583",
-   "between": [
-    "583",
-    "826"
-   ],
-   "area": 0.0014
-  },
-  {
-   "territory": "1512",
-   "between": [
-    "1496",
-    "1512"
-   ],
-   "area": 0.0645
-  },
-  {
-   "territory": "1503",
-   "between": [
-    "1498",
-    "1503"
-   ],
-   "area": 0.016
   },
   {
    "territory": "1503",
@@ -1651,12 +1768,100 @@
    "area": 0.0527
   },
   {
+   "territory": "583",
+   "between": [
+    "583",
+    "826"
+   ],
+   "area": 0.0014
+  },
+  {
+   "territory": "1496",
+   "between": [
+    "1496",
+    "583"
+   ],
+   "area": 0.0113
+  },
+  {
+   "territory": "583",
+   "between": [
+    "1496",
+    "583"
+   ],
+   "area": 0.0078
+  },
+  {
+   "territory": "584",
+   "between": [
+    "1512",
+    "584"
+   ],
+   "area": 0.0036
+  },
+  {
+   "territory": "1512",
+   "between": [
+    "1512",
+    "582"
+   ],
+   "area": 0.0002
+  },
+  {
+   "territory": "583",
+   "between": [
+    "583",
+    "585"
+   ],
+   "area": 0.0005
+  },
+  {
+   "territory": "584",
+   "between": [
+    "583",
+    "584"
+   ],
+   "area": 0.0021
+  },
+  {
+   "territory": "826",
+   "between": [
+    "1499",
+    "826"
+   ],
+   "area": 0.0185
+  },
+  {
+   "territory": "828",
+   "between": [
+    "826",
+    "828"
+   ],
+   "area": 0.0043
+  },
+  {
    "territory": "1499",
    "between": [
     "1496",
     "1499"
    ],
    "area": 0.0048
+  },
+  {
+   "territory": "1512",
+   "between": [
+    "1496",
+    "1512"
+   ],
+   "area": 0.0645
+  },
+  {
+   "territory": "1503",
+   "between": [
+    "1498",
+    "1503"
+   ],
+   "area": 0.016
   },
   {
    "territory": "607",
@@ -1923,52 +2128,20 @@
    "area": 0.0063
   },
   {
-   "territory": "1541",
-   "between": [
-    "1541",
-    "596"
-   ],
-   "area": 0.021
-  },
-  {
-   "territory": "1541",
-   "between": [
-    "1541",
-    "596"
-   ],
-   "area": 0.0257
-  },
-  {
-   "territory": "911",
-   "between": [
-    "596",
-    "911"
-   ],
-   "area": 0.0084
-  },
-  {
    "territory": "596",
    "between": [
-    "596",
-    "911"
+    "594",
+    "596"
    ],
-   "area": 0.0101
+   "area": 0.0005
   },
   {
-   "territory": "911",
+   "territory": "1518",
    "between": [
-    "596",
-    "911"
+    "1518",
+    "606"
    ],
-   "area": 0.0125
-  },
-  {
-   "territory": "1513",
-   "between": [
-    "1513",
-    "1518"
-   ],
-   "area": 0.0008
+   "area": 0.0053
   },
   {
    "territory": "603",
@@ -2019,12 +2192,12 @@
    "area": 0.0195
   },
   {
-   "territory": "596",
+   "territory": "1513",
    "between": [
-    "594",
-    "596"
+    "1513",
+    "1518"
    ],
-   "area": 0.0005
+   "area": 0.0008
   },
   {
    "territory": "1530",
@@ -2033,6 +2206,14 @@
     "1530"
    ],
    "area": 0.0319
+  },
+  {
+   "territory": "1544",
+   "between": [
+    "1532",
+    "1544"
+   ],
+   "area": 0.0032
   },
   {
    "territory": "606",
@@ -2057,14 +2238,6 @@
     "594"
    ],
    "area": 0.0041
-  },
-  {
-   "territory": "1518",
-   "between": [
-    "1518",
-    "606"
-   ],
-   "area": 0.0053
   },
   {
    "territory": "597",
@@ -2129,14 +2302,6 @@
     "600"
    ],
    "area": 0.002
-  },
-  {
-   "territory": "1544",
-   "between": [
-    "1532",
-    "1544"
-   ],
-   "area": 0.0032
   },
   {
    "territory": "1527",
@@ -2315,12 +2480,20 @@
    "area": 0.0097
   },
   {
-   "territory": "830",
+   "territory": "1203",
    "between": [
-    "1204",
-    "830"
+    "1203",
+    "1204"
    ],
-   "area": 0.0348
+   "area": 0.0086
+  },
+  {
+   "territory": "1204",
+   "between": [
+    "1203",
+    "1204"
+   ],
+   "area": 0.0006
   },
   {
    "territory": "1546",
@@ -2355,6 +2528,22 @@
    "area": 0.0094
   },
   {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "596"
+   ],
+   "area": 0.021
+  },
+  {
+   "territory": "1541",
+   "between": [
+    "1541",
+    "596"
+   ],
+   "area": 0.0257
+  },
+  {
    "territory": "913",
    "between": [
     "911",
@@ -2385,6 +2574,30 @@
     "911"
    ],
    "area": 0.0028
+  },
+  {
+   "territory": "911",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0084
+  },
+  {
+   "territory": "596",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0101
+  },
+  {
+   "territory": "911",
+   "between": [
+    "596",
+    "911"
+   ],
+   "area": 0.0125
   },
   {
    "territory": "1541",
@@ -2461,6 +2674,14 @@
   {
    "territory": "830",
    "between": [
+    "1204",
+    "830"
+   ],
+   "area": 0.0348
+  },
+  {
+   "territory": "830",
+   "between": [
     "1395",
     "830"
    ],
@@ -2481,22 +2702,6 @@
     "830"
    ],
    "area": 0.0617
-  },
-  {
-   "territory": "1203",
-   "between": [
-    "1203",
-    "1204"
-   ],
-   "area": 0.0086
-  },
-  {
-   "territory": "1204",
-   "between": [
-    "1203",
-    "1204"
-   ],
-   "area": 0.0006
   },
   {
    "territory": "239",
@@ -2533,14 +2738,6 @@
   {
    "territory": "443",
    "between": [
-    "153",
-    "443"
-   ],
-   "area": 0.0089
-  },
-  {
-   "territory": "443",
-   "between": [
     "440",
     "443"
    ],
@@ -2553,6 +2750,14 @@
     "443"
    ],
    "area": 0.182
+  },
+  {
+   "territory": "443",
+   "between": [
+    "153",
+    "443"
+   ],
+   "area": 0.0089
   },
   {
    "territory": "1343",
@@ -2606,6 +2811,19 @@
    "count": 1
   }
  ],
+ "labels_moved": [
+  {
+   "territory": "871",
+   "from": [
+    1352.2,
+    332.0
+   ],
+   "to": [
+    1360.5,
+    332.2
+   ]
+  }
+ ],
  "renamed": [
   {
    "territory": "1243",
@@ -2628,25 +2846,108 @@
  ],
  "adjacency_added": [
   {
+   "a": "854",
+   "b": "1113",
+   "why": "Guatemala City corridor"
+  },
+  {
    "a": "1197",
    "b": "1553",
    "why": "Suez isthmus restored: Cairo and Sinai share a land border"
+  }
+ ],
+ "adjacency_dropped": [
+  {
+   "a": "653",
+   "b": "651",
+   "why": "Yamoussoukro / Accra wedge took the land where they met"
+  },
+  {
+   "a": "1119",
+   "b": "852",
+   "why": "Guatemala City wedge took the land where they met"
   }
  ],
  "summary": {
   "territories": 807,
   "ids_unchanged": true,
   "outlines_changed": 806,
-  "faces": 895,
-  "overlap_faces_resolved": 1104,
+  "faces": 897,
+  "overlap_faces_resolved": 1103,
   "area_field": "unchanged (balance input; geometric area deltas listed in area_delta)"
  },
  "area_delta": [
+  {
+   "territory": "1113",
+   "name": "San Jose",
+   "before": 556.74,
+   "after": 543.5
+  },
+  {
+   "territory": "1114",
+   "name": "Mexico City",
+   "before": 121.28,
+   "after": 127.62
+  },
+  {
+   "territory": "1119",
+   "name": "San Salvador",
+   "before": 144.72,
+   "after": 119.12
+  },
+  {
+   "territory": "1124",
+   "name": "Acapulco",
+   "before": 129.39,
+   "after": 123.04
+  },
+  {
+   "territory": "1128",
+   "name": "Bogota",
+   "before": 599.73,
+   "after": 639.97
+  },
+  {
+   "territory": "1129",
+   "name": "Cali",
+   "before": 479.49,
+   "after": 439.25
+  },
+  {
+   "territory": "1166",
+   "name": "Pekanbaru",
+   "before": 79.08,
+   "after": 73.85
+  },
+  {
+   "territory": "1223",
+   "name": "Kampala",
+   "before": 477.74,
+   "after": 489.12
+  },
+  {
+   "territory": "1285",
+   "name": "Launceston",
+   "before": 582.03,
+   "after": 549.59
+  },
+  {
+   "territory": "1313",
+   "name": "Canberra",
+   "before": 271.78,
+   "after": 304.22
+  },
   {
    "territory": "1350",
    "name": "Hokkaido",
    "before": 85.02,
    "after": 81.61
+  },
+  {
+   "territory": "1381",
+   "name": "Tallinn",
+   "before": 158.72,
+   "after": 172.26
   },
   {
    "territory": "1455",
@@ -2703,6 +3004,96 @@
    "after": 140.31
   },
   {
+   "territory": "225",
+   "name": "Lalibela",
+   "before": 264.73,
+   "after": 253.47
+  },
+  {
+   "territory": "237",
+   "name": "Mogadishu",
+   "before": 321.63,
+   "after": 354.18
+  },
+  {
+   "territory": "239",
+   "name": "Baidoa",
+   "before": 329.12,
+   "after": 296.6
+  },
+  {
+   "territory": "240",
+   "name": "Nairobi",
+   "before": 198.52,
+   "after": 210.54
+  },
+  {
+   "territory": "242",
+   "name": "Lilongwe",
+   "before": 254.64,
+   "after": 267.88
+  },
+  {
+   "territory": "245",
+   "name": "Mwanza",
+   "before": 553.74,
+   "after": 542.05
+  },
+  {
+   "territory": "249",
+   "name": "Dodoma",
+   "before": 365.26,
+   "after": 418.06
+  },
+  {
+   "territory": "250",
+   "name": "Kilwa",
+   "before": 545.6,
+   "after": 479.96
+  },
+  {
+   "territory": "339",
+   "name": "Managua",
+   "before": 258.06,
+   "after": 265.35
+  },
+  {
+   "territory": "346",
+   "name": "Congo Basin",
+   "before": 502.38,
+   "after": 489.29
+  },
+  {
+   "territory": "426",
+   "name": "Helsinki",
+   "before": 385.62,
+   "after": 372.09
+  },
+  {
+   "territory": "645",
+   "name": "Lusaka",
+   "before": 456.69,
+   "after": 499.12
+  },
+  {
+   "territory": "653",
+   "name": "Harper",
+   "before": 456.91,
+   "after": 428.81
+  },
+  {
+   "territory": "658",
+   "name": "Bangui",
+   "before": 337.94,
+   "after": 351.02
+  },
+  {
+   "territory": "663",
+   "name": "Asmara",
+   "before": 139.71,
+   "after": 150.64
+  },
+  {
    "territory": "681",
    "name": "Metz",
    "before": 84.0,
@@ -2725,117 +3116,91 @@
    "name": "Tabuk",
    "before": 502.28,
    "after": 489.98
+  },
+  {
+   "territory": "852",
+   "name": "Tegucigalpa",
+   "before": 93.86,
+   "after": 99.82
+  },
+  {
+   "territory": "854",
+   "name": "Guatemala City",
+   "before": 227.0,
+   "after": 252.6
+  },
+  {
+   "territory": "865",
+   "name": "Tete",
+   "before": 214.06,
+   "after": 200.81
+  },
+  {
+   "territory": "871",
+   "name": "Chittagong",
+   "before": 92.13,
+   "after": 85.94
+  },
+  {
+   "territory": "873",
+   "name": "Dhaka",
+   "before": 137.58,
+   "after": 143.77
+  },
+  {
+   "territory": "912",
+   "name": "Qom",
+   "before": 244.36,
+   "after": 234.17
+  },
+  {
+   "territory": "937",
+   "name": "Harare",
+   "before": 810.47,
+   "after": 768.03
+  },
+  {
+   "territory": "973",
+   "name": "Accra",
+   "before": 265.73,
+   "after": 292.24
   }
  ],
  "ferries": [
   {
    "a": "1244",
    "b": "607",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1245",
    "b": "607",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1446",
    "b": "1455",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1458",
    "b": "723",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1155",
    "b": "1158",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1384",
    "b": "1385",
-   "road_marked": 1
+   "road_marked": 0
   },
   {
    "a": "1350",
    "b": "443",
    "road_marked": 0
-  }
- ],
- "towns": [
-  {
-   "territory": "350",
-   "index": 0,
-   "name": "Babamba",
-   "from": [
-    1036.9,
-    439.4
-   ],
-   "to": [
-    1037.0,
-    439.7
-   ]
-  },
-  {
-   "territory": "681",
-   "index": 1,
-   "name": "Luxembourg",
-   "from": [
-    930.4,
-    203
-   ],
-   "to": [
-    930.4,
-    203.4
-   ]
-  },
-  {
-   "territory": "836",
-   "index": 1,
-   "name": "\u0162ubarjal",
-   "from": [
-    1090.7,
-    295.7
-   ],
-   "to": [
-    1091.0,
-    295.9
-   ]
-  },
-  {
-   "territory": "1401",
-   "index": 2,
-   "name": "Sora",
-   "from": [
-    968.3,
-    241
-   ],
-   "to": [
-    968.6,
-    240.9
-   ]
-  },
-  {
-   "territory": "1455",
-   "index": 1,
-   "from": "Giarre",
-   "to": "Villa San Giovanni",
-   "why": "its old spot is on Sicily now"
-  },
-  {
-   "territory": "1472",
-   "index": 2,
-   "name": "Nottingham",
-   "from": [
-    894.2,
-    186.4
-   ],
-   "to": [
-    893.9,
-    186.7
-   ]
   }
  ]
 }

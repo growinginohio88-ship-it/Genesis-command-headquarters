@@ -74,8 +74,8 @@ Tests: `tests/map/map_topology_acceptance.test.mjs` (9 checks: id hash, shared-e
 1. **Strait crossings** (asked in the project thread): keep the 6 crossings walkable as ferries (implemented, recommended) or require transport fleets.
 2. **Oversized sea zones: resolved in phase 2** (Mark approved new sea zones, see §8).
 3. **Label audit: resolved in phase 2** (81 names, see §8). Rome was already in the "Rome" territory; "Apennines" holds Ancona and L'Aquila.
-6. **Owner (country) mismatches, not changed.** Some outlines carry a country that does not own the land they cover, so the fix would change which nation starts with them. Examples: Kuala Lumpur lies in an Indonesian province (now named Malacca); Montevideo in a Brazilian one (Bagé); Lagos, Lomé and Cotonou in a "Liberia" province (Malabo); Kinshasa and Brazzaville in an Angolan one (Mbanza-Congo); Haiphong in a Chinese one; Kota Kinabalu in an Indonesian one (Tarakan). Proposal: a country pass with the same audit (`tools/territory_name_audit.py`) against Natural Earth admin-0, CEO sign-off first.
-7. **Capital cities just over the border, not changed.** Several famous cities sit in the province next to the one named after them: London in "Southampton", Paris in "Amiens", Madrid in "Toledo", Beijing in "Chengde", Shanghai in "Hangzhou", Brussels in "Liege", Athens in "Tripoli". Renaming would rename nations' capitals, so the right fix is moving a border a few units; proposal only.
+6. **Owner (country) mismatches: resolved in phase 3** (§9).
+7. **Capital cities just over the border: resolved in phase 3** (§9).
 4. Corner contacts (e.g. Arizona–Colorado) remain adjacency by a single point, as before.
 5. `tools/build_town_sites.mjs` places towns with `y = 441 - 4.8*lat`, while the map itself is `y = 450 - 5*lat`, so town sites drift a few units north of their real place in the far north and south. Not changed here.
 
@@ -168,3 +168,23 @@ Request: "Feel free to create new sea zones to make it nice, realistic, and simi
 ### Tests
 
 `tests/map/map_topology_acceptance.test.mjs` now has 13 checks: old zone ids kept, symmetric sea links, coasts and zone index agree, the Channel does not touch Scotland and a Channel–Scotland voyage takes three seas, key passages linked (Gibraltar, Bosporus, Rhodes, Channel–North Sea, Skagerrak–Kattegat, Tyrrhenian–Strait of Sicily, Adriatic–Ionian) and Balearic–Atlantic not linked, and the renamed territories. `map_integrity_full` expects 263 zones. Full suite: 88 of 88 files pass.
+
+## 9. Phase 3: countries and capitals (approved by Mark: "Fix both")
+
+### Countries (`tools/territory_country_repair.py`)
+
+- Every outline was compared with Natural Earth 1:10m admin-0 map units. 41 territories move to the country that holds at least half their land when the tagged country held a third or less, plus Conakry, Lagos, Zurich, Tbilisi, San José and Thimphu (mixed border cases where the tagged country held almost nothing).
+- Examples: Kuala Lumpur's province (was Indonesia) → Malaysia; Lagos (was Liberia "Malabo") → Nigeria; Abidjan (was Liberia "Harper") → Ivory Coast; Kinshasa (was Angola) → DR Congo; Montevideo's province (was Brazil "Bagé") → Uruguay, and the old "Montevideo" (Rio Grande do Sul) → Brazil as Santa Maria; Zurich (was France) → Switzerland; Zagreb, Tirana, Skopje (were Bosnia) → Croatia, Albania, North Macedonia; Chisinau → Moldova; Kota Kinabalu → Malaysia; Haiphong → Vietnam.
+- 29 of them also take a city of their new country as their name where the old name belonged to the old country.
+- The `country` field is a label (art style, culture hints). Starting owners come from the dated crosswalk and roster homelands, which are unchanged, so no nation gains or loses starting land from this pass.
+
+### Capitals (`tools/map_geometry_repair.py` step 4c, `tools/territory_name_repair.py`)
+
+- 27 national capitals lay just over the border from the territory named after them (Tehran, Mexico City, Kuala Lumpur, Nairobi, Bogotá, Canberra, Accra, Tallinn and others). The named territory now takes a wedge of land from its border to the city, widening with distance (`CAPITALS` table). Evidence: `docs/map/evidence/capitals_before_after.jpg` (before left, after right; owner green, holder orange).
+- One new land border (Guatemala City–San José) and two lost ones (Abidjan–Lagos, Tuxtla Gutiérrez–Tegucigalpa, with their roads) follow from the wedges; adjacency stays equal to the geometry.
+- 26 territories that held a national capital no territory was named after now carry it: London (was Southampton), Paris (Amiens), Madrid (Toledo), Beijing (Chengde), Athens (Tripoli), Brussels (Liege), Taipei, Dakar, Jakarta, Kingston, Georgetown, Paramaribo, Ulaanbaatar, Abuja, Antananarivo, Quito, Suva, Sarajevo, Pyongyang, Brasília, Caracas, Muscat, Khartoum; Russia's "Helsinki" (St Petersburg) → Saint Petersburg and Finland's "Turku" (Helsinki) → Helsinki; Chiapas "San Salvador" → Tuxtla Gutiérrez. Historic names stay where the capital is a twin or later city (Samarkand, Carthage, Kilwa, Jerusalem, Lahore, Auckland, Yangon, Johannesburg).
+- Not changed: micro-states and enclaves (Vatican, San Marino, Monaco, Andorra, Liechtenstein, Lesotho, eSwatini) and capitals inside another country's territory with no territory of their own (Gaborone, San Salvador, Freetown, Asunción, Phnom Penh, Vientiane, Yerevan, Juba).
+
+### Rebuild order
+
+`map_geometry_repair.py` (from the baseline map) → `territory_name_repair.py` → `territory_country_repair.py` → `sea_zone_repair.py` (from the baseline zones). Geometry digest re-pinned in `map_integrity_full`. Topology test: 14 checks, including capitals inside their own territory and the country fixes. Full suite: 88 of 88 files pass.
