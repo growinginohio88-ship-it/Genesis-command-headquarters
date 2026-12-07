@@ -187,6 +187,8 @@ export function flagSvg(entity, size = 'sm') {
 
   const flagText = entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
+  const historical = phase6Flag(String(roster?.id || entity.rosterId || '').toLowerCase());
+  if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
   const baseCss = colorToCss(entity.color || node?.color || roster?.color, '#7d2024');
   const { bg, fg, acc } = pickPalette(flagText, baseCss, seed);
@@ -772,4 +774,40 @@ export function getMapArmyImage(src, onLoad) {
 
 export function wonderArt(wonder) {
   return wonder ? `${A}wonders/${wonder.id}.webp` : `${A}wonders/great_pyramid.webp`;
+}
+
+// Recognizable period-specific vector flag designs; roster identities, not display-name guesses.
+// Uncertain/fictional identities retain the existing heraldic generator.
+function phase6Flag(id){
+ const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+ const field=c=>rect(0,0,36,24,c);
+ const h=(a,b,c)=>rect(0,0,36,8,a)+rect(0,8,36,8,b)+rect(0,16,36,8,c);
+ const v=(a,b,c)=>rect(0,0,12,24,a)+rect(12,0,12,24,b)+rect(24,0,12,24,c);
+ const cross=(a,b)=>field(a)+rect(10,0,4,24,b)+rect(0,10,36,4,b);
+ const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+ const star=(x,y,r,c)=>'<polygon fill="'+c+'" points="'+Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,k=i%2?r*.382:r;return (x+Math.cos(a)*k).toFixed(2)+','+(y+Math.sin(a)*k).toFixed(2)}).join(' ')+'"/>';
+ const jack=field('#17346b')+'<path d="M0 0L36 24M36 0L0 24" stroke="#fff" stroke-width="5"/><path d="M0 0L36 24M36 0L0 24" stroke="#c8102e" stroke-width="1.8"/><path d="M18 0V24M0 12H36" stroke="#fff" stroke-width="8"/><path d="M18 0V24M0 12H36" stroke="#c8102e" stroke-width="4.8"/>';
+ switch(id){
+ case 'nat_modern_181':return h('#fff','#174794','#c72b36');
+ case 'nat_modern_182':return jack;
+ case 'nat_industrial_152':return field('#17346b')+'<g transform="scale(.5)">'+jack+'</g>';
+ case 'nat_modern_184':return field('#ba1832')+rect(10,0,6,24,'#fff')+rect(0,9,36,6,'#fff')+rect(11.5,0,3,24,'#20366e')+rect(0,10.5,36,3,'#20366e');
+ case 'nat_modern_185':case 'nat_industrial_155':return cross('#fff','#17468b');
+ case 'nat_modern_186':return v('#c8102e','#fff','#c8102e');
+ case 'nat_modern_187':case 'nat_industrial_157':return field('#d52b1e')+rect(15,5,6,14,'#fff')+rect(11,9,14,6,'#fff');
+ case 'nat_modern_192':return h('#161616','#d4212d','#f4c329');
+ case 'nat_modern_193':case 'nat_industrial_177':return field('#de2910')+star(7,6,4,'#ffde00')+[[13,2],[15,5],[15,9],[13,12]].map(([x,y])=>star(x,y,1.35,'#ffde00')).join('');
+ case 'nat_modern_195':case 'nat_industrial_165':return h('#74acdf','#fff','#74acdf')+circle(18,12,2.1,'#e8b52e');
+ case 'nat_modern_196':return h('#ff9933','#fff','#138808')+circle(18,12,3.2,'#152b72')+circle(18,12,2.6,'#fff')+Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return '<path d="M18 12L'+(18+2.6*Math.cos(a))+' '+(12+2.6*Math.sin(a))+'" stroke="#152b72" stroke-width=".22"/>'}).join('');
+ case 'nat_modern_199':return h('#007a3d','#fff','#111')+rect(0,0,9,24,'#ce1126');
+ case 'nat_modern_201':case 'nat_industrial_171':return field('#fff')+circle(18,12,6.5,'#bc002d');
+ case 'nat_modern_204':case 'nat_industrial_174':return h('#ae1c28','#fff','#21468b');
+ case 'nat_modern_206':case 'nat_industrial_176':return v('#183b80','#fff','#ce2434');
+ case 'nat_modern_208':case 'nat_industrial_179':return cross('#006aa7','#fecc00');
+ case 'nat_modern_209':case 'nat_industrial_164':return rect(0,0,36,12,'#fff')+rect(0,12,36,12,'#dc143c');
+ case 'nat_modern_191':case 'nat_industrial_161':{const stripes=Array.from({length:13},(_,i)=>rect(0,i*24/13,36,24/13,i%2?'#fff':'#b22234')).join('');const rows=id==='nat_modern_191'?9:8;return stripes+rect(0,0,15,24*7/13,'#3c3b6e')+Array.from({length:rows},(_,r)=>Array.from({length:rows===8?6:r%2?5:6},(_,c)=>star(1.25+c*2.5+(rows===9&&r%2?1.25:0),.8+r*(11.6/(rows-1)),.48,'#fff')).join('')).join('');}
+ case 'nat_industrial_162':return h('#141414','#fff','#c52230');
+ case 'nat_industrial_166':return field('#e30a17')+circle(14,12,6.2,'#fff')+circle(16,12,4.9,'#e30a17')+star(23,12,3,'#fff');
+ default:return '';
+ }
 }
