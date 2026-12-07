@@ -72,8 +72,10 @@ Tests: `tests/map/map_topology_acceptance.test.mjs` (9 checks: id hash, shared-e
 ## 6. CEO decisions / residual issues
 
 1. **Strait crossings** (asked in the project thread): keep the 6 crossings walkable as ferries (implemented, recommended) or require transport fleets.
-2. **Oversized coastal sea zone Z061** covers the Irish Sea, Channel, Hebrides and Bay of Biscay in one zone (5,137 unit², 4× the coastal median) and its outline encloses Great Britain and Ireland. Splitting it means new zone ids and slower naval movement there, so it is a structural change: not done, proposal only (split into Irish Sea, English Channel, Bay of Biscay; new ids, `ZONE_ALIASES` for old saves).
-3. **Label audit.** Several names elsewhere point at the wrong place (e.g. "Singapore", "Johor Bahru", "Malacca" lie on Borneo; "Pekanbaru" (Indonesia) lies on the Malay peninsula; Scotland's "Aberdeen" holds Edinburgh and Glasgow; Italy's "Apennines" holds Rome). Only the three Spanish names were fixed here; a worldwide rename is a content decision.
+2. **Oversized sea zones: resolved in phase 2** (Mark approved new sea zones, see §8).
+3. **Label audit: resolved in phase 2** (81 names, see §8). Rome was already in the "Rome" territory; "Apennines" holds Ancona and L'Aquila.
+6. **Owner (country) mismatches, not changed.** Some outlines carry a country that does not own the land they cover, so the fix would change which nation starts with them. Examples: Kuala Lumpur lies in an Indonesian province (now named Malacca); Montevideo in a Brazilian one (Bagé); Lagos, Lomé and Cotonou in a "Liberia" province (Malabo); Kinshasa and Brazzaville in an Angolan one (Mbanza-Congo); Haiphong in a Chinese one; Kota Kinabalu in an Indonesian one (Tarakan). Proposal: a country pass with the same audit (`tools/territory_name_audit.py`) against Natural Earth admin-0, CEO sign-off first.
+7. **Capital cities just over the border, not changed.** Several famous cities sit in the province next to the one named after them: London in "Southampton", Paris in "Amiens", Madrid in "Toledo", Beijing in "Chengde", Shanghai in "Hangzhou", Brussels in "Liege", Athens in "Tripoli". Renaming would rename nations' capitals, so the right fix is moving a border a few units; proposal only.
 4. Corner contacts (e.g. Arizona–Colorado) remain adjacency by a single point, as before.
 5. `tools/build_town_sites.mjs` places towns with `y = 441 - 4.8*lat`, while the map itself is `y = 450 - 5*lat`, so town sites drift a few units north of their real place in the far north and south. Not changed here.
 
@@ -96,7 +98,7 @@ Baseline commit: `323f3d3` · Final commit: see PR · Device/viewport: headless 
 | G01 | PASS | `gibraltar-*`; Spain–Africa shared-edge test |
 | G02 | PASS | Spanish and Moroccan mainland outlines coherent; Majorca and the Azores kept as islands |
 | G03 | PASS | `sicily-*`; Sicily single outline, 1.19-unit strait, crossing kept |
-| G04 | BLOCKED | Z061 oversize found; splitting needs new zone ids (CEO decision 2) |
+| G04 | PASS | phase 2: Z061 and 31 other oversized coastal zones split into named seas (§8) |
 | G05 | PASS | 4 pieces re-homed, 6 slivers dropped, Galloway/Orkney test |
 | G06 | PASS | sweep log below |
 | G07 | PASS | 0 invalid, 0 overlaps, every edge used by ≤2 lands (test) |
@@ -116,7 +118,7 @@ Baseline commit: `323f3d3` · Final commit: see PR · Device/viewport: headless 
 | M09 | PASS | `evidence/frame_benchmark.json`: old code+old data, old code+new data and new code+new data are within run-to-run noise (median of 25 frames; world view 28→22–30 ms). The national-border pass alone is 3–7× cheaper (`evidence/screens_*.json`, e.g. world view 7.4→1.0 ms). Measured in headless Chrome with software GL, not on a phone |
 | M10 | PASS | +18 KB compressed; no new assets |
 | D01 | PASS | this file, report JSON, evidence, tests |
-| D02 | BLOCKED | P0 G04 waits on decision 2 |
+| D02 | PASS | phase 2 resolved G04; §8 |
 
 ### Regional sweep log
 
@@ -140,3 +142,29 @@ Baseline commit: `323f3d3` · Final commit: see PR · Device/viewport: headless 
 | Black Sea / Azov | Kerch closed | 416 | not neighbours before or after |
 | Caribbean / Central America | Florida, Yucatán, Mona open; Panama land | none | unchanged |
 | Worldwide | overlaps, gaps, notches, slivers | ~806 outlines re-noded | see report |
+
+## 8. Phase 2: named sea zones and territory names (approved by Mark)
+
+Request: "Feel free to create new sea zones to make it nice, realistic, and similar to other major grand strategies. For example, you shouldn't be able to invade Scotland from the English channel. Make sure the territories around the world make sense."
+
+### Sea zones (`tools/sea_zone_repair.py`, report `docs/map/sea_zone_report.json`)
+
+- 32 oversized coastal zones split into 97 named seas: 198 → 263 zones. Each split zone's water (outline minus land) is cut by a Voronoi split around named seeds; the first sea keeps the old id, new seas are Z209–Z273. Every old id still exists, so saves and fleets keep a valid zone without aliases.
+- Europe: English Channel, Irish Sea, Celtic Sea, Bay of Biscay, Sea of the Hebrides, Atlantic off Ireland, Northern and Southern North Sea, Skagerrak, Kattegat, German Bight, Southern and Central Baltic, Gulfs of Bothnia and Finland, Alboran, Balearic, Algerian Coast, Ligurian, Sardinian, Tyrrhenian, Adriatic, Ionian, Strait of Sicily, Gulf of Sidra, Aegean, Libyan, Levantine, Western and Eastern Black Sea.
+- Elsewhere: Red Sea, Arabian Sea, Bay of Bengal, Andaman, Malacca, South China Sea, Java/Banda/Flores seas, Sea of Japan, Bohai/Yellow/East China seas, Gulf of Mexico, Caribbean, US East Coast, Pacific Northwest, Brazil, Río de la Plata, Chile, West, South-West and East Africa, Mozambique Channel, Australia (full list in the report). 43 existing zones also got names.
+- Coasts: a territory joins a new sea only if it touches it (1.5 units) and was on the old zone; no territory gained or lost sea access (the tool aborts if one would).
+- Links: seas that touch, plus every route the old graph had (the closest pieces are linked when a split would cut one), plus the Levantine–Aegean passage past Rhodes. Adjacency is judged on water only, so the Balearic Sea no longer opens straight onto the Atlantic; Gibraltar runs Alboran ↔ Portuguese Coast.
+- Scotland: the English Channel now borders only the Bay of Biscay, Celtic Sea and Southern North Sea, and touches no Scottish coast. A landing in Scotland from the Channel is a three-sea voyage (Channel → Southern North Sea → Northern North Sea, or round by the Celtic and Irish seas), which a blockade in either sea can stop. Base voyage range is 3 seas (more with tech), so a well-supplied fleet can still make it in one turn, as in other grand strategies; it is no longer a one-sea hop.
+- Movement: Europe's seas are now smaller, so a 3-sea voyage covers less water than before. Shipbuilding, Trade Networks, Ocean Navigation, Cartography and the Seafaring people still add +1 each, so range keeps several counters.
+
+### Territory names (`tools/territory_name_audit.py`, `tools/territory_name_repair.py`)
+
+- Audit: every name compared with Natural Earth 1:10m populated places and admin-1 regions (public domain). 81 territories carried a name whose real place lies 8+ units (about 1.6°) outside the outline, often on another landmass. Each now takes the best-known real city inside its own outline (same country first). Ids, borders, owners and capitals are unchanged.
+- Examples: Borneo's "Singapore", "Johor Bahru", "Malacca" → Kudat, Sandakan, Miri; the Malay peninsula's Indonesian "Pekanbaru" → Malacca; "Pyrénées-Atlantiques" (French Guiana) → Kourou; Australia's "Launceston" (Sydney, Melbourne, Canberra) → Sydney, "Sydney" (Brisbane) → Brisbane, "Perth"/"Kalgoorlie" → Karratha/Perth, "Katherine"/"Tennant Creek" → Darwin/Katherine; New Zealand's "Chatham Islands"/"Southland" → Invercargill/Christchurch; Congo basin names re-matched (Kisangani, Kananga, Mbuji-Mayi, Kinshasa area); India's "Madurai", "Allahabad", "Goa", "Gwalior" (all in the east) → Visakhapatnam, Cuttack, Chandrapur, Raipur; Alaska's "Juneau"/"Seward" (Bering Sea) → Nunivak/Unalaska; "Kashmir" (Bhutan) → Thimphu.
+- Historical formations: Scotland's "Aberdeen" (Edinburgh, Glasgow) → Edinburgh; Italy's "Trento", "Aosta", "Udine" (holding Milan, Turin, Venice) → Milan, Turin, Venice.
+- 57 town sites named after the old territory ("Singapore Landing") follow the new name.
+- Full table in `tools/territory_name_repair.py`. Remaining audit hits are the same name used elsewhere (Lincoln, Petropavlovsk) or a region's centre point.
+
+### Tests
+
+`tests/map/map_topology_acceptance.test.mjs` now has 13 checks: old zone ids kept, symmetric sea links, coasts and zone index agree, the Channel does not touch Scotland and a Channel–Scotland voyage takes three seas, key passages linked (Gibraltar, Bosporus, Rhodes, Channel–North Sea, Skagerrak–Kattegat, Tyrrhenian–Strait of Sicily, Adriatic–Ionian) and Balearic–Atlantic not linked, and the renamed territories. `map_integrity_full` expects 263 zones. Full suite: 88 of 88 files pass.

@@ -7,6 +7,8 @@ import { TERRITORIES } from '../../honor-of-empires/web/src/data/map_data.js';
 import { ROADS } from '../../honor-of-empires/web/src/data/roads.js';
 import { MAP } from '../../honor-of-empires/web/src/sim/world.js';
 import { geometry, nationBorderModel } from '../../honor-of-empires/web/src/ui/map_view.js';
+import { SEA_ZONES, TERRITORY_ZONES } from '../../honor-of-empires/web/src/data/sea_zones.js';
+import { voyageTargets, voyagePath } from '../../honor-of-empires/web/src/sim/sea.js';
 
 const BY = new Map(TERRITORIES.map(t => [t.id, t]));
 const rings = d => d.split('M').filter(Boolean).map(r => r.replace(/Z/g, '').split('L').map(p => p.split(',').map(Number)));
@@ -131,4 +133,63 @@ test('land and sea routes: Suez opens, strait crossings and island rules unchang
   assert.equal(steps(land, '640', '1275'), null, 'Ireland to England still needs ships');
   assert.equal(steps(sail, '640', '1275'), 1, 'and ships still make it');
   assert.equal(steps(land, '1459', '1275'), 3, 'Scotland reaches southern England over land');
+});
+
+// ---- sea zones (Mark: "you shouldn't be able to invade Scotland from the English Channel") ----
+const ZB = new Map(SEA_ZONES.map(z => [z.id, z]));
+const SCOTLAND = TERRITORIES.filter(t => t.country === 'Scotland').map(t => t.id);
+
+test('sea zones: every old zone id survives, links are symmetric, coasts point back', () => {
+  const OLD_IDS = 'Z001 Z002 Z003 Z004 Z005 Z006 Z007 Z008 Z009 Z010 Z011 Z012 Z013 Z014 Z015 Z016 Z017 Z018 Z019 Z020 Z021 Z022 Z023 Z024 Z025 Z026 Z027 Z028 Z029 Z030 Z031 Z032 Z033 Z034 Z035 Z036 Z037 Z038 Z039 Z040 Z041 Z042 Z043 Z044 Z045 Z046 Z047 Z048 Z050 Z052 Z053 Z054 Z055 Z056 Z057 Z058 Z059 Z061 Z062 Z063 Z064 Z065 Z066 Z067 Z068 Z069 Z070 Z071 Z072 Z073 Z074 Z075 Z076 Z077 Z078 Z079 Z080 Z081 Z082 Z083 Z084 Z085 Z086 Z087 Z088 Z089 Z090 Z091 Z092 Z093 Z094 Z095 Z096 Z097 Z098 Z099 Z100 Z101 Z102 Z103 Z104 Z105 Z106 Z107 Z108 Z109 Z110 Z111 Z112 Z114 Z115 Z116 Z117 Z118 Z119 Z120 Z121 Z122 Z123 Z124 Z125 Z126 Z127 Z128 Z129 Z130 Z132 Z133 Z134 Z135 Z136 Z138 Z139 Z140 Z141 Z142 Z144 Z145 Z146 Z147 Z148 Z149 Z150 Z152 Z153 Z154 Z155 Z156 Z157 Z158 Z159 Z160 Z161 Z162 Z164 Z165 Z166 Z167 Z168 Z169 Z170 Z171 Z172 Z173 Z174 Z175 Z176 Z177 Z178 Z179 Z180 Z181 Z182 Z183 Z184 Z185 Z186 Z187 Z188 Z189 Z190 Z191 Z192 Z193 Z194 Z195 Z196 Z197 Z199 Z200 Z201 Z202 Z203 Z204 Z205 Z206 Z207 Z208'.split(' ');   // the 198 zones before the split
+  assert.equal(OLD_IDS.length, 198);
+  for (const id of OLD_IDS) assert.ok(ZB.has(id), 'old zone id kept for saves: ' + id);
+  for (const z of SEA_ZONES) {
+    if (!OLD_IDS.includes(z.id)) assert.ok(z.name, 'new seas are named: ' + z.id);
+    for (const n of z.nb) assert.ok(ZB.get(n)?.nb.includes(z.id), 'symmetric ' + z.id + '-' + n);
+    for (const t of z.land) assert.ok(TERRITORY_ZONES[t].includes(z.id), 'coast index ' + t + ' ' + z.id);
+  }
+  for (const [t, zs] of Object.entries(TERRITORY_ZONES)) for (const z of zs) assert.ok(ZB.get(z).land.includes(t), 'zone lists coast ' + z + ' ' + t);
+});
+
+test('sea zones: the English Channel does not touch Scotland; Scotland faces its own seas', () => {
+  const ch = ZB.get('Z209');
+  assert.equal(ch.name, 'English Channel');
+  assert.ok(SCOTLAND.length >= 3);
+  for (const t of SCOTLAND) {
+    assert.ok(!ch.land.includes(t), 'Channel lands on ' + t);
+    for (const z of TERRITORY_ZONES[t]) assert.ok(!ch.nb.includes(z), 'Channel borders Scottish sea ' + z);
+  }
+  const names = new Set(SCOTLAND.flatMap(t => TERRITORY_ZONES[t]).map(z => ZB.get(z).name));
+  for (const n of ['Northern North Sea', 'Sea of the Hebrides']) assert.ok(names.has(n), n);
+  // a one-zone hop out of the Channel reaches France and southern England only
+  const cherbourg = TERRITORIES.find(t => t.name === 'Cherbourg').id;
+  const near = voyageTargets(cherbourg, 1, false);
+  for (const t of SCOTLAND) assert.ok(!near.includes(t));
+  // reaching Scotland means sailing out of the Channel and through two more seas
+  const path = voyagePath(cherbourg, '1462', 5, false);
+  assert.equal(path.length, 3);
+  assert.equal(ZB.get(path[0]).name, 'English Channel');
+});
+
+test('sea zones: key straits connect the seas they join', () => {
+  const linked = (a, b) => ZB.get(a).nb.includes(b);
+  const id = n => SEA_ZONES.find(z => z.name === n).id;
+  for (const [a, b] of [['Alboran Sea', 'Portuguese Coast'], ['Alboran Sea', 'Balearic Sea'], ['Aegean Sea', 'Western Black Sea'],
+    ['Levantine Sea', 'Aegean Sea'], ['English Channel', 'Southern North Sea'], ['Skagerrak', 'Kattegat'], ['Tyrrhenian Sea', 'Strait of Sicily'],
+    ['Adriatic Sea', 'Ionian Sea']]) assert.ok(linked(id(a), id(b)), a + ' - ' + b);
+  // the Balearic Sea no longer opens straight onto the Atlantic
+  assert.ok(!linked(id('Balearic Sea'), id('Portuguese Coast')));
+});
+
+test('territory names sit on the land they name (tools/territory_name_repair.py)', () => {
+  const name = id => BY.get(id).name;
+  // Borneo no longer carries Singapore, Johor Bahru or Malacca; the Malay peninsula does
+  assert.deepEqual(['33', '34', '35'].map(name), ['Kudat', 'Sandakan', 'Miri']);
+  assert.equal(name('1166'), 'Malacca');
+  assert.ok(!TERRITORIES.some(t => t.name === 'Pyrénées-Atlantiques'), 'French Guiana is not named after a Basque département');
+  // Australia: the south-east holds Sydney, the Queensland coast Brisbane
+  assert.equal(name('1285'), 'Sydney'); assert.equal(name('1312'), 'Brisbane');
+  // historical formations: Scotland's Lowlands, Milan, Turin, Venice
+  assert.equal(name('1462'), 'Edinburgh');
+  assert.deepEqual(['1453', '1429', '1406'].map(name), ['Milan', 'Turin', 'Venice']);
 });
