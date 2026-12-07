@@ -1,0 +1,1342 @@
+{
+ "split": [
+  {
+   "from": "Z053",
+   "zone": "Z053",
+   "name": "Skagerrak",
+   "coasts": 3,
+   "nb": [
+    "Z216",
+    "Z217",
+    "Z218"
+   ]
+  },
+  {
+   "from": "Z058",
+   "zone": "Z058",
+   "name": "Southern Baltic",
+   "coasts": 5,
+   "nb": [
+    "Z217",
+    "Z219"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z061",
+   "name": "Irish Sea",
+   "coasts": 7,
+   "nb": [
+    "Z211",
+    "Z212"
+   ]
+  },
+  {
+   "from": "Z070",
+   "zone": "Z070",
+   "name": "Pacific Northwest",
+   "coasts": 4,
+   "nb": [
+    "Z072",
+    "Z087",
+    "Z091",
+    "Z264"
+   ]
+  },
+  {
+   "from": "Z075",
+   "zone": "Z075",
+   "name": "Sea of Japan",
+   "coasts": 8,
+   "nb": [
+    "Z090",
+    "Z098",
+    "Z254",
+    "Z255"
+   ]
+  },
+  {
+   "from": "Z081",
+   "zone": "Z081",
+   "name": "Western Black Sea",
+   "coasts": 9,
+   "nb": [
+    "Z230",
+    "Z232"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z084",
+   "name": "Tyrrhenian Sea",
+   "coasts": 8,
+   "nb": [
+    "Z224",
+    "Z225",
+    "Z228"
+   ]
+  },
+  {
+   "from": "Z085",
+   "zone": "Z085",
+   "name": "Mid-Atlantic Coast",
+   "coasts": 6,
+   "nb": [
+    "Z086",
+    "Z260",
+    "Z261"
+   ]
+  },
+  {
+   "from": "Z088",
+   "zone": "Z088",
+   "name": "Balearic Sea",
+   "coasts": 8,
+   "nb": [
+    "Z222",
+    "Z223",
+    "Z224",
+    "Z225"
+   ]
+  },
+  {
+   "from": "Z094",
+   "zone": "Z094",
+   "name": "Levantine Sea",
+   "coasts": 13,
+   "nb": [
+    "Z230",
+    "Z231"
+   ]
+  },
+  {
+   "from": "Z095",
+   "zone": "Z095",
+   "name": "Yellow Sea",
+   "coasts": 7,
+   "nb": [
+    "Z092",
+    "Z098",
+    "Z256",
+    "Z257"
+   ]
+  },
+  {
+   "from": "Z100",
+   "zone": "Z100",
+   "name": "Gulf of Mexico",
+   "coasts": 4,
+   "nb": [
+    "Z106",
+    "Z258",
+    "Z259"
+   ]
+  },
+  {
+   "from": "Z108",
+   "zone": "Z108",
+   "name": "Northern Red Sea",
+   "coasts": 9,
+   "nb": [
+    "Z233"
+   ]
+  },
+  {
+   "from": "Z110",
+   "zone": "Z110",
+   "name": "Gulf of Oman",
+   "coasts": 6,
+   "nb": [
+    "Z105",
+    "Z117",
+    "Z234",
+    "Z235"
+   ]
+  },
+  {
+   "from": "Z111",
+   "zone": "Z111",
+   "name": "Mexican Pacific",
+   "coasts": 5,
+   "nb": [
+    "Z087",
+    "Z091",
+    "Z103",
+    "Z122",
+    "Z263"
+   ]
+  },
+  {
+   "from": "Z112",
+   "zone": "Z112",
+   "name": "South China Sea (Indochina)",
+   "coasts": 2,
+   "nb": [
+    "Z123",
+    "Z140",
+    "Z238",
+    "Z241",
+    "Z242"
+   ]
+  },
+  {
+   "from": "Z114",
+   "zone": "Z114",
+   "name": "Sulu Sea",
+   "coasts": 7,
+   "nb": [
+    "Z123",
+    "Z243",
+    "Z244",
+    "Z245"
+   ]
+  },
+  {
+   "from": "Z118",
+   "zone": "Z118",
+   "name": "Bay of Bengal",
+   "coasts": 7,
+   "nb": [
+    "Z127",
+    "Z236",
+    "Z237"
+   ]
+  },
+  {
+   "from": "Z121",
+   "zone": "Z121",
+   "name": "Western Caribbean",
+   "coasts": 7,
+   "nb": [
+    "Z107",
+    "Z126",
+    "Z259",
+    "Z262"
+   ]
+  },
+  {
+   "from": "Z124",
+   "zone": "Z124",
+   "name": "Laccadive Sea",
+   "coasts": 4,
+   "nb": [
+    "Z117",
+    "Z130",
+    "Z234",
+    "Z236"
+   ]
+  },
+  {
+   "from": "Z136",
+   "zone": "Z136",
+   "name": "Strait of Malacca",
+   "coasts": 6,
+   "nb": [
+    "Z127",
+    "Z237",
+    "Z239",
+    "Z240"
+   ]
+  },
+  {
+   "from": "Z144",
+   "zone": "Z144",
+   "name": "Swahili Coast",
+   "coasts": 4,
+   "nb": [
+    "Z117",
+    "Z162",
+    "Z166",
+    "Z271"
+   ]
+  },
+  {
+   "from": "Z145",
+   "zone": "Z145",
+   "name": "Amazon Mouth",
+   "coasts": 4,
+   "nb": [
+    "Z109",
+    "Z133",
+    "Z265"
+   ]
+  },
+  {
+   "from": "Z147",
+   "zone": "Z147",
+   "name": "Bight of Benin",
+   "coasts": 5,
+   "nb": [
+    "Z142",
+    "Z268",
+    "Z269"
+   ]
+  },
+  {
+   "from": "Z148",
+   "zone": "Z148",
+   "name": "Java Sea",
+   "coasts": 6,
+   "nb": [
+    "Z123",
+    "Z140",
+    "Z240",
+    "Z245",
+    "Z247",
+    "Z248"
+   ]
+  },
+  {
+   "from": "Z149",
+   "zone": "Z149",
+   "name": "Arafura Sea",
+   "coasts": 6,
+   "nb": [
+    "Z161",
+    "Z250",
+    "Z251",
+    "Z252"
+   ]
+  },
+  {
+   "from": "Z156",
+   "zone": "Z156",
+   "name": "Coral Sea",
+   "coasts": 8,
+   "nb": [
+    "Z134",
+    "Z171",
+    "Z180",
+    "Z250",
+    "Z253"
+   ]
+  },
+  {
+   "from": "Z159",
+   "zone": "Z159",
+   "name": "Angolan Coast",
+   "coasts": 5,
+   "nb": [
+    "Z142",
+    "Z169",
+    "Z269",
+    "Z270"
+   ]
+  },
+  {
+   "from": "Z166",
+   "zone": "Z166",
+   "name": "Mozambique Channel",
+   "coasts": 8,
+   "nb": [
+    "Z144",
+    "Z162",
+    "Z165",
+    "Z272"
+   ]
+  },
+  {
+   "from": "Z176",
+   "zone": "Z176",
+   "name": "Atacama Coast",
+   "coasts": 2,
+   "nb": [
+    "Z152",
+    "Z153",
+    "Z267"
+   ]
+  },
+  {
+   "from": "Z187",
+   "zone": "Z187",
+   "name": "Rio de la Plata",
+   "coasts": 4,
+   "nb": [
+    "Z178",
+    "Z182",
+    "Z266"
+   ]
+  },
+  {
+   "from": "Z189",
+   "zone": "Z189",
+   "name": "Bass Strait",
+   "coasts": 4,
+   "nb": [
+    "Z180",
+    "Z193",
+    "Z273"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z209",
+   "name": "English Channel",
+   "coasts": 6,
+   "nb": [
+    "Z210",
+    "Z211",
+    "Z215"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z210",
+   "name": "Bay of Biscay",
+   "coasts": 9,
+   "nb": [
+    "Z055",
+    "Z089",
+    "Z209",
+    "Z211"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z211",
+   "name": "Celtic Sea",
+   "coasts": 4,
+   "nb": [
+    "Z055",
+    "Z061",
+    "Z209",
+    "Z210",
+    "Z213"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z212",
+   "name": "Sea of the Hebrides",
+   "coasts": 5,
+   "nb": [
+    "Z055",
+    "Z061",
+    "Z213",
+    "Z214"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z213",
+   "name": "Atlantic off Ireland",
+   "coasts": 1,
+   "nb": [
+    "Z055",
+    "Z211",
+    "Z212"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z214",
+   "name": "Northern North Sea",
+   "coasts": 4,
+   "nb": [
+    "Z055",
+    "Z208",
+    "Z212",
+    "Z215"
+   ]
+  },
+  {
+   "from": "Z061",
+   "zone": "Z215",
+   "name": "Southern North Sea",
+   "coasts": 7,
+   "nb": [
+    "Z208",
+    "Z209",
+    "Z214",
+    "Z216"
+   ]
+  },
+  {
+   "from": "Z053",
+   "zone": "Z216",
+   "name": "German Bight",
+   "coasts": 5,
+   "nb": [
+    "Z053",
+    "Z208",
+    "Z215",
+    "Z218"
+   ]
+  },
+  {
+   "from": "Z053",
+   "zone": "Z217",
+   "name": "Kattegat",
+   "coasts": 6,
+   "nb": [
+    "Z053",
+    "Z058"
+   ]
+  },
+  {
+   "from": "Z053",
+   "zone": "Z218",
+   "name": "Norwegian Coast",
+   "coasts": 2,
+   "nb": [
+    "Z009",
+    "Z010",
+    "Z042",
+    "Z053",
+    "Z055",
+    "Z208",
+    "Z216"
+   ]
+  },
+  {
+   "from": "Z058",
+   "zone": "Z219",
+   "name": "Central Baltic",
+   "coasts": 10,
+   "nb": [
+    "Z058",
+    "Z220",
+    "Z221"
+   ]
+  },
+  {
+   "from": "Z058",
+   "zone": "Z220",
+   "name": "Gulf of Bothnia",
+   "coasts": 4,
+   "nb": [
+    "Z219"
+   ]
+  },
+  {
+   "from": "Z058",
+   "zone": "Z221",
+   "name": "Gulf of Finland",
+   "coasts": 5,
+   "nb": [
+    "Z219"
+   ]
+  },
+  {
+   "from": "Z088",
+   "zone": "Z222",
+   "name": "Alboran Sea",
+   "coasts": 6,
+   "nb": [
+    "Z088",
+    "Z089"
+   ]
+  },
+  {
+   "from": "Z088",
+   "zone": "Z223",
+   "name": "Algerian Coast",
+   "coasts": 2,
+   "nb": [
+    "Z088",
+    "Z225"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z224",
+   "name": "Ligurian Sea",
+   "coasts": 8,
+   "nb": [
+    "Z084",
+    "Z088",
+    "Z225"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z225",
+   "name": "Sardinian Sea",
+   "coasts": 4,
+   "nb": [
+    "Z084",
+    "Z088",
+    "Z223",
+    "Z224",
+    "Z228"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z226",
+   "name": "Adriatic Sea",
+   "coasts": 11,
+   "nb": [
+    "Z227"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z227",
+   "name": "Ionian Sea",
+   "coasts": 6,
+   "nb": [
+    "Z226",
+    "Z228",
+    "Z229",
+    "Z231"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z228",
+   "name": "Strait of Sicily",
+   "coasts": 3,
+   "nb": [
+    "Z084",
+    "Z225",
+    "Z227",
+    "Z229"
+   ]
+  },
+  {
+   "from": "Z084",
+   "zone": "Z229",
+   "name": "Gulf of Sidra",
+   "coasts": 2,
+   "nb": [
+    "Z227",
+    "Z228",
+    "Z231"
+   ]
+  },
+  {
+   "from": "Z094",
+   "zone": "Z230",
+   "name": "Aegean Sea",
+   "coasts": 11,
+   "nb": [
+    "Z081",
+    "Z094",
+    "Z231"
+   ]
+  },
+  {
+   "from": "Z094",
+   "zone": "Z231",
+   "name": "Libyan Sea",
+   "coasts": 5,
+   "nb": [
+    "Z094",
+    "Z227",
+    "Z229",
+    "Z230"
+   ]
+  },
+  {
+   "from": "Z081",
+   "zone": "Z232",
+   "name": "Eastern Black Sea",
+   "coasts": 7,
+   "nb": [
+    "Z079",
+    "Z081"
+   ]
+  },
+  {
+   "from": "Z108",
+   "zone": "Z233",
+   "name": "Southern Red Sea",
+   "coasts": 8,
+   "nb": [
+    "Z108",
+    "Z128"
+   ]
+  },
+  {
+   "from": "Z110",
+   "zone": "Z234",
+   "name": "Arabian Sea",
+   "coasts": 5,
+   "nb": [
+    "Z110",
+    "Z117",
+    "Z124"
+   ]
+  },
+  {
+   "from": "Z110",
+   "zone": "Z235",
+   "name": "Arabian Coast",
+   "coasts": 3,
+   "nb": [
+    "Z110",
+    "Z117",
+    "Z128"
+   ]
+  },
+  {
+   "from": "Z124",
+   "zone": "Z236",
+   "name": "Coromandel Coast",
+   "coasts": 5,
+   "nb": [
+    "Z118",
+    "Z124",
+    "Z127",
+    "Z130"
+   ]
+  },
+  {
+   "from": "Z118",
+   "zone": "Z237",
+   "name": "Andaman Sea",
+   "coasts": 4,
+   "nb": [
+    "Z118",
+    "Z127",
+    "Z136"
+   ]
+  },
+  {
+   "from": "Z136",
+   "zone": "Z238",
+   "name": "Gulf of Thailand",
+   "coasts": 3,
+   "nb": [
+    "Z112",
+    "Z140",
+    "Z240"
+   ]
+  },
+  {
+   "from": "Z136",
+   "zone": "Z239",
+   "name": "Sumatran Coast",
+   "coasts": 5,
+   "nb": [
+    "Z127",
+    "Z136",
+    "Z158",
+    "Z248"
+   ]
+  },
+  {
+   "from": "Z136",
+   "zone": "Z240",
+   "name": "Karimata Strait",
+   "coasts": 6,
+   "nb": [
+    "Z136",
+    "Z140",
+    "Z148",
+    "Z238"
+   ]
+  },
+  {
+   "from": "Z112",
+   "zone": "Z241",
+   "name": "Gulf of Tonkin",
+   "coasts": 7,
+   "nb": [
+    "Z112",
+    "Z242"
+   ]
+  },
+  {
+   "from": "Z112",
+   "zone": "Z242",
+   "name": "Pearl River Coast",
+   "coasts": 4,
+   "nb": [
+    "Z104",
+    "Z112",
+    "Z123",
+    "Z241",
+    "Z246"
+   ]
+  },
+  {
+   "from": "Z114",
+   "zone": "Z243",
+   "name": "Philippine Waters",
+   "coasts": 5,
+   "nb": [
+    "Z114",
+    "Z119",
+    "Z123",
+    "Z244",
+    "Z246"
+   ]
+  },
+  {
+   "from": "Z114",
+   "zone": "Z244",
+   "name": "Celebes Sea",
+   "coasts": 5,
+   "nb": [
+    "Z114",
+    "Z119",
+    "Z243",
+    "Z247",
+    "Z252"
+   ]
+  },
+  {
+   "from": "Z114",
+   "zone": "Z245",
+   "name": "Borneo Coast",
+   "coasts": 3,
+   "nb": [
+    "Z114",
+    "Z123",
+    "Z148"
+   ]
+  },
+  {
+   "from": "Z114",
+   "zone": "Z246",
+   "name": "Luzon Strait",
+   "coasts": 2,
+   "nb": [
+    "Z104",
+    "Z119",
+    "Z123",
+    "Z242",
+    "Z243"
+   ]
+  },
+  {
+   "from": "Z148",
+   "zone": "Z247",
+   "name": "Makassar Strait",
+   "coasts": 5,
+   "nb": [
+    "Z148",
+    "Z244",
+    "Z248"
+   ]
+  },
+  {
+   "from": "Z148",
+   "zone": "Z248",
+   "name": "Flores Sea",
+   "coasts": 3,
+   "nb": [
+    "Z148",
+    "Z158",
+    "Z161",
+    "Z239",
+    "Z247",
+    "Z249"
+   ]
+  },
+  {
+   "from": "Z148",
+   "zone": "Z249",
+   "name": "Banda Sea",
+   "coasts": 2,
+   "nb": [
+    "Z161",
+    "Z248",
+    "Z252"
+   ]
+  },
+  {
+   "from": "Z149",
+   "zone": "Z250",
+   "name": "Gulf of Carpentaria",
+   "coasts": 6,
+   "nb": [
+    "Z149",
+    "Z156"
+   ]
+  },
+  {
+   "from": "Z149",
+   "zone": "Z251",
+   "name": "Timor Sea",
+   "coasts": 3,
+   "nb": [
+    "Z149",
+    "Z161",
+    "Z167"
+   ]
+  },
+  {
+   "from": "Z149",
+   "zone": "Z252",
+   "name": "Halmahera Sea",
+   "coasts": 6,
+   "nb": [
+    "Z119",
+    "Z134",
+    "Z149",
+    "Z161",
+    "Z244",
+    "Z249",
+    "Z253"
+   ]
+  },
+  {
+   "from": "Z156",
+   "zone": "Z253",
+   "name": "Bismarck Sea",
+   "coasts": 4,
+   "nb": [
+    "Z134",
+    "Z156",
+    "Z252"
+   ]
+  },
+  {
+   "from": "Z075",
+   "zone": "Z254",
+   "name": "Pacific Coast of Japan",
+   "coasts": 5,
+   "nb": [
+    "Z075",
+    "Z092",
+    "Z098",
+    "Z255"
+   ]
+  },
+  {
+   "from": "Z075",
+   "zone": "Z255",
+   "name": "Southern Sea of Okhotsk",
+   "coasts": 3,
+   "nb": [
+    "Z067",
+    "Z074",
+    "Z075",
+    "Z092",
+    "Z254"
+   ]
+  },
+  {
+   "from": "Z095",
+   "zone": "Z256",
+   "name": "Bohai Sea",
+   "coasts": 6,
+   "nb": [
+    "Z095"
+   ]
+  },
+  {
+   "from": "Z095",
+   "zone": "Z257",
+   "name": "East China Sea",
+   "coasts": 3,
+   "nb": [
+    "Z092",
+    "Z095",
+    "Z104"
+   ]
+  },
+  {
+   "from": "Z100",
+   "zone": "Z258",
+   "name": "Bay of Campeche",
+   "coasts": 8,
+   "nb": [
+    "Z100",
+    "Z106",
+    "Z259"
+   ]
+  },
+  {
+   "from": "Z100",
+   "zone": "Z259",
+   "name": "Straits of Florida",
+   "coasts": 3,
+   "nb": [
+    "Z100",
+    "Z102",
+    "Z106",
+    "Z107",
+    "Z121",
+    "Z258",
+    "Z260"
+   ]
+  },
+  {
+   "from": "Z100",
+   "zone": "Z260",
+   "name": "South Atlantic Bight",
+   "coasts": 4,
+   "nb": [
+    "Z085",
+    "Z086",
+    "Z102",
+    "Z259"
+   ]
+  },
+  {
+   "from": "Z085",
+   "zone": "Z261",
+   "name": "Gulf of Maine",
+   "coasts": 3,
+   "nb": [
+    "Z073",
+    "Z085",
+    "Z086"
+   ]
+  },
+  {
+   "from": "Z121",
+   "zone": "Z262",
+   "name": "Southern Caribbean",
+   "coasts": 4,
+   "nb": [
+    "Z121",
+    "Z126",
+    "Z133"
+   ]
+  },
+  {
+   "from": "Z111",
+   "zone": "Z263",
+   "name": "Gulf of Tehuantepec",
+   "coasts": 4,
+   "nb": [
+    "Z111",
+    "Z122",
+    "Z132"
+   ]
+  },
+  {
+   "from": "Z070",
+   "zone": "Z264",
+   "name": "Alaskan Panhandle",
+   "coasts": 2,
+   "nb": [
+    "Z066",
+    "Z070",
+    "Z072"
+   ]
+  },
+  {
+   "from": "Z145",
+   "zone": "Z265",
+   "name": "Northeast Brazil Coast",
+   "coasts": 3,
+   "nb": [
+    "Z109",
+    "Z145",
+    "Z146",
+    "Z155"
+   ]
+  },
+  {
+   "from": "Z187",
+   "zone": "Z266",
+   "name": "Patagonian Shelf",
+   "coasts": 2,
+   "nb": [
+    "Z182",
+    "Z187",
+    "Z201"
+   ]
+  },
+  {
+   "from": "Z176",
+   "zone": "Z267",
+   "name": "Central Chile Coast",
+   "coasts": 2,
+   "nb": [
+    "Z152",
+    "Z176",
+    "Z185",
+    "Z192"
+   ]
+  },
+  {
+   "from": "Z147",
+   "zone": "Z268",
+   "name": "Ivory Coast",
+   "coasts": 2,
+   "nb": [
+    "Z116",
+    "Z142",
+    "Z147"
+   ]
+  },
+  {
+   "from": "Z147",
+   "zone": "Z269",
+   "name": "Congo Coast",
+   "coasts": 3,
+   "nb": [
+    "Z142",
+    "Z147",
+    "Z159"
+   ]
+  },
+  {
+   "from": "Z159",
+   "zone": "Z270",
+   "name": "Namib Coast",
+   "coasts": 1,
+   "nb": [
+    "Z159",
+    "Z169",
+    "Z184"
+   ]
+  },
+  {
+   "from": "Z144",
+   "zone": "Z271",
+   "name": "Somali Coast",
+   "coasts": 4,
+   "nb": [
+    "Z117",
+    "Z128",
+    "Z144"
+   ]
+  },
+  {
+   "from": "Z166",
+   "zone": "Z272",
+   "name": "Natal Coast",
+   "coasts": 2,
+   "nb": [
+    "Z162",
+    "Z166",
+    "Z169",
+    "Z184",
+    "Z186"
+   ]
+  },
+  {
+   "from": "Z189",
+   "zone": "Z273",
+   "name": "Great Australian Bight",
+   "coasts": 3,
+   "nb": [
+    "Z179",
+    "Z188",
+    "Z189",
+    "Z193"
+   ]
+  }
+ ],
+ "named": [
+  {
+   "zone": "Z038",
+   "name": "Bering Strait"
+  },
+  {
+   "zone": "Z039",
+   "name": "Davis Strait"
+  },
+  {
+   "zone": "Z042",
+   "name": "Norwegian Sea Coast"
+  },
+  {
+   "zone": "Z045",
+   "name": "Denmark Strait"
+  },
+  {
+   "zone": "Z046",
+   "name": "Barents Sea Coast"
+  },
+  {
+   "zone": "Z050",
+   "name": "Hudson Bay"
+  },
+  {
+   "zone": "Z065",
+   "name": "Aleutian Waters"
+  },
+  {
+   "zone": "Z066",
+   "name": "Gulf of Alaska"
+  },
+  {
+   "zone": "Z067",
+   "name": "Sea of Okhotsk"
+  },
+  {
+   "zone": "Z073",
+   "name": "Newfoundland Waters"
+  },
+  {
+   "zone": "Z076",
+   "name": "Gulf of St. Lawrence"
+  },
+  {
+   "zone": "Z079",
+   "name": "Sea of Azov"
+  },
+  {
+   "zone": "Z087",
+   "name": "Californian Coast"
+  },
+  {
+   "zone": "Z089",
+   "name": "Portuguese Coast"
+  },
+  {
+   "zone": "Z096",
+   "name": "Azores Waters"
+  },
+  {
+   "zone": "Z097",
+   "name": "Moroccan Atlantic"
+  },
+  {
+   "zone": "Z098",
+   "name": "Tsushima Strait"
+  },
+  {
+   "zone": "Z103",
+   "name": "Gulf of California"
+  },
+  {
+   "zone": "Z104",
+   "name": "Taiwan Strait"
+  },
+  {
+   "zone": "Z105",
+   "name": "Persian Gulf"
+  },
+  {
+   "zone": "Z107",
+   "name": "Greater Antilles"
+  },
+  {
+   "zone": "Z116",
+   "name": "Senegambian Coast"
+  },
+  {
+   "zone": "Z120",
+   "name": "Hawaiian Waters"
+  },
+  {
+   "zone": "Z128",
+   "name": "Gulf of Aden"
+  },
+  {
+   "zone": "Z129",
+   "name": "Mariana Waters"
+  },
+  {
+   "zone": "Z132",
+   "name": "Panama Bight"
+  },
+  {
+   "zone": "Z133",
+   "name": "Venezuelan Coast"
+  },
+  {
+   "zone": "Z150",
+   "name": "Galapagos Waters"
+  },
+  {
+   "zone": "Z153",
+   "name": "Peruvian Coast"
+  },
+  {
+   "zone": "Z155",
+   "name": "Bahian Coast"
+  },
+  {
+   "zone": "Z157",
+   "name": "Solomon Sea"
+  },
+  {
+   "zone": "Z165",
+   "name": "Malagasy Coast"
+  },
+  {
+   "zone": "Z167",
+   "name": "Kimberley Coast"
+  },
+  {
+   "zone": "Z170",
+   "name": "Melanesian Waters"
+  },
+  {
+   "zone": "Z173",
+   "name": "Fijian Waters"
+  },
+  {
+   "zone": "Z178",
+   "name": "South Brazilian Coast"
+  },
+  {
+   "zone": "Z179",
+   "name": "Western Australian Coast"
+  },
+  {
+   "zone": "Z180",
+   "name": "Tasman Coast"
+  },
+  {
+   "zone": "Z184",
+   "name": "Cape of Good Hope"
+  },
+  {
+   "zone": "Z190",
+   "name": "New Zealand Waters"
+  },
+  {
+   "zone": "Z192",
+   "name": "Chilean Fjords"
+  },
+  {
+   "zone": "Z201",
+   "name": "Tierra del Fuego Waters"
+  },
+  {
+   "zone": "Z206",
+   "name": "Falkland Waters"
+  }
+ ],
+ "coasts_kept_by_fallback": [
+  {
+   "territory": "1514",
+   "zone": "Z081"
+  },
+  {
+   "territory": "253",
+   "zone": "Z233"
+  },
+  {
+   "territory": "105",
+   "zone": "Z234"
+  },
+  {
+   "territory": "105",
+   "zone": "Z124"
+  },
+  {
+   "territory": "926",
+   "zone": "Z136"
+  },
+  {
+   "territory": "999",
+   "zone": "Z085"
+  },
+  {
+   "territory": "1219",
+   "zone": "Z159"
+  }
+ ],
+ "routes_kept": [
+  {
+   "old": [
+    "Z081",
+    "Z094"
+   ],
+   "linked": [
+    "Z081",
+    "Z230"
+   ]
+  }
+ ],
+ "summary": {
+  "zones_before": 198,
+  "zones_after": 263,
+  "split": 32,
+  "pieces": 97,
+  "named_existing": 43
+ }
+}

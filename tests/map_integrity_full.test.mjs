@@ -6,7 +6,8 @@ import { SEA_ZONES, TERRITORY_ZONES } from '../honor-of-empires/web/src/data/sea
 
 const EXPECTED_TERRITORIES = 807;
 const EXPECTED_ID_SHA256 = '86b6b96c6a84406154b123696ca824ff083ad8c9022351c0535786ba3315dd9d';
-const EXPECTED_GEOMETRY_SHA256 = '98e41dd5d6434056b77f89951c6f335780bc6a89bdcf466d2239298f3a27bf70';
+// HOE-MAP-BETA-01 (Dec 2026): geometry re-frozen after the approved map correction (tools/map_geometry_repair.py); ids unchanged.
+const EXPECTED_GEOMETRY_SHA256 = 'fb8af46bb08a3becf8939fd0c462f29048a6c7f1782472560db7672758ebe634';
 const byId = new Map(TERRITORIES.map(t => [t.id, t]));
 const zoneById = new Map(SEA_ZONES.map(z => [z.id, z]));
 let passed = 0, failed = 0;
@@ -88,7 +89,7 @@ test('Cross-sea territory links resolve and are reciprocal', () => {
   }
 });
 test('Sea-zone IDs, neighbours, land links, and territory-zone index all resolve', () => {
-  assert.equal(SEA_ZONES.length, 198);
+  assert.equal(SEA_ZONES.length, 263); // HOE-MAP-BETA-01 split 32 oversized coastal zones into 97 named seas
   assert.equal(zoneById.size, SEA_ZONES.length);
   for (const z of SEA_ZONES) {
     assert.ok(typeof z.id === 'string' && z.id.length > 0);

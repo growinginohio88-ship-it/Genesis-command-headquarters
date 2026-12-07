@@ -129,31 +129,14 @@ const GEO = (() => {
       }
     }
   }
-  // Neighbours whose shared border was digitised with different vertices never match by endpoint, so their common edge
-  // would be drawn as a national border inside one nation (the "glow inside the nation" bug). Pair each unmatched edge
-  // with the adjacent territory whose outline runs within EDGE_TOL of its midpoint; coastlines stay unmatched.
-  const EDGE_TOL = 3, SC = 8, segGrid = new Map();
-  for (const e of edgeOwner.values()) {
-    const [ax, ay, bx, by, t1] = e;
-    for (let gx = Math.floor(Math.min(ax, bx) / SC); gx <= Math.floor(Math.max(ax, bx) / SC); gx++) for (let gy = Math.floor(Math.min(ay, by) / SC); gy <= Math.floor(Math.max(ay, by) / SC); gy++) {
-      const k = gx * 100000 + gy; let c = segGrid.get(k); if (!c) segGrid.set(k, c = []); c.push(e);
-    }
-  }
-  const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0; return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
-  for (const e of edgeOwner.values()) {
-    if (e.length > 5) continue;
-    const [ax, ay, bx, by, t1] = e, mx = (ax + bx) / 2, my = (ay + by) / 2, adj = new Set(byId.get(t1).adj);
-    let best = null, bd = EDGE_TOL;
-    for (let gx = Math.floor((mx - EDGE_TOL) / SC); gx <= Math.floor((mx + EDGE_TOL) / SC); gx++) for (let gy = Math.floor((my - EDGE_TOL) / SC); gy <= Math.floor((my + EDGE_TOL) / SC); gy++) {
-      for (const f of segGrid.get(gx * 100000 + gy) || []) {
-        const o = f[4]; if (o === t1 || !adj.has(o)) continue;
-        const d = segDist(mx, my, f[0], f[1], f[2], f[3]); if (d < bd) { bd = d; best = o; }
-      }
-    }
-    if (best) e.push(best);
-  }
+  // HOE-MAP-BETA-01: map_data.js is one planar partition (tools/map_geometry_repair.py), so neighbours share the very
+  // same vertices along their common border and every shared edge matches exactly by endpoint. The old tolerance
+  // pairing (EDGE_TOL 3) is gone: it paired coastlines across narrow straits (Messina, Gibraltar) with the far shore,
+  // which hid coasts inside one nation and drew national borders across open water.
+  const edges = [];
   for (const e of edgeOwner.values()) {
     const [ax, ay, bx, by, t1, t2 = null] = e;
+    edges.push(e.length > 5 ? e : [ax, ay, bx, by, t1, null]);
     byId.get(t1).edges.push([ax, ay, bx, by, t2]);
     if (t2) byId.get(t2).edges.push([ax, ay, bx, by, t1]);
   }
@@ -163,9 +146,29 @@ const GEO = (() => {
     const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(g);
   }
   const rank = new Map(list.map((g, i) => [g.id, i]));
-  return { list, byId, grid, CELL, rank };
+  return { list, byId, grid, CELL, rank, edges };
 })();
 export const geometry = GEO;
+
+/** National borders from current ownership (HOE-MAP-BETA-01). Every unique edge is looked at once:
+ *  - an edge between two lands of the same owner is internal and never becomes a national border;
+ *  - an edge between two different owners (or an owner and unclaimed land) is an international border, listed once;
+ *  - an owned coast is that owner's outline.
+ *  Returns, per owner, the edges that outline its realm (each side gets its own copy for its inner colour band) and one
+ *  shared list of the dividing lines, so the dark line between two countries is drawn once, never doubled. */
+export function nationBorderModel(ownerOf, edges = GEO.edges) {
+  const byOwner = new Map(), dividers = [];
+  const add = (o, e) => { let L = byOwner.get(o); if (!L) byOwner.set(o, L = []); L.push(e); };
+  for (const e of edges) {
+    const a = ownerOf(e[4]) || null, b = e[5] ? ownerOf(e[5]) || null : null;
+    if (a === b && e[5]) continue;            // inside one realm, or between two unclaimed lands
+    if (!a && !b) continue;                   // unclaimed coast
+    if (a) add(a, e);
+    if (b) add(b, e);
+    dividers.push(e);
+  }
+  return { byOwner, dividers };
+}
 
 /** Viewport query over the shared geometry grid; preserves canonical draw order. */
 export function visibleGeometry(x0, x1, y0, y1) {
@@ -280,7 +283,7 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
-    this.state = state; this.pending = pending; this.borderCache = null; this.statusCache = new Map(); this.invalidate();
+    this.state = state; this.pending = pending; this.statusCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
   }
   /** Map effects: 'full' (animated) or 'minimal' (still; pop-ups only). Reduce Motion also keeps the map still. */
@@ -879,24 +882,40 @@ export class MapView {
     }
   }
   drawNationBorders(ctx, vis, s, wrapOffsets = [0]) {
-    const st = this.state, preview=this.campaignPreview; if (!st&&!preview) return;
-    const owner=id=>preview?preview.owners.get(id):this.knownTerritory(id)?.owner;
-    const civs=preview?preview.civs:st.civilizations;
-    ctx.lineWidth = 2.1 / s; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    for (const g of vis) {
-      const own = owner(g.id); if (!own) continue;
-      const civ = civs[own]; if (!civ) continue;
-      ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95);
-      for (const off of wrapOffsets) {
-        ctx.save(); if (off) ctx.translate(off, 0);
-        ctx.beginPath();
-        for (const [ax, ay, bx, by, other] of g.edges) {
-          if (other && owner(other) === own) continue;
-          ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
-        }
-        ctx.save(); ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 3.6 / s; ctx.stroke(); ctx.restore();
-        ctx.stroke(); ctx.restore();
+    const st = this.state, preview = this.campaignPreview; if (!st && !preview) return;
+    const owner = id => preview ? preview.owners.get(id) : this.knownTerritory(id)?.owner;
+    const civs = preview ? preview.civs : st.civilizations;
+    // Rebuilt only when what the player knows of ownership changes (conquest, annexation, rebellion, transfer, a new
+    // scenario, a loaded save, the start preview): one owner lookup per land per frame decides that, nothing else.
+    const list = GEO.list, sig = this.borderSig ??= new Array(list.length);
+    let c = this.borderCache, stale = !c || c.preview !== preview;
+    for (let k = 0; k < list.length; k++) { const o = owner(list[k].id) || null; if (sig[k] !== o) { sig[k] = o; stale = true; } }
+    if (stale) {
+      const { byOwner, dividers } = nationBorderModel(id => sig[GEO.rank.get(id)]);
+      const realms = new Map();
+      for (const [o, es] of byOwner) {
+        const edge = new Path2D(); for (const [ax, ay, bx, by] of es) { edge.moveTo(ax, ay); edge.lineTo(bx, by); }
+        realms.set(o, { edge, land: null, ids: [] });
       }
+      for (let k = 0; k < list.length; k++) { const r = sig[k] && realms.get(sig[k]); if (r) r.ids.push(list[k]); }
+      const line = new Path2D(); for (const [ax, ay, bx, by] of dividers) { line.moveTo(ax, ay); line.lineTo(bx, by); }
+      c = this.borderCache = { preview, realms, line };
+    }
+    const seen = new Set(); for (const g of vis) { const o = sig[GEO.rank.get(g.id)]; if (o) seen.add(o); }
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    for (const off of wrapOffsets) {
+      ctx.save(); if (off) ctx.translate(off, 0);
+      // each realm's colour band sits inside its own land only (clipped), so it never bleeds into a neighbour or the sea
+      for (const o of seen) {
+        const civ = civs[o], r = c.realms.get(o); if (!civ || !r) continue;
+        if (!r.land) { r.land = new Path2D(); for (const g of r.ids) r.land.addPath(g.path); }
+        ctx.save(); ctx.clip(r.land);
+        ctx.strokeStyle = civ.isPlayer ? 'rgba(250,236,180,.95)' : hsl(civ.color, -28, .95); ctx.lineWidth = 3.2 / s;
+        ctx.stroke(r.edge); ctx.restore();
+      }
+      // one crisp dark line along every national boundary and owned coast, drawn once
+      ctx.strokeStyle = 'rgba(12,10,8,.88)'; ctx.lineWidth = 0.9 / s; ctx.stroke(c.line);
+      ctx.restore();
     }
   }
   /** Strategic deposits the player's technology has revealed (0.11): small icons in the corner of each land. */

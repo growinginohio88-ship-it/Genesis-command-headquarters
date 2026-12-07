@@ -1,0 +1,81 @@
+{
+ "note": "median of 25 draws, headless Chrome + SwiftShader, 915x412@2x; run twice each (full / full2, noBorders / noBorders2)",
+ "old_code_old_data": {
+  "world": {
+   "full": 33.1,
+   "noBorders": 18.5,
+   "full2": 27.8,
+   "noBorders2": 18
+  },
+  "europe": {
+   "full": 77.9,
+   "noBorders": 82.6,
+   "full2": 88.3,
+   "noBorders2": 86.2
+  },
+  "italy": {
+   "full": 84.3,
+   "noBorders": 88.7,
+   "full2": 89.7,
+   "noBorders2": 98.3
+  },
+  "sicily": {
+   "full": 147.2,
+   "noBorders": 137.2,
+   "full2": 146.3,
+   "noBorders2": 143.7
+  }
+ },
+ "old_code_new_data": {
+  "world": {
+   "full": 33.6,
+   "noBorders": 19.3,
+   "full2": 25.8,
+   "noBorders2": 16.6
+  },
+  "europe": {
+   "full": 93.4,
+   "noBorders": 89.1,
+   "full2": 80.5,
+   "noBorders2": 83.2
+  },
+  "italy": {
+   "full": 86.5,
+   "noBorders": 82.2,
+   "full2": 85,
+   "noBorders2": 91.3
+  },
+  "sicily": {
+   "full": 134.9,
+   "noBorders": 148.7,
+   "full2": 152.2,
+   "noBorders2": 146.3
+  }
+ },
+ "new_code_new_data": {
+  "world": {
+   "full": 29.7,
+   "noBorders": 17.5,
+   "full2": 21.9,
+   "noBorders2": 17.8
+  },
+  "europe": {
+   "full": 93.5,
+   "noBorders": 84.3,
+   "full2": 97.6,
+   "noBorders2": 88.8
+  },
+  "italy": {
+   "full": 86.5,
+   "noBorders": 90.9,
+   "full2": 92.2,
+   "noBorders2": 95.3
+  },
+  "sicily": {
+   "full": 142.3,
+   "noBorders": 133.1,
+   "full2": 188.1,
+   "noBorders2": 154.6
+  }
+ }
+}
