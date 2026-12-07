@@ -142,7 +142,7 @@ export class GameUI {
       <section class="sheet" id="sheet" aria-live="polite"><div class="grab" id="sheet-grab" role="button" aria-label="Drag to resize the panel" tabindex="0"><i></i></div><div class="sheet-h"><h3 id="sheet-title"></h3><button class="x help" id="sheet-help" aria-label="Help for this screen">?</button><button class="x" id="sheet-x" aria-label="Close">✕</button></div><div class="tabs" id="sheet-tabs"></div><div class="sheet-b" id="sheet-b"></div></section>
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
-    this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
+    this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQtyByType = {};
     this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z) });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
@@ -257,13 +257,11 @@ export class GameUI {
         this.rerenderCity?.();
         const inp = this.$('rec-search');
         if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
-      } else if (e.target && e.target.id === 'rec-qty-sl') {
-        this.recruitQty = Math.max(1, Math.min(20, Number(e.target.value) || 1));
-        const lbl = this.$('sheet-b').querySelector('#rec-qty-val');
-        if (lbl) lbl.textContent = `×${this.recruitQty}`;
-        const cardsEl = this.$('sheet-b').querySelector('#rec-cards');
-        if (cardsEl && this.cityView) cardsEl.innerHTML = this.vRecruitCardsHtml(this.cityView);
-        else this.rerenderCity?.();
+      } else if (e.target?.matches('[data-rec-qty]')) {
+        const input=e.target, qty=Math.max(1,Math.min(12,Number(input.value)||1));
+        this.recruitQtyByType[input.dataset.recQty]=qty;
+        const label=input.closest('.recruit-type')?.querySelector('[data-rec-count]');
+        if(label) label.textContent=qty;
       } else if (e.target && e.target.id === 'gift-gold-sl') {
         const amt = Math.max(10, Number(e.target.value) || 25);
         const estOp = Math.min(18, Math.max(1, Math.round(amt / 15)));
@@ -371,9 +369,16 @@ export class GameUI {
       ['research','Tech',!R.current&&!pending.some(o=>o.type==='research')&&TECHS.some(t=>!t.repeatable&&!t.locked&&!known.has(t.id)&&t.requires.every(k=>known.has(k))&&techEraAvailable(st,pid,t.id)&&!breakthroughShortfall(st,pid,t.id))],
       ['diplomacy','Diplomacy',!!civ.offers?.length]
     ];
-    const attention=statuses.some(x=>x[2]),button=this.$('hq-toggle');
-    button.classList.toggle('attention',attention);button.setAttribute('aria-label',attention?'Notification HQ: attention needed':'Notification HQ: all clear');
-    this.$('hq-list').innerHTML=statuses.map(([key,label,needs])=>'<button data-hq="'+key+'"><span class="hq-light'+(needs?' attention':'')+'" aria-label="'+(needs?'Needs attention':'All clear')+'"></span>'+label+'</button>').join('');
+    const urgent = new Set();
+    if (armies.some(a=>(a.morale??70)<25||knownFoes.some(f=>f.territoryId===a.territoryId))) urgent.add('military');
+    if (cities.some(c=>c.siege && c.siege.by!==pid)) urgent.add('cities');
+    if (nationStability(st,pid)<25) urgent.add('realm');
+    if (statuses.find(x=>x[0]==='research')?.[2]) urgent.add('research');
+    const attention=statuses.some(x=>x[2])||urgent.size>0,button=this.$('hq-toggle');
+    const level=urgent.size?'urgent':attention?'warning':'clear';
+    button.classList.toggle('attention',level==='urgent');button.classList.toggle('warning',level==='warning');
+    button.setAttribute('aria-label','Notification HQ: '+(level==='urgent'?'urgent attention':level==='warning'?'review available':'all clear'));
+    this.$('hq-list').innerHTML=statuses.map(([key,label,needs])=>{const severity=urgent.has(key)?'urgent':needs?'warning':'clear';return '<button data-hq="'+key+'"><span class="hq-light'+(severity==='urgent'?' attention':severity==='warning'?' warning':'')+'" aria-label="'+severity+'"></span>'+label+'</button>';}).join('');
   }
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -722,7 +727,7 @@ export class GameUI {
     const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? sc.scrollLeft : null; const keepTab = this.tab.research;
     this.$('sheet-title').textContent = title; this.$('sheet-b').innerHTML = html;
     const sc2 = this.$('sheet-b').querySelector('[data-scroll="tree"]');
-    if (sc2) { if (keep != null && keepTab === this.treeTab) sc2.scrollLeft = keep; else { const n = sc2.querySelector('.tc.current, .tc.open, .tn.current, .tn.open'); if (n) sc2.scrollLeft = Math.max(0, n.offsetLeft - 40); } this.treeTab = this.tab.research; }
+    if (sc2) { if (keep != null && keepTab === this.treeTab) sc2.scrollLeft = keep; else { const n = sc2.querySelector('.tc.current, .tc.open, .tn.current, .tn.open'); if (n) sc2.scrollLeft = Math.max(0, (n.closest('.phase6-tree') ? n.parentElement.offsetLeft : n.offsetLeft) - 40); } this.treeTab = this.tab.research; }
   }
   pendingFor(pred) { return this.s.pending.filter(pred); }
 
@@ -928,9 +933,7 @@ export class GameUI {
       + ARMY_TEMPLATES.map(t => `<button class="mini" data-a="recruit-tpl" data-t="${tid}" data-tpl="${t.id}" title="${esc(t.desc)}">${t.icon} ${esc(t.name)}</button>`).join('')
       + customTpls.map(t => `<span class="ctpl-chip"><button class="mini on" data-a="recruit-custom-tpl" data-t="${tid}" data-ctpl="${esc(t.id)}" title="${esc((t.units || []).map(u => UNIT_BY_ID[u]?.name || u).join(', '))}">★ ${esc(t.name)} (${(t.units || []).length})</button><button class="mini ctpl-del" data-a="del-custom-tpl" data-ctpl="${esc(t.id)}" title="Delete template">✕</button></span>`).join('')
       + `<button class="mini" data-a="new-custom-tpl" data-t="${tid}">+ CUSTOM</button></div>`;
-    const recQ = Math.max(1, Math.min(20, this.recruitQty || 1));
-    const qtyHtml = `<div class="slider-card compact"><div class="sl-h"><span>⚔ RECRUIT BATCH SIZE</span><b id="rec-qty-val">×${recQ}</b></div><input id="rec-qty-sl" type="range" min="1" max="12" step="1" value="${recQ}"></div>`;
-    const toolsHtml = qtyHtml + `<div class="rec-tools"><button class="mini ${this.recruitScope === 'current' ? 'on' : ''}" data-a="recruit-scope" data-s="current">CURRENT</button><button class="mini ${this.recruitScope === 'all' ? 'on' : ''}" data-a="recruit-scope" data-s="all">ALL (${allUnlocked.length})</button><input class="rec-search" id="rec-search" type="search" placeholder="Search…" value="${esc(this.recruitQuery)}"></div>`;
+    const toolsHtml = `<div class="rec-tools"><button class="mini ${this.recruitScope === 'current' ? 'on' : ''}" data-a="recruit-scope" data-s="current">CURRENT</button><button class="mini ${this.recruitScope === 'all' ? 'on' : ''}" data-a="recruit-scope" data-s="all">ALL (${allUnlocked.length})</button><input class="rec-search" id="rec-search" type="search" placeholder="Search…" value="${esc(this.recruitQuery)}"></div>`;
     const pillsHtml = `<div class="rec-pills">` + UNIT_BRANCHES.map(b => `<button class="rpill ${this.recruitBranch === b.id ? 'on' : ''}" data-a="recruit-branch" data-b="${b.id}">${b.icon} ${esc(b.name)} <em>${counts[b.id] || 0}</em></button>`).join('') + `</div>`;
 
     this._lastRecruitUnits = units;
@@ -938,11 +941,11 @@ export class GameUI {
   }
   vRecruitCardsHtml(tid, preUnits = null) {
     const st = this.st, pid = this.s.playerId, pace = civPace(st, pid);
-    const recQ = Math.max(1, Math.min(20, this.recruitQty || 1));
     const units = preUnits || this._lastRecruitUnits || [];
     const beats = (r) => Object.entries(COUNTER[r] || {}).filter(([, v]) => v >= 0.3).map(([k]) => ROLES[k]?.name).filter(Boolean);
     const weak = (r) => Object.entries(COUNTER).filter(([k, row]) => (row[r] || 0) >= 0.4 && k !== r).map(([k]) => ROLES[k]?.name).filter(Boolean);
     return units.map(u => {
+      const recQ = Math.max(1, Math.min(12, this.recruitQtyByType[u.id] || 1));
       const v = validateOrder({ type: 'recruit', civId: pid, territoryId: tid, unitId: u.id, count: recQ, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending);
       const turns = u.years ? Math.max(1, Math.ceil(u.years / pace / (st.cities[tid]?.buildings.includes('barracks') ? 2 : 1))) : 0;
       const uu = uniqueUnitFor(st, pid, u.id); const R = ROLES[u.role];
@@ -953,7 +956,7 @@ export class GameUI {
       const baseC = unitCost(st, pid, u.id);
       const batchC = Object.fromEntries(Object.entries(baseC).map(([k, val]) => [k, val * recQ]));
       const batchMp = Math.round(unitManpower(u.id) * recQ * 10) / 10;
-      return `<button class="card art-card unit-card ${v === true ? '' : 'off'}${uu ? ' unique-u' : ''}" data-rec-unit="${u.id}" data-a="order" data-o='${JSON.stringify({ type: 'recruit', territoryId: tid, unitId: u.id, count: recQ })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${uArt}" alt="" loading="lazy"><span class="art-ic">${unitIcon(u)}</span>${uu ? `<span class="art-badge">${uu.cultural ? 'CULTURAL' : 'UNIQUE'}</span>` : u.elite ? '<span class="art-badge">ELITE</span>' : ''}</div><div class="card-body"><b>${recQ > 1 ? `${recQ}× ` : ''}${esc(uu ? uu.name : u.name)}</b><span class="stats">⚔${u.attack} ⛨${u.defense}${u.speed > 1 ? ' »' + u.speed : ''} · ${esc(eraTag)} ${u.naval ? 'Navy' : u.air ? 'Air' : esc(R?.name ?? '')}</span>${uu ? `<span class="good">Unique: ${esc(uuBonusText(uu))}</span>` : ''}${sup ? `<span class="good">Army: ${sup}</span>` : ''}${b.length ? `<span class="good">Beats ${b.join(', ')}</span>` : ''}${w.length ? `<span class="bad">Weak vs ${w.join(', ')}</span>` : ''}<small>${costText(batchC)} ⚔${batchMp}k · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button>`;
+      return `<div class="recruit-type" style="min-width:0"><div class="slider-card compact"><label class="sl-h"><span>${esc(uu ? uu.name : u.name)} · QUANTITY</span><b data-rec-count>${recQ}</b></label><input aria-label="Quantity of ${esc(uu ? uu.name : u.name)}" type="range" min="1" max="12" step="1" value="${recQ}" data-rec-qty="${u.id}"></div><button style="width:100%" class="card art-card unit-card ${v === true ? '' : 'off'}${uu ? ' unique-u' : ''}" data-rec-unit="${u.id}" data-a="order" data-o='${JSON.stringify({ type: 'recruit', territoryId: tid, unitId: u.id, count: recQ })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${uArt}" alt="" loading="lazy"><span class="art-ic">${unitIcon(u)}</span>${uu ? `<span class="art-badge">${uu.cultural ? 'CULTURAL' : 'UNIQUE'}</span>` : u.elite ? '<span class="art-badge">ELITE</span>' : ''}</div><div class="card-body"><b>RECRUIT ${recQ} × ${esc(uu ? uu.name : u.name)}</b><span class="stats">⚔${u.attack} ⛨${u.defense}${u.speed > 1 ? ' »' + u.speed : ''} · ${esc(eraTag)} ${u.naval ? 'Navy' : u.air ? 'Air' : esc(R?.name ?? '')}</span>${uu ? `<span class="good">Unique: ${esc(uuBonusText(uu))}</span>` : ''}${sup ? `<span class="good">Army: ${sup}</span>` : ''}${b.length ? `<span class="good">Beats ${b.join(', ')}</span>` : ''}${w.length ? `<span class="bad">Weak vs ${w.join(', ')}</span>` : ''}<small>${costText(batchC)} ⚔${batchMp}k · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button></div>`;
     }).join('') || '<p class="note">No unlocked units match this filter. Try switching to All Unlocked or another branch.</p>';
   }
   queueArmyTemplate(tid, tplId) {
@@ -1611,9 +1614,10 @@ export class GameUI {
   }
   policyPanel(kind) {
     const laws = kind === 'laws';
-    const groups = laws ? lawsByCategory() : decisionsByCategory();
+    const groups = laws ? lawsByCategory(this.st, this.s.playerId) : decisionsByCategory(this.st, this.s.playerId);
     const options = Object.keys(groups).filter(key => groups[key].length);
-    const category = this.tab[kind + 'Category'] || options[0];
+    const category = options.includes(this.tab[kind + 'Category']) ? this.tab[kind + 'Category'] : options[0];
+    if (!options.length) return '<p class="note">No policies discovered yet.</p>';
     const select = `<label>Category <select data-policy-category="${kind}">${options.map(key => `<option value="${esc(key)}" ${key === category ? 'selected' : ''}>${esc(key.toUpperCase())}</option>`).join('')}</select></label>`;
     const render = laws ? lawsPanelHtml : decisionsPanelHtml;
     return select + render(this.st, this.s.playerId, { category, probe: o => this.probe(o) });
@@ -2530,6 +2534,7 @@ export class GameUI {
   }
   onSheetChange(e) {
     const t = e.target;
+    if (t.matches('[data-rec-qty]')) { this.recruitQtyByType[t.dataset.recQty]=Math.max(1,Math.min(12,Number(t.value)||1)); const cards=this.$('sheet-b').querySelector('#rec-cards'); if(cards&&this.cityView) cards.innerHTML=this.vRecruitCardsHtml(this.cityView); return; }
     if (t.matches('[data-treasury-rate]')) {
       this.order({ type: 'set_tax', kind: t.dataset.treasuryRate, rate: Number(t.value) });
       this.renderSheet();
