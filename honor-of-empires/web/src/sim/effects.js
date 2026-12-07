@@ -453,9 +453,9 @@ export function roleShares(units) {
 /** Support units' effects on their army, scaled by how much of the line they can cover. */
 export function supportOf(units) {
   let line = 0; const out = { attackPct: 0, defensePct: 0, siegePct: 0, casualtyPct: 0, airDefPct: 0 };
-  for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (d && !d.naval && !d.air && d.role !== 'support' && !d.support) line += c; }
+  for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (d && !d.naval && !d.air && d.role !== 'support') line += c; }
   for (const [u, c] of Object.entries(units || {})) {
-    const d = UNIT_BY_ID[u]; if (!d?.support || c <= 0) continue;
+    const d = UNIT_BY_ID[u]; if (!d?.support || c <= 0 || line===0) continue;
     const cover = Math.min(1, c * (d.cover || 6) / Math.max(1, line));
     for (const [k, v] of Object.entries(d.support)) out[k] += v * cover;
   }
@@ -623,8 +623,8 @@ export function modernUnitTarget(state,civId,unitId){
   return best;
 }
 export function unitObsolete(state,civId,unitId){
-  const u=UNIT_BY_ID[unitId];if(!u||u.specialty||u.levy||uniqueUnitFor(state,civId,unitId))return false;
-  return !!modernUnitTarget(state,civId,unitId);
+  const u=UNIT_BY_ID[unitId];if(!u||u.specialty||u.levy||!modernUnitTarget(state,civId,unitId))return false;
+  return !uniqueUnitFor(state,civId,unitId);
 }
 export function availableUnits(state, civId) {
   return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!unitObsolete(state,civId,u.id));
