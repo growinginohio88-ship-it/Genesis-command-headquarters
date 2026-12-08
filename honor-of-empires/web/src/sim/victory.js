@@ -65,10 +65,11 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   // Later-era scenarios still need a meaningful campaign before peaceful endgame wins.
   // Conquest and extinction remain unrestricted by this pacing gate.
   const start = state.settings?.startEra ?? state.meta?.settings?.startEra;
-  const minPeacefulTurns = ['industrial','modern','future'].includes(start) ? 150 : 0;
-  const peacefulReady = (state.turn || 0) >= minPeacefulTurns;
-  const futureReady = civ.eraId === 'future' && peacefulReady;
-  const pacingDetail = peacefulReady ? '' : ` · eligible from turn ${minPeacefulTurns}`;
+  const lateStart=['industrial','modern','future'].includes(start);
+  const colonyGoal=lateStart?5:3, megaGoal=lateStart?2:1;
+  const wonderGoal=lateStart?7:5, legacyGoal=lateStart?3500:LEGACY_SCORE_TARGET;
+  const allianceGoal=lateStart?60:45;
+  const futureReady=civ.eraId==='future';
   const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
 
   const paths = [
@@ -84,33 +85,33 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: rivalsAlive === 0 && state.turn > 5 ? 100 : Math.min(state.turn > 5 && domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
+      pct: rivalsAlive === 0 ? 100 : Math.min(domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
       detail: `${owned} provinces (${domPct.toFixed(1)}% / 30% goal)`,
-      won: (state.turn > 5 && (domPct >= 30 || rivalsAlive === 0)),
+      won: (domPct >= 30 || rivalsAlive === 0),
     },
     {
       id: 'exodus',
       name: 'Galactic Hegemony',
       icon: '🚀',
-      pct: Math.min(futureReady ? 100 : 99, Math.round(((Math.min(3, activeColonies) / 3) * 60) + (Math.min(1, megas) * 40))),
-      detail: `${activeColonies}/3 off-world colonies · ${megas}/1 megaproject${civ.eraId === 'future' ? '' : ' · needs the Future era'}${pacingDetail}`,
-      won: futureReady && activeColonies >= 3 && megas >= 1,
+      pct: Math.min(futureReady ? 100 : 99, Math.round(((Math.min(colonyGoal, activeColonies) / colonyGoal) * 60) + ((Math.min(megaGoal, megas) / megaGoal) * 40))),
+      detail: `${activeColonies}/${colonyGoal} off-world colonies · ${megas}/${megaGoal} megaprojects${civ.eraId === 'future' ? '' : ' · needs the Future era'}`,
+      won: futureReady && activeColonies >= colonyGoal && megas >= megaGoal,
     },
     {
       id: 'cultural',
       name: 'Wonder & Legacy',
       icon: '★',
-      pct: Math.min(legacyEraOk && worldOk && peacefulReady ? 100 : 99, Math.round(((Math.min(5, builtWonders) / 5) * 50) + ((Math.min(LEGACY_SCORE_TARGET, legacy) / LEGACY_SCORE_TARGET) * 50))),
-      detail: `${builtWonders}/5 World Wonders · ${legacy}/${LEGACY_SCORE_TARGET} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}${pacingDetail}`,
-      won: peacefulReady && legacyEraOk && worldOk && builtWonders >= 5 && legacy >= LEGACY_SCORE_TARGET,
+      pct: Math.min(legacyEraOk && worldOk ? 100 : 99, Math.round(((Math.min(wonderGoal, builtWonders) / wonderGoal) * 50) + ((Math.min(legacyGoal, legacy) / legacyGoal) * 50))),
+      detail: `${builtWonders}/${wonderGoal} World Wonders · ${legacy}/${legacyGoal} Legacy${legacyEraOk ? '' : ' · needs the Industrial era'}${worldOk ? '' : ' · the world must reach the Modern era'}`,
+      won: legacyEraOk && worldOk && builtWonders >= wonderGoal && legacy >= legacyGoal,
     },
     {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: Math.min(peacefulReady && worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120 ? 100 : 99, Math.round(((Math.min(45, dipPct) / 45) * 70) + ((Math.min(120, inf) / 120) * 30))),
-      detail: `${dipPct.toFixed(1)}%/45% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}${pacingDetail}`,
-      won: peacefulReady && worldOk && state.turn > 10 && dipPct >= 45 && inf >= 120,
+      pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= 120 ? 100 : 99, Math.round(((Math.min(allianceGoal, dipPct) / allianceGoal) * 70) + ((Math.min(120, inf) / 120) * 30))),
+      detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
+      won: worldOk && dipPct >= allianceGoal && inf >= 120,
     },
   ];
 

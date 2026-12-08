@@ -14,7 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
-import { faithAvailable, knows, availableBuildings, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
@@ -369,6 +369,7 @@ function validateBody(o, state, civ, dup) {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
+      const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
       if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
       if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a))return 'Choose a compatible army in this city';}

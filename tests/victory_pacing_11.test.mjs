@@ -36,6 +36,9 @@ test('Galactic Hegemony needs Future era, three distinct non-station colonies, a
   assert.equal(path().won,false);
   st.civilizations[id].eraId='future';
   st.turn=120; assert.equal(path().won,false);
-  st.turn=150; assert.equal(path().won,true);
+  st.turn=150; assert.equal(path().won,false,'waiting alone never grants victory');
+  st.space[id].colonies.push({body:'venus',arriveTurn:1},{body:'outer_moons',arriveTurn:1});
+  st.space[id].done.push('space_elevator');
+  st.turn=20; assert.equal(path().won,true,'real accomplishments, not turn number');
   st.space[id].colonies.pop(); assert.equal(path().won,false);
 });

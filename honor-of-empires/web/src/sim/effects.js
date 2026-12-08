@@ -612,8 +612,14 @@ export function availableBuildings(state, tid) {
 import { BUILDINGS } from '../data/rules.js';
 const BUILDINGS_REF = { BUILDINGS };
 
+/** A standard predecessor becomes obsolete only when its explicit successor is unlocked.
+ * Unique replacements, elite/specialty, support and levy units remain independent options. Existing troops are untouched. */
+export function obsoleteRecruitmentTarget(state,civId,id) {
+  const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.role==='support'||uniqueUnitFor(state,civId,id))return null;
+  const next=UNIT_BY_ID[u.upgradesTo];return next&&(!next.requires||knows(state,civId,next.requires))?next:null;
+}
 export function availableUnits(state, civId) {
-  return Object.values(UNIT_BY_ID).filter(u => !u.requires || knows(state, civId, u.requires));
+  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!obsoleteRecruitmentTarget(state,civId,u.id));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];
