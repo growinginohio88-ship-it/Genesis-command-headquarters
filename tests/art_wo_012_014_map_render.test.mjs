@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armySprite, drawRoadPaths } from '../honor-of-empires/web/src/ui/map_sprites.js';
 
-test('RTK13 army resolver selects the 48 side/era/size assets directly', () => {
+test('RTK13 army resolver retains all 48 legacy assets when the new atlas is unavailable', () => {
   const previous = globalThis.Image;
   const created = [];
   globalThis.Image = class {
     constructor() { this.complete = false; this.naturalWidth = 0; created.push(this); }
-    set src(value) { this._src = value; this.complete = true; this.naturalWidth = 128; this.onload?.(); }
+    set src(value) { this._src = value; this.complete = true; if (value.endsWith('hoe-army-culture-atlas.webp')) { this.onerror?.(); return; } this.naturalWidth = 128; this.onload?.(); }
     get src() { return this._src; }
   };
   try {
@@ -23,10 +23,40 @@ test('RTK13 army resolver selects the 48 side/era/size assets directly', () => {
     }
     const ww2 = armySprite({ eraId: 'world_wars', cultureId: 'italic' }, 'test-territory', 0, 'enemy');
     assert.equal(ww2.src, './src/assets/map_armies/enemy_industrial_small.png');
-    assert.equal(created.length, 48, 'only the 48 staged RTK13 files should be requested');
+    assert.equal(created.length, 49, 'one atlas attempt plus the 48 legacy fallback files');
+    assert.equal(created.filter(img => img.src.endsWith('hoe-army-culture-atlas.webp')).length, 1);
   } finally {
     if (previous === undefined) delete globalThis.Image;
     else globalThis.Image = previous;
+  }
+});
+
+test('new army atlas is preferred and produces all era/culture/size formations', async () => {
+  const previousImage=globalThis.Image, previousDocument=globalThis.document;
+  const created=[];
+  globalThis.Image=class {
+    constructor(){created.push(this);}
+    set src(value){this._src=value;this.naturalWidth=896;this.naturalHeight=672;this.onload?.();}
+    get src(){return this._src;}
+  };
+  globalThis.document={createElement(){return {getContext(){return {drawImage(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){}};}};}};
+  try {
+    const {armySprite:resolveArmy}=await import('../honor-of-empires/web/src/ui/map_sprites.js?culture-atlas-test');
+    const {ARMY_ERAS,ARMY_CULTURES,formationPlan}=await import('../honor-of-empires/web/src/ui/army_formations.js');
+    const keys=new Set();
+    for(const era of ARMY_ERAS)for(const culture of ARMY_CULTURES)for(const tier of [0,1,2])for(const side of ['friendly','enemy']){
+      const civ={eraId:era,people:culture[0].toUpperCase()+culture.slice(1)+' People'};
+      const img=resolveArmy(civ,'test-territory',tier,side);
+      const p=formationPlan(era,culture,tier);
+      assert.equal(img.spriteKey,'mass-formation|'+p.sx+'|'+p.sy+'|'+tier+'|'+side);
+      assert.equal(img.width,p.width);assert.equal(img.height,p.height);
+      assert.equal(p.positions.length,[3,6,10][tier]);keys.add(img.spriteKey);
+    }
+    assert.equal(keys.size,288);
+    assert.equal(created.length,1);
+  } finally {
+    if(previousImage===undefined)delete globalThis.Image;else globalThis.Image=previousImage;
+    if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
   }
 });
 
