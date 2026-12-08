@@ -1013,3 +1013,8 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .city-list-actions .acts{flex-wrap:wrap}
 
 #game .rec-destinations{display:flex;flex-wrap:wrap;align-items:center;gap:4px}#game .rec-support-heading{margin-top:9px}#game .rec-support-list{padding:4px;border:1px solid #b69a5938;border-radius:4px}#game .rec-support-list .phase6-recruit-row img{width:38px;height:30px;object-fit:cover}
+
+/* Phase 1–6 consolidated: compact army command controls and recruitment. */
+#game .phase6-army-row{grid-template-columns:auto minmax(95px,1fr) minmax(50px,.55fr) minmax(42px,.45fr) auto auto auto;gap:5px}
+#game .phase6-army-command{display:flex;align-items:center;gap:4px}#game .phase6-army-command .commander-select{width:32px;height:36px;padding:2px;display:grid;place-items:center}#game .phase6-army-command img{width:100%;height:100%;object-fit:cover;border-radius:3px}#game .phase6-army-row .disband-small{margin:0;min-width:24px;padding:4px}#game .phase6-recruit-row{grid-template-columns:40px minmax(0,1fr) auto;gap:6px;padding:5px}#game .phase6-recruit-row img{width:40px;height:40px}
+@media(max-width:520px){#game .phase6-army-row{grid-template-columns:auto minmax(64px,1fr) minmax(40px,.55fr) minmax(36px,.45fr) auto auto;gap:3px}#game .phase6-army-row .phase6-army-command,#game .phase6-army-row .phase6-army-name,#game .phase6-army-row .phase6-army-stat{grid-row:1/span 2}#game .phase6-army-row button[data-a="army-view"]{grid-column:5;grid-row:1}#game .phase6-army-row button[data-a="army"]{grid-column:5;grid-row:2}#game .phase6-army-row .disband-small{grid-column:6;grid-row:1/span 2}#game .phase6-army-command .commander-select{width:26px;height:30px}}
