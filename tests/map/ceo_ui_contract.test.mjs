@@ -5,3 +5,5 @@ test('campaign menu contains ordered, wired independent entries',()=>{const menu
 test('military domains are gated and city manage links exist',()=>{assert.match(src,/naval\?\[\['fleet','FLEET'\]\]/);assert.match(src,/air\?\[\['air','AIR'\]\]/);for(const id of ['city-territory','city-towns','choose-commander'])assert.ok(src.includes("a==='"+id+"'"));});
 
 test('recruitment, city expansion and rename acceptance',()=>{assert.doesNotMatch(src,/<select id="rec-destination"/);assert.match(src,/rec-support-list/);assert.match(src,/a==='rec-dest'/);assert.match(src,/a==='city-expansion'/);assert.match(src,/\['assign_gp','assign_council','rename'\]/);assert.doesNotMatch(src,/VICTORY PATHS · GRADE/);});
+
+test('army cards expose automation, clickable commander and confirmed disband; three detail tabs',()=>{assert.match(src,/phase6-army-command[\s\S]*?autoBox\(this,'army',a.id\)[\s\S]*?data-a="choose-commander"/);assert.match(src,/\['roster','ROSTER'\],\['orders','ORDERS'\],\['cmd','ORGANIZE & GEAR'\]/);assert.doesNotMatch(src,/<select id="roster-train-unit"/);assert.match(src,/data-a="roster-recruit-menu"/);assert.match(src,/a==='roster-recruit-menu'/);});
