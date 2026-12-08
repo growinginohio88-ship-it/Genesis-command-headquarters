@@ -68,7 +68,8 @@ try{
       });
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="society"]').click();
+    await page.locator('#sheet-tabs [data-tab="state"]').click();
+    await page.locator('#sheet-b [data-sub="people"]').click();
     await page.locator('#talent-pool').waitFor();
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
