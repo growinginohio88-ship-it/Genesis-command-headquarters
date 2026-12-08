@@ -36,7 +36,7 @@ B15 Preserve approved illustrated army/city art and clear ownership markers.
 B16 Disband and removal confirmation; small far-right disband action; appointments/removals immediate and return people to available pool.
 B17 Pencil-only rename beside army/city/nation names; preserve clickable commander portrait/box.
 B18 Separate compact hamburger and newspaper shortcuts, not oversized bars.
-B19 Menu: gold Victory Paths first; Save/Load, Tutorial, How to Play, Options; World History and World History Timelapse separate per later Phase 6; Credits, Exit/Main Menu with confirmation. Era Map accessible (earlier menu request, later Realm tab retained). Clarify exact menu placement via recovered chronology; no extra features.
+B19 Menu: gold Victory Paths first; Save/Load, Tutorial, How to Play, Options; World History and World History Timelapse separate per later Phase 6; Credits, Exit/Main Menu with confirmation. Era Map in the campaign menu, not a Realm folder tab (explicit Phase 4 approval); retain the two distinct history entries from Phase 6.
 B20 Ten manual save slots collapsible; protected autosaves separate; load/overwrite confirmation; preserve save policies.
 B21 Realm uses manilla-folder tabs; rename Resources to Ledger; no redundant top/bottom actions.
 B22 Diplomacy shows known nations only and meaningful details; tabs rather than top action buttons.
@@ -82,5 +82,17 @@ C04 Do not overwrite Claude geometry or approved art to restore interface.
 - Current UI inspection finds sliders, state tabs, menu routes, army rows, commander control and tech pinch gestures present. Their presence is not proof of correctness.
 - Manual save menu rendered all ten slots expanded; restore collapsible controls.
 - Recruit branch strip rendered naval/air choices even when locked; hide until enabling technology or eligible units.
-- Era Map is already a Realm tab. Earlier menu placement differs across recovered instructions; preserve both history entries, do not silently delete one.
+- Era Map restored to the campaign menu per original Phase 4 instruction; both later history entries retained.
 - Verify actual art, exact UI geometry, RP contributions and timing, all eight-era starts, garrison/army delivery, notification priorities and map appearance. No claim of complete acceptance until individually demonstrated.
+
+## Imperial UI approved prototype — recovered original source
+Original branch: honor-of-empires/imperial-ui-prototype, Beta 05 tip f2003d486b7b8c26b6352d548a4ad0d63d64a6fd. CEO approved the prototype style on Dec 6 and requested consistent application to remaining screens, retaining original UI for rollback. The six reference mockups supplied Dec 8 are visual design references, not literal game data or authorization to create new mechanics. Later explicit controls and layout decisions take precedence.
+I01 Navy blue/gold framing, parchment management surfaces, illustrated cards, readable phone-sized type and compact controls; no static screenshot overlays.
+I02 Preserve five permanent navigation categories; newly unlocked capabilities belong within their appropriate existing category.
+I03 Realm: restore leader portrait, nation banner, concise live resource dashboard, stability and military overview; retain later State folders, Adopt, Ledger and Missions links; no redundant quick-action strip.
+I04 Military: illustrated composition beside reinforce/recruit panel on wide layouts, compact on phones; commander and officers, attached support separate, original art and live soldier counts, preserve later quantity sliders and three tabs.
+I05 Cities: illustrated built building tiles and live construction queues; retain City tabs, expansion, decisions and wonders.
+I06 Tech: illustrated nodes and gold breakthrough treatment, preserve connected tree, live research points and queue.
+I07 Diplomacy: preserve portraits/flags, treaties, relationship factors and envoy actions using real game state; folder tabs and era gates remain authoritative.
+I08 Visual acceptance: compare actual rendered phone screenshots for Realm, Military, Cities, Tech and Diplomacy; no certification based only on element presence or mockup likeness.
+Integration: PR #136 merged to main at 74860f10ad34551e6bf94e28f62f7eafb650be3f after eight successful workflows on 9d6385f1. A separate follow-up branch restores the missing prototype styling and selected original layout features. New visual acceptance remains pending, and exact mockup fidelity, full research calibration and device acceptance have not been certified.
