@@ -319,7 +319,7 @@ async function launch(session, fresh) {
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
-  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu });
+  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadSlot: loadSlot });
   applyOrientation();
   root.classList.remove('opening-map');
   if (fresh) {

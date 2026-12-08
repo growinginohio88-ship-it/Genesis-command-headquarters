@@ -997,3 +997,17 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .phase6-recruit-quantity{display:grid;gap:4px;font-size:11px;color:var(--ink)}
 #game .phase6-recruit-quantity input{width:100%;min-width:0;accent-color:#c8a65c;min-height:24px}
 #game .schip .res-icon,#game .chip .res-icon{flex-shrink:0;vertical-align:middle}
+
+/* CEO-approved five-tab campaign HUD, independent left menu/news shortcuts. */
+#game .campaign-shortcuts{position:absolute;left:calc(8px + env(safe-area-inset-left));z-index:6;display:flex;flex-direction:column;gap:4px}
+#game .campaign-shortcut{display:grid;place-items:center;width:32px;height:32px;padding:4px;border:1px solid #a98a50;border-radius:4px;background:#101d30;color:#e8ce92;box-shadow:0 2px 6px #0007}
+#game .campaign-shortcut .navi{width:20px;height:20px}
+#game .campaign-shortcut[aria-expanded=true],#game .campaign-shortcut[aria-pressed=true]{background:#3c3422;border-color:#f5d98f}
+#game .campaign-menu-flyout{position:absolute;z-index:11;left:calc(46px + env(safe-area-inset-left));top:calc(var(--hud-b,60px) + 8px);width:min(220px,calc(100% - 60px));max-height:calc(100% - var(--hud-b,60px) - 60px);overflow:auto;background:#101b2b;border:1px solid #b69a59;border-radius:5px;box-shadow:0 5px 18px #000a;padding:4px}
+#game .campaign-menu-flyout button{display:block;width:100%;min-height:32px;padding:6px 10px;text-align:left;border:0;border-bottom:1px solid #b69a5930;color:#efdfbc;background:transparent;font:600 12px system-ui,sans-serif}
+#game .campaign-menu-flyout button.gold{color:#f5d378;background:#5b492a70}
+#game .commander-select{padding:0;background:transparent;border:0;color:inherit;cursor:pointer}
+#game .commander-select .roster-officer{border-color:#b69a59}
+#game .disband-small{margin-left:auto;font-size:9px}
+#game .city-list-actions{min-width:0}#game .city-list-actions summary{cursor:pointer;color:#f3d99e;font-size:11px;padding:7px}
+#game .city-list-actions .acts{flex-wrap:wrap}
