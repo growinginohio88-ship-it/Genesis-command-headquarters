@@ -614,7 +614,7 @@ export function autoAssignGreatPerson(s, gp) {
 function greatPeopleTurn(s) {
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isTribe) continue;
-    seedStartingPeople(s, id, { assign: true });
+    seedStartingPeople(s, id, { assign: !c.isPlayer || !!c.gpAutomation });
     const added = growTalent(s, id, pace(s, id));
     if (c.isPlayer) for (const serial of added) {
       const cand = candidateOf(s, id, serial);
