@@ -385,6 +385,34 @@ for (const u of UNITS) {
     if (tgt && tgt.id !== u.id && tgt.attack + tgt.defense >= u.attack + u.defense) { u.upgradesTo = tgt.id; break; }
   }
 }
+// Beta 05: explicit foundational branches. Branches converge only as military technology changes roles.
+const CORE_LINES = [
+ ['clubmen','stone_axe_raiders','copper_axemen','bronze_axemen','swordsmen','legionaries','men_at_arms','grenadiers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['bone_spears','fire_hardened_spears','spearmen','hoplites','pikemen','pike_and_shot','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['slingers','archers','composite_archers','crossbowmen','musketeers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
+ ['log_ram_crew','battering_ram','catapult','trebuchet','cannon','field_artillery','artillery_corps','sp_artillery','plasma_artillery'],
+ ['dugout_raiders','galley','trireme','cog','galleon','battleship','missile_cruiser','railgun_cruiser','laser_frigate','void_dreadnought'],
+ ['fighter_wing','jet_fighter','drone_swarm','starfighter_wing'],
+ ['tribal_healers','field_surgeons','medical_corps','field_hospital','nanite_medics'],
+ ['ox_supply_train','supply_train','quartermaster_train','logistics_battalion'],
+ ['bronze_sapper','siege_engineers','sapper_corps','engineer_battalion'],
+ ['shaman_warband','bannermen','signals_corps','ew_battalion','ai_command_node']
+];
+const byUnit = Object.fromEntries(UNITS.map(u=>[u.id,u]));
+for(const line of CORE_LINES)for(let i=0;i<line.length-1;i++){const a=byUnit[line[i]],b=byUnit[line[i+1]];if(!a||!b||!!a.air!==!!b.air||!!a.naval!==!!b.naval||ERA_ORDER.indexOf(a.era)>ERA_ORDER.indexOf(b.era))continue;let cursor=b;const seen=new Set([a.id]);while(cursor&&!seen.has(cursor.id)){seen.add(cursor.id);cursor=byUnit[cursor.upgradesTo];}if(!cursor)a.upgradesTo=b.id;}
+if(byUnit.warriors)byUnit.warriors.upgradesTo='stone_axe_raiders';
+const supportMen={ancient:80,bronze:100,iron:150,medieval:200,renaissance:250,industrial:500,modern:600,future:400};
+const standardMen={ancient:500,bronze:600,iron:800,medieval:1000,renaissance:2000,industrial:10000,modern:12000,future:10000};
+for(const u of UNITS){
+  // A support detachment complements a formation; it is not a second infantry division.
+  if(u.role==='support')u.men=Math.min(u.men||supportMen[u.era]||200,supportMen[u.era]||200);
+  else if(!u.naval&&!u.air&&!u.levy)u.men=u.men||standardMen[u.era]||500;
+  if(!u.naval&&!u.air&&!u.levy)u.manpower=u.men/1000;
+  else if(u.naval&&u.men)u.manpower=u.men/1000;
+  // Distinct elite/cultural and tactical specialties are not compulsory replacements.
+  u.specialty=!!(u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
+}
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
 /** Governments: modest advantages and disadvantages (charter section 13). */
