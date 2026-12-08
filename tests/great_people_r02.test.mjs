@@ -20,15 +20,19 @@ function newSession(era = 'ancient', seed = 4242) {
 }
 const alive = (st, id) => Object.values(st.greatPeople).filter(g => g.civId === id && g.alive);
 
-test('every playable nation starts with 5 to 8 basic people and a waiting pool', () => {
+test('player starts with 8–10 unassigned people and 20 candidates; AI starts with 5–8 people', () => {
   const s = newSession();
   const st = s.state;
   for (const civ of Object.values(st.civilizations).filter(c => c.alive && !c.isTribe)) {
     const people = alive(st, civ.id);
-    assert.ok(people.length >= 5 && people.length <= 8, `${civ.displayName} has ${people.length}`);
+    assert.ok(people.length >= (civ.isPlayer?8:5) && people.length <= (civ.isPlayer?10:8), `${civ.displayName} has ${people.length}`);
     assert.ok(people.every(g => !g.historical && (g.tier || 1) === 1), 'starting people are basic');
     assert.ok(people.some(g => g.trait === 'cleric'), `${civ.displayName} has a cleric`);
-    assert.ok(people.some(g => g.role === 'leader'), 'someone advises the ruler');
+    if (civ.isPlayer) {
+      assert.ok(people.every(g=>g.role==='none'&&g.assignment==null),'player chooses every initial appointment');
+      assert.ok(Object.values(st.armies).filter(a=>a.owner===civ.id).every(a=>!a.generalId));
+      assert.equal(talentOf(st,civ.id).pool.length,20);
+    } else assert.ok(people.some(g => g.role === 'leader'), 'AI ruler has an adviser');
     assert.ok(talentOf(st, civ.id).pool.length >= GP_BALANCE.startingPool);
   }
 });
