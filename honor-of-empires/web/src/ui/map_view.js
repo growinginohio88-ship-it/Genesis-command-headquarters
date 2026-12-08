@@ -803,7 +803,7 @@ export class MapView {
         if (sa < 0.5) this.hit(p.x, p.y, r, info);
       }
       if (sa > 0) {
-        const w = Math.min(42, 14 + (z - LOD.CITY_SPRITE_START) * 4), h = w * img.height / img.width;
+        const w = Math.min(28, 10 + (z - LOD.CITY_SPRITE_START) * 2.5), h = w * img.height / img.width;
         ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, p.x - w / 2, p.y - h * 0.6, w, h); ctx.restore();
         if (sa >= 0.5) this.hit(p.x, p.y - h * 0.1, w * 0.42, info);
         if (z >= 5) {   // its name, small, once there is room
