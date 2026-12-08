@@ -1590,8 +1590,10 @@ function raid(s, t, raiders, r) {
   // raids yields less.
   const garrison = city?.garrison || {};
   const mounted = units => shareOf(units, d => d.mounted || d.role === 'lightcav');
-  const guard = unitCount(garrison) ? unitsStrength(s, t.owner, garrison, { attacking: false, terrainId: t.id }) * (0.6 + 0.8 * mounted(garrison)) : 0;
-  const raidPower = armyGroupStrength(s, att, raiders, { attacking: true, vs: garrison }) * (0.8 + 0.4 * mounted(merge(raiders))) * combatReadinessMultiplier(s, raiders);
+  // A raid is a pursuit outside the walls, not a pitched battle against a stationary pike line.
+  // Foot guards still inflict losses and protect loot; mounted guards can actually catch raiders.
+  const guard = unitCount(garrison) ? Math.max(0, unitsStrength(s, t.owner, garrison, { attacking: false })) * (0.35 + 1.35 * mounted(garrison)) : 0;
+  const raidPower = armyGroupStrength(s, att, raiders, { attacking: true }) * (0.8 + 0.4 * mounted(merge(raiders))) * combatReadinessMultiplier(s, raiders);
   const resistance = guard > 0 ? guard / Math.max(1, raidPower) * r.range(0.85, 1.15) : 0;
   if (resistance >= 1) {
     for (const a of raiders) { applyArmyCasualties(a, 0.08); applyCombatOutcome(s, a, { casualtyShare: 0.08, won: false }); a.order = null; }
