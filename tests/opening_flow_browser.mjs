@@ -102,25 +102,28 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    await page.locator('[data-sub="laws"]').click();
     for (const sub of ['laws', 'decisions']) {
-      await page.locator(`[data-sub="${sub}"]`).click();
-      const categories = page.locator('[data-policy-category]');
+      const categories = page.locator(`[data-policy-category="${sub}"]`);
       await categories.selectOption({index:1});
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
     }
+    await page.locator('#sheet-tabs [data-tab="overview"]').click();
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
     await page.locator('[data-treasury-rate="land"]').selectOption('90');
     assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
     await page.locator('#sheet-b [data-a="cancel"]').click();
+    await page.locator('#sheet-tabs [data-tab="state"]').click();
     await page.locator('[data-sub="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
       for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});
     }));
-    await page.locator('#sheet-tabs [data-tab="era"]').click();
-    await page.locator('#sheet-b [data-sub="chronicle"]').click();
+    await page.evaluate(()=>window.__ui.closeSheet());
+    await page.locator('#campaign-menu').click();
+    await page.locator('[data-menu-action="history"]').click();
     const older = page.locator('[data-history-group="1"]');
     assert.equal(await older.locator('.item').count(), 0);
     await older.locator('summary').click();
