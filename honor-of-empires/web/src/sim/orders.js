@@ -99,7 +99,7 @@ export function orderCost(state, o) {
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
 export function upgradeTarget(state, civId, unitId) {
   let cur = UNIT_BY_ID[unitId]?.upgradesTo, best = null; const seen = new Set();
-  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if (d.requires && !knows(state, civId, d.requires)) break; best = d; cur = d.upgradesTo; }
+  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if (!d.requires || knows(state, civId, d.requires)) best = d; cur = d.upgradesTo; }
   return best;
 }
 function upgradeCost(state, o) {
