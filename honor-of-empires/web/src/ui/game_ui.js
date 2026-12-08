@@ -1686,9 +1686,9 @@ export class GameUI {
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const stateTabs = [['council','COUNCIL'],['people','GREAT PEOPLE'],['faith','FAITH'],['laws','LAWS &amp; DECREES']];
-    const primary = [['overview','OVERVIEW'],['state','STATE'],['path','NATION PATH'],['ages','ERA MAP'],...(knows(st,pid,'cartography')||Object.values(st.territories).some(t=>t.owner===pid&&t.colony)?[['colonies','COLONIES']]:[]),...(knows(st,pid,'mass_media')?[['ideology','IDEOLOGY']]:[]),...(knows(st,pid,'orbital_mechanics')||st.space?.[pid]?[['space','SPACE']]:[]),...(civ.eraId==='future'||st.doomsday?[['doomsday','DOOMSDAY']]:[])];
+    const primary = [['overview','OVERVIEW'],['state','STATE'],['path','NATION PATH'],...(knows(st,pid,'cartography')||Object.values(st.territories).some(t=>t.owner===pid&&t.colony)?[['colonies','COLONIES']]:[]),...(knows(st,pid,'mass_media')?[['ideology','IDEOLOGY']]:[]),...(knows(st,pid,'orbital_mechanics')||st.space?.[pid]?[['space','SPACE']]:[]),...(civ.eraId==='future'||st.doomsday?[['doomsday','DOOMSDAY']]:[])];
     const stateIds = ['council','people','faith','laws','decisions'];
-    const hidden = ['gov','stability','ambitions','chronicle','wonders','victory'];
+    const hidden = ['gov','stability','ambitions','chronicle','wonders','victory','ages'];
     const valid = [...primary.map(x=>x[0]),...stateIds,...hidden];
     let tab = valid.includes(this.tab.realm) ? this.tab.realm : 'overview';
     if(tab==='state')tab='council';
@@ -3201,7 +3201,7 @@ export class GameUI {
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}
     this.setPlay(0);
     const m=document.createElement('div');m.className='campaign-menu-flyout';m.setAttribute('role','dialog');m.setAttribute('aria-label','Campaign menu');
-    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['options','Options'],['history','World History'],['timelapse','World History Timelapse'],['credits','Credits'],['exit','Exit']];
+    const items=[['victory','Victory Paths'],['saves','Save / Load'],['tutorial','Tutorial'],['handbook','How to Play'],['options','Options'],['history','World History'],['timelapse','World History Timelapse'],['era-map','Era Map'],['credits','Credits'],['exit','Exit']];
     m.innerHTML=items.map(([id,label])=>'<button data-menu-action="'+id+'" class="'+(id==='victory'?'gold':'')+'">'+label+'</button>').join('');
     m.addEventListener('click',e=>{const k=e.target.closest('[data-menu-action]')?.dataset.menuAction;if(!k)return;this.closeCampaignMenu();
       if(k==='victory'||k==='history'){this.tab.realm=k==='victory'?'victory':'chronicle';this.openPanel('realm');}
@@ -3210,6 +3210,7 @@ export class GameUI {
       else if(k==='handbook')this.handbook();
       else if(k==='options')this.openGameOptions();
       else if(k==='timelapse')this.openTimelapseModal();
+      else if(k==='era-map'){this.tab.realm='ages';this.openPanel('realm');}
       else if(k==='credits')this.modal('CREDITS','Honor of Empires','<p class="note">Genesis Entertainment · '+esc(BUILD_INFO.label)+'</p>',[['CLOSE',null]]);
       else if(k==='exit')this.modal('RETURN TO MAIN MENU?','','<p class="note">Save your campaign and return to the title screen.</p>',[['CANCEL',null],['SAVE & EXIT',async()=>{try{await this.saveRepository.saveAutosave(this.s);this.onExitToMenu();}catch(err){this.toast('Autosave failed: '+err.message,true);}}]]);
     });
