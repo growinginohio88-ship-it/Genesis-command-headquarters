@@ -335,7 +335,7 @@ export function recruitCandidate(state, civId, serial = null) {
     for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedNameFor(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`));
   }
   const gp = {
-    id, civId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
