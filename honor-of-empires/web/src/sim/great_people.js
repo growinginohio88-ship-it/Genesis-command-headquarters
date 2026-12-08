@@ -373,10 +373,11 @@ export function autoAppoint(state, civId) {
   }
   // council seats
   const council = ensureCouncil(state, civId);
-  for (const seat of [...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)), ...unlockedGovernmentSeats(state, civId)]) {
+  const governmentSeats = unlockedGovernmentSeats(state, civId);
+  for (const seat of [...governmentSeats, ...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat))]) {
     if (!free.length) break;
     if (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive) continue;
-    const g = take(prefer(seat.preferredTraits || []));
+    const g = take(prefer(seat.preferredTraits || [])) || (governmentSeats.includes(seat) ? take(() => true) : null);
     if (g) { council[seat.id] = g.id; g.role = 'council'; g.assignment = seat.id; made++; }
   }
   // generals for the largest armies without one
