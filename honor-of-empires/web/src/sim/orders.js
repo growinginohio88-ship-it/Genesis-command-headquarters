@@ -114,7 +114,7 @@ function upgradeCost(state, o) {
   return out;
 }
 const STOCK_KEYS = ['food', 'wood', 'stone', 'gold', 'influence', 'manpower', ...STRATEGIC_IDS];
-function committed(state, civId, pending, excludeId) {
+export function committed(state, civId, pending, excludeId) {
   const c = {}; let settles = 0;
   for (const p of pending || []) if (p.civId === civId && p.orderId !== excludeId) {
     const cost = p.type === 'settle' ? orderCost(state, { ...p, __settleIndex: settles++ }) : orderCost(state, p);
