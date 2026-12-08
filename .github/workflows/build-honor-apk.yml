@@ -1,4 +1,4 @@
-name: Build Honor of Empires (native Android)
+name: Build Honor of Empires Phase 7 prototype (separate Android app)
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
 # AndroidX classes and crashed on launch). Produces:
@@ -7,14 +7,14 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["main", "honor-of-empires/**"]
+    branches: ["prototype/phase7-light-ui"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
       - "tests/**"
       - ".github/workflows/build-honor-apk.yml"
   pull_request:
-    branches: ["main"]
+    branches: ["prototype/phase7-light-ui"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -75,6 +75,19 @@ jobs:
           mkdir -p android/app/src/main/java/com/honorofempires/game
           cp android-templates/MainActivity.java android-templates/HoeExportPlugin.java android/app/src/main/java/com/honorofempires/game/
           npx cap sync android
+          # Isolate prototype from installed beta: keep Java namespace, change application ID.
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          s,n=re.subn(r'(applicationId\s+["\'])com\.honorofempires\.game(["\'])',r'\g<1>com.honorofempires.game.prototype\2',s)
+          if n!=1: raise SystemExit('Expected one applicationId')
+          p.write_text(s)
+          p=Path('android/app/src/main/res/values/strings.xml')
+          s=p.read_text().replace('Honor of Empires','HoE Phase 7 Prototype').replace('com.honorofempires.game','com.honorofempires.game.prototype')
+          p.write_text(s)
+          PY
           # Permit both physical orientations; the in-game setting can request a lock.
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -86,6 +99,7 @@ jobs:
           if len(activities) != 1:
               raise SystemExit('Expected exactly one Capacitor MainActivity')
           activities[0].set('{'+ns+'}screenOrientation', 'fullSensor')
+          activities[0].set('{'+ns+'}name', 'com.honorofempires.game.MainActivity')
           tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
@@ -139,11 +153,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: honor-of-empires-build
+          name: honor-of-empires-phase7-prototype-build
           path: HonorOfEmpires-*
       - uses: actions/upload-artifact@v4
         with:
-          name: honor-of-empires-APK-only
+          name: honor-of-empires-phase7-prototype-APK-only
           path: HonorOfEmpires-*-test.apk
           compression-level: 0
           if-no-files-found: error
@@ -155,7 +169,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: honor-of-empires-build
+          name: honor-of-empires-phase7-prototype-build
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -175,21 +189,21 @@ jobs:
             adb install -r HonorOfEmpires-1.1-test.apk
             adb logcat -c
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
-            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p com.honorofempires.game.prototype -c android.intent.category.LAUNCHER 1
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during initial launch"; exit 1; }
-            adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
+            adb shell pidof com.honorofempires.game.prototype >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
             # WebView JavaScript console output is not guaranteed in logcat; inspect the real IndexedDB store.
-            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
+            adb shell run-as com.honorofempires.game.prototype sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
             adb shell input keyevent 3
             sleep 2
-            adb shell am force-stop com.honorofempires.game
-            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
+            adb shell am force-stop com.honorofempires.game.prototype
+            adb shell monkey -p com.honorofempires.game.prototype -c android.intent.category.LAUNCHER 1
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during relaunch"; exit 1; }
-            adb shell pidof com.honorofempires.game || { echo "Game process did not survive relaunch"; exit 1; }
-            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
-            if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
+            adb shell pidof com.honorofempires.game.prototype || { echo "Game process did not survive relaunch"; exit 1; }
+            adb shell run-as com.honorofempires.game.prototype sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
+            if grep -Eq "ANR in com.honorofempires.game.prototype|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
             adb exec-out screencap -p > screen.png || true
             adb logcat -d -v threadtime > logcat-final.txt || true
       - if: always()
@@ -202,13 +216,13 @@ jobs:
             logcat-final.txt
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/honor-of-empires/') && github.event.repository.private == true
+    if: ${{ false }}
     needs: emulator-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: honor-of-empires-build
+          name: honor-of-empires-phase7-prototype-build
       - name: Attach to the private test release
         env:
           GH_TOKEN: ${{ github.token }}
