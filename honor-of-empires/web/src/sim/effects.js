@@ -250,8 +250,8 @@ export function peopleOf(state, civId) {
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
 export function unitManpower(unitId) {
   const d = UNIT_BY_ID[unitId]; if (!d) return 0.5;
-  if (d.naval || d.air) return d.manpower ?? 0.5;
-  return Math.max(d.manpower ?? 0.5, menPerUnit(unitId) / 1000);
+  if (d.naval || d.air) return isDroneUnit(unitId)?(d.manpower??0.2):(d.men?d.men/1000:d.manpower??0.5);
+  return menPerUnit(unitId) / 1000;
 }
 export function territoryYield(state, tid) {
   const t = state.territories[tid];
@@ -455,7 +455,7 @@ export function supportOf(units) {
   let line = 0; const out = { attackPct: 0, defensePct: 0, siegePct: 0, casualtyPct: 0, airDefPct: 0 };
   for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (d && !d.naval && !d.air && d.role !== 'support' && !d.support) line += c; }
   for (const [u, c] of Object.entries(units || {})) {
-    const d = UNIT_BY_ID[u]; if (!d?.support || c <= 0) continue;
+    const d = UNIT_BY_ID[u]; if (!d?.support || c <= 0 || line===0) continue;
     const cover = Math.min(1, c * (d.cover || 6) / Math.max(1, line));
     for (const [k, v] of Object.entries(d.support)) out[k] += v * cover;
   }
@@ -612,11 +612,11 @@ export function availableBuildings(state, tid) {
 import { BUILDINGS } from '../data/rules.js';
 const BUILDINGS_REF = { BUILDINGS };
 
-/** A standard predecessor becomes obsolete only when its explicit successor is unlocked.
- * Unique replacements, elite/specialty, support and levy units remain independent options. Existing troops are untouched. */
+/** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
+ * Unique replacements, elite/specialty and levy units remain independent options. Existing troops are untouched. */
 export function obsoleteRecruitmentTarget(state,civId,id) {
-  const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.role==='support'||uniqueUnitFor(state,civId,id))return null;
-  const next=UNIT_BY_ID[u.upgradesTo];return next&&(!next.requires||knows(state,civId,next.requires))?next:null;
+  const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.specialty||uniqueUnitFor(state,civId,id))return null;
+  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if(!d.requires||knows(state,civId,d.requires))best=d;next=d.upgradesTo;}return best;
 }
 export function availableUnits(state, civId) {
   return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!obsoleteRecruitmentTarget(state,civId,u.id));
