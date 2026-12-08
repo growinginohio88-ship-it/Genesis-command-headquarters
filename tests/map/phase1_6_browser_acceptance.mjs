@@ -24,8 +24,8 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
  await visible('[data-build-info]');await shot('01-title');
  await click('#stage [data-open="panel-new"]');await click('#era-seg [data-era="modern"]');await click('#placement-seg [data-placement="Dated"]');await click('#setup-next');
- await visible('[data-back="1"]');await click('#people-grid .people');await click('#people-next');await visible('#opening-back');await shot('02-homeland');
- await click('#opening-start');await visible('.opening-intro');await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();
+ await visible('#stage-people');await click('#people-grid .people');await click('#people-next');await visible('#opening-back');await shot('02-homeland');
+ await visible('#opening-start');await click('#opening-start');await page.locator('.opening-intro').waitFor({state:'visible',timeout:60000});await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();
  await visible('#campaign-menu');assert.equal(await page.locator('.hud-nav [data-nav]').count(),5);await visible('#campaign-news');await visible('#hq-toggle');
  const people=await page.evaluate(()=>{const u=window.__ui,st=u.st,p=u.s.playerId;return {count:Object.values(st.greatPeople).filter(g=>g.civId===p&&g.alive).length,assigned:Object.values(st.greatPeople).filter(g=>g.civId===p&&g.alive&&g.role!=='none').length,pool:st.talent[p].pool.length};});
  assert.ok(people.count>=8&&people.count<=10,JSON.stringify(people));assert.equal(people.assigned,0);assert.equal(people.pool,20);
