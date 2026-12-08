@@ -109,7 +109,9 @@ test('generated people take culture-correct names from curated lists', () => {
 test('careers rise through five tiers with service, with culture and era rank titles', () => {
   const s = newSession();
   const st = structuredClone(s.state); const pid = st.playerCivilizationId;
-  const gp = alive(st, pid).find(g => g.role === 'leader');
+  const gp = alive(st, pid).find(g => g.role === 'none');
+  assert.ok(gp, 'a fresh player has an unassigned candidate');
+  gp.role = 'leader'; gp.assignment = pid; st.civilizations[pid].leaderGpId = gp.id;
   assert.equal(careerTier(gp), 1);
   for (let i = 0; i < 200; i++) careerTick(st, null);
   assert.equal(careerTier(gp), 5);
