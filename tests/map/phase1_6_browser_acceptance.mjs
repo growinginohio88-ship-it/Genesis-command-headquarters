@@ -1,0 +1,42 @@
+// Browser acceptance against the exact prepared native web tree, not just source markers.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+const root=resolve('honor-of-empires/native/www'), source=resolve('honor-of-empires/web');
+for (const file of ['src/ui/game_ui.js','src/ui/game.css','src/ui/map_view.js','src/sim/research_pace.js','src/sim/great_people.js','src/data/map_data.js','src/data/sea_zones.js']) assert.deepEqual(await readFile(resolve(root,file)),await readFile(resolve(source,file)),file+' differs from prepared Android source');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.woff':'font/woff','.woff2':'font/woff2','.mp3':'audio/mpeg'};
+const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!p.startsWith(root+'/'))throw Error('invalid path');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+await mkdir('phase-acceptance-evidence',{recursive:true});
+let browser,page;
+const errors=[];
+try{
+ browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ page=await browser.newPage({viewport:{width:915,height:412},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ page.on('pageerror',e=>errors.push(e.message));
+ const shot=async name=>page.screenshot({path:'phase-acceptance-evidence/'+name+'.png'});
+ const visible=async sel=>page.locator(sel).first().waitFor({state:'visible',timeout:20000});
+ const click=async sel=>{await visible(sel);await page.locator(sel).first().click();};
+ const nav=async name=>{await page.evaluate(()=>window.__ui.closeSheet());await click('[data-nav="'+name+'"]');};
+ const labels=async sel=>await page.locator(sel).allTextContents();
+ await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
+ await visible('[data-build-info]');await shot('01-title');
+ await click('#stage [data-open="panel-new"]');await click('#era-seg [data-era="modern"]');await click('#placement-seg [data-placement="Dated"]');await click('#setup-next');
+ await visible('[data-back="1"]');await click('#people-grid .people');await click('#people-next');await visible('#opening-back');await shot('02-homeland');
+ await click('#opening-start');await visible('.opening-intro');await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();
+ await visible('#campaign-menu');assert.equal(await page.locator('.hud-nav [data-nav]').count(),5);await visible('#campaign-news');await visible('#hq-toggle');
+ const people=await page.evaluate(()=>{const u=window.__ui,st=u.st,p=u.s.playerId;return {count:Object.values(st.greatPeople).filter(g=>g.civId===p&&g.alive).length,assigned:Object.values(st.greatPeople).filter(g=>g.civId===p&&g.alive&&g.role!=='none').length,pool:st.talent[p].pool.length};});
+ assert.ok(people.count>=8&&people.count<=10,JSON.stringify(people));assert.equal(people.assigned,0);assert.equal(people.pool,20);
+ await click('#hq-toggle');assert.equal(await page.locator('#hq-list [data-hq]').count(),5);await shot('03-hq');await click('#hq-toggle');
+ await click('#campaign-menu');assert.deepEqual(await labels('[data-menu-action]'),['Victory Paths','Save / Load','Tutorial','How to Play','Options','World History','World History Timelapse','Credits','Exit']);await shot('04-menu');await click('#campaign-menu');
+ await nav('realm');await visible('[data-a="open-ledger"]');await visible('[data-sub="gov"]');await visible('[data-sub="stability"]');await click('#sheet-tabs [data-tab="state"]');assert.deepEqual(await labels('.phase6-state-tabs button'),['COUNCIL','GREAT PEOPLE','FAITH','LAWS & DECREES']);await click('.phase6-state-tabs [data-sub="laws"]');await shot('05-state-laws');
+ await nav('research');await visible('.phase6-tree-scroll');assert.equal(await page.locator('#sheet-tabs button').count(),8);assert.ok(await page.locator('.phase6-tech-node').count()>0);assert.ok(await page.locator('.phase6-tree-lines path').count()>0);await click('[data-a="tech-zoom"][data-step="1"]');await shot('06-research');
+ await nav('military');await visible('.phase6-army-command [data-a="choose-commander"]');await visible('.phase6-army-command [data-a="auto-toggle"]');await click('.phase6-army-row [data-a="order"][aria-label="Disband army"]');await visible('.modal');await page.locator('.modal button').filter({hasText:/^CANCEL$/}).click();await click('.phase6-army-row [data-a="army"]');assert.deepEqual(await labels('#sheet-tabs button'),['ROSTER','ORDERS','ORGANIZE & GEAR']);await visible('.roster-staff [data-a="choose-commander"]');assert.equal(await page.locator('#roster-train-unit').count(),0);await shot('07-army-roster');
+ await nav('cities');await click('.city-list-actions summary');await click('.city-list-actions [data-a="city"]');await click('[data-a="recruit-menu"]');await visible('[data-rec-qty]');assert.equal(await page.locator('#rec-destination').count(),0);
+ const slider=page.locator('[data-rec-qty]:not([disabled])').first();await slider.waitFor({state:'visible'});await slider.evaluate(el=>{el.value=el.max;el.dispatchEvent(new Event('input',{bubbles:true}));});assert.match(await slider.locator('..').innerText(),/soldiers|ships|air units/);await shot('08-recruitment');
+ await nav('diplomacy');await visible('#sheet-tabs.phase6-folder-tabs');await shot('09-diplomacy');
+ assert.deepEqual(errors,[],'uncaught browser exceptions');
+ console.log('Prepared Android web assets and live Phase 1–6 UI smoke gates passed');
+}catch(e){if(page)await page.screenshot({path:'phase-acceptance-evidence/failure.png'}).catch(()=>{});console.error(errors);throw e;}finally{await browser?.close();await new Promise(r=>server.close(r));}
