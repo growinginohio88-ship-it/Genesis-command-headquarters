@@ -1138,3 +1138,66 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game.imperial-prototype .sheet .card.art-card .card-body{background:#f4e5c4;color:#292014}
 #game.imperial-prototype .sheet .card.art-card .card-body b,#game.imperial-prototype .sheet .card.art-card .card-body span,#game.imperial-prototype .sheet .card.art-card .card-body small{color:#423420}
 @media(max-width:600px){#game.imperial-prototype .sheet{width:95vw}#game.imperial-prototype .imperial-roster-columns{grid-template-columns:1fr}}
+
+/* PHASE 7 VISUAL MOCKUP ONLY — CEO review, not approved for main.
+   Pure visual overrides of the recovered Imperial UI. No geometry, order,
+   visibility, markup, gameplay, control relocation or asset substitutions. */
+#game.imperial-prototype{
+  --p7-paper:#f9f3e7;--p7-surface:#fffaf0;--p7-tab:#e8dac3;
+  --p7-edge:#c7b797;--p7-ink:#30291f;--p7-muted:#655b4c;
+  --p7-accent:#805a32;--p7-accent-ink:#fffaf0;
+  --p7-good:#286046;--p7-bad:#a13e32;
+}
+#game.imperial-prototype[data-era="bronze"]{--p7-paper:#f4f2e8;--p7-surface:#fcfaf3;--p7-tab:#dde5df;--p7-edge:#aebfb4;--p7-ink:#293b36;--p7-muted:#50655b;--p7-accent:#416e65}
+#game.imperial-prototype[data-era="iron"]{--p7-paper:#f7f1e8;--p7-surface:#fffaf2;--p7-tab:#e9d8d2;--p7-edge:#c9ada1;--p7-ink:#382824;--p7-muted:#745c54;--p7-accent:#8e3932}
+#game.imperial-prototype[data-era="medieval"]{--p7-paper:#f5f1e5;--p7-surface:#fdfaf1;--p7-tab:#e0e3d4;--p7-edge:#b5bca2;--p7-ink:#30382a;--p7-muted:#606950;--p7-accent:#5d6944}
+#game.imperial-prototype[data-era="renaissance"]{--p7-paper:#f6efe8;--p7-surface:#fdf9f4;--p7-tab:#e5dbe6;--p7-edge:#c3adc5;--p7-ink:#372d3b;--p7-muted:#695b6f;--p7-accent:#715578}
+#game.imperial-prototype[data-era="industrial"]{--p7-paper:#edf0ec;--p7-surface:#f8faf7;--p7-tab:#d8dfd9;--p7-edge:#aeb9b1;--p7-ink:#29352f;--p7-muted:#56665c;--p7-accent:#536b60}
+#game.imperial-prototype[data-era="modern"]{--p7-paper:#edf2f5;--p7-surface:#fbfdff;--p7-tab:#dae5ed;--p7-edge:#a9bdcd;--p7-ink:#253746;--p7-muted:#506577;--p7-accent:#38617e}
+#game.imperial-prototype[data-era="future"]{--p7-paper:#edf5f6;--p7-surface:#f8fdfe;--p7-tab:#d7e9ed;--p7-edge:#a6c6ce;--p7-ink:#233b43;--p7-muted:#4f6971;--p7-accent:#256f80}
+#game.imperial-prototype .sheet{
+  --ink:var(--p7-ink);--ink-dim:var(--p7-muted);--ink-faint:var(--p7-muted);
+  --gold-100:var(--p7-ink);--gold-200:var(--p7-ink);--gold-300:var(--p7-accent);
+  --gold-400:var(--p7-edge);--gold-500:var(--p7-accent);--gold-dim:var(--p7-edge);
+  background:var(--p7-paper);color:var(--p7-ink);border-color:var(--p7-edge);
+  box-shadow:0 6px 24px #16130e55;
+}
+#game.imperial-prototype .sheet .sheet-h{background:var(--p7-surface);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .sheet-h h3{color:var(--p7-ink);letter-spacing:.04em}
+#game.imperial-prototype .sheet .sheet-h .x{background:var(--p7-surface);color:var(--p7-accent);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .sec{background:var(--p7-tab);border-color:var(--p7-edge);color:var(--p7-ink);letter-spacing:.04em}
+#game.imperial-prototype .sheet .tabs,#game.imperial-prototype .sheet .phase6-folder-tabs,#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs){background:var(--p7-tab);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .tabs button,#game.imperial-prototype .sheet .phase6-folder-tabs button,#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button,#game.imperial-prototype .sheet .phase6-state-tabs button{background:var(--p7-tab);border-color:var(--p7-edge);color:var(--p7-muted);box-shadow:none;text-shadow:none}
+#game.imperial-prototype .sheet .tabs button[aria-pressed=true],#game.imperial-prototype .sheet .phase6-folder-tabs button[aria-pressed=true],#game.imperial-prototype .sheet .tabs:not(.phase6-folder-tabs) button[aria-pressed=true],#game.imperial-prototype .sheet .phase6-state-tabs button[aria-pressed=true]{background:var(--p7-surface);border-color:var(--p7-accent);color:var(--p7-ink);box-shadow:inset 0 2px var(--p7-accent)}
+#game.imperial-prototype .sheet .row{border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .row .main b,#game.imperial-prototype .sheet .kv dd{color:var(--p7-ink)}
+#game.imperial-prototype .sheet .row .main span:not(.pill),#game.imperial-prototype .sheet .note,#game.imperial-prototype .sheet .kv dt{color:var(--p7-muted)}
+#game.imperial-prototype .sheet .act,#game.imperial-prototype .sheet .mini,#game.imperial-prototype .sheet .rpill,#game.imperial-prototype .sheet .ctabs button{background:var(--p7-surface);border-color:var(--p7-edge);color:var(--p7-ink);box-shadow:none;text-shadow:none}
+#game.imperial-prototype .sheet .act.primary,#game.imperial-prototype .sheet .rpill.on,#game.imperial-prototype .sheet .ctabs button.on{background:var(--p7-accent);color:var(--p7-accent-ink);border-color:var(--p7-accent)}
+#game.imperial-prototype .sheet .act.danger{background:#fff2ed;color:var(--p7-bad);border-color:#c99387}
+#game.imperial-prototype .sheet .act:focus-visible,#game.imperial-prototype .sheet button:focus-visible{outline:2px solid var(--p7-accent);outline-offset:2px}
+#game.imperial-prototype .sheet .good,#game.imperial-prototype .sheet .cost .good{color:var(--p7-good)}
+#game.imperial-prototype .sheet .why,#game.imperial-prototype .sheet .bad{color:var(--p7-bad)}
+#game.imperial-prototype .sheet :is(.imperial-disclosure,.imperial-realm-hero,.imperial-dashboard>div,.imperial-metric,.roster-summary,.roster-officer,.roster-unit,.imperial-building,.phase6-recruit-row,.phase6-army-row,.tbr,.tactic-group,.tc.tc-has-art,.card.art-card .card-body){background:var(--p7-surface);border-color:var(--p7-edge);color:var(--p7-ink);box-shadow:none}
+#game.imperial-prototype .sheet .imperial-disclosure>summary{background:var(--p7-tab);color:var(--p7-ink)}
+#game.imperial-prototype .sheet .imperial-disclosure>summary::after,#game.imperial-prototype .sheet .imperial-realm-hero h2,#game.imperial-prototype .sheet .imperial-dashboard b,#game.imperial-prototype .sheet .roster-unit b,#game.imperial-prototype .sheet .roster-officer b,#game.imperial-prototype .sheet .roster-reserve b,#game.imperial-prototype .sheet .imperial-building b,#game.imperial-prototype .sheet .imperial-building em,#game.imperial-prototype .sheet .tc.tc-has-art .tc-tx b,#game.imperial-prototype .sheet .tbr summary b,#game.imperial-prototype .sheet .tbr summary::after,#game.imperial-prototype .sheet .tactic-group>summary,#game.imperial-prototype .sheet .card.art-card .card-body b{color:var(--p7-ink)}
+#game.imperial-prototype .sheet .imperial-dashboard small,#game.imperial-prototype .sheet .imperial-dashboard span,#game.imperial-prototype .sheet .roster-unit small,#game.imperial-prototype .sheet .roster-officer small,#game.imperial-prototype .sheet .roster-reserve small,#game.imperial-prototype .sheet .tc.tc-has-art .tc-tx span,#game.imperial-prototype .sheet .card.art-card .card-body span,#game.imperial-prototype .sheet .card.art-card .card-body small{color:var(--p7-muted)}
+#game.imperial-prototype .sheet .phase6-tree-scroll{background:var(--p7-tab);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .phase6-tech-node .tc.current{outline-color:var(--p7-accent)}
+#game.imperial-prototype .sheet .phase6-tech-node .tc.known{border-color:var(--p7-good)}
+#game.imperial-prototype .sheet .phase6-tech-node .tc.open{border-color:var(--p7-accent)}
+#game.imperial-prototype .sheet .rs-status{background:var(--p7-tab);color:var(--p7-ink)}
+#game.imperial-prototype .sheet .rs-status b{color:var(--p7-ink)}
+#game.imperial-prototype .sheet select,#game.imperial-prototype .sheet .roster-select select,#game.imperial-prototype .sheet .roster-select input,#game.imperial-prototype .sheet .imperial-realm-sub select,#game.imperial-prototype .sheet .phase6-recruit-row select{background:var(--p7-surface);color:var(--p7-ink);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet input[type=range],#game.imperial-prototype .sheet .phase6-recruit-quantity input{accent-color:var(--p7-accent)}
+#game.imperial-prototype .sheet .bar{background:var(--p7-tab);border-color:var(--p7-edge)}
+#game.imperial-prototype .sheet .bar i{background:var(--p7-accent)}
+/* Keep current HUD geometry, controls, icons and placement. */
+#game.imperial-prototype .hud-top,#game.imperial-prototype .hud-nav{background:var(--p7-paper);border-color:var(--p7-edge);box-shadow:none}
+#game.imperial-prototype .hud-top .chip,#game.imperial-prototype .hud-top .schip{background:var(--p7-surface);border-color:var(--p7-edge);color:var(--p7-ink)}
+#game.imperial-prototype .hud-top :is(.date b,.date span,.chip .d,.schip small){color:var(--p7-muted)}
+#game.imperial-prototype .hud-top .chip .d.pos{color:var(--p7-good)}
+#game.imperial-prototype .hud-top .chip .d.neg{color:var(--p7-bad)}
+#game.imperial-prototype .hud-top .tbtn,#game.imperial-prototype .hud-nav .nav,#game.imperial-prototype .campaign-shortcut,#game.imperial-prototype .map-ctl .fab:not(.hq-toggle){background:var(--p7-surface);border-color:var(--p7-edge);color:var(--p7-ink);box-shadow:none;text-shadow:none}
+#game.imperial-prototype .hud-top .tbtn[aria-pressed=true],#game.imperial-prototype .hud-top .endturn,#game.imperial-prototype .hud-nav .nav[aria-pressed=true]{background:var(--p7-accent);border-color:var(--p7-accent);color:var(--p7-accent-ink);box-shadow:none;text-shadow:none}
+#game.imperial-prototype .hud-nav .nav[aria-pressed=true] .ic{text-shadow:none}
