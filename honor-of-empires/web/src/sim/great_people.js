@@ -226,7 +226,7 @@ export function clergyPosts(state, civId) {
   return Math.min(12, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + Math.round(councilEffects(state, civId).clergyPosts || 0) + (state.clergyExtraPosts?.[civId] || 0));
 }
 
-export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
+export function activePeopleCap(state, civId) { return Math.max(state.civilizations?.[civId]?.isPlayer?13:GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
 
 /** The single cap used by natural rise, Seek Great Person and battlefield promotion. */
 export function canGainGreatPerson(state, civId) {
@@ -335,7 +335,7 @@ export function recruitCandidate(state, civId, serial = null) {
     for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedNameFor(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`));
   }
   const gp = {
-    id, civId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
@@ -373,10 +373,11 @@ export function autoAppoint(state, civId) {
   }
   // council seats
   const council = ensureCouncil(state, civId);
-  for (const seat of [...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)), ...unlockedGovernmentSeats(state, civId)]) {
+  const governmentSeats = unlockedGovernmentSeats(state, civId);
+  for (const seat of [...governmentSeats, ...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat))]) {
     if (!free.length) break;
     if (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive) continue;
-    const g = take(prefer(seat.preferredTraits || []));
+    const g = take(prefer(seat.preferredTraits || [])) || (governmentSeats.includes(seat) ? take(() => true) : null);
     if (g) { council[seat.id] = g.id; g.role = 'council'; g.assignment = seat.id; made++; }
   }
   // generals for the largest armies without one
@@ -413,8 +414,9 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
   T.seeded = true;
   state.greatPeople ??= {};
   const used = usedNames(state);
-  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
-  const [lo, hi] = GP_BALANCE.startingPeople;
+  const poolTarget=civ.isPlayer?20:GP_BALANCE.startingPool;
+  while (T.pool.length < poolTarget) addCandidate(state, civId, used);
+  const [lo, hi] = civ.isPlayer?[8,10]:GP_BALANCE.startingPeople;
   const want = lo + (h32(`start:${state.meta?.seed ?? 0}:${civId}`) % (hi - lo + 1));
   // a basic court: an administrator, a commander, a cleric, a scholar and a builder or merchant, then the best of the rest
   const roles = ['administrator', 'tactician', 'cleric', 'scholar', 'builder', 'merchant', 'defender', 'diplomat'];
@@ -430,7 +432,7 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
     gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
     made++;
   }
-  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
+  while (T.pool.length < poolTarget) addCandidate(state, civId, used);
   if (assign) autoAppoint(state, civId);
   return made;
 }

@@ -83,7 +83,7 @@ export function orderCost(state, o) {
     case 'build_rail': return { ...RAIL.cost };
     case 'toggle_law': return { influence: o.on ? IC.enactLaw : IC.repealLaw };
     case 'repay_loan': return repayCost(state.civilizations[o.civId]);
-    case 'set_government': return { influence: IC.government };
+    case 'set_government': return state.turn===0&&state.civilizations[o.civId]?.isPlayer&&!state.civilizations[o.civId]?.foundingGovernmentChosen?{}:{ influence: IC.government };
     case 'set_faith': return state.civilizations[o.civId]?.faith ? { influence: FAITH_RULES.changeCost } : {};
     case 'set_ideology': return state.civilizations[o.civId]?.ideology ? { influence: IDEOLOGY.changeCost } : {};
     case 'found_org': return { ...ORG.foundCost };
@@ -99,7 +99,7 @@ export function orderCost(state, o) {
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
 export function upgradeTarget(state, civId, unitId) {
   let cur = UNIT_BY_ID[unitId]?.upgradesTo, best = null; const seen = new Set();
-  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if (d.requires && !knows(state, civId, d.requires)) break; best = d; cur = d.upgradesTo; }
+  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if (!d.requires || knows(state, civId, d.requires)) best = d; cur = d.upgradesTo; }
   return best;
 }
 function upgradeCost(state, o) {
@@ -114,7 +114,7 @@ function upgradeCost(state, o) {
   return out;
 }
 const STOCK_KEYS = ['food', 'wood', 'stone', 'gold', 'influence', 'manpower', ...STRATEGIC_IDS];
-function committed(state, civId, pending, excludeId) {
+export function committed(state, civId, pending, excludeId) {
   const c = {}; let settles = 0;
   for (const p of pending || []) if (p.civId === civId && p.orderId !== excludeId) {
     const cost = p.type === 'settle' ? orderCost(state, { ...p, __settleIndex: settles++ }) : orderCost(state, p);
@@ -186,7 +186,7 @@ function validateBody(o, state, civ, dup) {
     case 'set_tax_exemption': return dup(p => p.exemptionId === o.exemptionId) ? 'Already changing this exemption' : canSetExemption(state, o.civId, o.exemptionId, !!o.on);
     case 'take_loan': return dup(() => true) ? 'One loan a turn' : canTakeLoan(state, o.civId, o.amount, grossGoldPerTurn(state, o.civId));
     case 'repay_loan': return civ.debt?.owed ? (dup(() => true) ? 'Already repaying' : true) : 'No debt to repay';
-    case 'set_government': { const g = GOVERNMENT_BY_ID[o.govId]; if (!g) return 'Unknown government'; if (g.requires && !knows(state, o.civId, g.requires) && !(civ.unlockedGovs || []).includes(g.id)) return `${g.name} requires ${TECH_BY_ID[g.requires].name}`; if (civ.government === o.govId) return 'Already in place';
+    case 'set_government': { const g = GOVERNMENT_BY_ID[o.govId]; if (!g) return 'Unknown government'; if (g.requires && !knows(state, o.civId, g.requires) && !(civ.unlockedGovs || []).includes(g.id) && !(state.turn===0&&civ.isPlayer&&!civ.foundingGovernmentChosen&&g.eras?.includes(civ.eraId))) return `${g.name} requires ${TECH_BY_ID[g.requires].name}`; if (civ.government === o.govId) return 'Already in place';
       if (g.eras && !g.eras.includes(civ.eraId)) return `${g.name} belongs to another era`;
       if (g.minTerritories && Object.values(state.territories).filter(t => t.owner === o.civId).length < g.minTerritories) return `${g.name} needs ${g.minTerritories} territories`;
       return true; }
@@ -743,7 +743,7 @@ export function applyOrder(state, o, ctx) {
     case 'set_tax_exemption': setExemption(state, o.civId, o.exemptionId, !!o.on); break;
     case 'take_loan': takeLoan(state, o.civId, Math.round(o.amount), grossGoldPerTurn(state, o.civId)); break;
     case 'repay_loan': clearDebt(civ); break;
-    case 'set_government': { const oldGov = civ.government; civ.government = o.govId; civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true }); // R06: lasts, fading over 5 turns
+    case 'set_government': { const oldGov = civ.government; const founding=state.turn===0&&civ.isPlayer&&!civ.foundingGovernmentChosen; civ.government = o.govId; if(founding)civ.foundingGovernmentChosen=true;else{civ.stability = Math.max(0, civ.stability - 10); addStabilityModifier(state, o.civId, { id: 'government_change', label: 'Change of government', amount: -10, turns: 5, fade: true });} // R06: lasts, fading over 5 turns
       const moved = remapCouncilOnGovernmentChange(state, o.civId, oldGov, o.govId); // R03: unique seats follow the new constitution
       lapseInvalidLaws(state, o.civId, ctx.news); // R04: laws reserved to the old government lapse
       if (civ.isPlayer && moved.length) ctx.news({ kind: 'government', text: `The new government reorganises the council: ${moved.map(m => `${state.greatPeople[m.gpId]?.name} ${m.to ? `becomes ${councilSeatTitle(state, o.civId, m.to)}` : 'returns to the reserve'}`).join('; ')}.`, civIds: [civ.id], importance: 1 }); }

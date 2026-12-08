@@ -68,3 +68,14 @@ test('air and naval upgrade families remain inside their own combat domains', ()
     if (target) assert.equal(!!target.naval, true, `${id} should only upgrade into naval units`);
   }
 });
+
+
+test('Imperial Beta 05 support manpower, actual soldier counts, and skipped generations', async () => {
+ const {unitManpower,menPerUnit,supportOf}=await import('../../honor-of-empires/web/src/sim/effects.js');
+ assert.equal(unitManpower('rifle_division')*1000,menPerUnit('rifle_division'));
+ assert.ok(menPerUnit('tribal_healers')<menPerUnit('clubmen'));
+ assert.equal(supportOf({tribal_healers:1}).casualtyPct,0);
+ assert.ok(supportOf({clubmen:4,tribal_healers:1}).casualtyPct<0);
+ const state={research:{civ:{known:['pike_drill']}}};
+ assert.equal(upgradeTarget(state,'civ','spearmen')?.id,'pikemen');
+});

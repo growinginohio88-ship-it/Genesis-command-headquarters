@@ -39,3 +39,17 @@ test('sixteen named historical portraits are distinct valid runtime assets and n
   }
   assert.equal(hashes.size,16);
 });
+
+
+test('Roman portraits are era-appropriate, reference real assets, and do not change on appointment',async()=>{
+ const {forgedPortraitFor}=await import('../honor-of-empires/web/src/ui/portrait_forge.js');
+ const civ={cultureId:'italic',people:'Mountain People',eraId:'iron'};
+ const allowed=new Set(['mountain_01','mountain_10','coastal_01','wo002_coastal','wo002_mountain']);
+ for(let i=0;i<50;i++){
+  const gp={id:'gp-'+i,name:'Marcus Fabius',cultureId:'italic',portraitEra:'iron',role:'none'};
+  const a=forgedPortraitFor(gp,civ).src;
+  assert.ok(allowed.has(a.split('/').pop().replace('.webp','')));
+  assert.equal(a,forgedPortraitFor({...gp,role:'general'},{...civ,eraId:'modern'}).src);
+  assert.ok(readFileSync('honor-of-empires/web/'+a.slice(2)).length>0);
+ }
+});

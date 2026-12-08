@@ -298,14 +298,14 @@ export const UNITS = [
   { id: 'spearmen', name: 'Spearmen', requires: 'bronze_working', cost: { gold: 30, wood: 10 }, manpower: 0.5, years: 10, attack: 4, defense: 5, speed: 1, antiMounted: true, upkeep: { gold: 0.3, food: 0.15 }, upgradesTo: 'swordsmen' },
   { id: 'chariots', name: 'Chariots', requires: 'chariotry', cost: { gold: 50, wood: 20 }, manpower: 0.5, years: 10, attack: 7, defense: 3, speed: 2, mounted: true, upkeep: { gold: 0.5, food: 0.25 }, upgradesTo: 'cavalry' },
   { id: 'swordsmen', name: 'Swordsmen', requires: 'iron_working', cost: { gold: 45, stone: 10 }, manpower: 0.5, years: 6, attack: 7, defense: 5, speed: 1, upkeep: { gold: 0.45, food: 0.15 }, upgradesTo: 'men_at_arms' },
-  { id: 'catapult', name: 'Catapult', requires: 'siege_craft', cost: { gold: 60, wood: 40 }, manpower: 0.5, years: 6, attack: 4, defense: 1, speed: 1, siege: 4, upkeep: { gold: 0.5, food: 0.1 }, upgradesTo: 'trebuchet', text: 'Four times as effective in sieges.' },
+  { id: 'catapult', name: 'Catapult', requires: 'siege_craft', cost: { gold: 60, wood: 40 }, manpower: 0.5, years: 6, attack: 5, defense: 2, speed: 1, siege: 4, upkeep: { gold: 0.5, food: 0.1 }, upgradesTo: 'trebuchet', text: 'Four times as effective in sieges.' },
   { id: 'galley', name: 'Galley', requires: 'sailing', naval: true, needsHarbor: true, cost: { gold: 35, wood: 40 }, manpower: 0.25, years: 10, attack: 3, defense: 3, speed: 3, upkeep: { gold: 0.3 }, upgradesTo: 'trireme', text: 'Warship. Raise a fleet from galleys to escort crossings, fight at sea and blockade ports. Needs a Harbor.' },
   { id: 'trireme', name: 'Trireme', requires: 'iron_working', naval: true, needsHarbor: true, cost: { gold: 55, wood: 50 }, manpower: 0.25, years: 8, attack: 5, defense: 4, speed: 3, upkeep: { gold: 0.45 }, upgradesTo: 'cog', text: 'Iron Age warship with a bronze ram. Needs a Harbor.' },
   { id: 'cavalry', name: 'Cavalry', requires: 'cavalry_tactics', cost: { gold: 70 }, manpower: 0.5, years: 6, attack: 9, defense: 4, speed: 2, mounted: true, upkeep: { gold: 0.6, food: 0.25 }, upgradesTo: 'knights' },
   { id: 'men_at_arms', name: 'Men-at-Arms', requires: 'feudalism', cost: { gold: 60, stone: 15 }, manpower: 0.5, years: 4, attack: 11, defense: 10, speed: 1, upkeep: { gold: 0.55, food: 0.15 }, upgradesTo: 'pike_and_shot', text: 'Armoured foot soldiers.' },
   { id: 'crossbowmen', name: 'Crossbowmen', requires: 'crossbows', ranged: true, cost: { gold: 50, wood: 25 }, manpower: 0.5, years: 4, attack: 7, defense: 9, speed: 1, upkeep: { gold: 0.45, food: 0.15 }, upgradesTo: 'musketeers', text: 'Deadly defenders; good skirmishers.' },
   { id: 'knights', name: 'Knights', requires: 'chivalry', cost: { gold: 100, stone: 10 }, manpower: 0.5, years: 4, attack: 14, defense: 7, speed: 2, mounted: true, upkeep: { gold: 0.8, food: 0.3 }, upgradesTo: 'cuirassiers', text: 'Heavy cavalry; devastating in a charge.' },
-  { id: 'trebuchet', name: 'Trebuchet', requires: 'siege_engines', cost: { gold: 90, wood: 60 }, manpower: 0.5, years: 4, attack: 5, defense: 1, speed: 1, siege: 7, upkeep: { gold: 0.6, food: 0.1 }, upgradesTo: 'cannon', text: 'Seven times as effective in sieges.' },
+  { id: 'trebuchet', name: 'Trebuchet', requires: 'siege_engines', cost: { gold: 90, wood: 60 }, manpower: 0.5, years: 4, attack: 6, defense: 2, speed: 1, siege: 7, upkeep: { gold: 0.6, food: 0.1 }, upgradesTo: 'cannon', text: 'Seven times as effective in sieges.' },
   { id: 'cog', name: 'Cog', requires: 'shipbuilding', naval: true, needsHarbor: true, transportCapacity: 4, cost: { gold: 70, wood: 60 }, manpower: 0.25, years: 4, attack: 7, defense: 7, speed: 3, upkeep: { gold: 0.5 }, upgradesTo: 'galleon', text: 'Medieval warship and transport. Carries up to 4 land unit stacks. Needs a Harbor.' },
   { id: 'pike_and_shot', name: 'Pike & Shot', requires: 'pike_and_shot', ranged: true, cost: { gold: 80, wood: 20 }, manpower: 0.5, years: 3, attack: 11, defense: 14, speed: 1, upkeep: { gold: 0.7, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Pikes and muskets in one formation.' },
   { id: 'musketeers', name: 'Musketeers', requires: 'gunpowder', ranged: true, cost: { gold: 70, wood: 15 }, manpower: 0.5, years: 3, attack: 12, defense: 11, speed: 1, upkeep: { gold: 0.65, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Firearms infantry.' },
@@ -384,6 +384,34 @@ for (const u of UNITS) {
     // R10: never retrain into a weaker unit; look one era further instead.
     if (tgt && tgt.id !== u.id && tgt.attack + tgt.defense >= u.attack + u.defense) { u.upgradesTo = tgt.id; break; }
   }
+}
+// Beta 05: explicit foundational branches. Branches converge only as military technology changes roles.
+const CORE_LINES = [
+ ['clubmen','stone_axe_raiders','copper_axemen','bronze_axemen','swordsmen','legionaries','men_at_arms','grenadiers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['bone_spears','fire_hardened_spears','spearmen','hoplites','pikemen','pike_and_shot','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['slingers','archers','composite_archers','crossbowmen','musketeers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
+ ['log_ram_crew','battering_ram','catapult','trebuchet','cannon','field_artillery','artillery_corps','sp_artillery','plasma_artillery'],
+ ['dugout_raiders','galley','trireme','cog','galleon','battleship','missile_cruiser','railgun_cruiser','laser_frigate','void_dreadnought'],
+ ['fighter_wing','jet_fighter','drone_swarm','starfighter_wing'],
+ ['tribal_healers','field_surgeons','medical_corps','field_hospital','nanite_medics'],
+ ['ox_supply_train','supply_train','quartermaster_train','logistics_battalion'],
+ ['bronze_sapper','siege_engineers','sapper_corps','engineer_battalion'],
+ ['shaman_warband','bannermen','signals_corps','ew_battalion','ai_command_node']
+];
+const byUnit = Object.fromEntries(UNITS.map(u=>[u.id,u]));
+for(const line of CORE_LINES)for(let i=0;i<line.length-1;i++){const a=byUnit[line[i]],b=byUnit[line[i+1]];if(!a||!b||!!a.air!==!!b.air||!!a.naval!==!!b.naval||ERA_ORDER.indexOf(a.era)>ERA_ORDER.indexOf(b.era))continue;let cursor=b;const seen=new Set([a.id]);while(cursor&&!seen.has(cursor.id)){seen.add(cursor.id);cursor=byUnit[cursor.upgradesTo];}if(!cursor)a.upgradesTo=b.id;}
+if(byUnit.warriors)byUnit.warriors.upgradesTo='stone_axe_raiders';
+const supportMen={ancient:80,bronze:100,iron:150,medieval:200,renaissance:250,industrial:500,modern:600,future:400};
+const standardMen={ancient:500,bronze:600,iron:800,medieval:1000,renaissance:2000,industrial:10000,modern:12000,future:10000};
+for(const u of UNITS){
+  // A support detachment complements a formation; it is not a second infantry division.
+  if(u.role==='support')u.men=Math.min(u.men||supportMen[u.era]||200,supportMen[u.era]||200);
+  else if(!u.naval&&!u.air&&!u.levy)u.men=u.men||standardMen[u.era]||500;
+  if(!u.naval&&!u.air&&!u.levy)u.manpower=u.men/1000;
+  else if(u.naval&&u.men)u.manpower=u.men/1000;
+  // Distinct elite/cultural and tactical specialties are not compulsory replacements.
+  u.specialty=!!(u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
