@@ -169,13 +169,15 @@ function pickPalette(flagText, baseCss, seed) {
 /**
  * Generates an inline historical cloth-textured SVG flag for a civ, roster entry, or transformation node.
  */
+// Original scalable textile finish; preserve the exact heraldic field and charges.
+const p7FlagFinish = '<path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
   const ancientRosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
   const ancientFlagPath = ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
   if (ancientFlagPath) {
     const name = entity.displayName || entity.name || 'Ancient Realm';
-    return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/><rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
+    return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/>${p7FlagFinish}<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
   }
   const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
   const roster =
@@ -188,7 +190,7 @@ export function flagSvg(entity, size = 'sm') {
   const flagText = entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
   const historical = phase6Flag(String(roster?.id || entity.rosterId || '').toLowerCase());
-  if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
+  if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+p7FlagFinish+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
   const baseCss = colorToCss(entity.color || node?.color || roster?.color, '#7d2024');
   const { bg, fg, acc } = pickPalette(flagText, baseCss, seed);
@@ -258,7 +260,7 @@ export function flagSvg(entity, size = 'sm') {
   }
 
   const border = `<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/>`;
-  return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${border}</svg></span>`;
+  return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${p7FlagFinish}${border}</svg></span>`;
 }
 
 /* ── Great People Portraits (18 oil portraits across eras & cultures) ── */
