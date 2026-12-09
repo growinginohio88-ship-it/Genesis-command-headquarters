@@ -3,7 +3,7 @@ import { ERAS, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from 
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { nationGovernment, eraStartConfig, datedScenarioNations } from '../sim/world.js';
-import { flagSvg, emblemSvg, eraBannerArt, unitCardArt } from './art.js';
+import { flagSvg, emblemSvg, eraBannerArt, unitCardArt, peoplePreviewImages } from './art.js';
 export const FOUNDING_PEOPLES = Object.freeze(['Woodland People','Mountain People','Plains People','Coastal People','Desert People','Arctic People']);
 const FEATURED = Object.freeze({
  bronze:['nat_bronze_046','nat_bronze_047','nat_bronze_036','nat_bronze_042','nat_bronze_052','nat_bronze_049'],
@@ -52,8 +52,10 @@ export function nationDossierHtml(n){
  const terrain=n.terrain?.replace('TERRAIN_','').replaceAll('_',' ').toLowerCase()||'Regional';
  const row=(k,v)=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
  const stat=unique?['Attack +'+unique.attackPct+'%','Defense +'+unique.defensePct+'%',...(unique.terrainBonusPct?[unique.terrain+' +'+unique.terrainBonusPct+'%']:[]),...(unique.siegeBonusPct?['Siege +'+unique.siegeBonusPct+'%']:[])].join(' · '):'';
+ const images=[['Era',eraBannerArt(n.era)],...peoplePreviewImages(n.people).map((src,i)=>[['Heritage','Homeland','Culture'][i]||'Culture',src])];
+ const choices='<div class="phase7-preview-choices" role="group" aria-label="Nation illustration">'+images.map(([label,src],i)=>'<button type="button" data-preview-image="'+esc(src)+'" aria-pressed="'+(i===0)+'">'+esc(label)+'</button>').join('')+'</div>';
  const note=n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Roster background':'Nation evolution requirement';
- return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(eraBannerArt(n.era))+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div><p class="nation-art-note">Era illustration · in-game heraldry</p><dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+'</dl>'+
+ return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(eraBannerArt(n.era))+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div>'+choices+'<dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+'</dl>'+
  (unique?'<section class="nation-unit"><div>'+(unit?'<img src="'+esc(unitCardArt(unit,{people:n.people,displayName:n.name},unique))+'" alt="">':'')+'</div><div><span class="nation-kicker">SIGNATURE UNIT</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p><small>'+esc(unit?'Base unit: '+unit.name:'Roster concept; no resolved base unit')+'</small></div></section>':'')+
  '<details class="nation-more"><summary>Culture &amp; campaign details</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p><p><b>Heraldry:</b> '+esc(n.flag)+'</p></details>'+eraStartBriefHtml(n.era)+'</article>';
 }
