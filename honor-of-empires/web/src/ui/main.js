@@ -223,6 +223,7 @@ function chooseNation(value, sound=true) {
   if(sound)chime(720);
 }
 nationSelect().addEventListener('change', e=>chooseNation(e.target.value));
+$('chosen-collage').addEventListener('click',e=>{const b=e.target.closest('[data-preview-image]');if(!b)return;const box=$('chosen-collage');const img=box.querySelector('.nation-era-art');if(img){img.src=b.dataset.previewImage;box.querySelectorAll('[data-preview-image]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}});
 peopleGrid.addEventListener('click', event => {
   const card = event.target.closest('.people');
   if (!card || !peopleGrid.contains(card)) return;
