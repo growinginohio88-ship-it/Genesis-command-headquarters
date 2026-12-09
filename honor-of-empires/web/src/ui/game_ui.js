@@ -239,7 +239,11 @@ export class GameUI {
     this.$('t-fast').addEventListener('click', () => this.setPlay(this.playing === 1 ? 0 : 1));
     this.$('f-home').addEventListener('click', () => { const c = this.player().capitalId; if (c) this.map.animateTo(c, 6); });
     this.$('f-military').addEventListener('click',()=>{const box=this.$('map-military-box');box.hidden=!box.hidden;this.$('f-military').setAttribute('aria-expanded',String(!box.hidden));this.renderMapMilitary();});
-    this.$('map-military-box').addEventListener('click',e=>{const b=e.target.closest('[data-quick-domain]');if(!b)return;this.tab.military=b.dataset.quickDomain;this.openPanel('military');this.$('map-military-box').hidden=true;this.$('f-military').setAttribute('aria-expanded','false');});
+    this.$('map-military-box').addEventListener('click',e=>{
+      const b=e.target.closest('[data-quick-domain]');if(b){this.quickDomain=this.quickDomain===b.dataset.quickDomain?null:b.dataset.quickDomain;this.renderMapMilitary();return;}
+      const a=e.target.closest('[data-quick-open]');if(a){this.tab.military=a.dataset.quickOpen;this.$('map-military-box').hidden=true;this.$('f-military').setAttribute('aria-expanded','false');this.openPanel('military');return;}
+      const action=e.target.closest('[data-a]');if(action){this.$('map-military-box').hidden=true;this.$('f-military').setAttribute('aria-expanded','false');this.onSheetClick(e);}
+    });
     const modes = this.$('modes');
     modes.innerHTML = ['political', 'terrain', 'population', 'culture', 'military', 'trade', 'faith', 'resources'].map(m => `<button data-mode="${m}" aria-pressed="${m === 'political'}">${m.toUpperCase()}</button>`).join('');
     this.$('f-modes').addEventListener('click', () => { modes.hidden = !modes.hidden; });
@@ -363,7 +367,13 @@ export class GameUI {
     const fleet=armies.filter(isFleet),land=armies.filter(a=>!isFleet(a));
     const air=armies.filter(a=>Object.keys(a.units||{}).some(u=>UNIT_BY_ID[u]?.air));
     const cityAir=Object.values(st.cities||{}).filter(c=>st.territories[c.territoryId]?.owner===pid).reduce((n,c)=>n+Object.entries(c.garrison||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((a,[,v])=>a+v,0),0);
-    box.innerHTML=[['army','⚔ Army',land.length],...(knows(st,pid,'sailing')||fleet.length?[['fleet','⚓ Navy',fleet.length]]:[]),...(knows(st,pid,'aviation')||air.length?[['air','✈ Air',cityAir+air.reduce((n,a)=>n+Object.entries(a.units||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((z,[,v])=>z+v,0),0)]]:[])].map(([id,label,n])=>'<button data-quick-domain="'+id+'">'+label+' <b>'+n+'</b></button>').join('');
+    const domains=[['army','Army',land],...(knows(st,pid,'sailing')||fleet.length?[['fleet','Navy',fleet]]:[]),...(knows(st,pid,'aviation')||air.length||cityAir?[['air','Air',air]]:[])];
+    if(!domains.some(d=>d[0]===this.quickDomain))this.quickDomain=null;
+    const airCount=cityAir+air.reduce((n,a)=>n+Object.entries(a.units||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((z,[,v])=>z+v,0),0);
+    box.innerHTML=domains.map(([id,label,units])=>{
+      const open=this.quickDomain===id;
+      return '<button data-quick-domain="'+id+'" aria-expanded="'+open+'">'+label+' <b>'+(id==='air'?airCount:units.length)+' '+(open?'▴':'▾')+'</b></button>'+(open?'<div class="phase7-quick-units">'+units.map(a=>'<div><span>'+esc(a.name)+'</span><button data-a="army-view" data-id="'+a.id+'" aria-label="View '+esc(a.name)+'">'+p7Icon('view')+'</button><button data-a="army" data-id="'+a.id+'" aria-label="Manage '+esc(a.name)+'">'+p7Icon('manage')+'</button></div>').join('')+(!units.length?'<small>'+(id==='air'?'Aircraft may be stationed in cities.':'No deployed units.')+'</small>':'')+'<button data-quick-open="'+id+'">Full '+label+' management ›</button></div>':'');
+    }).join('');
   }
   renderNotificationHQ() {
     const st=this.st,pid=this.s.playerId,civ=this.player(),pending=this.s.pending;
