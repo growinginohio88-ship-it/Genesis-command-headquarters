@@ -72,7 +72,7 @@ try{
     await page.locator('#talent-pool').waitFor();
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
-    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await page.locator('.gp-row [data-a="rename"]').first().isVisible());
     assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
     await manage.locator('[data-a="gov-pick"]').click();
     const picker = page.locator('.centered-chooser');
