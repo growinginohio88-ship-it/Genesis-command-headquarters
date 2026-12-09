@@ -32,6 +32,20 @@ export function nationOptionsHtml(era,placement){
  return '<option value="">Choose a '+(era==='ancient'?'people or named realm':'nation')+'…</option>'+
  (era==='ancient'?'<optgroup label="Founding peoples">'+FOUNDING_PEOPLES.map(p=>'<option value="people:'+esc(p)+'">'+esc(p)+'</option>').join('')+'</optgroup><optgroup label="Optional named Ancient starts">'+named+'</optgroup>':named);
 }
+// Original founding-peoples flag sprites: full 3:2 cloth fields with culture-specific heraldry.
+const foundingHeraldry = {
+ 'Woodland People':['#204c39','#d6b569','<path d="M18 3 9 14h5l-4 4h6v4h4v-4h6l-4-4h5z"/><path d="M4 19h5m18 0h5" stroke="currentColor" fill="none"/>'],
+ 'Mountain People':['#354e68','#e9e1ce','<path d="m3 20 11-15 6 9 4-6 9 12z"/><path d="m10 10 4-5 5 7-5-2-2 3z" fill="#a7c1d3"/>'],
+ 'Plains People':['#936b27','#f4dc8f','<path d="M18 3c-4 4-4 8 0 10 4-2 4-6 0-10zm-1 11C9 9 7 11 9 15l8 5zm2 0c8-5 10-3 8 1l-8 5z"/><path d="M18 11v11" stroke="currentColor" stroke-width="1.4"/>'],
+ 'Coastal People':['#24557e','#e7ddbb','<path d="M5 16h26l-5 5H10zM18 3v13h-9l9-12zm2 1 9 11h-9z"/><path d="M3 22q3-2 6 0t6 0t6 0t6 0t6 0" stroke="currentColor" fill="none" stroke-width=".8"/>'],
+ 'Desert People':['#a06d35','#ffdf92','<circle cx="18" cy="8" r="4"/><path d="M3 21 14 13l6 5 5-4 8 7z"/><path d="M18 2v2m-6 4h-2m14 0h2m-3-4 2-2m-12 2-2-2" stroke="currentColor" fill="none"/>'],
+ 'Arctic People':['#496d86','#edf4ef','<path d="M18 3v18M10 7l16 10M10 17 26 7M18 7l-3-2m3 2 3-2M18 17l-3 2m3-2 3 2M14 10l-4 1m4-1V6M22 14l4-1m-4 1v4M14 14l-4-1m4 1v4M22 10l4 1m-4-1V6" stroke="currentColor" stroke-width="1.4" fill="none"/>']
+};
+export function foundingCardHtml(people){
+ const [field,ink,charge]=foundingHeraldry[people]||foundingHeraldry['Woodland People'];
+ const id='p7-'+people.toLowerCase().replace(/[^a-z]/g,'');
+ return '<button type="button" class="people nation-roster-card" data-people="'+esc(people)+'" aria-pressed="false" aria-label="'+esc(people)+'"><span class="nation-crest"><span class="hoe-flag lg"><svg viewBox="0 0 36 24" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#000" stop-opacity=".23"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".57" stop-color="#000" stop-opacity=".13"/><stop offset=".85" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs><rect width="36" height="24" fill="'+field+'"/><rect x="1" y="1" width="34" height="22" fill="none" stroke="'+ink+'" stroke-width=".7"/><g color="'+ink+'" fill="'+ink+'">'+charge+'</g><rect width="36" height="24" fill="url(#'+id+')"/></svg></span></span><span class="pname">'+esc(people.replace(' People',''))+'</span></button>';
+}
 export function featuredCardHtml(n){
  return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
 }
