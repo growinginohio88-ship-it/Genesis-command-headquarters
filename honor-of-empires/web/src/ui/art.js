@@ -655,6 +655,7 @@ const PEOPLE_DOSSIERS = {
   },
 };
 
+export function peoplePreviewImages(peopleName) { return [...(PEOPLE_DOSSIERS[peopleName]?.imgs||[])]; }
 export function peopleCollageHtml(peopleName) {
   const d = PEOPLE_DOSSIERS[peopleName];
   if (!d) return '';
