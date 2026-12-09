@@ -1,0 +1,45 @@
+/* Phase 7 — canonical Imperial skin extension. */
+#panel-new{--p7-brass:#b59152;--p7-top:#623d27;--p7-paper:#eadbc0;--p7-ink:#38281d;max-width:1000px;background:linear-gradient(120deg,#f3e6ca,#ddc49a);color:var(--p7-ink);border:2px solid var(--p7-brass);padding:10px 16px 12px;box-shadow:inset 0 0 0 4px #a8834d,0 12px 55px #000b}
+#panel-new[data-era=bronze]{--p7-top:#315c59;--p7-brass:#aa8751}
+#panel-new[data-era=iron]{--p7-top:#762d26;--p7-brass:#b89857}
+#panel-new[data-era=medieval]{--p7-top:#42362e;--p7-brass:#ab9c79}
+#panel-new[data-era=renaissance]{--p7-top:#56334b;--p7-brass:#b79b5c}
+#panel-new[data-era=industrial]{--p7-top:#3a4447;--p7-brass:#8b9294}
+#panel-new[data-era=modern]{--p7-top:#344d61;--p7-brass:#929ca5}
+#panel-new[data-era=future]{--p7-top:#244c63;--p7-brass:#89b8c5}
+#panel-new h2{margin:0;padding:8px;background:linear-gradient(180deg,var(--p7-top),#302a25);color:#f6dfab;border:1px solid var(--p7-brass);text-shadow:0 1px 2px #000;font-family:"HOE Caps",Georgia,serif}
+#panel-new .steps{margin:5px 0 8px;gap:8px}#panel-new .steps li{color:#786044}#panel-new .steps .current{color:#38281d;border-color:var(--p7-brass)}
+#panel-new .setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel-new .setup-block{background:#f6e9d0;border:1px solid var(--p7-brass);box-shadow:inset 0 0 0 2px #fff4;padding:6px 9px;margin:0;min-width:0}
+#panel-new .setup-wide{grid-column:1/-1}
+#panel-new h3,#panel-new label,#panel-new .setrow .t b{color:#503820;margin:3px 0 4px;font-size:11px}
+#panel-new .lede,#panel-new .idline,#panel-new .setrow .t span{color:#654e36;font-size:12px;line-height:1.25;margin:3px 0}
+#panel-new .field{margin:0 0 4px}#panel-new .field input:not([type=color]){min-height:32px;padding:3px 8px;background:#fff6e1;color:#38281d;font-size:16px;border-color:var(--p7-brass)}
+#panel-new .seg{display:flex;gap:2px;padding:3px;border-radius:16px;background:#b9a07a;border:1px solid #947342;overflow:hidden;box-shadow:inset 0 2px 4px #50382045}
+#panel-new .seg button{flex:1;min-width:0;min-height:28px;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:#3c2b1b;font-size:10px;letter-spacing:0;box-shadow:none}
+#panel-new .seg button[aria-pressed=true]{color:#fff1cd;background:linear-gradient(180deg,var(--p7-top),#33281d);box-shadow:0 1px 3px #0008,inset 0 0 0 1px #d2b477}
+#panel-new .seg button:disabled{opacity:.4}
+#panel-new .era-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel-new #trait-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:3px!important;margin:3px 0!important}
+#panel-new .trait-pick{border:none!important;text-align:left;background:transparent!important;color:#4c3620!important;padding:3px!important;font-size:12px!important}
+#panel-new .trait-pick[aria-pressed=true]{background:#cbb080!important;font-weight:bold}
+#panel-new .trait-pick[aria-pressed=true] .trait-bullet{color:#26703c}
+#panel-new .backrow{margin-top:6px;gap:6px}#panel-new .btn{min-height:34px;padding:4px 8px;font-size:12px;background:linear-gradient(var(--p7-top),#33281d);color:#f6dfab;border:1px solid var(--p7-brass);text-shadow:none}
+#panel-new .setup-custom{margin-top:6px}#panel-new .setup-custom summary{color:#4d3823}
+#panel-new .phase7-nation-layout{display:grid;grid-template-columns:minmax(140px,34%) minmax(0,1fr);gap:7px;align-items:start}
+#panel-new .phase7-nation-list,#panel-new .phase7-nation-info{min-width:0;border:1px solid var(--p7-brass);background:#f6e9d0;padding:5px}
+#panel-new .nation-browser{margin:0 0 4px;padding:2px}#panel-new .nation-browser select{width:100%;height:30px;min-height:0;padding:3px;background:#fff6e1;color:#38281d;border:1px solid var(--p7-brass);font-size:12px}
+#panel-new #people-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:3px;margin:0;background:#d9c6a3;max-height:unset}
+#panel-new .people{min-width:0;padding:4px;min-height:0}#panel-new .people .shield{height:52px;width:auto}
+#panel-new .nation-roster-card .nation-crest{width:100%;height:44px;border-radius:3px;background:linear-gradient(145deg,#e8d7b5,#ac8c59);border:1px solid var(--p7-brass);box-shadow:inset 0 0 0 2px #fff5}
+#panel-new .nation-crest svg{max-width:100%;max-height:100%;width:100%;height:auto;filter:drop-shadow(0 2px 2px #0005)}
+#panel-new .pname{font-size:10px!important;letter-spacing:0;color:#4f3620!important;background:none!important;border:0!important}
+#panel-new .people[aria-pressed=true]{background:#cdb17c!important;border-color:#8d6335!important}
+#panel-new .chosen{margin:0;padding:5px;background:#e1c99e;border-color:var(--p7-brass)}#panel-new .chosen-name,#panel-new .chosen-cap{color:#4f3620;margin:0;font-size:14px}#panel-new .chosen-cap{font-size:11px}
+#panel-new #chosen-collage{margin:4px 0 0}#panel-new .nation-dossier,#panel-new .cult-collage{background:#f6e9d0;color:#38281d;padding:4px;border:0;box-shadow:none}
+#panel-new .nation-hero{height:auto;min-height:0;max-height:none;display:flex;flex-direction:column;background:#433425}#panel-new .nation-era-art{position:static!important;width:100%;height:clamp(70px,24vh,160px);object-fit:contain!important}
+#panel-new .nation-hero-overlay{position:static!important;padding:3px;gap:4px;background:#433425;color:#f7e2b8}
+#panel-new .nation-hero-overlay svg{max-height:30px}#panel-new .nation-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:4px 0}#panel-new .nation-facts div{padding:3px;background:#e9d6b4;color:#39291a}#panel-new .nation-facts dt,#panel-new .nation-facts dd{color:#4a3420;font-size:11px;margin:0}
+#panel-new .nation-unit{padding:3px;gap:4px;background:#e5d2af;color:#3b2a19}#panel-new .nation-unit img{object-fit:contain!important;max-height:65px;width:100%}#panel-new .nation-unit p,#panel-new .nation-unit small,#panel-new .nation-unit strong,#panel-new .nation-kicker,#panel-new .nation-more,#panel-new .nation-more summary,#panel-new .nation-more p{color:#4b3621;font-size:12px;margin:2px 0}
+#panel-new .cc-strip{height:70px}#panel-new .cc-frame img{object-fit:contain!important}#panel-new .cc-sub,#panel-new .cc-paths,#panel-new .cc-paths b,#panel-new .cc-badges span{color:#4b3621}
+@media(max-width:550px) and (orientation:portrait){#panel-new .setup-grid{grid-template-columns:1fr}#panel-new .phase7-nation-layout{grid-template-columns:minmax(105px,32%) minmax(0,1fr)}#panel-new #people-grid{grid-template-columns:1fr}#panel-new .nation-facts{grid-template-columns:1fr}}
