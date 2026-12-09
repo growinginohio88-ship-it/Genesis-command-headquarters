@@ -110,9 +110,11 @@ try{
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    await page.locator('[data-treasury-rate="land"]').selectOption('90');
-    assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
-    await page.locator('#sheet-b [data-a="cancel"]').click();
+    await page.locator('[data-a="open-ledger"]').click();
+    await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');
+    assert.match(await page.locator('.modal .card').innerText(), /50% → 90%/);
+    await page.locator('.modal [data-a="cancel"]').click();
+    await page.locator('.modal [data-x="close"]').click();
     await page.locator('#sheet-tabs [data-tab="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
