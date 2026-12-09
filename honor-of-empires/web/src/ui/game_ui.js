@@ -128,11 +128,11 @@ export class GameUI {
       <div class="campaign-shortcuts" style="top:calc(var(--hud-b, 60px) + 8px)">
         <button class="campaign-shortcut" id="campaign-menu" aria-label="Menu" title="Menu" aria-expanded="false">${navIcon("menu")}</button>
         <button class="campaign-shortcut" id="campaign-news" aria-label="News" title="News" aria-pressed="false">${navIcon("news")}</button>
+        <div class="hq-wrap"><button class="campaign-shortcut hq-toggle" id="hq-toggle" aria-expanded="false" title="Notification HQ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><div class="hq-list" id="hq-list" hidden></div></div>
       </div>
       <div class="map-ctl" style="top:calc(var(--hud-b, 60px) + 6px)">
         <button class="fab" id="f-modes" title="Map modes">🗺</button>
-        <div class="hq-wrap"><button class="fab hq-toggle" id="hq-toggle" aria-expanded="false" title="Notification HQ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><div class="hq-list" id="hq-list" hidden></div></div>
-        <button class="fab" id="f-home" title="Go to capital"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 10L12 3l10 7M5 10v10h14V10M10 20v-7h4v7M3 21h18"/></svg></button>
+        <button class="fab" id="f-home" title="Go to capital" aria-label="Go to capital"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10h3V6h3v4h2V6h3v4h3v11M10 21v-5h4v5M3 10h18M6 3v3m12-3v3"/></svg></button>
         <button class="fab" id="f-military" title="Map military management" aria-expanded="false">＋</button><div id="map-military-box" class="phase7-map-military" hidden></div>
       </div>
       <div class="modes" id="modes" hidden style="top:calc(var(--hud-b, 60px) + 6px)"></div>
@@ -1695,15 +1695,15 @@ export class GameUI {
   }
   vRealm() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
-    const stateTabs = [['council','COUNCIL'],['people','GREAT PEOPLE'],['faith','FAITH'],['laws','LAWS &amp; DECREES']];
+    const stateTabs = [['council','COUNCIL'],['people','GREAT PEOPLE'],['faith','FAITH']];
     const primary = [['overview','OVERVIEW'],...stateTabs,...(knows(st,pid,'cartography')||Object.values(st.territories).some(t=>t.owner===pid&&t.colony)?[['colonies','COLONIES']]:[]),...(knows(st,pid,'mass_media')?[['ideology','IDEOLOGY']]:[]),...(knows(st,pid,'orbital_mechanics')||st.space?.[pid]?[['space','SPACE']]:[]),...(civ.eraId==='future'||st.doomsday?[['doomsday','DOOMSDAY']]:[])];
     const stateIds = ['council','people','faith','laws','decisions'];
-    const hidden = ['gov','stability','ambitions','chronicle','wonders','victory','ages','path'];
+    const hidden = ['gov','stability','ambitions','chronicle','wonders','victory','ages','path','laws','decisions'];
     const valid = [...primary.map(x=>x[0]),...stateIds,...hidden];
     let tab = valid.includes(this.tab.realm) ? this.tab.realm : 'overview';
     if(tab==='state')tab='council';
     this.tab.realm=tab;
-    this.tab.realmNav=tab==='decisions'?'laws':primary.some(x=>x[0]===tab)?tab:'overview';
+    this.tab.realmNav=primary.some(x=>x[0]===tab)?tab:'overview';
     this.setTabs(primary,'realmNav');
     const subNav=hidden.includes(tab)?'<div class="acts"><button class="act sm" data-a="realm-sub" data-sub="overview">← OVERVIEW</button></div>':'';
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
@@ -1716,11 +1716,11 @@ export class GameUI {
       const si=strategicIncome(st,pid);
       const nets={gold:(y.gold-y.upkeepGold)*pace,food:(y.food-y.foodUse-y.upkeepFood)*pace,wood:y.wood*pace,stone:y.stone*pace,manpower:y.manpower*pace,influence:y.influence*pace};
       for(const k of STRATEGIC.filter(x=>si.revealed.includes(x.id)))nets[k.id]=(si.income[k.id]||0)-(si.burn[k.id]||0);
-      h=`<div class="imperial-realm-hero">${lead?'<img src="'+portraitArt(lead,civ)+'" alt="" loading="lazy">':''}<div><h2>${esc(civ.displayName)} <button class="phase6-pencil" data-a="rename" data-kind="civ" data-id="${pid}" aria-label="Rename nation">✎</button></h2><p>${esc(lead?.name||'')}</p><span>${esc(ERA_BY_ID[civ.eraId].name)}</span></div><button class="phase7-flag-edit" data-a="customize-banner" aria-label="Customize flag">${flagSvg(civ,'lg')}</button></div>
+      h=`<div class="imperial-realm-hero">${lead?'<img src="'+portraitArt(lead,civ)+'" alt="" loading="lazy">':''}<div><h2 class="phase8-nation-title"><button class="phase7-flag-edit" data-a="customize-banner" aria-label="Customize flag">${flagSvg(civ,'lg')}</button><span>${esc(civ.displayName)}</span> <button class="phase6-pencil" data-a="rename" data-kind="civ" data-id="${pid}" aria-label="Rename nation">✎</button></h2><p>${esc(lead?.name||'')}</p><span>${esc(ERA_BY_ID[civ.eraId].name)}</span></div></div>
       <div class="phase7-government"><b>Government</b><span>${esc(GOVERNMENT_BY_ID[civ.government].name)}</span><button class="act sm" data-a="realm-sub" data-sub="gov">ADOPT</button></div>
-      <dl class="kv"><dt>PEOPLE</dt><dd>${esc(civ.people)}${node?' → '+esc(TRANSFORMATION_BY_ID[node]?.name):''}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd><dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${pplN(y.pop*populationScaleForCiv(st,pid))}</dd><dt>STABILITY</dt><dd><button class="act sm" data-a="realm-sub" data-sub="stability">${nationStability(st,pid)} ›</button></dd><dt>LEGACY</dt><dd>${civ.score}</dd></dl>
-      <div class="phase7-government phase7-realm-actions"><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">CULTURE</button><button class="act" data-a="open-ledger" data-ltab="resources">LEDGER</button></div>
-      <div class="sec">ECONOMY BALANCE</div><div class="phase7-economy">${Object.entries(nets).map(([k,v])=>'<div><span>'+(ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+' '+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</span><b>'+fmt(res[k]??0)+(k==='manpower'?'k':'')+'</b><strong class="'+(v>0?'p7-up':v<0?'p7-down':'')+'">'+(v>0?'▲ +':v<0?'▼ ':'• ')+fmt(v)+'</strong></div>').join('')}</div>`;
+      <dl class="kv"><dt>PEOPLE</dt><dd>${esc(civ.people)}${node?' → '+esc(TRANSFORMATION_BY_ID[node]?.name):''}</dd><dt>ERA</dt><dd>${ERA_BY_ID[civ.eraId].name}</dd><dt>TERRITORIES</dt><dd>${terrs.length}</dd><dt>POPULATION</dt><dd>${pplN(y.pop*populationScaleForCiv(st,pid))}</dd><dt>MANPOWER</dt><dd><button class="act sm" data-a="resource-details" data-res="manpower">${fmt(res.manpower??0)}k ›</button></dd><dt>INFLUENCE</dt><dd><button class="act sm" data-a="resource-details" data-res="influence">${fmt(res.influence??0)} ›</button></dd><dt>STABILITY</dt><dd><button class="act sm" data-a="realm-sub" data-sub="stability">${nationStability(st,pid)} ›</button></dd><dt>LEGACY</dt><dd>${civ.score}</dd></dl>
+      <div class="phase7-government phase7-realm-actions"><button class="act" data-a="realm-sub" data-sub="ambitions">MISSIONS</button><button class="act" data-a="realm-sub" data-sub="path">CULTURE</button><button class="act" data-a="realm-sub" data-sub="laws">LAWS &amp; DECREES</button></div>
+      <div class="sec phase8-economy-head"><span>ECONOMY BALANCE</span><button class="act sm" data-a="open-ledger" data-ltab="resources">LEDGER</button></div><div class="phase7-economy">${Object.entries(nets).filter(([k])=>k!=='manpower'&&k!=='influence').map(([k,v])=>'<div><button class="phase8-resource-name" data-a="resource-details" data-res="'+esc(k)+'">'+(ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+' '+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</button><b>'+fmt(res[k]??0)+(k==='manpower'?'k':'')+'</b><strong class="'+(v>0?'p7-up':v<0?'p7-down':'')+'">'+(v>0?'▲ +':v<0?'▼ ':'• ')+fmt(v)+'</strong></div>').join('')}</div>`;
     } else if (tab === 'council') h = this.vCouncil();
     else if (tab === 'stability') h = stabilityPanelHtml(st, pid, { probe: o => this.probe(o) });
     else if (tab === 'wonders') h = this.vWonders();
@@ -1735,9 +1735,10 @@ export class GameUI {
     else if (tab === 'path') h = this.vNationPath();
     else if (tab === 'decisions' || tab === 'laws') {
       const LD = st.lawsAndDecisions[pid]; const active = (LD.active || []).filter(d => d.until > st.turn);
-      h = `<p class="note">Influence (✶${fmt(st.resources[pid].influence)} / ${influenceCap(st, pid)}) fuels Laws, Decisions, Council/Dynasty actions, Covert Ops, Holy Wars, and Orbital Ops. Earn more through Era growth, World Wonders, Alliances &amp; Trade, High Stability (80%+), High Faith Fervor, Grand Sanctuaries, Council Ministers, and Battlefield Victories.</p>`;
+      const lawsHelp = `Influence (${fmt(st.resources[pid].influence)} / ${influenceCap(st, pid)}) fuels Laws, Decisions, Council/Dynasty actions, Covert Ops, Holy Wars, and Orbital Ops. Earn more through Era growth, World Wonders, Alliances & Trade, High Stability (80%+), High Faith Fervor, Grand Sanctuaries, Council Ministers, and Battlefield Victories.`;
+      h = '';
       if (active.length) h += `<div class="sec">IN EFFECT</div>` + active.filter(a => DECISIONS.some(d => d.id === a.id)).map(a => `<div class="row"><div class="main"><b>${esc(DECISIONS.find(d => d.id === a.id).name.toUpperCase())}</b><span>${esc(DECISIONS.find(d => d.id === a.id).text)} Ends turn ${a.until}.</span></div></div>`).join('');
-      h = '<div class="sec">LAWS</div>'+this.policyPanel('laws')+'<div class="sec">DECREES</div>'+h+this.policyPanel('decisions');
+      h = '<div class="sec phase8-section-head">LAWS'+optionHelp('Laws & Decrees',lawsHelp)+'</div>'+this.policyPanel('laws')+'<div class="sec">DECREES</div>'+h+this.policyPanel('decisions');
 
     }
     else if (tab === 'victory') h = this.vVictoryProgress();
@@ -2428,6 +2429,7 @@ export class GameUI {
     if (a === 'split-modal') { this.openSplitArmyModal(b.dataset.id); return; }
     if (a === 'inline-addjr') { const res = this.s.commitImmediate(d => assignJuniorCommander(d, this.s.playerId, b.dataset.id, b.dataset.gp)); this.toast(res.ok ? res.summary : res.reason, !res.ok); if (res.ok) this.refresh(); return; }
     if (a === 'inline-rmjr') { this.modal('REMOVE OFFICER?','','<p class="note">The officer returns to the reserve.</p>',[['CANCEL',null],['REMOVE',()=>{const res=this.s.commitImmediate(d=>removeJuniorCommander(d,this.s.playerId,b.dataset.id,b.dataset.gp));this.toast(res.ok?res.summary:res.reason,!res.ok);if(res.ok)this.refresh();}]]);return; }
+    if (a === 'resource-details') { this.openResourceDetails(b.dataset.res); return; }
     if (a === 'open-ledger') { this.openLedgerModal(b.dataset.ltab || 'resources'); return; }
     if (a === 'domain-report') {
       const domain=b.dataset.domain,pid=this.s.playerId;
