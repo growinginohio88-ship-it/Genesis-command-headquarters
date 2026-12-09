@@ -117,3 +117,13 @@ html #game.imperial-prototype[data-era="industrial"],#panel-new[data-era="indust
 html #game.imperial-prototype[data-era="modern"],#panel-new[data-era="modern"]{--p7-header:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%228%22%20viewBox%3D%220%200%2080%208%22%3E%3Crect%20width%3D%2280%22%20height%3D%228%22%20fill%3D%22%23382b20%22%2F%3E%3Cpath%20d%3D%22M0%201h80M0%207h80M0%204h17m6%200h17m6%200h17m6%200h11%22%20fill%3D%22none%22%20stroke%3D%22%23c4c5bb%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E")}
 html #game.imperial-prototype[data-era="future"],#panel-new[data-era="future"]{--p7-header:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2280%22%20height%3D%228%22%20viewBox%3D%220%200%2080%208%22%3E%3Crect%20width%3D%2280%22%20height%3D%228%22%20fill%3D%22%23382b20%22%2F%3E%3Cpath%20d%3D%22M0%201h80M0%207h80M0%204h10l3-2h14l3%202h10l3-2h14l3%202h10l3-2h7%22%20fill%3D%22none%22%20stroke%3D%22%2398c8d0%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E")}
 #panel-new h2{background:var(--p7-header) repeat-x center bottom/80px 6px,linear-gradient(var(--p7-top),#302a25);padding-bottom:12px}
+
+html #game.imperial-prototype .phase7-map-military{width:180px;max-height:calc(100dvh - var(--hud-b,60px) - 62px);overflow:auto;top:0}
+html #game.imperial-prototype .phase7-quick-units{padding:2px;background:var(--art-stone)}
+html #game.imperial-prototype .phase7-quick-units>div{display:grid;grid-template-columns:minmax(0,1fr) 26px 26px;gap:2px;align-items:center;padding:2px;color:var(--art-ink);border-bottom:1px solid var(--art-line);font-size:12px}
+html #game.imperial-prototype .phase7-quick-units>div button{width:26px;height:26px;padding:2px;justify-content:center}
+html #game.imperial-prototype .phase7-quick-units>div button svg{width:16px;height:16px}
+html #game.imperial-prototype .phase7-quick-units small{display:block;color:var(--art-ink);padding:4px}
+#panel-new .phase7-preview-choices{display:flex;gap:2px;margin:3px 0}
+#panel-new .phase7-preview-choices button{flex:1;min-width:0;background:#e4cfab;border:1px solid var(--p7-brass);border-radius:3px;color:#4b3621;font-size:11px;padding:3px 1px}
+#panel-new .phase7-preview-choices button[aria-pressed=true]{background:var(--p7-top);color:#f6dfab}
