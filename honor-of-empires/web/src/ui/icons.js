@@ -265,11 +265,11 @@ export const govIcon = (governmentId) => {
 
 /* ---------- navigation icons (Core Build 0.15): one drawn set for the bottom bar, replacing the emoji ---------- */
 const NAV_GLYPH = {
-  realm: '<path d="M4 17 L7 7 L12 13 L16 5 L20 13 L25 7 L28 17Z"/><path d="M5 20H27V24H5z"/>',
-  cities: '<path d="M4 25V13L10 9V25M12 25V6L20 6V25M22 25V12L28 15V25"/><path d="M2 25H30" />',
-  military: '<path d="M6 5 L22 21 M26 5 L10 21"/><path d="M4 23 L9 18 M28 23 L23 18"/><path d="M13 26 L19 26"/>',
-  research: '<path d="M7 5H22V25H7z"/><path d="M11 10H18M11 14H18M11 18H16"/><path d="M22 8Q27 8 27 12V22Q27 25 24 25H7"/>',
-  diplomacy: '<path d="M3 15 L10 9 L16 12 L22 9 L29 15"/><path d="M10 9 L7 21 L12 26 L16 22 L20 26 L25 21 L22 9"/>',
+  realm: '<path d="M3 24h26v4H3zM6 20h20l2-13-8 5-4-8-4 8-8-5z"/><circle cx="16" cy="17" r="2"/><path d="M8 24v-4m16 4v-4"/>',
+  cities: '<path d="M2 28h28M4 25h24M6 12h20L16 4zM8 15v10m5-10v10m6-10v10m5-10v10M4 15h24"/><circle cx="16" cy="10" r="1"/>',
+  military: '<path d="M16 3 27 7v10c0 6-6 10-11 13C11 27 5 23 5 17V7z"/><path d="M9 9 23 23m0-14L9 23M7 12l5-5m8 0 5 5M7 20l5 5m8 0 5-5"/>',
+  research: '<path d="M16 8C10 4 5 5 3 7v18c5-2 9-1 13 2 4-3 8-4 13-2V7c-2-2-7-3-13 1zm0 0v19M6 11l6 2m-6 4 6 2m8-6 6-2m-6 8 6-2"/>',
+  diplomacy: '<path d="M2 12 8 6l6 3 4-1 6-2 6 6-5 9-7 5-5-2-4-5-4-1zM8 6l-3 12M24 6l3 12M14 9l-4 7 3 2 5-4 7 7M11 21l3-3m0 6 3-3m0 5 3-3"/>',
   news: '<path d="M5 6H25V26H8Q5 26 5 23z"/><path d="M25 11H28V23Q28 26 25 26"/><path d="M9 11H21M9 15H21M9 19H16"/>',
   menu: '<path d="M5 9H27M5 16H27M5 23H27"/>',
 };

@@ -55,7 +55,7 @@ try{
   assert.equal(await page.locator('.opening-intro').count(),0);
   assert.equal(await page.locator('.coach').count(),0);
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
-  assert.equal(await page.locator('#t-end').isVisible(),true);
+  assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
 
   if (era === 'future' || (w === 780 && h === 360)) {
@@ -68,12 +68,11 @@ try{
       });
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="state"]').click();
-    await page.locator('#sheet-b [data-sub="people"]').click();
+    await page.locator('#sheet-tabs [data-tab="people"]').click();
     await page.locator('#talent-pool').waitFor();
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
-    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await page.locator('.gp-row [data-a="rename"]').first().isVisible());
     assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
     await manage.locator('[data-a="gov-pick"]').click();
     const picker = page.locator('.centered-chooser');
@@ -92,8 +91,7 @@ try{
     const sheet = await page.locator('#sheet-b').evaluate(e => ({scroll:e.scrollWidth, width:e.clientWidth}));
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
-    await page.locator('#sheet-tabs [data-tab="state"]').click();
-    await page.locator('#sheet-b [data-sub="council"]').click();
+    await page.locator('#sheet-tabs [data-tab="council"]').click();
     const council = await page.evaluate(async () => {
       const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
       const {st, s} = window.__ui;
@@ -102,7 +100,7 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
-    await page.locator('[data-sub="laws"]').click();
+    await page.locator('#sheet-tabs [data-tab="laws"]').click();
     for (const sub of ['laws', 'decisions']) {
       const categories = page.locator(`[data-policy-category="${sub}"]`);
       await categories.selectOption({index:1});
@@ -112,11 +110,12 @@ try{
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    await page.locator('[data-treasury-rate="land"]').selectOption('90');
-    assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
-    await page.locator('#sheet-b [data-a="cancel"]').click();
-    await page.locator('#sheet-tabs [data-tab="state"]').click();
-    await page.locator('[data-sub="council"]').click();
+    await page.locator('[data-a="open-ledger"]').click();
+    await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');
+    assert.match(await page.locator('.modal .card').innerText(), /50% → 90%/);
+    await page.locator('.modal [data-a="cancel"]').click();
+    await page.locator('.modal [data-x="close"]').click();
+    await page.locator('#sheet-tabs [data-tab="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
       for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});

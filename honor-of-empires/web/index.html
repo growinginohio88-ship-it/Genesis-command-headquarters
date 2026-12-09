@@ -725,7 +725,9 @@ body::before {
           <div class="field">
             <label for="nation-name">NATION NAME</label>
             <input id="nation-name" type="text" maxlength="28" value="" placeholder="Name your nation" autocomplete="off" />
-            <p class="idline">You can rename your nation, cities and armies at any time.</p>
+                      <h3>CUSTOM NATIONAL TRAITS <small style="opacity:.7;font-weight:500">(PICK UP TO 2)</small></h3>
+          <div class="trait-grid" id="trait-grid" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px"></div>
+
           </div>
           </div>
           <div class="setup-block setup-wide">
@@ -820,8 +822,6 @@ body::before {
           </div>
           <details class="setup-block setup-custom">
           <summary>OPTIONAL NATION CUSTOMIZATION</summary>
-          <h3>CUSTOM NATIONAL TRAITS <small style="opacity:.7;font-weight:500">(PICK UP TO 2)</small></h3>
-          <div class="trait-grid" id="trait-grid" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px"></div>
           <div class="field" style="margin-top:10px">
             <label for="capital-name">CUSTOM CAPITAL NAME <small style="opacity:.7">(OPTIONAL)</small></label>
             <input id="capital-name" type="text" maxlength="28" value="" placeholder="Leave blank for homeland name" autocomplete="off" />
@@ -841,7 +841,8 @@ body::before {
         </div>
         <!-- STAGE 2 — PEOPLE -->
         <div class="stage-view" id="stage-people" hidden>
-          <p class="lede" id="people-stage-lede">Choose the people your nation begins as. They will evolve into nations and empires through your laws, decisions and discoveries.</p>
+          <div class="phase7-nation-layout"><div class="phase7-nation-list">          <div class="nation-browser"><label for="era-nation-select">BROWSE ALL NATIONS</label><select id="era-nation-select" aria-label="Browse all nations in the selected era"></select></div>
+<p id="people-stage-lede" hidden></p>
           <div class="people-grid" id="people-grid" role="group" aria-label="Starting peoples">
             <button class="people" data-people="Woodland People" aria-pressed="false" aria-label="Woodland People">
               <svg class="shield" viewBox="0 0 76 96" aria-hidden="true">
@@ -977,8 +978,7 @@ body::before {
               <span class="pname">ARCTIC</span>
             </button>
           </div>
-          <div class="nation-browser"><label for="era-nation-select">BROWSE ALL NATIONS</label><select id="era-nation-select" aria-label="Browse all nations in the selected era"></select></div>
-          <div class="chosen" id="chosen" aria-live="polite">
+          </div><div class="phase7-nation-info"><div class="chosen" id="chosen" aria-live="polite">
             <svg class="sprig" aria-hidden="true"><use href="#laurel"/></svg>
             <div class="chosen-mid">
               <p class="chosen-name" id="chosen-name">CHOOSE YOUR PEOPLE</p>
@@ -986,7 +986,7 @@ body::before {
             </div>
             <svg class="sprig r" aria-hidden="true"><use href="#laurel"/></svg>
           </div>
-          <div id="chosen-collage"></div>
+          <div id="chosen-collage"></div></div></div>
           <div class="backrow">
             <button class="btn ghost" data-back="1">BACK</button>
             <button class="btn solid" id="people-next" disabled>CHOOSE HOMELAND</button>
@@ -1150,6 +1150,7 @@ body::before {
     <link rel="stylesheet" href="./src/ui/game.css" />
     <link rel="stylesheet" href="./src/ui/menu_polish.css" />
     <link rel="stylesheet" href="./src/ui/imperial_art_v4.css" />
+    <link rel="stylesheet" href="./src/ui/phase7.css" />
     <script type="module" src="./src/ui/main.js"></script>
   </body>
 </html>
