@@ -1,13 +1,13 @@
-# Honor of Empires 1.1 (versionCode 3)
+# Honor of Empires 1.1 Beta (versionCode 6)
 
-**Status updated 2026-12-05:** Main is the canonical integrated 1.1 source. PRs #124, #127 and #126 consolidate tactical battles, nation identity, unit upgrades, diplomacy/espionage, siege/raid mechanics, victory pacing, diagnostics and event art. Older overlapping PRs were closed rather than remerged. Beta certification remains pending; see [current project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md).
+**Status updated 2026-12-08:** The CEO approved Imperial V5 for the canonical Beta on `main`. This replaces the isolated UI prototypes; preserve the five navigation tabs, boxed sections, army rows and eight era themes. Physical-phone phased beta testing continues. The current build is produced by the main-only Android workflow. See [project status](../PROJECT_STATUS/HONOR_OF_EMPIRES.md).
 
 - `web/` is the game: Release 1.0 merged with Core Build 0.35, plus the fixes and art listed below.
 - `native/` is the Capacitor 7 Android project setup (from Build 4.1): `package.json`, `capacitor.config.json`,
   `android-templates/variables.gradle` (API 36) and the app icon/splash sources in `resources/`.
 - `build-workflow/build-honor-apk.yml` (in the repo: `.github/workflows/`) builds the app natively with Gradle on every
-  relevant push to `main` or an `honor-of-empires/**` branch, launches it on an Android emulator, and fails unless it stays open.
-  Review builds retain the unsigned AAB and debug-signed APK as Actions artifacts. Automated prerelease publishing is restricted to a private repository and dedicated release branches.
+  relevant push to `main` only, launches it on an Android emulator, and fails unless it stays open.
+  The canonical Beta APK, unsigned AAB, manifest, live screenshots and source-backup parts are Actions artifacts. No public release is published. The standard Android package remains `com.honorofempires.game`.
 
 ## Build it yourself
 Node 20, JDK 21 and the Android SDK (platform 36):

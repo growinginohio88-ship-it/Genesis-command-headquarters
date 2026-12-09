@@ -1,4 +1,4 @@
-name: Build Honor of Empires (native Android)
+name: Honor of Empires — canonical Beta
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
 # AndroidX classes and crashed on launch). Produces:
@@ -7,7 +7,7 @@ name: Build Honor of Empires (native Android)
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["main", "honor-of-empires/**"]
+    branches: ["main"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -31,8 +31,8 @@ permissions:
   contents: write
 
 env:
-  VERSION_CODE: "3"
-  VERSION_NAME: "1.1"
+  VERSION_CODE: "6"
+  VERSION_NAME: "1.1-beta"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
   HOE_BETA_COMPACT: ${{ github.event_name != 'workflow_dispatch' && '1' || (inputs.compact_media && '1' || '0') }}
@@ -86,10 +86,12 @@ jobs:
           if len(activities) != 1:
               raise SystemExit('Expected exactly one Capacitor MainActivity')
           activities[0].set('{'+ns+'}screenOrientation', 'fullSensor')
+          activities[0].set('{'+ns+'}name', 'com.honorofempires.game.MainActivity')
           tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
           grep -E "applicationId|versionCode|versionName|minSdk|targetSdk" android/app/build.gradle
+          grep -Eq 'applicationId[[:space:]]+"com\.honorofempires\.game"' android/app/build.gradle || { echo 'Canonical package ID missing'; exit 1; }
           grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }
           for f in android/app/src/main/assets/public/index.html android/app/src/main/assets/capacitor.config.json android/app/src/main/assets/capacitor.plugins.json; do test -f "$f" || { echo "missing $f"; exit 1; }; done
           cat android/app/src/main/assets/capacitor.plugins.json
@@ -113,6 +115,13 @@ jobs:
             if [ "$bytes" -ge 100000000 ]; then echo "::warning::$(basename "$f") exceeds 100 MB target"; fi
           done
           if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
+
+      - name: Verify exact V5 skin inside signed test APK
+        run: |
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/imperial_art_v4.css | cmp - honor-of-empires/web/src/ui/imperial_art_v4.css
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/index.html | cmp - honor-of-empires/web/index.html
+          grep -q 'imperial_art_v4.css' honor-of-empires/web/index.html
+          echo "V5 stylesheet and game entry point exactly match the APK" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record reproducible build manifest
         working-directory: honor-of-empires/native/android
@@ -139,11 +148,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: honor-of-empires-build
+          name: HonorOfEmpires-Beta-build
           path: HonorOfEmpires-*
       - uses: actions/upload-artifact@v4
         with:
-          name: honor-of-empires-APK-only
+          name: HonorOfEmpires-Beta-APK
           path: HonorOfEmpires-*-test.apk
           compression-level: 0
           if-no-files-found: error
@@ -155,7 +164,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: honor-of-empires-build
+          name: HonorOfEmpires-Beta-build
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -172,7 +181,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu software -feature -Vulkan -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
           script: |
-            adb install -r HonorOfEmpires-1.1-test.apk
+            adb install -r HonorOfEmpires-1.1-beta-test.apk
             adb logcat -c
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
             adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
@@ -201,22 +210,104 @@ jobs:
             logcat.txt
             logcat-final.txt
 
-  publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/honor-of-empires/') && github.event.repository.private == true
-    needs: emulator-test
-    runs-on: ubuntu-latest
+
+  live-visual-review:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
-          name: honor-of-empires-build
-      - name: Attach to the private test release
-        env:
-          GH_TOKEN: ${{ github.token }}
+          name: HonorOfEmpires-Beta-APK
+      - name: Extract actual Android web assets
         run: |
-          NOTES="Native build ${GITHUB_SHA::7} (${VERSION_NAME}, code ${VERSION_CODE}). The .aab must be signed with the upload key before Play accepts it."
-          if gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" HonorOfEmpires-* -R "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --notes "$NOTES"
-          else
-            gh release create "$RELEASE_TAG" HonorOfEmpires-* -R "$GITHUB_REPOSITORY" --prerelease --title "Honor of Empires test build" --notes "$NOTES"
-          fi
+          mkdir -p /tmp/imperial-v5-apk
+          unzip -q HonorOfEmpires-1.1-beta-test.apk 'assets/public/*' -d /tmp/imperial-v5-apk
+          rm -rf honor-of-empires/native/www
+          mv /tmp/imperial-v5-apk/assets/public honor-of-empires/native/www
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual live campaign pages from APK assets
+        run: node tests/map/phase1_6_browser_acceptance.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HonorOfEmpires-Beta-visual-evidence
+          path: beta-acceptance-evidence/
+          if-no-files-found: warn
+
+
+  source-backup:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive complete tracked game source, original media, tests and build definitions
+        run: |
+          mkdir -p backup-parts
+          git archive --format=zip -o HonorOfEmpires-Beta-source.zip HEAD honor-of-empires tests .github/workflows PROJECT_STATUS/HONOR_OF_EMPIRES.md
+          sha256sum HonorOfEmpires-Beta-source.zip > backup-parts/SHA256SUMS.txt
+          git rev-parse HEAD > backup-parts/COMMIT.txt
+          split -b 64M -d -a 2 HonorOfEmpires-Beta-source.zip backup-parts/HonorOfEmpires-Beta-source.zip.part-
+          ls -lh backup-parts
+          printf '%s\n' 'Concatenate all numbered parts in order to recover the ZIP, then verify against SHA256SUMS.txt.' > backup-parts/RESTORE.txt
+          test ! -e backup-parts/HonorOfEmpires-Beta-source.zip.part-08
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HonorOfEmpires-Beta-source-manifest
+          path: |
+            backup-parts/SHA256SUMS.txt
+            backup-parts/COMMIT.txt
+            backup-parts/RESTORE.txt
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-00') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-00
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-00
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-01') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-01
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-01
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-02') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-02
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-02
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-03') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-03
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-03
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-04') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-04
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-04
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-05') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-05
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-05
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-06') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-06
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-06
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup-parts/HonorOfEmpires-Beta-source.zip.part-07') != ''
+        with:
+          name: HonorOfEmpires-Beta-source-part-07
+          path: backup-parts/HonorOfEmpires-Beta-source.zip.part-07
+          compression-level: 0

@@ -1,10 +1,18 @@
 # Honor of Empires — Current Status
 
-Last updated: 2026-12-05 — CEO-approved feature freeze, internal beta RC1 pinned
+Last updated: 2026-12-08 — CEO-approved Imperial V5, canonical Beta consolidation
 
 ## Canonical source
 
 Honor of Empires 1.1 is maintained on `main` under `honor-of-empires/`. Review and package this branch, not older work-order branches. The current web runtime, Capacitor Android project, build workflows, engineering records, art deliveries and acceptance materials are retained.
+
+## Current Beta baseline (2026-12-08)
+
+- CEO approved Imperial V5 after testing the isolated prototype. Integrate the approved skin on main only; retain established page structure, boxed sections, military rows, five bottom navigation tabs and all era themes.
+- Canonical APK: `HonorOfEmpires-1.1-beta-test.apk`, versionCode 6, package `com.honorofempires.game`. The prototype package is not the main Beta.
+- Phase 1–6 functional acceptance and V5 visual assertions are combined in `tests/map/phase1_6_browser_acceptance.mjs`. The main build checks the packaged stylesheet, launches Android and captures campaign screens.
+- Single current Beta; source and original media preserved. Back up the exact merged source and current APK before retiring superseded builds. Drive transfer and physical-phone review must be verified separately.
+- Resume phased Beta feedback from Phase 7; no unapproved relocation or new gameplay changes.
 
 ## Integrated today
 
