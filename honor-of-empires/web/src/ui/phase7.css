@@ -190,3 +190,26 @@ html #game.imperial-prototype .phase7-quick-units small{display:block;color:var(
 
 /* Long difficulty labels never extend beyond their segment. */
 #panel-new #stage-setup #difficulty-seg button{font-size:9px;letter-spacing:0;overflow-wrap:normal;padding-inline:1px}
+
+/* Dossiers are a layout of independent sections, not the legacy inline nation badge. */
+#panel-new #stage-people .nation-dossier{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:4px;width:100%;min-width:0;max-width:100%;margin:0}
+#panel-new #stage-people .nation-dossier>*{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+#panel-new #stage-people .nation-hero{display:flex;flex-direction:column;align-items:stretch;width:100%;overflow:hidden}
+#panel-new #stage-people .nation-era-art{position:static!important;inset:auto!important;z-index:auto;width:100%;height:100px;object-fit:contain!important;flex:none;display:block}
+#panel-new #stage-people .nation-hero:after{display:none}
+#panel-new #stage-people .nation-hero-overlay{width:100%;min-width:0;flex-wrap:wrap}
+#panel-new #stage-people .nation-facts{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;margin:0}
+#panel-new #stage-people .nation-facts dt,#panel-new #stage-people .nation-facts dd{overflow-wrap:normal;word-break:normal;white-space:normal;line-height:1.25}
+#panel-new #stage-people .nation-facts dd{overflow-wrap:anywhere}
+#panel-new #stage-people .phase7-preview-choices{margin:0;flex-wrap:wrap}
+#panel-new #stage-people .phase7-preview-choices button{flex:1 1 40%;min-width:0}
+@media(orientation:landscape) and (min-width:560px){
+ #panel-new #stage-people .nation-dossier{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+ #panel-new #stage-people .nation-hero{grid-column:1;grid-row:1}
+ #panel-new #stage-people .phase7-preview-choices{grid-column:1;grid-row:2}
+ #panel-new #stage-people .nation-facts{grid-column:2;grid-row:1/3;grid-template-columns:minmax(0,1fr)}
+ #panel-new #stage-people .nation-facts>div{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:5px;align-items:start}
+ #panel-new #stage-people .nation-unit,#panel-new #stage-people .nation-more{grid-column:1/-1}
+ #panel-new #stage-people .nation-era-art{height:78px}
+ #panel-new #stage-people .nation-hero-overlay .hoe-flag{flex:none;max-width:40px}
+}
