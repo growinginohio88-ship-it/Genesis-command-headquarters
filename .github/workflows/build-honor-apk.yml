@@ -31,7 +31,7 @@ permissions:
   contents: write
 
 env:
-  VERSION_CODE: "6"
+  VERSION_CODE: "7"
   VERSION_NAME: "1.1-beta"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
@@ -116,10 +116,12 @@ jobs:
           done
           if [ -f ../compact-media-report.json ]; then cp ../compact-media-report.json "$GITHUB_WORKSPACE/HonorOfEmpires-compact-media-report.json"; fi
 
-      - name: Verify exact V5 skin inside signed test APK
+      - name: Verify exact V5 and Phase 7 skin inside signed test APK
         run: |
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/imperial_art_v4.css | cmp - honor-of-empires/web/src/ui/imperial_art_v4.css
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/index.html | cmp - honor-of-empires/web/index.html
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/phase7.css | cmp - honor-of-empires/web/src/ui/phase7.css
+          grep -q 'phase7.css' honor-of-empires/web/index.html
           grep -q 'imperial_art_v4.css' honor-of-empires/web/index.html
           echo "V5 stylesheet and game entry point exactly match the APK" >> "$GITHUB_STEP_SUMMARY"
 
