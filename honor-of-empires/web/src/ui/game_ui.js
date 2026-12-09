@@ -3096,7 +3096,9 @@ export class GameUI {
     const si=strategicIncome(st,pid),strategic=STRATEGIC.find(x=>x.id===key),pair=base[key]||(strategic?[si.income[key]||0,si.burn[key]||0]:null);if(!pair)return;
     const [income,outgoing]=pair,net=income-outgoing,label=RESOURCE_LABELS[key]||strategic?.name||key;
     const queued=committed(st,pid,this.s.pending)[key]||0;
-    this.modal(label.toUpperCase(),'RESOURCE LEDGER','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+'</dd><dt>INCOME / TURN</dt><dd>+'+fmt(income)+'</dd><dt>OUTGOING / TURN</dt><dd>−'+fmt(outgoing)+'</dd><dt>NET / TURN</dt><dd>'+(net>=0?'+':'')+fmt(net)+'</dd><dt>QUEUED ORDERS</dt><dd>−'+fmt(queued)+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+'</dd></dl>',[['CLOSE',null],['FULL LEDGER',()=>this.openLedgerModal('resources')]]);
+    const unit=key==='manpower'?'k':'';
+    const additional=key==='influence'?'<dt>CAPACITY</dt><dd>'+fmt(influenceCap(st,pid))+'</dd><dt>USES</dt><dd>Laws, decrees, statecraft and diplomacy</dd>':key==='manpower'?'<dt>USES</dt><dd>Recruitment and military reinforcements</dd>':'';
+    this.modal(label.toUpperCase(),'RESOURCE LEDGER','<dl class="kv"><dt>STOCK</dt><dd>'+fmt(res[key]||0)+unit+'</dd><dt>INCOME / TURN</dt><dd>+'+fmt(income)+unit+'</dd><dt>ONGOING UPKEEP / TURN</dt><dd>−'+fmt(outgoing)+unit+'</dd><dt>NET / TURN</dt><dd>'+(net>=0?'+':'')+fmt(net)+unit+'</dd><dt>QUEUED ORDERS</dt><dd>−'+fmt(queued)+unit+'</dd><dt>UNCOMMITTED STOCK</dt><dd>'+fmt((res[key]||0)-queued)+unit+'</dd>'+additional+'</dl>',[['CLOSE',null],['FULL LEDGER',()=>this.openLedgerModal('resources')]]);
   }
   phase7MarketDetails() {
     const st=this.st,pid=this.s.playerId,civ=this.player();
