@@ -8,6 +8,7 @@ import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
 import { CITY_ATLAS_PATH, cutCitySprite } from './city_visuals.js';
+import { phase8SpritePath } from './phase8_sprite_manifest.js';
 import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -305,6 +306,9 @@ export function citySprite(civ, territoryId, city) {
   const cul = artCulture(civ, territoryId);
   if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
   if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
+  const approved = phase8SpritePath('city', civ?.eraId, townArtCulture(civ, territoryId), city?.level);
+  const upgraded = approved && fileSprite(approved);
+  if (upgraded) return upgraded;
   const miniature = cutCitySprite(fileSprite(CITY_ATLAS_PATH), civ?.eraId, townArtCulture(civ, territoryId));
   return miniature || sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
 }
@@ -316,7 +320,12 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   const cul = artCulture(civ, territoryId), e = eraIdx(civ?.eraId), b = new Set(city?.buildings || []);
   const late = e >= 5, out = [], walls = city?.walls || 0;
   const has = (...ids) => ids.filter(id => b.has(id));
-  const add = (sheet, type, ids = [], extra = {}) => { if (out.length < max) out.push({ sheet, type, ids, img: sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra }) }); };
+  const add = (sheet, type, ids = [], extra = {}) => {
+    if (out.length >= max) return;
+    const approved = phase8SpritePath('improvement', civ?.eraId, townArtCulture(civ, territoryId), type);
+    const img = (approved && fileSprite(approved)) || sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra });
+    out.push({ sheet, type, ids, img });
+  };
   const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
   // defences: palisade → watchtower; stone walls to castle → border fort; star fort and beyond → heavy defences
   if (walls >= 5) add('exp_07_strategic_hubs', 'heavy_defense', has(...WALLS, 'radar_station'));
@@ -490,7 +499,9 @@ export function townArtCulture(civ, tid) {
   return townCulture(art, inferred);
 }
 export function townArtPaths(civ, tid, town, status = null, distant = false) {
-  return { base: townSpritePath(civ?.eraId, townArtCulture(civ, tid), town?.level),
+  const culture = townArtCulture(civ, tid);
+  const approved = phase8SpritePath('town', civ?.eraId, culture, town?.level);
+  return { base: approved && fileSprite(approved) ? approved : townSpritePath(civ?.eraId, culture, town?.level),
     badge: townBadgePath(town?.focus), overlay: status ? townOverlayPath(status, town?.level, distant) : null };
 }
 export function townArtImages(civ, tid, town, status = null, distant = false) {
