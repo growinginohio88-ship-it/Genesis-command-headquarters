@@ -125,6 +125,7 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   document.querySelectorAll('#era-seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
   b.setAttribute('aria-pressed', 'true');
   setup.startEra = b.dataset.era;
+  $('panel-new').dataset.era=setup.startEra;
   if (!setup.sizeExplicit) setup.nationSize = setup.startEra === 'ancient' ? 'Single' : 'Historical';
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
@@ -152,7 +153,7 @@ seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
 if (traitGrid) {
-  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer">${t.icon} ${esc(t.name)}</button>`).join('');
+  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="trait-bullet">•</span> ${t.icon} ${esc(t.name)}</button>`).join('');
   traitGrid.addEventListener('click', e => {
     const b = e.target.closest('[data-tr]'); if (!b) return;
     const id = b.dataset.tr;
@@ -182,6 +183,7 @@ function resetNationDossier() {
 }
 function renderNationChoices() {
   const era = setup.startEra;
+  $('panel-new').dataset.era=era;
   const select = nationSelect();
   select.innerHTML = nationOptionsHtml(era,setup.placement);
   if (era === 'ancient') {
