@@ -55,7 +55,7 @@ try{
   assert.equal(await page.locator('.opening-intro').count(),0);
   assert.equal(await page.locator('.coach').count(),0);
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
-  assert.equal(await page.locator('#t-end').isVisible(),true);
+  assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
 
   if (era === 'future' || (w === 780 && h === 360)) {
@@ -68,8 +68,7 @@ try{
       });
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="state"]').click();
-    await page.locator('#sheet-b [data-sub="people"]').click();
+    await page.locator('#sheet-tabs [data-tab="people"]').click();
     await page.locator('#talent-pool').waitFor();
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
