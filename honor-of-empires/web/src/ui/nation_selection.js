@@ -33,7 +33,7 @@ export function nationOptionsHtml(era,placement){
  (era==='ancient'?'<optgroup label="Founding peoples">'+FOUNDING_PEOPLES.map(p=>'<option value="people:'+esc(p)+'">'+esc(p)+'</option>').join('')+'</optgroup><optgroup label="Optional named Ancient starts">'+named+'</optgroup>':named);
 }
 export function featuredCardHtml(n){
- return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+emblemSvg(n,'md')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
+ return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
 }
 export function eraStartBriefHtml(eraId){
  const cfg=eraStartConfig(eraId);
