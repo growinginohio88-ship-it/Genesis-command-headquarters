@@ -1,5 +1,5 @@
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
-import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
+import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { terr, datedScenarioNations } from '../sim/world.js';
@@ -88,7 +88,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBac
 const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'ancient', selectedNationId: null, selectedNationName: null };
 let people = null;
 const peopleGrid = $('people-grid');
-const ancientPeopleMarkup = peopleGrid.innerHTML;
+const ancientPeopleMarkup = FOUNDING_PEOPLES.map(foundingCardHtml).join('');
 const DENSITY_NOTE = { Low: 'About 18% of all land starts under AI control.', Medium: 'About half the land starts under AI control.', Full: 'All land outside your reserved homeland begins occupied.' };
 const SIZE_NOTE={Single:'Everyone starts with exactly one territory. Dense maps may create hundreds of local AI realms.',Multiple:'Several connected territories per nation; remote islands may form smaller realms.',Historical:'Era-inspired regional sizes and flagship nation weights; not exact historical borders.'};
 const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Named nations begin near geographic homeland anchors when possible.',Dated:'Source-derived polity territories at the starting year; coverage and nation size are fixed by available historical data.'};
@@ -217,8 +217,8 @@ function chooseNation(value, sound=true) {
   if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
   $('chosen-name').textContent = (nation?.name ?? people).toUpperCase();
   $('chosen').classList.add('has');
-  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : (PEOPLES[people]?.text ?? '');
-  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people);
+  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : 'Founding culture';
+  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people)+'<details class="nation-more"><summary>National traits</summary><p>'+esc(PEOPLES[people]?.text||'')+'</p></details>';
   $('people-next').disabled = false;
   if(sound)chime(720);
 }
