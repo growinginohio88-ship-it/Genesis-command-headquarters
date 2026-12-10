@@ -100,13 +100,25 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
-    await page.locator('#sheet-tabs [data-tab="laws"]').click();
+    await page.locator('#sheet-tabs [data-tab="overview"]').click();
+    const lawsButton=page.locator('#sheet-b [data-a="realm-sub"][data-sub="laws"]');
+    assert.ok(await lawsButton.isVisible(), 'Phase 8 Laws & Decrees shortcut must be in Realm Overview');
+    assert.equal(await page.locator('#sheet-tabs [data-tab="laws"]').count(),0);
+    await lawsButton.click();
+    assert.match(await page.locator('#sheet-b').innerText(),/LAWS/);
+    assert.match(await page.locator('#sheet-b').innerText(),/DECREES/);
     for (const sub of ['laws', 'decisions']) {
       const categories = page.locator(`[data-policy-category="${sub}"]`);
       await categories.selectOption({index:1});
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
     }
-    await page.locator('#sheet-tabs [data-tab="overview"]').click();
+    await page.locator('#sheet-b [data-a="realm-sub"][data-sub="overview"]').click();
+    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"]').isVisible());
+    for (const res of ['manpower','influence']) {
+      const btn=page.locator('#sheet-b .kv [data-a="resource-details"][data-res="'+res+'"]');
+      assert.ok(await btn.isVisible());
+      assert.equal(await page.locator('#sheet-b .phase7-economy [data-res="'+res+'"]').count(),0);
+    }
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
