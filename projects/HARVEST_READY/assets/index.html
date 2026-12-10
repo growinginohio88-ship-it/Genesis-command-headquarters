@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Harvest Ready — Is It Ready to Harvest?</title>
+    <style>
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/Archivo-Variable.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/IBMPlexMono-400.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/IBMPlexMono-500.woff2) format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/IBMPlexMono-600.woff2) format('woff2'); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f4ec;
+        --bg-raise: #fbfcf7;
+        --panel: #ffffff;
+        --ink: #1d2b1f;
+        --ink-soft: #43543f;
+        --ink-faint: #6d7d68;
+        --line: #d6ddc9;
+        --line-strong: #b9c6a6;
+        --green: #2e5d3a;
+        --green-deep: #1e4229;
+        --green-soft: #e2ecda;
+        --amber: #b97a1e;
+        --amber-soft: #f7ecd4;
+        --rust: #b04a24;
+        --rust-soft: #f9e3d8;
+        --gold: #8a6d1d;
+        --shadow: 0 10px 30px rgba(30, 55, 32, 0.10);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10150e;
+          --bg-raise: #161d13;
+          --panel: #1a2216;
+          --ink: #e7eedd;
+          --ink-soft: #bccbb2;
+          --ink-faint: #8b9c84;
+          --line: #33402c;
+          --line-strong: #48573d;
+          --green: #8fce9f;
+          --green-deep: #b7e3c0;
+          --green-soft: #24351f;
+          --amber: #e5ac45;
+          --amber-soft: #38300f;
+          --rust: #ef8a5f;
+          --rust-soft: #3d2115;
+          --gold: #d9bc62;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      img { max-width: 100%; display: block; }
+      button, input { font: inherit; }
+      :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+      .wrap { max-width: 600px; margin: 0 auto; padding: 20px 18px 44px; }
+
+      /* ---------- Screens ---------- */
+      .screen { display: none; }
+      .screen.active { display: block; }
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow); padding: 24px 22px;
+      }
+      .card h1, .card h2 { margin: 0 0 10px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+      .card h1 { font-size: 1.7rem; }
+      .card h2 { font-size: 1.5rem; }
+      .card p { color: var(--ink-soft); margin: 0 0 14px; }
+      .card p strong { color: var(--ink); }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        appearance: none; border: 1px solid var(--green); background: var(--green); color: #fff;
+        font-weight: 700; border-radius: 10px; padding: 14px 20px; cursor: pointer;
+        min-height: 56px; width: 100%; font-size: 1.05rem; display: block; text-align: center;
+      }
+      @media (prefers-color-scheme: dark) { .btn { color: #0e150c; } }
+      .btn:hover { filter: brightness(1.08); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+      .btn.ghost { background: transparent; color: var(--green); }
+      .btn.quiet { background: var(--bg-raise); color: var(--ink); border-color: var(--line-strong); }
+      .btn + .btn { margin-top: 10px; }
+      .text-btn {
+        background: none; border: none; color: var(--ink-faint); font-weight: 600; cursor: pointer;
+        padding: 10px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-size: 0.95rem;
+      }
+      .text-btn:hover { color: var(--ink); }
+      .center { text-align: center; }
+      .back-row { margin-bottom: 12px; }
+      .back-row .text-btn { padding-left: 0; }
+
+      /* ---------- Progress ---------- */
+      .progress-label { font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin: 0 0 8px; }
+      .progress-bar { display: flex; gap: 6px; margin: 0 0 20px; }
+      .progress-bar i { flex: 1; height: 8px; border-radius: 99px; background: var(--green-soft); border: 1px solid var(--line); }
+      .progress-bar i.on { background: var(--green); border-color: var(--green); }
+
+      /* ---------- Photo step ---------- */
+      .instruction {
+        font-size: 1.05rem; line-height: 1.5; font-weight: 600; color: var(--ink);
+        background: var(--green-soft); border: 1px solid var(--line-strong);
+        border-radius: 10px; padding: 13px 15px; margin: 0 0 18px;
+      }
+      .preview-wrap { display: none; margin: 0 0 16px; }
+      .preview-wrap.show { display: block; }
+      .preview-wrap img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+      .photo-read { display: none; font-size: 0.94rem; color: var(--ink-soft); background: var(--bg-raise); border: 1px solid var(--line); border-radius: 9px; padding: 10px 13px; margin: 0 0 16px; }
+      .photo-read.show { display: block; }
+      .photo-read strong { color: var(--ink); }
+      .sample-row { margin-top: 14px; font-size: 0.88rem; color: var(--ink-faint); text-align: center; }
+      .sample-row button { background: none; border: none; color: var(--green); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; min-height: 36px; font-size: 0.88rem; }
+
+      /* ---------- Questions ---------- */
+      .field { margin-bottom: 24px; }
+      .field:last-of-type { margin-bottom: 8px; }
+      .field .flabel { display: block; font-weight: 700; font-size: 1.02rem; margin-bottom: 4px; }
+      .field .hint { font-size: 0.86rem; color: var(--ink-faint); margin: 0 0 10px; }
+      .stepper { display: grid; grid-template-columns: 60px 1fr 60px; gap: 10px; align-items: stretch; }
+      .stepper button {
+        border: 1px solid var(--line-strong); background: var(--bg-raise); color: var(--ink);
+        border-radius: 10px; font-size: 1.5rem; font-weight: 700; cursor: pointer; min-height: 56px; line-height: 1;
+      }
+      .stepper .week-val {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        border: 1px solid var(--line); border-radius: 10px; background: var(--green-soft);
+        font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 1.3rem; color: var(--green-deep);
+      }
+      .stepper .week-val small { font-size: 0.8rem; color: var(--ink-soft); font-family: "Archivo", sans-serif; font-weight: 600; }
+      .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+      .seg button {
+        border: 1px solid var(--line-strong); background: var(--bg-raise); color: var(--ink);
+        border-radius: 99px; padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 0.95rem; min-height: 48px;
+      }
+      .seg button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+      @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #0e150c; } }
+
+      /* ---------- Results ---------- */
+      .verdict-badge {
+        font-size: 1.9rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15;
+        padding: 16px 18px; border-radius: 12px; text-align: center; margin-bottom: 16px;
+      }
+      .v1 { background: var(--green-soft); color: var(--green-deep); }
+      .v2 { background: #eef0d2; color: #5c6116; }
+      .v3 { background: var(--amber-soft); color: var(--gold); }
+      .v4 { background: var(--amber-soft); color: var(--amber); border: 2px solid var(--amber); }
+      .v5 { background: var(--rust-soft); color: var(--rust); }
+      @media (prefers-color-scheme: dark) { .v2 { background: #2e3312; color: #cdd47a; } }
+      .advice {
+        border: 1px solid var(--line-strong); border-left: 5px solid var(--amber);
+        background: var(--bg-raise); border-radius: 10px; padding: 13px 15px;
+        font-size: 1rem; color: var(--ink); margin: 0 0 6px; font-weight: 600;
+      }
+      .conf { font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; color: var(--ink-faint); display: block; margin-top: 10px; }
+      .meter { height: 12px; border-radius: 99px; background: var(--green-soft); overflow: hidden; margin: 16px 0 6px; }
+      .meter i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7d9b6a, #c9a227 55%, var(--amber) 78%, var(--rust)); transition: width .6s ease; }
+      .meter-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--ink-faint); font-family: "IBM Plex Mono", monospace; }
+      .reasons { margin: 14px 0 4px; padding: 0; list-style: none; }
+      .reasons li { padding: 9px 0 9px 26px; position: relative; border-top: 1px solid var(--line); font-size: 0.96rem; color: var(--ink-soft); }
+      .reasons li::before { content: ""; position: absolute; left: 2px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+      .reasons li.warn::before { background: var(--rust); }
+      .reasons li strong { color: var(--ink); }
+      .saved-note { display: none; color: var(--green); font-weight: 700; text-align: center; margin: 10px 0 0; }
+      .saved-note.show { display: block; }
+
+      /* ---------- Journal & reference ---------- */
+      .journal-empty { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 22px; color: var(--ink-soft); text-align: center; background: var(--bg-raise); }
+      .journal-list { display: grid; gap: 12px; }
+      .j-entry { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 10px; }
+      .j-entry .thumbs-row { display: flex; gap: 5px; flex-wrap: wrap; max-width: 160px; }
+      .j-entry .thumbs-row img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+      .j-entry .j-noimg { width: 50px; height: 50px; border-radius: 8px; background: var(--green-soft); display: flex; align-items: center; justify-content: center; font-family: "IBM Plex Mono", monospace; color: var(--green); font-size: 0.6rem; text-align: center; padding: 3px; }
+      .j-entry h3 { margin: 0; font-size: 0.98rem; }
+      .j-entry p { margin: 2px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
+      .j-entry .j-verdict { font-weight: 800; font-size: 0.9rem; }
+      .j-entry .j-date { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--ink-faint); }
+      .copied { font-size: 0.88rem; color: var(--green); font-weight: 700; display: none; }
+      .copied.show { display: inline; }
+      .ref-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); margin-bottom: 16px; }
+      .ref-card img { width: 100%; height: 190px; object-fit: cover; }
+      .ref-card .body { padding: 14px 16px 16px; }
+      .ref-card h3 { margin: 0 0 5px; font-size: 1.05rem; }
+      .ref-card p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .stage-chip { display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; margin-bottom: 8px; font-weight: 600; }
+      .chip-wait { background: var(--green-soft); color: var(--green-deep); }
+      .chip-window { background: var(--amber-soft); color: var(--gold); }
+      .chip-late { background: var(--rust-soft); color: var(--rust); }
+
+      /* ---------- Disclaimer modal ---------- */
+      .modal-overlay {
+        display: none; position: fixed; inset: 0; background: rgba(10, 16, 8, 0.62);
+        padding: 18px; z-index: 50; align-items: center; justify-content: center;
+      }
+      .modal-overlay.show { display: flex; }
+      .modal {
+        background: var(--panel); color: var(--ink); border-radius: var(--radius); border: 1px solid var(--line);
+        max-width: 560px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 24px 22px; box-shadow: var(--shadow);
+      }
+      .modal h2 { margin: 0 0 10px; font-size: 1.3rem; }
+      .modal p { color: var(--ink-soft); font-size: 0.95rem; }
+      .disclaimer-text { font-size: 0.95rem; color: var(--ink-soft); }
+      .start-links { margin-top: 14px; display: grid; gap: 4px; justify-items: center; }
+      @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- ================= SCREEN 0 · AGE GATE ================= -->
+      <section class="screen active" id="screen-age">
+        <div class="card">
+          <h1>Harvest Ready is for adults only. You must be 21 or older to use this app.</h1>
+          <p class="disclaimer-text" id="ageDisclaimer">Educational use only. Harvest Ready gives an estimate of harvest readiness from photos and your own inputs. It is not medical advice, and it does not diagnose, treat, or guarantee anything about your plants. A phone photo cannot reliably read trichomes. For a trichome check, use a 30x–60x loupe or macro lens. Treat every verdict as a guide, not a definite answer. Check your local laws before growing. In Ohio, home growing is limited to 6 plants per adult and 12 per household, at your primary residence, out of public view, and only if you are 21 or older. Laws change and differ by state — this app does not sell cannabis, seeds, or growing supplies, and does not help you buy them. Your photos and journal stay on your device unless you choose to share them.</p>
+          <button type="button" class="btn" id="btnAgeYes">I am 21 or older — Continue</button>
+          <button type="button" class="btn ghost" id="btnAgeNo">I am under 21 — Exit</button>
+        </div>
+      </section>
+
+      <!-- ================= EXIT (UNDER 21) ================= -->
+      <section class="screen" id="screen-exit">
+        <div class="card center">
+          <h2>Sorry — adults only</h2>
+          <p>Harvest Ready is for people 21 or older. Please close this page.</p>
+        </div>
+      </section>
+
+      <!-- ================= SCREEN 1 · START ================= -->
+      <section class="screen" id="screen-start">
+        <div class="card">
+          <h2>Ready to check your plant?</h2>
+          <p>Take three photos and answer a few quick questions. We&rsquo;ll give you a harvest-window read and simple advice.</p>
+          <button type="button" class="btn" id="btnStart">Start check</button>
+          <button type="button" class="btn quiet" id="btnMyChecks">My checks</button>
+          <div class="start-links">
+            <button type="button" class="text-btn" id="btnRefOpen">How to read trichomes &amp; pistils</button>
+            <button type="button" class="text-btn" id="btnDisclaimerStart">View disclaimer</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCREENS 2–4 · PHOTOS ================= -->
+      <section class="screen" id="screen-photo">
+        <div class="back-row"><button type="button" class="text-btn" id="btnPhotoBack">&larr; Back</button></div>
+        <div class="card">
+          <p class="progress-label" id="photoProgress">Photo 1 of 3</p>
+          <div class="progress-bar" aria-hidden="true"><i id="pseg1"></i><i id="pseg2"></i><i id="pseg3"></i></div>
+          <h2 id="photoTitle">Trichomes (close-up)</h2>
+          <p class="instruction" id="photoInstruction">Get as close as you can to the frost. Fill the frame with the white/cloudy heads. Side light helps.</p>
+
+          <div class="preview-wrap" id="photoPreviewWrap"><img id="photoPreview" alt="Your photo for this step" /></div>
+          <p class="photo-read" id="photoRead"></p>
+
+          <div id="photoActions">
+            <button type="button" class="btn" id="btnTakePhoto">Take photo</button>
+            <button type="button" class="btn ghost" id="btnGallery">Choose from gallery</button>
+            <div class="sample-row" id="sampleRow"></div>
+            <div class="center"><button type="button" class="text-btn" id="btnSkipPhoto">Skip this photo</button></div>
+          </div>
+
+          <div id="photoNext" hidden>
+            <button type="button" class="btn" id="btnPhotoNext">Next</button>
+            <div class="center"><button type="button" class="text-btn" id="btnRetake">Retake photo</button></div>
+          </div>
+
+          <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden />
+          <input type="file" id="fileGallery" accept="image/*" hidden />
+        </div>
+      </section>
+
+      <!-- ================= SCREEN 5 · QUICK QUESTIONS ================= -->
+      <section class="screen" id="screen-questions">
+        <div class="back-row"><button type="button" class="text-btn" id="btnQuestionsBack">&larr; Back</button></div>
+        <div class="card">
+          <h2>A few quick details</h2>
+
+          <div class="field">
+            <span class="flabel" id="weekLabel">How many weeks into flower are you?</span>
+            <p class="hint">Count from the flip to 12/12 (or first pistils outdoors).</p>
+            <div class="stepper" role="group" aria-labelledby="weekLabel">
+              <button type="button" id="weekMinus" aria-label="One week less">&minus;</button>
+              <div class="week-val"><span id="weekVal">7</span><small>weeks</small></div>
+              <button type="button" id="weekPlus" aria-label="One week more">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="flabel" id="pistilLabel">About how many pistils have turned brown or orange?</span>
+            <div class="seg" role="group" aria-labelledby="pistilLabel" id="pistilSeg">
+              <button type="button" data-val="10" data-label="Mostly white" aria-pressed="false">Mostly white</button>
+              <button type="button" data-val="50" data-label="About half" aria-pressed="false">About half</button>
+              <button type="button" data-val="75" data-label="Mostly brown" aria-pressed="false">Mostly brown</button>
+              <button type="button" data-val="95" data-label="Almost all brown" aria-pressed="false">Almost all brown</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="flabel" id="loupeLabel">Have you checked the trichomes with a loupe or microscope?</span>
+            <div class="seg" role="group" aria-labelledby="loupeLabel" id="loupeSeg">
+              <button type="button" data-val="clear" aria-pressed="false">Mostly clear</button>
+              <button type="button" data-val="cloudy" aria-pressed="false">Mostly cloudy</button>
+              <button type="button" data-val="mix" aria-pressed="false">Cloudy + some amber</button>
+              <button type="button" data-val="amber" aria-pressed="false">Mostly amber</button>
+              <button type="button" data-val="unknown" aria-pressed="false">Not checked</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn" id="btnResults" disabled>Get my results</button>
+        </div>
+      </section>
+
+      <!-- ================= SCREEN 6 · RESULTS ================= -->
+      <section class="screen" id="screen-results">
+        <div class="card">
+          <div class="verdict-badge v3" id="verdictBadge">Check trichomes now</div>
+          <p id="verdictText"></p>
+          <p class="advice" id="adviceText"></p>
+          <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+          <div class="meter-labels"><span>NOT YET</span><span>CLOSE</span><span>WINDOW</span><span>PAST PEAK</span></div>
+          <span class="conf" id="confText"></span>
+          <ul class="reasons" id="reasons"></ul>
+          <div style="margin-top:18px">
+            <button type="button" class="btn" id="btnSave">Save this check</button>
+            <p class="saved-note" id="savedNote">Saved to My checks.</p>
+            <button type="button" class="btn ghost" id="btnAnother">Check another plant</button>
+            <button type="button" class="btn quiet" id="btnMyChecks2" hidden>My checks</button>
+            <div class="center"><button type="button" class="text-btn" id="btnDisclaimerResults">View disclaimer</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= MY CHECKS (JOURNAL) ================= -->
+      <section class="screen" id="screen-journal">
+        <div class="back-row"><button type="button" class="text-btn" id="btnJournalBack">&larr; Back</button></div>
+        <div class="card">
+          <h2>My checks</h2>
+          <p>Checks you&rsquo;ve saved, so you can watch a plant move through the window across the week instead of guessing from memory. Saved on this device, so your checks are still here when you come back.</p>
+          <div class="journal-empty" id="journalEmpty">No checks saved yet. Run a check and tap &ldquo;Save this check.&rdquo;</div>
+          <div class="journal-list" id="journalList"></div>
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center">
+            <button type="button" class="btn ghost" id="btnCopy" disabled style="width:auto">Copy journal summary</button>
+            <button type="button" class="btn ghost" id="btnClearJournal" disabled style="width:auto">Clear journal</button>
+            <span class="copied" id="copiedMsg">Copied — paste it into your grow journal.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= REFERENCE ================= -->
+      <section class="screen" id="screen-ref">
+        <div class="back-row"><button type="button" class="text-btn" id="btnRefBack">&larr; Back</button></div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Read the trichomes — the real test</h2>
+          <p>Pistils and calendars get you into the neighbourhood; trichomes give you the address. Under a 30–60&times; loupe, the resin glands on the <em>buds</em> (not the sugar leaves, which ripen early) move through clear, cloudy, then amber. Most growers harvest when most heads are cloudy with some amber.</p>
+        </div>
+        <article class="ref-card">
+          <img src="samples/sample_1.webp" alt="Macro photo of clear, glassy trichomes standing on a green calyx — the not-ready stage" />
+          <div class="body">
+            <span class="stage-chip chip-wait">Wait</span>
+            <h3>Clear, turning cloudy</h3>
+            <p>Heads look like glass or clear plastic. The plant is still building potency — harvesting now costs you weight and strength. When most heads turn milky-white and opaque, you&rsquo;re entering the window.</p>
+          </div>
+        </article>
+        <article class="ref-card">
+          <img src="samples/sample_2.webp" alt="Macro photo of cloudy, milky trichome heads with a few turning amber — peak harvest stage" />
+          <div class="body">
+            <span class="stage-chip chip-window">Harvest window</span>
+            <h3>Cloudy with some amber</h3>
+            <p>Mostly milky heads with roughly 10–30% turned amber is the classic peak-harvest picture — full strength with the strain&rsquo;s character intact. More amber than that trades brightness for a heavier, sleepier effect.</p>
+          </div>
+        </article>
+        <div class="card" style="margin-bottom:16px">
+          <h2>Read the pistils — the phone-friendly signal</h2>
+          <p>Young buds push out fresh white pistils that stand straight up; as the bud ripens they darken to orange and brown and curl back into the swollen calyxes. One caution: a bud can throw a late flush of new white pistils (often from heat or light stress), so judge the majority, not the newest hairs.</p>
+        </div>
+        <article class="ref-card">
+          <img src="samples/sample_3.jpg" alt="A young cannabis bud with long white pistils standing straight out — weeks from harvest" />
+          <div class="body">
+            <span class="stage-chip chip-wait">Early flower</span>
+            <h3>White &amp; standing up</h3>
+            <p>Pistils are white or cream and reach outward, calyxes are small, and the bud is still mostly leaf. This plant has weeks to go.</p>
+          </div>
+        </article>
+        <article class="ref-card">
+          <img src="samples/sample_4.jpg" alt="A ripe cannabis bud with orange pistils curled into swollen, frosty calyxes" />
+          <div class="body">
+            <span class="stage-chip chip-window">Late flower</span>
+            <h3>Orange &amp; curled in</h3>
+            <p>Most pistils have darkened and pulled in, calyxes are fat and stacked, and the fan leaves are fading. Somewhere around 70–90% browned pistils is when most strains enter the window — confirm with the loupe.</p>
+          </div>
+        </article>
+        <p style="font-size:0.8rem; color:var(--ink-faint)">Reference photos: ripe bud via Herbie&rsquo;s Head Shop; young bud via Overgrow; clear trichomes via Essential &amp; Pure; cloudy/amber trichomes via Dutchie.</p>
+      </section>
+
+    </main>
+
+    <!-- ================= DISCLAIMER MODAL ================= -->
+    <div class="modal-overlay" id="disclaimerModal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+      <div class="modal">
+        <h2 id="disclaimerTitle">Disclaimer</h2>
+        <p class="disclaimer-text" id="modalDisclaimer"></p>
+        <button type="button" class="btn" id="btnDisclaimerClose">Close</button>
+      </div>
+    </div>
+
+    <canvas id="sampleCanvas" width="160" height="160" hidden></canvas>
+
+    <script>
+      (function () {
+        "use strict";
+        var $ = function (id) { return document.getElementById(id); };
+        function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+
+        var TRICH = { clear: 15, cloudy: 55, mix: 85, amber: 100 };
+        var LOUPE_LABEL = { unknown: "not checked", clear: "mostly clear", cloudy: "mostly cloudy", mix: "cloudy + some amber", amber: "mostly amber" };
+
+        var PHOTO_STEPS = [
+          {
+            key: "trich", title: "Trichomes (close-up)",
+            instruction: "Get as close as you can to the frost. Fill the frame with the white/cloudy heads. Side light helps.",
+            previewAlt: "Your trichome close-up photo",
+            samples: [
+              { label: "cloudy + amber", path: "samples/sample_2.webp" },
+              { label: "clear", path: "samples/sample_1.webp" }
+            ]
+          },
+          {
+            key: "plant", title: "Whole plant",
+            instruction: "Step back and show the whole plant or the main cola. We use this to see overall fade and finish.",
+            previewAlt: "Your whole plant photo",
+            samples: []
+          },
+          {
+            key: "calyx", title: "Bud close-up",
+            instruction: "Get close to a few calyxes so we can see the pistils (the little hairs).",
+            previewAlt: "Your bud close-up photo",
+            samples: [
+              { label: "ripe bud", path: "samples/sample_4.jpg" },
+              { label: "young bud", path: "samples/sample_3.jpg" }
+            ]
+          }
+        ];
+
+        var state = null;
+        function freshState() {
+          return {
+            photos: { trich: null, plant: null, calyx: null },
+            skipped: { trich: false, plant: false, calyx: false },
+            photoIndex: 0,
+            week: 7,
+            pistilVal: null, pistilLabel: null,
+            loupe: null,
+            lastResult: null,
+            saved: false
+          };
+        }
+        state = freshState();
+        var journal = [];
+        var JOURNAL_KEY = "hr_journal_v1";
+        function loadJournal() {
+          try {
+            var raw = localStorage.getItem(JOURNAL_KEY);
+            if (!raw) return;
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return;
+            journal = arr.map(function (e) { e.when = new Date(e.when); return e; });
+          } catch (err) { journal = []; }
+        }
+        function thumbToDataUrl(url, cb) {
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var s = Math.min(1, 160 / Math.max(img.width, img.height));
+              var w = Math.max(1, Math.round(img.width * s));
+              var h = Math.max(1, Math.round(img.height * s));
+              var c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(img, 0, 0, w, h);
+              cb(c.toDataURL("image/jpeg", 0.65));
+            } catch (e) { cb(null); }
+          };
+          img.onerror = function () { cb(null); };
+          img.src = url;
+        }
+        function saveJournal() {
+          var entries = journal.slice(0, 20).map(function (e) {
+            return {
+              verdict: e.verdict, score: e.score, week: e.week, pistil: e.pistil,
+              pistilLabel: e.pistilLabel, loupe: e.loupe, photoCount: e.photoCount,
+              skippedCount: e.skippedCount, thumbs: (e.thumbs || []).slice(), when: e.when
+            };
+          });
+          var pending = 0;
+          function finish() {
+            try {
+              localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+            } catch (e) {
+              try {
+                entries.forEach(function (en) { en.thumbs = []; });
+                localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
+              } catch (e2) { /* storage unavailable */ }
+            }
+          }
+          entries.forEach(function (en) {
+            (en.thumbs || []).forEach(function (t, i) {
+              if (t && t.indexOf("blob:") === 0) {
+                pending++;
+                thumbToDataUrl(t, function (d) {
+                  if (d) en.thumbs[i] = d;
+                  if (--pending === 0) finish();
+                });
+              }
+            });
+          });
+          if (pending === 0) finish();
+        }
+        loadJournal();
+        var journalReturn = "screen-start";
+
+        /* ---------- screen navigation ---------- */
+        var SCREENS = ["screen-age", "screen-exit", "screen-start", "screen-photo", "screen-questions", "screen-results", "screen-journal", "screen-ref"];
+        function show(id) {
+          SCREENS.forEach(function (s) { $(s).classList.toggle("active", s === id); });
+          window.scrollTo(0, 0);
+        }
+
+        /* ---------- age gate ---------- */
+        var AGE_KEY = "hr_age_confirmed_v1";
+        function hasAgeConfirmation() {
+          try { return localStorage.getItem(AGE_KEY) === "yes"; } catch (e) { return false; }
+        }
+        $("btnAgeYes").addEventListener("click", function () {
+          try { localStorage.setItem(AGE_KEY, "yes"); } catch (e) {
+            /* If storage is unavailable, continue only for this session. */
+          }
+          show("screen-start");
+        });
+        /* The age gate is shown on first launch; acceptance persists locally. */
+        if (hasAgeConfirmation()) show("screen-start");
+        $("btnAgeNo").addEventListener("click", function () { show("screen-exit"); });
+
+        /* ---------- disclaimer modal ---------- */
+        $("modalDisclaimer").textContent = $("ageDisclaimer").textContent;
+        function openDisclaimer() { $("disclaimerModal").classList.add("show"); }
+        function closeDisclaimer() { $("disclaimerModal").classList.remove("show"); }
+        $("btnDisclaimerStart").addEventListener("click", openDisclaimer);
+        $("btnDisclaimerResults").addEventListener("click", openDisclaimer);
+        $("btnDisclaimerClose").addEventListener("click", closeDisclaimer);
+        $("disclaimerModal").addEventListener("click", function (e) { if (e.target === this) closeDisclaimer(); });
+
+        /* ---------- start ---------- */
+        $("btnStart").addEventListener("click", function () {
+          state = freshState();
+          resetSeg("pistilSeg"); resetSeg("loupeSeg");
+          renderWeek(); updateResultsBtn();
+          showPhotoStep(0);
+        });
+        $("btnMyChecks").addEventListener("click", function () { journalReturn = "screen-start"; renderJournal(); show("screen-journal"); });
+        $("btnMyChecks2").addEventListener("click", function () { journalReturn = "screen-results"; renderJournal(); show("screen-journal"); });
+        $("btnJournalBack").addEventListener("click", function () { show(journalReturn); });
+        $("btnRefOpen").addEventListener("click", function () { show("screen-ref"); });
+        $("btnRefBack").addEventListener("click", function () { show("screen-start"); });
+
+        /* ---------- photo steps ---------- */
+        function currentStep() { return PHOTO_STEPS[state.photoIndex]; }
+        function photoCount() { return ["trich", "plant", "calyx"].filter(function (k) { return !!state.photos[k]; }).length; }
+        function skippedCount() { return ["trich", "plant", "calyx"].filter(function (k) { return state.skipped[k]; }).length; }
+
+        function showPhotoStep(i) {
+          state.photoIndex = i;
+          var step = currentStep();
+          $("photoProgress").textContent = (i + 1) + " of 3";
+          for (var s = 1; s <= 3; s++) { $("pseg" + s).className = s <= i ? "on" : ""; }
+          $("photoTitle").textContent = step.title;
+          $("photoInstruction").textContent = step.instruction;
+          $("photoPreview").alt = step.previewAlt;
+          var rec = state.photos[step.key];
+          if (rec) {
+            $("photoPreview").src = rec.dataUrl;
+            $("photoPreviewWrap").classList.add("show");
+            $("photoRead").innerHTML = "<strong>Read:</strong> " + rec.identified + (rec.quality === "poor" ? " This shot was dark or mostly background, so it counts for less — a closer retake in white light would read better." : rec.quality === "fair" ? " Quality is fair — a closer, brighter shot would read better." : "");
+            $("photoRead").classList.add("show");
+            $("photoActions").hidden = true;
+            $("photoNext").hidden = false;
+          } else {
+            $("photoPreviewWrap").classList.remove("show");
+            $("photoPreview").removeAttribute("src");
+            $("photoRead").classList.remove("show");
+            $("photoRead").textContent = "";
+            $("photoActions").hidden = false;
+            $("photoNext").hidden = true;
+            renderSamples(step);
+          }
+          show("screen-photo");
+        }
+        function renderSamples(step) {
+          var row = $("sampleRow");
+          row.innerHTML = "";
+          if (!step.samples.length) return;
+          row.appendChild(document.createTextNode("No plant handy? Try a sample: "));
+          step.samples.forEach(function (sm, idx) {
+            if (idx) row.appendChild(document.createTextNode(" · "));
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = sm.label;
+            b.addEventListener("click", function () { loadSample(sm.path); });
+            row.appendChild(b);
+          });
+        }
+        function advancePhoto() {
+          if (state.photoIndex < 2) showPhotoStep(state.photoIndex + 1);
+          else show("screen-questions");
+        }
+        $("btnPhotoNext").addEventListener("click", advancePhoto);
+        $("btnSkipPhoto").addEventListener("click", function () {
+          var key = currentStep().key;
+          state.photos[key] = null;
+          state.skipped[key] = true;
+          advancePhoto();
+        });
+        $("btnRetake").addEventListener("click", function () {
+          var key = currentStep().key;
+          state.photos[key] = null;
+          state.skipped[key] = false;
+          showPhotoStep(state.photoIndex);
+        });
+        $("btnPhotoBack").addEventListener("click", function () {
+          if (state.photoIndex > 0) showPhotoStep(state.photoIndex - 1);
+          else show("screen-start");
+        });
+        $("btnTakePhoto").addEventListener("click", function () { $("fileCamera").click(); });
+        $("btnGallery").addEventListener("click", function () { $("fileGallery").click(); });
+        $("fileCamera").addEventListener("change", function () { if (this.files[0]) loadPhoto(this.files[0]); this.value = ""; });
+        $("fileGallery").addEventListener("change", function () { if (this.files[0]) loadPhoto(this.files[0]); this.value = ""; });
+
+        function loadSample(path) {
+          fetch(path).then(function (r) { return r.blob(); }).then(function (b) {
+            loadPhoto(new File([b], "sample.jpg", { type: b.type || "image/jpeg" }));
+          }).catch(function () {});
+        }
+        function loadPhoto(file) {
+          if (!file.type || file.type.indexOf("image/") !== 0) return;
+          var type = currentStep().key;
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () { analyse(img, url, type); };
+          img.src = url;
+        }
+
+        function rgbToHsv(r, g, b) {
+          r /= 255; g /= 255; b /= 255;
+          var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+          var h = 0;
+          if (d) {
+            if (mx === r) h = ((g - b) / d) % 6;
+            else if (mx === g) h = (b - r) / d + 2;
+            else h = (r - g) / d + 4;
+            h *= 60; if (h < 0) h += 360;
+          }
+          return { h: h, s: mx ? d / mx : 0, v: mx };
+        }
+
+        function analyse(img, url, type) {
+          var c = $("sampleCanvas"), ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, 160, 160);
+          var data;
+          try { data = ctx.getImageData(0, 0, 160, 160).data; }
+          catch (e) { return; }
+          var n = 0, orange = 0, green = 0, fade = 0, white = 0, dark = 0, brightSum = 0;
+          for (var i = 0; i < data.length; i += 16) {
+            var p = rgbToHsv(data[i], data[i + 1], data[i + 2]);
+            n++; brightSum += p.v;
+            if (p.v < 0.10 && p.s < 0.5) { dark++; continue; }
+            if (p.h >= 10 && p.h <= 44 && p.s > 0.26 && p.v > 0.13) orange++;
+            else if (p.h > 44 && p.h <= 62 && p.s > 0.28) fade++;
+            else if (p.h > 62 && p.h <= 168 && p.s > 0.16) green++;
+            else if (p.s < 0.24 && p.v > 0.58) white++;
+          }
+          var counted = orange + green + fade + white;
+          var share = function (x) { return counted ? Math.round((x / counted) * 100) : 0; };
+          var coverage = n ? 1 - dark / n : 0;
+          var meanBright = n ? brightSum / n : 0;
+          var quality = "good";
+          if (coverage < 0.45 || meanBright < 0.16) quality = "poor";
+          else if (coverage < 0.68 || meanBright < 0.24 || meanBright > 0.9) quality = "fair";
+
+          var rec = { orange: share(orange), green: share(green), fade: share(fade), white: share(white), quality: quality, dataUrl: url, pistilEst: null, fadeEst: null, trichScore: null, identified: "" };
+          if (type === "calyx") {
+            var pd = orange + white;
+            rec.pistilEst = pd >= n * 0.02 ? Math.round((orange / pd) * 100) : null;
+            rec.identified = rec.pistilEst === null ? "couldn't read the pistils — too much leaf or background in frame" : rec.pistilEst >= 70 ? "ripe — pistils mostly browned and curled in" : rec.pistilEst >= 40 ? "ripening — pistils about half turned" : "young — pistils mostly white and standing up";
+          } else if (type === "plant") {
+            var fd = fade + green + orange;
+            rec.fadeEst = fd >= n * 0.02 ? Math.round(((fade + orange * 0.5) / fd) * 100) : null;
+            rec.identified = rec.fadeEst === null ? "couldn't read the plant's fade from this shot" : rec.fadeEst >= 55 ? "finishing — strong fade across the canopy" : rec.fadeEst >= 28 ? "late flower — some yellowing and fade showing" : "still green — still feeding and building";
+          } else if (type === "trich") {
+            var td = orange + white;
+            if (td >= n * 0.02) {
+              var amberRatio = orange / td;
+              rec.trichScore = Math.round(clamp(55 + amberRatio * 60, 15, 100));
+              rec.identified = amberRatio >= 0.55 ? "photo estimate: mostly amber-leaning — past the classic peak" : amberRatio >= 0.18 ? "photo estimate: cloudy with some amber — the harvest-window picture" : "photo estimate: mostly milky or clear-leaning — not amber yet";
+            } else {
+              rec.identified = "couldn't read the trichomes — get closer, add magnification if you have it, and fill the frame with frost";
+            }
+          }
+          state.photos[type] = rec;
+          state.skipped[type] = false;
+          if (currentStep().key === type) showPhotoStep(state.photoIndex);
+        }
+
+        /* ---------- questions ---------- */
+        function renderWeek() { $("weekVal").textContent = state.week >= 16 ? "16+" : String(state.week); }
+        $("weekMinus").addEventListener("click", function () { state.week = clamp(state.week - 1, 1, 16); renderWeek(); });
+        $("weekPlus").addEventListener("click", function () { state.week = clamp(state.week + 1, 1, 16); renderWeek(); });
+        renderWeek();
+
+        function wireSeg(id, onPick) {
+          var seg = $(id);
+          seg.addEventListener("click", function (e) {
+            var btn = e.target.closest("button");
+            if (!btn) return;
+            seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+            btn.setAttribute("aria-pressed", "true");
+            onPick(btn);
+            updateResultsBtn();
+          });
+        }
+        function resetSeg(id) { $(id).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); }
+        wireSeg("pistilSeg", function (btn) {
+          state.pistilVal = parseInt(btn.getAttribute("data-val"), 10);
+          state.pistilLabel = btn.getAttribute("data-label");
+        });
+        wireSeg("loupeSeg", function (btn) { state.loupe = btn.getAttribute("data-val"); });
+        function updateResultsBtn() { $("btnResults").disabled = !(state.pistilVal !== null && state.loupe !== null); }
+        $("btnQuestionsBack").addEventListener("click", function () { showPhotoStep(2); });
+
+        /* ---------- scoring & verdict messages ---------- */
+        function compute() {
+          var week = state.week;
+          var trichPhoto = state.photos.trich, plantPhoto = state.photos.plant, calyxPhoto = state.photos.calyx;
+
+          // Pistils: your answer blended with the bud close-up (photo 3)
+          var pistil = state.pistilVal, pistilFromPhoto = false;
+          if (calyxPhoto && calyxPhoto.pistilEst !== null) {
+            var wPhoto = calyxPhoto.quality === "good" ? 0.5 : calyxPhoto.quality === "fair" ? 0.35 : 0.15;
+            pistil = Math.round(state.pistilVal * (1 - wPhoto) + calyxPhoto.pistilEst * wPhoto);
+            pistilFromPhoto = true;
+          }
+          // Week against a typical 8–10 week flower (mid 9)
+          var weekScore = clamp(((week - 6) / 6) * 100, 0, 100);
+          // Trichomes: loupe outranks the close-up photo estimate
+          var trichKnown = state.loupe !== null && state.loupe !== "unknown";
+          var trichFromPhoto = !trichKnown && trichPhoto && trichPhoto.trichScore !== null;
+          var trichScore = trichKnown ? TRICH[state.loupe] : trichFromPhoto ? trichPhoto.trichScore : null;
+          var hasTrichSignal = trichScore !== null;
+          // Fade from the whole-plant photo only
+          var fadeScore = null;
+          if (plantPhoto && plantPhoto.fadeEst !== null) fadeScore = clamp(Math.round(plantPhoto.fadeEst * 1.4), 5, 95);
+
+          var parts = [];
+          if (hasTrichSignal) parts.push({ score: trichScore, weight: trichKnown ? 0.35 : 0.28 });
+          parts.push({ score: pistil, weight: hasTrichSignal ? 0.30 : 0.40 });
+          parts.push({ score: Math.round(weekScore), weight: hasTrichSignal ? 0.20 : 0.30 });
+          if (fadeScore !== null) parts.push({ score: fadeScore, weight: 0.15 });
+          var totalW = 0, sum = 0;
+          parts.forEach(function (p) { totalW += p.weight; sum += p.score * p.weight; });
+          var score = Math.round(sum / totalW);
+
+          var days = score < 50 ? Math.max(2, Math.round((55 - score) * 0.35)) : 0;
+          var verdict, vClass, text, advice;
+
+          if (trichKnown && state.loupe === "clear" && score < 72) {
+            verdict = "Not yet"; vClass = "v1";
+            text = "Your loupe settles it: mostly clear trichomes mean the plant is still building, whatever the pistils and the calendar say. Clear heads mean the chemistry isn't finished yet.";
+            advice = "Wait a few more days and check the trichomes again with a loupe.";
+          } else if (score < 30) {
+            verdict = "Not yet"; vClass = "v1";
+            text = "This plant is still in the building phase — pistils are mostly fresh, the buds are still swelling, and there's time on the clock. Roughly " + days + " more days before the window typically opens.";
+            advice = "Wait at least a few more days, keep feeding as normal, then run this check again.";
+          } else if (score < 50) {
+            verdict = "Getting close"; vClass = "v2";
+            text = "The finish line is in sight: pistils are turning and the plant is finishing its swell, but the ripest signs aren't there yet. Roughly " + days + " days out from the window on these signals.";
+            advice = "Check again in 2–3 days, and start checking trichomes daily with a loupe.";
+          } else if (score < 70) {
+            verdict = "Check trichomes now"; vClass = "v3";
+            text = "Everything a phone can see says the window is opening — pistils well turned and the week count in range. The deciding evidence is now under magnification.";
+            advice = "Check the trichomes with a loupe today: mostly cloudy with some amber means you're ready to harvest.";
+          } else if (score <= 88) {
+            verdict = "In the harvest window"; vClass = "v4";
+            text = trichKnown
+              ? "Your answers, including the loupe check, suggest the harvest window. Plant response and cultivar vary; use this as decision support, not a guarantee."
+              : trichFromPhoto
+              ? "The photos and your answers suggest ripeness. Phone photos cannot reliably establish trichome maturity; confirm with a loupe before making a decision."
+              : "The visible signals suggest ripeness, but they cannot establish trichome maturity. Treat this as a provisional estimate until checked with magnification.";
+            advice = "You're in the window — harvest when you're ready.";
+          } else {
+            if ((trichKnown && state.loupe === "amber") || weekScore >= 95 || pistil >= 92) {
+              verdict = "Likely past peak"; vClass = "v5";
+              text = "The signs have run past ripe: heavy amber, pistils fully spent, or a week count well beyond the usual range. Further delay may increase the chance of moving beyond your preferred harvest window.";
+              advice = "Recheck with magnification soon and use your own harvest goals; timing varies by cultivar and conditions.";
+            } else {
+              verdict = "In the harvest window"; vClass = "v4";
+              text = "Deep in the window — the ripe end of it. Most growers would take this plant now; a few more days of amber is a choice for a heavier effect, not a mistake. Just don't let it drift.";
+              advice = "You're in the window — harvest when you're ready.";
+            }
+          }
+          if (!hasTrichSignal && verdict === "In the harvest window" && score < 80) {
+            verdict = "Check trichomes now"; vClass = "v3";
+            text = "Strong ripe signals — but with no trichome close-up and no loupe check, Harvest Ready keeps the result provisional. The trichomes are the deciding vote.";
+            advice = "Check the trichomes with a loupe today: mostly cloudy with some amber means you're ready to harvest.";
+          }
+
+          // Confidence — skipped photos and no trichome signal lower it
+          var confPts = photoCount() + (trichKnown ? 2 : trichFromPhoto ? 1 : 0);
+          var conf = confPts >= 5 ? "Medium-high" : confPts >= 3 ? "Medium" : "Low";
+          var confWhy = "Based on " + photoCount() + " of 3 photos" + (trichKnown ? ", including your loupe check." : trichFromPhoto ? ", including the trichome close-up — a loupe would still outrank it." : " and no trichome signal, so confidence is capped.");
+          if (skippedCount() > 0) confWhy += " Lower confidence because " + skippedCount() + (skippedCount() === 1 ? " photo was" : " photos were") + " skipped.";
+
+          // Reasons — one per photo, one for the answers (4 bullets)
+          var reasons = [];
+          reasons.push(trichPhoto
+            ? { t: "<strong>Photo 1 · Trichomes:</strong> " + trichPhoto.identified + "." }
+            : { t: "<strong>Photo 1 · Trichomes:</strong> skipped — no close-up, so the deciding read is missing.", warn: true });
+          reasons.push(plantPhoto
+            ? { t: "<strong>Photo 2 · Whole plant:</strong> " + plantPhoto.identified + "." }
+            : { t: "<strong>Photo 2 · Whole plant:</strong> skipped — overall fade couldn't be read.", warn: true });
+          reasons.push(calyxPhoto
+            ? { t: "<strong>Photo 3 · Bud:</strong> " + calyxPhoto.identified + "." }
+            : { t: "<strong>Photo 3 · Bud:</strong> skipped — pistils were judged from your answer only.", warn: true });
+          reasons.push({
+            t: "<strong>Your answers:</strong> week " + week + " of flower, pistils " + state.pistilLabel.toLowerCase() +
+               (pistilFromPhoto ? " (blended with the bud photo: ~" + pistil + "% browned)" : "") +
+               ", trichomes by loupe: " + LOUPE_LABEL[state.loupe] + ". " +
+               (week >= 11 ? "That week count is past the typical 8–10 week range — a push toward harvesting." : week >= 8 ? "That week count is right inside the typical range." : "Most plants need longer than that — a pull toward waiting."),
+            warn: week >= 12
+          });
+
+          var thumbs = ["trich", "plant", "calyx"].map(function (k) { return state.photos[k] ? state.photos[k].dataUrl : null; }).filter(Boolean);
+          return {
+            verdict: verdict, vClass: vClass, text: text, advice: advice, score: score,
+            conf: conf, confWhy: confWhy, reasons: reasons,
+            week: week, pistil: pistil, pistilLabel: state.pistilLabel, loupe: state.loupe,
+            photoCount: photoCount(), skippedCount: skippedCount(), thumbs: thumbs
+          };
+        }
+
+        /* ---------- results ---------- */
+        $("btnResults").addEventListener("click", function () {
+          var r = compute();
+          state.lastResult = r;
+          state.saved = false;
+          var badge = $("verdictBadge");
+          badge.textContent = r.verdict;
+          badge.className = "verdict-badge " + r.vClass;
+          $("verdictText").textContent = r.text;
+          $("adviceText").textContent = r.advice;
+          $("confText").textContent = "Readiness score " + r.score + " / 100 · Confidence: " + r.conf + ". " + r.confWhy;
+          $("meterFill").style.width = r.score + "%";
+          $("reasons").innerHTML = r.reasons.map(function (x) {
+            return "<li" + (x.warn ? " class=\"warn\"" : "") + ">" + x.t + "</li>";
+          }).join("");
+          $("btnSave").disabled = false;
+          $("btnSave").textContent = "Save this check";
+          $("savedNote").classList.remove("show");
+          $("btnMyChecks2").hidden = true;
+          show("screen-results");
+        });
+        $("btnSave").addEventListener("click", function () {
+          if (!state.lastResult || state.saved) return;
+          var r = state.lastResult;
+          journal.unshift({
+            verdict: r.verdict, score: r.score, week: r.week, pistil: r.pistil, pistilLabel: r.pistilLabel,
+            loupe: r.loupe, photoCount: r.photoCount, skippedCount: r.skippedCount, thumbs: r.thumbs, when: new Date()
+          });
+          state.saved = true;
+          saveJournal();
+          $("btnSave").disabled = true;
+          $("btnSave").textContent = "Saved";
+          $("savedNote").classList.add("show");
+          $("btnMyChecks2").hidden = false;
+        });
+        $("btnAnother").addEventListener("click", function () {
+          state = freshState();
+          resetSeg("pistilSeg"); resetSeg("loupeSeg");
+          renderWeek(); updateResultsBtn();
+          show("screen-start");
+        });
+
+        /* ---------- journal ---------- */
+        function fmtDate(d) {
+          return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " +
+                 d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+        }
+        function renderJournal() {
+          var list = $("journalList");
+          $("journalEmpty").style.display = journal.length ? "none" : "block";
+          $("btnCopy").disabled = !journal.length;
+          $("btnClearJournal").disabled = !journal.length;
+          list.innerHTML = journal.map(function (e) {
+            var img = e.thumbs && e.thumbs.length
+              ? "<div class=\"thumbs-row\">" + e.thumbs.map(function (t) { return "<img src=\"" + t + "\" alt=\"Photo from this check\" />"; }).join("") + "</div>"
+              : "<div class=\"j-noimg\">NO PHOTO</div>";
+            return "<div class=\"j-entry\">" + img +
+              "<div><div class=\"j-verdict\">" + e.verdict + "</div>" +
+              "<h3>Week " + e.week + " of flower · score " + e.score + "/100</h3>" +
+              "<p>" + e.photoCount + "/3 photos" + (e.skippedCount ? " (" + e.skippedCount + " skipped)" : "") + " · Pistils: " + e.pistilLabel.toLowerCase() + " · Loupe: " + LOUPE_LABEL[e.loupe] + "</p>" +
+              "<p class=\"j-date\">" + fmtDate(e.when) + "</p></div></div>";
+          }).join("");
+        }
+        $("btnCopy").addEventListener("click", function () {
+          var lines = journal.map(function (e) {
+            return fmtDate(e.when) + " — week " + e.week + ": " + e.verdict +
+              " (score " + e.score + "/100, " + e.photoCount + "/3 photos, pistils " + e.pistilLabel.toLowerCase() +
+              ", trichomes by loupe " + LOUPE_LABEL[e.loupe] + ")";
+          });
+          var text = "Harvest Ready — my checks\n" + lines.join("\n");
+          function done() {
+            $("copiedMsg").classList.add("show");
+            setTimeout(function () { $("copiedMsg").classList.remove("show"); }, 3200);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+          } else { fallbackCopy(text); done(); }
+        });
+        $("btnClearJournal").addEventListener("click", function () {
+          journal = [];
+          saveJournal();
+          renderJournal();
+        });
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
+          document.body.removeChild(ta);
+        }
+      })();
+    </script>
+  </body>
+</html>

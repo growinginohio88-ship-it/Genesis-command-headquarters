@@ -1,17 +1,14 @@
 # Harvest Ready
 
-Genesis Entertainment — project registration, 2026-12-10.
+Genesis Entertainment — working source baseline from the supplied November 26, 2026 package.
 
-## Status: source import pending
-The supplied `HarvestReady_Updated.zip` is preserved in the studio Google Drive backup. A source-only import archive, `HarvestReady_GitHub_Source.zip`, has been prepared (27 files; SHA-256 `758a9228eee2ab2b68fe22ecf1b4ccdb533dd7ceb64f332b5c2e01947788df64`). It is not yet committed here. This README is a registration record, not a working build.
+## Layout
+- `assets/`: editable offline web application, fonts and sample photos.
+- `source/`: extracted native Android manifest, resources and JavaScript reference (not a complete Gradle project).
+- `docs/`: original review records, including the original package README.
 
-## Intended layout
-- `assets/`: offline HTML application, fonts, sample images.
-- `source/`: extracted Android binary XML resources and JavaScript reference; not a complete Gradle project.
-- `docs/`: review records and update notes.
+## Build status
+Updated web assets have not been rebuilt or signed into an APK. The full Android project and original signing configuration are not supplied. Do not treat this import as a production release. See `docs/REVIEW_AND_UPDATE_NOTES.md` for verification gates.
 
-## Release gates
-Recover the complete native Android source/build configuration, integrate the updated web assets, rebuild and test before approving a master. The supplied v1.0.2 debug APK is not proof that the latest changes are compiled.
-
-## Studio policy
-GitHub is the working source of truth; Google Drive is the backup. Do not commit obsolete APKs, signing keys, credentials, local configuration, or generated build outputs.
+## Storage policy
+GitHub is the working source of truth; Google Drive stores the original backup package. Old APKs and extracted compiled DEX are excluded from this source-only import and remain in the original archive. Do not commit signing keys, local configuration, or build outputs.
