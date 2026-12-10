@@ -42,6 +42,7 @@ import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
+import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
@@ -767,10 +768,11 @@ export class MapView {
       list.forEach(({ img, camp, type, ids, mega, title }, i) => {
         const info = camp ? { kind: 'siege', tid: g.id, img } : mega ? { kind: 'megaproject', tid: g.id, img, ids: mega, title } : { kind: 'works', tid: g.id, type, ids, img };
         if (sa > 0) {
-          const [ox, oy] = SLOTS[i]; const w = camp ? iw * 1.15 : iw, h = w * img.height / img.width;
+          const [ox, oy] = SLOTS[i]; const p8=isPhase8Sprite(img), w = p8 ? this.cityWidth(g,{level:1},s)*improvementFootprint(type) : camp ? iw * 1.15 : iw, h = w * img.height / img.width;
           const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5 + h * 0.5;
-          ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, cx - w / 2, by - h, w, h); ctx.restore();
-          if (sa >= 0.5) this.hit(cx, by - h * 0.5, Math.max(9, w * 0.42), info);
+          const top=by-h*(p8?SPRITE_STANDARDS.anchorY:1);
+          ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, cx - w / 2, top, w, h); ctx.restore();
+          if (sa >= 0.5) this.hit(cx, top+h*.5, Math.max(9, w * 0.42), info);
         }
         if (ia > 0) {
           // a row of small icons under the city's name
@@ -944,9 +946,11 @@ export class MapView {
         const civ=st.civilizations[kt.owner];if(!city||!civ)continue;
         const p=this.toScreenFlat(g.lx,g.ly);
         if(p.x< -50||p.x>this.CW+50||p.y< -50||p.y>this.CH+50)continue;
-        const w=this.cityWidth(g,city,s),img=z>=CITY_MODEL_ZOOM?citySprite(civ,g.id,city):null;
+        const img=z>=CITY_MODEL_ZOOM?citySprite(civ,g.id,city):null;
+        const p8=isPhase8Sprite(img), cap=civ.capitalId===g.id;
+        const w=p8?Math.min(44,this.cityWidth(g,{level:1},s)*cityFootprint(city.level,cap),g.inner*s*.72):this.cityWidth(g,city,s);
         const h=img&&img.width?w*img.height/img.width:0;
-        entries.push({id:g.id,g,city,civ,seen,cap:civ.capitalId===g.id,level:city.level||1,x:p.x,y:p.y,width:w,height:h,hasArt:!!img,img});
+        entries.push({id:g.id,g,city,civ,seen,cap:civ.capitalId===g.id,level:city.level||1,x:p.x,y:p.y,width:w,height:h,hasArt:!!img,img,anchorY:p8?SPRITE_STANDARDS.anchorY:undefined});
       }
     }
     this.cityMarkerLayout=layoutCityMarkers(entries,z);
@@ -1050,7 +1054,7 @@ export class MapView {
           const r = r0 * (0.75 + 0.25 * shown.level);
           const city = st.cities?.[g.id];
           const parentWidth = z < 3.2 ? 2*this.cityIconR(city || {level:1},civ?.capitalId === g.id) : this.cityWidth(g,city,s);
-          const w = townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
+          const p8=isPhase8Sprite(art.base), w = p8 ? Math.min(40,this.cityWidth(g,{level:1},s)*townFootprint(shown.level)) : townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
           ctx.save();
           // Preserve a small owner-color road marker, including while art loads.
           ctx.beginPath(); ctx.ellipse(x,y,Math.max(3,w*.30),Math.max(2,w*.11),0,0,Math.PI*2);
@@ -1058,7 +1062,7 @@ export class MapView {
           ctx.strokeStyle = 'rgba(25,16,4,.9)'; ctx.lineWidth = 1; ctx.stroke();
           const showTownArt=z>=3.2&&w>=10&&!!art.base;
           if (showTownArt) {
-            const [sx,sy,sw,sh]=townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=y-h+2;
+            const [sx,sy,sw,sh]=p8?[0,0,art.base.naturalWidth||art.base.width,art.base.naturalHeight||art.base.height]:townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=p8?y-h*SPRITE_STANDARDS.anchorY:y-h+2;
             ctx.globalAlpha = ruin ? .48 : plan && !town ? .62 : 1;
             ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
             if (art.overlay) { const os=z<3.2 ? Math.max(10,w*.65) : w; ctx.drawImage(art.overlay,x-os/2,y-os*.68,os,os); }
