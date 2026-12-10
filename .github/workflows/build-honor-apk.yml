@@ -48,6 +48,8 @@ jobs:
           node-version: "20"
       - name: Historical event Chronicle regression
         run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
+      - name: Phase 8 artwork pack integrity
+        run: node --experimental-default-type=module tests/map/phase8_sprite_standards.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -121,6 +123,11 @@ jobs:
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/imperial_art_v4.css | cmp - honor-of-empires/web/src/ui/imperial_art_v4.css
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/index.html | cmp - honor-of-empires/web/index.html
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/phase7.css | cmp - honor-of-empires/web/src/ui/phase7.css
+          for pack in woodland mountain plains coastal desert arctic structures; do
+            unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" "assets/public/src/assets/map_sprites/phase8/$pack.bin" | cmp - "honor-of-empires/web/src/assets/map_sprites/phase8/$pack.bin"
+          done
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/phase8_sprite_pack.js | cmp - honor-of-empires/web/src/ui/phase8_sprite_pack.js
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/phase8_sprite_manifest.js | cmp - honor-of-empires/web/src/ui/phase8_sprite_manifest.js
           grep -q 'phase7.css' honor-of-empires/web/index.html
           grep -q 'imperial_art_v4.css' honor-of-empires/web/index.html
           echo "V5 stylesheet and game entry point exactly match the APK" >> "$GITHUB_STEP_SUMMARY"

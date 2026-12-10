@@ -9,6 +9,7 @@ import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
 import { CITY_ATLAS_PATH, cutCitySprite } from './city_visuals.js';
 import { phase8SpritePath } from './phase8_sprite_manifest.js';
+import { isPhase8PackPath, phase8SpriteURL } from './phase8_sprite_pack.js';
 import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -133,7 +134,9 @@ function fileSprite(path) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
     img.onload = () => { rec.ready = true; notifySpriteLoad(); };
     img.onerror = () => { rec.failed = true; notifySpriteLoad(); };
-    img.src = path; FILES.set(path, rec);
+    FILES.set(path, rec);
+    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;notifySpriteLoad();}});
+    else img.src = path;
   }
   return rec.ready ? rec.img : null;
 }
@@ -503,11 +506,15 @@ export function townArtCulture(civ, tid) {
 export function townArtPaths(civ, tid, town, status = null, distant = false) {
   const culture = townArtCulture(civ, tid);
   const approved = phase8SpritePath('town', civ?.eraId, culture, town?.level);
-  return { base: approved && fileSprite(approved) ? approved : townSpritePath(civ?.eraId, culture, town?.level),
+  const packed = approved && fileSprite(approved);
+  return { base: packed?.src || townSpritePath(civ?.eraId, culture, town?.level),
     badge: townBadgePath(town?.focus), overlay: status ? townOverlayPath(status, town?.level, distant) : null };
 }
 export function townArtImages(civ, tid, town, status = null, distant = false) {
-  const p = townArtPaths(civ, tid, town, status, distant);
-  return Object.fromEntries(Object.entries(p).map(([k,v]) => [k,v ? fileSprite(v) : null]));
+  const culture=townArtCulture(civ,tid);
+  const approved=phase8SpritePath('town',civ?.eraId,culture,town?.level);
+  const badge=townBadgePath(town?.focus),overlay=status?townOverlayPath(status,town?.level,distant):null;
+  return { base:(approved&&fileSprite(approved))||fileSprite(townSpritePath(civ?.eraId,culture,town?.level)),
+    badge:badge?fileSprite(badge):null,overlay:overlay?fileSprite(overlay):null };
 }
 export function townFocusBadgePath(focus) { return townBadgePath(focus); }
