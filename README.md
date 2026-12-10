@@ -2,12 +2,20 @@
 
 This repository is the shared working source of truth for Genesis Entertainment projects.
 
-## Current project areas
+## Studio project directory
 
-- `honor-of-empires/` — Honor of Empires project files, build workflow, documentation, native/web code, and delivery records.
+| Product | Working location | Status |
+| --- | --- | --- |
+| Honor of Empires | [Live source](honor-of-empires/), [project records](projects/HONOR_OF_EMPIRES/) | Main and current Phase 8 development line |
+| Harvest Ready | [Project](projects/HARVEST_READY/) | Working source imported; master review before rebuilding |
+| Ask the Bible | [Project](projects/ASK_THE_BIBLE/) | Search QA record present; complete updated source import pending |
+| Retail Baron | [Unity project](projects/RETAIL_BARON/) | Exact current source snapshot imported from the separate repository |
+| Genesis Entertainment | [Studio records](projects/GENESIS_ENTERTAINMENT/) | Studio and website records |
+
+The canonical working repository is this Headquarters monorepo. Honor of Empires remains in its existing live directory so that existing build workflows and collaborators are not disrupted. The project directories contain the other products and their records.
+
 - `work-orders/` — engineering and art work orders.
 - `tests/` — automated acceptance and integrity tests.
-- `projects/` — project charters and planning records.
 - `cloudflare/` — deployment-related material.
 - `.github/` — repository automation.
 
@@ -24,11 +32,13 @@ Start with:
 ## File-handling rules
 
 1. Keep current integrated source in the project source directories; do not treat a handoff ZIP as the live source unless it has been integrated and verified.
-2. Preserve original masters, prior approved versions, and superseded packages in the archive. Do not overwrite canonical releases.
+2. Retain only the approved master and current beta as active builds for each product. Preserve source history, approved assets, original masters and historical records; do not mistake old branches or art packages for active APK builds.
 3. Every delivery should include a manifest and identify its exact inputs, outputs, and status.
 4. Mark work as delivered, integrated, tested, approved, or release-certified only when that gate has actually passed.
 5. Keep large binary masters and packaged releases out of ordinary source history when practical; use Git LFS or GitHub Releases where available.
-6. ChatGPT Library is a temporary staging area, not the only copy. Do not delete a Library source until its GitHub copy has been verified.
+6. Google Drive is the designated backup location for master and current beta packages and original assets. ChatGPT Library is temporary staging. Verify backup integrity and working source before deleting redundant files.
+7. Master review precedes release builds; only approved release gates establish production readiness. Keep signing keys and secrets outside GitHub.
+8. The separate Retail Baron repository is retained for historical recovery; new working changes belong in Headquarters. Do not remove branches or repositories until unique source history has been reconciled.
 
 ## Visibility
 
