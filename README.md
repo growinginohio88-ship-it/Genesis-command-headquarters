@@ -8,7 +8,7 @@ This repository is the shared working source of truth for Genesis Entertainment 
 | --- | --- | --- |
 | Honor of Empires | [Live source](honor-of-empires/), [project records](projects/HONOR_OF_EMPIRES/) | Main and current Phase 8 development line |
 | Harvest Ready | [Project](projects/HARVEST_READY/) | Working source imported; master review before rebuilding |
-| Ask the Bible | [Project](projects/ASK_THE_BIBLE/) | Search QA record present; complete updated source import pending |
+| Ask the Bible | [Project](projects/ASK_THE_BIBLE/) | Verified v10.0 offline source imported; Android build project recovery pending |
 | Retail Baron | [Unity project](projects/RETAIL_BARON/) | Exact current source snapshot imported from the separate repository |
 | Genesis Entertainment | [Studio records](projects/GENESIS_ENTERTAINMENT/) | Studio and website records |
 
