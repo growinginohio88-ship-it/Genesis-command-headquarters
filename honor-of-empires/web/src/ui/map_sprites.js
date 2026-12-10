@@ -306,8 +306,10 @@ export function citySprite(civ, territoryId, city) {
   const cul = artCulture(civ, territoryId);
   if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
   if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  const approved = phase8SpritePath('city', civ?.eraId, townArtCulture(civ, territoryId), city?.level);
-  const upgraded = approved && fileSprite(approved);
+  const culture = townArtCulture(civ, territoryId);
+  const capital = civ?.capitalId === territoryId && phase8SpritePath('city', civ?.eraId, culture, 'capital');
+  const approved = phase8SpritePath('city', civ?.eraId, culture, city?.level);
+  const upgraded = (capital && fileSprite(capital)) || (approved && fileSprite(approved));
   if (upgraded) return upgraded;
   const miniature = cutCitySprite(fileSprite(CITY_ATLAS_PATH), civ?.eraId, townArtCulture(civ, territoryId));
   return miniature || sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
