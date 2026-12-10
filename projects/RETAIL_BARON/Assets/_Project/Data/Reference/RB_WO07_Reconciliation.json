@@ -1,0 +1,169 @@
+{
+  "coordinate_space_fix": {
+    "source_system": "WO-07 corner-origin (x: 0..11.0m, z: 0=back wall .. 13.0=front)",
+    "target_system": "WO-04/WO-06 centred-origin (x: -5.5..+5.5m, z: -6.5..+6.5m)",
+    "translation_offset_m": [
+      -5.5,
+      0.0,
+      -6.5
+    ],
+    "slot_grid_centres_centred": {
+      "cols_x": [
+        -3.45,
+        0.0,
+        3.45
+      ],
+      "rows_z": [
+        -4.1,
+        -1.3,
+        1.5
+      ]
+    },
+    "stem_instance_scale_baked": 1.5
+  },
+  "envelope_and_bbox_fixes": [
+    {
+      "asset": "RB_RIV_PQ_Counter.glb",
+      "legacy_alias": "RB_RIV_PageQuillCounter.glb",
+      "raw_bbox_m": [
+        2.0,
+        2.68,
+        0.8
+      ],
+      "separated_nodes": {
+        "counter_body": [
+          1.5,
+          0.98,
+          0.8
+        ],
+        "CarvedSign_child_node": [
+          1.4,
+          0.65,
+          0.12
+        ]
+      },
+      "grid_footprint_m": [
+        1.5,
+        0.8
+      ],
+      "placement_zone": "service_counter"
+    },
+    {
+      "asset": "RB_RIV_BS_WrapCounter.glb",
+      "legacy_alias": "RB_RIV_BloomStemWrapCounter.glb",
+      "raw_bbox_m": [
+        1.8,
+        1.05,
+        0.8
+      ],
+      "normalized_footprint_m": [
+        1.5,
+        0.8
+      ],
+      "height_m": 1.05,
+      "placement_zone": "service_counter"
+    },
+    {
+      "asset": "RB_RIV_PQ_WallBookcase.glb",
+      "legacy_alias": "RB_RIV_PageQuillWallBookcase.glb",
+      "raw_bbox_m": [
+        2.12,
+        1.9,
+        0.55
+      ],
+      "placement_zone": "perimeter_wall_slot",
+      "pathing_blocker_footprint_m": [
+        2.0,
+        0.55
+      ]
+    },
+    {
+      "asset": "RB_RIV_PQ_DoubleBookcase.glb",
+      "legacy_alias": "RB_RIV_PageQuillDoubleBookcase.glb",
+      "raw_bbox_m": [
+        1.54,
+        1.36,
+        0.82
+      ],
+      "normalized_scale": [
+        0.974,
+        0.955,
+        0.975
+      ],
+      "final_bbox_m": [
+        1.5,
+        1.3,
+        0.8
+      ],
+      "placement_zone": "aisle_3x3_grid"
+    },
+    {
+      "asset": "RB_RIV_PQ_DisplayTable.glb",
+      "legacy_alias": "RB_RIV_PageQuillDisplayTable.glb",
+      "raw_bbox_m": [
+        2.11,
+        0.92,
+        0.95
+      ],
+      "normalized_scale": [
+        0.711,
+        1.0,
+        0.842
+      ],
+      "final_bbox_m": [
+        1.5,
+        0.92,
+        0.8
+      ],
+      "placement_zone": "aisle_3x3_grid"
+    },
+    {
+      "asset": "RB_RIV_PQ_ReadingNook.glb",
+      "legacy_alias": "RB_RIV_PageQuillReadingNook.glb",
+      "raw_bbox_m": [
+        2.39,
+        1.25,
+        1.5
+      ],
+      "placement_zone": "feature_corner_2x2_slots",
+      "footprint_slots": "2x2"
+    },
+    {
+      "asset": "RB_RIV_BS_BucketBench.glb",
+      "legacy_alias": "RB_RIV_BloomStemBucketBench.glb",
+      "raw_bbox_m": [
+        1.5,
+        1.18,
+        0.8
+      ],
+      "final_bbox_m": [
+        1.5,
+        1.18,
+        0.8
+      ],
+      "placement_zone": "aisle_3x3_grid"
+    },
+    {
+      "asset": "RB_RIV_BS_Plant_Palm.glb",
+      "legacy_alias": "RB_RIV_BloomStemPlantPalm.glb",
+      "raw_bbox_m": [
+        0.75,
+        1.72,
+        0.75
+      ],
+      "placement_zone": "decor_perimeter_or_corner",
+      "clearance_note": "Exempt tall decor (>1.3m cap)"
+    },
+    {
+      "asset": "RB_RIV_BS_Plant_FiddleFig.glb",
+      "legacy_alias": "RB_RIV_BloomStemPlantFiddleFig.glb",
+      "raw_bbox_m": [
+        0.72,
+        1.63,
+        0.72
+      ],
+      "placement_zone": "decor_perimeter_or_corner",
+      "clearance_note": "Exempt tall decor (>1.3m cap)"
+    }
+  ]
+}

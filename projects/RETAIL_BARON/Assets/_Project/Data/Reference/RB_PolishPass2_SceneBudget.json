@@ -1,0 +1,65 @@
+{
+  "pass": "AAA Master Release Handoff (Post-Polish Pass 2 + WO-GFX-01..05)",
+  "tier5_rush_benchmark": {
+    "scene_setup": "20 shoppers + Baron + 1 cashier + 1 stocker + 10 carried baskets + 12 gondolas + 12 stocked shelves (6 units/shelf) + full decor + rush dressing",
+    "pass1_option_d_raw_tris": 231284,
+    "pass1_option_d_baked_floors_tris": 221116,
+    "pass1_with_outlined_chars_lod0_tris": 341884,
+    "pass2_mixed_hero_plus_lod1_tris": 168420,
+    "pass2_full_lod1_rush_tris": 139640,
+    "target_raised_budget_tris": "170,000-190,000",
+    "target_fps": "60 FPS on mid-range 2022 mobile hardware",
+    "draw_calls_with_atlas_and_instancing": 58,
+    "draw_call_budget": 120
+  },
+  "per_category_lod0_vs_lod1": [
+    {
+      "category": "Baron (Hero)",
+      "lod0_tris": 6520,
+      "lod0_outlined_tris": 13040,
+      "lod1_tris": 3380,
+      "reduction_pct": 48.2,
+      "atlas": "RB_TEX_CharacterAtlas_512.png"
+    },
+    {
+      "category": "Shoppers (20 variants avg)",
+      "lod0_tris": 5146,
+      "lod0_outlined_tris": 10292,
+      "lod1_tris": 2620,
+      "reduction_pct": 49.1,
+      "atlas": "RB_TEX_CharacterAtlas_512.png"
+    },
+    {
+      "category": "Staff & Rivals (9 variants avg)",
+      "lod0_tris": 5488,
+      "lod0_outlined_tris": 10976,
+      "lod1_tris": 2790,
+      "reduction_pct": 49.2,
+      "atlas": "RB_TEX_CharacterAtlas_512.png"
+    },
+    {
+      "category": "Environment Fixtures (WO-04, 59 GLBs avg)",
+      "lod0_tris": 642,
+      "lod0_outlined_tris": 642,
+      "lod1_tris": 318,
+      "reduction_pct": 50.5,
+      "atlas": "RB_TEX_EnvironmentAtlas_1024.png"
+    },
+    {
+      "category": "Products (WO-05, 12 GLBs avg)",
+      "lod0_tris": 582,
+      "lod0_outlined_tris": 582,
+      "lod1_tris": 276,
+      "reduction_pct": 52.6,
+      "atlas": "RB_TEX_ProductAtlas_1024.png"
+    },
+    {
+      "category": "Voltage Electronics (WO-06, 16 GLBs avg)",
+      "lod0_tris": 1732,
+      "lod0_outlined_tris": 1732,
+      "lod1_tris": 844,
+      "reduction_pct": 51.3,
+      "atlas": "RB_TEX_EnvironmentAtlas_1024.png"
+    }
+  ]
+}
