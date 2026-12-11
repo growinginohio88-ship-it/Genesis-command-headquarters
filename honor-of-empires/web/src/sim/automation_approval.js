@@ -2,9 +2,10 @@
  * Unknown orders are major by default; only explicitly recognized routine work can execute without approval.
  * Spending at least 25% of any current resource stock also requires approval (initial balance threshold).
  */
-const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work']);
+const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}) {
+  if (order.type === 'religious_mission' && order.foreign) return 'faith:foreign_mission';
   if (order.type === 'diplomacy') return 'diplomacy:' + keyPart(order.action);
   if (order.type === 'decision') return 'decision:' + keyPart(order.decisionId);
   if (order.type === 'covert_op' && order.opId !== 'recon') return 'covert:' + keyPart(order.opId);
