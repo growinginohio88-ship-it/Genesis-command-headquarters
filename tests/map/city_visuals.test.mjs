@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {CITY_MAX_WIDTH,CITY_ERAS,CITY_CULTURES,cityMiniatureWidth,layoutCityMarkers,citySpriteBounds,cityDotRadius} from '../../honor-of-empires/web/src/ui/city_visuals.js';
+import {CITY_MAX_WIDTH,spriteZoomFactor,CITY_ERAS,CITY_CULTURES,cityMiniatureWidth,layoutCityMarkers,citySpriteBounds,cityDotRadius} from '../../honor-of-empires/web/src/ui/city_visuals.js';
 const c=(id,x,y,opts={})=>({id,x,y,width:30,height:30,hasArt:true,level:2,...opts});
 test('all 48 city bases exist in a bounded WebP atlas',()=>{
  assert.equal(CITY_ERAS.length*CITY_CULTURES.length,48);
@@ -10,7 +10,7 @@ test('all 48 city bases exist in a bounded WebP atlas',()=>{
 });
 test('zoom never changes city anchor and width is capped',()=>{
  for(const level of [1,3,5])for(const z of [1,2,3.2,5,10,20]) {
-   const w=cityMiniatureWidth(level,z,300);assert.ok(w<=CITY_MAX_WIDTH);
+   const w=cityMiniatureWidth(level,z,300);assert.ok(w<=CITY_MAX_WIDTH*spriteZoomFactor(z));assert.ok(w<=300*.72);
    const result=layoutCityMarkers([c('a',77,99,{width:w,height:w})],z).get('a');
    assert.equal(result.x,77);assert.equal(result.y,99);assert.equal(result.mode,z<1.9?'hidden':z<3.2?'dot':'sprite');
  }
