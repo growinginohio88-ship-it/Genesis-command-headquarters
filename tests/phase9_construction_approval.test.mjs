@@ -293,3 +293,43 @@ test('manual reclaim cancels delegated movement but preserves an existing retrea
  army.order={stance:'retreat',targetId:order.targetId,delegatedCommand:true};
  reclaimArmyCommand(state,army);assert.equal(army.order.stance,'retreat');
 });
+
+import { planDelegatedFleetOrder } from '../honor-of-empires/web/src/sim/ai.js';
+import { ZONES } from '../honor-of-empires/web/src/sim/sea.js';
+function fleetFixture(){
+ const {state,army}=commandFixture();
+ const zone=[...ZONES.values()].find(z=>z.kind==='coastal'&&z.land.length>=2);
+ assert.ok(zone);
+ const [home,enemy]=zone.land;
+ state.territories[home]={id:home,owner:'player'};
+ state.territories[enemy]={id:enemy,owner:'other'};
+ state.cities[home]={name:'Home port',buildings:['harbor']};
+ state.cities[enemy]={name:'Enemy port',buildings:['harbor']};
+ state.research.player.known=['sailing'];
+ state.diplomacy['other|player']={status:'war'};
+ army.territoryId=home;army.units={galley:2};
+ return {state,army,zone,home,enemy,ports:[state.territories[home]],enemies:[state.territories[enemy]]};
+}
+test('appointed fleet commander uses existing naval movement validator and keeps delegation',()=>{
+ const {state,army,zone,ports,enemies}=fleetFixture();
+ army.auto=false;
+ assignGreatPerson(state,{gpId:'general',role:'general',targetId:'army'});
+ assert.ok(delegatedCommandActive(state,army));
+ const o=planDelegatedFleetOrder(state,army,enemies,ports);
+ assert.equal(o.stance,'attack');assert.ok(ZONES.has(o.targetId));
+ const order={...o,civId:'player',orderId:'auto-fleet',delegatedCommand:true};
+ assert.equal(validateOrder(order,state,[]),true);applyOrder(state,order,{});
+ assert.equal(army.auto,true);assert.equal(army.order.delegatedCommand,true);
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+});
+test('delegated fleets preserve dedicated lift, never attack peaceful ports and return when low on supply',()=>{
+ const {state,army,zone,home,ports,enemies}=fleetFixture();
+ army.units={cog:1};
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+ army.units={galley:2};state.diplomacy['other|player'].status='peace';
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+ army.territoryId=zone.id;army.lowSupply=true;
+ assert.deepEqual(planDelegatedFleetOrder(state,army,enemies,ports),{type:'army_move',armyId:army.id,targetId:home,stance:'move'});
+ state.greatPeople.general.alive=false;
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+});
