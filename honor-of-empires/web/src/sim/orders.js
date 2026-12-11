@@ -15,7 +15,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetTransportCapacity } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -519,8 +519,22 @@ function validateBody(o, state, civ, dup) {
         if (terr(from)?.adj?.includes(to)) continue;
         const blocked = zoneId => !!navalZoneBlocker(state,o.civId,zoneId);
         const voyage = voyagePath(from, to, voyageRange(state, o.civId), canSailDeep(state, o.civId), blocked);
-        if (!voyage) return 'No safe sea route: enemy fleets control the crossing';
-        if (!transportFleetForVoyage(state, o.civId, a, voyage)) return 'A dedicated transport fleet with enough spare capacity must be stationed along the sea route';
+        if(voyage&&transportFleetForVoyage(state,o.civId,a,voyage))continue;
+        // A manual land objective may wait for support only when a real, delegated
+        // navy can stage the necessary lift and, if blocked, a combat escort.
+        // The movement phase still refuses to cross until the sea route and capacity exist.
+        const potential=voyage||voyagePath(from,to,voyageRange(state,o.civId),canSailDeep(state,o.civId));
+        if(civ.isPlayer&&!o.delegatedCommand&&o.stance!=='retreat'&&potential){
+          const ready=f=>f.owner===o.civId&&activeNavalFleet(f)&&!f.order&&delegatedCommandActive(state,f)&&!f.lowSupply&&(f.morale??70)>=40&&!dup.any(p=>p.armyId===f.id||p.gpId===f.generalId);
+          const fleet=Object.values(state.armies||{}).filter(ready);
+          const needed=unitCount(a.units);
+          const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetTransportCapacity(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
+          const contested=potential.filter(blocked);
+          const escort=!contested.length||fleet.some(f=>fleetTransportCapacity(f)===0&&contested.every(z=>findFleetPath(state,o.civId,f.territoryId,z)));
+          if(needed>0&&lift&&escort)continue;
+        }
+        if(!voyage)return 'No safe sea route: enemy fleets control the crossing';
+        return 'A dedicated transport fleet with enough spare capacity must be stationed along the sea route';
       }
       const owner = state.territories[o.targetId].owner;
       if (o.stance === 'retreat' && owner && owner !== o.civId && !allied(state, o.civId, owner)) return 'A retreat must end in friendly, allied, or neutral territory';
