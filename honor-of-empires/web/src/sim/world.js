@@ -1,4 +1,5 @@
 import { peopleOfLand } from './transform.js';
+import { validateStartingTechs } from './starting_research.js';
 import { seedStartingPeople, withGreatPeopleIndex } from './great_people.js';
 import { townSlots, townLevelCap, aiTownFocus } from './towns.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -522,6 +523,11 @@ export function eraStartConfig(startEra) {
 export function createInitialState({ seed, settings, playerName, people, homelandId, world }) {
   const state = createCampaignState({ campaignId: `campaign-${seed}`, rngState: String(hashString(`turns:${seed}`)), playerCivilizationId: 'civ-player' });
   const start = eraStartConfig(settings.startEra ?? 'ancient');
+  const custom = settings.customStartingTechs == null ? null : validateStartingTechs(start.era.id,start.known,TECH_BY_ID,settings.customStartingTechs);
+  if(custom && !custom.ok) throw Error(custom.reason);
+  const startingKnown = civ => custom && civ.isPlayer ? custom.known : start.known;
+  const unitUnlocked = (civ,id) => !!UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires || startingKnown(civ).includes(UNIT_BY_ID[id].requires));
+  const startingGarrison = civ => !custom || !civ.isPlayer || unitUnlocked(civ,start.profile?.garrison) ? start.profile?.garrison : Object.entries(UNIT_BY_ID).filter(([id,u])=>!u.naval&&!u.air&&!u.levy&&u.role==='inf'&&unitUnlocked(civ,id)).sort((a,b)=>(b[1].defense||0)-(a[1].defense||0)||a[0].localeCompare(b[0]))[0]?.[0] || 'warriors';
   const startYear = start.era.startYear ?? START_YEAR;
   const cal = fromSigned(startYear);
   state.calendar = { ...cal, eraId: start.era.id };
@@ -606,18 +612,18 @@ export function createInitialState({ seed, settings, playerName, people, homelan
         k,
         Math.round(v * bonus * eraStockMultiplier * (k === 'gold' ? hGold : 1)) + (k === 'gold' ? eraGoldBuffer : k === 'stone' ? eraStoneBuffer : 0),
       ])),
-      manpower: (civ.isPlayer ? 2.5 : 1.5) * (1 + start.index * 0.35) * (hProf?.popMult || 1),
+      manpower: 2.5 * (1 + start.index * 0.35) * (hProf?.popMult || 1),
     };
     // Initial reserves support established industry and equipment, without creating deposits
     // or removing the ongoing need for trade and resource extraction.
     if (start.profile) for (const [id,amount] of Object.entries(start.profile.stocks)) {
       const resource = STRATEGIC.find(r=>r.id===id);
-      if (resource && start.known.includes(resource.reveal)) state.resources[civ.id][id]=amount;
+      if (resource && startingKnown(civ).includes(resource.reveal)) state.resources[civ.id][id]=amount;
     }
-    state.research[civ.id] = { known: [...start.known], current: null, progress: 0 };
+    state.research[civ.id] = { known: [...new Set(startingKnown(civ))], current: null, progress: 0 };
     state.lawsAndDecisions[civ.id] = { laws: [] };
   }
-  if (PEOPLES[people]?.effects?.seafaring) state.research[player.id].known.push('sailing_coastal');
+  if (PEOPLES[people]?.effects?.seafaring && !state.research[player.id].known.includes('sailing_coastal')) state.research[player.id].known.push('sailing_coastal');
 
   let armySeq = 1;
   for (const id of MAP.ids) {
@@ -631,15 +637,15 @@ export function createInitialState({ seed, settings, playerName, people, homelan
     };
     if (owner) {
       const isCapital = state.civilizations[owner].capitalId === id;
-      const profile = start.profile;
+      const profile = start.profile, ownerCiv=state.civilizations[owner], known=state.research[owner].known;
       let level = t.pop >= 8 && !state.civilizations[owner].isPlayer ? 2 : 1;
       if (profile) {
         if (isCapital) {
-          level = profile.capitalLevel;
+          level = custom&&ownerCiv.isPlayer ? (CITY_LEVELS.filter(l=>l.level<=profile.capitalLevel&&(!l.requires||known.includes(l.requires))).at(-1)?.level??1) : profile.capitalLevel;
           const minPop = CITY_LEVELS.find(l=>l.level===level)?.minPop ?? 0;
           state.territories[id].pop = Math.max(state.territories[id].pop,minPop);
         } else {
-          level = CITY_LEVELS.filter(l=>l.level<=profile.regionalLevel && l.minPop<=state.territories[id].pop && (!l.requires||start.known.includes(l.requires))).at(-1)?.level ?? 1;
+          level = CITY_LEVELS.filter(l=>l.level<=profile.regionalLevel && l.minPop<=state.territories[id].pop && (!l.requires||known.includes(l.requires))).at(-1)?.level ?? 1;
         }
       }
       const cObj = createCity(state, id, level);
@@ -650,14 +656,14 @@ export function createInitialState({ seed, settings, playerName, people, homelan
         // Ports are waterfront infrastructure; build only where the map is coastal.
         for (const buildingId of [...new Set([...candidates,...(t.coastal?['harbor']:[])])]) {
           const building = BUILDING_BY_ID[buildingId];
-          if (!building || (building.requires&&!start.known.includes(building.requires)) || (building.coastal&&!t.coastal)) continue;
+          if (!building || (building.requires&&!known.includes(building.requires)) || (building.coastal&&!t.coastal)) continue;
           if (!building.free && occupied>=slots) continue;
           if (!building.free) occupied++;
           cObj.buildings.push(buildingId);
           cObj.walls = Math.max(cObj.walls,building.effects?.walls||0);
         }
         cObj.foodStore = 40 + 10*(level-1);
-        state.territories[id].roads = isCapital || level>=2 ? profile.roads : 0;
+        state.territories[id].roads = (isCapital || level>=2) ? (custom&&ownerCiv.isPlayer ? Math.min(profile.roads,known.includes('railways')?2:known.includes('the_wheel')?1:0) : profile.roads) : 0;
       }
       if (id === homelandId && settings.customCapitalName && settings.customCapitalName.trim()) {
         cObj.name = settings.customCapitalName.trim().slice(0, 40);
@@ -678,16 +684,16 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   for (const civ of Object.values(state.civilizations)) {
     const mine = MAP.ids.filter(id => state.territories[id].owner === civ.id);
     for (const tid of mine) state.cities[tid].garrison = start.profile
-      ? { [start.profile.garrison]: 1 }
+      ? { [startingGarrison(civ)]: 1 }
       : { militia: civ.isPlayer ? 2 : 1, ...(civ.isPlayer ? {} : { warriors: 1 }) };
     const cap = civ.capitalId ?? mine[0];
     if (cap) {
       const armyId = `army-${String(armySeq++).padStart(4, '0')}`;
       const units = start.profile ? {} : { warriors: civ.isPlayer ? 3 : 2 + Math.floor(mine.length / 3) };
       for (const [unitId, count] of Object.entries(start.units)) {
-        if (UNIT_BY_ID[unitId]) units[unitId] = (units[unitId] ?? 0) + count;
+        if (UNIT_BY_ID[unitId] && (!custom || !civ.isPlayer || unitUnlocked(civ,unitId))) units[unitId] = (units[unitId] ?? 0) + count;
       }
-      if (start.profile && UNIT_BY_ID[start.profile.garrison]) units[start.profile.garrison] = (units[start.profile.garrison]??0)+1;
+      if (start.profile && UNIT_BY_ID[startingGarrison(civ)]) { const g=startingGarrison(civ); units[g]=(units[g]??0)+1; }
       state.armies[armyId] = { id: armyId, owner: civ.id, territoryId: cap, units, generalId: null, order: null, name: `${ordinal(1)} Army` };
     }
   }
