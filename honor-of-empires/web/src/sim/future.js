@@ -8,7 +8,7 @@ import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE
 import { victoryClockPressure } from './victory_watch.js';
 import { knownInEra } from './research.js';
 import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
-import { knows, civMods, withModsCache } from './effects.js';
+import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
@@ -69,7 +69,10 @@ export function strikeWeapon(s, civId) {
 export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.arriveTurn <= s.turn && SPACE.survivesExtinction(c.body));
 
 /* ---------- orders ---------- */
-export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
+export const COLONY_UNITS=['starfighter_wing','orbital_battlestation','void_dreadnought'];
+export const colonyCapacity=col=>Math.max(1,col.level||1)*2;
+export const colonyDefenseCost=col=>({gold:250*(col.defenseLevel||0)+350,stone:100*(1+(col.defenseLevel||0))});
+export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, fortify_colony:2, recruit_colony:2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
 export function futureCost(s, o) {
   switch (o.type) {
     case 'launch_colony': {
@@ -82,6 +85,8 @@ export function futureCost(s, o) {
       if(!b||!col)return {};
       return {gold:Math.ceil(b.cost.gold*0.3*col.level),stone:Math.ceil(b.cost.stone*0.4*col.level)};
     }
+    case 'fortify_colony': {const col=spaceOf(s,o.civId).colonies.find(c=>c.body===o.bodyId);return col?colonyDefenseCost(col):{};}
+    case 'recruit_colony': {if(!COLONY_UNITS.includes(o.unitId))return {};return {...unitCost(s,o.civId,o.unitId),manpower:unitManpower(o.unitId)};}
     case 'build_megaproject': return { ...(MEGAPROJECT_BY_ID[o.projectId]?.cost || {}) };
     case 'sponsor_treaty': return { ...DOOM.treaty.cost };
     case 'wmd_strike': { const w=strikeWeapon(s,o.civId); return {...DOOM.strike.cost,...(w==='fusion_warheads'?{uranium:8}:w==='orbital_bombardment'?{helium3:6}:{})}; }
@@ -112,6 +117,26 @@ export function validateFuture(s, o, civ, dup) {
       if(naturalColonyGrowthTurn(col)<=s.turn+4)return 'Natural growth will finish within four turns';
       if(o.expectedLevel!==col.level)return 'Outpost level has changed; review the development cost';
       return dup(p=>p.bodyId===b.id)?'Development already ordered':true;
+    }
+    case 'fortify_colony':
+    case 'recruit_colony': {
+      const col=spaceOf(s,o.civId).colonies.find(c=>c.body===o.bodyId),b=SPACE_BODY_BY_ID[o.bodyId];
+      if(!col||!b||col.arriveTurn>s.turn)return 'Choose an arrived outpost';
+      if(!knows(s,o.civId,b.requires)||!knows(s,o.civId,'orbital_mechanics'))return 'Requires destination and orbital technology';
+      if(col.level<2)return 'Develop this outpost to level 2';
+      if(col.militaryProject||dup.any(p=>['fortify_colony','recruit_colony'].includes(p.type)&&p.bodyId===col.body))return 'Military construction already underway';
+      if(o.type==='fortify_colony'){
+        if(!knows(s,o.civId,'planetary_shield'))return 'Requires Planetary Shield';
+        if((col.defenseLevel||0)>=col.level-1)return 'Develop this outpost further to expand defenses';
+        if(o.expectedDefense!==(col.defenseLevel||0))return 'Defense level changed';
+      }else{
+        const u=UNIT_BY_ID[o.unitId];
+        if(!COLONY_UNITS.includes(o.unitId)||!u||!knows(s,o.civId,u.requires))return 'Requires researched orbital craft';
+        if(o.unitId==='void_dreadnought'&&col.level<3)return 'Dreadnoughts require a level 3 outpost';
+        if(obsoleteRecruitmentTarget(s,o.civId,o.unitId))return 'This craft is obsolete';
+        if(Object.values(col.units||{}).reduce((n,v)=>n+v,0)>=colonyCapacity(col))return 'Outpost military capacity reached';
+      }
+      return true;
     }
     case 'build_megaproject': {
       const p = MEGAPROJECT_BY_ID[o.projectId]; if (!p) return 'Unknown megaproject';
@@ -179,6 +204,13 @@ export function applyFuture(s, o, ctx) {
       const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
       col.development={targetLevel:col.level+1,completeTurn:s.turn+4};
       ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins expansion to level '+col.development.targetLevel+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
+      break;
+    }
+    case 'fortify_colony':
+    case 'recruit_colony': {
+      const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
+      col.militaryProject=o.type==='fortify_colony'?{kind:'defense',completeTurn:s.turn+3,targetLevel:(col.defenseLevel||0)+1}:{kind:'unit',unitId:o.unitId,completeTurn:s.turn+Math.max(2,UNIT_BY_ID[o.unitId].years||2)};
+      ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins '+(o.type==='fortify_colony'?'shield construction':UNIT_BY_ID[o.unitId].name+' production')+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'build_megaproject': {
@@ -340,6 +372,13 @@ export function spaceProgramme(s, news) {
       const b = SPACE_BODY_BY_ID[col.body];if(!b)continue;
       if (col.arriveTurn === s.turn + 1) news({ kind: 'space', cinematic: b.id==='moon'?'moon':b.id==='asteroids'?'asteroids':b.interstellar?'hyperspace':b.station?'launch':'planet', text: `${b.name}: ${c.displayName}${b.station ? '’s station reaches orbit' : '’s colonists land'}.`, civIds: [civId], importance: c.isPlayer ? 3 : (b.interstellar ? 1 : 0) });
       if(col.arriveTurn>s.turn)continue;
+      const military=col.militaryProject;
+      if(military&&s.turn+1>=military.completeTurn){
+        if(military.kind==='defense')col.defenseLevel=Math.max(col.defenseLevel||0,military.targetLevel);
+        else if(military.kind==='unit'&&COLONY_UNITS.includes(military.unitId)){col.units??={};col.units[military.unitId]=(col.units[military.unitId]||0)+1;}
+        delete col.militaryProject;
+        if(c.isPlayer)news({kind:'space',text:b.name+' completes military construction.',civIds:[civId],importance:2});
+      }
       if(col.development){
         if(s.turn+1>=col.development.completeTurn){
           col.level=Math.min(SPACE.maxLevel,Math.max(col.level,col.development.targetLevel));
