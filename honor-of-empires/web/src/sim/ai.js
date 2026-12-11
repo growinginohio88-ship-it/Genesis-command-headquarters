@@ -155,6 +155,20 @@ export function planDelegatedFleetOrder(s, fleet, enemyHarbors, ownPorts) {
   return target?{type:'army_move',armyId:fleet.id,targetId:target.targetId,stance:'attack'}:null;
 }
 
+/** Rebase a delegated national air group only if it improves coverage of its assigned front.
+ * No new aircraft, free range, or extra combat bonus: actual wings project existing air power. */
+export function planDelegatedAirOrder(s,group){
+  if(!isAirGroup(group)||!delegatedCommandActive(s,group)||group.order||!knows(s,group.owner,'total_war'))return null;
+  const f=s.fronts?.[group.supportFrontId];
+  if(!f||f.owner!==group.owner||!f.armies?.length||!atWar(s,group.owner,f.enemy))return null;
+  const points=[...new Set([...(f.line||[]),...(f.enemyLine||[])])].map(terr).filter(Boolean);
+  if(!points.length)return null;
+  const coverage=tid=>{const p=terr(tid);if(!p)return -1;return points.reduce((sum,t)=>sum+Object.entries(group.units||{}).reduce((n,[u,count])=>n+(UNIT_BY_ID[u]?.air&&Math.hypot(t.lx-p.lx,t.ly-p.ly)<=UNIT_BY_ID[u].radius?count:0),0),0);};
+  const current=coverage(group.territoryId);
+  const candidates=Object.values(s.cities||{}).filter(c=>c.territoryId!==group.territoryId&&canRebaseAirGroup(s,group,c.territoryId)).map(c=>({id:c.territoryId,score:coverage(c.territoryId)})).filter(c=>c.score>current).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+  return candidates.length?{type:'army_move',armyId:group.id,targetId:candidates[0].id,stance:'move'}:null;
+}
+
 export function planAI(s, expectedTurn) {
   const orders = [];
   let seq = 0;
@@ -819,7 +833,7 @@ export function planAI(s, expectedTurn) {
     for (const a of (armiesByOwner.get(id) || [])) {
       if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
       if(isFleet(a)){const command=planDelegatedFleetOrder(s,a,enemyTerr,mineT);if(command)emit(command);continue;}
-      if(isAirGroup(a))continue;
+      if(isAirGroup(a)){const command=planDelegatedAirOrder(s,a);if(command)emit(command);continue;}
       if(!enemies.length)continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
