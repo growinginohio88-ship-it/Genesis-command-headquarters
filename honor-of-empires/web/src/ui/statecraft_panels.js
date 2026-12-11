@@ -41,19 +41,22 @@ const orderBtn = (o, label, probe, primary = false) => {
   return `<button class="act${primary ? ' primary' : ''}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
 };
 
+/** Full court instructions moved from the scrolling roster to its header help. */
+export function greatPeopleHelpHtml(state,civId){
+  const posts=postsOf(state,civId),src=talentSources(state,civId);
+  return `<p>People in service are tied to real posts: ${posts.rows.filter(r=>r.value).map(r=>`${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p><p>Court automation fills empty posts with suitable people at the end of each turn. Turn it off to appoint every post personally.</p><p>Base candidate growth: ${src.total.toFixed(2)} (${src.rows.filter(r=>r.value>0).map(r=>`${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p><p>Careers: people gain experience each turn they serve, more in suitable posts, and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect*100)}% to their effects and lengthens service.</p>`;
+}
 /** R02 — talent pool, people in service, careers, posts and automation. */
 export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0 } = {}) {
   const civ = state.civilizations[civId];
   const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
-  const posts = postsOf(state, civId), cap = activePeopleCap(state, civId);
-  const src = talentSources(state, civId);
+  const cap = activePeopleCap(state, civId);
   const cands = listCandidates(state, civId).sort((a, b) => (b.historical - a.historical) || (b.tier - a.tier) || a.serial - b.serial);
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(cands.length / pageSize));
   const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
   let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
-  h += `<p class="note">People in service are tied to real posts: ${posts.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p>`;
-  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On: empty posts are filled with the best-suited person at the end of each turn.' : 'Off: you appoint every post yourself.'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
+  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On · delegated appointments' : 'Off · manual appointments'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
   for (const g of people.sort((a, b) => (b.tier || 1) - (a.tier || 1))) {
     const p = careerProgress(g);
     const where = g.role === 'none' || !g.role ? 'in reserve' : g.role === 'governor' ? `governor of ${esc(state.cities[g.assignment]?.name ?? g.assignment)}` : g.role === 'general' ? `commands ${esc(state.armies[g.assignment]?.name ?? '')}` : g.role === 'council' ? `council: ${esc(g.assignment)}` : g.role === 'clergy' ? 'serves the faith' : g.role === 'leader' ? "ruler's chief adviser" : esc(g.role);
@@ -69,7 +72,6 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
       </div></details>`;
   }
   h += `<div class="sec" id="talent-pool">TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES</div>`;
-  h += `<p class="note">Base candidate growth: ${src.total.toFixed(2)} (${src.rows.filter(r => r.value > 0).map(r => `${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p>`;
   if (pages > 1) {
     h += `<div class="acts"><button class="act" data-a="talent-page" data-page="${currentPage - 1}" ${currentPage === 0 ? 'disabled' : ''}>PREVIOUS</button>
       <span>Page ${currentPage + 1} of ${pages}</span>
@@ -80,7 +82,6 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
     const t = TRAIT_BY_ID[c.trait];
     h += `<div class="row"><div class="main"><b>${esc(c.name)}${c.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(t?.name || c.trait)} · starts at career tier ${c.tier}</span><span class="cost">Governor: ${fx(t?.governor)} · General: ${fx(t?.general)} · Adviser: ${fx(t?.leader)}</span></div>${orderBtn({ type: 'seek_great_person', candidate: c.serial }, `RECRUIT ✶${recruitCost(state, civId, c.serial)}`, probe)}</div>`;
   }
-  h += `<p class="note">Careers: people gain experience every turn they serve (more in a post that suits them) and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect * 100)}% to their effects and lengthens their service.</p>`;
   return h;
 }
 
