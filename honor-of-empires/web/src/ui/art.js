@@ -690,7 +690,10 @@ export function eraBannerArt(eraId) {
   }
 }
 
-export function cityBannerArt(city, territory) {
+export function cityBannerArt(city, territory, eraId = null) {
+  // A modern or space-age city must not show an ancient granary or timber harbor.
+  // Reuse the established era paintings until dedicated city panoramas are reviewed.
+  if (eraId && ['medieval','renaissance','industrial','world_wars','modern','future'].includes(eraId)) return eraBannerArt(eraId);
   if (city?.buildings?.includes('harbor') || city?.buildings?.includes('shipyard') || territory?.coastal) {
     return `${A}buildings/harbor.webp`;
   }
