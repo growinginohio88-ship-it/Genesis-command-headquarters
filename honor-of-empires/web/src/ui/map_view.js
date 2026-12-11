@@ -34,6 +34,7 @@ import { mapInfo } from './map_info.js';
 import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
+import { armySupplyStatus } from '../sim/war_depth.js';
 import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 1.0
 import { isEncircled } from '../sim/military_xp.js';   // merged from Release 1.0
 import { RIVERS, riverPoints } from '../data/rivers.js';
@@ -539,6 +540,12 @@ export class MapView {
       case 'population': { const v = Math.min(1, Math.log10(1 + t.pop) / 2.2); return `hsl(${40 - v * 40},${40 + v * 45}%,${80 - v * 45}%)`; }
       case 'culture': { if (!t.owner) return UNOWNED; const h = (hashStr(t.cultureId) % 360); return `hsl(${h},45%,${(t.integration ?? 100) < 100 ? 40 : 58}%)`; }
       case 'military': { if (!this.isVisible(g.id)) return '#5c5a55'; if (!t.owner) return UNOWNED; const c = st.cities[g.id]; const w = (c?.walls || 0); const gar = Object.values(c?.garrison || {}).reduce((a, b) => a + b, 0); const v = Math.min(1, (w * 3 + gar) / 12); return `hsl(${civ.isPlayer ? 214 : 0},${30 + v * 50}%,${70 - v * 35}%)`; }
+      case 'supply': {
+        if (!civ) return '#706e62';
+        if (civ.isPlayer) return '#315f72';
+        const r=st.diplomacy?.[[st.playerCivilizationId,t.owner].sort().join('|')];
+        return r?.status==='alliance'?'#547e69':r?.status==='war'?'#80514d':'#716b63';
+      }
       case 'trade': {
         if (!civ) return UNOWNED;
         if (civ.isPlayer) return '#3d6fb8';
@@ -701,6 +708,7 @@ export class MapView {
     this.drawFronts(ctx);
     this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
+    this.drawSupply(ctx);
     this.drawArrows(ctx);
     if (this.cam.z >= LOD.WORK_ICONS) this.drawImprovements(ctx, vis, s);
     this.drawLandmarks(ctx, vis, s);
@@ -1190,6 +1198,31 @@ export class MapView {
     ctx.fillStyle = '#2a2a2a'; ctx.fillRect(x0, y0 + H - 4, W, 4); ctx.fillStyle = full > 0.5 ? '#5fc24a' : full > 0.25 ? '#e3c13b' : '#e0483c'; ctx.fillRect(x0, y0 + H - 4, W * full, 4);
     if (a.generalId) { ctx.fillStyle = '#f6e3a1'; ctx.beginPath(); ctx.arc(x0 + W - 3, y0 + 3, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b1712'; ctx.lineWidth = 1; ctx.stroke(); }
     this.badges.push({ x, y, r: W / 2, armyId: a.id });
+  }
+  /** Only the player's logistics and known port blockades; never expose foreign army routes. */
+  drawSupply(ctx) {
+    const st=this.state;if(this.mode!=='supply'||!st)return;
+    const pid=st.playerCivilizationId;
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    for(const a of Object.values(st.armies||{})){
+      if(a.owner!==pid)continue;
+      const status=armySupplyStatus(st,a), points=status.path.map(pointOf).filter(Boolean).map(p=>this.toScreenFlat(p.x,p.y));
+      if(!points.length)continue;
+      ctx.strokeStyle=status.supplied?(status.kind==='sea'?'#67c9e8':'#9fe29b'):'#f36a63';ctx.lineWidth=3;
+      ctx.setLineDash(status.kind==='sea'?[7,4]:[]);
+      for(let i=1;i<points.length;i++){
+        const p=points[i-1],q=points[i];if(Math.abs(p.x-q.x)>this.CW*.85)continue;
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+      }
+      const p=points[0];ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.stroke();
+      if(!status.supplied){ctx.beginPath();ctx.moveTo(p.x-5,p.y-5);ctx.lineTo(p.x+5,p.y+5);ctx.moveTo(p.x+5,p.y-5);ctx.lineTo(p.x-5,p.y+5);ctx.stroke();}
+    }
+    for(const t of Object.values(st.territories||{})){
+      if(t.owner!==pid||(!t.blockadedBy&&!((t.orbitalBlockadeUntil||0)>st.turn)))continue;
+      const g=pointOf(t.id);if(!g)continue;const p=this.toScreenFlat(g.x,g.y);
+      ctx.strokeStyle='#f6b94d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,12,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
   }
   /** Trade routes: always in TRADE mode; the player's own routes in Political mode when zoomed out. */
   drawTrade(ctx) {
