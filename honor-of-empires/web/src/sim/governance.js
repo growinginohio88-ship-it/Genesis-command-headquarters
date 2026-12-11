@@ -262,12 +262,9 @@ export function advanceGovernance(state, newsFn) {
           g.electionDue = true;
           if (newsFn) newsFn({ kind: 'politics', text: `National Elections are underway in ${civ.displayName}! Open Realm → Leadership to endorse a candidate.`, civIds: [pid], importance: 3 });
         } else {
-          // AI auto-elects
-          const pick = g.candidates[seed % g.candidates.length];
-          g.ruler = { id: pick.id, name: pick.name, age: pick.age, traitId: pick.traitId, role: 'ruler' };
-          g.partyId = pick.partyId;
-          g.nextElectionTurn = (state.turn || 0) + 8;
-          g.electionDue = false;
+          // Same approval, incumbency, outcome effects and cooldown as an unattended player election.
+          const result=resolveElection(state,civ,g,null);
+          newsFn?.({kind:'politics',text:result.summary,civIds:[civ.id],importance:1,public:true});
         }
       }
     }
