@@ -215,7 +215,10 @@ export function localRevoltPressure(state, t, civ) {
   const grievance = (t.integration ?? 100) < 80 || (t.cultureId && capCulture && t.cultureId !== capCulture) || (civ.faith && t.faith && t.faith !== civ.faith) || (t.devastation || 0) >= 30;
   if (!grievance || (t.autonomyUntil || 0) > (state.turn || 0)) return 0;
   const score = restlessness(state, t, civ);
-  return score >= 5 ? Math.min(35, score * 5) : 0;
+  // Only genuinely severe local damage/occupation can endanger an otherwise stable realm.
+  // Cultural or religious difference alone must never impose a large instability penalty.
+  const severe=(t.integration??100)<65||(t.devastation||0)>=35;
+  return score >= 5 ? Math.min(severe?50:30, score * (severe?5.5:5)) : 0;
 }
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
 export function rebelStrength(t) {
@@ -309,7 +312,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     // path to rebellion instead of an indefinitely unlucky random roll.
     const candidates=[];
     for(const t of owned){
-      if(stab>=70||t.revolt||martial||(t.autonomyUntil||0)>now){delete t.revoltRisk;continue;}
+      if(t.revolt||martial||(t.autonomyUntil||0)>now){delete t.revoltRisk;continue;}
       const score=restlessness(state,t,civ),pressure=localRevoltPressure(state,t,civ);
       const local=stab>=REBELS.threshold&&pressure>0&&stab-pressure<35;
       const dangerous=!t.revolt&&!martial&&(t.autonomyUntil||0)<=now&&score>=REBELS.minScore&&(stab<REBELS.threshold||local);
