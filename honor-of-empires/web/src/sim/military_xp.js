@@ -10,7 +10,6 @@
 import { townEffects } from './towns.js';
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill, isArmyInSupply } from './war_depth.js';
-import { zonesOf } from './sea.js';
 import { isArmorUnit } from './warfare_24.js';
 
 export const EQUIP_TIERS = [
@@ -249,42 +248,15 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
 
 /**
  * Hearts of Iron III-style Encirclement / Out-of-Supply check.
- * A land army in hostile territory with no adjacent friendly/allied land (and no friendly coastal supply)
+ * A land army cut off under the shared logistics route rules
  * is encircled: -25% combat power and zero manpower reinforcement until relieved.
  */
 export function isEncircled(state, army, terrFn) {
-  if (!army || !army.territoryId || !terrFn) return false;
-  const units = army.units || {};
-  const activeUnits = Object.entries(units).filter(([, n]) => n > 0);
-  const isFleet = activeUnits.length > 0 && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval);
-  if (isFleet) return false;
-  const tid = army.territoryId;
-  const t = state.territories?.[tid];
-  if (!t) return false;
-  const friendlyOwner = (oid) => {
-    if (!oid) return false;
-    if (oid === army.owner) return true;
-    const key = [army.owner, oid].sort().join('|');
-    return state.diplomacy?.[key]?.status === 'alliance';
-  };
-  if ((t.orbitalBlockadeUntil || 0) > (state.turn || 0)) return true;
-  if (friendlyOwner(t.owner)) return false;
-  const geo = terrFn(tid);
-  if (!geo) return false;
-  // Adjacent friendly/allied territory maintains supply line
-  if ((geo.adj || []).some(nid => friendlyOwner(state.territories?.[nid]?.owner))) return false;
-  // Coastal territory stays supplied only by an actual friendly fleet in one of
-  // this territory's adjacent sea zones. A remote or empty army is not a supply line.
-  if (geo.coastal) {
-    const nearbyZones = new Set(zonesOf(tid));
-    const hasNearbyFleet = Object.values(state.armies || {}).some(x => {
-      if (x.owner !== army.owner || !nearbyZones.has(x.territoryId)) return false;
-      const active = Object.entries(x.units || {}).filter(([, n]) => n > 0);
-      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
-    });
-    if (hasNearbyFleet) return false;
-  }
-  return true;
+  if (!army?.territoryId || !terrFn) return false;
+  const activeUnits = Object.entries(army.units || {}).filter(([, n]) => n > 0);
+  if (activeUnits.length && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval)) return false;
+  if (!state.territories?.[army.territoryId] || !terrFn(army.territoryId)) return false;
+  return !isArmyInSupply(state,army);
 }
 
 /** Build 2.9: Advance attached Commander across 10 Ranks (1–5 Silver Stars -> 1–5 Gold Stars). */
