@@ -1322,12 +1322,12 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
-  const winLoss = (0.025 + 0.08 * ratio) * phaseRules.loss, loseLoss = (0.05 + 0.12 * (1 - ratio)) * phaseRules.loss;
+  const winLoss = (0.025 + 0.05 * ratio) * phaseRules.loss, loseLoss = (0.08 + 0.09 * (1 - ratio)) * phaseRules.loss;
   const aSup = supportOf(au), dSup = supportOf(du);
-  const trenchLv = s.territories?.[tid]?.fieldWorks?.trenches || 0;
+  const trenchLv = s.territories?.[tid]?.owner === dCiv ? (s.territories?.[tid]?.fieldWorks?.trenches || 0) : 0;
   const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
-  const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
+  const dMed = (1 + dSup.casualtyPct / 100) / (1 + 0.14 * trenchLv);
   const aTraining=engagementTrainingAward(s,engagement,aCiv,attackerAhead,0.7+ratio),dTraining=engagementTrainingAward(s,engagement,dCiv,!attackerAhead,0.7+ratio);
   const trainedCommanders=new Set();
   for (const army of att) {

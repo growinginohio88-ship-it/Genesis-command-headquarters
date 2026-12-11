@@ -290,7 +290,8 @@ export function territoryYield(state, tid) {
   wood *= 1 + ((cm.woodPct || 0) + (tm.woodPct || 0)) / 100;
   let stone = BALANCE.stoneBasePerYear + (tm.stone || 0) + (mt.terrain === 'mountains' ? 0.3 + (tm.stone ? 0.6 : 0) : 0);
   stone *= 1 + ((cm.stonePct || 0) + (tm.stonePct || 0)) / 100;
-  const tax = (civ?.taxRate ?? 50) / 50; // 50% is neutral
+  const landRate = civ?.taxRate ?? 50;
+  const tax = (landRate > 75 ? 75 + (landRate - 75) * 0.35 : landRate) / 50; // diminishing revenue above 75%
   const blockaded = !!t.blockadedBy;
   const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
   let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100);

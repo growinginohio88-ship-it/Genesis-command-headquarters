@@ -349,6 +349,10 @@ export function planAI(s, expectedTurn) {
     const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
     const emit = (o) => {
+      if (story && o.type==='diplomacy' && o.action==='declare_war' && s.civilizations[o.targetCivId]?.isPlayer) {
+        const target=o.targetCivId;
+        if (Object.values(s.civilizations).some(other=>other.alive && other.id!==id && other.id!==target && atWar(s,other.id,target)) || orders.some(q=>q.civId!==id&&q.type==='diplomacy'&&q.action==='declare_war'&&q.targetCivId===target)) return false;
+      }
       if(o.type==='diplomacy'&&o.action==='declare_war'&&!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
       const order = { orderId: `ai-${expectedTurn}-${id}-${String(seq++).padStart(4, '0')}`, expectedTurn, civId: id, ...o };
       if (validateOrder(order, s, orders) === true) { orders.push(order); return true; }

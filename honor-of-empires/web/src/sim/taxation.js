@@ -36,7 +36,8 @@ export function setTax(state, civId, kind = 'land', rate) {
 /** Tariffs: { goldMult on trade gold, tradePct on route value, stability } */
 export function tariffEffects(civ) {
   const t = taxesOf(civ).trade, d = t - TAX_KINDS.trade.neutral;
-  return { goldMult: 1 + d * TARIFFS.goldPerPoint / 100, tradePct: d > 0 ? d * TARIFFS.tradePctPerPoint : 0, stability: d > 0 ? -round1(d * TARIFFS.stabilityPerPoint) : 0 };
+  const effective = d > 25 ? 25 + (d - 25) * 0.35 : d;
+  return { goldMult: 1 + effective * TARIFFS.goldPerPoint / 100, tradePct: d * TARIFFS.tradePctPerPoint, stability: d > 0 ? -round1(d * TARIFFS.stabilityPerPoint) : 0 };
 }
 /** Tithe gold a year from a population. */
 export function titheGold(civ, pop) {
@@ -205,6 +206,10 @@ export function aiTreasuryOrders(state, civId, grossPerTurn) {
   else if (!civ.debt && (st.gold || 0) < 40 && grossPerTurn > 20 && inflationOf(civ) < 10) {
     const amount = Math.floor(Math.min(loanLimit(state, civId, grossPerTurn), grossPerTurn * 3));
     if (canTakeLoan(state, civId, amount, grossPerTurn) === true) out.push({ type: 'take_loan', amount });
+  }
+  if (knows(state,civId,'currency') && Object.entries(state.diplomacy || {}).some(([key,r])=>key.split('|').includes(civId)&&r.trade)) {
+    const desired=(civ.stability??60)<45?25:(st.gold||0)<Math.max(40,grossPerTurn*2)?65:50;
+    if (Math.abs(taxesOf(civ).trade-desired)>=10) out.push({type:'set_tax',kind:'trade',rate:desired});
   }
   if (civ.faith && !titheBlocked(civ) && taxesOf(civ).church === 0 && (civ.stability ?? 60) >= 65) out.push({ type: 'set_tax', kind: 'church', rate: 20 });
   if (civ.faith && taxesOf(civ).church > 0 && (civ.stability ?? 60) < 40) out.push({ type: 'set_tax', kind: 'church', rate: 0 });
