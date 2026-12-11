@@ -143,13 +143,18 @@ function acceptsPeace(s, civId, otherId, idx = null) {
  * All selected routes still pass the ordinary army_move validator. */
 export function planDelegatedFleetOrder(s, fleet, enemyHarbors, ownPorts) {
   const id=fleet.owner;
-  if(!isFleet(fleet)||!delegatedCommandActive(s,fleet)||fleet.order||fleetTransportCapacity(fleet)>0||!knows(s,id,'sailing'))return null;
+  if(!isFleet(fleet)||!delegatedCommandActive(s,fleet)||!knows(s,id,'sailing'))return null;
   if(Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(fleet.id)))return null;
+  const recovering=fleet.lowSupply||(fleet.morale??70)<40;
+  // Only interrupt the commander's own blockade. Never cancel player orders or a retreat.
+  if(fleet.order&&!(recovering&&fleet.order.delegatedCommand&&fleet.order.stance==='attack'))return null;
   const routes=(targets)=>targets.map(targetId=>({targetId,path:findFleetPath(s,id,fleet.territoryId,targetId)})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.targetId.localeCompare(b.targetId));
-  const home=()=>routes(ownPorts.filter(t=>s.territories[t.id]?.owner===id&&hasHarbor(s,t.id)).map(t=>t.id))[0];
-  if(fleet.lowSupply||(fleet.morale??70)<40){
+  const home=()=>routes(ownPorts.filter(t=>s.territories[t.id]?.owner===id&&hasHarbor(s,t.id)&&!s.territories[t.id].blockadedBy&&!s.cities[t.id]?.siege).map(t=>t.id))[0];
+  if(recovering){
     const p=home();return p&&p.targetId!==fleet.territoryId?{type:'army_move',armyId:fleet.id,targetId:p.targetId,stance:'move'}:null;
   }
+  // Healthy troop transports remain available for lift rather than blockade duty.
+  if(fleetTransportCapacity(fleet)>0)return null;
   const targets=[...new Set(enemyHarbors.filter(t=>s.territories[t.id]?.owner&&atWar(s,id,s.territories[t.id].owner)&&hasHarbor(s,t.id)).flatMap(t=>zonesOf(t.id)))];
   const target=routes(targets)[0];
   return target?{type:'army_move',armyId:fleet.id,targetId:target.targetId,stance:'attack'}:null;
@@ -867,8 +872,9 @@ export function planAI(s, expectedTurn) {
       if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
     for (const a of (armiesByOwner.get(id) || [])) {
-      if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || frontOf(s, a.id)) continue;
       if(isFleet(a)){const command=planDelegatedFleetOrder(s,a,enemyTerr,mineT);if(command)emit(command);continue;}
+      if(a.order)continue;
       if(isAirGroup(a)){const command=planDelegatedAirOrder(s,a);if(command)emit(command);continue;}
       if(!enemies.length)continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
