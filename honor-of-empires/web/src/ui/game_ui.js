@@ -246,7 +246,7 @@ export class GameUI {
       const action=e.target.closest('[data-a]');if(action){this.$('map-military-box').hidden=true;this.$('f-military').setAttribute('aria-expanded','false');this.onSheetClick(e);}
     });
     const modes = this.$('modes');
-    modes.innerHTML = ['political', 'terrain', 'population', 'culture', 'military', 'trade', 'faith', 'resources'].map(m => `<button data-mode="${m}" aria-pressed="${m === 'political'}">${m.toUpperCase()}</button>`).join('');
+    modes.innerHTML = ['political', 'terrain', 'population', 'culture', 'military', 'trade', 'supply', 'faith', 'resources'].map(m => `<button data-mode="${m}" aria-pressed="${m === 'political'}">${m.toUpperCase()}</button>`).join('');
     this.$('f-modes').addEventListener('click', () => { modes.hidden = !modes.hidden; });
     modes.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; this.map.setMode(b.dataset.mode); this.legend(b.dataset.mode); modes.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); modes.hidden = true; });
     this.$('sheet-b').addEventListener('toggle', e => {
@@ -984,7 +984,10 @@ export class GameUI {
     const pillsHtml = `<div class="rec-pills">` + availableBranches.map(b => `<button class="rpill ${this.recruitBranch === b.id ? 'on' : ''}" data-a="recruit-branch" data-b="${b.id}">${b.icon} ${esc(b.name)} <em>${counts[b.id] || 0}</em></button>`).join('') + `</div>`;
 
     this._lastRecruitUnits = units;
-    return cityTabs(tid, 'recruit') + tplHtml + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
+    const city=st.cities[tid];
+    const defenses=availableBuildings(st,tid).filter(b=>b.effects?.walls).map(b=>{const o={type:'build',territoryId:tid,buildingId:b.id};const ok=this.probe(o);return '<div class="row"><div class="main"><b>'+esc(b.name)+'</b><span class="cost">'+esc(costText(b.cost))+'</span></div><button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(ok===true?'':'disabled')+'>BUILD</button></div>';}).join('');
+    const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+' · Walls '+esc(WALL_NAME[city.walls]||'None')+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses+'<div class="sec">RECRUIT</div>';
+    return cityTabs(tid, 'recruit') + (this.recruitDestination?'':garrison) + tplHtml + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
   }
   updateRecruitQuantity(input) {
     const id=input.dataset.recQty,u=UNIT_BY_ID[id];if(!u)return;
@@ -1948,6 +1951,7 @@ export class GameUI {
       el.hidden = false;
       return;
     }
+    if(mode==='supply') { el.innerHTML='<b>SUPPLY &amp; BLOCKADES</b><div><span class="swatch" style="background:#9fe29b"></span>Supplied army / land link</div><div><span class="swatch" style="background:#67c9e8"></span>Fleet supply link</div><div><span class="swatch" style="background:#f36a63"></span>Cut-off force</div><div><span class="swatch" style="background:#f6b94d"></span>Blockaded port / territory</div><div class="dim">Local supplies can sustain a force even when its port is blocked.</div>';el.hidden=false;return; }
     if (mode !== 'faith') { el.hidden = true; return; }
     const land = {}; for (const t of Object.values(this.st.territories)) if (t.faith) land[t.faith] = (land[t.faith] || 0) + 1;
     el.innerHTML = `<b>FAITHS</b>` + Object.entries(land).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => `<div><span class="swatch" style="background:${faithColor(FAITH_BY_ID[id])}"></span>${esc(FAITH_BY_ID[id]?.name ?? id)} <i>${n}</i></div>`).join('') + '<div class="dim">Darker: lands not of their ruler\u2019s faith</div>';
