@@ -31,7 +31,7 @@ import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './worl
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
+import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet } from './sea.js';
 import { planAI } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
@@ -1084,10 +1084,7 @@ function militaryUpdates(s) {
 }
 /** The owner of enemy galleys that hold tid against civId (no friendly or allied ships there). */
 function fleetBlocker(s, civId, tid) {
-  const here = Object.values(s.armies).filter(x => x.territoryId === tid && isFleet(x));
-  const enemy = here.find(x => atWar(s, civId, x.owner));
-  if (!enemy) return null;
-  return here.some(x => x.owner === civId || allied(s, civId, x.owner)) ? null : enemy.owner;
+  return navalZoneBlocker(s,civId,tid);
 }
 function moveFleet(s, a) {
   const path = findFleetPath(s, a.owner, a.territoryId, a.order.targetId);
@@ -1104,7 +1101,7 @@ function moveFleet(s, a) {
 function updateBlockades(s) {
   const pl = s.playerCivilizationId;
   const fleetsAt = new Set();
-  for (const a of Object.values(s.armies)) if (isFleet(a)) fleetsAt.add(a.territoryId);
+  for (const a of Object.values(s.armies)) if (activeNavalFleet(a)) fleetsAt.add(a.territoryId);
   for (const t of Object.values(s.territories)) {
     const was = t.blockadedBy || null;
     let now = null;
