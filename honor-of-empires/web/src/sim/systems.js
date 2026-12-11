@@ -21,7 +21,7 @@ import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
  * Turn systems plugged into the approved GameCore pipeline (baseline §3, steps 4–11, 13).
  * Every system mutates only the working state GameCore hands it.
  */
-import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
+import { difficultyOf, AIR, ORG, IDEOLOGY, RAIL, FRONT, COLONY, ASSIMILATION, TACTICS, TACTIC_RULES, FEUDAL, GOVERNMENT_BY_ID, LAW_BY_ID, BALANCE, BUILDING_BY_ID, completedBuildingList, UNIT_BY_ID, TECH_BY_ID, TECHS, ERA_BY_ID, ERAS, CITY_LEVELS, GOVERNMENTS, ROAD, TRADE, SIEGE } from '../data/rules.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { nationalFoodCap, resolveStrategicEconomy } from './resource_flow.js';
@@ -804,8 +804,7 @@ function complete(s, t, city, item) {
   const civ = s.civilizations[t.owner];
   if (item.kind === 'building') {
     const b = BUILDING_BY_ID[item.id];
-    if (b.replaces) city.buildings = city.buildings.filter(x => x !== b.replaces);
-    city.buildings.push(item.id);
+    city.buildings = completedBuildingList(city.buildings,item.id);
     const before = city.walls || 0;
     city.walls = Math.max(0, ...city.buildings.map(x => BUILDING_BY_ID[x]?.effects?.walls || 0));
     if (city.walls > before) city.wallHp = 100;
