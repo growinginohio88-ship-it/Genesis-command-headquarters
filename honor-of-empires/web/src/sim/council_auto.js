@@ -105,7 +105,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
       const mission=targets[0]||foreignTargets[0];
       if(mission){
         const q=quoteReligiousMission(state,pid,mission.id);
-        const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:mission.owner!==pid};
+        const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:mission.owner!==pid,targetOwner:mission.owner};
         if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,payload,q.cost,'steward')){
           const result=runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
           if(result.ok){invalidateMods(pid);newsFn?.({kind:'faith',text:result.summary,civIds:[pid],territoryId:mission.id,importance:1});}
