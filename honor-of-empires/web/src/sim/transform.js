@@ -72,7 +72,9 @@ export function applyTransformation(state, civId, nodeId) {
     state.resources[civId].influence -= n.cost.influence;
     // A custom name the player typed is kept as a prefix-free rename only if they never renamed; simplest rule: take the new form's name.
     civ.displayName = n.name;
-    if (n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
+    civ.nodeId = n.id; // display identity tracks the actual evolved nation, not its founding roster
+    if (!civ.customBanner && n.flag) civ.flagDescription = n.flag;
+    if (!civ.customBanner && n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
     // master bundle evolution state: the nation's government becomes available, and (once a state faith exists) its faith
     const gov = n.bundleGov && Object.values(GOVERNMENT_BY_ID).find(g => g.bundle === n.bundleGov);
     if (gov && !(civ.unlockedGovs || []).includes(gov.id)) civ.unlockedGovs = [...(civ.unlockedGovs || []), gov.id];
