@@ -532,7 +532,6 @@ function validateBody(o, state, civ, dup) {
     }
     case 'set_army_auto': {
       const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
-      if (isFleet(a)) return 'Fleets are commanded by hand';
       if (o.enabled && !a.generalId && !dup.any(p => p.type === 'assign_gp' && p.role === 'general' && p.targetId === o.armyId)) return 'Choose a general first: a leader commands an automated army';
       return true;
     }
@@ -960,7 +959,7 @@ export function assignGreatPerson(state, o) {
   gp.role = o.role; gp.assignment = null;
   if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
   if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
-  if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; if(!isFleet(a)){ a.auto=true; a.battleControl='delegate'; } gp.assignment = o.targetId; }
+  if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; a.auto=true; a.battleControl='delegate'; gp.assignment = o.targetId; }
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
 }
 
