@@ -88,15 +88,15 @@ test('dated snapshots preserve source assigned territory ownership and leave gap
  }
  for(const era of ['ancient','bronze','future'])assert.equal(datedScenarioNations(era).length,0);
 });
-test('starting resources and difficulty change actual opening stocks; custom nation choices persist',()=>{
+test('starting resources change opening stocks; difficulty preserves equal rules; custom nation choices persist',()=>{
  const base={seed:18,aiDensity:'Low',nationSize:'Multiple',placement:'Historical',startEra:'iron',selectedNationId:'nat_iron_081',people:'Coastal People',difficulty:'Classic',startingResources:'Standard',customColorHex:'#abcdef',customCapitalName:'Nova Roma',customFlagMotif:'Golden eagle',customTraits:['test-trait'],naturalDisasters:false,wondersEnabled:false,eventsMode:'Off',pace:'Slow'};
  function make(overrides){const settings={...base,...overrides};const p=previewWorld(settings);return createInitialState({seed:p.seed,settings,playerName:'Nova Rome',people:settings.people,homelandId:p.eligible[0],world:p.world});}
  const standard=make({}),modest=make({startingResources:'Modest'}),rich=make({startingResources:'Abundant'}),sandbox=make({startingResources:'Sandbox'}),story=make({difficulty:'Story'}),grand=make({difficulty:'Grandmaster'});
  const gold=s=>s.resources['civ-player'].gold;
  assert.ok(gold(modest)<gold(standard)&&gold(standard)<gold(rich)&&gold(rich)<gold(sandbox));
- assert.ok(gold(story)>gold(standard));
+ assert.equal(gold(story),gold(standard));
  const aiGold=s=>s.resources[Object.keys(s.civilizations).find(id=>id!=='civ-player')].gold;
- assert.ok(aiGold(grand)>aiGold(standard));
+ assert.equal(aiGold(grand),aiGold(standard));
  const c=standard.civilizations['civ-player'];assert.equal(c.displayName,'Nova Rome');assert.equal(c.flagDescription,'Golden eagle');
  assert.equal(standard.cities[c.capitalId].name,'Nova Roma');
  for(const k of ['naturalDisasters','wondersEnabled','eventsMode','pace'])assert.equal(standard.meta.settings[k],base[k]);
