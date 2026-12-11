@@ -3045,16 +3045,20 @@ export class GameUI {
   openBannerCustomizer() {
     const civ = this.player();
     const swatches = ['#2b5da8', '#a82b32', '#26734d', '#b88a28', '#6b3fa0', '#c45b28', '#2a7b88', '#3c4352'];
+    const [h,s,l]=Array.isArray(civ.color)?civ.color:[civ.color?.h??214,civ.color?.s??70,civ.color?.l??48];
+    const lum=l/100,amp=(s/100)*Math.min(lum,1-lum);
+    const chan=n=>{const k=(n+h/30)%12;return Math.round(255*(lum-amp*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};
+    const initialHex='#'+chan(0)+chan(8)+chan(4);
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<div class="card"><h2>CUSTOMIZE BANNER</h2><div class="yr">${esc(civ.displayName.toUpperCase())}</div>
       <div class="sec">REALM COLOR</div>
-      <div class="swatch-row">${swatches.map(hex => `<button class="color-swatch" data-hex="${hex}" style="background:${hex}" aria-label="${hex}"></button>`).join('')}<input type="color" id="banner-hex" value="#2b5da8" aria-label="Custom color"></div>
+      <div class="swatch-row">${swatches.map(hex => `<button class="color-swatch" data-hex="${hex}" style="background:${hex}" aria-label="${hex}"></button>`).join('')}<input type="color" id="banner-hex" value="${initialHex}" aria-label="Custom color"></div>
       <div class="sec">HERALDIC MOTIF</div>
       <input type="text" id="banner-motif" class="text-in" maxlength="64" value="${esc(civ.flagDescription || '')}" placeholder="e.g. Golden eagle on crimson field">
       <p class="note">Keywords like eagle, sun, star, cross, crescent, lion, crown, tree, anchor, or wave automatically shape your flag emblem.</p>
       <div class="acts" style="justify-content:center;margin-top:12px"><button class="act" data-cancel>CANCEL</button><button class="act primary" data-apply>APPLY AT END TURN</button></div>
     </div>`;
-    let chosenHex = '#2b5da8';
+    let chosenHex = initialHex;
     m.querySelectorAll('.color-swatch').forEach(b => b.addEventListener('click', () => {
       chosenHex = b.dataset.hex; m.querySelector('#banner-hex').value = chosenHex;
       m.querySelectorAll('.color-swatch').forEach(x => x.classList.toggle('on', x === b));
