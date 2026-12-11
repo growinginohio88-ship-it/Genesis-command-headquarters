@@ -55,6 +55,7 @@ test('land supply cannot pass through enemy-controlled territory', () => {
   const [armyTid, hostileMid, friendlyEnd] = path;
   const state = emptyState('enemy');
   state.territories[friendlyEnd].owner = 'observer';
+  state.civilizations.observer={capitalId:friendlyEnd};state.cities[friendlyEnd]={buildings:[]};
   const army = { owner: 'observer', territoryId: armyTid, units: { spearmen: 2 } };
   assert.equal(isArmyInSupply(state, army), false,
     'a hostile-controlled intermediate territory must block the supply corridor');
@@ -75,7 +76,9 @@ test('land supply cannot pass through enemy-controlled territory', () => {
 
   state.territories[hostileMid].owner = 'enemy';
   state.territories[hostileMid].owner = 'observer';
-  assert.equal(isArmyInSupply(state, army), true, 'adjacent friendly land supplies the army');
+  assert.equal(isArmyInSupply(state, army), true, 'friendly corridor to capital supplies the army');
+  state.cities[friendlyEnd].ruins=true;assert.equal(isArmyInSupply(state,army),false);
+  state.cities[hostileMid]={buildings:['storehouse']};assert.equal(isArmyInSupply(state,army),true);
 });
 
 test('a remote or empty fleet cannot prevent coastal encirclement', () => {

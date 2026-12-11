@@ -46,58 +46,77 @@ export const GOLD_SKILLS = {
 const LOGISTICS_IDS = new Set(['supply_train', 'ox_supply_train', 'quartermaster_train', 'logistics_battalion']);
 const HEAVY_BOMBARD_RE = /dreadnought|battleship|aegis_cruiser|carrier|bomb_ketch|man_of_war|void_cruiser|aegis_orbital/;
 
-/** One source of truth for supply effects and the supply map. Paths are actual reachable sources,
- * not decorative lines to the capital. Friendly local land remains locally supplied even if its port is blockaded.
- */
-export function armySupplyStatus(state, army) {
-  const tid=army?.territoryId;
+/** Real land sources and a bounded corridor. Frozen UI snapshots may safely cache paths;
+ * mutable combat state is always queried fresh after ownership or army movement changes. */
+const supplyCache=new WeakMap();
+const DEPOTS=new Set(['storehouse','barracks','harbor']);
+function calculateArmySupply(state,army) {
+  const tid=army?.territoryId,cid=army?.owner;
   const result=(supplied,kind,path=[])=>({supplied,kind,path});
-  if (!tid) return result(false,'unknown');
+  if(!tid||!cid)return result(false,'unknown');
+  if(isZone(tid)){const path=navalSupplyPath(state,cid,tid);return path?result(true,'sea',path):result(false,'cut',[tid]);}
   const territory=state.territories?.[tid];
-  if (!isZone(tid) && (territory?.orbitalBlockadeUntil || 0) > (state.turn || 0)) return result(false,'orbital_blockade',[tid]);
-  if (isZone(tid)) {const path=navalSupplyPath(state,army.owner,tid);return path?result(true,'sea',path):result(false,'cut',[tid]);}
-  const units=army.units||{};
-  if ((units.orbital_logistics_u||0)>0) return result(true,'orbital',[tid]);
-  const cid=army.owner;
-  const friendly=(id)=>{
-    const owner=state.territories?.[id]?.owner;
-    return !!owner&&(owner===cid||state.diplomacy?.[[cid,owner].sort().join('|')]?.status==='alliance');
+  if(!territory)return result(false,'unknown');
+  if((territory.orbitalBlockadeUntil||0)>(state.turn||0))return result(false,'orbital_blockade',[tid]);
+  const relation=id=>id===cid?'own':state.diplomacy?.[[cid,id].sort().join('|')]?.status;
+  const friendly=id=>['own','alliance'].includes(relation(state.territories?.[id]?.owner));
+  const hostile=new Set();
+  for(const a of Object.values(state.armies||{}))if(a.owner!==cid&&relation(a.owner)==='war'&&Object.entries(a.units||{}).some(([u,n])=>n>0&&!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air))hostile.add(a.territoryId);
+  const blocked=id=>hostile.has(id)||(state.territories?.[id]?.orbitalBlockadeUntil||0)>(state.turn||0);
+  const source=id=>{
+    if(!friendly(id)||blocked(id))return false;
+    const t=state.territories[id],city=state.cities?.[id];
+    if(city?.ruins||city?.siege)return false;
+    if(state.civilizations?.[t.owner]?.capitalId===id&&city)return true;
+    return !!city?.buildings?.some(b=>DEPOTS.has(b)&&(b!=='harbor'||!t.blockadedBy));
   };
-  if (friendly(tid)) return result(true,'local',[tid]);
-  const zones=zonesOf(tid)||[];
-  for(const fleet of Object.values(state.armies||{})){
-    if((fleet.owner!==cid&&state.diplomacy?.[[cid,fleet.owner].sort().join('|')]?.status!=='alliance')||!zones.includes(fleet.territoryId))continue;
-    if(activeNavalFleet(fleet)){
-      const path=navalSupplyPath(state,cid,fleet.territoryId);
-      if(path)return result(true,'sea',[tid,...path]);
-    }
-  }
+  if(source(tid))return result(true,'local',[tid]);
+  const units=army.units||{};
+  if((units.orbital_logistics_u||0)>0&&state.research?.[cid]?.known?.includes('orbital_logistics')&&(state.space?.[cid]?.colonies||[]).some(col=>col.arriveTurn<=state.turn)&&(state.resources?.[cid]?.helium3||0)>0)return result(true,'orbital',[tid]);
   const hasLog=Object.keys(units).some(u=>units[u]>0&&LOGISTICS_IDS.has(u));
-  const roadBonus=(territory?.roads||0)>=1?1:0;
-  const yamBonus=CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach||0;
-  const enemyWoodland=territory?.terrain==='woodland'&&PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
-  const maxSteps=((hasLog?4:2)+roadBonus+yamBonus)*(enemyWoodland&&territory.owner!==cid?0.8:1);
-  const visited=new Set([tid]), parent=new Map();
-  let frontier=[tid];
-  for(let step=0;step<maxSteps&&frontier.length;step++){
-    const next=[];
-    for(const cur of frontier){
-      for(const nb of terr(cur)?.adj||[]){
-        if(visited.has(nb))continue;
-        visited.add(nb); parent.set(nb,cur);
-        if(friendly(nb)){
-          const path=[nb];let p=nb;while(p!==tid){p=parent.get(p);path.push(p);}
-          return result(true,'land',path.reverse());
-        }
-        if(state.territories?.[nb]?.owner)continue;
-        next.push(nb);
-      }
+  const yam=CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach||0;
+  const woodland=territory.terrain==='woodland'&&PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
+  const exposed=Math.max(1,Math.floor(((hasLog?4:2)+(territory.roads>=1?1:0)+yam)*(woodland&&territory.owner!==cid?0.8:1)));
+  // An expedition can cross a limited number of neutral tiles; connected friendly corridors
+  // may stretch across the homeland. Hostile control/armies and orbital blockades cut them.
+  const queue=[{id:tid,open:friendly(tid)?0:1,depth:0}],visited=new Map([[tid,friendly(tid)?0:1]]),parent=new Map();
+  let found=null;
+  for(let i=0;i<queue.length&&i<1600;i++){
+    const {id,open,depth}=queue[i];if(depth>=64)continue;
+    for(const n of terr(id)?.adj||[]){
+      const t=state.territories?.[n];
+      if(!t||blocked(n)||(!friendly(n)&&t.owner))continue;
+      const nextOpen=open+(friendly(n)?0:1);
+      if(nextOpen>exposed||(visited.get(n)??Infinity)<=nextOpen)continue;
+      visited.set(n,nextOpen);parent.set(n,id);
+      if(source(n)){found=n;break;}
+      queue.push({id:n,open:nextOpen,depth:depth+1});
     }
-    frontier=next;
+    if(found)break;
   }
-  return result(false,territory?.blockadedBy?'port_blockade':'cut',[tid]);
+  if(found){const path=[found],seen=new Set(path);while(path[0]!==tid){const n=parent.get(path[0]);if(!n||seen.has(n))break;seen.add(n);path.unshift(n);}if(path[0]===tid)return result(true,'land',path);}
+  // Coastal expeditions retain the existing real sea-lane and operational harbor rules.
+  const zones=zonesOf(tid)||[];
+  if(zones.length)for(const fleet of Object.values(state.armies||{})){
+    if(!['own','alliance'].includes(relation(fleet.owner))||!zones.includes(fleet.territoryId)||!activeNavalFleet(fleet))continue;
+    const path=navalSupplyPath(state,cid,fleet.territoryId);if(path)return result(true,'sea',[tid,...path]);
+  }
+  return result(false,territory.blockadedBy?'port_blockade':'cut',[tid]);
 }
-export function isArmyInSupply(state, army) { return armySupplyStatus(state,army).supplied; }
+export function armySupplyStatus(state,army){
+  if(!Object.isFrozen(state))return calculateArmySupply(state,army);
+  let cache=supplyCache.get(state);if(!cache){cache=new WeakMap();supplyCache.set(state,cache);}
+  if(!army||typeof army!=='object')return calculateArmySupply(state,army);
+  if(!cache.has(army))cache.set(army,calculateArmySupply(state,army));return cache.get(army);
+}
+export function isArmyInSupply(state, army) {return armySupplyStatus(state,army).supplied;}
+/** Stored supply reserve drains across two turns, resets on relief, never double ticks. */
+export function refreshArmySupply(state,army){
+  const supplied=isArmyInSupply(state,army),turn=state.turn||0;
+  if(supplied){army.supplyCutTurns=0;army.lowSupply=false;}
+  else {if(army.lastSupplyTurn!==turn)army.supplyCutTurns=Math.min(3,(army.supplyCutTurns||0)+1);army.lowSupply=true;}
+  army.lastSupplyTurn=turn;return supplied;
+}
 
 /** Check if friendly/allied heavy warships offshore provide Shore Bombardment (+15% coastal attack). */
 export function hasShoreBombardment(state, civId, tid) {
@@ -163,7 +182,7 @@ export function archiveFallenHero(state, gp, yearStr = '') {
 export function updateWarDepthTurn(state) {
   // 1. Update army supply flags
   for (const a of Object.values(state.armies || {})) {
-    a.lowSupply = !isArmyInSupply(state, a);
+    refreshArmySupply(state,a);
   }
   // 2. Update War Exhaustion (0..100)
   for (const civ of Object.values(state.civilizations || {})) {

@@ -558,8 +558,8 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (!attacking && terrainId && !naval && !air && state.territories[terrainId]?.owner === civId) pct += territoryMods(state, terrainId).unitStrength || 0;
   const doc = eraWarfareBonus(state, civId, units, { attacking, vs, naval, air });
   if (doc.pct) pct += doc.pct;
-  if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25;
-  if (army && !naval && !air && army.lowSupply) pct -= 20;
+  if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
+  if (army && !naval && !air && army.lowSupply) pct -= 20 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
   if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;

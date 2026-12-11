@@ -203,7 +203,7 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
   for (const {army,owner,satellite} of holders) {
     if (!army?.hp || !army.units) continue;
     const t = state.territories?.[army.territoryId];
-    if (!satellite&&(!t || t.owner !== owner)) continue;
+    if (!satellite&&(!t || t.owner !== owner || !isArmyInSupply(state,army))) continue;
     const city = state.cities?.[army.territoryId];
     if (city?.siege) continue;
     const res = state.resources?.[owner];

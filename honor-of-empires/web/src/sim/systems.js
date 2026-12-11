@@ -4,7 +4,7 @@ import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionStat
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
-import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
+import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel, sharedCombatProfile, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagedArmies, applyDisengagementLosses, logBattleRound } from './battle_command.js';
 import { ROUGH } from '../data/combat.js';
@@ -984,7 +984,7 @@ function militaryUpdates(s) {
   planFronts(s);
   buildDelegatedTrenches(s);
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
-  for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
+  for (const army of Object.values(s.armies || {})) refreshArmySupply(s,army);
   advanceFrontOperations(s);
   recoverCarrierAirWings(s);
   recoverDisplacedAirGroups(s);

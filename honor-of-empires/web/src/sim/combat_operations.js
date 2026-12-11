@@ -224,7 +224,7 @@ export function combatResolveForArmy(state, army) {
   if (!army) return 0;
   const morale = clamp(Number(army.morale ?? 70), 0, 100);
   const fatigue = clamp(Number(army.fatigue ?? 0), 0, 100);
-  const supply = army.lowSupply ? 38 : 100;
+  const supply = army.lowSupply ? 100-62*Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3)) : 100;
   const organization = clamp(Number(army.organization ?? 70), 0, 100);
   const condition = survivingCondition(army);
   const conditionScore = condition ? condition * 100 : 0;
