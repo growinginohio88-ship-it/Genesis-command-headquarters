@@ -15,7 +15,7 @@ import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, ex
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
 import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine } from '../sim/warfare_24.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, MARKET_PRICES, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
 import { commanderRankBadgeSvg, commanderRankFromGp } from './rank_badges.js';
@@ -2092,13 +2092,14 @@ export class GameUI {
         + `<div class="acts"><button class="act primary" data-a="new-front">NEW FRONT</button></div><p class="note">Set a front and assign armies. HOLD coordinates defense (Telegraph); ADVANCE requires Total War; SPEARHEAD requires Mechanised Warfare. Delegated generals may form defensive fronts and build researched trenches where threatened.</p>`;
     }
     const myCiv = this.player();
-    if (knows(st, pid, 'telegraph') || ['industrial', 'modern', 'future'].includes(myCiv.eraId)) {
-      const hasTel = knows(st, pid, 'telegraph');
-      const curIndDoc = myCiv.industrialDoctrine;
-      h += `<div class="sec">MILITARY DOCTRINE (TELEGRAPH)</div>`
-        + (hasTel
-          ? `<div class="acts">${Object.values(INDUSTRIAL_DOCTRINES).map(d => `<button class="act ${curIndDoc === d.id ? 'primary' : ''}" data-a="set-ind-doc" data-doc="${d.id}" ${d.requires.every(t=>knows(st,pid,t))?'':'disabled'} title="${esc(d.desc+' · Research: '+d.requires.join(', '))}">${d.icon} ${esc(d.name.toUpperCase())}${curIndDoc === d.id ? ' ✓' : ''}</button>`).join('')}</div><p class="note">${curIndDoc ? esc(INDUSTRIAL_DOCTRINES[curIndDoc].desc) : 'Select a land warfare doctrine: Grand Battleplan (+20% def, −15% casualties), Blitzkrieg (+20% armor atk, +1 speed), or Superior Firepower (+22% artillery/air, +20% siege).'}</p>`
-          : `<p class="note">Research <b>Telegraph</b> to unlock Industrial &amp; Modern Military Doctrines (Grand Battleplan, Blitzkrieg, Superior Firepower).</p>`);
+    const doctrines=availableLandDoctrines(st,pid);
+    if(doctrines.length){
+      const current=doctrines.find(d=>d.id===myCiv.industrialDoctrine);
+      const latest=Math.max(...doctrines.map(d=>d.era||5));
+      const top=doctrines.filter(d=>(d.era||5)===latest);
+      const old=doctrines.filter(d=>(d.era||5)<latest);
+      const buttons=items=>items.map(d=>`<button class="act ${current?.id===d.id?'primary':''}" data-a="set-ind-doc" data-doc="${d.id}" title="${esc(d.desc)}">${esc(d.name.toUpperCase())}${current?.id===d.id?' ✓':''}</button>`).join('');
+      h+=`<div class="sec">MILITARY DOCTRINE ${optionHelp('Military doctrine','Choose one researched land doctrine. It changes combat strengths and specialization. New technology opens alternatives; older choices remain available.')}</div><p class="note">${current?esc(current.name+' — '+current.desc):'Choose a doctrine.'}</p><div class="acts">${buttons(top)}</div>`+(old.length?`<details><summary>EARLIER DOCTRINES</summary><div class="acts">${buttons(old)}</div></details>`:'');
     }
     if (knows(st,pid,'orbital_mechanics')) {
       const orbP = orbitalPower(st, pid);
