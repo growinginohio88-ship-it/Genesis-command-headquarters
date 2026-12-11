@@ -33,7 +33,7 @@ import { govSystemOf, LEADER_TRAIT_BY_ID, ELECTION_PARTIES, PARTY_BY_ID, DIRECTI
 import { evaluateVictoryProgress, victoryRace } from '../sim/victory.js';
 import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
-import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
+import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quoteReligiousMission, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { automationRequests, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
@@ -2753,16 +2753,18 @@ export class GameUI {
     if (!request) { this.toast('Request has expired.'); onDone?.(); return; }
     const order = request.payload;
     const directFieldWork = order.type === 'build_field_work';
+    const directMission=order.type==='religious_mission';
+    const missionSourceActive=(state,p)=>isCouncilAuto(state,pid,request.sourceSeat)&&state.civilizations?.[pid]?.faith===p.faith&&!!state.territories?.[p.targetId]&&(p.foreign?state.territories[p.targetId].owner!==pid:state.territories[p.targetId].owner===pid);
     const fieldSourceActive = (state,payload) => {
       const army=state.armies?.[payload.armyId],tile=state.territories?.[payload.territoryId];
       return !!army && army.owner===pid && army.territoryId===payload.territoryId && army.auto && !!state.greatPeople?.[army.generalId]?.alive && !isFleet(army) && tile?.owner===pid && (!army.order||['defend','hold'].includes(army.order.stance)) && (terr(payload.territoryId)?.adj||[]).some(n=>state.territories?.[n]?.owner && atWar(state,pid,state.territories[n].owner)) && (tile.fieldWorks?.[payload.workId]||0)===payload.level;
     };
-    const sourceActive = req => directFieldWork ? fieldSourceActive(this.st,req.payload) : (!req.sourceSeat||isCouncilAuto(this.st,pid,req.sourceSeat)) && (!req.sourceTerritory || (this.st.territories[req.sourceTerritory]?.owner===pid && autoState(this,'terr',req.sourceTerritory).on));
-    const quote = payload => quoteFieldWork(this.st,pid,payload.territoryId,payload.workId);
-    const checkOrder = payload => directFieldWork ? (quote(payload).ok || quote(payload).reason) : this.probe(payload);
-    const currentCost = payload => directFieldWork ? quote(payload).cost : orderCost(this.st,{...payload,civId:pid});
+    const sourceActive = req => directFieldWork ? fieldSourceActive(this.st,req.payload) : directMission ? missionSourceActive(this.st,req.payload) : (!req.sourceSeat||isCouncilAuto(this.st,pid,req.sourceSeat)) && (!req.sourceTerritory || (this.st.territories[req.sourceTerritory]?.owner===pid && autoState(this,'terr',req.sourceTerritory).on));
+    const quote = payload => directMission?quoteReligiousMission(this.st,pid,payload.targetId):quoteFieldWork(this.st,pid,payload.territoryId,payload.workId);
+    const checkOrder = payload => (directFieldWork||directMission) ? (quote(payload).ok || quote(payload).reason) : this.probe(payload);
+    const currentCost = payload => (directFieldWork||directMission) ? quote(payload).cost : orderCost(this.st,{...payload,civId:pid});
     const legal = sourceActive(request) ? checkOrder(order) : 'The requesting official or assignment is no longer active.';
-    const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId]?.name || this.st.armies?.[order.armyId]?.name || '';
+    const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId||order.targetId]?.name || (directMission?terr(order.targetId)?.name:'') || this.st.armies?.[order.armyId]?.name || '';
     const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
     const cost = legal===true ? currentCost(order) : request.cost;
     const detail = '<p class="note">Your '+esc(request.sourceSeat || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
@@ -2776,6 +2778,19 @@ export class GameUI {
       const updatedCost=currentCost(fresh.payload);
       if(JSON.stringify(Object.entries(updatedCost).sort())!==JSON.stringify(Object.entries(cost).sort())){this.toast('The cost has changed. Review the request again.',true);this.showAutomationRequest(id,onDone);return;}
       const remember=!!dialog.querySelector('[data-auto-remember]')?.checked;
+      if(directMission){
+        const result=this.s.commitImmediate(d=>{
+          const p=fresh.payload;
+          if(!missionSourceActive(d,p))return {ok:false,reason:'The requesting official, faith or target changed.'};
+          const q=quoteReligiousMission(d,pid,p.targetId);if(!q.ok)return q;
+          if(JSON.stringify(Object.entries(q.cost).sort())!==JSON.stringify(Object.entries(cost).sort()))return {ok:false,reason:'The cost changed. Review again.'};
+          const accepted=resolveAutomationRequest(d,pid,id,true,remember);if(!accepted.ok)return accepted;
+          const result=runReligiousAction(d,pid,'send_mission',{targetId:p.targetId});
+          if(result.ok){d.newsLog??=[];d.newsLog.push({turn:d.turn,kind:'faith',text:result.summary,civIds:[pid],territoryId:p.targetId,importance:1});}
+          return result;
+        });
+        this.toast(result.ok?result.summary:result.reason||'Mission failed.',!result.ok);onDone?.();return;
+      }
       if(directFieldWork){
         const result=this.s.commitImmediate(d=>{
           const p=fresh.payload;
