@@ -15,10 +15,14 @@ export function cutCitySprite(atlas,era,culture) {
   ctx.drawImage(atlas,e*CITY_CELL,c*CITY_CELL,CITY_CELL,CITY_CELL,0,0,CITY_CELL,CITY_CELL);
   canvas.spriteKey=key;cuts.set(key,canvas);return canvas;
 }
+// Tilt begins at 7×. Beyond that point grow in map units rather than capping
+// every sprite at the same screen-pixel footprint as the terrain expands.
+export const TILT_START_ZOOM=7;
+export const spriteZoomFactor=zoom=>Math.max(1,(Number(zoom)||1)/TILT_START_ZOOM);
 export function cityMiniatureWidth(level,zoom,landRadiusPx) {
-  const lv=Math.max(1,Math.min(5,Number(level)||1));
-  const desired=20+lv*2+Math.max(0,zoom-CITY_MODEL_ZOOM)*2;
-  return Math.max(0,Math.min(CITY_MAX_WIDTH,desired,landRadiusPx*.72));
+  const lv=Math.max(1,Math.min(5,Number(level)||1)),factor=spriteZoomFactor(zoom);
+  const desired=(20+lv*2+Math.max(0,Math.min(zoom,TILT_START_ZOOM)-CITY_MODEL_ZOOM)*2)*factor;
+  return Math.max(0,Math.min(CITY_MAX_WIDTH*factor,desired,landRadiusPx*.72));
 }
 export function cityDotRadius(capital=false) {return capital?4:2.8;}
 export const CITY_DOT_COLORS=Object.freeze({player:'#fff7e6',ally:'#5f9dff',enemy:'#f05b55',neutral:'#c6c0af'});
