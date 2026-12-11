@@ -15,7 +15,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -517,10 +517,7 @@ function validateBody(o, state, civ, dup) {
       for (let i = 0; i < path.length - 1; i++) {
         const from = path[i], to = path[i + 1];
         if (terr(from)?.adj?.includes(to)) continue;
-        const blocked = zoneId => {
-          const fleets = Object.values(state.armies || {}).filter(f => f.territoryId === zoneId && Object.entries(f.units || {}).some(([u, n]) => n > 0 && UNIT_BY_ID[u]?.naval));
-          return fleets.some(f => atWar(state, o.civId, f.owner)) && !fleets.some(f => f.owner === o.civId || allied(state, o.civId, f.owner));
-        };
+        const blocked = zoneId => !!navalZoneBlocker(state,o.civId,zoneId);
         const voyage = voyagePath(from, to, voyageRange(state, o.civId), canSailDeep(state, o.civId), blocked);
         if (!voyage) return 'No safe sea route: enemy fleets control the crossing';
         if (!transportFleetForVoyage(state, o.civId, a, voyage)) return 'A dedicated transport fleet with enough spare capacity must be stationed along the sea route';
