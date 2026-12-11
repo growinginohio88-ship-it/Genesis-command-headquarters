@@ -673,8 +673,19 @@ function planStatecraftAI(s, expectedTurn, orders) {
       const fc = aiForgeChoice(s, id, (a, b) => opinionOf(s, a, b));
       if (fc) { const o = { orderId: `ai-${expectedTurn}-${id}-claim`, expectedTurn, civId: id, type: 'diplomacy', action: 'fabricate_claim', ...fc }; if (validateOrder(o, s, out) === true) out.push(o); }
     }
-    const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, out));
-    if (dec && !out.some(p => p.civId === id && p.type === 'decision')) { const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec }; if (validateOrder(o, s, out) === true) out.push(o); }
+    // The strategic planner's generic decree is a fallback, not a veto on a
+    // better statecraft decision. Evaluate alternatives against the same reserved
+    // budget without that fallback, then replace it only with a valid choice.
+    const fallback = out.find(p => p.civId === id && p.type === 'decision');
+    const alternatives = fallback ? out.filter(p => p !== fallback) : out;
+    const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, alternatives));
+    if (dec) {
+      const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec };
+      if (validateOrder(o, s, alternatives) === true) {
+        if (fallback) out.splice(out.indexOf(fallback), 1);
+        out.push(o);
+      }
+    }
   }
   return out;
 }
