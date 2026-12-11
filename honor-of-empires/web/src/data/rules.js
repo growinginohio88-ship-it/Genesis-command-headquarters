@@ -213,15 +213,12 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Build 3.7: Era pacing calibration (trim Medieval, Industrial, Modern research bottlenecks)
-const _ERA_COST_SCALE_37 = { medieval: 0.78, industrial: 0.82, modern: 0.74 };
-for (const _t of TECHS) {
-  const _sc = _ERA_COST_SCALE_37[_t.era];
-  if (_sc && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _sc) / 5) * 5);
+// Phase 9.5: one era cost table paired with the actual RP curve.
+// Avoid stacking old cost multipliers calibrated against a different research system.
+export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
+for (const t of TECHS) {
+  if (t.cost && !t.repeatable) t.cost = Math.max(5, Math.round(t.cost * (ERA_PACE_11[t.era] || 1) / 5) * 5);
 }
-// Build 1.1 (P1-2): era lengths toward 150-200 turns for the median nation on Standard, measured on 1,000-turn seeded runs
-export const ERA_PACE_11 = { ancient: 2.2, bronze: 1.6, iron: 1, medieval: 0.95, renaissance: 0.95, industrial: 1.3, modern: 1.15, future: 1.5 };
-for (const _t of TECHS) { const _m = ERA_PACE_11[_t.era]; if (_m && _m !== 1 && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _m) / 5) * 5); }
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
