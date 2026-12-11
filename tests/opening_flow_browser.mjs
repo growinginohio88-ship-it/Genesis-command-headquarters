@@ -13,7 +13,7 @@ try{
  for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'bronze',false],[360,780,'iron',false],[780,360,'medieval',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('failed to render'))errors.push(m.text());});
   await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
@@ -58,7 +58,47 @@ try{
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
-
+  // Actual gameplay panels, not just the title and starting flow.
+  assert.equal(await page.locator('.time .tbtn').count(),4);
+  const buttons=await page.locator('.time .tbtn').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {w:b.width,h:b.height,y:b.top}}));
+  assert.ok(buttons.every(b=>Math.abs(b.w-buttons[0].w)<=2&&Math.abs(b.h-buttons[0].h)<=2&&Math.abs(b.y-buttons[0].y)<=2),tag+' turn controls misaligned: '+JSON.stringify(buttons));
+  const cap=await page.evaluate(()=>window.__ui.player().capitalId);
+  await page.locator('[data-nav="cities"]').click();
+  await page.locator('#sheet-b [data-a="city-manage-quick"][data-t="'+cap+'"]').click();
+  const tabs=page.locator('#sheet-b .ctabs button');
+  assert.deepEqual(await tabs.allTextContents(),['BUILD','GARRISON','EXPAND']);
+  assert.equal(await tabs.first().getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-build.png'});
+  await tabs.filter({hasText:/^GARRISON$/}).click();
+  assert.equal(await tabs.nth(1).getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-garrison.png'});
+  await tabs.filter({hasText:/^EXPAND$/}).click();
+  assert.equal(await tabs.nth(2).getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-expand.png'});
+  await tabs.filter({hasText:/^BUILD$/}).click();
+  await page.locator('#sheet-b [data-a="automation-management"]').click();
+  const automation=page.locator('.modal').filter({has:page.locator('[data-am="bulk-on"]')});
+  assert.ok(await automation.isVisible());assert.ok(await automation.locator('[data-am="bulk-off"]').isVisible());
+  await automation.getByRole('button',{name:'CLOSE',exact:true}).click();
+  await page.locator('#sheet-x').click();
+  await page.locator('[data-nav="military"]').click();
+  assert.equal(await page.locator('#sheet-b [data-a="open-armory"]').count(),1);
+  assert.ok(await page.locator('.phase6-army-row').first().isVisible());
+  assert.equal(await page.locator('#sheet-tabs [data-tab="fleet"]').count(),era==='ancient'?0:1);
+  assert.equal(await page.locator('#sheet-tabs [data-tab="air"]').count(),['industrial','modern','future'].includes(era)?1:0);
+  await page.screenshot({path:'opening-screens/'+tag+'-military.png'});
+  await page.locator('#sheet-b [data-a="open-armory"]').click();
+  const armory=page.locator('.modal').filter({has:page.getByRole('heading',{name:'ARMORY',exact:true})});
+  assert.ok(await armory.isVisible());
+  assert.ok(!(await armory.innerText()).includes('<svg'));
+  await armory.getByRole('button',{name:'CLOSE',exact:true}).click();
+  await page.locator('#sheet-x').click();
+  for(const nav of ['research','diplomacy']){
+    await page.locator('[data-nav="'+nav+'"]').click();
+    assert.ok(!(await page.locator('#sheet-b').innerText()).includes('This panel could not be shown'));
+    await page.screenshot({path:'opening-screens/'+tag+'-'+nav+'.png'});
+    await page.locator('#sheet-x').click();
+  }
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
       const {growTalent} = await import('./src/sim/great_people.js');
