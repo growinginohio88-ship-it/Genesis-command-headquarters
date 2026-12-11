@@ -120,9 +120,9 @@ export class GameUI {
         <div class="date" id="date"></div>
         
         <div class="time">
-          <button class="tbtn" id="t-pause" aria-pressed="true" title="Pause">❚❚</button>
-          <button class="tbtn" id="t-play" aria-pressed="false" title="Advance one turn">▶</button>
-          <button class="tbtn" id="t-fast" aria-pressed="false" title="Automatic turn every 2.5 seconds">⏩</button><button class="tbtn" id="t-fast3" aria-pressed="false" title="Automatic turn every second">3×⏩</button>
+          <button class="tbtn" id="t-pause" aria-pressed="true" title="Pause" aria-label="Pause"><svg viewBox="0 0 32 24" width="28" height="21" aria-hidden="true" focusable="false" fill="currentColor"><rect x="9" y="4" width="5" height="16" rx="1"/><rect x="18" y="4" width="5" height="16" rx="1"/></svg></button>
+          <button class="tbtn" id="t-play" aria-pressed="false" title="Advance one turn" aria-label="Advance one turn"><svg viewBox="0 0 32 24" width="28" height="21" aria-hidden="true" focusable="false" fill="currentColor"><path d="M10 3L25 12 10 21Z"/></svg></button>
+          <button class="tbtn" id="t-fast" aria-pressed="false" title="Automatic turn every 2.5 seconds" aria-label="Fast advance"><svg viewBox="0 0 32 24" width="28" height="21" aria-hidden="true" focusable="false" fill="currentColor"><path d="M4 4L16 12 4 20ZM17 4L29 12 17 20Z"/></svg></button><button class="tbtn" id="t-fast3" aria-pressed="false" title="Automatic turn every second" aria-label="Ultra-fast advance"><svg viewBox="0 0 32 24" width="28" height="21" aria-hidden="true" focusable="false" fill="currentColor"><path d="M2 5L11 12 2 19ZM12 5L21 12 12 19ZM22 5L31 12 22 19Z"/></svg></button>
         </div><div class="resbar"><div class="res" id="res"></div></div>
       </header>
       <div class="campaign-shortcuts" style="top:calc(var(--hud-b, 60px) + 8px)">
@@ -340,7 +340,7 @@ export class GameUI {
     this.$('t-play').setAttribute('aria-pressed', 'false');
     this.$('t-fast').setAttribute('aria-pressed', String(speed === 1));
     this.$('t-fast3').setAttribute('aria-pressed', String(speed === 2));
-    this.$('t-play').textContent = '▶';
+    this.$('t-play').setAttribute('aria-busy', String(!!this.busy));
     if (speed) this.schedule();
   }
   schedule() { clearTimeout(this.timer); if (this.st?.campaignRetired) { this.setPlay(0); return; } if (!this.playing) return; this.timer = setTimeout(async () => { if (!this.playing) return; if (!this.targeting && !document.querySelector('#game .modal')) { const pid = this.s.playerId; const manualBattle = Object.values(this.st?.activeEngagements || {}).some(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => this.st.armies?.[id]?.owner === pid && engagementControlOf(this.st,this.st.armies[id]) === 'command')); if (manualBattle) { this.setPlay(0); this.reviewThenEnd(); } else await this.endTurn(true); } this.schedule(); }, [0, 2500, 1000][this.playing]); }
@@ -430,7 +430,7 @@ export class GameUI {
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
     if (this.busy) return; this.busy = true;
-    const btn = this.$('t-play'); btn.disabled = true; btn.textContent = '…';
+    const btn = this.$('t-play'); btn.disabled = true; btn.setAttribute('aria-busy','true');
     let r = null;
     const pid=this.s.playerId, warsBefore=new Set(Object.entries(this.st.diplomacy||{}).filter(([k,v])=>k.split('|').includes(pid)&&v.status==='war').map(([k])=>k));
     try {
@@ -441,7 +441,7 @@ export class GameUI {
       console.error('End turn failed', err);
       this.toast('The turn could not be completed. Your last autosave is safe.', true);
     } finally {
-      btn.disabled = false; btn.textContent = '▶'; this.busy = false;
+      btn.disabled = false; btn.setAttribute('aria-busy','false'); this.busy = false;
     }
     if (!r?.advanced) return;
     const newWar=Object.entries(this.st.diplomacy||{}).some(([k,v])=>k.split('|').includes(pid)&&v.status==='war'&&!warsBefore.has(k));
