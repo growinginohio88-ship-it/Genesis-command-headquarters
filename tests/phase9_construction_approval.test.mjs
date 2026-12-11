@@ -415,3 +415,67 @@ test('delegated air support improves real front coverage without moving beyond o
  assert.ok(distance(o.targetId,target)<=50);
  army.auto=false;assert.equal(planDelegatedAirOrder(state,army),null);
 });
+
+import { planNationalAirOrders } from '../honor-of-empires/web/src/sim/ai.js';
+import { futureCost, spaceProgramme, naturalColonyGrowthTurn } from '../honor-of-empires/web/src/sim/future.js';
+import { orbitalPower } from '../honor-of-empires/web/src/sim/galactic_war.js';
+test('AI national air planner forms and attaches actual trained wings through ordinary validation',()=>{
+ const {state,army,home}=airFixture();
+ state.research.player.known.push('total_war');
+ state.diplomacy['other|player']={status:'war'};
+ state.fronts={front:{id:'front',owner:'player',enemy:'other',armies:['ground'],line:[home]}};
+ const orders=[];
+ const emit=p=>{const o={...p,civId:'player',orderId:'ai-air-'+orders.length};if(validateOrder(o,state,orders)!==true)return false;orders.push(o);return true;};
+ planNationalAirOrders(state,'player',[state.territories[home]],[],emit);
+ assert.equal(orders.length,1);assert.equal(orders[0].type,'form_army');
+ assert.deepEqual(orders[0].units,{fighter_wing:2});
+ orders.length=0;
+ planNationalAirOrders(state,'player',[state.territories[home]],[army],emit);
+ assert.equal(orders.length,1);assert.equal(orders[0].type,'attach_air_group');
+ assert.equal(army.supportFrontId,undefined);
+ applyOrder(state,orders[0],{});
+ assert.equal(army.supportFrontId,'front');
+ assert.deepEqual(state.fronts.front.armies,['ground']);
+});
+function spaceFixture(){
+ const {state}=unrestFixture(80);
+ state.turn=10;
+ state.civilizations.player.eraId='future';
+ state.research.player.known=['orbital_mechanics','lunar_industry','code_of_laws'];
+ state.resources.player={gold:5000,stone:1000};
+ state.space={player:{colonies:[{body:'moon',level:1,arriveTurn:10}],done:[],project:null}};
+ return {state,col:state.space.player.colonies[0],order:{type:'develop_colony',civId:'player',bodyId:'moon',expectedLevel:1,orderId:'develop'}};
+}
+test('satellite development pays exactly once, completes after four turns and does not double grow',()=>{
+ const {state,col,order}=spaceFixture();
+ assert.deepEqual(futureCost(state,order),{gold:360,stone:80});
+ assert.equal(validateOrder(order,state,[]),true);
+ applyOrder(state,order,{news:()=>{}});
+ assert.deepEqual(state.resources.player,{gold:4640,stone:920});
+ assert.equal(col.level,1);assert.equal(col.development.completeTurn,14);
+ assert.notEqual(validateOrder(order,state,[]),true);
+ for(let t=10;t<13;t++){state.turn=t;spaceProgramme(state,()=>{});assert.equal(col.level,1);}
+ state.turn=13;spaceProgramme(state,()=>{});assert.equal(col.level,2);assert.equal(col.development,undefined);
+ assert.notEqual(validateOrder(order,state,[]),true);
+ assert.ok(naturalColonyGrowthTurn(col)>14);
+ state.turn=naturalColonyGrowthTurn(col)-1;spaceProgramme(state,()=>{});assert.equal(col.level,3);
+ assert.notEqual(validateOrder({...order,expectedLevel:3},state,[]),true);
+});
+test('space official proposes a costed project without spending and cannot develop unarrived outposts',()=>{
+ const {state,col,order}=spaceFixture();
+ state.greatPeople.space={id:'space',civId:'player',alive:true,role:'council',assignment:'space',trait:'scholar',level:1};
+ state.councils={player:{space:'space'}};
+ const before=structuredClone(state.resources.player);
+ runCouncilAutomation(state);
+ const req=automationRequests(state,'player');
+ assert.equal(req.length,1);assert.equal(req[0].category,'order:develop_colony');
+ assert.deepEqual(state.resources.player,before);assert.equal(col.development,undefined);
+ assert.ok(resolveAutomationRequest(state,'player',req[0].id,true,true).ok);
+ runCouncilAutomation(state);
+ assert.equal(col.development.targetLevel,2);
+ assert.equal(state.resources.player.gold,4640);
+ const later=spaceFixture();later.col.arriveTurn=20;
+ assert.notEqual(validateOrder(later.order,later.state,[]),true);
+ assert.equal(orbitalPower(later.state,'player'),0);
+ later.state.turn=20;assert.equal(orbitalPower(later.state,'player'),40);
+});
