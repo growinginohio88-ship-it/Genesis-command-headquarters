@@ -88,6 +88,20 @@ export function worldFoodPct(state, civId, coastal) {
 }
 export { canEmbark as canCrossSea } from './sea.js';
 /** Fleets are armies made only of naval units (Bronze Age seafaring). */
+/** Aircraft-only formations are national air groups, never ground occupation forces. */
+export const isAirGroup = army => {
+  const units=Object.entries(army?.units||{}).filter(([,n])=>n>0);
+  return units.length>0&&units.every(([id])=>UNIT_BY_ID[id]?.air);
+};
+export function airGroupRange(state,army){
+  const ranges=Object.entries(army?.units||{}).filter(([id,n])=>n>0&&UNIT_BY_ID[id]?.air&&(!UNIT_BY_ID[id].requires||knows(state,army.owner,UNIT_BY_ID[id].requires))).map(([id])=>UNIT_BY_ID[id].radius||0);
+  return isAirGroup(army)&&ranges.length===Object.values(army.units).filter(n=>n>0).length?Math.min(...ranges):0;
+}
+export function canRebaseAirGroup(state,army,tid){
+  if(!isAirGroup(army)||!knows(state,army.owner,'aviation'))return false;
+  const city=state.cities?.[tid],to=terr(tid),from=terr(army.territoryId);
+  return !!(city&&!city.ruins&&!city.siege&&state.territories?.[tid]?.owner===army.owner&&from&&to&&Math.hypot(to.lx-from.lx,to.ly-from.ly)<=airGroupRange(state,army));
+}
 export const isFleet = (army) => !!army && Object.keys(army.units || {}).length > 0 && Object.keys(army.units).every(u => UNIT_BY_ID[u]?.naval);
 export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;
 /** Cost of one land step from a to b: half a step on roads (a third once paved by Engineering). */
