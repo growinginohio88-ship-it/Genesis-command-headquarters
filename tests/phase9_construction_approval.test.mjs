@@ -603,7 +603,7 @@ test('steward proposes political support without spending, obeys permissions, co
  state.councils={player:{steward:'steward'}};
  const g=ensureGovernance(state,'player');g.unity=30;
  const snapshot=structuredClone(state);
- assert.deepEqual(quoteGovernanceAutomation(state,'player','clan_assembly','clan'),{ok:true,cost:{influence:10}});
+ const q=quoteGovernanceAutomation(state,'player','clan_assembly','clan');assert.equal(q.ok,true);assert.deepEqual(q.cost,{influence:10});assert.match(q.summary,/Clan Assembly/);
  assert.deepEqual(state,snapshot);
  runCouncilAutomation(state);
  const requests=automationRequests(state,'player');assert.equal(requests.length,1);
@@ -613,6 +613,8 @@ test('steward proposes political support without spending, obeys permissions, co
  assert.equal(state.resources.player.influence,90);assert.equal(g.unity,45);
  runCouncilAutomation(state);assert.equal(state.resources.player.influence,90);
  state.turn=7;state.councilAuto={player:{steward:false}};runCouncilAutomation(state);assert.equal(state.resources.player.influence,90);
+ state.civilizations.player.stability=90;g.unity=90;
+ assert.equal(quoteGovernanceAutomation(state,'player','clan_assembly','clan').ok,false);
  state.civilizations.player.government='monarchy';
  assert.equal(quoteGovernanceAutomation(state,'player','clan_assembly','clan').ok,false);
 });
