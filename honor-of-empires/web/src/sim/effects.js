@@ -376,6 +376,7 @@ function computeRealmYield(state, civId) {
   for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)addUpkeep(tot,col.units,upkeepMult);
+  for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   return tot;
 }
 function addUpkeep(tot, units, mult) {
@@ -452,6 +453,7 @@ export function strategicIncome(state, civId) {
   // Powered equipment in garrison consumes a smaller standby fuel allowance.
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner===civId&&!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n;
+  for(const e of state.space?.[civId]?.expeditions||[])for(const [k,v] of Object.entries(UNIT_BY_ID[e.unitId]?.fuel||{}))burn[k]=(burn[k]||0)+v*e.count;
   const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
   for (const k of Object.keys(burn)) burn[k] *= burnMult;
   let extraCap = 0;
