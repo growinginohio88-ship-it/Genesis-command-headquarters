@@ -63,9 +63,28 @@ export function contestedAirSupportMultiplier(ownPower, enemyPower) {
   const a=Math.max(0,Number(ownPower)||0), b=Math.max(0,Number(enemyPower)||0);
   return a>0 ? Math.min(1,2*a/Math.max(1,a+b)) : 0;
 }
+// One active national land doctrine, evolved through technology. Keep the legacy field/key for saves.
 export const INDUSTRIAL_DOCTRINES = {
+  bronze_mass: {id:'bronze_mass', era:1, requires:['bronze_casting','war_bands'], name:'Massed Warriors', icon:'⚔', desc:'Infantry +10% strength; upkeep −5%.', effects:{role_inf:10,upkeepPct:-5}, roleBias:{inf:1.4}},
+  bronze_formation: {id:'bronze_formation', era:1, requires:['phalanx','bronze_armour'], name:'Shield Formations', icon:'🛡', desc:'Spear units +12% strength; defense +5%.', effects:{role_spear:12,defensePct:5},roleBias:{spear:1.5}},
+  bronze_mobile: {id:'bronze_mobile',era:1,requires:['chariotry'],name:'Mobile Chariots',icon:'⚑',desc:'Mounted forces +12% strength.',effects:{role_cav:12,role_lightcav:12},roleBias:{cav:1.5,lightcav:1.4}},
+  iron_professional: {id:'iron_professional',era:2,requires:['legions','professional_soldiers'],name:'Professional Formations',icon:'🛡',desc:'Infantry +12%, spear units +8% strength.',effects:{role_inf:12,role_spear:8},roleBias:{inf:1.4,spear:1.2}},
+  iron_mounted: {id:'iron_mounted',era:2,requires:['mounted_shock'],name:'Mounted Maneuver',icon:'⚑',desc:'Mounted forces +15% strength.',effects:{role_cav:15,role_lightcav:15},roleBias:{cav:1.5,lightcav:1.5}},
+  iron_siege: {id:'iron_siege',era:2,requires:['siege_towers','military_logistics'],name:'Siege & Logistics',icon:'⛫',desc:'Siege +15%; upkeep −8%.',effects:{siegePct:15,upkeepPct:-8},roleBias:{art:1.3}},
+  medieval_levies: {id:'medieval_levies',era:3,requires:['manorialism'],name:'Feudal Host',icon:'⚔',desc:'Infantry and spear units +10% strength.',effects:{role_inf:10,role_spear:10},roleBias:{inf:1.3,spear:1.3}},
+  medieval_knights: {id:'medieval_knights',era:3,requires:['chivalry','stirrups'],name:'Knightly Shock',icon:'⚑',desc:'Cavalry +15% strength.',effects:{role_cav:15},roleBias:{cav:1.6}},
+  medieval_defense: {id:'medieval_defense',era:3,requires:['plate_armour','pike_drill'],name:'Defensive Formations',icon:'🛡',desc:'Spear units +12%; defense +6%.',effects:{role_spear:12,defensePct:6},roleBias:{spear:1.5}},
+  renaissance_line: {id:'renaissance_line',era:4,requires:['military_drill','bayonets'],name:'Line Warfare',icon:'⚔',desc:'Infantry and ranged forces +10% strength.',effects:{role_inf:10,role_ranged:10},roleBias:{inf:1.3,ranged:1.3}},
+  renaissance_guns: {id:'renaissance_guns',era:4,requires:['ballistics'],name:'Artillery Warfare',icon:'⛫',desc:'Artillery +12% strength; siege +12%.',effects:{role_art:12,siegePct:12},roleBias:{art:1.6}},
+  renaissance_regulars: {id:'renaissance_regulars',era:4,requires:['standing_armies'],name:'Standing Army',icon:'🛡',desc:'Infantry +8% strength; upkeep −10%.',effects:{role_inf:8,upkeepPct:-10},roleBias:{inf:1.4}},
+  industrial_mass: {id:'industrial_mass',era:5,requires:['conscription','total_war'],name:'Mass Mobilization',icon:'⚔',desc:'Infantry +12% strength; upkeep −8%.',effects:{role_inf:12,upkeepPct:-8},roleBias:{inf:1.5}},
+  modern_joint: {id:'modern_joint',era:6,requires:['combined_arms','modern_logistics'],name:'Joint Operations',icon:'⚑',desc:'Armor and infantry +10% strength; upkeep −8%.',effects:{role_armor:10,role_inf:10,upkeepPct:-8},roleBias:{armor:1.3,inf:1.3}},
+  modern_precision: {id:'modern_precision',era:6,requires:['precision_munitions'],name:'Precision Warfare',icon:'⌖',desc:'Artillery +15% strength; air power +8%.',effects:{role_art:15,airPct:8},roleBias:{art:1.5}},
+  future_networked: {id:'future_networked',era:7,requires:['neural_command'],name:'Networked Warfare',icon:'⚑',desc:'Infantry and armor +12% strength.',effects:{role_inf:12,role_armor:12},roleBias:{inf:1.3,armor:1.3}},
+  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +15%.',effects:{defensePct:15},roleBias:{inf:1.2}},
+
   trench_attrition: {
-    id: 'trench_attrition',
+    id: 'trench_attrition', era:5,
     requires: ['telegraph','trench_warfare'],
     name: 'Grand Battleplan',
     icon: '🪖',
@@ -75,7 +94,7 @@ export const INDUSTRIAL_DOCTRINES = {
     casualtyMult: 0.85,
   },
   blitzkrieg: {
-    id: 'blitzkrieg',
+    id: 'blitzkrieg', era:5,
     requires: ['total_war','mechanized_warfare'],
     name: 'Mobile Warfare (Blitzkrieg)',
     icon: '⚡',
@@ -86,7 +105,7 @@ export const INDUSTRIAL_DOCTRINES = {
     armorSpeedBonus: 1,
   },
   superior_firepower: {
-    id: 'superior_firepower',
+    id: 'superior_firepower', era:5,
     requires: ['telegraph','field_artillery'],
     name: 'Superior Firepower',
     icon: '💥',
@@ -146,6 +165,19 @@ export function setAirMission(state, civId, missionId) {
   return { ok: true, missionId };
 }
 
+export function availableLandDoctrines(state,civId) {
+  const known=new Set(state.research?.[civId]?.known||[]);
+  return Object.values(INDUSTRIAL_DOCTRINES).filter(d=>d.requires.every(id=>known.has(id)));
+}
+export function preferredLandDoctrine(state,civId,preferredId) {
+  const available=availableLandDoctrines(state,civId);
+  if(!available.length)return null;
+  const latest=Math.max(...available.map(d=>d.era||5));
+  const top=available.filter(d=>(d.era||5)===latest);
+  const arch=state.civilizations?.[civId]?.aiArchetype;
+  const prefs={militaristic:['future_networked','modern_precision','blitzkrieg','industrial_mass','renaissance_guns','medieval_knights','iron_mounted','bronze_mobile'],economic:['future_defense','modern_joint','industrial_mass','renaissance_regulars','medieval_levies','iron_siege','bronze_mass'],scientific:['future_networked','modern_precision','superior_firepower','renaissance_guns','medieval_defense','iron_siege','bronze_formation']};
+  return top.find(d=>d.id===preferredId)||top.find(d=>prefs[arch]?.includes(d.id))||top[0];
+}
 export function setIndustrialDoctrine(state, civId, doctrineId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !INDUSTRIAL_DOCTRINES[doctrineId]) return { ok: false, reason: 'Invalid doctrine' };
