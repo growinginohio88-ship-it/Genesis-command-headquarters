@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
-import { zonesOf, ZONES } from '../../honor-of-empires/web/src/sim/sea.js';
+import { zonesOf, ZONES, navalZoneBlocker, activeNavalFleet } from '../../honor-of-empires/web/src/sim/sea.js';
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { applyArmyCasualties, isEncircled } from '../../honor-of-empires/web/src/sim/military_xp.js';
 import { armySupplyStatus, isArmyInSupply } from '../../honor-of-empires/web/src/sim/war_depth.js';
@@ -134,4 +134,27 @@ test('naval routes require reachable operational harbors, respect technology and
   state.territories[port].owner='ally';state.diplomacy['ally|observer']={status:'alliance'};
   assert.equal(isArmyInSupply(state,fleet),true);
   state.diplomacy['ally|observer'].status='peace';assert.equal(isArmyInSupply(state,fleet),false);
+});
+
+
+test('empty ships cannot create or lift blockades; allied active fleets can sustain coastal expeditions',()=>{
+ const z=[...ZONES.values()].find(z=>z.kind==='coastal'&&z.land.length>=2);
+ const [coast,port]=z.land;
+ const st=emptyState('enemy');
+ st.research={observer:{known:['sailing','ocean_navigation']}};
+ st.territories[port].owner='ally';st.cities[port]={buildings:['harbor']};
+ st.diplomacy['ally|observer']={status:'alliance'};
+ st.diplomacy['enemy|observer']={status:'war'};
+ const fleet=(owner,n)=>({owner,territoryId:z.id,units:{galley:n}});
+ st.armies.hostile=fleet('enemy',0);
+ assert.equal(activeNavalFleet(st.armies.hostile),false);
+ assert.equal(navalZoneBlocker(st,'observer',z.id),null);
+ st.armies.hostile.units.galley=2;
+ st.armies.friend=fleet('ally',0);
+ assert.equal(navalZoneBlocker(st,'observer',z.id),'enemy');
+ st.armies.friend.units.galley=2;
+ assert.equal(navalZoneBlocker(st,'observer',z.id),null);
+ const supply=armySupplyStatus(st,{owner:'observer',territoryId:coast,units:{spearmen:1}});
+ assert.equal(supply.kind,'sea');
+ assert.deepEqual(supply.path,[coast,z.id,port]);
 });
