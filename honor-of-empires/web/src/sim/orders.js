@@ -14,7 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
-import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
@@ -334,7 +334,7 @@ function validateBody(o, state, civ, dup) {
       if (Object.values(state.fronts || {}).some(f => f.owner === o.civId && f.enemy === o.enemyCivId)) return 'You already have a front against them';
       if (!(o.armyIds || []).length) return 'Assign at least one army';
       if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !state.greatPeople?.[state.armies[id]?.generalId]?.alive)) return 'Delegated fronts require authorized armies with living generals';
-      for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a)) return 'Unknown army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
+      for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
       if (!['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
       if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
@@ -347,7 +347,7 @@ function validateBody(o, state, civ, dup) {
       if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
 
-      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a)) return 'Unknown army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; }
+      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; }
       return true;
     }
     case 'disband_front': { const f = state.fronts?.[o.frontId]; return f && f.owner === o.civId ? true : 'Unknown front'; }
@@ -374,7 +374,7 @@ function validateBody(o, state, civ, dup) {
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
       if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
-      if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a))return 'Choose a compatible army in this city';}
+      if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a))return 'Choose a compatible formation in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
       if (u.coastal && !terr(o.territoryId)?.coastal) return `${u.name}s need a coastal city`;
       return true;
@@ -397,6 +397,9 @@ function validateBody(o, state, civ, dup) {
       for (const [u, n] of Object.entries(req)) { if (!UNIT_BY_ID[u] || !Number.isInteger(n) || n < 1) return 'Unit counts must be whole numbers'; if ((g[u] || 0) < n + dup.orders.filter(p=>p.type==='reinforce_army'&&state.armies[p.armyId]?.territoryId===o.territoryId&&p.unitId===u).reduce((sum,p)=>sum+p.count,0)) return 'Not enough unreserved units in the garrison'; }
       const nav = Object.keys(req).filter(u => UNIT_BY_ID[u].naval).length;
       if (nav && nav !== Object.keys(req).length) return 'Ships and soldiers form separate fleets and armies';
+      const air = Object.keys(req).filter(u=>UNIT_BY_ID[u].air).length;
+      if(air&&air!==Object.keys(req).length)return 'Aircraft form separate national air groups';
+      if(air&&!knows(state,o.civId,'aviation'))return 'Air groups require Aviation';
       if (dup(p => p.territoryId === o.territoryId)) return 'One new army per city per turn';
       if (!nav) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
@@ -412,7 +415,7 @@ function validateBody(o, state, civ, dup) {
       if(!a||a.owner!==o.civId||a.levyUntil) return 'Choose your regular army';
       const c=state.cities[a.territoryId];
       if(!ownsT(state,o.civId,a.territoryId)||!c||c.ruins||c.siege) return 'Move to a friendly, unbesieged city';
-      if(!u||!!u.naval!==!!isFleet(a)||u.levy) return 'Incompatible unit';
+      if(!u||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a)||u.levy) return 'Incompatible unit';
       if(!Number.isInteger(n)||n<1||n>20||(c.garrison[o.unitId]||0)<n) return 'Not enough trained units in the city garrison';
       const units={...a.units};
       let reserved=0;
@@ -435,6 +438,7 @@ function validateBody(o, state, civ, dup) {
       if (!a || a.owner !== o.civId) return 'Unknown army';
       if (dup(p => p.armyId === o.armyId)) return 'Already splitting this army this turn';
       if (isFleet(a)) return 'Fleets are reorganized in port';
+      if(isAirGroup(a))return 'Air groups are reorganized at their base';
       if (a.levyUntil) return 'Levies serve together under their banner';
       const req = o.units || {};
       const reqTot = unitCount(req);
@@ -455,7 +459,7 @@ function validateBody(o, state, civ, dup) {
       const a = state.armies[o.armyId], b = state.armies[o.intoArmyId];
       if (!a || !b || a.owner !== o.civId || b.owner !== o.civId || a.id === b.id) return 'Unknown army';
       if (a.territoryId !== b.territoryId) return 'Armies must share a territory';
-      if (isFleet(a) !== isFleet(b)) return 'A fleet cannot merge with an army';
+      if (isFleet(a) !== isFleet(b)||isAirGroup(a)!==isAirGroup(b)) return 'Merge only compatible formations';
       if (!isFleet(a)) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
         const supCap = maxSupportUnits(state, o.civId);
@@ -490,6 +494,7 @@ function validateBody(o, state, civ, dup) {
         if (Object.values(state.armies).some(enemy => enemy.territoryId === o.targetId && isFleet(enemy) === isFleet(a) && atWar(state,a.owner,enemy.owner))) return 'Enemy forces block that withdrawal route';
       }
       if (dup.any(p => p.type === 'create_front' && p.armyIds?.includes(o.armyId))) return `${a.name} is joining a front`;
+      if(isAirGroup(a))return o.stance==='move'&&canRebaseAirGroup(state,a,o.targetId)?true:'Air groups rebase only to owned operational cities within wing range';
       if (isFleet(a)) {
         if (!['move', 'attack', 'retreat'].includes(o.stance)) return 'Fleets can sail, blockade, or withdraw';
         if (!isZone(o.targetId) && !friendlyPort(state, o.civId)(o.targetId)) return 'Ships may only enter sea zones or your own ports';
@@ -828,9 +833,9 @@ export function applyOrder(state, o, ctx) {
       const g = state.cities[o.territoryId].garrison;
       for (const [u, n] of Object.entries(o.units)) { g[u] -= n; if (g[u] <= 0) delete g[u]; }
       const id = `army-${String(state.meta.nextIds.army++).padStart(4, '0')}`;
-      const fleet = Object.keys(o.units).every(u => UNIT_BY_ID[u].naval);
-      const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet).length + 1;
-      const _eq = cityEquipTier(state, o.civId, o.territoryId); const _rk = cityStartRank(state, o.territoryId); const _hp = Object.fromEntries(Object.keys(o.units).map(k => [k, 1])); const _xp = _rk ? Object.fromEntries(Object.keys(o.units).map(k => [k, _rk])) : {}; state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : `Army ${count}`) };
+      const fleet = isFleet({units:o.units}),air=isAirGroup({units:o.units});
+      const count = Object.values(state.armies).filter(a => a.owner === o.civId && isFleet(a) === fleet && isAirGroup(a)===air).length + 1;
+      const _eq = cityEquipTier(state, o.civId, o.territoryId); const _rk = cityStartRank(state, o.territoryId); const _hp = Object.fromEntries(Object.keys(o.units).map(k => [k, 1])); const _xp = _rk ? Object.fromEntries(Object.keys(o.units).map(k => [k, _rk])) : {}; state.armies[id] = { id, owner: o.civId, territoryId: o.territoryId, units: { ...o.units }, hp: _hp, xp: _xp, equip: { w: _eq, a: _eq }, generalId: null, order: null, name: o.name || (fleet ? `Fleet ${count}` : air ? `Air Group ${count}` : `Army ${count}`) };
       break;
     }
     case 'reinforce_army': {
