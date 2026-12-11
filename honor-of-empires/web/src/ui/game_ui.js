@@ -43,7 +43,7 @@ import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGIES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { tacticEligibility, tacticsFor } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
-import { greatPeoplePanelHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
+import { greatPeoplePanelHtml, greatPeopleHelpHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
 import { optionHelp } from './option_help.js';
 import { availableWarGoals, diplomaticView } from '../sim/diplomacy_depth.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
@@ -231,7 +231,10 @@ export class GameUI {
     this.$('sheet-x').addEventListener('click', () => this.closeSheet());
     this.bindSheetDrag();
     this.$('sheet-b').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.br) (this.brOpen = this.brOpen || {})[d.dataset.br] = d.open; }, true);
-    this.$('sheet-help').addEventListener('click', () => this.handbook(this.panel === 'realm' && this.tab.realm === 'ambitions' ? 'ambitions' : this.panel === 'realm' && this.tab.realm === 'chronicle' ? 'chronicle' : topicForPanel(this.panel)));
+    this.$('sheet-help').addEventListener('click', () => {
+      if(this.panel==='realm'&&['people','council','faith'].includes(this.tab.realm)){this.openStatecraftHelp(this.tab.realm);return;}
+      this.handbook(this.panel === 'realm' && this.tab.realm === 'ambitions' ? 'ambitions' : this.panel === 'realm' && this.tab.realm === 'chronicle' ? 'chronicle' : topicForPanel(this.panel));
+    });
     this.$('hud-flag')?.addEventListener('click', () => { this.tab.realm = 'overview'; this.panel === 'realm' ? this.closeSheet() : this.openPanel('realm'); });
     this.root.querySelector('.resbar').addEventListener('click', e => { const open=e.target.closest('[data-res-group]'),pick=e.target.closest('[data-res-pick]');if(open){this.resourceOpen=this.resourceOpen===open.dataset.resGroup?null:open.dataset.resGroup;this.renderHud();return;}if(pick){this.resourceChoice[pick.dataset.group]=pick.dataset.resPick;this.resourceOpen=null;this.renderHud();this.openResourceDetails(pick.dataset.resPick);return;}const c=e.target.closest('[data-help]');if(c)this.openResourceDetails(c.dataset.help); });
     this.$('t-fast3').addEventListener('click', () => this.setPlay(this.playing === 2 ? 0 : 2));
@@ -2927,6 +2930,22 @@ export class GameUI {
       this.openAutomationManagement();
     });
   }
+  openStatecraftHelp(tab) {
+    const st=this.st,pid=this.s.playerId,civ=this.player();
+    let title,html;
+    if(tab==='people'){title='GREAT PEOPLE';html=greatPeopleHelpHtml(st,pid);}
+    else if(tab==='council'){
+      title=councilNameFor(st,pid).toUpperCase();
+      html='<p>Appoint officials to manage their responsibilities. A matching trait increases an office’s bonus by 30%. Shared posts survive government changes; unique office holders move to suitable posts or return to reserve. Auto lets you control permissions and important decisions.</p>';
+      for(const seat of [...COUNCIL_SEATS,...governmentSeats(civ.government)].filter(seat=>isSeatUnlocked(st,pid,seat))){
+        const bonus=councilDefFor(civ.government)?.functionBonus?.[seat.id];
+        html+='<div class="sec">'+esc(councilSeatTitle(st,pid,seat.id).toUpperCase())+'</div><p>'+esc(seat.text||seat.area||'')+' · '+esc(fx(seat.baseEffects))+(bonus?' · Government bonus: '+esc(fx(bonus)):'')+(COUNCIL_AUTO_DESC[seat.id]?' · Auto: '+esc(COUNCIL_AUTO_DESC[seat.id]):'')+'</p>';
+      }
+    }else{
+      title='FAITH';html='<p>Research the appropriate faith technologies, adopt a state faith, and appoint clergy. Religious unity supports stability and peaceful integration. Missions and institutions promote conversion; missionary faiths can reach beyond your borders. Tolerance and other state policies provide alternative ways to sustain stability.</p><p>Use the available mission, clergy and institution controls. Their costs and eligibility depend on your technology, faith and local conditions. Staffed officials may request approval for important expenditure.</p>';
+    }
+    this.modal(title+' · HELP','',html,[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
+  }
   vCouncil() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const seats = councilOf(st, pid);
@@ -2951,11 +2970,10 @@ export class GameUI {
       const autoAvailable = curGp && !seat.unique && COUNCIL_AUTO_DESC[seat.id];
       h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt="" loading="lazy"></div>` : ''}
         <div class="main"><b>${esc(seatName.toUpperCase())} · ${curGp ? esc(curGp.name) : 'VACANT'}</b>
-        <span>${esc(seat.text)}</span><span class="cost">Base bonus: ${fx(seat.baseEffects)}${bonus ? ' · Government bonus: ' + fx(bonus) : ''}</span>
+        <span class="cost">Base bonus: ${fx(seat.baseEffects)}${bonus ? ' · Government bonus: ' + fx(bonus) : ''}</span>
         ${curGp ? `<span>Office level ${lv}${match ? ' · Trait match (+30%)' : ''}</span>` : ''}</div>
         ${autoAvailable ? `<button class="act" data-a="council-auto" data-seat="${seat.id}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button>` : ''}
         ${curGp ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>`;
-      if (autoAvailable && isCouncilAuto(st, pid, seat.id)) h += `<p class="note">${esc(COUNCIL_AUTO_DESC[seat.id])}</p>`;
       if (candidates.length) {
         h += `<details class="tbr"><summary>Appoint to ${esc(seatName)}</summary><div class="acts">${candidates.map(g => {
           const order = { type: 'assign_council', seatId: seat.id, gpId: g.id };
