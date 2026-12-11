@@ -467,7 +467,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'assault': {
       const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
-      if(o.delegatedCommand&&!delegatedCommandActive(state,a))return 'Delegated command is no longer active';
+      if(o.delegatedCommand&&(!delegatedCommandActive(state,a)||dup.any(p=>!p.delegatedCommand&&((p.armyId===a.id&&['army_move','army_stop','set_army_auto','assault','disband','garrison_army','split_army','merge_armies'].includes(p.type))||((p.type==='assign_gp'||p.type==='assign_council')&&p.gpId===a.generalId)))))return 'Delegated command superseded by player direction';
       const city = state.cities[a.territoryId];
       if (!city?.siege || city.siege.by !== o.civId) return 'This army is not besieging a city';
       if (a.order?.assault) return 'Already storming';
@@ -478,7 +478,7 @@ function validateBody(o, state, civ, dup) {
     case 'army_move': {
       const a = state.armies[o.armyId];
       if (!a || a.owner !== o.civId) return 'Unknown army';
-      if(o.delegatedCommand&&!delegatedCommandActive(state,a))return 'Delegated command is no longer active';
+      if(o.delegatedCommand&&(!delegatedCommandActive(state,a)||dup.any(p=>!p.delegatedCommand&&((p.armyId===a.id&&['army_move','army_stop','set_army_auto','assault','disband','garrison_army','split_army','merge_armies'].includes(p.type))||((p.type==='assign_gp'||p.type==='assign_council')&&p.gpId===a.generalId)))))return 'Delegated command superseded by player direction';
       if (!['move', 'attack', 'defend', 'raid', 'retreat'].includes(o.stance)) return 'Unknown command';
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
       if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
