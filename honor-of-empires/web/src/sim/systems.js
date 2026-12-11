@@ -1,7 +1,7 @@
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, buyStrategicResource } from './warfare_24.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
@@ -2141,9 +2141,9 @@ function advanceAiEvolution(s) {
     const known = s.research?.[id]?.known || [];
     const st = s.resources?.[id];
     if (!st) continue;
-    if (!civ.industrialDoctrine && known.includes('telegraph')) {
-      setIndustrialDoctrine(s, id, arch.indDoctrine || 'superior_firepower');
-    }
+    const preferredDoctrine=preferredLandDoctrine(s,id,arch.indDoctrine);
+    const currentDoctrine=INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
+    if(preferredDoctrine&&(!currentDoctrine||!currentDoctrine.requires.every(t=>known.includes(t))||(preferredDoctrine.era||5)>(currentDoctrine.era||5)))setIndustrialDoctrine(s,id,preferredDoctrine.id);
     if (known.includes('aviation') && civ.airMission !== arch.airMission) {
       setAirMission(s, id, arch.airMission || 'superiority');
     }
