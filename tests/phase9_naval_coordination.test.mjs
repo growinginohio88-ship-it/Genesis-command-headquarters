@@ -38,3 +38,15 @@ test('only delegated player fleets stage; a real escort is sent to clear a block
  assert.equal(orders.length,1);assert.equal(orders[0].stance,'attack');assert.ok(navalZoneBlocker(s,'player',orders[0].targetId));
  assert.ok(assigned.has(escort.id));
 });
+
+test('manual overseas objective can wait for an actual delegated escort without moving the army early',()=>{
+ const {s,zone,home,target,army,add}=fixture();
+ for(const z of zonesOf(home))add('hostile-'+z,z,{galley:2},false,'enemy');
+ const lift=add('lift',home,{cog:1},true),escort=add('escort',home,{galley:2},false);
+ const order={orderId:'manual',civId:'player',type:'army_move',armyId:army.id,targetId:target,stance:'attack'};
+ assert.notEqual(validateOrder(order,s,[]),true);
+ escort.auto=true;
+ assert.equal(validateOrder(order,s,[]),true);
+ assert.equal(army.territoryId,home);
+ assert.notEqual(validateOrder(order,s,[{orderId:'stop',civId:'player',type:'army_stop',armyId:escort.id}]),true);
+});
