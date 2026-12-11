@@ -29,7 +29,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
@@ -392,7 +392,7 @@ export function planFronts(s) {
   for (const f of Object.values(s.fronts || {})) {
     const owner = s.civilizations[f.owner], enemy = s.civilizations[f.enemy];
     if (!owner?.alive || !enemy?.alive) { delete s.fronts[f.id]; if (owner?.isPlayer) news(s)({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
-    f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner && !isFleet(s.armies[id]));
+    f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner && !isFleet(s.armies[id]) && !isAirGroup(s.armies[id]));
     if (f.delegated && owner.isPlayer) {
       const released=f.armies.filter(id=>!s.armies[id]?.auto || !s.greatPeople?.[s.armies[id]?.generalId]?.alive);
       for(const id of released) if(s.armies[id]?.order?.stance!=='retreat') s.armies[id].order=null;
@@ -930,7 +930,7 @@ export function buildDelegatedTrenches(s) {
   const built=new Set();
   for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
     const civ=s.civilizations?.[army.owner], tid=army.territoryId, tile=s.territories?.[tid];
-    if(!civ?.isPlayer || !civ.alive || !army.auto || !army.generalId || !s.greatPeople?.[army.generalId]?.alive || isFleet(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
+    if(!civ?.isPlayer || !civ.alive || !army.auto || !army.generalId || !s.greatPeople?.[army.generalId]?.alive || isFleet(army) || isAirGroup(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
     if(army.order && !['defend','hold'].includes(army.order.stance)) continue;
     if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner && atWar(s,army.owner,s.territories[n].owner))) continue;
     const res=s.resources?.[army.owner], q=quoteFieldWork(s,army.owner,tid,'trenches');
@@ -957,12 +957,13 @@ function militaryUpdates(s) {
   clearStaleOrders(s);
   // who stands where (land armies), kept up to date as armies march — avoids scanning every army at every step
   const occ = new Map(); const place = (a, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(a); };
-  for (const a of Object.values(s.armies)) if (!isFleet(a)) place(a, a.territoryId);
+  for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) place(a, a.territoryId);
   const moveTo = (a, tid) => { occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
   const engagedBefore = engagedArmies(s); // R10: armies that break off a battle this turn pay for it
   for (const a of armies) {
     if (!s.armies[a.id] || !a.order) continue;
     if(a.order.delegatedCommand&&!delegatedCommandActive(s,a)&&a.order.stance!=='retreat'){reclaimArmyCommand(s,a);continue;}
+    if(isAirGroup(a)){if(a.order.stance==='move'&&canRebaseAirGroup(s,a,a.order.targetId))a.territoryId=a.order.targetId;a.order=null;continue;}
     if (isFleet(a)) { moveFleet(s, a); continue; }
     const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
     if (!path) { a.order = null; continue; }
@@ -1010,7 +1011,7 @@ function militaryUpdates(s) {
   for (const a of Object.values(s.armies)) { if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
   for (const [tid, all] of byTerr) for (const naval of [true, false]) {
     if (!naval && isZone(tid)) { for (const a of all) if (!isFleet(a) && !unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; } continue; } // no land battles at sea; drop emptied hulls
-    const list = all.filter(a => s.armies[a.id] && a.territoryId === tid && isFleet(a) === naval && unitCount(a.units) > 0);
+    const list = all.filter(a => s.armies[a.id] && a.territoryId === tid && isFleet(a) === naval && !isAirGroup(a) && unitCount(a.units) > 0);
     const owners = [...new Set(list.map(a => a.owner))];
     for (let i = 0; i < owners.length; i++) for (let j = i + 1; j < owners.length; j++) {
       if (!atWar(s, owners[i], owners[j])) continue;
@@ -1024,9 +1025,10 @@ function militaryUpdates(s) {
   // ships whose port was lost (captured, razed) put out to sea
   for (const a of Object.values(s.armies)) if (isFleet(a) && !isZone(a.territoryId) && !friendlyPort(s, a.owner)(a.territoryId)) { const z = zonesOf(a.territoryId)[0]; if (z) { a.territoryId = z; a.order = null; } else { releaseGeneral(s, a); delete s.armies[a.id]; } }
   updateBlockades(s);
+  AIRMAP=airBases(s);
   strategicBombing(s, r);
   // sieges, assaults and raids against enemy cities
-  const landAt = new Map(); for (const a of Object.values(s.armies)) if (!isFleet(a)) { if (!landAt.has(a.territoryId)) landAt.set(a.territoryId, []); landAt.get(a.territoryId).push(a); }
+  const landAt = new Map(); for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) { if (!landAt.has(a.territoryId)) landAt.set(a.territoryId, []); landAt.get(a.territoryId).push(a); }
   for (const t of Object.values(s.territories)) {
     if (!t.owner) continue;
     const city = s.cities[t.id];
