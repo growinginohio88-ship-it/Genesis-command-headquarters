@@ -367,7 +367,7 @@ export class GameUI {
   renderMapMilitary() {
     const box=this.$('map-military-box');if(!box||box.hidden)return;
     const st=this.st,pid=this.s.playerId,armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);
-    const fleet=armies.filter(isFleet),land=armies.filter(a=>!isFleet(a));
+    const fleet=armies.filter(isFleet),land=armies.filter(a=>!isFleet(a)&&!isAirGroup(a));
     const air=armies.filter(a=>Object.keys(a.units||{}).some(u=>UNIT_BY_ID[u]?.air));
     const cityAir=Object.values(st.cities||{}).filter(c=>st.territories[c.territoryId]?.owner===pid).reduce((n,c)=>n+Object.entries(c.garrison||{}).filter(([u])=>UNIT_BY_ID[u]?.air).reduce((a,[,v])=>a+v,0),0);
     const domains=[['army','Army',land],...(knows(st,pid,'sailing')||fleet.length?[['fleet','Navy',fleet]]:[]),...(knows(st,pid,'aviation')||air.length||cityAir?[['air','Air',air]]:[])];
@@ -2854,7 +2854,7 @@ export class GameUI {
   }
   openArmory() {
     const st=this.st,pid=this.s.playerId;
-    const list=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!isFleet(a));
+    const list=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!isFleet(a)&&!isAirGroup(a));
     const actions=[];
     const button=(orders,label)=>{
       const eligible=orders.filter(o=>this.probe(o)===true);
@@ -2871,13 +2871,13 @@ export class GameUI {
       const rows=[];
       for(const o of upgrades.filter(o=>o.armyId===army.id)){
         if(this.probe(o)!==true)continue;
-        rows.push('<div class="row"><div class="main"><b>'+esc(UNIT_BY_ID[o.unitId]?.name||o.unitId)+' → '+esc(upgradeTarget(st,pid,o.unitId)?.name||'Upgrade')+'</b><span class="cost">'+esc(costText(orderCost(st,{...o,civId:pid})))+'</span></div>'+button([o],'UPGRADE')+'</div>');
+        rows.push('<div class="row"><div class="main"><b>'+esc(UNIT_BY_ID[o.unitId]?.name||o.unitId)+' → '+esc(upgradeTarget(st,pid,o.unitId)?.name||'Upgrade')+'</b><span class="cost">'+costText(orderCost(st,{...o,civId:pid}))+'</span></div>'+button([o],'UPGRADE')+'</div>');
       }
       const rearm={type:'rearm_army',armyId:army.id};
-      if(this.probe(rearm)===true)rows.push('<div class="row"><div class="main"><b>Equipment</b><span class="cost">'+esc(costText(orderCost(st,{...rearm,civId:pid})))+'</span></div>'+button([rearm],'REARM')+'</div>');
+      if(this.probe(rearm)===true)rows.push('<div class="row"><div class="main"><b>Equipment</b><span class="cost">'+costText(orderCost(st,{...rearm,civId:pid}))+'</span></div>'+button([rearm],'REARM')+'</div>');
       if(city&&st.territories[army.territoryId]?.owner===pid&&!city.siege&&!city.ruins){
         for(const [unitId,count] of Object.entries(city.garrison||{})){
-          if(!count||UNIT_BY_ID[unitId]?.naval||UNIT_BY_ID[unitId]?.levy)continue;
+          if(!count||UNIT_BY_ID[unitId]?.naval||UNIT_BY_ID[unitId]?.air||UNIT_BY_ID[unitId]?.levy)continue;
           const o={type:'reinforce_army',armyId:army.id,unitId,count:1};
           if(this.probe(o)!==true)continue;
           let max=1;while(max<Math.min(count,20)&&this.probe({...o,count:max+1})===true)max++;
