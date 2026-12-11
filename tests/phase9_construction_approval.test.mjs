@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { BUILDINGS, UNIT_BY_ID, completedBuildingList, buildingSlotCount } from '../honor-of-empires/web/src/data/rules.js';
 import { availableBuildings, buildingReplaces, requiresIndustrialProduction, hasIndustrialProduction, industrialProductionReady } from '../honor-of-empires/web/src/sim/effects.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { quoteFieldWork, buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
@@ -82,4 +82,24 @@ test('national industry is shared, ownership-sensitive, and disabled by siege or
   assert.equal(hasIndustrialProduction(s,pid),true);
   s.territories[tid].owner='enemy';
   assert.equal(hasIndustrialProduction(s,pid),false);
+});
+
+test('industrial modernization replaces workshops in full cities, with no mandatory earlier factory',()=>{
+  const s=fixture(['workshop','market']);
+  assert.ok(ids(s).includes('factory'));
+  assert.ok(ids(s).includes('nanoforge'));
+  assert.ok(!ids(s).includes('barracks'));
+  assert.deepEqual(completedBuildingList(s.cities[tid].buildings,'factory'),['market','factory']);
+  assert.equal(buildingSlotCount(completedBuildingList(s.cities[tid].buildings,'factory')),2);
+  assert.deepEqual(completedBuildingList(['workshop','factory','market'],'nanoforge'),['market','nanoforge']);
+  assert.ok(!ids(fixture(['market','barracks'])).includes('factory'));
+  assert.ok(ids(fixture(['market'])).includes('factory'));
+});
+test('education and finance modernization preserve capacity and cannot be reversed',()=>{
+  assert.deepEqual(completedBuildingList(['library','market'],'research_lab'),['market','research_lab']);
+  assert.deepEqual(completedBuildingList(['market','research_lab'],'stock_exchange'),['research_lab','stock_exchange']);
+  assert.deepEqual(completedBuildingList(['quantum_vault'],'library'),['quantum_vault']);
+  const s=fixture(['library','market']);
+  assert.ok(ids(s).includes('research_lab'));
+  assert.ok(!ids(s,[{type:'build',territoryId:tid,civId:pid,buildingId:'university'}]).includes('research_lab'));
 });
