@@ -5,6 +5,7 @@
  * Economy and construction come from the governor logic in production (the AI's territories are
  * always automated), so the planner focuses on research, expansion, recruitment, war and peace.
  */
+import { INDUSTRIAL_DOCTRINES } from './warfare_24.js';
 import { townsOf, townSlots, townSites, townLevelCap, aiTownFocus } from './towns.js';
 import { breakthroughShortfall } from './research.js';
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
@@ -92,9 +93,12 @@ function chooseUnit(s, id, units, enemies, jitter, idx = null) {
   const supCap = maxSupportUnits(s, id);
   if (byRole.support && supCap > 0 && line >= 6 && sup < Math.max(1, myArmyList.length) * supCap && sup * 6 < line && jitter('support') < 0.5) return byRole.support;
   const roles = Object.keys(byRole).filter(r => ROLE_WEIGHT[r]); if (!roles.length) return units[0];
-  const wsum = roles.reduce((n, r) => n + ROLE_WEIGHT[r], 0); const total = Math.max(1, roles.reduce((n, r) => n + (mine[r] || 0), 0));
+  const doctrine=INDUSTRIAL_DOCTRINES[s.civilizations[id]?.industrialDoctrine];
+  const bias=doctrine?.requires.every(t=>knows(s,id,t))?doctrine.roleBias||{}:{};
+  const roleWeight=r=>ROLE_WEIGHT[r]*(bias[r]||1);
+  const wsum = roles.reduce((n, r) => n + roleWeight(r), 0); const total = Math.max(1, roles.reduce((n, r) => n + (mine[r] || 0), 0));
   const tot = Object.values(theirs).reduce((a, b) => a + b, 0);
-  const score = (r) => ROLE_WEIGHT[r] / wsum - (mine[r] || 0) / total + (tot ? Object.entries(theirs).reduce((n, [e, k]) => n + (COUNTER[r]?.[e] || 0) * k / tot, 0) * 0.5 : 0) + jitter('role' + r) * 0.05;
+  const score = (r) => roleWeight(r) / wsum - (mine[r] || 0) / total + (tot ? Object.entries(theirs).reduce((n, [e, k]) => n + (COUNTER[r]?.[e] || 0) * k / tot, 0) * 0.5 : 0) + jitter('role' + r) * 0.05;
   return byRole[roles.sort((a, b) => score(b) - score(a))[0]];
 }
 function power(s, civId, idx = null) {
