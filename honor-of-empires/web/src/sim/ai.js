@@ -169,6 +169,33 @@ export function planDelegatedAirOrder(s,group){
   return candidates.length?{type:'army_move',armyId:group.id,targetId:candidates[0].id,stance:'move'}:null;
 }
 
+/** AI uses the same independent air-group formation and assignment orders as the player. */
+export function planNationalAirOrders(s,id,ownTerritories,ownArmies,emit){
+  if(!knows(s,id,'aviation'))return;
+  const groups=ownArmies.filter(isAirGroup);
+  const fronts=Object.values(s.fronts||{}).filter(f=>f.owner===id&&f.armies?.length&&atWar(s,id,f.enemy)).sort((a,b)=>a.id.localeCompare(b.id));
+  const cap=Math.max(1,Math.min(4,Math.ceil(ownTerritories.length/8)));
+  if(groups.length<cap&&fronts.length){
+    for(const t of ownTerritories){
+      const c=s.cities[t.id];if(!c||c.ruins||c.siege||groups.some(g=>g.territoryId===t.id))continue;
+      const wings=Object.fromEntries(Object.entries(c.garrison||{}).filter(([u,n])=>UNIT_BY_ID[u]?.air&&n>0));
+      if(unitCount(wings)>=2&&emit({type:'form_army',territoryId:t.id,units:wings}))break;
+    }
+  }
+  if(!knows(s,id,'total_war')||!fronts.length)return;
+  for(const g of groups){
+    if(g.order)continue;
+    const commander=s.greatPeople?.[g.generalId];
+    if(!commander?.alive||commander.civId!==id||commander.assignment!==g.id||commander.role!=='general')continue;
+    if(!g.auto){emit({type:'set_army_auto',armyId:g.id,enabled:true});continue;}
+    if(!fronts.some(f=>f.id===g.supportFrontId)){
+      const preferred=fronts.slice().sort((a,b)=>groups.filter(x=>x.supportFrontId===a.id).length-groups.filter(x=>x.supportFrontId===b.id).length||a.id.localeCompare(b.id))[0];
+      emit({type:'attach_air_group',armyId:g.id,frontId:preferred.id});continue;
+    }
+    const order=planDelegatedAirOrder(s,g);if(order)emit({...order,delegatedCommand:true});
+  }
+}
+
 export function planAI(s, expectedTurn) {
   const orders = [];
   let seq = 0;
@@ -414,7 +441,7 @@ export function planAI(s, expectedTurn) {
       const field = {};
       let room = armyCap, supRoom = supCap;
       for (const [u, n] of Object.entries(g)) {
-        if (u === 'militia' || UNIT_BY_ID[u]?.naval) continue;
+        if (u === 'militia' || UNIT_BY_ID[u]?.naval || UNIT_BY_ID[u]?.air) continue;
         if (isSupportUnit(u)) {
           if (n > 0 && supRoom > 0) { const take = Math.min(n, supRoom); field[u] = take; supRoom -= take; }
         } else if (n > 1 && room > 0) {
@@ -725,8 +752,9 @@ export function planAI(s, expectedTurn) {
         emit({ type: 'diplomacy', action: 'propose_arms_reduction', targetCivId: reducePartner.other });
       }
     }
-    if (enemies.length && civ.capitalId && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
-      const cap = s.cities[civ.capitalId]; const air = Object.entries(cap.garrison).reduce((n, [u, k]) => n + (UNIT_BY_ID[u]?.air ? k : 0), 0);
+    planNationalAirOrders(s,id,mine,armiesByOwner.get(id)||[],emit);
+    if (enemies.length && civ.capitalId && s.cities[civ.capitalId] && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
+      const cap = s.cities[civ.capitalId]; const air = (armiesByOwner.get(id)||[]).reduce((n,a)=>n+Object.entries(a.units||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0),0)+mine.reduce((n,t)=>n+Object.entries(s.cities[t.id]?.garrison||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0)+ (s.production[t.id]?.queue||[]).reduce((sum,q)=>sum+(q.kind==='unit'&&UNIT_BY_ID[q.id]?.air?(q.count||1):0),0),0);
       const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
