@@ -14,7 +14,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost } from './orders.js';
-import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
+import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage } from './sea.js';
@@ -215,7 +215,7 @@ export function planAI(s, expectedTurn) {
     const population = mine.reduce((sum, t) => sum + (t.pop || 0), 0);
     const foodStress = (st.food || 0) < Math.max(12, population * 0.25);
     const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5);
-    const fuelReady = u => Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
+    const fuelReady = u => industrialProductionReady(s,id,u) && Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
     const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
     const warMult = Math.max(0.5, Number(arch.warMult) || 1);
     const allyBias = Number(arch.allyBias) || 0;
@@ -231,6 +231,11 @@ export function planAI(s, expectedTurn) {
       return false;
     };
     const jitter = (k) => (hashString(`${id}:${expectedTurn}:${k}`) % 1000) / 1000;
+    // A single national factory unlocks advanced equipment; pursue one through normal paid construction.
+    if (!civ.isTribe && knows(s,id,'industrialization') && !hasIndustrialProduction(s,id) && !financialStress && !foodStress && !mine.some(t=>(s.production[t.id]?.queue||[]).some(q=>q.kind==='building'&&['factory','nanoforge'].includes(q.id)))) {
+      const sites=mine.filter(t=>s.cities[t.id]&&!s.cities[t.id].ruins&&!s.cities[t.id].siege).sort((a,b)=>Number(b.id===civ.capitalId)-Number(a.id===civ.capitalId)||b.pop-a.pop||a.id.localeCompare(b.id));
+      for(const t of sites){if(emit({type:'build',territoryId:t.id,buildingId:'factory'}))break;}
+    }
 
     // research
     const R = s.research[id];
