@@ -46,3 +46,13 @@ test('time alone never reaches the next era date', () => {
   assert.ok(toSigned(s.calendar) < ERAS[3].startYear);
   assert.equal(s.civilizations.player.eraId, 'iron');
 });
+
+test('calendar counts progress from a branch outside the core prerequisites',async()=>{
+ const {coreTechProgress}=await import('../honor-of-empires/web/src/sim/calendar.js');
+ const s=campaign(0), core=coreOf('ancient'), direct=new Set(pathOf('ancient'));
+ const extra=TECHS.find(t=>t.era==='ancient'&&!t.breakthrough&&!t.repeatable&&!direct.has(t.id));
+ assert.ok(extra);
+ const before=coreTechProgress(s,'player');
+ s.research.player.known.push(extra.id);
+ assert.ok(coreTechProgress(s,'player')>before);
+});
