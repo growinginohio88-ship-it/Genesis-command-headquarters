@@ -19,7 +19,7 @@ export function ensureCouncil(state, civId) {
   return state.councils[civId];
 }
 
-/** Whether a council seat is unlocked for civId (by reaching the era OR researching the unlock tech). */
+/** A named unlock technology is required; era is the fallback for seats without an explicit tech. */
 export function isSeatUnlocked(state, civId, seat) {
   if (!seat) return false;
   if (seat.unique) return isGovSeatUnlocked(state, civId, seat);
@@ -27,9 +27,8 @@ export function isSeatUnlocked(state, civId, seat) {
   if (!civ) return false;
   const curIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
   const reqIdx = ERA_BY_ID[seat.unlockEra]?.index ?? 0;
-  if (curIdx >= reqIdx) return true;
-  if (seat.unlockTech && state.research?.[civId]?.known?.includes(seat.unlockTech)) return true;
-  return false;
+  if (seat.unlockTech) return !!state.research?.[civId]?.known?.includes(seat.unlockTech);
+  return curIdx >= reqIdx;
 }
 
 /**
@@ -98,7 +97,7 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
     state.greatPeople[c[seatId]].assignment = null;
   }
   // Clear prior field/governor role if reassigned to council
-  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
+  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
   if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
   if (gp.role === 'leader' && state.civilizations?.[civId]?.leaderGpId === gp.id) state.civilizations[civId].leaderGpId = null;
   gp.role = 'council';
