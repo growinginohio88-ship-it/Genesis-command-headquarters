@@ -375,7 +375,7 @@ export function spaceProgramme(s, news) {
       const military=col.militaryProject;
       if(military&&s.turn+1>=military.completeTurn){
         if(military.kind==='defense')col.defenseLevel=Math.max(col.defenseLevel||0,military.targetLevel);
-        else if(military.kind==='unit'&&COLONY_UNITS.includes(military.unitId)){col.units??={};col.units[military.unitId]=(col.units[military.unitId]||0)+1;}
+        else if(military.kind==='unit'&&COLONY_UNITS.includes(military.unitId)){const u=military.unitId;col.units??={};col.hp??={};col.xp??={};const n=col.units[u]||0;col.hp[u]=(n*(col.hp[u]??1)+1)/(n+1);col.xp[u]=n*(col.xp[u]||0)/(n+1);col.units[u]=n+1;}
         delete col.militaryProject;
         if(c.isPlayer)news({kind:'space',text:b.name+' completes military construction.',civIds:[civId],importance:2});
       }
