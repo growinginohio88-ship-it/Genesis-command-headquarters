@@ -6,7 +6,8 @@
 import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } from '../data/council.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { armyAvgRank } from './military_xp.js';
-import { activePeopleCap, tierMultiplier, generatedNameFor, cultureOfGpCiv } from './great_people.js';
+import { generatedPersonIdentity } from '../data/person_identity.js';
+import { activePeopleCap, tierMultiplier, cultureOfGpCiv } from './great_people.js';
 import { governmentCouncilEffects, seatDef, isGovSeatUnlocked } from './government_councils.js';
 
 export function councilOf(state, civId) {
@@ -119,12 +120,13 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   if (state.meta?.nextIds) state.meta.nextIds.gp = nextId + 1;
   const id = `gp-${String(nextId).padStart(4, '0')}`;
   const seed = (nextId * 2654435761 + state.turn * 40503 + (state.meta?.seed ?? 0)) >>> 0;
-  const name = generatedNameFor(cultureOfGpCiv(state, civId)?.id, seed);
+  const cultureId=cultureOfGpCiv(state,civId)?.id;
+  const identity=generatedPersonIdentity(cultureId,seed),name=identity.name;
   const level = rk >= 7 ? 3 : rk >= 4 ? 2 : 1;
   const gp = {
     id,
     civId,
-    name,
+    name, cultureId, portraitEra:civ.eraId, portraitName:name, portraitPresentation:identity.portraitPresentation,
     trait: rk >= 5 ? 'conqueror' : 'tactician',
     role: army.generalId ? 'none' : 'general',
     assignment: army.generalId ? null : army.id,
