@@ -207,7 +207,7 @@ export class MapView {
     this.fxc = document.createElement('canvas'); this.fxc.className = 'map-canvas map-fx'; this.fxc.style.pointerEvents = 'none';
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
-    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
+    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.selPos = null;
     this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
@@ -313,7 +313,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.fxFlows.length || this.fxRoutes.length || this.fxFlags.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -348,6 +348,14 @@ export class MapView {
     while (this.fxQueue.length) { const q = this.fxQueue.shift(), pt = pointOf(q.tid); if (!pt) continue; const p = this.toScreenFlat(pt.x, pt.y); this.vfx.spawnPopup(p.x, p.y - 18, q.text, q.color, vp); if (on && q.development) this.vfx.spawnDevelopment(p.x,p.y,vp,lod); if(on && q.eventKind) this.vfx.spawnCampaignEvent(p.x,p.y,q.eventKind,vp,lod); }
     if (this.selPos) drawSelectionRing(g, this.selPos.x, this.selPos.y, this.selPos.r, era, { timeSec: this.vfx.timeSec, perfMode: on ? 'full' : 'minimal' });
     this.vfx.updateAndDraw(g, dt, vp, lod);
+    for(const flag of this.fxFlags)this.drawOwnershipFlag(g,flag,on?t*.004:0);
+  }
+  // Lightweight ownership pennants. Only visible cities at close zoom contribute;
+  // the still variant respects reduced-motion and uses the actual owner colour.
+  drawOwnershipFlag(ctx,{x,y,color,w,phase},time){
+    const h=w*.55, wave=Math.sin(time+phase)*h*.22;
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle='#493b20';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y+2);ctx.lineTo(x,y-h-8);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y-h-8);ctx.quadraticCurveTo(x+w*.48,y-h-9+wave,x+w,y-h-8-wave);ctx.lineTo(x+w,y-8-wave);ctx.quadraticCurveTo(x+w*.48,y-9+wave,x,y-8);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#e4c883';ctx.lineWidth=.8;ctx.stroke();ctx.restore();
   }
   /** Cached statuses of a city this draw (a new state clears them). */
   statusesOf(tid) {
@@ -722,7 +730,7 @@ export class MapView {
     if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.hits = []; this.badges=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
+    this.hits = []; this.badges=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxFlags=[]; this.selPos = null;
     const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
     if(!politicalOverview){
     this.drawRoads(ctx, vis);
@@ -1018,6 +1026,7 @@ export class MapView {
         // The upper silhouette remains tappable without relocating the ground anchor.
         this.hit(x,y-h*.32,Math.max(7,w*.32),info);
         ny=bounds.bottom+7;mx=bounds.left-4;my=bounds.top+h*.32;
+        if(seen&&z>=7&&this.fxFlags.length<32&&x>=0&&x<=this.CW&&y>=0&&y<=this.CH)this.fxFlags.push({x:x+w*.29,y:bounds.top+h*.32,color:hsl(civ.color),w:Math.max(9,Math.min(18,w*.30)),phase:(Number(g.id)||0)%7});
       } else {
         ctx.save();ctx.beginPath();ctx.arc(x,y,m.r,0,7);ctx.fillStyle=city.ruins?'#807769':CITY_DOT_COLORS[relation]||CITY_DOT_COLORS.neutral;ctx.fill();
         ctx.strokeStyle=selected?'#f6d56a':'rgba(15,12,9,.92)';ctx.lineWidth=selected?2:1.2;ctx.stroke();
