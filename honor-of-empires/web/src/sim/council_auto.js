@@ -15,7 +15,7 @@ import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
-import { spaceOf } from './future.js';
+import { spaceOf, COLONY_UNITS } from './future.js';
 
 export const COUNCIL_AUTO_DESC = {
   steward:        'Uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
@@ -25,7 +25,7 @@ export const COUNCIL_AUTO_DESC = {
   infrastructure: 'Invests surplus in reconstruction using the national decision and cooldown.',
   diplomacy:      'Runs validated reconnaissance against wartime enemies, keeping reserves.',
   logistics:      'Improves reinforcement speed in supplied friendly land; replacements consume manpower.',
-  space:          'Coordinates arrivals and proposes satellite development or launches using normal costs and separate approval permissions.',
+  space:          'Coordinates arrivals and proposes satellite development, launches and wartime defense using normal costs and separate approval permissions.',
 };
 
 export function isCouncilAuto(state, civId, seatId) {
@@ -135,7 +135,9 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   if(skillOf('space')>0){
     const colonies=spaceOf(state,pid).colonies;
     for(const col of colonies)if(col.arriveTurn>state.turn+1&&state.turn%2===0)col.arriveTurn-=1;
-    const candidates=[...colonies.map(col=>({type:'develop_colony',bodyId:col.body,expectedLevel:col.level})),...SPACE_BODIES.map(b=>({type:'launch_colony',bodyId:b.id}))];
+    const wartime=Object.entries(state.diplomacy||{}).some(([k,r])=>k.split('|').includes(pid)&&r.status==='war');
+    const defenses=wartime?colonies.flatMap(col=>[{type:'fortify_colony',bodyId:col.body,expectedDefense:col.defenseLevel||0},...COLONY_UNITS.map(unitId=>({type:'recruit_colony',bodyId:col.body,unitId}))]):[];
+    const candidates=[...defenses,...colonies.map(col=>({type:'develop_colony',bodyId:col.body,expectedLevel:col.level})),...SPACE_BODIES.map(b=>({type:'launch_colony',bodyId:b.id}))];
     const ready=candidates.find(p=>{const o={...p,civId:pid,orderId:'space-probe'};return validateOrder(o,state,[])===true&&spare(orderCost(state,o));});
     if(ready)attempt(ready,'space');
   }
