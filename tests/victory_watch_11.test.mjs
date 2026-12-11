@@ -16,7 +16,7 @@ function state() {
 test('a rival marching toward victory is announced with how to stop it, and reported when halted', () => {
   const st = state();
   const rival = Object.values(st.civilizations).find(c => c.alive && !c.isTribe && !c.isPlayer);
-  st.space = { [rival.id]: { colonies: ['moon', 'mars', 'asteroids'].map(body => ({ body, arriveTurn: 0 })), done: [] } };
+  st.space = { [rival.id]: { colonies: ['moon', 'mars', 'asteroids','venus','outer_moons'].map(body => ({ body, arriveTurn: 0 })), done: [] } };
   const news = [];
   applyVictoryCheck(st, (n) => news.push(n));
   const march = news.find(n => /march/.test(n.text) && n.text.includes(rival.displayName) && /Galactic Hegemony/.test(n.text));
@@ -33,7 +33,7 @@ test('the nation closest to victory pushes the Doomsday Clock', () => {
   const st = state();
   const before = clockDrift(st).rise;
   const rival = Object.values(st.civilizations).find(c => c.alive && !c.isTribe && !c.isPlayer);
-  st.space = { [rival.id]: { colonies: ['moon', 'mars'].map(body => ({ body, arriveTurn: 0 })), done: ['orbital_ring'] } }; // 80%: not yet won
+  st.space = { [rival.id]: { colonies: ['moon', 'mars','asteroids','venus'].map(body => ({ body, arriveTurn: 0 })), done: ['orbital_ring'] } }; // 68% under the strengthened later-start objectives: not yet won
   assert.ok(victoryClockPressure(st, DOOM.victoryMax) > 0);
   assert.ok(clockDrift(st).rise > before);
 });
