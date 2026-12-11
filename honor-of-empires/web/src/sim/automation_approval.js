@@ -5,6 +5,7 @@
 const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}) {
+  if (order.type === 'governance_action') return 'governance:' + keyPart(order.action);
   if (order.type === 'religious_mission' && order.foreign) return 'faith:foreign_mission';
   if (order.type === 'diplomacy') return 'diplomacy:' + keyPart(order.action);
   if (order.type === 'decision') return 'decision:' + keyPart(order.decisionId);
