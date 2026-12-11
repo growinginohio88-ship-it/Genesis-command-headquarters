@@ -187,18 +187,34 @@ export function setIndustrialDoctrine(state, civId, doctrineId) {
   return { ok: true, doctrineId };
 }
 
+/** Per-nation market pressure, recovering after five turns. Identical marginal prices
+ * regardless of whether purchases are made as one order or split into smaller orders. */
+const marketWindow = (state,civId,id) => (state.marketPurchases?.[civId]?.[id] || []).filter(r=>Number.isFinite(r.turn)&&r.turn>=(state.turn||0)-4&&r.turn<=(state.turn||0)&&Number.isSafeInteger(r.qty)&&r.qty>0);
+export function strategicPurchaseCost(state,civId,id,amount=5) {
+  if(!STRATEGIC_BY_ID[id]||!Number.isInteger(amount)||amount<1||amount>50)return Infinity;
+  const used=marketWindow(state,civId,id).reduce((sum,r)=>sum+r.qty,0);
+  const base=MARKET_PRICES[id]??20;
+  let cost=0;
+  for(let i=0;i<amount;i++)cost+=Math.ceil(base*Math.min(3,1+Math.floor((used+i)/5)*0.12));
+  return cost;
+}
 export function buyStrategicResource(state, civId, resId, amount = 5) {
   const civ = state.civilizations?.[civId];
   const st = state.resources?.[civId];
   const def = STRATEGIC_BY_ID[resId];
-  if (!civ || !st || !def) return { ok: false, reason: 'Unknown strategic resource' };
+  if (!civ?.alive || !st || !def) return { ok: false, reason: 'Unknown strategic resource or inactive civilization' };
   if (!state.research?.[civId]?.known?.includes('currency')) return { ok: false, reason: 'Requires technology: Currency' };
-  const qty = Math.max(1, Math.min(50, Math.round(amount)));
-  const unitPrice = MARKET_PRICES[resId] ?? 20;
-  const cost = unitPrice * qty;
+  if (!state.research?.[civId]?.known?.includes(def.reveal)) return {ok:false,reason:'Resource has not been discovered'};
+  if (!Number.isInteger(amount)||amount<1||amount>50)return {ok:false,reason:'Choose 1–50 units'};
+  const qty=amount;
+  const cost = strategicPurchaseCost(state,civId,resId,qty);
   if ((st.gold || 0) < cost) return { ok: false, reason: `Need ${cost} gold (have ${Math.floor(st.gold || 0)})` };
   st.gold = Math.round((st.gold - cost) * 10) / 10;
   st[resId] = (st[resId] || 0) + qty;
+  const history=marketWindow(state,civId,resId),turn=state.turn||0;
+  const today=history.find(r=>r.turn===turn);
+  if(today)today.qty+=qty;else history.push({turn,qty});
+  state.marketPurchases??={};state.marketPurchases[civId]??={};state.marketPurchases[civId][resId]=history;
   if (civ.shortages && civ.shortages[resId] && st[resId] > 0) delete civ.shortages[resId];
   return { ok: true, resId, bought: qty, cost, newStock: st[resId] };
 }
