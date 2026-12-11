@@ -46,61 +46,56 @@ export const GOLD_SKILLS = {
 const LOGISTICS_IDS = new Set(['supply_train', 'ox_supply_train', 'quartermaster_train', 'logistics_battalion']);
 const HEAVY_BOMBARD_RE = /dreadnought|battleship|aegis_cruiser|carrier|bomb_ketch|man_of_war|void_cruiser|aegis_orbital/;
 
-/** Check if a land army is within supply lines (2 tiles base, 4 with Logistics, coastal fleet, or Orbital Tether). */
-export function isArmyInSupply(state, army) {
-  if (!army || !army.territoryId) return false;
-  // An active orbital blockade overrides friendly territory, fleets, logistics and orbital tethers.
-  const territory = state.territories?.[army.territoryId];
-  if (!isZone(army.territoryId) && (territory?.orbitalBlockadeUntil || 0) > (state.turn || 0)) return false;
-  if (isZone(army.territoryId)) return true;
-  const units = army.units || {};
-  if ((units.orbital_logistics_u || 0) > 0) return true; // Global orbital supply tether
-  const cid = army.owner;
-  const isFriendly = (tid) => {
-    const o = state.territories?.[tid]?.owner;
-    if (!o) return false;
-    if (o === cid) return true;
-    const k = [cid, o].sort().join('|');
-    return state.diplomacy?.[k]?.status === 'alliance';
+/** One source of truth for supply effects and the supply map. Paths are actual reachable sources,
+ * not decorative lines to the capital. Friendly local land remains locally supplied even if its port is blockaded.
+ */
+export function armySupplyStatus(state, army) {
+  const tid=army?.territoryId;
+  const result=(supplied,kind,path=[])=>({supplied,kind,path});
+  if (!tid) return result(false,'unknown');
+  const territory=state.territories?.[tid];
+  if (!isZone(tid) && (territory?.orbitalBlockadeUntil || 0) > (state.turn || 0)) return result(false,'orbital_blockade',[tid]);
+  if (isZone(tid)) return result(true,'at_sea',[tid]);
+  const units=army.units||{};
+  if ((units.orbital_logistics_u||0)>0) return result(true,'orbital',[tid]);
+  const cid=army.owner;
+  const friendly=(id)=>{
+    const owner=state.territories?.[id]?.owner;
+    return !!owner&&(owner===cid||state.diplomacy?.[[cid,owner].sort().join('|')]?.status==='alliance');
   };
-  if (isFriendly(army.territoryId)) return true;
-
-  // Coastal fleet supply check
-  const zs = zonesOf(army.territoryId) || [];
-  if (zs.length) {
-    const hasFleet = Object.values(state.armies || {}).some(f => {
-      if (f.owner !== cid || !zs.includes(f.territoryId)) return false;
-      const active = Object.entries(f.units || {}).filter(([, n]) => n > 0);
-      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
-    });
-    if (hasFleet) return true;
+  if (friendly(tid)) return result(true,'local',[tid]);
+  const zones=zonesOf(tid)||[];
+  for(const fleet of Object.values(state.armies||{})){
+    if(fleet.owner!==cid||!zones.includes(fleet.territoryId))continue;
+    const active=Object.entries(fleet.units||{}).filter(([,n])=>n>0);
+    if(active.length&&active.every(([u])=>UNIT_BY_ID[u]?.naval))return result(true,'sea',[tid,fleet.territoryId]);
   }
-
-  const hasLog = Object.keys(units).some(u => units[u] > 0 && LOGISTICS_IDS.has(u));
-  const roadBonus = (state.territories?.[army.territoryId]?.roads || 0) >= 1 ? 1 : 0;
-  const yamBonus = CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach || 0;
-  const enemyWoodland = territory?.terrain === 'woodland' && PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
-  const maxSteps = ((hasLog ? 4 : 2) + roadBonus + yamBonus) * (enemyWoodland && territory.owner !== cid ? 0.8 : 1);
-  const visited = new Set([army.territoryId]);
-  let frontier = [army.territoryId];
-  for (let step = 0; step < maxSteps && frontier.length; step++) {
-    const next = [];
-    for (const cur of frontier) {
-      for (const nb of terr(cur)?.adj || []) {
-        if (visited.has(nb)) continue;
-        visited.add(nb);
-        if (isFriendly(nb)) return true;
-        // Neutral land may be crossed within logistics reach; hostile/foreign land
-        // cannot be used as a supply corridor.
-        const owner = state.territories?.[nb]?.owner;
-        if (owner) continue;
+  const hasLog=Object.keys(units).some(u=>units[u]>0&&LOGISTICS_IDS.has(u));
+  const roadBonus=(territory?.roads||0)>=1?1:0;
+  const yamBonus=CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach||0;
+  const enemyWoodland=territory?.terrain==='woodland'&&PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
+  const maxSteps=((hasLog?4:2)+roadBonus+yamBonus)*(enemyWoodland&&territory.owner!==cid?0.8:1);
+  const visited=new Set([tid]), parent=new Map();
+  let frontier=[tid];
+  for(let step=0;step<maxSteps&&frontier.length;step++){
+    const next=[];
+    for(const cur of frontier){
+      for(const nb of terr(cur)?.adj||[]){
+        if(visited.has(nb))continue;
+        visited.add(nb); parent.set(nb,cur);
+        if(friendly(nb)){
+          const path=[nb];let p=nb;while(p!==tid){p=parent.get(p);path.push(p);}
+          return result(true,'land',path.reverse());
+        }
+        if(state.territories?.[nb]?.owner)continue;
         next.push(nb);
       }
     }
-    frontier = next;
+    frontier=next;
   }
-  return false;
+  return result(false,territory?.blockadedBy?'port_blockade':'cut',[tid]);
 }
+export function isArmyInSupply(state, army) { return armySupplyStatus(state,army).supplied; }
 
 /** Check if friendly/allied heavy warships offshore provide Shore Bombardment (+15% coastal attack). */
 export function hasShoreBombardment(state, civId, tid) {
