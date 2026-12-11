@@ -502,8 +502,12 @@ test('satellite defenses and local craft use paid timed projects and shared capa
  state.turn=13;
  assert.notEqual(validateOrder(shield,state,[]),true);
  assert.notEqual(validateOrder({...craft,unitId:'void_dreadnought'},state,[]),true);
+ const quote=futureCost(state,craft);
+ assert.ok(quote.helium3>0,'orbital recruitment must require helium-3');
+ assert.match(String(validateOrder(craft,state,[])),/helium3/);
+ state.resources.player.helium3=quote.helium3;
  assert.equal(validateOrder(craft,state,[]),true);
- const quote=futureCost(state,craft),before=structuredClone(state.resources.player);
+ const before=structuredClone(state.resources.player);
  applyOrder(state,craft,{news:()=>{}});
  for(const [k,v] of Object.entries(quote))assert.equal(state.resources.player[k],before[k]-v);
  assert.equal(orbitalFleetPower(state,'player'),0);
