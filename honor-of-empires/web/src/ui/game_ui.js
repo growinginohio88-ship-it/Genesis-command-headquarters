@@ -35,6 +35,7 @@ import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
+import { automationRequests, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, buildFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
@@ -473,7 +474,7 @@ export class GameUI {
       return !!report && this.canViewBattleReport(report);
     });
     const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&/war|siege|revolt|rebell|disaster|invasion|nuclear|defeat|crisis/i.test([n.kind,n.type,n.title,n.text].join(' ')));
-    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord)){this.setPlay(0);auto=false;}
+    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||automationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
     // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
     if (clearIds.length) this.s.commitImmediate(d => { d.pendingBattleReports = (d.pendingBattleReports || []).filter(x => !clearIds.includes(x)); });
@@ -515,7 +516,11 @@ export class GameUI {
         this.showCinematic({ video: 'src/assets/cinematics/wonder_built.mp4', art: wonderArt(w), kicker: 'WORLD WONDER COMPLETED', title: w.name, quote: w.quote, body: `${w.text} (+${w.legacy} Legacy)`, onDone: afterVictory });
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
-    const afterReport = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+    const afterReport = () => {
+      const next = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
+      const req = automationRequests(this.st,pid)[0];
+      if (req) this.showAutomationRequest(req.id,next); else next();
+    };
     // At most one completed player-involved city event in the existing turn report.
     const cityEvent = (this.st.newsLog || []).find(n => n.turn === this.st.turn && (n.civIds || []).includes(pid) && cityClipId(n, this.st.civilizations?.[this.st.territories?.[n.territoryId]?.owner]?.eraId, !!this.st.cities?.[n.territoryId]));
     const citySceneId = cityEvent && cityClipId(cityEvent, this.st.civilizations?.[this.st.territories?.[cityEvent.territoryId]?.owner]?.eraId, !!this.st.cities?.[cityEvent.territoryId]);
@@ -566,6 +571,7 @@ export class GameUI {
     }
     this.root.append(m);
     if (informational) m.querySelector('[data-i]')?.focus({ preventScroll: true });
+    return m;
   }
   probe(o) { return validateOrder({ ...o, civId: this.s.playerId, orderId: 'probe', expectedTurn: this.st.turn }, this.st, this.s.pending); }
   order(o, okMsg) {
@@ -2298,6 +2304,7 @@ export class GameUI {
     if(a==='rec-dest'){this.recruitDestination=b.dataset.id||'';this.rerenderCity?.();return;}
     if(a==='phase6-recruit'){const n=Number(b.closest('.phase6-recruit-row')?.querySelector('[data-rec-qty]')?.value),dest=this.recruitDestination||'';if(n)this.order({type:'recruit',territoryId:b.dataset.t,unitId:b.dataset.unit,count:n,...(dest?{toArmyId:dest}:{})});return;}
     if (a === 'order') { const o = JSON.parse(b.dataset.o); if(o.type==='disband'||(o.type==='assign_council'&&!o.gpId)||(o.type==='assign_gp'&&o.role==='none')){this.modal(o.type==='disband'?'DISBAND ARMY?':'REMOVE APPOINTEE?','', '<p class="note">Confirm this action.</p>', [['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;} if (o.type === 'research') for (const p of this.pendingFor(x => x.type === 'research')) this.s.cancel(p.orderId); this.order(o); return; }
+    if (a === 'automation-management') { this.openAutomationManagement(); return; }
     if (a === 'auto-toggle') { this.toggleAuto(b.dataset.kind, b.dataset.id); return; }
     if (a === 'pick-cancel') { this.endPick(); return; }
     if (a === 'pick-leader') {
@@ -2738,6 +2745,64 @@ export class GameUI {
     }).join('') + `</div>`;
     return h;
   }
+
+  /** Shared approval/permission view. All orders still pass normal session validation and end-turn execution. */
+  showAutomationRequest(id, onDone = null) {
+    const pid = this.s.playerId;
+    const request = automationRequests(this.st,pid).find(x=>x.id===id);
+    if (!request) { this.toast('Request has expired.'); onDone?.(); return; }
+    const order = request.payload;
+    const legal = (!request.sourceSeat || isCouncilAuto(this.st,pid,request.sourceSeat)) ? this.probe(order) : 'The requesting office is no longer automated.';
+    const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId]?.name || this.st.armies?.[order.armyId]?.name || '';
+    const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
+    const cost = legal===true ? orderCost(this.st,{...order,civId:pid}) : request.cost;
+    const detail = '<p class="note">Your '+esc(request.sourceSeat || 'official')+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
+    let dialog;
+    const decline = () => { const res=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,false)); if(!res.ok)this.toast(res.reason||'Request expired.',true); onDone?.(); };
+    const accept = () => {
+      const fresh=automationRequests(this.st,pid).find(x=>x.id===id);
+      if (!fresh || (fresh.sourceSeat&&!isCouncilAuto(this.st,pid,fresh.sourceSeat))) {this.toast('Request is no longer active.',true);onDone?.();return;}
+      const check=this.probe(fresh.payload);
+      if(check!==true){this.toast(String(check),true);onDone?.();return;}
+      const updatedCost=orderCost(this.st,{...fresh.payload,civId:pid});
+      if(JSON.stringify(Object.entries(updatedCost).sort())!==JSON.stringify(Object.entries(cost).sort())){this.toast('The cost has changed. Review the request again.',true);this.showAutomationRequest(id,onDone);return;}
+      const remember=!!dialog.querySelector('[data-auto-remember]')?.checked;
+      const before=new Set(this.s.pending.map(x=>x.orderId));
+      const queued=this.s.order(fresh.payload);
+      if(!queued.accepted){this.toast(queued.reason||'Order could not be queued.',true);onDone?.();return;}
+      const added=this.s.pending.filter(x=>!before.has(x.orderId));
+      const resolved=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,true,remember));
+      if(!resolved.ok){for(const x of added)this.s.cancel(x.orderId);this.toast(resolved.reason||'Approval could not be saved.',true);}
+      else this.toast('Approved order queued for End Turn.');
+      onDone?.();
+    };
+    dialog=this.modal('AUTOMATION APPROVAL','Player decision required',detail+(legal===true?'<label class="note"><input type="checkbox" data-auto-remember> Don’t ask me again for this type of decision</label>':'<p class="note">'+esc(String(legal))+'</p>'),legal===true?[['DECLINE',decline],['LATER',onDone],['APPROVE',accept]]:[['DISMISS',decline],['LATER',onDone]]);
+  }
+  openAutomationManagement() {
+    const pid=this.s.playerId, st=this.st;
+    const requests=automationRequests(st,pid), permissions=automationPermissions(st,pid);
+    const active=COUNCIL_SEATS.filter(seat=>councilOf(st,pid)[seat.id]&&isSeatUnlocked(st,pid,seat)&&knows(st,pid,'code_of_laws'));
+    const cities=Object.values(st.territories||{}).filter(t=>t.owner===pid&&t.governorId&&st.greatPeople?.[t.governorId]?.alive);
+    const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!isFleet(a)&&a.generalId&&st.greatPeople?.[a.generalId]?.alive);
+    const row=(name,kind,id,on)=>'<div class="row"><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';
+    let html='<p class="note">Appointed officials manage routine work. Important proposals require approval unless you allow that decision type.</p><div class="sec">PENDING APPROVALS</div>';
+    html+=requests.length?requests.map((q,i)=>'<div class="row"><div class="main"><b>'+esc(q.category.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="request" data-id="'+i+'">REVIEW</button></div>').join(''):'<p class="note">No decisions awaiting approval.</p>';
+    html+='<div class="sec">COUNCIL</div>'+ (active.length?active.map(seat=>row(councilSeatTitle(st,pid,seat.id),'seat',seat.id,isCouncilAuto(st,pid,seat.id))).join(''):'<p class="note">Appoint an eligible official to delegate.</p>');
+    html+='<div class="sec">CITIES</div>'+ (cities.length?cities.map(t=>row(st.cities?.[t.id]?.name||t.id,'city',t.id,autoState(this,'terr',t.id).on)).join(''):'<p class="note">No appointed governors.</p>');
+    html+='<div class="sec">ARMIES</div>'+ (armies.length?armies.map(a=>row(a.name,'army',a.id,autoState(this,'army',a.id).on)).join(''):'<p class="note">No appointed land commanders.</p>');
+    html+='<div class="sec">APPROVAL PERMISSIONS</div>'+ (Object.keys(permissions).length?Object.keys(permissions).sort().map((key,i)=>'<div class="row"><div class="main"><b>'+esc(key.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="reset" data-id="'+i+'">ASK AGAIN</button></div>').join('')+'<button class="act" data-am="reset-all">RESET ALL</button>':'<p class="note">All major council proposals require approval.</p>');
+    const dialog=this.modal('AUTOMATION MANAGEMENT','',html,[['CLOSE',null]]);
+    dialog.addEventListener('click',e=>{
+      const b=e.target.closest('[data-am]'); if(!b)return;
+      const kind=b.dataset.am,id=b.dataset.id;
+      dialog.remove();
+      if(kind==='request'){this.showAutomationRequest(requests[Number(id)]?.id,()=>this.openAutomationManagement());return;}
+      if(kind==='seat'){const res=this.s.commitImmediate(d=>toggleCouncilAuto(d,pid,id));if(!res.ok)this.toast(res.reason||'Cannot change automation.',true);}
+      if(kind==='city'||kind==='army'){const o=kind==='city'?{type:'set_automation',territoryId:id,enabled:b.dataset.on!=='1'}:{type:'set_army_auto',armyId:id,enabled:b.dataset.on!=='1'};this.order(o);}
+      if(kind==='reset'||kind==='reset-all'){const category=kind==='reset'?Object.keys(permissions).sort()[Number(id)]:null;this.s.commitImmediate(d=>resetAutomationPermission(d,pid,category));}
+      this.openAutomationManagement();
+    });
+  }
   vCouncil() {
     const st = this.st, pid = this.s.playerId, civ = this.player();
     const seats = councilOf(st, pid);
@@ -2745,7 +2810,7 @@ export class GameUI {
     const cap = maxGreatPeopleCap(st, pid);
     const title = councilNameFor(st, pid);
     const gov = councilDefFor(civ.government);
-    let h = `<div class="sec">${esc(title.toUpperCase())}</div><p class="note">${gps.length} of ${cap} Great People in service. A matching trait increases an office’s bonus by 30%. When government changes, officers keep shared posts. Other appointees move to a suitable new post or return to the reserve.</p>`;
+    let h = `<div class="sec">${esc(title.toUpperCase())} <button class="act" data-a="automation-management">AUTO${automationRequests(st,pid).length ? ' · '+automationRequests(st,pid).length : ''}</button></div><p class="note">${gps.length} of ${cap} Great People in service. A matching trait increases an office’s bonus by 30%. When government changes, officers keep shared posts. Other appointees move to a suitable new post or return to the reserve.</p>`;
     for (const seat of [...COUNCIL_SEATS, ...governmentSeats(civ.government)]) {
       const open = isSeatUnlocked(st, pid, seat);
       const seatName = councilSeatTitle(st, pid, seat.id);
@@ -2754,7 +2819,6 @@ export class GameUI {
       const lv = curGp ? gpLevel(curGp, st, pid) : 1;
       const match = curGp && seat.preferredTraits?.includes(curGp.trait);
       if (!open) {
-        h += `<div class="row locked"><div class="main"><b>${esc(seatName.toUpperCase())} <span class="pill">LOCKED</span></b><span>${esc(seat.area)} — ${esc(seat.text)}</span><span class="why">Unlocks in ${esc(ERA_BY_ID[seat.unlockEra]?.name ?? seat.unlockEra)}${seat.unlockTech && TECH_BY_ID[seat.unlockTech] ? ` or with ${esc(TECH_BY_ID[seat.unlockTech].name)}` : ''}</span></div></div>`;
         continue;
       }
       const candidates = gps.filter(g => g.id !== curId)
