@@ -42,7 +42,8 @@ import { roadLine, followRoads } from '../sim/roadnet.js';
 import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
-import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
+import { depthSprite, depthShadow } from './sprite_depth.js';
+import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_SHADOW_GROUND, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
@@ -1019,9 +1020,11 @@ export class MapView {
         const {w,h,bounds}=m;
         ctx.save();
         // Ground shadow is centered at the city coordinate, not at an offset display marker.
-        ctx.fillStyle='rgba(10,8,5,.23)';ctx.beginPath();ctx.ellipse(x,y,w*.43,Math.max(2,w*.10),0,0,7);ctx.fill();
+        const shadow=depthShadow(img,isPhase8Sprite(img)?SPRITE_STANDARDS.anchorY:CITY_SHADOW_GROUND);
+        if(shadow){const k=w/img.width;ctx.drawImage(shadow.canvas,bounds.left-shadow.ox*k,bounds.top-shadow.oy*k,shadow.canvas.width*k,shadow.canvas.height*k);}
+        else{ctx.fillStyle='rgba(10,8,5,.23)';ctx.beginPath();ctx.ellipse(x,y,w*.43,Math.max(2,w*.10),0,0,7);ctx.fill();}
         if(city.walls||selected){ctx.strokeStyle=selected?'#fff3c4':'rgba(246,227,161,.75)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,w*.47,w*.12,0,0,7);ctx.stroke();}
-        ctx.drawImage(img,bounds.left,bounds.top,w,h);ctx.restore();
+        ctx.drawImage(depthSprite(img),bounds.left,bounds.top,w,h);ctx.restore();
         this.hit(x,y,Math.max(7,w*.25),info);
         // The upper silhouette remains tappable without relocating the ground anchor.
         this.hit(x,y-h*.32,Math.max(7,w*.32),info);
