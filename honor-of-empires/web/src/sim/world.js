@@ -491,10 +491,10 @@ export function eraStartConfig(startEra) {
   const known = new Set(['pottery']);
   for (const tech of Object.values(TECH_BY_ID)) {
     const techEra = ERAS.find(e => e.id === tech.era);
-    if (techEra && techEra.index < index) known.add(tech.id);
+    if (techEra && techEra.index < index && !tech.locked && !tech.repeatable) known.add(tech.id);
   }
-  // Starting-era systems are assumed established; the era's breakthrough remains researchable.
-  for (const system of era.systems ?? []) if (system.tech && TECH_BY_ID[system.tech]) known.add(system.tech);
+  // Starting-era systems are assumed established; the era's breakthrough and repeatable research remain researchable.
+  for (const system of era.systems ?? []) if (system.tech && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);
   const units = ERA_START_UNITS[era.id] ?? {};
   for (const id of Object.keys(units)) {
     const unit = UNIT_BY_ID[id];
@@ -505,7 +505,7 @@ export function eraStartConfig(startEra) {
   if (profile) {
     const add = (id, visiting = new Set()) => {
       const tech = TECH_BY_ID[id];
-      if (!tech || visiting.has(id)) return;
+      if (!tech || tech.locked || visiting.has(id)) return;
       const techEra = ERAS.find(e => e.id === tech.era);
       if (!techEra || techEra.index > index || (tech.breakthrough && ERAS.find(e=>e.id===tech.advancesTo)?.index > index) || tech.repeatable) return;
       visiting.add(id);
