@@ -4,14 +4,18 @@ import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
 import { Session, previewWorld, encodeSession } from '../honor-of-empires/web/src/sim/session.js';
 import { decodeStoredSave } from '../honor-of-empires/web/src/sim/save_codec.js';
 
-const turns=20;
+const turns=Number(process.env.HOE_CAMPAIGN_TURNS||20);
+assert.ok(Number.isInteger(turns)&&turns>=20&&turns<=400);
+const chosenEra=process.env.HOE_CAMPAIGN_ERA||null;
 for (const [index,era] of ERAS.entries()) {
+  if(chosenEra&&era.id!==chosenEra)continue;
   test('Seeded '+era.id+' campaign: '+turns+' production turns with save/load',async()=>{
     const seed=202612110+index;
     const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:era.id,selectedNationId:null,people:'Woodland People',seed};
     const pv=previewWorld(settings);
     assert.ok(pv.eligible.length);
     let s=Session.newGame({settings,people:settings.people,playerName:'Phase 9 campaign '+era.id,homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+    let firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0;
     for(let turn=1;turn<=turns;turn++){
       const r=await s.endTurn();
       assert.equal(r.advanced,true,era.id+' turn '+turn+': '+(r.reason||'not advanced'));
@@ -27,7 +31,11 @@ for (const [index,era] of ERAS.entries()) {
           if(typeof v==='number')assert.ok(Number.isFinite(v),id+' nonfinite '+key);
         }
       }
-      if(turn===10||turn===turns){
+      erasSeen.add(st.calendar.eraId);
+      maxRevolts=Math.max(maxRevolts,Object.values(st.territories).filter(t=>t.revolt).length);
+      maxArmies=Math.max(maxArmies,Object.keys(st.armies||{}).length);
+      if(st.victoryRecord&&!firstVictory)firstVictory={turn,path:st.victoryRecord.pathId,civId:st.victoryRecord.civId};
+      if(turn===10||turn%50===0||turn===turns){
         const loaded=Session.fromEnvelope(decodeStoredSave(encodeSession(s).text));
         assert.ok(loaded.session,loaded.error);
         assert.equal(loaded.session.state.turn,turn);
@@ -36,6 +44,6 @@ for (const [index,era] of ERAS.entries()) {
         s=loaded.session;
       }
     }
-    console.log('ERA '+era.id+' seed '+seed+' committed '+s.state.turn+' turns; '+Object.keys(s.state.civilizations).length+' civilizations');
+    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
   });
 }
