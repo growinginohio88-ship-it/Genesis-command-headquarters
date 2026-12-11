@@ -30,7 +30,7 @@ import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '.
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
-import { colonyCluster, validateOrder, applyOrder, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
+import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName } from './sea.js';
 import { planAI } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
@@ -962,6 +962,7 @@ function militaryUpdates(s) {
   const engagedBefore = engagedArmies(s); // R10: armies that break off a battle this turn pay for it
   for (const a of armies) {
     if (!s.armies[a.id] || !a.order) continue;
+    if(a.order.delegatedCommand&&!delegatedCommandActive(s,a)&&a.order.stance!=='retreat'){reclaimArmyCommand(s,a);continue;}
     if (isFleet(a)) { moveFleet(s, a); continue; }
     const path = findPath(s, a.owner, a.territoryId, a.order.targetId, a.order.stance === 'retreat' ? 'move' : a.order.stance);
     if (!path) { a.order = null; continue; }
