@@ -103,3 +103,52 @@ test('education and finance modernization preserve capacity and cannot be revers
   assert.ok(ids(s).includes('research_lab'));
   assert.ok(!ids(s,[{type:'build',territoryId:tid,civId:pid,buildingId:'university'}]).includes('research_lab'));
 });
+
+import { occupationIntegration, occupationRecoveryMultiplier, unrestTurn } from '../honor-of-empires/web/src/sim/administration.js';
+import { advanceGovernance, ensureGovernance } from '../honor-of-empires/web/src/sim/governance.js';
+function unrestFixture(stability=20) {
+  const [cap,province,otherCap]=MAP.ids;
+  return {cap,province,state:{turn:0,meta:{seed:99,nextIds:{army:1,civ:1}},playerCivilizationId:'player',
+    civilizations:{player:{id:'player',displayName:'Test Realm',capitalId:cap,cultureId:'player',faith:'a',stability,alive:true,isPlayer:true,eraId:'ancient',government:'chiefdom'},other:{id:'other',displayName:'Other Realm',capitalId:otherCap,cultureId:'other',faith:'b',stability:80,alive:true,eraId:'ancient',government:'chiefdom'}},
+    territories:{[cap]:{id:cap,owner:'player',cultureId:'player',integration:100},[province]:{id:province,owner:'player',cultureId:'other',faith:'b',integration:65,pop:10},[otherCap]:{id:otherCap,owner:'other',cultureId:'other',integration:100}},
+    armies:{},cities:{[cap]:{garrison:{}},[province]:{name:'Province',garrison:{}},[otherCap]:{garrison:{}}},greatPeople:{},resources:{player:{},other:{}},research:{player:{known:[]},other:{known:[]}},lawsAndDecisions:{},diplomacy:{}}};
+}
+test('occupation starts with bounded affinity and prior loyalty, not universal half productivity',()=>{
+ const {state,province}=unrestFixture(80);const t=state.territories[province];
+ const same=occupationIntegration(state,t,'other');
+ t.cultureId='different';t.faith='a';
+ assert.ok(occupationIntegration(state,t,'other')<same);
+ const peaceful=occupationIntegration(state,t,'other');
+ assert.ok(occupationIntegration(state,t,'other','sack')<peaceful);
+ assert.ok(occupationIntegration(state,t,'other','raze')>=45);
+ const recovery=occupationRecoveryMultiplier(state,t);
+ state.civilizations.player.stability=10;
+ assert.ok(occupationRecoveryMultiplier(state,t)<recovery);
+});
+test('persistent severe unrest warns before revolt, then raises real forces within six eligible turns',()=>{
+ const {state,province}=unrestFixture();const messages=[];
+ for(let n=1;n<=6;n++){state.turn=n;unrestTurn(state,{say:x=>messages.push(x)});if(state.territories[province].revolt)break;}
+ const t=state.territories[province];
+ assert.ok(messages.some(x=>x.text.includes('Unrest is rising')));
+ assert.ok(t.revolt);assert.ok(t.revolt.since>=3&&t.revolt.since<=6);
+ assert.ok(state.armies[t.revolt.armyId]);
+ const faction=state.armies[t.revolt.armyId].owner;
+ delete state.armies[t.revolt.armyId];state.turn++;unrestTurn(state);
+ assert.equal(t.revolt,undefined);assert.equal(state.civilizations[faction].alive,false);
+});
+test('recovery clears persistent risk and stable provinces do not revolt',()=>{
+ const {state,province}=unrestFixture();
+ for(let n=1;n<=2;n++){state.turn=n;unrestTurn(state);}
+ assert.equal(state.territories[province].revoltRisk.turns,2);
+ state.civilizations.player.stability=85;
+ for(let n=3;n<=10;n++){state.turn=n;unrestTurn(state);}
+ assert.equal(state.territories[province].revoltRisk,undefined);
+ assert.equal(state.territories[province].revolt,undefined);
+});
+test('autonomous elections resolve through actual approval and reset campaign momentum',()=>{
+ const {state}=unrestFixture(80);state.civilizations.other.government='republic';
+ const g=ensureGovernance(state,'other');g.nextElectionTurn=1;g.campaignBoost=12;
+ state.turn=1;advanceGovernance(state);
+ assert.equal(g.nextElectionTurn,9);assert.equal(g.electionDue,false);assert.equal(g.campaignBoost,0);
+ assert.ok(g.approval>=55);assert.ok(g.partyId);
+});
