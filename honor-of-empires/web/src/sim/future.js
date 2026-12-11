@@ -109,6 +109,7 @@ export function validateFuture(s, o, civ, dup) {
       if(col.arriveTurn>s.turn)return 'Outpost is still en route';
       if(col.level>=SPACE.maxLevel)return 'Outpost is fully developed';
       if(col.development)return 'Development already underway';
+      if(naturalColonyGrowthTurn(col)<=s.turn+4)return 'Natural growth will finish within four turns';
       if(o.expectedLevel!==col.level)return 'Outpost level has changed; review the development cost';
       return dup(p=>p.bodyId===b.id)?'Development already ordered':true;
     }
