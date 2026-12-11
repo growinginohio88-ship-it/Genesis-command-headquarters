@@ -907,7 +907,7 @@ export function applyOrder(state, o, ctx) {
       if (o.kind === 'civ' && o.id === o.civId) civ.displayName = o.name.trim();
       if (o.kind === 'city' && ownsT(state, o.civId, o.id)) state.cities[o.id].name = o.name.trim();
       if (o.kind === 'army' && state.armies[o.id]?.owner === o.civId) state.armies[o.id].name = o.name.trim();
-      if (o.kind === 'gp' && state.greatPeople[o.id]?.civId === o.civId) state.greatPeople[o.id].name = o.name.trim();
+      if (o.kind === 'gp' && state.greatPeople[o.id]?.civId === o.civId) {const g=state.greatPeople[o.id];g.portraitName??=g.name;g.name=o.name.trim();}
       if (o.kind === 'front' && state.fronts?.[o.id]?.owner === o.civId) state.fronts[o.id].name = o.name.trim();
       if (o.kind === 'org' && state.organisations?.[o.id]?.members?.includes(o.civId)) state.organisations[o.id].name = o.name.trim();
       break;
