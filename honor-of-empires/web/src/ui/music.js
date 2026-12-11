@@ -80,6 +80,7 @@ let want = null;          // { key, list, extra?, loop? } the scene we should be
 let current = null;       // track now playing
 const recent = new Map(); // key -> array of last 3 played track files
 let unlocked = false;
+let autoplayAttempted = false;
 let playToken = 0;        // monotonic counter guarding async play() & fade timers
 let breathTimer = null;
 let bgPaused = false;
@@ -201,7 +202,12 @@ function play(track) {
   });
 }
 
-function next() { if (want) play(pick(want)); }
+function next() {
+  if(!want || !level() || document.hidden || bgPaused)return;
+  // Try once before the first gesture. A rejected play re-arms the existing mobile unlock listeners.
+  if(!unlocked&&!autoplayAttempted){autoplayAttempted=true;unlocked=true;}
+  play(pick(want));
+}
 
 /** Scene changes: the menu theme, or an era's peace or war playlist. Re-asking for the same scene does nothing. */
 export function menuMusic() { setScene({ key: 'menu', list: [MENU_TRACK], extra: [], loop: true }); }
