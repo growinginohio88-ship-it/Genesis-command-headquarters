@@ -2778,7 +2778,7 @@ export class GameUI {
     const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId||order.targetId]?.name || (directMission?terr(order.targetId)?.name:'') || this.st.armies?.[order.armyId]?.name || SPACE_BODY_BY_ID[order.bodyId]?.name || '';
     const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
     const cost = legal===true ? currentCost(order) : request.cost;
-    const detail = '<p class="note">Your '+esc(request.sourceSeat || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
+    const detail = '<p class="note">Your '+esc(request.sourceSeat || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>'+(directGovernance&&legal===true?'<p class="note">'+esc(quote(order).summary||'')+'</p>':'');
     let dialog;
     const decline = () => { const res=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,false)); if(!res.ok)this.toast(res.reason||'Request expired.',true); onDone?.(); };
     const accept = () => {
