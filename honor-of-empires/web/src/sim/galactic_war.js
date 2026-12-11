@@ -95,7 +95,7 @@ const orbitalUnitLegal=(state,civ,id)=>ORBITAL_IDS.has(id) && hasTech(state,civ,
 /** Compute a nation's total Orbital / Space Fleet Power (cached per state & turn for fast Future turns). */
 export function orbitalPower(state, civId) {
   let c = ORBITAL_CACHE.get(state);
-  if (!c || c.turn !== state.turn) {
+  if (!Object.isFrozen(state) || !c || c.turn !== state.turn) {
     const byCiv = {};
     const addUnits = (owner, units) => {
       if (!owner || !units) return;
@@ -120,7 +120,7 @@ export function orbitalPower(state, civId) {
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
     c = { turn: state.turn, byCiv };
-    ORBITAL_CACHE.set(state, c);
+    if(Object.isFrozen(state))ORBITAL_CACHE.set(state, c);
   }
   return Math.round(c.byCiv[civId] || 0);
 }

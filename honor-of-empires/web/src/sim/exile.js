@@ -7,11 +7,10 @@ import { unitCost, unitManpower, knows } from './effects.js';
 import { hasActivePlanetaryShield, hasOrbitalSupremacy } from './galactic_war.js';
 import { pairKey } from './util.js';
 import { isVisibleToCiv } from './intelligence.js';
-export const RETURN_ORDERS=Object.freeze({rte_authorize:2,rte_train:2,rte_transport:2,rte_target:2,rte_launch:2,rte_cancel:2});
+export const RETURN_ORDERS=Object.freeze({rte_authorize:2,rte_train:2,rte_transport:2,rte_target:2,rte_launch:2,rte_cancel:2,rte_withdraw:2});
 export const RETURN_UNITS=['odst_troopers','powered_armour','neural_commandos'];
-export const RETURN_EVENT_TITLES=Object.freeze({
- rte_civilization_in_exile:'Civilization in Exile',rte_provisional_capital:'Provisional Capital',rte_expedition_authorized:'Expedition Authorized',rte_force_mobilized:'Force Mobilized',rte_landing_site_chosen:'Landing Site Chosen',rte_earth_landing:'Earth Landing',rte_beachhead_secured:'Beachhead Secured',rte_homeland_restored:'Homeland Restored',rte_failed_return:'Failed Return'
-});
+import { RETURN_EVENT_TITLES } from '../data/return_to_earth.js';
+export { RETURN_EVENT_TITLES } from '../data/return_to_earth.js';
 const sum=units=>Object.values(units||{}).reduce((a,n)=>a+Math.max(0,Number(n)||0),0);
 const war=(s,a,b)=>s.diplomacy?.[pairKey(a,b)]?.status==='war';
 const announce=(s,id,eventId,detail,news)=>news?.({kind:'space',eventId,eventTitle:RETURN_EVENT_TITLES[eventId],eventStage:'resolved',text:RETURN_EVENT_TITLES[eventId]+': '+detail,civIds:[id],importance:s.civilizations[id]?.isPlayer?3:1});
@@ -19,6 +18,7 @@ export function viableColonies(s,id){
  return (s.space?.[id]?.colonies||[]).filter(c=>SPACE_BODY_BY_ID[c.body]&&!SPACE_BODY_BY_ID[c.body].station&&Number.isFinite(c.arriveTurn)&&c.arriveTurn<=s.turn&&c.level>=1).sort((a,b)=>b.level-a.level||SPACE_BODY_BY_ID[a.body].voyage-SPACE_BODY_BY_ID[b.body].voyage||a.body.localeCompare(b.body));
 }
 const colony=(s,id,body)=>viableColonies(s,id).find(c=>c.body===body);
+const activeBattle=(s,armyId)=>Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(armyId));
 export function enterExile(s,id,lostTerritory,news){
  const civ=s.civilizations[id],base=viableColonies(s,id)[0];
  if(!civ?.alive||civ.eraId!=='future'||!base||Object.values(s.territories||{}).some(t=>t.owner===id))return false;
@@ -52,6 +52,7 @@ export function returnCost(s,o){
  case 'rte_train':return RETURN_UNITS.includes(o.unitId)&&UNIT_BY_ID[o.unitId]?{...unitCost(s,o.civId,o.unitId),manpower:unitManpower(o.unitId)}:{};
  case 'rte_transport':return {gold:Math.max(150,Math.ceil((body?.cost.gold||1200)*0.12)),stone:30};
  case 'rte_launch':return {gold:Math.max(80,Math.ceil((body?.voyage||2)*25)),helium3:Math.max(1,Math.ceil((body?.voyage||2)/2)),food:10};
+ case 'rte_withdraw':return {gold:80,helium3:1};
  default:return {};
  }
 }
@@ -80,7 +81,15 @@ export function validateReturn(s,o,dup){
  case 'rte_launch':
   if(ex.stage!=='preparing'||!base||!ex.transport||ex.training||!sum(base.returnGround)||sum(base.returnGround)>ex.transport||!ex.targetId)return 'Prepare the actual force, transport and landing site';
   if(s.territories[ex.targetId]?.owner!==ex.targetOwner)return 'Landing site changed ownership; select it again';
+  if(!hasOrbitalSupremacy(s,id,ex.targetOwner))return 'Establish orbital superiority before launch';
   return targetLegal(s,id,ex.targetId);
+ case 'rte_withdraw': {
+  const a=s.armies?.[ex.armyId];
+  if(ex.stage!=='landed'||!a||a.owner!==id||!sum(a.units)||activeBattle(s,a.id))return 'Withdraw only a surviving expedition outside an active engagement';
+  const holder=s.territories[a.territoryId]?.owner;
+  if(holder&&holder!==id&&(hasActivePlanetaryShield(s,a.territoryId)||!hasOrbitalSupremacy(s,id,holder)))return 'Secure orbital access for evacuation';
+  return true;
+ }
  case 'rte_cancel':return ex.stage==='preparing'&&!ex.training?true:'Cannot cancel an active transit or battle';
  default:return 'Unknown return decision';
  }
@@ -98,6 +107,14 @@ export function applyReturn(s,o,news){
   ex.hp=Object.fromEntries(Object.keys(ex.units).map(u=>[u,base.returnHp?.[u]??1]));base.returnHp={};
   ex.xp=Object.fromEntries(Object.keys(ex.units).map(u=>[u,base.returnXp?.[u]??0]));base.returnXp={};
   ex.stage='transit';ex.arriveTurn=s.turn+Math.max(2,SPACE_BODY_BY_ID[base.body].voyage);ex.transport=0;break;
+ case 'rte_withdraw':{
+  const a=s.armies[ex.armyId];ex.units={...a.units};ex.hp={...a.hp};ex.xp={...a.xp};
+  if(a.generalId&&s.greatPeople?.[a.generalId]){const g=s.greatPeople[a.generalId];g.role='none';g.assignment=null;}
+  for(const gp of Object.values(s.greatPeople||{}))if(gp.assignment===a.id){gp.role='none';gp.assignment=null;}
+  delete s.armies[a.id];delete ex.armyId;ex.stage='returning';ex.arriveTurn=s.turn+2;
+  for(const u of Object.keys(ex.units))ex.hp[u]=Math.max(0.12,(ex.hp[u]??1)*0.8);
+  announce(s,id,'rte_failed_return','The expedition withdraws under orbital cover; surviving troops are evacuated.',news);break;
+ }
  case 'rte_cancel':
   ex.stage='rebuilding';ex.retryTurn=s.turn+2;delete ex.targetId;delete ex.targetOwner;delete ex.transport;delete ex.transportReadyTurn;delete ex.originBody;break;
  }
@@ -105,6 +122,7 @@ export function applyReturn(s,o,news){
 export function returnOptions(s,id){
  const ex=s.civilizations[id]?.exile;if(!ex)return [];
  if(ex.stage==='rebuilding')return [{type:'rte_authorize'}];
+ if(ex.stage==='landed')return [{type:'rte_withdraw'}];
  if(ex.stage!=='preparing')return [];
  return [...RETURN_UNITS.map(unitId=>({type:'rte_train',unitId})),{type:'rte_transport'},...returnTargets(s,id).map(t=>({type:'rte_target',territoryId:t.id})),{type:'rte_launch'},{type:'rte_cancel'}];
 }
@@ -153,8 +171,11 @@ export function advanceExiles(s,news,{destroyCiv,spawnArmy}){
     announce(s,id,'rte_failed_return','Landing blocked; surviving troops are returning to the colony.',news);
     continue;
    }
+   if(!sum(ex.units)){reset(s,id,news,'The expedition has no surviving troops.');continue;}
    const armyId=spawnArmy(s,id,t.id,ex.units,c.displayName+' Return Expedition'),army=s.armies[armyId];
    army.hp={...ex.hp};army.xp={...ex.xp};army.equip={w:0,a:0};army.morale=75;
+   const commander=Object.values(s.greatPeople||{}).filter(g=>g.civId===id&&g.alive&&g.role==='none'&&(g.type==='general'||g.profession==='general'||g.specialty==='general')).sort((a,b)=>(b.level||0)-(a.level||0)||a.id.localeCompare(b.id))[0];
+   if(commander){army.generalId=commander.id;commander.role='general';commander.assignment=armyId;}
    army.order={stance:'attack',targetId:t.id,fate:'occupy',assault:true};
    army.returnSupplyUntil=s.turn+3;ex.armyId=armyId;ex.stage='landed';delete ex.units;delete ex.hp;delete ex.xp;
    announce(s,id,'rte_earth_landing','The expedition lands and must win normal ground combat.',news);

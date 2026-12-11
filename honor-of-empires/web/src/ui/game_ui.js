@@ -1892,7 +1892,7 @@ export class GameUI {
     h += `<dl class="kv"><dt>LAUNCH COMPLEX</dt><dd>${hasLaunchComplex(st, pid) ? 'Ready' : '<span class="why">None — build one in a city</span>'}</dd><dt>FROM SPACE</dt><dd>${ICON.gold}${fmt(y.gold * pace)} · research ${fmt(y.research * pace)}${y.stone ? ` · stone ${fmt(y.stone * pace)}` : ''} per turn</dd><dt>AT MIDNIGHT</dt><dd>${safe ? `<b>Your nation survives</b> (${safe} colon${safe > 1 ? 'ies' : 'y'} beyond Earth)` : '<span class="why">Your nation would not survive</span>'}</dd></dl>`;
     const exile=this.player().exile;
     if(exile){
-      const labels={rte_authorize:'Authorize Return to Earth',rte_train:'Train ground regiment',rte_transport:'Build transport',rte_target:'Choose landing site',rte_launch:'Launch expedition',rte_cancel:'Cancel preparation'};
+      const labels={rte_authorize:'Authorize Return to Earth',rte_train:'Train ground regiment',rte_transport:'Build transport',rte_target:'Choose landing site',rte_launch:'Launch expedition',rte_cancel:'Cancel preparation',rte_withdraw:'Evacuate surviving expedition'};
       h+='<div class="sec"><img src="./src/assets/icons/rte_return_to_earth.svg" alt="" width="24" height="24"> RETURN TO EARTH</div><p class="note">Provisional capital: '+esc(SPACE_BODY_BY_ID[exile.capitalBody]?.name||exile.capitalBody)+' · '+esc(exile.stage)+' · '+(exile.arriveTurn?'Arrival turn '+exile.arriveTurn:exile.retryTurn>st.turn?'Available turn '+exile.retryTurn:'')+'</p>';
       const origin=S.colonies.find(col=>col.body===(exile.originBody||exile.capitalBody));
       h+='<p class="note">Ground forces: '+esc(unitList(origin?.returnGround||exile.units||{})||'None')+' · Transport '+(exile.transport||0)+' · '+(exile.targetId?'Target '+esc(st.cities[exile.targetId]?.name||terr(exile.targetId)?.name||exile.targetId):'No landing site')+'</p>';
@@ -2437,7 +2437,7 @@ export class GameUI {
     if (a === 'retire-campaign') { this.retireCampaign(); return; }
     if (a === 'retirement-report') { this.showRetirementFinale(st.retirementRecord); return; }
     if (a === 'event-art-view') {
-      const eventId = b.dataset.eventId, event = EVENT_BY_ID[eventId];
+      const eventId = b.dataset.eventId, event = EVENT_BY_ID[eventId] || (RETURN_EVENT_TITLES[eventId]?{title:RETURN_EVENT_TITLES[eventId],era:'future'}:null);
       const era = event?.era || st.calendar?.eraId || 'ancient';
       const src = eventStillSrc(eventId, era);
       this.modal('HISTORICAL EVENT', event?.title || 'Event artwork', `<img src="${src}" alt="Historical event artwork" onerror="this.onerror=null;this.src='${eraBannerArt(era)}'" style="display:block;width:100%;max-width:800px;aspect-ratio:16/9;object-fit:contain;margin:0 auto;border-radius:8px"><p class="note" style="text-align:center;margin-top:8px">Historical event illustration</p>`, [['CLOSE', null]]);
