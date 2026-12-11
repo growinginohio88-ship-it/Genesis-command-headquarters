@@ -451,3 +451,28 @@ function runAction(state, civ, g, res, action, payload) {
   }
   return { ok: false, reason: 'Unknown governance action.' };
 }
+
+
+/** Only these existing political actions may be proposed by an appointed steward.
+ * Quote on isolated government, civilization and resource records so previews cannot spend or mutate.
+ */
+export function quoteGovernanceAutomation(state,civId,action,expectedSystem){
+  const civ=state.civilizations?.[civId],res=state.resources?.[civId];
+  const system=govSystemOf(civ);
+  const allowed={dynasty:'royal_tournament',clan:'clan_assembly',democracy:'public_rally',regime:'party_purge',galactic:'party_purge'};
+  if(!civ?.alive||!res||system!==expectedSystem||allowed[system]!==action)return {ok:false,reason:'Government or action changed.'};
+  const draft={...state,civilizations:{...state.civilizations,[civId]:structuredClone(civ)},resources:{...state.resources,[civId]:{...res}},governance:{...state.governance}};
+  if(state.governance?.[civId])draft.governance[civId]=structuredClone(state.governance[civId]);
+  const result=runGovernanceAction(draft,civId,action);
+  if(!result.ok)return result;
+  const cost={};for(const [k,v] of Object.entries(res))if(Number.isFinite(v)&&v>(draft.resources[civId][k]??0))cost[k]=v-draft.resources[civId][k];
+  return {ok:true,cost};
+}
+export function governanceAutomationProposal(state,civId){
+  const civ=state.civilizations?.[civId],g=state.governance?.[civId];
+  if(!civ?.alive||!g||g.system!==govSystemOf(civ))return null;
+  const meter=METER_OF[g.system];
+  if((g[meter]??70)>=55&&(civ.stability??70)>=50)return null;
+  const action={dynasty:'royal_tournament',clan:'clan_assembly',democracy:'public_rally',regime:'party_purge',galactic:'party_purge'}[g.system];
+  return action?{type:'governance_action',action,system:g.system}:null;
+}
