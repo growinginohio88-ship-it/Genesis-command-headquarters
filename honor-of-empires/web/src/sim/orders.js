@@ -14,7 +14,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
-import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
@@ -99,7 +99,7 @@ export function orderCost(state, o) {
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
 export function upgradeTarget(state, civId, unitId) {
   let cur = UNIT_BY_ID[unitId]?.upgradesTo, best = null; const seen = new Set();
-  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if (!d.requires || knows(state, civId, d.requires)) best = d; cur = d.upgradesTo; }
+  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if ((!d.requires || knows(state, civId, d.requires)) && industrialProductionReady(state,civId,d)) best = d; cur = d.upgradesTo; }
   return best;
 }
 function upgradeCost(state, o) {
@@ -370,6 +370,7 @@ function validateBody(o, state, civ, dup) {
       if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
+      if (!industrialProductionReady(state,o.civId,u)) return 'Requires an operational Factory or Nanoforge in your nation';
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
       if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
@@ -381,7 +382,7 @@ function validateBody(o, state, civ, dup) {
     case 'upgrade_units': {
       const from = UNIT_BY_ID[o.unitId]; if (!from?.upgradesTo) return 'No upgrade available';
       const next = UNIT_BY_ID[from.upgradesTo]; const to = upgradeTarget(state, o.civId, o.unitId);
-      if (!to) return `${next.name} requires ${TECH_BY_ID[next.requires].name}`;
+      if (!to) return next && !industrialProductionReady(state,o.civId,next) ? 'Requires an operational Factory or Nanoforge in your nation' : `${next?.name||'Upgrade'} requires ${TECH_BY_ID[next?.requires]?.name||'further research'}`;
       const units = o.armyId ? state.armies[o.armyId]?.owner === o.civId && state.armies[o.armyId].units : ownsT(state, o.civId, o.territoryId) && state.cities[o.territoryId]?.garrison;
       if (!units || !units[o.unitId]) return 'No such units';
       if (o.count != null && (!Number.isInteger(o.count) || o.count < 1 || o.count > units[o.unitId])) return 'Bad count';
