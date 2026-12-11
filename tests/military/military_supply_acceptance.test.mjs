@@ -64,6 +64,14 @@ test('land supply cannot pass through enemy-controlled territory', () => {
   state.territories[hostileMid].owner = null;
   assert.equal(isArmyInSupply(state, army), true,
     'a neutral corridor within logistics reach may connect the army to friendly land');
+  assert.equal(isEncircled(state,army,terr),false,'a supplied army must not be marked encircled');
+  state.territories[hostileMid].owner='enemy';
+  assert.equal(isEncircled(state,army,terr),true,'cut supply must mark the army encircled');
+  state.territories[hostileMid].owner=null;
+  state.territories[armyTid].orbitalBlockadeUntil=state.turn+1;
+  assert.equal(isArmyInSupply(state,army),false);
+  assert.equal(isEncircled(state,army,terr),true);
+  delete state.territories[armyTid].orbitalBlockadeUntil;
 
   state.territories[hostileMid].owner = 'enemy';
   state.territories[hostileMid].owner = 'observer';
