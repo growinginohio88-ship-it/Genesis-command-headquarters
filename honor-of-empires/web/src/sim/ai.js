@@ -183,7 +183,7 @@ export function planAI(s, expectedTurn) {
   const civs = Object.values(s.civilizations).filter(c => c.alive && !c.isPlayer).sort((a, b) => a.id.localeCompare(b.id));
   const D = difficultyOf(s), story = D === DIFFICULTY.Story;
   // The race for victory: every nation's best path. A nation close to winning becomes everyone's problem —
-  // the AI gangs up on it (the player above all), harder at higher difficulty.
+  // AI reacts to the leading nation under the same target rules regardless of controller.
   const race = victoryRace(s);
   let leaderId = null, leaderPct = 0; for (const [cid, v] of race) if (v.pct > leaderPct) { leaderPct = v.pct; leaderId = cid; }
   const alarmAt = Math.max(40, Math.min(90, 70 / D.rivalry));
@@ -431,11 +431,9 @@ export function planAI(s, expectedTurn) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
-        .map(o => [o, KP(o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && (s.civilizations[o].isPlayer
-          ? p < P(id) * (0.5 + D.aggression + (goal === 'domination' ? 0.1 : 0)) && warPressure > 0.52 && (rel(s, id, o).opinion || 0) < (warlike ? 10 : -5)
-          : p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0))))
+        .map(o => [o, KP(o, id)]).filter(([o, p]) => !(s.civilizations[o].isTribe && civ.isTribe) && p < P(id) * (0.55 + warPressure * 0.3 + (coveted(o) ? 0.15 : 0)))
         .sort((a, b) => coveted(b[0]) - coveted(a[0]) || a[1] - b[1]); // a neighbour sitting on what we lack comes first
-      if (targets.length && (!s.civilizations[targets[0][0]].isPlayer || expectedTurn > D.grace)) {
+      if (targets.length && expectedTurn > D.grace) {
         const tgt = targets[0][0];
         const tr = rel(s, id, tgt);
         const diplomaticBreakdown = (tr.opinion || 0) <= warOpLimit && (tr.opinion <= -25 || (warlike && (tr.opinion < 0 || tr.denouncedTurn != null)));
@@ -446,7 +444,7 @@ export function planAI(s, expectedTurn) {
     // allies against the front-runner, and alliances for nations chasing World Hegemony
     if (!civ.isTribe && (goal === 'diplomatic' || (frontRunner && frontRunner !== id)) && jitter('ally') < Math.max(0.04, Math.min(0.45, (goal === 'diplomatic' ? 0.25 : 0.1) + allyBias / 200))) {
       const allyThreshold = Math.max(5, Math.min(50, 30 - allyBias * 0.5));
-      const friend = [...neigh].filter(o => o !== frontRunner && !s.civilizations[o]?.isTribe && !s.civilizations[o]?.isPlayer && rel(s, id, o).status === 'peace' && rel(s, id, o).opinion >= allyThreshold)
+      const friend = [...neigh].filter(o => o !== frontRunner && !s.civilizations[o]?.isTribe && rel(s, id, o).status === 'peace' && rel(s, id, o).opinion >= allyThreshold)
         .sort((a, b) => rel(s, id, b).opinion - rel(s, id, a).opinion)[0];
       if (friend) emit({ type: 'diplomacy', action: 'propose_alliance', targetCivId: friend });
     }
