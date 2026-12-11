@@ -254,3 +254,42 @@ test('steward gives domestic conversion priority and proposes foreign missions w
  assert.equal(automationRequests(state,'player').length,0);
  assert.deepEqual(state.resources.player,before);
 });
+
+import { applyOrder, validateOrder, delegatedCommandActive, reclaimArmyCommand, assignGreatPerson } from '../honor-of-empires/web/src/sim/orders.js';
+function commandFixture(){
+ const {state,cap}=unrestFixture(80);
+ const army={id:'army',name:'Army',owner:'player',territoryId:cap,auto:true,battleControl:'delegate',generalId:'general',units:{},order:null};
+ state.armies.army=army;
+ state.greatPeople.general={id:'general',civId:'player',alive:true,role:'general',assignment:'army'};
+ const order={orderId:'auto-1',expectedTurn:state.turn,civId:'player',type:'army_move',armyId:'army',targetId:cap,stance:'move',delegatedCommand:true};
+ return {state,army,order};
+}
+test('delegated moves keep commander active; a direct move reclaims manual control',()=>{
+ const {state,army,order}=commandFixture();
+ assert.ok(delegatedCommandActive(state,army));
+ assert.equal(validateOrder(order,state,[]),true);
+ applyOrder(state,order,{});
+ assert.equal(army.auto,true);assert.equal(army.battleControl,'delegate');
+ assert.equal(army.order.delegatedCommand,true);
+ applyOrder(state,{...order,delegatedCommand:false,orderId:'manual'},{});
+ assert.equal(army.auto,false);assert.equal(army.battleControl,'command');
+ assert.equal(army.order.delegatedCommand,undefined);
+ assert.notEqual(validateOrder(order,state,[]),true);
+});
+test('pending manual stop, pause and commander relief supersede autonomous movement',()=>{
+ const {state,army,order}=commandFixture();
+ for(const pending of [{type:'army_stop',armyId:'army'},{type:'set_army_auto',armyId:'army',enabled:false},{type:'assign_gp',gpId:'general',role:'none'}]){
+   assert.notEqual(validateOrder(order,state,[{...pending,orderId:'manual',civId:'player'}]),true);
+ }
+ applyOrder(state,order,{});
+ assignGreatPerson(state,{gpId:'general',role:'none'});
+ assert.equal(army.auto,false);assert.equal(army.order,null);
+ assert.notEqual(validateOrder(order,state,[]),true);
+});
+test('manual reclaim cancels delegated movement but preserves an existing retreat',()=>{
+ const {state,army,order}=commandFixture();
+ applyOrder(state,order,{});reclaimArmyCommand(state,army);
+ assert.equal(army.order,null);
+ army.order={stance:'retreat',targetId:order.targetId,delegatedCommand:true};
+ reclaimArmyCommand(state,army);assert.equal(army.order.stance,'retreat');
+});
