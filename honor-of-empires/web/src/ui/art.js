@@ -126,8 +126,9 @@ function hashStr(s) {
 
 function colorToCss(c, fallback = '#7a2222') {
   if (!c) return fallback;
-  if (typeof c === 'string') return c;
-  if (Array.isArray(c)) return `hsl(${c[0]} ${c[1]}% ${Math.max(18, Math.min(62, c[2]))}%)`;
+  if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) return c;
+  const v=Array.isArray(c)?c:[c.h,c.s,c.l];
+  if(v.every(Number.isFinite)) return `hsl(${((v[0]%360)+360)%360} ${Math.max(0,Math.min(100,v[1]))}% ${Math.max(0,Math.min(100,v[2]))}%)`;
   return fallback;
 }
 
@@ -174,7 +175,7 @@ const p7FlagFinish = '<path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
   const ancientRosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const ancientFlagPath = ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
+  const ancientFlagPath = !entity.customBanner && ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
   if (ancientFlagPath) {
     const name = entity.displayName || entity.name || 'Ancient Realm';
     return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/>${p7FlagFinish}<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
@@ -187,14 +188,14 @@ export function flagSvg(entity, size = 'sm') {
     (node && ROSTER_BY_NAME.get((node.name || '').toLowerCase())) ||
     null;
 
-  const flagText = entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
+  const flagText = entity.customBanner ? (entity.flagDescription||'') : entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
-  const historical = phase6Flag(String(roster?.id || entity.rosterId || '').toLowerCase());
+  const historical = !entity.customBanner && phase6Flag(String(roster?.id || entity.rosterId || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+p7FlagFinish+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
   const baseCss = colorToCss(entity.color || node?.color || roster?.color, '#7d2024');
   const { bg, fg, acc } = pickPalette(flagText, baseCss, seed);
-  const f = (flagText + ' ' + name).toLowerCase();
+  const f = (entity.customBanner ? flagText : flagText + ' ' + name).toLowerCase();
 
   let field = `<rect width="36" height="24" fill="${bg}"/>`;
   // Background divisions (tricolours, bicolours, bands, cantons)
