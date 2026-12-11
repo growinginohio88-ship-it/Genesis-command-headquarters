@@ -1060,6 +1060,7 @@ function militaryUpdates(s) {
   // remove empty armies, then close engagements interrupted by withdrawal or peace
   for (const a of Object.values(s.armies)) if (!unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
   pruneActiveEngagements(s);
+  for(const a of Object.values(s.armies||{}))if(a.supportFrontId&&(!isAirGroup(a)||s.fronts?.[a.supportFrontId]?.owner!==a.owner||!s.fronts[a.supportFrontId].armies?.length))delete a.supportFrontId;
   recoverDisplacedAirGroups(s);
   AIRMAP=airBases(s);
   for(const f of Object.values(s.fronts||{})) {
