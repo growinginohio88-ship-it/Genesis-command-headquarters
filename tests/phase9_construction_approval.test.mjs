@@ -334,6 +334,24 @@ test('delegated fleets preserve dedicated lift, never attack peaceful ports and 
  assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
 });
 
+test('delegated blockade can recover at a safe port, preserving manual orders and transport availability',()=>{
+ const {state,army,zone,home,ports,enemies}=fleetFixture();
+ army.territoryId=zone.id;army.lowSupply=true;
+ army.order={stance:'attack',targetId:zone.id,delegatedCommand:true};
+ const result=planDelegatedFleetOrder(state,army,enemies,ports);
+ assert.equal(result.targetId,home);
+ assert.equal(validateOrder({...result,civId:'player',orderId:'recover',delegatedCommand:true},state,[]),true);
+ army.order.delegatedCommand=false;
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+ army.order=null;army.units={cog:1};
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports).targetId,home);
+ state.territories[home].blockadedBy='other';
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+ delete state.territories[home].blockadedBy;
+ state.cities[home].siege={by:'other'};
+ assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
+});
+
 import { isAirGroup, airGroupRange, canRebaseAirGroup } from '../honor-of-empires/web/src/sim/effects.js';
 import { terr } from '../honor-of-empires/web/src/sim/world.js';
 function airFixture(){
