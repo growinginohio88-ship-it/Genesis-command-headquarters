@@ -7,7 +7,7 @@
  *  5. 1-Tap Army Battle Plans (Standard, Flank & Encircle, Hold the Line, Shock Assault)
  */
 import { terr } from './world.js';
-import { zonesOf, isZone, navalSupplyPath } from './sea.js';
+import { zonesOf, isZone, navalSupplyPath, activeNavalFleet } from './sea.js';
 import { UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { civMods } from './effects.js';
 /** How fast war exhaustion builds for this nation (governments, laws, leaders, techs: warExhaustionPct). */
@@ -66,9 +66,8 @@ export function armySupplyStatus(state, army) {
   if (friendly(tid)) return result(true,'local',[tid]);
   const zones=zonesOf(tid)||[];
   for(const fleet of Object.values(state.armies||{})){
-    if(fleet.owner!==cid||!zones.includes(fleet.territoryId))continue;
-    const active=Object.entries(fleet.units||{}).filter(([,n])=>n>0);
-    if(active.length&&active.every(([u])=>UNIT_BY_ID[u]?.naval)){
+    if((fleet.owner!==cid&&state.diplomacy?.[[cid,fleet.owner].sort().join('|')]?.status!=='alliance')||!zones.includes(fleet.territoryId))continue;
+    if(activeNavalFleet(fleet)){
       const path=navalSupplyPath(state,cid,fleet.territoryId);
       if(path)return result(true,'sea',[tid,...path]);
     }
