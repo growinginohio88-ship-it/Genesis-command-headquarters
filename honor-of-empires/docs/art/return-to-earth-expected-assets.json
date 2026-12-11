@@ -1,0 +1,95 @@
+{
+  "workOrder": "B975-28",
+  "source": "Muse — Return to Earth art package.zip, 2026-12-11",
+  "era": "future",
+  "status": "expected asset hashes; binary integration not yet verified",
+  "assets": [
+    {
+      "eventId": "rte_civilization_in_exile",
+      "path": "honor-of-empires/web/src/assets/events/rte_civilization_in_exile.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 50062,
+      "gitBlob": "223fb7880d2f49e1da067be23c992140bd3ecff3",
+      "sha256": "a90e3b4016e11c716117171177b38bfc973045b6e4ad47901a2120a9b41ca52a"
+    },
+    {
+      "eventId": "rte_provisional_capital",
+      "path": "honor-of-empires/web/src/assets/events/rte_provisional_capital.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 70904,
+      "gitBlob": "130b8e44b2302ee6ed0280ac8dbc5d913a8f0ae3",
+      "sha256": "7d6031490157bd96b138ee82ed63aaef670f9113edbebe08b2343c7d6841acb5"
+    },
+    {
+      "eventId": "rte_expedition_authorized",
+      "path": "honor-of-empires/web/src/assets/events/rte_expedition_authorized.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 81490,
+      "gitBlob": "443ac80256d25a0e8f9283d05f51b53a5e5c5c51",
+      "sha256": "029b12e7ad341898dff4a136bbd8f25de97988f88d2218f254ed7560b1a96382"
+    },
+    {
+      "eventId": "rte_force_mobilized",
+      "path": "honor-of-empires/web/src/assets/events/rte_force_mobilized.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 70496,
+      "gitBlob": "9c9e8a2232ab2bea76dc7c3131b3fa42ed62edf9",
+      "sha256": "21807e75c9d6eda4bfeeb118a9ddb60a2de8a438b72d955d14e8d41287734564"
+    },
+    {
+      "eventId": "rte_landing_site_chosen",
+      "path": "honor-of-empires/web/src/assets/events/rte_landing_site_chosen.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 69732,
+      "gitBlob": "5166bbd87a2f9b5c4b5a15a07114dda9c2c01cb1",
+      "sha256": "573f447c799ab498b518724590990ede70da3b119b099471cb7415beedd0ef52"
+    },
+    {
+      "eventId": "rte_earth_landing",
+      "path": "honor-of-empires/web/src/assets/events/rte_earth_landing.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 59696,
+      "gitBlob": "7c175625382f69256af157475ece91bea78ffdc5",
+      "sha256": "beb649938ff71e67f3c0a20fdf36948e110538b1e2bf7f7581d4ae2328ee6d6d"
+    },
+    {
+      "eventId": "rte_beachhead_secured",
+      "path": "honor-of-empires/web/src/assets/events/rte_beachhead_secured.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 67588,
+      "gitBlob": "e83b591933cae9097bdd8ee3fba45d6b4a2e939f",
+      "sha256": "ac364c05bbe406dc74f7ec58a80d0506f1844cc9055a27205ce6912d786811d5"
+    },
+    {
+      "eventId": "rte_homeland_restored",
+      "path": "honor-of-empires/web/src/assets/events/rte_homeland_restored.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 81426,
+      "gitBlob": "6221b8933e7aa4b0e1bdec675c20321778365af3",
+      "sha256": "a9e8f8575b9376f699c742d7762797937ed6e43d82257a5231f349ea92c00ab7"
+    },
+    {
+      "eventId": "rte_failed_return",
+      "path": "honor-of-empires/web/src/assets/events/rte_failed_return.webp",
+      "width": 800,
+      "height": 450,
+      "bytes": 81622,
+      "gitBlob": "16d1191d4fd567c2780914fda31ca3722b8be73a",
+      "sha256": "8533fabcc6bcfd30f8948508159a7783e4f82c2c287c34762c39db182fe03575"
+    }
+  ],
+  "emblem": {
+    "path": "honor-of-empires/web/src/assets/icons/rte_return_to_earth.svg",
+    "bytes": 537,
+    "gitBlob": "bfb6100d5d39465e0dba2e2b3a646f9386992d87",
+    "sha256": "6bdd0292c05b9d09bf744bfe45026d0ace8208b59bf4c5b95d411eb5d38120cd"
+  }
+}
