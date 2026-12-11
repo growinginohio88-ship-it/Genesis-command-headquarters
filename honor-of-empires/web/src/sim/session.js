@@ -71,7 +71,7 @@ export function migrateNationIdentity(envelope) {
   let touched = false;
   for (const c of Object.values(st.civilizations)) {
     if (!c || typeof c !== 'object') continue;
-    if (!('rosterId' in c) || !('nationId' in c) || !('flagDescription' in c) || !('uniqueUnit' in c) || (c.uniqueUnit && !c.uniqueUnit.replaces)) { touched = true; break; }
+    if (!('rosterId' in c) || !('nationId' in c) || !('flagDescription' in c) || !('uniqueUnit' in c) || (c.uniqueUnit && !c.uniqueUnit.replaces) || (!c.nodeId && st.nationTransformations?.[c.id]?.current && st.nationTransformations[c.id].current!=='ai_empire' && st.nationTransformations[c.id].history?.some(h=>h.from && h.from!==c.displayName))) { touched = true; break; }
   }
   if (!touched) return envelope;
   const out = JSON.parse(JSON.stringify(st));
@@ -80,6 +80,8 @@ export function migrateNationIdentity(envelope) {
     if (!('rosterId' in c)) c.rosterId = null;
     if (!('nationId' in c)) c.nationId = null;
     if (!('flagDescription' in c)) c.flagDescription = '';
+    const rec=out.nationTransformations?.[c.id];
+    if(!c.nodeId&&rec?.current&&rec.current!=='ai_empire'&&rec.history?.some(h=>h.from&&h.from!==c.displayName))c.nodeId=rec.current;
     if (!('uniqueUnit' in c)) c.uniqueUnit = null;
     else if (c.uniqueUnit && !c.uniqueUnit.replaces) c.uniqueUnit = resolveUniqueUnit(c.uniqueUnit);
   }
