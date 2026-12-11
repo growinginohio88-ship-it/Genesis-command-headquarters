@@ -100,7 +100,7 @@ function validateExpedition(s,o,dup){
   if((spaceOf(s,id).expeditions||[]).some(e=>e.originBodyId===a.body&&!e.returning))return 'An expedition is already underway from this outpost';
   if(o.type==='transfer_colony_force'){
     if(targetId!==id)return 'Transfer only to your own outpost';
-    const reserved=dup.orders.filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===target.body).reduce((n,p)=>n+p.count,0);
+    const reserved=(dup.orders||[]).filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===target.body).reduce((n,p)=>n+p.count,0);
     if(craftCount(target.units)+colonyIncoming(s,id,target.body)+reserved+o.count+(target.militaryProject?.kind==='unit'?1:0)>colonyCapacity(target))return 'Destination military capacity reached';
   }else{
     if(targetId===id||!s.civilizations[targetId]?.alive||!atWar(s,id,targetId))return 'Assault requires an active war with the target';
@@ -172,7 +172,7 @@ export function resolveColonyExpeditions(s,news){
         }else{
           e.count=Math.floor(e.count*.6);e.hp=Math.max(.2,e.hp*.65);
           if(e.count>0){returnExpedition(s,id,e);remaining.push(e);}
-          news({kind:'space',text:'The defense of '+SPACE_BODY_BY_ID[e.targetBodyId===e.originBodyId?target.body:e.targetBodyId].name+' repels an expedition.',civIds:[id],importance:2});
+          news({kind:'space',text:'The defense of '+SPACE_BODY_BY_ID[target.body].name+' repels an expedition.',civIds:[id],importance:2});
         }
         continue;
       }
@@ -254,7 +254,7 @@ export function validateFuture(s, o, civ, dup) {
         if(!COLONY_UNITS.includes(o.unitId)||!u||!knows(s,o.civId,u.requires))return 'Requires researched orbital craft';
         if(o.unitId==='void_dreadnought'&&col.level<3)return 'Dreadnoughts require a level 3 outpost';
         if(obsoleteRecruitmentTarget(s,o.civId,o.unitId))return 'This craft is obsolete';
-        if(craftCount(col.units)+colonyIncoming(s,o.civId,col.body)+dup.orders.filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===col.body).reduce((n,p)=>n+p.count,0)>=colonyCapacity(col))return 'Outpost military capacity reached';
+        if(craftCount(col.units)+colonyIncoming(s,o.civId,col.body)+(dup.orders||[]).filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===col.body).reduce((n,p)=>n+p.count,0)>=colonyCapacity(col))return 'Outpost military capacity reached';
       }
       return true;
     }
