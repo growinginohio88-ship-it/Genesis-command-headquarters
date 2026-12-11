@@ -32,7 +32,7 @@ export const COUNCIL_AUTO_DESC = {
 export function isCouncilAuto(state, civId, seatId) {
   const seat = COUNCIL_SEAT_BY_ID[seatId];
   const gp = state.greatPeople?.[councilOf(state,civId)[seatId]];
-  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || !state.research?.[civId]?.known?.includes('code_of_laws')) return false;
+  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || (!['steward','war'].includes(seatId) && !state.research?.[civId]?.known?.includes('code_of_laws'))) return false;
   return state.councilAuto?.[civId]?.[seatId] !== false;
 }
 
@@ -40,7 +40,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
   if (!state?.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
   const seat = COUNCIL_SEAT_BY_ID[seatId];
   if (!seat || !isSeatUnlocked(state, civId, seat)) return { ok: false, reason: 'This Council seat is not unlocked yet.' };
-  if (!state?.research?.[civId]?.known?.includes('code_of_laws')) return { ok: false, reason: 'Requires technology: Code of Laws.' };
+  if (!['steward','war'].includes(seatId) && !state?.research?.[civId]?.known?.includes('code_of_laws')) return { ok: false, reason: 'Requires technology: Code of Laws.' };
   state.councilAuto ??= {};
   state.councilAuto[civId] ??= {};
   const seats = councilOf(state, civId);
@@ -155,7 +155,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
 
 /** Skill improves lawful execution, not permission to evade costs. */
 export function councilAutomationSkill(state,civId,seatId) {
-  if (!isCouncilAuto(state,civId,seatId)||!state.research?.[civId]?.known?.includes('code_of_laws')) return 0;
+  if (!isCouncilAuto(state,civId,seatId)) return 0;
   const gp=state.greatPeople?.[councilOf(state,civId)[seatId]],seat=COUNCIL_SEAT_BY_ID[seatId];
   if (!gp?.alive||gp.civId!==civId||!seat||!isSeatUnlocked(state,civId,seat)) return 0;
   return Math.max(1,gpLevel(gp,state,civId)||1)*(seat.preferredTraits?.includes(gp.trait)?1.3:1);

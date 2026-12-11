@@ -174,7 +174,7 @@ export function advanceExiles(s,news,{destroyCiv,spawnArmy}){
    if(!sum(ex.units)){reset(s,id,news,'The expedition has no surviving troops.');continue;}
    const armyId=spawnArmy(s,id,t.id,ex.units,c.displayName+' Return Expedition'),army=s.armies[armyId];
    army.hp={...ex.hp};army.xp={...ex.xp};army.equip={w:0,a:0};army.morale=75;
-   const commander=Object.values(s.greatPeople||{}).filter(g=>g.civId===id&&g.alive&&g.role==='none'&&(g.type==='general'||g.profession==='general'||g.specialty==='general')).sort((a,b)=>(b.level||0)-(a.level||0)||a.id.localeCompare(b.id))[0];
+   const commander=Object.values(s.greatPeople||{}).filter(g=>g.civId===id&&g.alive&&g.role==='none'&&(g.track==='military'||['tactician','conqueror'].includes(g.trait))).sort((a,b)=>(b.level||0)-(a.level||0)||a.id.localeCompare(b.id))[0];
    if(commander){army.generalId=commander.id;commander.role='general';commander.assignment=armyId;}
    army.order={stance:'attack',targetId:t.id,fate:'occupy',assault:true};
    army.returnSupplyUntil=s.turn+3;ex.armyId=armyId;ex.stage='landed';delete ex.units;delete ex.hp;delete ex.xp;

@@ -11,12 +11,12 @@ const activeResearch=process.env.HOE_CAMPAIGN_RESEARCH==='active';
 for (const [index,era] of ERAS.entries()) {
   if(chosenEra&&era.id!==chosenEra)continue;
   test('Seeded '+era.id+' campaign: '+turns+' production turns with save/load',async()=>{
-    const seed=202612110+index;
-    const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:era.id,selectedNationId:null,people:'Woodland People',seed};
+    const seed=Number(process.env.HOE_CAMPAIGN_SEED||202612110)+index;
+    const settings={difficulty:'Classic',aiDensity:process.env.HOE_CAMPAIGN_DENSITY||'Low',aiMix:'Balanced Mix',naturalDisasters:true,wondersEnabled:true,pace:'Standard',eventsMode:'Standard',startingResources:'Standard',customCapitalName:'',customColorHex:'',customFlagMotif:'',customTraits:[],startEra:era.id,selectedNationId:null,people:'Woodland People',seed};
     const pv=previewWorld(settings);
     assert.ok(pv.eligible.length);
     let s=Session.newGame({settings,people:settings.people,playerName:'Phase 9 campaign '+era.id,homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
-    let firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0,eraTransitions=[],lastEra=s.state.civilizations[s.playerId].eraId,researchOrders=0;
+    let exileTurns=0,firstDefeat=null,firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0,eraTransitions=[],lastEra=s.state.civilizations[s.playerId].eraId,researchOrders=0;
     for(let turn=1;turn<=turns;turn++){
       // Idle mode measures passive survival. Active mode uses the same queued research orders a player can submit, never grants technology or resources.
       const civ=s.state.civilizations[s.playerId],R=s.state.research[s.playerId];
@@ -39,6 +39,8 @@ for (const [index,era] of ERAS.entries()) {
           if(typeof v==='number')assert.ok(Number.isFinite(v),id+' nonfinite '+key);
         }
       }
+      if(st.civilizations[s.playerId]?.exile)exileTurns++;
+      if(!st.civilizations[s.playerId]?.alive&&firstDefeat===null)firstDefeat=turn;
       erasSeen.add(st.calendar.eraId);
       const nowEra=st.civilizations[s.playerId]?.eraId;if(nowEra!==lastEra){eraTransitions.push({turn,from:lastEra,to:nowEra,calendar:st.calendar});lastEra=nowEra;}
       maxRevolts=Math.max(maxRevolts,Object.values(st.territories).filter(t=>t.revolt).length);
@@ -53,6 +55,6 @@ for (const [index,era] of ERAS.entries()) {
         s=loaded.session;
       }
     }
-    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
+    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
   });
 }

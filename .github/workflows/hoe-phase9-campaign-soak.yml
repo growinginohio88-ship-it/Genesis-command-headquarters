@@ -13,11 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         era: [ancient, bronze, iron, medieval, renaissance, industrial, modern, future]
+        scenario: [{seed: 202612110, density: Low}, {seed: 202612210, density: Medium}]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       HOE_CAMPAIGN_ERA: ${{ matrix.era }}
-      HOE_CAMPAIGN_TURNS: ${{ matrix.era == 'future' && '350' || '200' }}
+      HOE_CAMPAIGN_TURNS: ${{ matrix.era == 'future' && '350' || '300' }}
+      HOE_CAMPAIGN_SEED: ${{ matrix.scenario.seed }}
+      HOE_CAMPAIGN_DENSITY: ${{ matrix.scenario.density }}
       HOE_CAMPAIGN_RESEARCH: active
     steps:
       - uses: actions/checkout@v4
