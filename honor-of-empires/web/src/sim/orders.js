@@ -880,10 +880,10 @@ export function applyOrder(state, o, ctx) {
       break;
     }
     case 'disband': { const a = state.armies[o.armyId]; const mp = menOf(a.units) / 1000 * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
-    case 'army_stop': state.armies[o.armyId].order = null; break;
-    case 'army_move': state.armies[o.armyId].order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy' }; break;
+    case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
+    case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy' }; break; }
     case 'assign_gp': assignGreatPerson(state, o); break;
-    case 'set_army_auto': state.armies[o.armyId].auto = !!o.enabled; break;
+    case 'set_army_auto': { const a=state.armies[o.armyId]; if(o.enabled){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
     case 'set_automation': { const t = state.territories[o.territoryId]; t.automation = !!o.enabled; if (o.priorities) t.priorities = { ...o.priorities }; break; }
     case 'rename': {
       if (o.kind === 'civ' && o.id === o.civId) civ.displayName = o.name.trim();
@@ -934,17 +934,23 @@ export function releaseGeneral(state, army) {
   if (army.generalId && state.greatPeople[army.generalId]) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
   for (const jid of (army.juniorIds || [])) { const jgp = state.greatPeople?.[jid]; if (jgp && jgp.assignment === army.id) { jgp.role = 'none'; jgp.assignment = null; } }
 }
+/** Manual commands take precedence over delegated front orders. */
+export function reclaimArmyCommand(state, army) {
+  army.auto = false;
+  army.battleControl = 'command';
+  for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) f.armies=f.armies.filter(id=>id!==army.id);
+}
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];
   // clear previous role
   if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
-  if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
+  if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer) reclaimArmyCommand(state,old); }
   if (gp.role === 'leader' && state.civilizations[gp.civId].leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
   if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; } // R02: a seat no longer points at someone who left it
   gp.role = o.role; gp.assignment = null;
   if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
   if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
-  if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; gp.assignment = o.targetId; }
+  if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; if(!isFleet(a)){ a.auto=true; a.battleControl='delegate'; } gp.assignment = o.targetId; }
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
 }
 
