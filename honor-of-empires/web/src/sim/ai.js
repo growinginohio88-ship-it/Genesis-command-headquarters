@@ -350,7 +350,7 @@ export function planAI(s, expectedTurn) {
       }
       // Build 1.1: recruit where the production queue is shortest, so troops do not wait behind long building projects
       const qLen = (tid) => (s.production[tid]?.queue || []).reduce((n, q) => n + (q.yearsLeft || 0), 0);
-      const where = mine.filter(t => !s.cities[t.id]?.ruins && !s.cities[t.id]?.siege).sort((a, b) => qLen(a.id) - qLen(b.id) || (s.cities[b.id]?.buildings.includes('barracks') ? 1 : 0) - (s.cities[a.id]?.buildings.includes('barracks') ? 1 : 0) || b.pop - a.pop)[0];
+      const where = mine.filter(t => s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege).sort((a, b) => qLen(a.id) - qLen(b.id) || (s.cities[b.id]?.buildings.includes('barracks') ? 1 : 0) - (s.cities[a.id]?.buildings.includes('barracks') ? 1 : 0) || b.pop - a.pop)[0];
       // size the order by every resource it needs (sizing by gold alone silently failed every unit that costs stone)
       const afford = (u) => { const c = unitCost(s, id, u.id); let n = Math.min((rich ? 8 : 4) * (lateEra ? 2 : 1), Math.floor(st.manpower / unitManpower(u.id))); for (const [k, v] of Object.entries(c)) if (v > 0) n = Math.min(n, Math.floor((st[k] || 0) * (k === 'gold' ? (lateEra && enemies.length ? 0.8 : 0.5) : 0.8) / v)); return n; };
       if (pick && afford(pick) < 1) pick = chooseUnit(s, id, units.filter(u => !u.levy && afford(u) >= 1), enemies, jitter, turnIdx);
