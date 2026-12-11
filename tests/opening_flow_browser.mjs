@@ -67,6 +67,8 @@ try{
   await page.locator('#sheet-b [data-a="city-manage-quick"][data-t="'+cap+'"]').click();
   const tabs=page.locator('#sheet-b .ctabs button');
   assert.deepEqual(await tabs.allTextContents(),['BUILD','GARRISON','EXPAND']);
+  const tabBoxes=await tabs.evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}}));
+  assert.ok(tabBoxes.every(b=>Math.abs(b.y-tabBoxes[0].y)<=2&&Math.abs(b.w-tabBoxes[0].w)<=2),tag+' city tabs: '+JSON.stringify(tabBoxes));
   assert.equal(await tabs.first().getAttribute('class'),'on');
   await page.screenshot({path:'opening-screens/'+tag+'-city-build.png'});
   await tabs.filter({hasText:/^GARRISON$/}).click();
@@ -84,6 +86,9 @@ try{
   await page.locator('[data-nav="military"]').click();
   assert.equal(await page.locator('#sheet-b [data-a="open-armory"]').count(),1);
   assert.ok(await page.locator('.phase6-army-row').first().isVisible());
+  const armyCells=await page.locator('.phase6-army-row').first().evaluate(e=>Array.from(e.children).filter(c=>c.getBoundingClientRect().width>0).map(c=>{const b=c.getBoundingClientRect();return {x:b.x,right:b.right,center:b.y+b.height/2}}));
+  assert.ok(armyCells.every((b,i)=>i===0||b.x>=armyCells[i-1].right-2),tag+' army columns overlap: '+JSON.stringify(armyCells));
+  assert.ok(armyCells.every(b=>Math.abs(b.center-armyCells[0].center)<=3),tag+' army columns misaligned: '+JSON.stringify(armyCells));
   assert.equal(await page.locator('#sheet-tabs [data-tab="fleet"]').count(),era==='ancient'?0:1);
   // Industrial may begin before Aviation; verify the actual researched capability, not era alone.
   const canShowAir=await page.evaluate(async()=>{
