@@ -51,9 +51,9 @@ test('each side has its own opinion, made of reasons that add up; old relations 
   assert.ok(r.some(x => x.label === 'Other dealings' && x.value === 4), 'shown as other dealings');
   assert.equal(Math.round(r.reduce((a, x) => a + x.value, 0)), Math.round(opinionOf(s, 'd', 'c')), 'reasons add up to the number');
   assert.equal(grievances(s, 'd', 'c')[0].id, 'denounced', 'a denouncement is a grievance (a cause for retaliation)');
-  // gifts are capped at +35 at a time and fade
+  // gifts are capped at +15 at a time and fade
   for (let i = 0; i < 4; i++) addOpinion(s, 'd', 'c', 'gifts', 18, { cap: OPINION.giftCap });
-  assert.equal(s.diplomacy['c|d'].views.d.gifts, 35);
+  assert.equal(s.diplomacy['c|d'].views.d.gifts, OPINION.giftCap);
   // a year of trade and a shared faith builds both sides exactly like the old single number did
   const t = world(); t.diplomacy['c|d'] = { status: 'peace', opinion: 0, trade: true, since: 1 };
   const ctx = opinionContext(t); let old = 0;

@@ -80,6 +80,23 @@ export function opinionOf(state, from, to) {
   return Math.max(OPINION.min, Math.min(OPINION.max, sum(v) + ((rel.opinion || 0) - rel.osync)));
 }
 
+/** B975-06: ordinary alliances require shared interests, not purchased opinion alone.
+ * The consenting AI must meet the existing opinion threshold; the player may consent manually.
+ */
+export function allianceEligibility(state, from, to, { manual = false } = {}) {
+  const rel = state.diplomacy?.[pairKey(from,to)];
+  if (rel?.status !== 'peace' || !state.civilizations?.[from]?.alive || !state.civilizations?.[to]?.alive) return 'Requires two living nations at peace';
+  const views = rel.views?.[from] || {};
+  const gifts = Math.max(0, views.gifts || 0);
+  const trust = opinionOf(state,from,to) - gifts;
+  const effective = trust + Math.min(gifts,OPINION.giftCap);
+  const standing = standingFor(state,rel,from,to);
+  const shared = rel.trade || rel.marriage || rel.intelligenceSharing || standing.has('common_enemy') || standing.has('bloc') || trust >= 35;
+  if (!shared) return 'Build shared interests through trade, a common enemy, a treaty or lasting trust';
+  if (!manual && effective < (rel.marriage ? 20 : 35)) return 'Not enough goodwill for an alliance';
+  return true;
+}
+
 /** Change `from`'s opinion of `to` for one reason. opts.cap bounds that reason (gifts); opts.create: false skips
  *  nations that have no relation yet. Returns the change actually made. */
 export function addOpinion(state, from, to, reason, amount, opts = {}) {
@@ -89,6 +106,7 @@ export function addOpinion(state, from, to, reason, amount, opts = {}) {
   const v = rel.views[from];
   const cur = v[reason] || 0;
   let next = cur + amount;
+  if (reason === 'gifts' && amount > 0) next = Math.min(OPINION.giftCap,next);
   if (opts.cap != null) next = amount > 0 ? Math.min(next, Math.max(cur, opts.cap)) : Math.max(next, Math.min(cur, opts.cap));
   if (next === cur) return 0;
   v[reason] = next;

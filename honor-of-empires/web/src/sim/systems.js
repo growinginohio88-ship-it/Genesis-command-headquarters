@@ -60,7 +60,7 @@ import { SHARES } from '../data/religion_r07.js';
 export { armyPower } from './legacy_score.js';
 
 import { tacticEligibility, tacticsFor } from './tactics.js';
-import { opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
+import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
 import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, goalHeld, warGoalOf } from './war_goals.js';
 import { WAR_GOALS, OPINION as OPINION_RULES, CLAIMS as CLAIM_RULES } from '../data/diplomacy.js';
@@ -1854,9 +1854,13 @@ function resolveDiplomacy(s, o) {
     }
     case 'end_intelligence_sharing': rel.intelligenceSharing = false; addOpinion(s, them.id, me.id, 'intel_ended', -10); break;
     case 'propose_alliance': {
-      if (them.isPlayer) { pushOffer(s, them.id, { kind: 'alliance', fromCivId: me.id }); break; }
-      if (theirs() >= (rel.marriage ? 20 : 35) || (them.isTribe && popOf(s, me.id) > popOf(s, them.id) * 3)) { rel.status = 'alliance'; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} form an alliance.`, civIds: [me.id, them.id], importance: me.isPlayer ? 3 : 1, public: true }); }
-      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline an alliance (their opinion of you ${Math.round(theirs())}; ${rel.marriage ? 20 : 35} needed).${why()}`, civIds: [me.id, them.id], importance: 2 });
+      if (them.isPlayer) {
+        if (allianceEligibility(s,me.id,them.id) === true) pushOffer(s, them.id, { kind: 'alliance', fromCivId: me.id });
+        break;
+      }
+      const eligibility = allianceEligibility(s,them.id,me.id);
+      if (eligibility === true) { rel.status = 'alliance'; say({ kind: 'diplomacy', text: `${me.displayName} and ${them.displayName} form an alliance.`, civIds: [me.id, them.id], importance: me.isPlayer ? 3 : 1, public: true }); }
+      else if (me.isPlayer) say({ kind: 'diplomacy', text: `${them.displayName} decline an alliance: ${eligibility}.${why()}`, civIds: [me.id, them.id], importance: 2 });
       break;
     }
     case 'break_alliance': {
@@ -1891,10 +1895,10 @@ function resolveDiplomacy(s, o) {
     }
     case 'gift_gold': {
       s.resources[them.id].gold += o.amount;
-      // gifts raise the receiver's opinion of the giver; the goodwill is capped at +35 at a time and fades, so gifts work again later
+      // gifts raise the receiver's opinion of the giver; the goodwill is capped at +15 at a time and fades, so gifts work again later
       const rawGain = Math.min(18, Math.max(1, Math.round(o.amount / 15)));
       const applied = Math.round(addOpinion(s, them.id, me.id, 'gifts', rawGain, { cap: OPINION_RULES.giftCap }));
-      if (me.isPlayer) say({ kind: 'diplomacy', text: `You send ${o.amount} gold to ${them.displayName} (+${applied} opinion${applied < rawGain ? ', gift goodwill at its +35 limit' : ''}). Their opinion of you is now ${Math.round(theirs())}.`, civIds: [me.id, them.id], importance: 1 });
+      if (me.isPlayer) say({ kind: 'diplomacy', text: `You send ${o.amount} gold to ${them.displayName} (+${applied} opinion${applied < rawGain ? ', gift goodwill at its +15 limit' : ''}). Their opinion of you is now ${Math.round(theirs())}.`, civIds: [me.id, them.id], importance: 1 });
       break;
     }
   }
@@ -1937,6 +1941,9 @@ function resolveOffer(s, o) {
   if (offer.kind === 'org') { const g = s.organisations?.[offer.orgId]; if (g && !g.members.includes(o.civId)) { g.members.push(o.civId); news(s)({ kind: 'diplomacy', text: `You join the ${g.name}.`, civIds: [o.civId], importance: 2, public: true }); } return; }
   if (offer.kind === 'vassal' && rel.status === 'war') { makeVassal(s, offer.fromCivId, o.civId); return; }
   if (offer.kind === 'marriage' && rel.status !== 'war') { marry(s, o.civId, offer.fromCivId); return; }
+  if (offer.kind === 'alliance' && (allianceEligibility(s,offer.fromCivId,o.civId) !== true || allianceEligibility(s,o.civId,offer.fromCivId,{manual:!!civ.isPlayer}) !== true)) {
+    news(s)({kind:'diplomacy',text:'Alliance offer is no longer eligible; shared interests and goodwill are required.',civIds:[o.civId,offer.fromCivId],importance:2}); return;
+  }
   if ((offer.kind === 'alliance' || offer.kind === 'protection') && rel.status === 'peace') { rel.status = 'alliance'; mutualOpinion(s, o.civId, offer.fromCivId, 'agreement', 15); news(s)({ kind: 'diplomacy', text: `${civ.displayName} ${offer.kind === 'protection' ? 'take the ' + s.civilizations[offer.fromCivId].displayName + ' under protection' : 'ally with ' + s.civilizations[offer.fromCivId].displayName}.`, civIds: [o.civId, offer.fromCivId], importance: 2, public: true }); }
 }
 /** Between AI nations a clear winner keeps some of what it fought for: the loser cedes border provinces
