@@ -219,3 +219,38 @@ test('mission rejects an already converted province and insufficient treasury',(
  assert.equal(quoteReligiousMission(state,'player',province).ok,false);
  assert.deepEqual(state,snapshot);
 });
+
+import { runCouncilAutomation } from '../honor-of-empires/web/src/sim/council_auto.js';
+test('steward gives domestic conversion priority and proposes foreign missions without spending',()=>{
+ const {state,province,cap}=missionFixture();
+ const foreign=Object.values(state.territories).find(t=>t.owner==='other');
+ foreign.faith='REL_ORTHODOX';foreign.faiths={REL_ORTHODOX:0.9,REL_CATHOLIC:0.1};
+ state.territories[province].integration=100;
+ state.resources.player={gold:1000,influence:1000};
+ state.research.player.known=['code_of_laws'];
+ state.greatPeople.steward={id:'steward',civId:'player',alive:true,role:'council',assignment:'steward',trait:'administrator',level:1};
+ state.councils={player:{steward:'steward'}};
+ state.diplomacy['other|player']={status:'peace'};
+ runCouncilAutomation(state);
+ assert.ok(state.territories[province].mission);
+ assert.equal(foreign.mission,undefined);
+ assert.equal(automationRequests(state,'player').length,0);
+ state.turn+=3;
+ state.territories[province].faith='REL_CATHOLIC';
+ delete state.territories[province].faiths;
+ delete state.territories[province].mission;
+ const before=structuredClone(state.resources.player);
+ runCouncilAutomation(state);
+ const requests=automationRequests(state,'player');
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].category,'faith:foreign_mission');
+ assert.equal(requests[0].payload.targetId,foreign.id);
+ assert.deepEqual(state.resources.player,before);
+ assert.equal(foreign.mission,undefined);
+ state.councilAuto={player:{steward:false}};
+ assert.ok(resolveAutomationRequest(state,'player',requests[0].id,false).ok);
+ state.turn+=6;
+ runCouncilAutomation(state);
+ assert.equal(automationRequests(state,'player').length,0);
+ assert.deepEqual(state.resources.player,before);
+});
