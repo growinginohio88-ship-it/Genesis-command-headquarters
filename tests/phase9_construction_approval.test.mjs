@@ -485,6 +485,7 @@ import { colonyCapacity } from '../honor-of-empires/web/src/sim/future.js';
 test('satellite defenses and local craft use paid timed projects and shared capacity',()=>{
  const {state,col}=spaceFixture();
  state.resources.player.manpower=20;
+ state.nationTransformations={};
  state.research.player.known.push('planetary_shield','starfighters','orbital_battlestations','void_dreadnoughts');
  const shield={type:'fortify_colony',civId:'player',bodyId:'moon',expectedDefense:0,orderId:'shield'};
  const craft={type:'recruit_colony',civId:'player',bodyId:'moon',unitId:'starfighter_wing',orderId:'wing'};
