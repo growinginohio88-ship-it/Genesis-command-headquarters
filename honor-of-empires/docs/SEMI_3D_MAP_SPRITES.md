@@ -1,6 +1,6 @@
 # Semi-3D map sprites (prototype)
 
-Status: prototype, switched **off** by default. Nothing a player sees changes until a mode is chosen.
+Status: on by default in `lit` mode (fake depth + sun light), chosen by the CEO on 11 Dec 2026. `off` and `depth` remain available.
 
 ## How the map draws cities today
 

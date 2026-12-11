@@ -11,11 +11,11 @@ function tower() {
 const px = (img, x, y) => img.data[(y * img.width + x) * 4];
 
 test('mode switch is limited to off, depth and lit and changes the cache key', () => {
-  assert.equal(spriteDepthMode(), 'off');
+  assert.equal(spriteDepthMode(), 'lit', 'depth + sun light is the default look');
   const k0 = spriteDepthKey();
   assert.equal(setSpriteDepthMode('bogus'), false);
-  assert.equal(setSpriteDepthMode('lit'), true); assert.notEqual(spriteDepthKey(), k0);
-  setSpriteDepthMode('off');
+  assert.equal(setSpriteDepthMode('off'), true); assert.notEqual(spriteDepthKey(), k0);
+  setSpriteDepthMode('lit');
 });
 
 test('fake depth: roofs lighter than the base, sun-facing edge lighter than the far edge, transparency untouched', () => {

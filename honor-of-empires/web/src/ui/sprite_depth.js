@@ -18,7 +18,7 @@
  */
 
 export const DEPTH_MODES = Object.freeze(['off', 'depth', 'lit']);
-let mode = 'off';
+let mode = 'lit';   // CEO choice 2026-12-11: fake depth + sun light on by default
 const DEFAULT_SUN = Object.freeze({ x: -0.62, y: -0.62, z: 0.48 });
 let sun = norm(DEFAULT_SUN), sunKey = keyOf(sun), version = 0;
 
