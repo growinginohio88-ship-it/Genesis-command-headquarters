@@ -41,8 +41,8 @@ export function transportFleetForVoyage(state, civId, army, route) {
     .sort((a, b) => fleetTransportCapacity(b) - fleetTransportCapacity(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
 }
 
-const knows = (state, civId, t) => !!state.research[civId]?.known.includes(t);
-const people = (state, civId) => PEOPLES[state.civilizations[civId]?.people]?.effects || {};
+const knows = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
+const people = (state, civId) => PEOPLES[state.civilizations?.[civId]?.people]?.effects || {};
 /** May this nation's troops take to the water at all? */
 export const canEmbark = (state, civId) => knows(state, civId, 'sailing') || knows(state, civId, 'sailing_coastal');
 /** May its ships enter deep (ocean) zones? */
@@ -130,3 +130,42 @@ export function zoneName(id) {
 }
 export const placeName = (state, id) => isZone(id) ? zoneName(id) : (state.cities[id]?.name ?? terr(id)?.name ?? id);
 export const pointOf = (id) => { if (isZone(id)) { const z = ZONES.get(id); return z ? { x: z.cx, y: z.cy } : null; } const t = terr(id); return t ? { x: t.lx, y: t.ly } : null; };
+
+
+/** Read-only, bounded sea supply route to an operational friendly harbor.
+ * Hostile-held zones interrupt supply, but friendly/allied fleets can contest them.
+ * Range is twice the ordinary researched voyage range (initial balance tuning).
+ */
+export function navalSupplyPath(state,civId,fromZone){
+  if(!ZONES.has(fromZone)||!canEmbark(state,civId))return null;
+  const deep=canSailDeep(state,civId),max=2*voyageRange(state,civId);
+  const relation=id=>id===civId?'own':state.diplomacy?.[[civId,id].sort().join('|')]?.status;
+  const friendly=id=>!!id&&(relation(id)==='own'||relation(id)==='alliance');
+  const control=new Map();
+  for(const f of Object.values(state.armies||{})){
+    if(!isZone(f.territoryId))continue;
+    const active=Object.entries(f.units||{}).filter(([,n])=>n>0);
+    if(!active.length||!active.every(([u])=>UNIT_BY_ID[u]?.naval))continue;
+    const c=control.get(f.territoryId)||{friendly:false,hostile:false};
+    c.friendly||=friendly(f.owner);c.hostile||=relation(f.owner)==='war';
+    control.set(f.territoryId,c);
+  }
+  const open=z=>zoneOk(ZONES.get(z),deep)&&!(control.get(z)?.hostile&&!control.get(z)?.friendly);
+  if(!open(fromZone))return null;
+  const port=id=>{
+    const t=state.territories?.[id],c=state.cities?.[id];
+    return friendly(t?.owner)&&!t.blockadedBy&&!(t.orbitalBlockadeUntil>state.turn)&&!!c&&!c.ruins&&!c.siege&&c.buildings?.includes('harbor');
+  };
+  const parent=new Map([[fromZone,null]]);
+  let frontier=[fromZone];
+  for(let d=1;d<=max&&frontier.length;d++){
+    const next=[];
+    for(const z of frontier){
+      const source=ZONES.get(z).land.find(port);
+      if(source){const path=[source,z];let p=parent.get(z);while(p!==null){path.push(p);p=parent.get(p);}return path.reverse();}
+      for(const n of ZONES.get(z).nb)if(!parent.has(n)&&open(n)){parent.set(n,z);next.push(n);}
+    }
+    frontier=next;
+  }
+  return null;
+}
