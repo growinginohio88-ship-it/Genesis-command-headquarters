@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Session, previewWorld, encodeSession } from '../honor-of-empires/web/src/sim/session.js';
 import { decodeStoredSave } from '../honor-of-empires/web/src/sim/save_codec.js';
+import { terr } from '../honor-of-empires/web/src/sim/world.js';
 import { TECHS, UNITS } from '../honor-of-empires/web/src/data/rules.js';
 import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/future.js';
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
@@ -24,7 +25,7 @@ function metrics(s){
  const owned=Object.values(st.territories).filter(t=>t.owner===id);
  const cities=Object.entries(st.cities).filter(([tid])=>st.territories[tid]?.owner===id).map(([,x])=>x);
  return {turn:st.turn,alive:c.alive,era:c.eraId,territories:owned.length,population:owned.reduce((n,t)=>n+(t.pop||0),0),
-  stability:c.stability,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:r,
+  stability:c.stability,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:structuredClone(r),
   techs:st.research[id]?.known?.length||0,buildings:cities.flatMap(x=>x.buildings||[]),
   armyUnits:Object.values(st.armies).filter(a=>a.owner===id).reduce((n,a)=>n+Object.values(a.units||{}).reduce((a,b)=>a+b,0),0),
   garrisonUnits:cities.reduce((n,c)=>n+Object.values(c.garrison||{}).reduce((a,b)=>a+b,0),0),
@@ -76,7 +77,16 @@ async function campaign(cfg,plan){
    }
    build(plan==='orthodoxy'?['temple','shrine']:['library','market']);
   }else if(plan==='defense'||plan==='field-force'){
-   build(plan==='defense'?['barracks','walls','smithy']:['factory','barracks','workshop']);
+   build(plan==='defense'?['stone_walls','palisade','barracks','smithy']:['factory','barracks','workshop']);
+   if(plan==='field-force'&&turn%4===2&&st.territories[cap]?.owner===id){
+    const g=st.cities[cap]?.garrison||{};
+    const unit=UNITS.find(u=>!u.naval&&!u.air&&!u.support&&!u.levy&&(g[u.id]||0)>0);
+    if(unit)submit({type:'form_army',territoryId:cap,units:{[unit.id]:Math.min(2,g[unit.id])}},'form-army');
+    for(const a of Object.values(st.armies).filter(a=>a.owner===id&&!a.order&&Object.keys(a.units||{}).every(k=>!UNITS.find(u=>u.id===k)?.naval&&!UNITS.find(u=>u.id===k)?.air))){
+     const targets=(terr(a.territoryId)?.adj||[]).filter(t=>st.territories[t]?.owner&&st.diplomacy[[id,st.territories[t].owner].sort().join('|')]?.status==='war');
+     if(targets.length)submit({type:'army_move',armyId:a.id,targetId:targets[0],stance:'attack'},'field-attack');
+    }
+   }
    if(turn%4===1&&st.territories[cap]?.owner===id){
     const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.levy&&(!u.requires||R.known.includes(u.requires)));
     const existing=Object.values(st.armies).find(a=>a.owner===id&&a.territoryId===cap&&!a.levyUntil&&Object.keys(a.units||{}).every(k=>!UNITS.find(u=>u.id===k)?.naval&&!UNITS.find(u=>u.id===k)?.air));
