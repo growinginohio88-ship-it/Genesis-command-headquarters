@@ -579,3 +579,15 @@ test('foreign dynastic successions enter the public history and neural rulers ar
  assert.equal(p.ruler.id,id);assert.equal(o.ruler.id,heir);
  assert.ok(messages.some(m=>m.public&&m.civIds.includes('other')&&m.kind==='politics'));
 });
+
+
+test('sustained instability can reach a political crisis and good governance can recover it',()=>{
+ const {state}=unrestFixture(5);
+ state.civilizations.player.government='military_junta';
+ const g=ensureGovernance(state,'player');g.ruler.age=18;g.blocLoyalty=50;
+ for(let t=1;t<=9;t++){state.turn=t;const before=g.blocLoyalty;advanceGovernance(state);assert.ok(before-g.blocLoyalty<=2);}
+ assert.ok(g.blocLoyalty<40);
+ state.civilizations.player.stability=85;
+ for(let t=10;t<=16;t++){state.turn=t;advanceGovernance(state);}
+ assert.ok(g.blocLoyalty>=40);
+});
