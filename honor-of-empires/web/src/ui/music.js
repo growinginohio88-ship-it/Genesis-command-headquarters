@@ -84,6 +84,9 @@ let autoplayAttempted = false;
 let playToken = 0;        // monotonic counter guarding async play() & fade timers
 let breathTimer = null;
 let bgPaused = false;
+let pending = null;
+let liveKey = null;
+const failedTracks = new Set();
 
 const level = () => !prefs.music ? 0 : Math.max(0, Math.min(100, prefs.musicVol ?? 25)) / 100 * CEIL;
 
@@ -120,7 +123,10 @@ function deck(i) {
     breathTimer = setTimeout(() => { if (tok === playToken && want && !bgPaused) next(); }, QUIET_BREATH_MS);
   });
   el.addEventListener('error', () => {
-    if (live !== i || !want) return;
+    const d=decks[i];
+    if(!d?.track||(!want)|| (live!==i&&pending?.index!==i))return;
+    failedTracks.add(d.track.file);
+    if(pending?.index===i){pending=null;++playToken;}
     clearTimeout(breathTimer);
     const tok = playToken;
     breathTimer = setTimeout(() => { if (tok === playToken && want && !bgPaused) next(); }, 1500);
@@ -137,8 +143,10 @@ function ramp(d, to, secs) {
     g.linearRampToValueAtTime(to, t + Math.max(0.05, secs));
     return;
   }
+  const fadeToken=(d.fadeToken||0)+1;d.fadeToken=fadeToken;
   const from = d.el.volume, t0 = performance.now(), dur = Math.max(50, secs * 1000);
   const step = () => {
+    if(d.fadeToken!==fadeToken)return;
     const k = Math.min(1, (performance.now() - t0) / dur);
     d.el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
     if (k < 1) requestAnimationFrame(step);
@@ -147,17 +155,19 @@ function ramp(d, to, secs) {
 }
 
 function pick(scene) {
-  const primary = scene.list || [];
-  if (primary.length === 1 && !(scene.extra?.length)) return primary[0];
+  const primary = (scene.list || []).filter(t=>!failedTracks.has(t.file));
+  const extra=(scene.extra||[]).filter(t=>!failedTracks.has(t.file));
+  if(!primary.length&&!extra.length)return null;
+  if (primary.length === 1 && !extra.length) return primary[0];
   const hist = recent.get(scene.key) || [];
   const lastFile = hist[hist.length - 1];
   // First track in a new era/mood always comes from that era's signature playlist
-  const useExtra = hist.length >= 2 && scene.extra?.length && Math.random() < 0.35;
-  const source = useExtra ? scene.extra : primary;
+  const useExtra = !primary.length || (hist.length >= 2 && extra.length && Math.random() < 0.35);
+  const source = useExtra ? extra : primary;
   let pool = source.filter(t => !hist.includes(t.file));
   if (!pool.length) pool = source.filter(t => t.file !== lastFile);
-  if (!pool.length) pool = [...primary, ...(scene.extra || [])].filter(t => t.file !== lastFile);
-  if (!pool.length) pool = primary;
+  if (!pool.length) pool = [...primary, ...extra].filter(t => t.file !== lastFile);
+  if (!pool.length) pool = [...primary,...extra];
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -172,7 +182,8 @@ function play(track) {
   const toIdx = fromIdx === 0 ? 1 : 0;
   const to = deck(toIdx);
 
-  current = track;
+  const sceneKey=want?.key;
+  pending={index:toIdx,key:sceneKey,token:tok};to.token=tok;to.track=track;to.fadeToken=(to.fadeToken||0)+1;
   if (want) {
     const hist = recent.get(want.key) || [];
     hist.push(track.file);
@@ -183,27 +194,28 @@ function play(track) {
   to.el.loop = !!want?.loop;
   to.el.src = DIR + track.file;
   try { to.el.currentTime = 0; } catch {}
-  const target = level() * (track.level ?? 1);
   if (to.gain && ctx) { to.gain.gain.cancelScheduledValues(ctx.currentTime); to.gain.gain.setValueAtTime(0, ctx.currentTime); }
   else to.el.volume = 0;
 
   to.el.play().then(() => {
-    if (tok !== playToken) { to.el.pause(); return; }
-    live = toIdx;
-    ramp(to, target, from ? FADE : 2.2);
+    if (tok !== playToken || !level() || bgPaused || document.hidden || !want) { if(to.token===tok)to.el.pause(); return; }
+    pending=null;live = toIdx;liveKey=sceneKey;current=track;
+    ramp(to, level()*(track.level??1), from ? FADE : 2.2);
     if (from && from !== to) {
       ramp(from, 0, FADE);
-      const oldEl = from.el;
-      setTimeout(() => { if (live !== fromIdx) oldEl.pause(); }, FADE * 1000 + 120);
+      const oldEl = from.el,oldToken=from.token;
+      setTimeout(() => { if (live !== fromIdx && from.token===oldToken && pending?.index!==fromIdx) oldEl.pause(); }, FADE * 1000 + 120);
     }
-  }).catch(() => {
-    // Still blocked by browser autoplay policy: keep unlock listeners armed for next tap
-    if (tok === playToken) { unlocked = false; armUnlock(); }
+  }).catch(error => {
+    if(tok!==playToken)return;
+    pending=null;
+    if(error?.name==='NotSupportedError'||to.el.error){failedTracks.add(track.file);breathTimer=setTimeout(()=>{if(tok===playToken)next();},1500);}
+    else {unlocked=false;armUnlock();}
   });
 }
 
 function next() {
-  if(!want || !level() || document.hidden || bgPaused)return;
+  if(!want || !level() || document.hidden || bgPaused || pending?.key===want.key)return;
   // Try once before the first gesture. A rejected play re-arms the existing mobile unlock listeners.
   if(!unlocked&&!autoplayAttempted){autoplayAttempted=true;unlocked=true;}
   play(pick(want));
@@ -217,26 +229,26 @@ export function eraMusic(eraId, atWar) {
   setScene({ key: `${e}:${mood}`, list: PLAYLISTS[e][mood], extra: extendedPoolFor(e, mood), loop: false });
 }
 function setScene(scene) {
-  if (want?.key === scene.key && live >= 0 && !decks[live].el.paused) return;
+  if (want?.key === scene.key && (pending?.key===scene.key || (liveKey===scene.key && live>=0 && !decks[live].el.paused))) return;
+  if(want?.key!==scene.key){failedTracks.clear();if(pending){pending=null;++playToken;}}
   want = scene;
   next();
 }
 export function stopMusic(secs = 1.5) {
   clearTimeout(breathTimer);
-  want = null; ++playToken;
-  if (live < 0) return;
-  const d = decks[live]; ramp(d, 0, secs);
-  setTimeout(() => { if (!want) d.el.pause(); }, secs * 1000 + 120);
+  want = null; ++playToken;pending=null;current=null;liveKey=null;
+  for(const d of decks.filter(Boolean)){ramp(d,0,secs);setTimeout(()=>{if(!want)d.el.pause();},secs*1000+120);}
 }
 /** Settings changed: follow the switch and the slider at once. */
 export function applyMusicPrefs(p) {
   prefs = p;
   if (!level()) {
     clearTimeout(breathTimer);
-    if (live >= 0) { const d = decks[live]; ramp(d, 0, 0.3); setTimeout(() => { if (!level()) d.el.pause(); }, 380); }
+    ++playToken;pending=null;
+    for(const d of decks.filter(Boolean)){ramp(d,0,0.3);setTimeout(()=>{if(!level())d.el.pause();},380);}
     return;
   }
-  if (live >= 0 && !decks[live].el.paused) { ensureCtx(); ramp(decks[live], level() * (current?.level ?? 1), 0.25); }
+  if (live >= 0 && liveKey===want?.key && !decks[live].el.paused) { ensureCtx(); ramp(decks[live], level() * (current?.level ?? 1), 0.25); }
   else if (want) next();
 }
 export const nowPlaying = () => current;
@@ -246,16 +258,13 @@ export function setMusicBackgrounded(hidden) {
   bgPaused = !!hidden;
   if (bgPaused) {
     clearTimeout(breathTimer);
-    if (live >= 0) {
-      const d = decks[live], el = d.el;
-      ramp(d, 0, 0.25);
-      setTimeout(() => { if (bgPaused || document.hidden) el.pause(); }, 300);
-    }
+    ++playToken;pending=null;
+    for(const d of decks.filter(Boolean)){ramp(d,0,0.25);setTimeout(()=>{if(bgPaused||document.hidden)d.el.pause();},300);}
   } else if (want && level() > 0 && unlocked) {
     ensureCtx();
-    if (live >= 0 && decks[live]?.el?.src) {
+    if (live >= 0 && liveKey===want.key && decks[live]?.el?.src) {
       const d = decks[live];
-      d.el.play().then(() => ramp(d, level() * (current?.level ?? 1), 0.9)).catch(() => next());
+      const tok=playToken;d.el.play().then(()=>{if(tok===playToken&&!bgPaused&&!document.hidden&&level())ramp(d,level()*(current?.level??1),0.9);else if(d.token===tok)d.el.pause();}).catch(()=>next());
     } else {
       next();
     }
@@ -267,7 +276,7 @@ const unlock = () => {
   unlocked = true;
   ensureCtx();
   UNLOCK_EVENTS.forEach(k => document.removeEventListener(k, unlock, true));
-  if (want && (live < 0 || decks[live].el.paused)) next();
+  if (want && (live < 0 || liveKey!==want.key || decks[live].el.paused)) next();
 };
 function armUnlock() {
   if (typeof document === 'undefined') return;
