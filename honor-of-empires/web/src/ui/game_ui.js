@@ -865,7 +865,7 @@ export class GameUI {
           const cost = galacticOpCost(st, pid, op.id);
           const eligibility = galacticOpEligibility(st, pid, tid, op.id);
           const canExecute = eligibility === true;
-          return `<div class="row"><div class="main"><b>${op.icon} ${esc(op.name)}</b><span class="cost">${fmt(cost.gold)} Gold · ${fmt(cost.influence)} Influence</span><span>${esc(op.text)}</span>${canExecute ? '' : `<span class="why">${esc(eligibility)}</span>`}</div><button class="act sm danger" data-a="galactic-op" data-op="${op.id}" data-t="${tid}" ${canExecute ? '' : 'disabled'}>EXECUTE</button></div>`;
+          return `<div class="row"><div class="main"><b>${op.icon} ${esc(op.name)}</b><span class="cost">${Object.entries(cost).map(([key,amount])=>`${fmt(amount)} ${esc(key[0].toUpperCase()+key.slice(1))}`).join(" · ")}</span><span>${esc(op.text)}</span>${canExecute ? '' : `<span class="why">${esc(eligibility)}</span>`}</div><button class="act sm danger" data-a="galactic-op" data-op="${op.id}" data-t="${tid}" ${canExecute ? '' : 'disabled'}>EXECUTE</button></div>`;
         }).join('');
         h += `<div class="sec">GALACTIC OPERATIONS</div><p class="note">Future-era theatre actions. Operations require Orbital Mechanics, a hostile target, and a declared war; individual actions also require the listed resources and any special orbital conditions.</p>${opsHtml}`;
       }
