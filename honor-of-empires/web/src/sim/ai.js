@@ -17,7 +17,7 @@ import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } fro
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage } from './sea.js';
+import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -158,6 +158,36 @@ export function planDelegatedFleetOrder(s, fleet, enemyHarbors, ownPorts) {
   const targets=[...new Set(enemyHarbors.filter(t=>s.territories[t.id]?.owner&&atWar(s,id,s.territories[t.id].owner)&&hasHarbor(s,t.id)).flatMap(t=>zonesOf(t.id)))];
   const target=routes(targets)[0];
   return target?{type:'army_move',armyId:fleet.id,targetId:target.targetId,stance:'attack'}:null;
+}
+
+/** Stage actual idle lift and escorts for the next sea leg. Never issue an order
+ * to a manually commanded player fleet, reserve lift twice, or claim a blocked
+ * crossing is ready. The caller uses the normal movement validator for every order. */
+export function coordinateVoyage(s, army, targetId, {fleets, reserved=new Map(), assigned=new Set(), emit}){
+  const id=army.owner,path=findPath(s,id,army.territoryId,targetId,'attack');
+  if(!path)return {ready:false,needed:false};
+  const i=path.findIndex((t,j)=>j>0&&!terr(path[j-1])?.adj.includes(t));
+  if(i<0)return {ready:true,needed:false};
+  const from=path[i-1],to=path[i],route=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id));
+  if(!route)return {ready:false,needed:true};
+  const required=unitCount(army.units);
+  const eligible=f=>f.owner===id&&activeNavalFleet(f)&&!f.order&&!assigned.has(f.id)&&!f.lowSupply&&(f.morale??70)>=40&&(!s.civilizations[id]?.isPlayer||delegatedCommandActive(s,f))&&!Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(f.id));
+  const free=f=>fleetTransportCapacity(f)-(f.transportUsedTurn===s.turn?Math.max(0,f.transportUsed||0):0)-(reserved.get(f.id)||0);
+  const safe=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id),z=>!!navalZoneBlocker(s,id,z));
+  if(!safe){
+    const blocked=route.find(z=>navalZoneBlocker(s,id,z));
+    if(blocked){
+      const escort=fleets.filter(f=>eligible(f)&&!reserved.has(f.id)&&fleetTransportCapacity(f)===0).map(f=>({f,path:findFleetPath(s,id,f.territoryId,blocked)})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.f.id.localeCompare(b.f.id))[0];
+      if(escort&&emit({type:'army_move',armyId:escort.f.id,targetId:blocked,stance:'attack'}))assigned.add(escort.f.id);
+    }
+    return {ready:false,needed:true};
+  }
+  const onRoute=f=>safe.includes(f.territoryId)||zonesOf(f.territoryId).some(z=>safe.includes(z));
+  const stationed=fleets.filter(f=>f.owner===id&&activeNavalFleet(f)&&!f.order&&!assigned.has(f.id)&&free(f)>=required&&onRoute(f)).sort((a,b)=>free(b)-free(a)||a.id.localeCompare(b.id))[0];
+  if(stationed){reserved.set(stationed.id,(reserved.get(stationed.id)||0)+required);return {ready:true,needed:true,fleetId:stationed.id};}
+  const staging=fleets.filter(f=>eligible(f)&&!reserved.has(f.id)&&free(f)>=required).map(f=>({f,path:findFleetPath(s,id,f.territoryId,safe[0])})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.f.id.localeCompare(b.f.id))[0];
+  if(staging&&emit({type:'army_move',armyId:staging.f.id,targetId:safe[0],stance:'move'}))assigned.add(staging.f.id);
+  return {ready:false,needed:true};
 }
 
 /** Rebase a delegated national air group only if it improves coverage of its assigned front.
@@ -871,9 +901,11 @@ export function planAI(s, expectedTurn) {
       if(free.length<2) continue;
       if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
-    for (const a of (armiesByOwner.get(id) || [])) {
+    const ownForces=armiesByOwner.get(id)||[],navy=ownForces.filter(isFleet),liftReservations=new Map();
+    // Existing orders get first claim; naval commanders support land orders before routine blockades.
+    for(const a of ownForces.filter(a=>!isFleet(a)&&!isAirGroup(a)&&a.order))coordinateVoyage(s,a,a.order.targetId,{fleets:navy,reserved:liftReservations,assigned,emit});
+    for (const a of ownForces.filter(a=>!isFleet(a))) {
       if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || frontOf(s, a.id)) continue;
-      if(isFleet(a)){const command=planDelegatedFleetOrder(s,a,enemyTerr,mineT);if(command)emit(command);continue;}
       if(a.order)continue;
       if(isAirGroup(a)){const command=planDelegatedAirOrder(s,a);if(command)emit(command);continue;}
       if(!enemies.length)continue;
@@ -893,11 +925,18 @@ export function planAI(s, expectedTurn) {
         const score = myStr / Math.max(1, def) - d / 60 + t.pop / 40;
         if (myStr > def * 1.25 && score > bestScore) { bestScore = score; best = t; }
       }
-      if (best && cachedPath(id, a.territoryId, best.id, 'attack')) emit({ type: 'army_move', armyId: a.id, targetId: best.id, stance: 'attack', fate: 'occupy' });
+      if (best && cachedPath(id, a.territoryId, best.id, 'attack')) {
+        const voyage=coordinateVoyage(s,a,best.id,{fleets:navy,reserved:liftReservations,assigned,emit});
+        if(voyage.ready)emit({type:'army_move',armyId:a.id,targetId:best.id,stance:'attack',fate:'occupy'});
+      }
       else if (ht?.owner !== id && mineT.length) {
         const home = mineT.map(t => [t, Math.hypot(terr(t.id).lx - terr(a.territoryId).lx, terr(t.id).ly - terr(a.territoryId).ly)]).sort((x, y) => x[1] - y[1])[0][0];
         emit({ type: 'army_move', armyId: a.id, targetId: home.id, stance: 'defend' });
       }
+    }
+    for(const f of navy){
+      if(assigned.has(f.id)||liftReservations.has(f.id))continue;
+      const command=planDelegatedFleetOrder(s,f,enemyTerr,mineT);if(command)emit(command);
     }
   }
   return orders;
