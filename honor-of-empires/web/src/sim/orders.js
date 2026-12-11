@@ -306,10 +306,10 @@ function validateBody(o, state, civ, dup) {
     }
     case 'build': {
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
-      if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
+      if (!state.cities[o.territoryId]) return 'Construction requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (dup(p => p.territoryId === o.territoryId && p.buildingId === o.buildingId)) return 'Already ordered';
-      if (!availableBuildings(state, o.territoryId).some(b => b.id === o.buildingId)) return 'Cannot build that here';
+      if (!availableBuildings(state, o.territoryId, dup.orders).some(b => b.id === o.buildingId)) return 'Cannot build that here';
       return true;
     }
     case 'build_road': {
@@ -367,6 +367,7 @@ function validateBody(o, state, civ, dup) {
       if (!u) return 'Unknown unit';
       if (u.levy) return 'Levies are raised only by Call the Banners';
       if (!ownsT(state, o.civId, o.territoryId)) return 'Not your territory';
+      if (!state.cities[o.territoryId]) return 'Recruitment requires a city';
       if (state.cities[o.territoryId]?.ruins) return 'The city lies in ruins';
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
