@@ -2754,7 +2754,7 @@ export class GameUI {
     const order = request.payload;
     const directFieldWork = order.type === 'build_field_work';
     const directMission=order.type==='religious_mission';
-    const missionSourceActive=(state,p)=>isCouncilAuto(state,pid,request.sourceSeat)&&state.civilizations?.[pid]?.faith===p.faith&&!!state.territories?.[p.targetId]&&(p.foreign?state.territories[p.targetId].owner!==pid:state.territories[p.targetId].owner===pid);
+    const missionSourceActive=(state,p)=>isCouncilAuto(state,pid,request.sourceSeat)&&state.civilizations?.[pid]?.faith===p.faith&&!!state.territories?.[p.targetId]&&(p.targetOwner==null||state.territories[p.targetId].owner===p.targetOwner)&&(p.foreign?state.territories[p.targetId].owner!==pid:state.territories[p.targetId].owner===pid);
     const fieldSourceActive = (state,payload) => {
       const army=state.armies?.[payload.armyId],tile=state.territories?.[payload.territoryId];
       return !!army && army.owner===pid && army.territoryId===payload.territoryId && army.auto && !!state.greatPeople?.[army.generalId]?.alive && !isFleet(army) && tile?.owner===pid && (!army.order||['defend','hold'].includes(army.order.stance)) && (terr(payload.territoryId)?.adj||[]).some(n=>state.territories?.[n]?.owner && atWar(state,pid,state.territories[n].owner)) && (tile.fieldWorks?.[payload.workId]||0)===payload.level;
