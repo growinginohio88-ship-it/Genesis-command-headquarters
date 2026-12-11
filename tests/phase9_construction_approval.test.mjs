@@ -655,3 +655,16 @@ test('declined or unaffordable political support never executes and dangerous ac
  assert.equal(state.resources.player.influence,25);
  assert.equal(quoteGovernanceAutomation(state,'player','set_directive','regime').ok,false);
 });
+
+test('persistent severe local damage can cause unrest despite national stability, with practical counters',()=>{
+ const {state,province}=unrestFixture(75);const t=state.territories[province];
+ t.integration=20;t.devastation=70;
+ const calm=structuredClone(state);
+ calm.territories[province].integration=100;calm.territories[province].devastation=0;
+ for(let n=1;n<=6;n++){state.turn=n;unrestTurn(state);if(t.revolt)break;}
+ assert.ok(t.revolt?.local);
+ for(let n=1;n<=12;n++){calm.turn=n;unrestTurn(calm);}
+ assert.equal(calm.territories[province].revolt,undefined,'peaceful diversity alone does not cause rebellion');
+ assert.ok(applyAdminDecisionSpecial(state,'player',{special:'regional_autonomy'}));
+ assert.equal(t.revolt,undefined);
+});
