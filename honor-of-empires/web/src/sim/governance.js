@@ -461,12 +461,14 @@ export function quoteGovernanceAutomation(state,civId,action,expectedSystem){
   const system=govSystemOf(civ);
   const allowed={dynasty:'royal_tournament',clan:'clan_assembly',democracy:'public_rally',regime:'party_purge',galactic:'party_purge'};
   if(!civ?.alive||!res||system!==expectedSystem||allowed[system]!==action)return {ok:false,reason:'Government or action changed.'};
+  const proposal=governanceAutomationProposal(state,civId);
+  if(!proposal||proposal.action!==action)return {ok:false,reason:'Political support is no longer needed.'};
   const draft={...state,civilizations:{...state.civilizations,[civId]:structuredClone(civ)},resources:{...state.resources,[civId]:{...res}},governance:{...state.governance}};
   if(state.governance?.[civId])draft.governance[civId]=structuredClone(state.governance[civId]);
   const result=runGovernanceAction(draft,civId,action);
   if(!result.ok)return result;
   const cost={};for(const [k,v] of Object.entries(res))if(Number.isFinite(v)&&v>(draft.resources[civId][k]??0))cost[k]=v-draft.resources[civId][k];
-  return {ok:true,cost};
+  return {ok:true,cost,summary:result.summary};
 }
 export function governanceAutomationProposal(state,civId){
   const civ=state.civilizations?.[civId],g=state.governance?.[civId];
