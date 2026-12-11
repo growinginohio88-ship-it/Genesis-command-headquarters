@@ -27,7 +27,7 @@ function record(state, civId) {
   for (const [k, until] of Object.entries(a.declined)) if (until < state.turn) delete a.declined[k];
   return a;
 }
-export function authorizeAutomationOrder(state, civId, order, cost = {}) {
+export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null) {
   if (civId !== state.playerCivilizationId) return true;
   const category = automationCategory(order, cost, state.resources?.[civId]);
   if (!category) return true;
@@ -36,7 +36,7 @@ export function authorizeAutomationOrder(state, civId, order, cost = {}) {
   const { civId: ignoredCiv, expectedTurn, orderId, ...payload } = order;
   const signature = category + ':' + JSON.stringify(Object.entries(payload).sort(([a],[b]) => a.localeCompare(b)));
   if ((a.declined[signature] ?? -1) >= state.turn || a.requests.some(r => r.id === signature)) return false;
-  if (a.requests.length < 12) a.requests.push({ id: signature, category, payload, cost: { ...cost }, created: state.turn, expires: state.turn + 3 });
+  if (a.requests.length < 12) a.requests.push({ id: signature, category, payload, sourceSeat, cost: { ...cost }, created: state.turn, expires: state.turn + 3 });
   return false;
 }
 /** Called only after a player accepts a currently legal order, or explicitly declines it. */
