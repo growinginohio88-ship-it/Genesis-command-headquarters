@@ -10,7 +10,7 @@ import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWith
 import { ROUGH } from '../data/combat.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
-import { buildFieldWork } from './field_works.js';
+import { buildFieldWork, quoteFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
@@ -934,8 +934,10 @@ export function buildDelegatedTrenches(s) {
     if(!civ?.isPlayer || !civ.alive || !army.auto || !army.generalId || !s.greatPeople?.[army.generalId]?.alive || isFleet(army) || tile?.owner!==army.owner || built.has(army.owner) || !knows(s,army.owner,'trench_warfare')) continue;
     if(army.order && !['defend','hold'].includes(army.order.stance)) continue;
     if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner && atWar(s,army.owner,s.territories[n].owner))) continue;
-    const res=s.resources?.[army.owner], level=tile.fieldWorks?.trenches||0;
-    if(level>=3 || (res?.gold||0)<160*(1+level*.45) || (res?.stone||0)<80*(1+level*.45)) continue;
+    const res=s.resources?.[army.owner], q=quoteFieldWork(s,army.owner,tid,'trenches');
+    if(!q.ok || Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<2*n)) continue;
+    const payload={type:'build_field_work',armyId:army.id,territoryId:tid,workId:'trenches',level:q.level};
+    if(!authorizeAutomationOrder(s,army.owner,payload,q.cost))continue;
     const result=buildFieldWork(s,army.owner,tid,'trenches');
     if(result.ok){built.add(army.owner);news(s)({kind:'front',text:army.name+' constructs a defensive trench line.',civIds:[army.owner],territoryId:tid,importance:1});}
   }
