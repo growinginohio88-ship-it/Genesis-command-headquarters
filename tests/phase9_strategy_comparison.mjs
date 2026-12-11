@@ -55,7 +55,8 @@ async function campaign(cfg,plan){
   if(!R.current){
    const priority=plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
-   const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
+   const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
+   const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
   }
   if(plan==='trade'){
@@ -66,7 +67,10 @@ async function campaign(cfg,plan){
     if(submit({type:'diplomacy',action:'propose_trade',targetCivId:other.id},'trade'))break;
    }
   }else if(plan==='production')build(['farmstead','workshop','factory','smithy']);
-  else if(plan==='education')build(['research_lab','university','library']);
+  else if(plan==='education'){
+   if(!build(['research_lab','university','library'])&&turn%4===1&&st.territories[cap]?.owner===id)submit({type:'upgrade_city',territoryId:cap},'education-capacity');
+   if(turn%5===1)submit({type:'decision',decisionId:'scientific_endowment'},'science-investment');
+  }
   else if(plan==='breadth')build(['market','farmstead']);
   else if(plan==='tolerance'||plan==='orthodoxy'){
    if(!c.faith){
