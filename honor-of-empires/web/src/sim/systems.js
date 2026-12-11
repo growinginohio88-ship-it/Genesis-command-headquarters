@@ -722,6 +722,7 @@ export function storeCap(s, civId) {
 }
 export function influenceCap(s, civId) { const ei = ERA_BY_ID[s.civilizations?.[civId]?.eraId]?.index ?? 0; return 200 + 15 * ownedBy(s, civId).length + 30 * ei; }
 function desertion(s, civId, share) {
+  for(const col of s.space?.[civId]?.colonies||[])if(col.arriveTurn<=s.turn)for(const u of Object.keys(col.units||{})){col.units[u]=Math.floor(col.units[u]*(1-share));if(!col.units[u]){delete col.units[u];if(col.hp)delete col.hp[u];if(col.xp)delete col.xp[u];}}
   for (const a of Object.values(s.armies)) if (a.owner === civId) for (const u of Object.keys(a.units)) { a.units[u] = Math.floor(a.units[u] * (1 - share)); if (!a.units[u]) delete a.units[u]; }
   for (const a of Object.values(s.armies)) if (a.owner === civId && !unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
 }
