@@ -549,3 +549,33 @@ test('satellite forces recover through the same finite national manpower pool',(
  reinforceArmiesFromManpower(state,()=>1000);
  assert.equal(col.hp.starfighter_wing,0.72);
 });
+
+
+test('directorate leadership changes apply the same bounded loyalty consequences to player and AI',()=>{
+ const {state}=unrestFixture(80);
+ for(const id of ['player','other']){
+  state.civilizations[id].government='military_junta';
+  const g=ensureGovernance(state,id);
+  g.ruler.age=76;g.blocLoyalty=id==='player'?20:90;
+ }
+ const prior=Object.fromEntries(Object.entries(state.governance).map(([id,g])=>[id,g.ruler.id]));
+ const messages=[];state.turn=10;advanceGovernance(state,x=>messages.push(x));
+ const p=state.governance.player,o=state.governance.other;
+ assert.notEqual(p.ruler.id,prior.player);assert.notEqual(o.ruler.id,prior.other);
+ assert.ok(p.ruler.age<68);assert.ok(o.ruler.age<68);
+ assert.deepEqual(p.mods.find(m=>m.id==='directorate_contest'),{id:'directorate_contest',until:16,effects:{stability:-8}});
+ assert.deepEqual(o.mods.find(m=>m.id==='directorate_mandate'),{id:'directorate_mandate',until:14,effects:{stability:4}});
+ assert.equal(messages.filter(m=>m.kind==='politics'&&m.public).length,2);
+ const next=p.ruler.id;state.turn=11;advanceGovernance(state);
+ assert.equal(p.ruler.id,next);
+});
+test('foreign dynastic successions enter the public history and neural rulers are not human dynasties',()=>{
+ const {state}=unrestFixture(80);
+ state.civilizations.player.government='synth_collective';
+ state.civilizations.other.government='monarchy';
+ const p=ensureGovernance(state,'player'),o=ensureGovernance(state,'other');
+ p.ruler.age=o.ruler.age=76;const id=p.ruler.id,heir=o.designatedHeirId;
+ const messages=[];state.turn=10;advanceGovernance(state,m=>messages.push(m));
+ assert.equal(p.ruler.id,id);assert.equal(o.ruler.id,heir);
+ assert.ok(messages.some(m=>m.public&&m.civIds.includes('other')&&m.kind==='politics'));
+});
