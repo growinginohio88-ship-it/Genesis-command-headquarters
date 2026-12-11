@@ -44,7 +44,7 @@ import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
-import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT } from './administration.js';
+import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
 import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
@@ -116,7 +116,7 @@ function civilizationAndCityUpdates(s) {
       if ((t.integration ?? 100) < 100) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
         const per = BALANCE.integrationPerYear + (cm.integration || 0) + (tm.integration || 0) + Math.min(2, garrisonPower * 0.15) + (t.roads >= 2 ? RAIL.integration : t.roads > 0 ? ROAD.integration : 0);
-        t.integration = Math.min(100, t.integration + per * pace(s, t.owner));
+        t.integration = Math.min(100, t.integration + Math.max(0,per) * pace(s, t.owner) * occupationRecoveryMultiplier(s,t));
         if (t.integration >= 100) { t.cultureId = s.territories[s.civilizations[t.owner].capitalId]?.cultureId ?? t.cultureId; news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 }); }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
@@ -1627,16 +1627,18 @@ function raid(s, t, raiders, r) {
   news(s)({ kind: 'raid', text: `${s.civilizations[att].displayName} raid ${terr(t.id).name}, carrying off ${Math.round(loot)} gold${guard > 0 ? ' despite the garrison' : ''}.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
   if (s.cities[t.id]?.damage >= 100) { s.cities[t.id].ruins = true; s.cities[t.id].buildings = []; s.cities[t.id].walls = 0; news(s)({ kind: 'raid', text: `${s.cities[t.id].name} is burned to the ground.`, civIds: [att, t.owner], territoryId: t.id, importance: 2 }); }
 }
-/** Conquest: ownership transfers immediately; a different culture starts at 50% productivity (charter §10). */
+/** Ownership transfers immediately, with bounded integration based on pre-transfer loyalty and affinity. */
 export function capture(s, t, newOwner, fate = 'occupy', r) {
   const oldOwner = t.owner; const city = s.cities[t.id];
   const oldCiv = s.civilizations[oldOwner], newCiv = s.civilizations[newOwner];
+  const startingIntegration=occupationIntegration(s,t,newOwner,fate);
   const claimed = noteCapture(s, t.id, oldOwner, newOwner); noteGoalCapture(s, oldOwner, newOwner); // the loser keeps a claim; a claim the winner held is fulfilled
   t.owner = newOwner; t.automation = !newCiv?.isPlayer; t.governorId = null;
   if (t.priorities) t.priorities = null;
   if (t.colony) t.colony = newOwner; // a captured colony stays a colony, of its new master
-  const sameCulture = t.cultureId === (newCiv.isPlayer ? 'player' : newCiv.cultureId);
-  t.integration = sameCulture ? 100 : BALANCE.conquestProductivity * 100;
+  t.integration = startingIntegration;
+  delete t.revoltRisk;
+  delete t.autonomyUntil;
   if (claimed) t.integration = Math.min(100, t.integration + CLAIM_RULES.integrationBonus); // land we had a claim on settles faster
   if (city) {
     city.siege = null; city.foodStore = 20; city.garrison = {};
