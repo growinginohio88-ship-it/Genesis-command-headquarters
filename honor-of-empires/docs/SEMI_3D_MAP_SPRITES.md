@@ -23,6 +23,15 @@ The sun can be moved (`setCitySun(azimuth, elevation)`) for time of day or seaso
 
 Switch: `setCityDepthMode('off' | 'depth' | 'lit')` in `city_visuals.js`.
 
+## All map sprites
+
+The same treatment covers every object sprite on the map, through `drawDepthSprite()`: satellite towns, improvements, resource nodes, natural landmarks, armies and supply trains, fleets, bridges and battles get shading and a cast shadow. Aircraft get shading only, because they are in the air. Armies and fleets keep their coloured diplomatic ring, and the cast shadow replaces their flat dark ellipse. Status badges, army emblems, town focus badges and fire/construction overlays stay flat on purpose, because they are icons.
+
+Caches hang off each source sprite (WeakMap), so nation-branded army and ship sprites never collide. Baking is spread across frames with a 6 ms budget per frame. Past the budget a sprite is drawn plain for one frame and finished on the next.
+
+![Armies, ships, improvements and towns (before, after)](evidence/semi-3d/all-sprites-closeups.jpg)
+![Map ships (before, after)](evidence/semi-3d/ship-closeups.jpg)
+
 ## Cost
 
 - Per frame: unchanged. City layer 0.4–0.7 ms in every mode at 40–60 visible cities (headless Chrome, 915×412 @2x, median of 15 draws); whole-frame time unchanged within noise.
