@@ -2,7 +2,7 @@
   "workOrder": "B975-28",
   "source": "Muse — Return to Earth art package.zip, 2026-12-11",
   "era": "future",
-  "status": "expected asset hashes; binary integration not yet verified",
+  "status": "all nine event illustration blobs and emblem verified against original art package; gameplay wiring and rendered QA pending",
   "assets": [
     {
       "eventId": "rte_civilization_in_exile",
