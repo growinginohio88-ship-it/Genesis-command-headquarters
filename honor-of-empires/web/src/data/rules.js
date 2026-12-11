@@ -479,15 +479,15 @@ export const PEOPLES = {
   'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
 };;
 
-/** Difficulty, one table read everywhere. Each step up is harder on every line:
- *  start = starting stocks; combat = battle strength; yield = research and gold per turn; army = how large an army
- *  the AI keeps; grace = turns before the AI may attack the player; aggression = added to AI warlike temperament;
- *  rivalry = how readily the AI turns on a player who is close to winning. */
+/** Difficulty is behavioral only. Legacy multiplier fields remain neutral for compatible callers/saves.
+ * aiArmy adjusts the AI's desired, normally paid-for recruitment; grace is a shared AI war-planning delay;
+ * aggression and rivalry govern strategic willingness, not free resources or combat strength.
+ */
 export const DIFFICULTY = {
-  Story:       { aiBonusPct: -20, playerBonusPct: 15,  aiCombat: 0.9,  playerCombat: 1.15, aiYieldPct: -10, playerYieldPct: 10, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
-  Classic:     { aiBonusPct: 0,   playerBonusPct: 0,   aiCombat: 1,    playerCombat: 1,    aiYieldPct: 0,   playerYieldPct: 0,  aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
-  Legendary:   { aiBonusPct: 25,  playerBonusPct: 0,   aiCombat: 1.1,  playerCombat: 1,    aiYieldPct: 10,  playerYieldPct: 0,  aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
-  Grandmaster: { aiBonusPct: 40,  playerBonusPct: -10, aiCombat: 1.2,  playerCombat: 1,    aiYieldPct: 20,  playerYieldPct: 0,  aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
+  Story:       { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
+  Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
+  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
+  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
 };
 export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficulty ?? state?.settings?.difficulty] ?? DIFFICULTY.Classic;
 
