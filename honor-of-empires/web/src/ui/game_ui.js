@@ -9,7 +9,7 @@ import { encodeSession } from '../sim/session.js';
  */
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry } from './map_view.js';
-import { TECHS, TECH_BY_ID, BUILDING_BY_ID, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
+import { TECHS, TECH_BY_ID, BUILDING_BY_ID, buildingSlotCount, buildingSupersedes, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
 import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
@@ -51,7 +51,7 @@ import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
-import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
+import { realmYield, territoryYield, capacity, knows, availableBuildings, projectedBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, zonesOf, fleetNeighbors, fleetTransportCapacity, placeName } from '../sim/sea.js';
@@ -872,7 +872,7 @@ export class GameUI {
   vCity(tid) {
     const st = this.st, t = st.territories[tid], city = st.cities[tid], pid = this.s.playerId, pace = civPace(st, this.s.playerId);
     const q = st.production[tid]?.queue ?? []; const lv = cityLevelInfo(city.level);
-    const slotsUsed = city.buildings.filter(b => !BUILDING_BY_ID[b].effects.walls && !BUILDING_BY_ID[b].free).length;
+    const slotsUsed = buildingSlotCount(city.buildings); const reservedSlots = buildingSlotCount(projectedBuildings(st,tid,this.s.pending));
     const govGp = t.governorId ? st.greatPeople[t.governorId] : null; let h = cityTabs(tid, 'build') + `<div class="city-banner"><img onerror="this.style.display='none'" src="${cityBannerArt(city, terr(tid))}" alt=""><div class="cb-ov"></div><div class="cb-content"><div class="cb-left">${flagSvg(this.player(), 'sm')}<div><b>${esc(city.name)} <button class="phase6-pencil" data-a="rename" data-kind="city" data-id="${tid}" aria-label="Rename city">✎</button></b><span>${city.ruins ? 'Ruins' : lv.name} · ${ppl(st, t)} people</span></div></div><div class="ch-stats"><span title="Garrison">⚔ ${unitCount(city.garrison) || 0}</span>${city.walls ? `<span title="Walls">🏰 ${WALL_NAME[city.walls]}</span>` : ''}<span title="Slots">▦ ${slotsUsed}/${lv.slots}</span></div></div><button class="cb-gov" data-a="choose-governor" data-t="${tid}" aria-label="Manage governor">${govGp?.alive?`<img onerror="this.style.display='none'" src="${portraitArt(govGp, this.player())}" alt=""><span>${esc(govGp.name)}</span>`:'<span>APPOINT GOVERNOR</span>'}</button></div>`;
     h += `<div class="acts"><button class="act" data-a="city-territory" data-t="${tid}">TERRITORY DETAILS &amp; DECISIONS</button><button class="act" data-a="automation-management">AUTO</button></div>`;
     if (city.siege) h += siegeBox(st, city, t);
@@ -882,11 +882,11 @@ export class GameUI {
     }
     // the city's buildings as tiles (built, under construction, empty slots)
     const avail = availableBuildings(st, tid);
-    const upgradeOf = (id) => avail.find(b => b.replaces === id);
+    const upgradeOf = (id) => avail.find(b => buildingSupersedes(b.id,id));
     const building = q.filter(it => it.kind === 'building').map(it => it.id);
     const tiles = city.buildings.map(b => { const d = BUILDING_BY_ID[b]; const up = upgradeOf(b); return `<div class="tile imperial-building"><img src="${buildingCardArt(d)}" alt="" loading="lazy"><i>${bIcon(d)}</i><b>${esc(d.name)}</b>${up ? `<em>▲ ${esc(up.name)}</em>` : ''}</div>`; });
     for (const id of building) tiles.push(`<div class="tile building"><i>${bIcon(BUILDING_BY_ID[id])}</i><b>${esc(BUILDING_BY_ID[id].name)}</b><em>building…</em></div>`);
-    for (let i = slotsUsed + building.filter(id => !BUILDING_BY_ID[id].free && !BUILDING_BY_ID[id].effects.walls && !BUILDING_BY_ID[id].replaces).length; i < lv.slots; i++) tiles.push(`<div class="tile empty"><i>＋</i><b>Empty slot</b></div>`);
+    for (let i = reservedSlots; i < lv.slots; i++) tiles.push(`<div class="tile empty"><i>＋</i><b>Empty slot</b></div>`);
     h += `<div class="sec">BUILDINGS</div><div class="tiles">${tiles.join('')}</div>`;
     // queue strip
     const pend = this.pendingFor(o => o.territoryId === tid && ['build', 'upgrade_city', 'recruit'].includes(o.type));
@@ -896,8 +896,8 @@ export class GameUI {
     }
     // construction cards: upgrades first, then what fits, then what is locked
     const cards = avail.map(b => ({ b, v: validateOrder({ type: 'build', civId: pid, territoryId: tid, buildingId: b.id, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending) }))
-      .sort((x, y) => (y.v === true) - (x.v === true) || !!y.b.replaces - !!x.b.replaces || x.b.name.localeCompare(y.b.name));
-    h += `<div class="sec">CONSTRUCT · TAP TO BUILD</div>` + (cards.length ? `<div class="cards">` + cards.map(({ b, v }) => { const turns = Math.max(1, Math.ceil(b.years / pace)); return `<button class="card art-card bldg-card ${v === true ? '' : 'off'}" data-a="order" data-o='${JSON.stringify({ type: 'build', territoryId: tid, buildingId: b.id })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${buildingCardArt(b)}" alt="" loading="lazy"><span class="art-ic">${bIcon(b)}</span></div><div class="card-body"><b>${esc(b.name)}${b.replaces ? ' <em>▲</em>' : ''}</b><span>${esc(b.text)}</span><small>${costText(b.cost)} · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button>`; }).join('') + `</div>` : '<p class="note">No buildings available. Grow the city or research new technologies.</p>');
+      .sort((x, y) => (y.v === true) - (x.v === true) || Number(city.buildings.some(id=>buildingSupersedes(y.b.id,id))) - Number(city.buildings.some(id=>buildingSupersedes(x.b.id,id))) || x.b.name.localeCompare(y.b.name));
+    h += `<div class="sec">CONSTRUCT · TAP TO BUILD</div>` + (cards.length ? `<div class="cards">` + cards.map(({ b, v }) => { const turns = Math.max(1, Math.ceil(b.years / pace)); return `<button class="card art-card bldg-card ${v === true ? '' : 'off'}" data-a="order" data-o='${JSON.stringify({ type: 'build', territoryId: tid, buildingId: b.id })}' ${v !== true ? 'disabled' : ''}><div class="card-art"><img onerror="this.style.display='none'" src="${buildingCardArt(b)}" alt="" loading="lazy"><span class="art-ic">${bIcon(b)}</span></div><div class="card-body"><b>${esc(b.name)}${city.buildings.some(id=>buildingSupersedes(b.id,id)) ? ' <em>▲</em>' : ''}</b><span>${esc(b.text)}</span><small>${costText(b.cost)} · ${turns}t</small>${v !== true ? `<small class="why">${esc(v)}</small>` : ''}</div></button>`; }).join('') + `</div>` : '<p class="note">No buildings available. Grow the city or research new technologies.</p>');
     h += `<div class="sec">WONDERS</div>` + this.vCityWonders(tid,true);
     return h;
   }
