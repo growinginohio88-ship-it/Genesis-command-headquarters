@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS } from '../honor-of-empires/web/src/data/rules.js';
-import { availableBuildings, buildingReplaces } from '../honor-of-empires/web/src/sim/effects.js';
+import { BUILDINGS, UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { availableBuildings, buildingReplaces, requiresIndustrialProduction, hasIndustrialProduction, industrialProductionReady } from '../honor-of-empires/web/src/sim/effects.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { quoteFieldWork, buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 import { automationCategory, authorizeAutomationOrder, automationRequests, resolveAutomationRequest } from '../honor-of-empires/web/src/sim/automation_approval.js';
@@ -57,4 +57,29 @@ test('large delegated construction requests deduplicate, spend nothing, and reta
   assert.equal(s.resources[pid].gold,240);
   assert.ok(resolveAutomationRequest(s,pid,automationRequests(s,pid)[0].id,true,true).ok);
   assert.equal(authorizeAutomationOrder(s,pid,order,cost),true);
+});
+
+test('ordinary weapons do not require industry while advanced fuel-dependent equipment does',()=>{
+  const s=fixture();
+  assert.equal(requiresIndustrialProduction(UNIT_BY_ID.rifle_division),false);
+  assert.equal(requiresIndustrialProduction(UNIT_BY_ID.armored_division),true);
+  assert.equal(requiresIndustrialProduction(UNIT_BY_ID.main_battle_tank),true);
+  assert.equal(industrialProductionReady(s,pid,UNIT_BY_ID.rifle_division),true);
+  assert.equal(industrialProductionReady(s,pid,UNIT_BY_ID.armored_division),false);
+});
+test('national industry is shared, ownership-sensitive, and disabled by siege or ruin',()=>{
+  const s=fixture(['factory']);
+  assert.equal(hasIndustrialProduction(s,pid),true);
+  assert.equal(industrialProductionReady(s,pid,UNIT_BY_ID.armored_division),true);
+  assert.equal(hasIndustrialProduction(s,'enemy'),false);
+  s.cities[tid].siege={};
+  assert.equal(hasIndustrialProduction(s,pid),false);
+  s.cities[tid].siege=null;
+  s.cities[tid].ruins=true;
+  assert.equal(hasIndustrialProduction(s,pid),false);
+  s.cities[tid].ruins=false;
+  s.cities[tid].buildings=['nanoforge'];
+  assert.equal(hasIndustrialProduction(s,pid),true);
+  s.territories[tid].owner='enemy';
+  assert.equal(hasIndustrialProduction(s,pid),false);
 });
