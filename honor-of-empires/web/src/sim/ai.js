@@ -25,7 +25,7 @@ import { DOOM_TRACKS, SPACE_BODIES, MEGAPROJECTS } from '../data/future.js';
 import { WONDERS } from '../data/wonders.js';
 import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
-import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS } from './future.js';
+import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, colonyExpeditionCandidates, colonyDefensePower } from './future.js';
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
@@ -821,6 +821,11 @@ export function planAI(s, expectedTurn) {
       if(enemies.length&&jitter('space-defense')<Math.min(0.9,0.4*spaceBias)){
         const candidates=(s.space?.[id]?.colonies||[]).flatMap(col=>[{type:'fortify_colony',bodyId:col.body,expectedDefense:col.defenseLevel||0},...COLONY_UNITS.slice().reverse().map(unitId=>({type:'recruit_colony',bodyId:col.body,unitId}))]);
         const o=candidates.find(o=>v(o)&&Object.entries(futureCost(s,{...o,civId:id})).every(([k,n])=>(st[k]||0)-n>=(k==='gold'?400:0)));if(o)emit(o);
+      }
+      if(enemies.length&&jitter('space-expedition')<.35){
+        const candidates=(s.space?.[id]?.colonies||[]).flatMap(col=>colonyExpeditionCandidates(s,id,col));
+        const attack=candidates.find(o=>o.type==='assault_colony'&&v(o)&&Object.entries(futureCost(s,{...o,civId:id})).every(([k,n])=>(st[k]||0)-n>=(k==='gold'?400:0))&&(()=>{const src=s.space[id].colonies.find(c=>c.body===o.bodyId),target=s.space[o.targetCivId]?.colonies.find(c=>c.body===o.targetBodyId);return target&&UNIT_BY_ID[o.unitId].attack*o.count*(src.hp?.[o.unitId]??1)>1.5*colonyDefensePower(target);})());
+        if(attack)emit(attack);
       }
       if (jitter('mega') < Math.min(0.95, (goal === 'exodus' ? 0.7 : 0.2) * spaceBias)) { const p = MEGAPROJECTS.find(p => v({ type: 'build_megaproject', projectId: p.id }) && st.gold - p.cost.gold > 150 && st.stone >= p.cost.stone); if (p) emit({ type: 'build_megaproject', projectId: p.id }); }
       if ((s.doomsday?.clock || 0) > 35 && jitter('treaty') < 0.3) { const k = Object.keys(DOOM_TRACKS).find(k => (s.doomsday?.holders?.[k] || 0) > 0 && v({ type: 'sponsor_treaty', track: k })); if (k) emit({ type: 'sponsor_treaty', track: k }); }
