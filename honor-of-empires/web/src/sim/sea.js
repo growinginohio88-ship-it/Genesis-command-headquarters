@@ -17,6 +17,17 @@ export const zonesOf = (tid) => TERRITORY_ZONES[tid] || [];
 export const hasSeaAccess = (tid) => zonesOf(tid).length > 0;
 
 /** Total embarked land-unit capacity carried by a fleet's dedicated transport vessels. */
+/** Real operational fleet presence, shared by supply, voyage checks and blockades. */
+export function activeNavalFleet(fleet){
+  const active=Object.entries(fleet?.units||{}).filter(([,n])=>Number(n)>0);
+  return active.length>0&&active.every(([id])=>UNIT_BY_ID[id]?.naval);
+}
+export function navalZoneBlocker(state,civId,zone){
+  const relation=id=>id===civId?'own':state.diplomacy?.[[civId,id].sort().join('|')]?.status;
+  const here=Object.values(state.armies||{}).filter(f=>f.territoryId===zone&&activeNavalFleet(f));
+  if(here.some(f=>['own','alliance'].includes(relation(f.owner))))return null;
+  return here.find(f=>relation(f.owner)==='war')?.owner||null;
+}
 export function fleetTransportCapacity(fleetOrUnits) {
   const units = fleetOrUnits?.units || fleetOrUnits || {};
   return Object.entries(units).reduce((total, [unitId, count]) => {
@@ -144,8 +155,7 @@ export function navalSupplyPath(state,civId,fromZone){
   const control=new Map();
   for(const f of Object.values(state.armies||{})){
     if(!isZone(f.territoryId))continue;
-    const active=Object.entries(f.units||{}).filter(([,n])=>n>0);
-    if(!active.length||!active.every(([u])=>UNIT_BY_ID[u]?.naval))continue;
+    if(!activeNavalFleet(f))continue;
     const c=control.get(f.territoryId)||{friendly:false,hostile:false};
     c.friendly||=friendly(f.owner);c.hostile||=relation(f.owner)==='war';
     control.set(f.territoryId,c);
