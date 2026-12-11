@@ -13,6 +13,7 @@ import { advancePiracy } from './piracy.js';
 import { buildFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
+import { authorizeAutomationOrder } from './automation_approval.js';
 import { advanceGovernance } from './governance.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
 import { offerExpiresTurn, isOfferExpired } from './diplomacy_offers.js';
@@ -832,6 +833,7 @@ export function governorChoose(s, t) {
   const mt = terr(t.id);
   const stock = s.resources[civId];
   const options = availableBuildings(s, t.id);
+  const permit = (type, cost, extra={}) => !s.civilizations[civId]?.isPlayer || authorizeAutomationOrder(s,civId,{type,territoryId:t.id,civId,...extra},cost,null,t.id);
   const atWarNow = Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)); // this nation's wars only
   const score = (b) => {
     const e = b.effects; let v = 0;
@@ -867,6 +869,10 @@ export function governorChoose(s, t) {
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
     if (affordable(s, civId, b.cost) === true && keepsReserve(s, civId, b.cost)) {
+      const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
+      const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
+      if(validateOrder({...payload,orderId:'governor-'+t.id,expectedTurn:s.turn},s,[])!==true)continue;
+      if(!permit(type,b.cost,type==='build'?{buildingId:b.id}:{}))return;
       if (b.id === '__rail') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'rail', id: 'rail', yearsLeft: RAIL.years, totalYears: RAIL.years, auto: true }); return; }
       if (b.id === '__road') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years, auto: true }); return; }
       pay(s, civId, b.cost);
@@ -877,6 +883,7 @@ export function governorChoose(s, t) {
   // city growth when the population allows it
   const nxt = CITY_LEVELS.find(c => c.level === city.level + 1);
   if (nxt && t.pop >= nxt.minPop && (!nxt.requires || knows(s, civId, nxt.requires)) && affordable(s, civId, nxt.cost) === true && keepsReserve(s, civId, nxt.cost)) {
+    if(validateOrder({type:'upgrade_city',civId,territoryId:t.id,orderId:'governor-'+t.id,expectedTurn:s.turn},s,[])!==true||!permit('upgrade_city',nxt.cost))return;
     pay(s, civId, nxt.cost);
     s.production[t.id].queue.push({ qid: nextQid(s), kind: 'upgrade', id: 'city_level', level: nxt.level, yearsLeft: 20, totalYears: 20, auto: true });
   }
