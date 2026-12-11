@@ -627,31 +627,19 @@ export function planAI(s, expectedTurn) {
         if (best) {
           const path = cachedPath(id, a.territoryId, best.id, 'attack');
           if (path) {
-            let seaReady = true;
-            for (let i = 1; i < path.length; i++) {
-              if (terr(path[i - 1]).adj.includes(path[i])) continue;
-              const route = voyagePath(path[i - 1], path[i], aiVoyageRange, aiDeepWater);
-              const port = route && ports.find(p => zonesOf(p.id).some(z => route.includes(z)));
-              if (!route || !port) { seaReady = false; break; }
-              const fleet = transportFleetForVoyage(s, id, a, route);
-              const required = unitCount(a.units);
-              if (!fleet) {
-                needsTransport = true;
-                const prior = [...transportDemandByPort.values()][0];
-                if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
-                seaReady = false; break;
+            const coordinated=coordinateVoyage(s,a,best.id,{fleets,reserved:reservedTransportLift,assigned:reservedTransportFleetIds,emit});
+            let seaReady=coordinated.ready;
+            // Reserved lift remains available to further crossings only up to actual spare capacity.
+            if(!seaReady&&coordinated.needed){
+              needsTransport=true;
+              const i=path.findIndex((t,j)=>j>0&&!terr(path[j-1]).adj.includes(t));
+              const route=i>0?voyagePath(path[i-1],path[i],aiVoyageRange,aiDeepWater,z=>!!navalZoneBlocker(s,id,z)):null;
+              const port=route&&ports.find(p=>zonesOf(p.id).some(z=>route.includes(z)));
+              const required=unitCount(a.units);
+              if(port&&!fleets.some(f=>fleetTransportCapacity(f)>=required)){
+                const prior=[...transportDemandByPort.values()][0];
+                if(!prior||required>prior.demand){transportDemandByPort.clear();transportDemandByPort.set(port.id,{demand:required,route});}
               }
-              const used = fleet.transportUsedTurn === s.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
-              const reserved = reservedTransportLift.get(fleet.id) || 0;
-              if (fleetTransportCapacity(fleet) - used - reserved < required) {
-                needsTransport = true;
-                const prior = [...transportDemandByPort.values()][0];
-                if (!prior || required > prior.demand) { transportDemandByPort.clear(); transportDemandByPort.set(port.id, { demand: required, route }); }
-                seaReady = false; break;
-              }
-              reservedTransportLift.set(fleet.id, reserved + required);
-              reservedTransportFleetIds.add(fleet.id);
-              break;
             }
             if (seaReady) {
               // R10c: raid only fresh, lightly defended visible land; strong garrisons and
@@ -734,7 +722,7 @@ export function planAI(s, expectedTurn) {
       const home = ports[0]?.id;
       const enemyHarbors = knownEnemyTerritories(s, id, enemies, owned).filter(t => hasHarbor(s, t.id));
       for (const f of fleets) {
-        if (f.order || reservedTransportFleetIds.has(f.id)) continue;
+        if (f.order || reservedTransportFleetIds.has(f.id) || reservedTransportLift.has(f.id)) continue;
         const me = pointOf(f.territoryId);
         let target = null, bestD = Infinity;
         for (const t of enemyHarbors) {
