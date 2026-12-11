@@ -21,7 +21,9 @@ export function researchPointsPerTurn(state, civId, realm, median = medianResear
   const scale = 1 + idx * 0.25 + (idx >= 5 ? (idx - 4) * 0.35 : 0);
   const base = Math.max(0.01,(BALANCE.researchBasePerYear + BALANCE.researchSqrtPop * Math.sqrt(Math.max(0, realm.pop || 0))) * scale);
   const ratio = Math.max(0, Number(realm.research || 0)) / base;
-  const quality = ratio <= 1 ? Math.max(0.35,ratio) : 1 + 1.3 * (ratio - 1) / (ratio + 0.4);
+  // B975-10: logarithmic marginal returns, so additional institutions remain valuable
+  // instead of approaching a practically flat 2.3x ceiling. Calibrate in paired campaigns.
+  const quality = ratio <= 1 ? Math.max(0.35,ratio) : 1 + 0.85 * Math.log(ratio);
   const population = 1 + Math.min(0.12,Math.log1p(Math.max(0,realm.pop || 0)) * 0.012);
   return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state));
 }

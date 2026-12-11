@@ -30,7 +30,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet } from './sea.js';
 import { planAI } from './ai.js';
@@ -867,12 +867,15 @@ export function governorChoose(s, t) {
   const permit = (type, cost, extra={}) => !s.civilizations[civId]?.isPlayer || authorizeAutomationOrder(s,civId,{type,territoryId:t.id,civId,...extra},cost,null,t.id);
   const atWarNow = Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)); // this nation's wars only
   const score = (b) => {
-    const e = b.effects; let v = 0;
+    // B975-12: a modernization displaces existing effects; evaluate the net gain only.
+    const e = {...b.effects};
+    for(const id of city.buildings||[])if(buildingReplaces(b.id,id))for(const [key,value] of Object.entries(BUILDING_BY_ID[id]?.effects||{}))if(typeof value==='number')e[key]=(e[key]||0)-value;
+    let v = 0;
     v += (e.foodPct || 0) / 10 * (pr.food || 0) + (e.growth || 0) * 20 * (pr.growth || 0) + (e.capacityPct || 0) / 10 * (pr.growth || 0);
     v += (e.harbor ? 1.5 : 0) * ((pr.wealth || 0) + (pr.food || 0)) / 2;
     const wantWood = (stock.wood || 0) < 250, wantStone = (stock.stone || 0) < 400; // stewards stop over-producing what is piling up
     v += ((wantWood ? (e.wood || 0) * (mt.terrain === 'woodland' || mt.terrain === 'jungle' ? 2 : 1) : 0) + (wantStone ? (e.stone || 0) * (mt.terrain === 'mountains' ? 2 : 1) : 0) + (e.buildSpeed || 0) / 10) * (pr.industry || 0);
-    v += ((e.gold || 0) + (e.goldPct || 0) / 10) * (pr.wealth || 0) + (e.research || 0) * 2 * (pr.wealth || 0) / 2;
+    v += ((e.gold || 0) + (e.goldPct || 0) / 10 + (e.tradeRoutes || 0) * 2) * (pr.wealth || 0) + (e.research || 0) * (pr.wealth || 0) + (e.researchPct || 0) / 8 * (pr.wealth || 0);
     v += ((e.walls || 0) * 0.5 + (e.recruitSpeed ? 0.8 : 0) + (e.unitStrength ? 0.5 : 0)) * (pr.military || 0) * (city.siege || atWarNow ? 2.5 : 1);
     if (e.stone && (stock.stone || 0) < 120) v += 3;
     // Build 1.1: manpower, fuel plants and storage
@@ -885,7 +888,7 @@ export function governorChoose(s, t) {
     else if (b.id === 'mine' || b.id === 'stud_farm') return 0;
     v += ((e.stability || 0) / 5 + (e.influence || 0) * 3) * (pr.construction || 0);
     const cost = Object.values(b.cost).reduce((a, c) => a + c, 0);
-    return v / (1 + cost / 120);
+    return v / (1 + cost / 120 + Math.max(0,b.years||0) / 40);
   };
   const ranked = options.map(b => [b, score(b)]).filter(x => x[1] > 0);
   if (knows(s, civId, 'railways') && t.roads === 1) {
