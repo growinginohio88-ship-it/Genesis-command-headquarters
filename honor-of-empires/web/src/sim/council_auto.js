@@ -59,12 +59,12 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const era = ERA_BY_ID[civ.eraId]?.index || 0;
   const reserve = {gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20};
   const spare = cost => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(reserve[k]||0));
-  const attempt = payload => {
+  const attempt = (payload, sourceSeat) => {
     const o={...payload,civId:pid,expectedTurn:state.turn,orderId:'council-'+state.turn+'-'+payload.type};
     const cost = orderCost(state,o);
     if (validateOrder(o,state,[])!==true || !spare(cost)) return false;
     if ((o.type==='diplomacy'&&!ctx.diplomacy)||(o.type==='covert_op'&&!ctx.covertOp)) return false;
-    if (!authorizeAutomationOrder(state,pid,o,cost)) return false;
+    if (!authorizeAutomationOrder(state,pid,o,cost,sourceSeat)) return false;
     applyOrder(state,o,{...ctx,news:newsFn||(()=>{})});
     invalidateMods(pid);
     return true;
@@ -81,9 +81,9 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     let done=false;
     for (const a of Object.values(state.armies||{})) {
       if (a.owner!==pid||state.territories?.[a.territoryId]?.owner!==pid||state.cities?.[a.territoryId]?.siege||a.lowSupply) continue;
-      if (attempt({type:'rearm_army',armyId:a.id})) {done=true;break;}
+      if (attempt({type:'rearm_army',armyId:a.id},'war')) {done=true;break;}
       for (const uid of Object.keys(a.units||{})) {
-        if (upgradeTarget(state,pid,uid)&&attempt({type:'upgrade_units',armyId:a.id,unitId:uid})) {done=true;break;}
+        if (upgradeTarget(state,pid,uid)&&attempt({type:'upgrade_units',armyId:a.id,unitId:uid},'war')) {done=true;break;}
       }
       if (done) break;
     }
@@ -91,7 +91,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   if (skillOf('steward')>0) {
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     const target=owned.filter(t=>(t.integration??100)<100).sort((a,b)=>(a.integration??100)-(b.integration??100)||a.id.localeCompare(b.id))[0];
-    if (target) attempt({type:'integrate',territoryId:target.id});
+    if (target) attempt({type:'integrate',territoryId:target.id},'steward');
     const missionCost = {influence:REL_ACTIONS.send_mission.influence,gold:REL_ACTIONS.send_mission.gold};
     if (civ.faith&&spare(missionCost)&&Object.entries(missionCost).every(([k,v])=>!v||v<0.25*(res[k]||0))) {
       const mission=owned.find(t=>missionTargetOk(state,pid,t.id)===true);
@@ -102,15 +102,15 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     for (const [key,rel] of Object.entries(state.diplomacy||{})) {
       if (rel.status!=='war'||!key.split('|').includes(pid)) continue;
       const other=key.split('|').find(id=>id!==pid);
-      if ((state.spyReveals?.[pid]?.[other]||0)<=state.turn&&attempt({type:'covert_op',targetCivId:other,opId:'recon'})) break;
+      if ((state.spyReveals?.[pid]?.[other]||0)<=state.turn&&attempt({type:'covert_op',targetCivId:other,opId:'recon'},'diplomacy')) break;
     }
   }
-  if (skillOf('infrastructure')>0&&Object.values(state.territories||{}).some(t=>t.owner===pid&&!state.cities?.[t.id]?.siege&&((t.devastation||0)>=20||(state.cities?.[t.id]?.damage||0)>=20))) attempt({type:'decision',decisionId:'rebuild_lands'});
+  if (skillOf('infrastructure')>0&&Object.values(state.territories||{}).some(t=>t.owner===pid&&!state.cities?.[t.id]?.siege&&((t.devastation||0)>=20||(state.cities?.[t.id]?.damage||0)>=20))) attempt({type:'decision',decisionId:'rebuild_lands'},'infrastructure');
   if (skillOf('treasury')>0) {
     for (const [key,rel] of Object.entries(state.diplomacy||{})) {
       if (!key.split('|').includes(pid)||rel.status==='war'||rel.trade) continue;
       const other=key.split('|').find(id=>id!==pid);
-      if (opinionOf(state,other,pid)>=15&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other})) break;
+      if (opinionOf(state,other,pid)>=15&&attempt({type:'diplomacy',action:'propose_trade',targetCivId:other},'treasury')) break;
     }
   }
   // Logistics uses the ordinary manpower-backed reinforcement pipeline.
