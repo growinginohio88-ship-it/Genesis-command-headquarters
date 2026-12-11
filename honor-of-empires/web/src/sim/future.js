@@ -69,13 +69,18 @@ export function strikeWeapon(s, civId) {
 export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.arriveTurn <= s.turn && SPACE.survivesExtinction(c.body));
 
 /* ---------- orders ---------- */
-export const FUTURE_ORDERS = { launch_colony: 2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
+export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
 export function futureCost(s, o) {
   switch (o.type) {
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return {};
       const pct = civMods(s, o.civId).launchPct || 0; const m = Math.max(0.25, 1 + pct / 100);
       const out = {}; for (const [k, v] of Object.entries(b.cost)) out[k] = k === 'manpower' ? v : Math.round(v * m); return out;
+    }
+    case 'develop_colony': {
+      const b=SPACE_BODY_BY_ID[o.bodyId],col=spaceOf(s,o.civId).colonies.find(c=>c.body===o.bodyId);
+      if(!b||!col)return {};
+      return {gold:Math.ceil(b.cost.gold*0.3*col.level),stone:Math.ceil(b.cost.stone*0.4*col.level)};
     }
     case 'build_megaproject': return { ...(MEGAPROJECT_BY_ID[o.projectId]?.cost || {}) };
     case 'sponsor_treaty': return { ...DOOM.treaty.cost };
@@ -96,6 +101,16 @@ export function validateFuture(s, o, civ, dup) {
       if (!b.station && !arrived(s, o.civId, 'orbit')) return 'Put a Low Orbit Station in orbit first';
       if (hasBody(s, o.civId, b.id)) return 'You already have an outpost there';
       return dup(p => p.bodyId === b.id) ? 'Already ordered' : true;
+    }
+    case 'develop_colony': {
+      const b=SPACE_BODY_BY_ID[o.bodyId],col=spaceOf(s,o.civId).colonies.find(c=>c.body===o.bodyId);
+      if(!b||!col)return 'Choose your own outpost';
+      if(!knows(s,o.civId,b.requires))return 'Requires destination technology';
+      if(col.arriveTurn>s.turn)return 'Outpost is still en route';
+      if(col.level>=SPACE.maxLevel)return 'Outpost is fully developed';
+      if(col.development)return 'Development already underway';
+      if(o.expectedLevel!==col.level)return 'Outpost level has changed; review the development cost';
+      return dup(p=>p.bodyId===b.id)?'Development already ordered':true;
     }
     case 'build_megaproject': {
       const p = MEGAPROJECT_BY_ID[o.projectId]; if (!p) return 'Unknown megaproject';
@@ -157,6 +172,12 @@ export function applyFuture(s, o, ctx) {
       const b = SPACE_BODY_BY_ID[o.bodyId];
       spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
       ctx.news({ kind: 'space', cinematic: b.interstellar ? 'hyperspace' : 'launch', text: `${civ.displayName} launch${civ.isPlayer ? '' : 'es'} a mission to ${b.ring === 'Interstellar' ? b.name : b.ring}: ${b.name}. Arrival in ${b.voyage} turn${b.voyage > 1 ? 's' : ''}.`, civIds: [civ.id], importance: civ.isPlayer ? 2 : (b.interstellar ? 1 : 0) });
+      break;
+    }
+    case 'develop_colony': {
+      const col=spaceW(s,o.civId).colonies.find(c=>c.body===o.bodyId);
+      col.development={targetLevel:col.level+1,completeTurn:s.turn+4};
+      ctx.news({kind:'space',text:SPACE_BODY_BY_ID[col.body].name+' begins expansion to level '+col.development.targetLevel+'.',civIds:[o.civId],importance:civ.isPlayer?2:0});
       break;
     }
     case 'build_megaproject': {
@@ -307,15 +328,26 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   if (D.clock >= DOOM.midnight) extinction(s, news, destroyCiv);
 }
 
-function spaceProgramme(s, news) {
+/** Passive growth remains available; paid development advances the next level sooner. */
+export function naturalColonyGrowthTurn(col){
+  return Math.max(col.arriveTurn+SPACE.growTurns*col.level,(col.lastDevelopmentTurn??col.arriveTurn)+SPACE.growTurns);
+}
+export function spaceProgramme(s, news) {
   for (const [civId, S] of Object.entries(s.space || {})) {
     const c = s.civilizations[civId]; if (!c?.alive) continue;
     for (const col of S.colonies) {
-      const b = SPACE_BODY_BY_ID[col.body];
+      const b = SPACE_BODY_BY_ID[col.body];if(!b)continue;
       if (col.arriveTurn === s.turn + 1) news({ kind: 'space', cinematic: b.id==='moon'?'moon':b.id==='asteroids'?'asteroids':b.interstellar?'hyperspace':b.station?'launch':'planet', text: `${b.name}: ${c.displayName}${b.station ? '’s station reaches orbit' : '’s colonists land'}.`, civIds: [civId], importance: c.isPlayer ? 3 : (b.interstellar ? 1 : 0) });
-      if (col.arriveTurn <= s.turn && col.level < SPACE.maxLevel && s.turn - col.arriveTurn >= SPACE.growTurns * col.level) {
+      if(col.arriveTurn>s.turn)continue;
+      if(col.development){
+        if(s.turn+1>=col.development.completeTurn){
+          col.level=Math.min(SPACE.maxLevel,Math.max(col.level,col.development.targetLevel));
+          col.lastDevelopmentTurn=s.turn+1;delete col.development;
+          if(c.isPlayer)news({kind:'space',text:b.name+' development completed (level '+col.level+').',civIds:[civId],importance:2});
+        }
+      }else if(col.level<SPACE.maxLevel&&s.turn+1>=naturalColonyGrowthTurn(col)){
         col.level++;
-        if (c.isPlayer) news({ kind: 'space', text: `${b.name} grows (level ${col.level}).`, civIds: [civId], importance: 2 });
+        if(c.isPlayer)news({kind:'space',text:b.name+' grows (level '+col.level+').',civIds:[civId],importance:2});
       }
     }
     if (S.project && --S.project.turnsLeft <= 0) {
