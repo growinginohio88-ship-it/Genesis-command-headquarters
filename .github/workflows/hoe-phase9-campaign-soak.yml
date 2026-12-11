@@ -18,10 +18,11 @@ jobs:
     env:
       HOE_CAMPAIGN_ERA: ${{ matrix.era }}
       HOE_CAMPAIGN_TURNS: '200'
+      HOE_CAMPAIGN_RESEARCH: active
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Long campaign with real turns and periodic save/load
+      - name: Long campaign with legitimate active research and periodic save/load
         run: node --experimental-default-type=module --test tests/phase9_campaign_balance.test.mjs
