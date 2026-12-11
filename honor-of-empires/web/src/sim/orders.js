@@ -17,7 +17,7 @@ import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
-import { researchPath, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
+import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
@@ -176,7 +176,7 @@ function validateBody(o, state, civ, dup) {
         // a path may end in a breakthrough; it is researched last, once enough of the era is known (the queue waits for it)
         const bt = p.map(id => TECH_BY_ID[id]).find(x => x.breakthrough);
         if (bt) { const have = knownInEra(state, o.civId, bt.era) + p.filter(id => TECH_BY_ID[id].era === bt.era && id !== bt.id).length; if (have < breakthroughNeed(bt.era)) return `${bt.name} needs ${breakthroughNeed(bt.era)} technologies of the ${ERA_BY_ID[bt.era]?.name || bt.era} first (${knownInEra(state, o.civId, bt.era)} known)`; }
-        return true;
+        return validateResearchPlan(state, o.civId, o.techId, p) ? true : 'Research path has unavailable or unmet prerequisites';
       }
       if (!t.requires.every(x => knows(state, o.civId, x))) return 'Prerequisites not met';
       { const short = breakthroughShortfall(state, o.civId, o.techId); if (short > 0) return `${t.name} needs ${short} more technolog${short === 1 ? 'y' : 'ies'} of the ${ERA_BY_ID[t.era]?.name || t.era} first`; }
@@ -937,13 +937,13 @@ export function releaseGeneral(state, army) {
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];
   // clear previous role
-  if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
+  if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
   if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
   if (gp.role === 'leader' && state.civilizations[gp.civId].leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
   if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; } // R02: a seat no longer points at someone who left it
   gp.role = o.role; gp.assignment = null;
   if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
-  if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; gp.assignment = o.targetId; }
+  if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
   if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; gp.assignment = o.targetId; }
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
 }
