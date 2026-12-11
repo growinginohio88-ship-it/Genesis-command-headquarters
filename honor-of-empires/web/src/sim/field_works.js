@@ -132,7 +132,7 @@ export function armyArtilleryPower(army) {
   for (const [u, n] of Object.entries(army.units)) {
     if (n <= 0) continue;
     const d = UNIT_BY_ID[u];
-    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n;
+    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1));
   }
   return Math.round(p);
 }
@@ -153,7 +153,20 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   const rel = state.diplomacy?.[[civId, t.owner].sort().join('|')];
   if (rel?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
 
-  if ((a.lastBarrageTurn || -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
+  if ((a.lastBarrageTurn ?? -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
+  // B975-05: shared territorial barrage budget, not a fresh allowance per firing army.
+  const spent = t.barrageTurn === state.turn ? Math.max(0, Number(t.barrageShare) || 0) : 0;
+  const remaining = Math.max(0, 0.26 - spent);
+  const ready = Math.max(0, Math.min(1, (a.combatResolve ?? a.morale ?? 70) / 70));
+  const fatigue = Math.max(0, Math.min(1, 1 - (a.fatigue ?? 0) / 100));
+  const effective = artP * ready * fatigue * (a.lowSupply ? 0.5 : 1);
+  const protection = 1 + Math.max(0, fieldWorkDefensePct(state, targetTid, { attackerUnits: a.units })) / 100;
+  const counter = Object.values(state.armies || {}).filter(e => e.owner === t.owner && e.territoryId === targetTid)
+    .reduce((sum, e) => sum + armyArtilleryPower(e), 0);
+  const counterMultiplier = effective / Math.max(1, effective + counter);
+  const dmgFrac = Math.min(remaining, 0.26, effective / 450 / protection * counterMultiplier);
+  // The casualty helper has a 2% minimum; reject sub-minimum fire rather than exceed the budget.
+  if (dmgFrac < 0.02) return { ok: false, reason: remaining < 0.02 ? 'This territory has reached its barrage limit this turn.' : 'Insufficient effective artillery power against this target.' };
   const res = state.resources?.[civId];
   const shellCost = Math.max(15, Math.min(75, Math.round(artP * 0.35)));
   if ((res?.gold || 0) < shellCost) return { ok: false, reason: `Need ${shellCost} Gold for munitions.` };
@@ -161,7 +174,9 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   res.gold -= shellCost;
   a.lastBarrageTurn = state.turn;
 
-  const dmgFrac = Math.min(0.26, Math.max(0.10, 0.08 + artP / 450));
+  t.barrageTurn = state.turn;
+  t.barrageShare = spent + dmgFrac;
+  const damageScale = dmgFrac / 0.26;
   let hitCount = 0;
   for (const ea of Object.values(state.armies || {})) {
     if (ea.territoryId === targetTid && ea.owner === t.owner) {
@@ -171,13 +186,13 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   }
   const city = state.cities?.[targetTid];
   if (city && !city.ruins) {
-    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(18 + artP / 20));
-    city.damage = Math.min(85, (city.damage || 0) + 10);
+    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(Math.min(35, 18 + effective / 20) * damageScale));
+    city.damage = Math.min(85, (city.damage || 0) + Math.round(10 * damageScale));
   }
-  if (t.fieldWorks?.trenches && artP >= 40) {
+  if (t.fieldWorks?.trenches && effective >= 40 && dmgFrac >= 0.13) {
     t.fieldWorks.trenches = Math.max(0, t.fieldWorks.trenches - 1);
   }
-  t.devastation = Math.min(80, (t.devastation || 0) + 12);
+  t.devastation = Math.min(80, (t.devastation || 0) + Math.round(12 * damageScale));
 
   const place = city?.name || targetTid;
   const summary = `Artillery Barrage from ${a.name} shelled ${place} (−${Math.round(dmgFrac * 100)}% to ${hitCount || 'garrison'}, fortifications battered).`;
