@@ -21,8 +21,9 @@ const draw=source.slice(source.indexOf('  drawTowns(ctx, vis, s) {'),source.inde
 const spriteCalls=[];const draws=[];const hits=[];
 const townSites=()=>[{x:10,y:20,n:'A'},{x:70,y:80,n:'B'},{x:130,y:140,n:'C'},{x:190,y:200,n:'D'}];
 const townArtImages=(owner,id,t,status,distant)=>{spriteCalls.push({owner,id,t,status,distant});return {base:{spriteKey:m.townSpritePath(owner?.eraId,'woodland',t.level)},badge:{},overlay:status?{}:null};};
-const make=Function('townSites','townArtImages','townWidth','townCrop','hsl',`return ({${draw}}).drawTowns;`);
-const fn=make(townSites,townArtImages,m.townWidth,m.townCrop,x=>x);
+// semi-3D helpers (sprite_depth.js): the stub sprites have no pixels, so cropSprite declines and the plain cropped draw is used
+const make=Function('townSites','townArtImages','townWidth','townCrop','hsl','cropSprite','drawDepthSprite',`return ({${draw}}).drawTowns;`);
+const fn=make(townSites,townArtImages,m.townWidth,m.townCrop,x=>x,()=>null,(c,...a)=>c.drawImage(...a));
 const ctx=new Proxy({drawImage(...a){draws.push(a)}},{get(t,k){return k in t?t[k]:()=>{};}});
 const view={state:{playerCivilizationId:'a',territories:{one:{owner:'a'}},civilizations:{a:{eraId:'iron',color:'red'}},cities:{one:{level:4}},towns:{one:[{site:0,level:2,focus:'research'}]},townArtRuins:{one:{2:{level:1,ownerId:'a'}}}},pending:[{type:'found_town',territoryId:'one',site:1,focus:'farming'}],cam:{z:5},mode:'political',CW:400,CH:400,isVisible:()=>true,toScreenFlat:(x,y)=>({x,y}),cityWidth:()=>40,cityIconR:()=>15,hit:(...args)=>hits.push(args)};
 fn.call(view,ctx,[{id:'one'}],1);assert.equal(hits.length,4);assert.equal(spriteCalls.length,3);assert.deepEqual(spriteCalls.map(x=>x.status),[null,'under_construction','burned_ruined']);assert.ok(draws.some(x=>x.length===9));
