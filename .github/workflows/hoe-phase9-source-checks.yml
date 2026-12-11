@@ -21,6 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Runtime JavaScript syntax checks
+        run: |
+          for f in honor-of-empires/web/src/sim/{effects,orders,systems,ai,council_auto}.js honor-of-empires/web/src/ui/game_ui.js; do
+            node --experimental-default-type=module --check "$f" || exit 1
+          done
       - name: Phase 9 construction and approvals
         run: node --experimental-default-type=module --test tests/phase9_construction_approval.test.mjs
       - name: Campaign, save, map and military regressions
