@@ -21,7 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Banner, portrait and music lifecycle checks
+        run: node --experimental-default-type=module --test tests/phase9_banner_identity.test.mjs tests/great_person_portrait_presentation.test.mjs tests/phase9_music.test.mjs
       - name: AI project diagnostic
+        if: always()
         run: node --experimental-default-type=module --test tests/national_projects_r04b.test.mjs
       - name: Re-run all previously failing regressions
         if: always()
