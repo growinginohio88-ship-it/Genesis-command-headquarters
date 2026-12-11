@@ -57,8 +57,16 @@ export function aiProjectValue(state, civId, d, baseValue) {
   if (d.special === 'convert_old') return surplus(state, civId, d.resource) >= 15 ? 12 : 0;
   if (d.project) {
     const st = state.resources?.[civId] || {};
-    const rich = (st.wood || 0) + (st.stone || 0) > 900; // great works are how the AI spends piled-up timber and stone
-    return baseValue * 3 + (rich ? 10 : 0) + (d.special === 'build_roads' || d.special === 'build_rail' ? 6 : 0);
+    const rich = (st.wood || 0) + (st.stone || 0) > 900;
+    // A permanent great work must compete with temporary grants and decrees.
+    // Reward using genuinely accumulated materials, but preserve a modest
+    // working stock of each material and the treasury for ordinary development.
+    const reserve = {wood:60, stone:90, gold:150};
+    const healthy = Object.entries(reserve).every(([k,n]) => (st[k]||0)-(d.cost?.[k]||0)>=n);
+    const surplus = rich && healthy;
+    return baseValue * (surplus ? 5 : 3) + (surplus ? 22 : 0)
+      + (d.special === 'build_roads' || d.special === 'build_rail' ? 6 : 0)
+      - (healthy ? 0 : 12);
   }
   return null;
 }
