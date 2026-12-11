@@ -16,7 +16,7 @@ import { invalidateMods } from './effects.js';
 import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
-import { spaceOf, COLONY_UNITS } from './future.js';
+import { spaceOf, COLONY_UNITS, colonyExpeditionCandidates } from './future.js';
 
 export const COUNCIL_AUTO_DESC = {
   steward:        'Proposes political stabilization, uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
@@ -146,7 +146,8 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     for(const col of colonies)if(col.arriveTurn>state.turn+1&&state.turn%2===0)col.arriveTurn-=1;
     const wartime=Object.entries(state.diplomacy||{}).some(([k,r])=>k.split('|').includes(pid)&&r.status==='war');
     const defenses=wartime?colonies.flatMap(col=>[{type:'fortify_colony',bodyId:col.body,expectedDefense:col.defenseLevel||0},...COLONY_UNITS.map(unitId=>({type:'recruit_colony',bodyId:col.body,unitId}))]):[];
-    const candidates=[...defenses,...colonies.map(col=>({type:'develop_colony',bodyId:col.body,expectedLevel:col.level})),...SPACE_BODIES.map(b=>({type:'launch_colony',bodyId:b.id}))];
+    const transfers=wartime?colonies.flatMap(col=>colonyExpeditionCandidates(state,pid,col).filter(o=>o.type==='transfer_colony_force'&&(spaceOf(state,pid).colonies.find(c=>c.body===o.targetBodyId)?.defenseLevel||0)> (col.defenseLevel||0))):[];
+    const candidates=[...defenses,...transfers,...colonies.map(col=>({type:'develop_colony',bodyId:col.body,expectedLevel:col.level})),...SPACE_BODIES.map(b=>({type:'launch_colony',bodyId:b.id}))];
     const ready=candidates.find(p=>{const o={...p,civId:pid,orderId:'space-probe'};return validateOrder(o,state,[])===true&&spare(orderCost(state,o));});
     if(ready)attempt(ready,'space');
   }
