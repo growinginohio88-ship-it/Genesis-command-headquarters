@@ -16,7 +16,7 @@ function state() {
     territories: { t: { id: 't', owner: 'e', devastation: 0 } },
     cities: { t: { territoryId: 't', name: 'Enemy City', wallHp: 100, damage: 0, buildings: [], garrison: {}, ruins: false } },
     diplomacy: { 'c|e': { status: 'war' } },
-    resources: { c: { gold: 10000, influence: 1000, stone: 10000, oil: 10000, manpower: 10000, food: 10000, wood: 10000, iron: 10000, coal: 10000, uranium: 10000, rareEarth: 10000 } },
+    resources: { c: { gold: 10000, influence: 1000, stone: 10000, oil: 10000, manpower: 10000, food: 10000, wood: 10000, iron: 10000, coal: 10000, uranium: 10000, helium3: 10000, rareEarth: 10000 } },
     armies: { orbit: { id: 'orbit', owner: 'c', territoryId: 'home', units: { starfighter_wing: 1 } } },
     space: {},
     galacticOpCd: {},
