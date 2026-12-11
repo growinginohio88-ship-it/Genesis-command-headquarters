@@ -110,6 +110,37 @@ try{
     await page.screenshot({path:'opening-screens/'+tag+'-'+nav+'.png'});
     await page.locator('#sheet-x').click();
   }
+  if (era==='future') {
+    // Explicit UI fixture only: construct the already-tested orbital edge state.
+    // The separate G07 campaigns never inject stock, technology, colonies or war.
+    const fixture=await page.evaluate(()=>{
+      const s=window.__ui.s,id=s.playerId;
+      const enemy=Object.values(s.state.civilizations).find(c=>c.alive&&!c.isPlayer&&!c.isTribe).id;
+      s.commitImmediate(d=>{
+        d.resources[id].gold=20000;d.resources[id].stone=10000;
+        d.research[id].known=[...new Set([...d.research[id].known,'orbital_mechanics','lunar_industry','fusion_drive','void_dreadnoughts','terraforming'])];
+        d.diplomacy[[id,enemy].sort().join('|')]={status:'war'};
+        const col=(body,units={})=>({body,level:3,arriveTurn:0,units});
+        d.space={...d.space,[id]:{colonies:[col('moon',{void_dreadnought:2}),col('mars')],done:[]},[enemy]:{colonies:[col('venus')],done:[]}};
+      });
+      return {id,enemy};
+    });
+    await page.locator('#hud-flag').click();
+    await page.locator('#sheet-tabs [data-tab="space"]').click();
+    const ops=page.locator('#sheet-b details').filter({has:page.locator('summary').filter({hasText:/^ORBITAL OPERATIONS$/})});
+    assert.ok(await ops.first().isVisible(), 'Orbital operations must appear for legal stationed craft');
+    await ops.first().locator('summary').click();
+    const transfer=ops.first().getByRole('button',{name:'TRANSFER',exact:true});
+    const assault=ops.first().getByRole('button',{name:'ASSAULT',exact:true});
+    assert.ok(await transfer.isVisible());assert.ok(await assault.isVisible());
+    await page.screenshot({path:'opening-screens/'+tag+'-orbital-operations.png'});
+    await transfer.click();
+    const queued=await page.evaluate(()=>window.__ui.s.pending.find(o=>o.type==='transfer_colony_force'));
+    assert.ok(queued);assert.equal(queued.bodyId,'moon');assert.equal(queued.targetBodyId,'mars');assert.equal(queued.targetCivId,fixture.id);
+    await page.evaluate(orderId=>window.__ui.s.cancel(orderId),queued.orderId);
+    assert.equal(await page.evaluate(()=>window.__ui.s.pending.some(o=>o.type==='transfer_colony_force')),false);
+    await page.locator('#sheet-x').click();
+  }
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
       const {growTalent} = await import('./src/sim/great_people.js');
