@@ -367,3 +367,18 @@ test('air formations cannot join ground fronts or mix with new land formations',
  assert.notEqual(validateOrder({type:'create_front',civId:'player',enemyCivId:'other',armyIds:[army.id],stance:'hold',orderId:'front'},state,[]),true);
  assert.notEqual(validateOrder({type:'reinforce_army',civId:'player',armyId:army.id,unitId:'militia',count:1,orderId:'mix'},state,[]),true);
 });
+
+import { airBases, recoverDisplacedAirGroups } from '../honor-of-empires/web/src/sim/systems.js';
+test('air groups project nationally from operational bases and evacuate lost bases without teleporting',()=>{
+ const {state,army,home,near}=airFixture();
+ assert.ok(airBases(state).get('player').some(b=>b.sourceArmyId===army.id));
+ state.territories[home].owner='other';
+ assert.ok(!(airBases(state).get('player')||[]).some(b=>b.sourceArmyId===army.id));
+ recoverDisplacedAirGroups(state);
+ assert.equal(army.territoryId,near);
+ assert.ok(airBases(state).get('player').some(b=>b.sourceArmyId===army.id));
+ state.cities[near].ruins=true;
+ recoverDisplacedAirGroups(state);
+ assert.equal(army.territoryId,near);
+ assert.ok(!(airBases(state).get('player')||[]).some(b=>b.sourceArmyId===army.id));
+});
