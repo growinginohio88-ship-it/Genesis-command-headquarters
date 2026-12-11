@@ -400,6 +400,7 @@ function validateBody(o, state, civ, dup) {
       const air = Object.keys(req).filter(u=>UNIT_BY_ID[u].air).length;
       if(air&&air!==Object.keys(req).length)return 'Aircraft form separate national air groups';
       if(air&&!knows(state,o.civId,'aviation'))return 'Air groups require Aviation';
+      if(air&&(state.cities[o.territoryId]?.ruins||state.cities[o.territoryId]?.siege))return 'Air groups require an operational, unbesieged city';
       if (dup(p => p.territoryId === o.territoryId)) return 'One new army per city per turn';
       if (!nav) {
         const { cap, label, unitWord } = maxArmyUnits(state, o.civId);
@@ -472,6 +473,7 @@ function validateBody(o, state, civ, dup) {
     case 'assault': {
       const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
       if(o.delegatedCommand&&(!delegatedCommandActive(state,a)||dup.any(p=>!p.delegatedCommand&&((p.armyId===a.id&&['army_move','army_stop','set_army_auto','assault','disband','garrison_army','split_army','merge_armies'].includes(p.type))||((p.type==='assign_gp'||p.type==='assign_council')&&p.gpId===a.generalId)))))return 'Delegated command superseded by player direction';
+      if(isAirGroup(a))return 'Aircraft cannot storm ground defenses';
       const city = state.cities[a.territoryId];
       if (!city?.siege || city.siege.by !== o.civId) return 'This army is not besieging a city';
       if (a.order?.assault) return 'Already storming';
