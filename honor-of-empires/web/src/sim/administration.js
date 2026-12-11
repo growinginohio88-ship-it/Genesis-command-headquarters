@@ -233,6 +233,7 @@ export function canSecede(state, t, civ) {
 function endRevolt(state, t) {
   if (t.revolt?.armyId) delete state.armies[t.revolt.armyId];
   delete t.revolt;
+  delete t.revoltRisk;
 }
 
 export const REBEL_UNIT = ['warriors', 'spearmen', 'swordsmen', 'men_at_arms', 'musketeers', 'rifle_division', 'mech_infantry', 'powered_armour'];
@@ -288,10 +289,12 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
       if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
-      if (t.revolt.armyId && !state.armies[t.revolt.armyId]) { endRevolt(state,t); if(mine)say?.({kind:'stability',text:`The rebel force in ${name} has been defeated.`,civIds:[id],territoryId:t.id,importance:1}); continue; }
+      if (t.revolt.armyId && (!state.armies[t.revolt.armyId]||!unitCount(state.armies[t.revolt.armyId].units))) { endRevolt(state,t); if(mine)say?.({kind:'stability',text:`The rebel force in ${name} has been defeated.`,civIds:[id],territoryId:t.id,importance:1}); continue; }
       t.revolt.strength = rebelStrength(t);
       raiseRebelArmy(state, civ, t);
-      let step = (troops ? 1 : 0) + (troops >= t.revolt.strength ? 1 : 0) + (t.governorId ? 1 : 0) + (martial ? 1 : 0);
+      const governor=state.greatPeople?.[t.governorId];
+      const validGovernor=governor&&governor.alive!==false&&governor.civId===id;
+      let step = (troops ? 1 : 0) + (troops >= t.revolt.strength ? 1 : 0) + (validGovernor ? 1 : 0) + (martial ? 1 : 0);
       t.revolt.progress = (t.revolt.progress || 0) + step;
       t.revolt.turns = (t.revolt.turns || 0) + 1;
       if (t.revolt.progress >= REBELS.suppressTurns) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `The revolt in ${name} has been put down.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
@@ -412,7 +415,7 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
   switch (d.special) {
     case 'amnesty': {
       const n = owned.filter(t => t.revolt).length;
-      for (const t of owned) if (t.revolt) endRevolt(state, t);
+      for (const t of owned) if (t.revolt||t.revoltRisk?.owner===civId) endRevolt(state, t);
       civ.lastRevolt = now; // a grace period before anyone rises again
       if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `The amnesty is accepted: ${n} revolt${n === 1 ? '' : 's'} end${n === 1 ? 's' : ''}.` : 'A general amnesty is proclaimed.', civIds: [civId], importance: 1 });
       return true;
@@ -420,9 +423,9 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
     case 'martial_law': { civ.martialLawUntil = now + (d.turns || 6); return true; }
     case 'regional_autonomy': {
       let n = 0;
-      for (const t of owned) if (t.revolt) { endRevolt(state, t); t.autonomyUntil = now + 20; n++; }
+      for (const t of owned) if (t.revolt||t.revoltRisk?.owner===civId&&t.revoltRisk.turns>=2) { endRevolt(state, t); t.autonomyUntil = now + 20; n++; }
       civ.lastRevolt = now;
-      if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `${n} province${n === 1 ? '' : 's'} accept${n === 1 ? 's' : ''} self-rule and lay${n === 1 ? 's' : ''} down arms.` : 'Regional autonomy is offered, but no province is in revolt.', civIds: [civId], importance: 1 });
+      if (civ.isPlayer) say?.({ kind: 'stability', text: n ? `${n} province${n === 1 ? '' : 's'} accept${n === 1 ? 's' : ''} self-rule and return to order.` : 'Regional autonomy is offered, but no province is in revolt or showing serious unrest.', civIds: [civId], importance: 1 });
       return true;
     }
     default: return false;
@@ -432,8 +435,9 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
 export function aiAdminDecisionValue(state, civId, d) {
   const owned = ownedOf(state, civId); const revolts = owned.filter(t => t.revolt).length;
   const civ = state.civilizations[civId];
-  if (d.special === 'amnesty') return revolts ? 12 * revolts : 0;
-  if (d.special === 'regional_autonomy') return revolts >= 2 ? 10 * revolts : 0;
+  const risks=owned.filter(t=>!t.revolt&&t.revoltRisk?.owner===civId&&t.revoltRisk.turns>=2).length;
+  if (d.special === 'amnesty') return 12*revolts+4*risks;
+  if (d.special === 'regional_autonomy') return revolts+risks>=2?10*revolts+5*risks:0;
   if (d.special === 'martial_law') return (civ?.stability ?? 60) < REBELS.threshold ? 14 + 6 * revolts : 0;
   return null;
 }
