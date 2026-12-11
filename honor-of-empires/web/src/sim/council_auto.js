@@ -9,8 +9,8 @@ import { councilOf, gpLevel, isSeatUnlocked } from './council.js';
 import { canLearn } from './tech.js';
 import { setResearch, nextFromQueue } from './research.js';
 import { validateOrder, orderCost, applyOrder, upgradeTarget } from './orders.js';
-import { missionTargetOk, runReligiousAction } from './religion.js';
-import { REL_ACTIONS } from '../data/religion_r07.js';
+import { missionTargetOk, quoteReligiousMission, runReligiousAction } from './religion.js';
+import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
@@ -92,10 +92,17 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     const target=owned.filter(t=>(t.integration??100)<100).sort((a,b)=>(a.integration??100)-(b.integration??100)||a.id.localeCompare(b.id))[0];
     if (target) attempt({type:'integrate',territoryId:target.id},'steward');
-    const missionCost = {influence:REL_ACTIONS.send_mission.influence,gold:REL_ACTIONS.send_mission.gold};
-    if (civ.faith&&spare(missionCost)&&Object.entries(missionCost).every(([k,v])=>!v||v<0.25*(res[k]||0))) {
-      const mission=owned.find(t=>missionTargetOk(state,pid,t.id)===true);
-      if (mission) runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
+    if(civ.faith){
+      const targets=owned.filter(t=>missionTargetOk(state,pid,t.id)===true).sort((a,b)=>(faithShares(a)[civ.faith]||0)-(faithShares(b)[civ.faith]||0)||a.id.localeCompare(b.id));
+      const mission=targets[0];
+      if(mission){
+        const q=quoteReligiousMission(state,pid,mission.id);
+        const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:false};
+        if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,payload,q.cost,'steward')){
+          const result=runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
+          if(result.ok){invalidateMods(pid);newsFn?.({kind:'faith',text:result.summary,civIds:[pid],territoryId:mission.id,importance:1});}
+        }
+      }
     }
   }
   if (skillOf('diplomacy')>0) {
