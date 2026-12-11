@@ -1,0 +1,25 @@
+name: Honor of Empires — Phase 9 regression reconciliation
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - '.github/workflows/hoe-phase9-reconciliation.yml'
+      - 'honor-of-empires/web/**'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-phase9-reconciliation
+  cancel-in-progress: true
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Re-run all previously failing regressions
+        run: node --experimental-default-type=module --test --test-concurrency=2 tests/era_start_distinction.test.mjs tests/government_councils_r03.test.mjs tests/historical_start_acceptance.test.mjs tests/map/city_visuals.test.mjs tests/master_refinement_economy_automation.test.mjs tests/menu_polish.test.mjs tests/national_projects_r04b.test.mjs tests/town_art_wo027.test.mjs tests/victory_watch_11.test.mjs tests/world_start_controls.test.mjs
