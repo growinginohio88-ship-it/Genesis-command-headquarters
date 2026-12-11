@@ -13,12 +13,13 @@ import { missionTargetOk, quoteReligiousMission, runReligiousAction } from './re
 import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
+import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
 import { spaceOf, COLONY_UNITS } from './future.js';
 
 export const COUNCIL_AUTO_DESC = {
-  steward:        'Uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
+  steward:        'Proposes political stabilization, uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
   war:            'Auto-upgrades outdated army regiments & rearms armies parked in Smithy/Armorer/Foundry cities.',
   treasury:       'Proposes trade through normal bilateral rules and trade capacity.',
   science:        'Auto-selects the next optimal technology (prioritizing Era Breakthroughs) whenever research is idle.',
@@ -91,6 +92,14 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     }
   }
   if (skillOf('steward')>0) {
+    const political=governanceAutomationProposal(state,pid);
+    if(political){
+      const q=quoteGovernanceAutomation(state,pid,political.action,political.system);
+      if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,political,q.cost,'steward')){
+        const result=runGovernanceAction(state,pid,political.action);
+        if(result.ok){invalidateMods(pid);newsFn?.({kind:'politics',text:result.summary,civIds:[pid],importance:1});}
+      }
+    }
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     const target=owned.filter(t=>(t.integration??100)<100).sort((a,b)=>(a.integration??100)-(b.integration??100)||a.id.localeCompare(b.id))[0];
     if (target) attempt({type:'integrate',territoryId:target.id},'steward');
