@@ -13,7 +13,7 @@ import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIF
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
-import { validateOrder, findPath, atWar, orderCost } from './orders.js';
+import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } from './orders.js';
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
@@ -136,6 +136,23 @@ function acceptsPeace(s, civId, otherId, idx = null) {
   const turns = s.turn - (r.since || 0);
   // war weariness: long wars end; a decisive winner is satisfied
   return theirs > mine + 3 || turns > 12 || power(s, civId, idx) < knownPower(s, otherId, civId, idx) * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+}
+
+/** Routine delegated naval command. Preserve lift fleets for embarked-army logistics;
+ * combat fleets may blockade a known enemy harbor or return to a friendly port.
+ * All selected routes still pass the ordinary army_move validator. */
+export function planDelegatedFleetOrder(s, fleet, enemyHarbors, ownPorts) {
+  const id=fleet.owner;
+  if(!isFleet(fleet)||!delegatedCommandActive(s,fleet)||fleet.order||fleetTransportCapacity(fleet)>0||!knows(s,id,'sailing'))return null;
+  if(Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(fleet.id)))return null;
+  const routes=(targets)=>targets.map(targetId=>({targetId,path:findFleetPath(s,id,fleet.territoryId,targetId)})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.targetId.localeCompare(b.targetId));
+  const home=()=>routes(ownPorts.filter(t=>s.territories[t.id]?.owner===id&&hasHarbor(s,t.id)).map(t=>t.id))[0];
+  if(fleet.lowSupply||(fleet.morale??70)<40){
+    const p=home();return p&&p.targetId!==fleet.territoryId?{type:'army_move',armyId:fleet.id,targetId:p.targetId,stance:'move'}:null;
+  }
+  const targets=[...new Set(enemyHarbors.filter(t=>s.territories[t.id]?.owner&&atWar(s,id,s.territories[t.id].owner)&&hasHarbor(s,t.id)).flatMap(t=>zonesOf(t.id)))];
+  const target=routes(targets)[0];
+  return target?{type:'army_move',armyId:fleet.id,targetId:target.targetId,stance:'attack'}:null;
 }
 
 export function planAI(s, expectedTurn) {
@@ -801,7 +818,8 @@ export function planAI(s, expectedTurn) {
       if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
     for (const a of (armiesByOwner.get(id) || [])) {
-      if (assigned.has(a.id) || a.owner !== id || !a.auto || !a.generalId || !s.greatPeople[a.generalId]?.alive || isFleet(a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
+      if(isFleet(a)){const command=planDelegatedFleetOrder(s,a,enemyTerr,mineT);if(command)emit(command);continue;}
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
       // storm a breached city we are besieging
