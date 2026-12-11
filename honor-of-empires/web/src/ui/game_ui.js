@@ -36,7 +36,7 @@ import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
 import { automationRequests, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
-import { FIELD_WORKS, buildFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
+import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
 import { TERRITORIES, MAP_WIDTH, MAP_HEIGHT } from '../data/map_data.js';
@@ -2750,22 +2750,43 @@ export class GameUI {
     const request = automationRequests(this.st,pid).find(x=>x.id===id);
     if (!request) { this.toast('Request has expired.'); onDone?.(); return; }
     const order = request.payload;
-    const sourceActive = req => (!req.sourceSeat||isCouncilAuto(this.st,pid,req.sourceSeat)) && (!req.sourceTerritory || (this.st.territories[req.sourceTerritory]?.owner===pid && autoState(this,'terr',req.sourceTerritory).on));
-    const legal = sourceActive(request) ? this.probe(order) : 'The requesting official is no longer automated.';
+    const directFieldWork = order.type === 'build_field_work';
+    const fieldSourceActive = (state,payload) => {
+      const army=state.armies?.[payload.armyId],tile=state.territories?.[payload.territoryId];
+      return !!army && army.owner===pid && army.territoryId===payload.territoryId && army.auto && !!state.greatPeople?.[army.generalId]?.alive && !isFleet(army) && tile?.owner===pid && (!army.order||['defend','hold'].includes(army.order.stance)) && (terr(payload.territoryId)?.adj||[]).some(n=>state.territories?.[n]?.owner && atWar(state,pid,state.territories[n].owner)) && (tile.fieldWorks?.[payload.workId]||0)===payload.level;
+    };
+    const sourceActive = req => directFieldWork ? fieldSourceActive(this.st,req.payload) : (!req.sourceSeat||isCouncilAuto(this.st,pid,req.sourceSeat)) && (!req.sourceTerritory || (this.st.territories[req.sourceTerritory]?.owner===pid && autoState(this,'terr',req.sourceTerritory).on));
+    const quote = payload => quoteFieldWork(this.st,pid,payload.territoryId,payload.workId);
+    const checkOrder = payload => directFieldWork ? (quote(payload).ok || quote(payload).reason) : this.probe(payload);
+    const currentCost = payload => directFieldWork ? quote(payload).cost : orderCost(this.st,{...payload,civId:pid});
+    const legal = sourceActive(request) ? checkOrder(order) : 'The requesting official or assignment is no longer active.';
     const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId]?.name || this.st.armies?.[order.armyId]?.name || '';
     const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
-    const cost = legal===true ? orderCost(this.st,{...order,civId:pid}) : request.cost;
-    const detail = '<p class="note">Your '+esc(request.sourceSeat || (request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
+    const cost = legal===true ? currentCost(order) : request.cost;
+    const detail = '<p class="note">Your '+esc(request.sourceSeat || (directFieldWork?'commander':request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
     let dialog;
     const decline = () => { const res=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,false)); if(!res.ok)this.toast(res.reason||'Request expired.',true); onDone?.(); };
     const accept = () => {
       const fresh=automationRequests(this.st,pid).find(x=>x.id===id);
       if (!fresh || !sourceActive(fresh)) {this.toast('Request is no longer active.',true);onDone?.();return;}
-      const check=this.probe(fresh.payload);
+      const check=checkOrder(fresh.payload);
       if(check!==true){this.toast(String(check),true);onDone?.();return;}
-      const updatedCost=orderCost(this.st,{...fresh.payload,civId:pid});
+      const updatedCost=currentCost(fresh.payload);
       if(JSON.stringify(Object.entries(updatedCost).sort())!==JSON.stringify(Object.entries(cost).sort())){this.toast('The cost has changed. Review the request again.',true);this.showAutomationRequest(id,onDone);return;}
       const remember=!!dialog.querySelector('[data-auto-remember]')?.checked;
+      if(directFieldWork){
+        const result=this.s.commitImmediate(d=>{
+          const p=fresh.payload;
+          if(!fieldSourceActive(d,p))return {ok:false,reason:'The requesting army or assignment changed.'};
+          const q=quoteFieldWork(d,pid,p.territoryId,p.workId);
+          if(!q.ok)return q;
+          if(JSON.stringify(Object.entries(q.cost).sort())!==JSON.stringify(Object.entries(cost).sort()))return {ok:false,reason:'The cost changed. Review the request again.'};
+          const accepted=resolveAutomationRequest(d,pid,id,true,remember);
+          if(!accepted.ok)return accepted;
+          return buildFieldWork(d,pid,p.territoryId,p.workId);
+        });
+        this.toast(result.ok?'Approved fortification constructed.':result.reason||'Construction failed.',!result.ok);onDone?.();return;
+      }
       const before=new Set(this.s.pending.map(x=>x.orderId));
       const queued=this.s.order(fresh.payload);
       if(!queued.accepted){this.toast(queued.reason||'Order could not be queued.',true);onDone?.();return;}
