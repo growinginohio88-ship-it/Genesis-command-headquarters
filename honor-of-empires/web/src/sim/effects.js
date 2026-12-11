@@ -593,19 +593,36 @@ export function nextCityLevel(state, tid) {
   return { ...nxt, techOk, popOk, techName: nxt.requires ? TECH_BY_ID[nxt.requires]?.name : null };
 }
 
-export function availableBuildings(state, tid) {
-  const city = state.cities[tid]; const t = state.territories[tid]; if (!city || !t?.owner) return [];
-  const queued = new Set((state.production[tid]?.queue ?? []).filter(q => q.kind === 'building').map(q => q.id));
-  const slots = cityLevelInfo(city.level).slots;
-  const used = city.buildings.filter(b => !BUILDING_BY_ID[b]?.effects?.walls && !BUILDING_BY_ID[b]?.free).length;
-  const { BUILDINGS } = BUILDINGS_REF;
-  return BUILDINGS.filter(b => {
-    if (city.buildings.includes(b.id) || queued.has(b.id)) return false;
-    if (b.requires && !knows(state, t.owner, b.requires)) return false;
-    if (b.coastal && !terr(tid).coastal) return false;
-    if (b.replaces && !city.buildings.includes(b.replaces)) return false;
-    if (!b.replaces && !b.effects.walls && !b.free && used + [...queued].filter(q => !BUILDING_BY_ID[q]?.effects?.walls && !BUILDING_BY_ID[q]?.free).length >= slots) return false;
-    if (b.effects.walls && b.id === 'palisade' && (city.buildings.includes('stone_walls') || city.buildings.includes('fortress_walls'))) return false;
+/** A replacement chain reserves the predecessor's slot, never an additional slot. */
+export function buildingReplaces(descendant, ancestor) {
+  let id=BUILDING_BY_ID[descendant]?.replaces;
+  const seen=new Set([descendant]);
+  while(id&&!seen.has(id)){if(id===ancestor)return true;seen.add(id);id=BUILDING_BY_ID[id]?.replaces;}
+  return false;
+}
+export function availableBuildings(state, tid, pending = []) {
+  const city=state.cities[tid],t=state.territories[tid];
+  if(!city||city.ruins||!t?.owner)return [];
+  const queued=new Set([...(state.production?.[tid]?.queue??[]).filter(q=>q.kind==='building').map(q=>q.id),...pending.filter(o=>o.type==='build'&&o.territoryId===tid&&o.civId===t.owner).map(o=>o.buildingId)]);
+  const built=new Set(city.buildings||[]);
+  const projected=new Set(built);
+  for(const id of queued){
+    const b=BUILDING_BY_ID[id];if(!b)continue;
+    if(b.replaces)projected.delete(b.replaces);
+    projected.add(id);
+  }
+  const slots=cityLevelInfo(city.level).slots;
+  const slotCost=id=>!!BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].effects?.walls&&!BUILDING_BY_ID[id].free;
+  const used=[...projected].filter(slotCost).length;
+  const {BUILDINGS}=BUILDINGS_REF;
+  return BUILDINGS.filter(b=>{
+    if(built.has(b.id)||queued.has(b.id))return false;
+    if([...built,...queued].some(id=>buildingReplaces(id,b.id)))return false;
+    if(b.requires&&!knows(state,t.owner,b.requires))return false;
+    if(b.coastal&&!terr(tid)?.coastal)return false;
+    if(b.replaces&&(!built.has(b.replaces)||!projected.has(b.replaces)))return false;
+    const additional=Number(slotCost(b.id))-Number(b.replaces&&slotCost(b.replaces)||false);
+    if(additional>0&&used+additional>slots)return false;
     return true;
   });
 }
