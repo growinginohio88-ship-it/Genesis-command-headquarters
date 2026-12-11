@@ -98,7 +98,7 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
   }
   // Clear prior field/governor role if reassigned to council
   if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
-  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
+  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer){old.auto=false;old.battleControl='command';for(const f of Object.values(state.fronts||{}))if(f.delegated&&f.owner===old.owner&&f.armies.includes(old.id))f.armies=f.armies.filter(id=>id!==old.id);} }
   if (gp.role === 'leader' && state.civilizations?.[civId]?.leaderGpId === gp.id) state.civilizations[civId].leaderGpId = null;
   gp.role = 'council';
   gp.assignment = seatId;
