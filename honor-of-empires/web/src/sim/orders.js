@@ -923,6 +923,7 @@ export function applyOrder(state, o, ctx) {
         civ.color = { h: Math.round((h + 360) % 360), s: Math.round(sat * 100), l: Math.round(l * 100) };
       }
       if (typeof o.flagDescription === 'string') civ.flagDescription = o.flagDescription.trim();
+      civ.customBanner = true;
       break;
     }
     case 'build_wonder': startWonder(state, o.civId, o.territoryId, o.wonderId, ctx.news); break;
