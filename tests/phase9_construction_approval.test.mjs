@@ -342,8 +342,8 @@ function airFixture(){
  const near=MAP.ids.filter(id=>id!==home&&Math.hypot(terr(id).lx-p.lx,terr(id).ly-p.ly)<=50)[0];
  assert.ok(near);
  state.territories[near]={id:near,owner:'player'};
- state.cities[near]={name:'Air base',buildings:[],garrison:{}};
- state.cities[home]={name:'Home',buildings:[],garrison:{fighter_wing:2},level:1};
+ state.cities[near]={territoryId:near,name:'Air base',buildings:[],garrison:{}};
+ state.cities[home]={territoryId:home,name:'Home',buildings:[],garrison:{fighter_wing:2},level:1};
  state.research.player.known=['aviation','jet_engines','telegraph'];
  army.units={fighter_wing:1,jet_fighter:1};
  return {state,army,home,near,order:{...order,targetId:near}};
