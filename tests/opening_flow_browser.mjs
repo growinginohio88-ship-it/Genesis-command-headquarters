@@ -85,7 +85,13 @@ try{
   assert.equal(await page.locator('#sheet-b [data-a="open-armory"]').count(),1);
   assert.ok(await page.locator('.phase6-army-row').first().isVisible());
   assert.equal(await page.locator('#sheet-tabs [data-tab="fleet"]').count(),era==='ancient'?0:1);
-  assert.equal(await page.locator('#sheet-tabs [data-tab="air"]').count(),['industrial','modern','future'].includes(era)?1:0);
+  // Industrial may begin before Aviation; verify the actual researched capability, not era alone.
+  const canShowAir=await page.evaluate(async()=>{
+    const {UNIT_BY_ID}=await import('./src/data/rules.js'),{st,s}=window.__ui;
+    return st.research[s.playerId].known.includes('aviation')||Object.values(st.armies).some(a=>a.owner===s.playerId&&Object.keys(a.units||{}).some(id=>UNIT_BY_ID[id]?.air));
+  });
+  assert.equal(await page.locator('#sheet-tabs [data-tab="air"]').count(),Number(canShowAir));
+  if(era==='ancient')assert.equal(canShowAir,false);
   await page.screenshot({path:'opening-screens/'+tag+'-military.png'});
   await page.locator('#sheet-b [data-a="open-armory"]').click();
   const armory=page.locator('.modal').filter({has:page.getByRole('heading',{name:'ARMORY',exact:true})});
@@ -132,7 +138,15 @@ try{
     const sheet = await page.locator('#sheet-b').evaluate(e => ({scroll:e.scrollWidth, width:e.clientWidth}));
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
+    await page.locator('#sheet-help').click();
+    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'GREAT PEOPLE · HELP',exact:true})});
+    assert.match(await peopleHelp.innerText(),/Base candidate growth/);
+    await peopleHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     await page.locator('#sheet-tabs [data-tab="council"]').click();
+    await page.locator('#sheet-help').click();
+    const councilHelp=page.locator('.modal').filter({has:page.locator('h2').filter({hasText:/ · HELP$/})});
+    assert.match(await councilHelp.innerText(),/matching trait/);
+    await councilHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     const council = await page.evaluate(async () => {
       const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
       const {st, s} = window.__ui;
