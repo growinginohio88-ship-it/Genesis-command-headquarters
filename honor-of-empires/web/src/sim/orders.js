@@ -938,7 +938,7 @@ export function releaseGeneral(state, army) {
 export function reclaimArmyCommand(state, army) {
   army.auto = false;
   army.battleControl = 'command';
-  for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) f.armies=f.armies.filter(id=>id!==army.id);
+  for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) { f.armies=f.armies.filter(id=>id!==army.id); if(army.order?.stance!=='retreat')army.order=null; }
 }
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];
