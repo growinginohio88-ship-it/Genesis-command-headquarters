@@ -255,3 +255,22 @@ html #game.imperial-prototype .hud-top .time .tbtn[aria-pressed=true]{border-col
 html #game.imperial-prototype .hud-top .time .tbtn:focus-visible{outline:2px solid #fff2c1;outline-offset:1px}
 html #game.imperial-prototype .hud-top .time .tbtn[aria-busy=true]{opacity:.55;cursor:wait}
 @media(max-width:450px){html #game.imperial-prototype .hud-top .time{gap:2px}html #game.imperial-prototype .hud-top .time .tbtn{width:26px;min-width:26px;height:28px;min-height:28px}html #game.imperial-prototype .hud-top .time .tbtn svg{width:22px;height:17px}}
+
+/* Phase 9 — preserve approved row placement; align existing controls and reserve equal resource columns. */
+html #game.imperial-prototype .hud-top{align-items:center}
+html #game.imperial-prototype .hud-top #res{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:3px}
+html #game.imperial-prototype .hud-top #res>.phase7-res-chip{width:100%;justify-content:center;min-width:0}
+html #game.imperial-prototype .hud-top #res>.phase7-res-group{min-width:0;display:flex;align-items:stretch;justify-content:center}
+html #game.imperial-prototype .hud-top #res>.phase7-res-group>.phase7-res-chip{min-width:0;flex:1;justify-content:center}
+html #game.imperial-prototype .hud-top #res .phase7-res-chip b{font-variant-numeric:tabular-nums;white-space:nowrap}
+html #game.imperial-prototype .hud-top #res .phase7-res-empty{display:grid;place-items:center;text-align:center;min-width:0}
+html #game.imperial-prototype .phase7-city-row>.phase9-governor{display:grid;place-items:center;flex:none;width:32px;height:38px;min-width:32px;padding:1px;overflow:hidden;border:1px solid var(--art-gold,#ac9060);border-radius:4px}
+html #game.imperial-prototype .phase9-governor img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+html #game.imperial-prototype .phase9-governor:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+html #game.imperial-prototype .sheet .phase6-army-row{align-items:center}
+html #game.imperial-prototype .sheet .phase6-army-row>.phase6-army-name b{display:inline;overflow-wrap:anywhere}
+html #game.imperial-prototype .sheet .phase6-army-row>.phase6-army-name .phase6-pencil{vertical-align:middle}
+html #game.imperial-prototype .sheet .phase6-army-row>.phase6-army-name small{display:block}
+html #game.imperial-prototype .sheet .phase7-nation-row .flag-inline{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+html #game.imperial-prototype .sheet .phase7-nation-row .flag-inline svg{flex:none}
+@media(max-width:450px){html #game.imperial-prototype .hud-top #res{gap:2px}html #game.imperial-prototype .hud-top #res .phase7-res-chip{gap:1px;padding:2px 1px;font-size:10px}html #game.imperial-prototype .hud-top #res .phase7-res-open{padding:0 2px}html #game.imperial-prototype .phase7-city-row>.phase9-governor{width:28px;min-width:28px;height:34px}}
