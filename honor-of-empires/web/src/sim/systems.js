@@ -200,9 +200,9 @@ function dismissLevies(s) {
 /* ---------- Modern: air power ---------- */
 let AIRMAP = new Map();
 /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
-function airBases(s) {
+export function airBases(s) {
   const map = new Map();
-  const add = (civ, id, units, carrierFleet = null) => {
+  const add = (civ, id, units, carrierFleet = null, sourceArmyId = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
     const fighterBands=[];
     for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); fighterBands.push({power:d.attack*n,radius:d.radius,unmanned:isDroneUnit(u)}); } }
@@ -218,7 +218,7 @@ function airBases(s) {
     if (!fight && !bomb) return;
     const p = isZone(id) ? { x: ZONES.get(id).cx, y: ZONES.get(id).cy } : { x: terr(id).lx, y: terr(id).ly };
     if (!map.has(civ)) map.set(civ, []);
-    const base = { id, x: p.x, y: p.y, fight, bomb, radius, bradius, fighterBands, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
+    const base = { id, sourceArmyId, citySource:!sourceArmyId&&!carrierFleet, x: p.x, y: p.y, fight, bomb, radius, bradius, fighterBands, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
     if (carrierFleet && carrierWing?.aircraft) {
       base.carrierFleetIds = [carrierFleet.id];
       base.carrierAircraft = carrierWing.aircraft;
@@ -227,10 +227,22 @@ function airBases(s) {
   };
   for (const c of Object.values(s.cities)) { const o = s.territories[c.territoryId]?.owner; if (o && !c.ruins) add(o, c.territoryId, c.garrison); }
   for (const a of Object.values(s.armies)) {
-    add(a.owner, a.territoryId, a.units);
+    if(isAirGroup(a)&&!canRebaseAirGroup(s,a,a.territoryId))continue;
+    add(a.owner, a.territoryId, a.units, null, a.id);
     if (isFleet(a)) add(a.owner, a.territoryId, {}, a);
   }
   return map;
+}
+/** On losing a base, evacuate to the nearest reachable operational home city.
+ * If none exists, the group remains grounded (cannot project power) rather than teleporting. */
+export function recoverDisplacedAirGroups(s) {
+  for(const a of Object.values(s.armies||{})){
+    if(!isAirGroup(a)||canRebaseAirGroup(s,a,a.territoryId))continue;
+    const from=terr(a.territoryId);if(!from)continue;
+    const bases=Object.values(s.cities||{}).filter(c=>canRebaseAirGroup(s,a,c.territoryId)).map(c=>({id:c.territoryId,d:Math.hypot(terr(c.territoryId).lx-from.lx,terr(c.territoryId).ly-from.ly)})).sort((x,y)=>x.d-y.d||x.id.localeCompare(y.id));
+    a.order=null;
+    if(bases.length)a.territoryId=bases[0].id;
+  }
 }
 function recoverCarrierAirWings(s) {
   for (const fleet of Object.values(s.armies || {})) {
@@ -356,7 +368,8 @@ function strategicBombing(s, r) {
       const hit = r.chance(b.bomb / (b.bomb + intercept + 1));
       // interceptors take their toll on the bombers either way
       const loss = Math.min(0.5, AIR.bomberLoss * intercept / (b.bomb + 1));
-      const holders = [s.territories[b.id]?.owner === civId ? s.cities[b.id]?.garrison : null, ...Object.values(s.armies).filter(a => a.owner === civId && a.territoryId === b.id).map(a => a.units)].filter(Boolean);
+      const sourceArmy=b.sourceArmyId?s.armies[b.sourceArmyId]:null;
+      const holders=[b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]?.garrison:null,sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id?sourceArmy.units:null].filter(Boolean);
       if (loss > 0) {
         for (const units of holders) for (const u of Object.keys(units)) if (UNIT_BY_ID[u]?.bomber) {
           const effLoss = isDroneUnit(u) ? loss * 0.5 : loss;
@@ -951,6 +964,7 @@ function militaryUpdates(s) {
   for (const army of Object.values(s.armies || {})) army.lowSupply = !isArmyInSupply(s, army);
   advanceFrontOperations(s);
   recoverCarrierAirWings(s);
+  recoverDisplacedAirGroups(s);
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = Object.values(s.armies).sort((a, b) => a.id.localeCompare(b.id));
@@ -1046,6 +1060,7 @@ function militaryUpdates(s) {
   // remove empty armies, then close engagements interrupted by withdrawal or peace
   for (const a of Object.values(s.armies)) if (!unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
   pruneActiveEngagements(s);
+  recoverDisplacedAirGroups(s);
   AIRMAP=airBases(s);
   for(const f of Object.values(s.fronts||{})) {
     if(!s.civilizations[f.owner]?.isPlayer) continue;
