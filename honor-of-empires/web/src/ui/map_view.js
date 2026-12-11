@@ -31,7 +31,7 @@ import { isZone, pointOf } from '../sim/sea.js';
 import { findPath, findFleetPath } from '../sim/orders.js';
 import { STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { mapInfo } from './map_info.js';
-import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
+import { ERA_INDEX, onSpriteLoad, medallion, drawMedallion, sprite, RING, armySprite, fleetSprite, citySprite, siegeCampSprite, improvementSprites, aircraftSprite, flightSprite, supplySprite, battleSprite, bridgeSprite, resourceNodeSprite, emblem, emblemPalette, drawRoadPaths, LOD, sprAlpha } from './map_sprites.js';
 const TERR_BY = new Map(TERRITORIES.map(t => [t.id, t])); const terrOf = (id) => TERR_BY.get(id);
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { wonderAtTerritory } from '../sim/wonders.js';   // merged from Release 1.0
@@ -46,6 +46,7 @@ import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_SHADOW_GROUND, CITY
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
+import { drawAirPatrols } from './air_patrols.js';
 import { getFactionBrandedSprite, nationHeraldry } from './faction_identity.js';
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
@@ -206,7 +207,7 @@ export class MapView {
     this.fxc = document.createElement('canvas'); this.fxc.className = 'map-canvas map-fx'; this.fxc.style.pointerEvents = 'none';
     this.wrap.append(this.canvas, this.fxc); host.append(this.wrap, this.fog);
     this.ctx = this.canvas.getContext('2d'); this.fx = this.fxc.getContext('2d');
-    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
+    this.vfx = new MapVFXEngine(); this.fxMode = 'full'; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxAirPatrols = []; this.selPos = null;
     this.fxQueue = []; this.battleUntil = 0; this.lastTurn = null; this.statusCache = new Map();
     this.pick = document.createElement('canvas').getContext('2d');
     for (const g of GEO.list) g.path = new Path2D(g.d);
@@ -311,7 +312,7 @@ export class MapView {
   animating(t) {
     if (this.vfx.active || this.fxQueue.length) return true;
     if (!this.fxOn()) return false;
-    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
+    return !!(this.fxFlows.length || this.fxRoutes.length || this.selPos || this.fxSieges.length || this.fxAirPatrols?.length || ((this.fxBattles.length || this.fxWarfare.length) && t < this.battleUntil));
   }
   /** The effects layer, in the same screen space as the map's labels and armies. */
   drawFx(dt, t) {
@@ -322,6 +323,12 @@ export class MapView {
       for (const f of this.fxFlows) this.vfx.drawFlow(g, f.pts, f.col, f.w);
       for (const r of this.fxRoutes) this.vfx.drawRouteDots(g, r.pts, era, vp, 'mid', r.seed);
       this.fxT = (this.fxT || 0) + dt;
+      // aircraft flying the air cover over fronts (air_patrols.js)
+      if (this.fxAirPatrols?.length && lod !== 'strategic') {
+        beginDepthFrame(3);
+        const w = Math.max(20, Math.min(44, 30 * this.armyScale()));
+        drawAirPatrols(g, this.fxAirPatrols, t / 1000, w, (x, y) => this.vfx.spawnCombatCue(x, y, vp, lod, 'artillery'));
+      }
       this.fxWarT=(this.fxWarT||0)+dt;
       if(this.fxWarT>.7 && t<this.battleUntil){
         this.fxWarT=0;
@@ -695,7 +702,7 @@ export class MapView {
     if (this.selected) { const g = GEO.byId.get(this.selected); if (g) { for (const off of wrapOffsets) { ctx.save(); if (off) ctx.translate(off, 0); ctx.strokeStyle = '#f6e3a1'; ctx.lineWidth = 3 / s; ctx.stroke(g.path); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1 / s; ctx.stroke(g.path); ctx.restore(); } } }
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
+    this.hits = []; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.fxAirPatrols = []; this.selPos = null;
     this.drawRoads(ctx, vis);
     this.drawTowns(ctx, vis, s);
     this.drawFronts(ctx);
@@ -1426,17 +1433,28 @@ export class MapView {
     }
     ctx.restore();
   }
+  /** Air cover over fronts: the player's own, and the enemy's where the player can see it. Labels for the player's
+   *  sectors; the aircraft themselves fly on the effects layer (air_patrols.js), or as a quick pass if their art is missing. */
   drawFrontAirCover(ctx){
     const st=this.state,pid=st?.playerCivilizationId;if(!pid||this.cam.z<LOD.ARMY_SPRITE_START)return;
     const sites=[];
-    for(const f of Object.values(st.fronts||{}))if(f.owner===pid)for(const q of f.airCoverage||[]){
-      const pt=pointOf(q.tid);if(!pt||!this.isVisible(q.tid))continue;const p=this.toScreenFlat(pt.x,pt.y);
-      sites.push({id:f.id+':'+q.tid,x:p.x,y:p.y,priority:2,kind:'air',direction:1,strike:false,unmanned:q.unmanned>0&&q.unmanned>=q.power*.5,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
+    for(const f of Object.values(st.fronts||{})){
+      const side=f.owner===pid?'player':f.enemy===pid?'enemy':null;if(!side)continue;
+      const civ=st.civilizations[f.owner];if(!civ)continue;
+      const e=ERA_INDEX[civ.eraId]??0,kind=e>=7?'orbital':e>=6?'jet':'prop';
+      for(const q of f.airCoverage||[]){
+        const pt=pointOf(q.tid);if(!pt||!this.isVisible(q.tid))continue;const p=this.toScreenFlat(pt.x,pt.y);
+        sites.push({id:f.id+':'+q.tid,tid:q.tid,x:p.x,y:p.y,priority:side==='player'?2:1,kind:'air',plane:kind,side,power:q.power,civ,direction:1,strike:false,unmanned:q.unmanned>0&&q.unmanned>=q.power*.5,color:q.superiority?'#a8d7dd':'#d4bb8f',mission:q.mission,superiority:q.superiority});
+      }
     }
-    const vp={minX:0,minY:0,maxX:this.CW,maxY:this.CH};
+    const vp={minX:0,minY:0,maxX:this.CW,maxY:this.CH},chosen=selectWarfareEffects(sites,vp,this.lodTier(),12);
+    const sides=new Map();for(const q of chosen)sides.set(q.tid,(sides.get(q.tid)||new Set()).add(q.side));
     ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';
-    for(const q of selectWarfareEffects(sites,vp,this.lodTier(),12)){
-      ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);this.fxWarfare.push(q);
+    for(const q of chosen){
+      const img=flightSprite(q.civ,q.tid);
+      if(img)this.fxAirPatrols.push({id:q.id,tid:q.tid,x:q.x,y:q.y,img,power:q.power,mission:q.mission,kind:q.plane,side:q.side,contested:sides.get(q.tid).size>1});
+      else if(q.side==='player')this.fxWarfare.push(q);
+      if(q.side==='player'){ctx.fillStyle=q.color;ctx.fillText(q.mission==='cas'?'CAS':q.superiority?'AIR+':'AIR',q.x,q.y-39);}
     }
     ctx.restore();
   }
