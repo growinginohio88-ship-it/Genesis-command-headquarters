@@ -224,10 +224,11 @@ export function advanceGovernance(state, newsFn) {
     if (g.ruler) g.ruler.age += ageStep;
     for (const h of g.heirs || []) h.age += ageStep;
 
-    // meters drift toward a level set by stability (stability 70 -> 68), two points a turn
+    // Severe sustained instability can actually reach the low-meter threshold;
+    // a stable realm recovers gradually, never by more than two points per turn.
     const meter = METER_OF[g.system];
     if (meter) {
-      const target = 40 + (civ.stability ?? 60) * 0.4; const v = g[meter] ?? 70;
+      const target = 30 + clamp100(civ.stability ?? 60) * 0.6; const v = g[meter] ?? 70;
       g[meter] = clamp100(v + Math.max(-2, Math.min(2, target - v)));
     }
     g.mods = (g.mods || []).filter(m => m.until > (state.turn || 0));
