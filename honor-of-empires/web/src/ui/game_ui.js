@@ -51,7 +51,7 @@ import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { uniqueUnitFor, nationUniqueUnit } from '../sim/transform.js';
 import { terr, MAP, pushNews } from '../sim/world.js';
 import { campaignHistoryOf } from '../sim/campaign_history.js';
-import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
+import { realmYield, territoryYield, capacity, knows, availableBuildings, availableUnits, requiresIndustrialProduction, hasIndustrialProduction, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, unitsStrength, cityLevelInfo, nationStability, popOf, canCrossSea, isFleet, menOf, menPerUnit, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements } from '../sim/effects.js';
 import { influenceCap, storeCap, overlordOf, vassalsOf, leviesFor } from '../sim/systems.js';
 import { upgradeTarget, frontOf, colonyCluster as colonyClusterUI, validateOrder, findPath, findFleetPath, fleetTargetHostile, friendlyPort, atWar, allied, canEnter, neighbors, orderCost, committed, applyOrder } from '../sim/orders.js';
 import { isZone, zonesOf, fleetNeighbors, fleetTransportCapacity, placeName } from '../sim/sea.js';
@@ -940,6 +940,8 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId, pace = civPace(st, this.s.playerId);
     const curEraIdx = ERA_BY_ID[this.player().eraId]?.index ?? 0;
     const allUnlocked = availableUnits(st, pid).filter(u => !u.levy);
+    const industryLimited = !hasIndustrialProduction(st,pid) && Object.values(UNIT_BY_ID).some(u=>requiresIndustrialProduction(u)&&(!u.requires||knows(st,pid,u.requires)));
+    const industryHelp = industryLimited ? '<div class="sec phase8-section-head">ADVANCED EQUIPMENT'+optionHelp('Production','An operational Factory or Nanoforge anywhere in your nation enables fuel-dependent advanced equipment. Build one in a friendly unbesieged city; ordinary troops remain available. Strategic resources are still required.')+'</div>' : '';
     const ids = new Set(allUnlocked.map(u => u.id));
     const availableBranches=UNIT_BRANCHES.filter(b=>b.id!=='naval'&&b.id!=='air'||allUnlocked.some(u=>branchOfUnit(u)===b.id));
     if(!availableBranches.some(b=>b.id===this.recruitBranch))this.recruitBranch='all';
@@ -987,7 +989,7 @@ export class GameUI {
     const city=st.cities[tid];
     const defenses=availableBuildings(st,tid).filter(b=>b.effects?.walls).map(b=>{const o={type:'build',territoryId:tid,buildingId:b.id};const ok=this.probe(o);return '<div class="row"><div class="main"><b>'+esc(b.name)+'</b><span class="cost">'+esc(costText(b.cost))+'</span></div><button class="act" data-a="order" data-o=\''+esc(JSON.stringify(o))+'\' '+(ok===true?'':'disabled')+'>BUILD</button></div>';}).join('');
     const garrison='<div class="sec">GARRISON &amp; DEFENSES</div><p class="note">'+esc(unitList(city.garrison||{})||'No trained forces')+' · Walls '+esc(WALL_NAME[city.walls]||'None')+'</p><div class="acts"><button class="act" data-a="form-menu" data-t="'+esc(tid)+'">RAISE ARMY</button>'+(Object.keys(city.garrison||{}).some(u=>city.garrison[u]>0&&UNIT_BY_ID[u]?.naval)?'<button class="act" data-a="fleet-menu" data-t="'+esc(tid)+'">RAISE FLEET</button>':'')+'</div>'+defenses+'<div class="sec">RECRUIT</div>';
-    return cityTabs(tid, 'recruit') + (this.recruitDestination?'':garrison) + tplHtml + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
+    return cityTabs(tid, 'recruit') + (this.recruitDestination?'':garrison) + industryHelp + tplHtml + toolsHtml + pillsHtml + `<div class="phase6-recruit-list" id="rec-cards">${this.vRecruitCardsHtml(tid, units)}</div>`;
   }
   updateRecruitQuantity(input) {
     const id=input.dataset.recQty,u=UNIT_BY_ID[id];if(!u)return;
@@ -1005,8 +1007,8 @@ export class GameUI {
       const turns=u.years?Math.max(1,Math.ceil(u.years/pace/(st.cities[tid]?.buildings.includes('barracks')?2:1))):0;
       const cost=unitCost(st,pid,u.id);
       const costFor=n=>costText(Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v*n])))+' · '+Math.round(unitManpower(u.id)*n*10)/10+'k manpower';
-      const dest=this.recruitDestination||'';let max=0;for(let n=1;n<=20;n++){const v=validateOrder({type:'recruit',civId:pid,territoryId:tid,unitId:u.id,count:n,orderId:'probe',expectedTurn:st.turn,...(dest?{toArmyId:dest}:{})},st,this.s.pending);if(v!==true)break;max=n;}const qty=Math.min(max,Math.max(1,this.recruitQtyByType?.[u.id]||1));
-      return '<div class="phase6-recruit-row"><img src="'+unitCardArt(u,this.player(),uu)+'" alt="" loading="lazy"><div class="main"><b>'+esc(uu?.name||u.name)+'</b><small>'+turns+' turns · ⚔ '+u.attack+' · ⛨ '+u.defense+'</small><label class="phase6-recruit-quantity"><span data-rec-count>'+ (max?(qty*per).toLocaleString()+' '+label+' · '+esc(costFor(qty)):'Unavailable') +'</span><input type="range" min="1" max="'+Math.max(1,max)+'" value="'+Math.max(1,qty)+'" data-rec-qty="'+esc(u.id)+'" aria-label="Recruit quantity" '+(!max?'disabled':'')+'></label></div><button class="act" data-a="phase6-recruit" data-t="'+esc(tid)+'" data-unit="'+esc(u.id)+'" '+(!max?'disabled':'')+'>RECRUIT</button></div>';
+      const dest=this.recruitDestination||'';let max=0,reason='Unavailable';for(let n=1;n<=20;n++){const v=validateOrder({type:'recruit',civId:pid,territoryId:tid,unitId:u.id,count:n,orderId:'probe',expectedTurn:st.turn,...(dest?{toArmyId:dest}:{})},st,this.s.pending);if(v!==true){if(n===1)reason=String(v);break;}max=n;}const qty=Math.min(max,Math.max(1,this.recruitQtyByType?.[u.id]||1));
+      return '<div class="phase6-recruit-row"><img src="'+unitCardArt(u,this.player(),uu)+'" alt="" loading="lazy"><div class="main"><b>'+esc(uu?.name||u.name)+'</b><small>'+turns+' turns · ⚔ '+u.attack+' · ⛨ '+u.defense+'</small><label class="phase6-recruit-quantity"><span data-rec-count>'+ (max?(qty*per).toLocaleString()+' '+label+' · '+esc(costFor(qty)):esc(reason)) +'</span><input type="range" min="1" max="'+Math.max(1,max)+'" value="'+Math.max(1,qty)+'" data-rec-qty="'+esc(u.id)+'" aria-label="Recruit quantity" '+(!max?'disabled':'')+'></label></div><button class="act" data-a="phase6-recruit" data-t="'+esc(tid)+'" data-unit="'+esc(u.id)+'" '+(!max?'disabled':'')+'>RECRUIT</button></div>';
     };
     const combat=units.filter(u=>branchOfUnit(u)!=='support'),support=units.filter(u=>branchOfUnit(u)==='support');
     return (combat.map(render).join('')+(support.length?'<div class="sec rec-support-heading">SUPPORT UNITS</div><div class="rec-support-list">'+support.map(render).join('')+'</div>':''))||'<p class="note">No unlocked troop types match this filter.</p>';
