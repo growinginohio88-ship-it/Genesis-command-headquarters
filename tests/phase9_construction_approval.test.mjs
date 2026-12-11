@@ -382,3 +382,36 @@ test('air groups project nationally from operational bases and evacuate lost bas
  assert.equal(army.territoryId,near);
  assert.ok(!(airBases(state).get('player')||[]).some(b=>b.sourceArmyId===army.id));
 });
+
+import { planDelegatedAirOrder } from '../honor-of-empires/web/src/sim/ai.js';
+test('operational air attachment retains national ownership and does not create land front units',()=>{
+ const {state,army}=airFixture();
+ state.fronts={front:{id:'front',owner:'player',enemy:'other',armies:['ground'],name:'First Army Group'}};
+ const o={type:'attach_air_group',civId:'player',armyId:army.id,frontId:'front',orderId:'support'};
+ assert.notEqual(validateOrder(o,state,[]),true);
+ state.research.player.known.push('total_war');
+ assert.equal(validateOrder(o,state,[]),true);
+ const before=structuredClone(army.units);
+ applyOrder(state,o,{});
+ assert.equal(army.supportFrontId,'front');assert.equal(army.owner,'player');
+ assert.deepEqual(army.units,before);assert.deepEqual(state.fronts.front.armies,['ground']);
+ applyOrder(state,{...o,frontId:null},{});
+ assert.equal(army.supportFrontId,undefined);
+});
+test('delegated air support improves real front coverage without moving beyond operational range',()=>{
+ const {state,army,home}=airFixture();
+ army.units={fighter_wing:1};
+ state.research.player.known.push('total_war');
+ state.diplomacy['other|player']={status:'war'};
+ const distance=(a,b)=>Math.hypot(terr(a).lx-terr(b).lx,terr(a).ly-terr(b).ly);
+ const base=MAP.ids.find(id=>id!==home&&distance(home,id)<=50&&MAP.ids.some(t=>distance(home,t)>50&&distance(id,t)<=50));
+ assert.ok(base);
+ const target=MAP.ids.find(t=>distance(home,t)>50&&distance(base,t)<=50);
+ state.territories[base]={id:base,owner:'player'};state.cities[base]={territoryId:base,name:'Forward base',buildings:[],garrison:{}};
+ state.fronts={front:{id:'front',owner:'player',enemy:'other',armies:['ground'],line:[target]}};
+ army.supportFrontId='front';
+ const o=planDelegatedAirOrder(state,army);
+ assert.ok(o);assert.equal(o.stance,'move');assert.ok(canRebaseAirGroup(state,army,o.targetId));
+ assert.ok(distance(o.targetId,target)<=50);
+ army.auto=false;assert.equal(planDelegatedAirOrder(state,army),null);
+});
