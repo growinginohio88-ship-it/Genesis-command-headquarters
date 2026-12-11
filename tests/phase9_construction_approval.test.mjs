@@ -527,3 +527,21 @@ test('satellite orbital forces participate in wartime combat and shields reduce 
  assert.ok(remaining(col)<4);assert.ok(remaining(col)>remaining(enemy));
  assert.equal(resolveOrbitalEngagements(state),0);
 });
+
+import { reinforceArmiesFromManpower } from '../honor-of-empires/web/src/sim/military_xp.js';
+test('satellite forces recover through the same finite national manpower pool',()=>{
+ const {state,col}=spaceFixture();
+ state.research.player.known.push('starfighters');
+ col.level=2;col.units={starfighter_wing:1};col.hp={starfighter_wing:0.5};col.xp={starfighter_wing:3};
+ state.resources.player.manpower=0;
+ reinforceArmiesFromManpower(state,()=>1000);
+ assert.equal(col.hp.starfighter_wing,0.5);
+ state.resources.player.manpower=1;
+ reinforceArmiesFromManpower(state,()=>1000);
+ assert.equal(col.hp.starfighter_wing,0.72);
+ assert.equal(state.resources.player.manpower,0.78);
+ assert.ok(col.xp.starfighter_wing<3);
+ col.arriveTurn=state.turn+1;
+ reinforceArmiesFromManpower(state,()=>1000);
+ assert.equal(col.hp.starfighter_wing,0.72);
+});
