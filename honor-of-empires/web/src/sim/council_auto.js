@@ -13,6 +13,7 @@ import { missionTargetOk, runReligiousAction } from './religion.js';
 import { REL_ACTIONS } from '../data/religion_r07.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
+import { authorizeAutomationOrder } from './automation_approval.js';
 
 export const COUNCIL_AUTO_DESC = {
   steward:        'Uses paid integration and normal missions; preserves a reserve of influence.',
@@ -26,7 +27,10 @@ export const COUNCIL_AUTO_DESC = {
 };
 
 export function isCouncilAuto(state, civId, seatId) {
-  return !!state.councilAuto?.[civId]?.[seatId];
+  const seat = COUNCIL_SEAT_BY_ID[seatId];
+  const gp = state.greatPeople?.[councilOf(state,civId)[seatId]];
+  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || !state.research?.[civId]?.known?.includes('code_of_laws')) return false;
+  return state.councilAuto?.[civId]?.[seatId] !== false;
 }
 
 export function toggleCouncilAuto(state, civId, seatId) {
@@ -38,7 +42,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
   state.councilAuto[civId] ??= {};
   const seats = councilOf(state, civId);
   if (!seats[seatId]) return { ok: false, reason: 'Appoint a Great Person to this Council seat first.' };
-  const next = !state.councilAuto[civId][seatId];
+  const next = !isCouncilAuto(state, civId, seatId);
   state.councilAuto[civId][seatId] = next;
   return { ok: true, enabled: next, summary: `${COUNCIL_SEAT_BY_ID[seatId]?.area || seatId}: Auto-management ${next ? 'ENABLED' : 'PAUSED'}.` };
 }
@@ -57,8 +61,10 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   const spare = cost => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(reserve[k]||0));
   const attempt = payload => {
     const o={...payload,civId:pid,expectedTurn:state.turn,orderId:'council-'+state.turn+'-'+payload.type};
-    if (validateOrder(o,state,[])!==true || !spare(orderCost(state,o))) return false;
+    const cost = orderCost(state,o);
+    if (validateOrder(o,state,[])!==true || !spare(cost)) return false;
     if ((o.type==='diplomacy'&&!ctx.diplomacy)||(o.type==='covert_op'&&!ctx.covertOp)) return false;
+    if (!authorizeAutomationOrder(state,pid,o,cost)) return false;
     applyOrder(state,o,{...ctx,news:newsFn||(()=>{})});
     invalidateMods(pid);
     return true;
@@ -86,7 +92,8 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     const owned=Object.values(state.territories||{}).filter(t=>t.owner===pid);
     const target=owned.filter(t=>(t.integration??100)<100).sort((a,b)=>(a.integration??100)-(b.integration??100)||a.id.localeCompare(b.id))[0];
     if (target) attempt({type:'integrate',territoryId:target.id});
-    if (civ.faith&&spare({influence:REL_ACTIONS.send_mission.influence,gold:REL_ACTIONS.send_mission.gold})) {
+    const missionCost = {influence:REL_ACTIONS.send_mission.influence,gold:REL_ACTIONS.send_mission.gold};
+    if (civ.faith&&spare(missionCost)&&Object.entries(missionCost).every(([k,v])=>!v||v<0.25*(res[k]||0))) {
       const mission=owned.find(t=>missionTargetOk(state,pid,t.id)===true);
       if (mission) runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
     }
