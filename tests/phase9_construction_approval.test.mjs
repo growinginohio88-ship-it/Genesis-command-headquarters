@@ -333,3 +333,37 @@ test('delegated fleets preserve dedicated lift, never attack peaceful ports and 
  state.greatPeople.general.alive=false;
  assert.equal(planDelegatedFleetOrder(state,army,enemies,ports),null);
 });
+
+import { isAirGroup, airGroupRange, canRebaseAirGroup } from '../honor-of-empires/web/src/sim/effects.js';
+import { terr } from '../honor-of-empires/web/src/sim/world.js';
+function airFixture(){
+ const {state,army,order}=commandFixture();
+ const home=army.territoryId,p=terr(home);
+ const near=MAP.ids.filter(id=>id!==home&&Math.hypot(terr(id).lx-p.lx,terr(id).ly-p.ly)<=50)[0];
+ assert.ok(near);
+ state.territories[near]={id:near,owner:'player'};
+ state.cities[near]={name:'Air base',buildings:[],garrison:{}};
+ state.cities[home]={name:'Home',buildings:[],garrison:{fighter_wing:2},level:1};
+ state.research.player.known=['aviation','jet_engines','telegraph'];
+ army.units={fighter_wing:1,jet_fighter:1};
+ return {state,army,home,near,order:{...order,targetId:near}};
+}
+test('national air group range is limited by its shortest researched wing and operational friendly bases',()=>{
+ const {state,army,near,order}=airFixture();
+ assert.ok(isAirGroup(army));assert.equal(airGroupRange(state,army),50);
+ assert.ok(canRebaseAirGroup(state,army,near));assert.equal(validateOrder(order,state,[]),true);
+ assert.notEqual(validateOrder({...order,stance:'attack'},state,[]),true);
+ state.cities[near].siege={};assert.equal(canRebaseAirGroup(state,army,near),false);
+ state.cities[near].siege=null;state.territories[near].owner='other';
+ assert.notEqual(validateOrder(order,state,[]),true);
+ state.research.player.known=['aviation'];assert.equal(airGroupRange(state,army),0);
+});
+test('air formations cannot join ground fronts or mix with new land formations',()=>{
+ const {state,army,home}=airFixture();
+ state.cities[home].garrison.militia=2;
+ const form={type:'form_army',civId:'player',territoryId:home,orderId:'air-form',units:{fighter_wing:1,militia:1}};
+ assert.notEqual(validateOrder(form,state,[]),true);
+ assert.equal(validateOrder({...form,units:{fighter_wing:1}},state,[]),true);
+ assert.notEqual(validateOrder({type:'create_front',civId:'player',enemyCivId:'other',armyIds:[army.id],stance:'hold',orderId:'front'},state,[]),true);
+ assert.notEqual(validateOrder({type:'reinforce_army',civId:'player',armyId:army.id,unitId:'militia',count:1,orderId:'mix'},state,[]),true);
+});
