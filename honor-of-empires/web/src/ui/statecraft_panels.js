@@ -161,18 +161,20 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   const loss = unrestLoss(state, civId);
   h += `<div class="sec">CONSEQUENCES</div>`;
   h += `<div class="row ${civ.stability < UNREST.threshold ? '' : 'locked'}"><div class="main"><b>UNREST (BELOW ${UNREST.threshold})</b><span>${loss ? `Gold, research and influence are ${Math.round(loss * 100)}% lower.` : 'Up to 20% less gold, research and influence.'}</span><span class="cost">${COUNTERS.unrest.map(esc).join('; ')}</span></div></div>`;
-  h += `<div class="row ${civ.stability < REBELS.threshold ? '' : 'locked'}"><div class="main"><b>REBELS (BELOW ${REBELS.threshold})</b><span>A restless province may rise and keep only 30% of its output until the revolt ends.</span><span class="cost">${COUNTERS.rebels.map(esc).join('; ')}</span></div></div>`;
+  h += `<div class="row ${civ.stability < REBELS.threshold ? '' : 'locked'}"><div class="main"><b>REBELS (BELOW ${REBELS.threshold})</b><span>Persistent severe unrest can trigger a revolt after warnings. A province in revolt keeps only 30% of its output.</span><span class="cost">${COUNTERS.rebels.map(esc).join('; ')}</span></div></div>`;
   h += `<div class="row ${civ.stability < SEPARATISTS.threshold ? '' : 'locked'}"><div class="main"><b>SEPARATISTS (BELOW ${SEPARATISTS.threshold})</b><span>A revolt left alone for ${SEPARATISTS.revoltTurns} turns in a province of another culture, or not yet integrated, breaks away as a new nation. Core lands never do.</span><span class="cost">${COUNTERS.separatists.map(esc).join('; ')}</span></div></div>`;
   const owned = Object.values(state.territories).filter(x => x.owner === civId);
   const revolts = owned.filter(x => x.revolt);
+  const risks=owned.filter(x=>x.revoltRisk?.owner===civId&&x.revoltRisk.turns>=2&&!x.revolt).sort((a,b)=>b.revoltRisk.turns-a.revoltRisk.turns||a.id.localeCompare(b.id));
+  if(risks.length){h+='<div class="sec">RISING UNREST · '+risks.length+'</div>';for(const x of risks.slice(0,5))h+='<div class="row"><div class="main"><b>'+esc(state.cities[x.id]?.name??terr(x.id)?.name??x.id)+'</b><span class="why">'+x.revoltRisk.turns+' consecutive turns of severe unrest</span><span>Restore stability, assign a governor or station defensive forces.</span></div></div>';}
   if (revolts.length) {
     h += `<div class="sec">PROVINCES IN REVOLT · ${revolts.length}</div>`;
     for (const x of revolts) {
       const left = SEPARATISTS.revoltTurns - (x.revolt.idle || 0);
       h += `<div class="row"><div class="main"><b>${esc((state.cities[x.id]?.name ?? terr(x.id)?.name ?? x.id).toUpperCase())}</b><span>${rebelStrength(x)} units of rebels · suppression ${x.revolt.progress || 0}/${REBELS.suppressTurns}</span><span class="cost">Causes: ${esc((x.revolt.causes || []).join(', ') || 'unknown')}</span>${civ.stability < SEPARATISTS.threshold && canSecede(state, x, civ) ? `<span class="why">Breaks away in ${Math.max(0, left)} turn${left === 1 ? '' : 's'} if left alone</span>` : ''}</div></div>`;
     }
-    for (const id of ['amnesty', 'martial_law', 'regional_autonomy']) h += orderBtn({ type: 'decision', decisionId: id }, id === 'amnesty' ? 'AMNESTY' : id === 'martial_law' ? 'MARTIAL LAW' : 'AUTONOMY', probe);
   }
+  if(revolts.length||risks.length)for (const id of ['amnesty', 'martial_law', 'regional_autonomy']) h += orderBtn({ type: 'decision', decisionId: id }, id === 'amnesty' ? 'AMNESTY' : id === 'martial_law' ? 'MARTIAL LAW' : 'AUTONOMY', probe);
   const restless = owned.map(x => ({ x, c: restlessnessCauses(state, x, civ) })).map(o => ({ ...o, s: o.c.reduce((n, r) => n + r.value, 0) })).filter(o => o.s >= REBELS.minScore && !o.x.revolt).sort((p, q) => q.s - p.s).slice(0, 5);
   if (restless.length) {
     h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;
