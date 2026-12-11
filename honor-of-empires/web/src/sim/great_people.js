@@ -18,6 +18,7 @@
  * starting tier) is derived from the campaign seed. Only legendary candidates store their name.
  */
 import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, CULTURE_NAMES, eraBand, historicalTraitFor } from '../data/great_people.js';
+import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -171,11 +172,7 @@ function generatedTrait(state, civId, h) {
 }
 
 /** Culture-correct generated name from curated lists (data/great_people.js). */
-export function generatedNameFor(cultureId, h) {
-  const L = CULTURE_NAMES[cultureId] || CULTURE_NAMES.oceanian;
-  const g = pickH(L.given, h), f = pickH(L.family, h32(`f:${h}`));
-  return L.order === 'fg' ? `${f} ${g}` : `${g} ${f}`;
-}
+export function generatedNameFor(cultureId, h) { return generatedPersonIdentity(cultureId,h).name; }
 
 /** A candidate as the player sees it. Ordinary candidates are derived from the seed; legends carry their stored name. */
 export function candidateOf(state, civId, serial, sources = null) {
@@ -188,7 +185,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
-  return { serial, name: generatedNameFor(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
+  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
 }
 
 export function listCandidates(state, civId) {
@@ -332,10 +329,10 @@ export function recruitCandidate(state, civId, serial = null) {
   const lifeH = h32(`life:${state.meta?.seed ?? 0}:${civId}:${c.serial}`);
   if (!c.historical) { // no two living people of one nation share a generated name
     const taken = new Set(aliveOf(state, civId).map(g => g.name));
-    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedNameFor(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`));
+    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation).name;
   }
   const gp = {
-    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, portraitName:c.name, ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
