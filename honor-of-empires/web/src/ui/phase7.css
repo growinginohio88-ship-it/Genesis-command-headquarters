@@ -274,3 +274,7 @@ html #game.imperial-prototype .sheet .phase6-army-row>.phase6-army-name small{di
 html #game.imperial-prototype .sheet .phase7-nation-row .flag-inline{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 html #game.imperial-prototype .sheet .phase7-nation-row .flag-inline svg{flex:none}
 @media(max-width:450px){html #game.imperial-prototype .hud-top #res{gap:2px}html #game.imperial-prototype .hud-top #res .phase7-res-chip{gap:1px;padding:2px 1px;font-size:10px}html #game.imperial-prototype .hud-top #res .phase7-res-open{padding:0 2px}html #game.imperial-prototype .phase7-city-row>.phase9-governor{width:28px;min-width:28px;height:34px}}
+
+/* Phase 9: retain title/help/close geometry; use the approved era artwork in the existing header. */
+#game .sheet-h { background-image: linear-gradient(90deg,rgba(20,15,11,.91),rgba(20,15,11,.67)), var(--phase9-era-header,none); background-size:cover; background-position:center; }
+#game .sheet-h h3, #game .sheet-h .x { color:#fff3d8; text-shadow:0 1px 2px #000; }
