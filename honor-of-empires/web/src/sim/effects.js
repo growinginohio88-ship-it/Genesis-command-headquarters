@@ -366,6 +366,11 @@ function computeRealmYield(state, civId) {
   const sp = spaceYield(state, civId, cm);
   tot.space = sp.gold; tot.gold += sp.gold; tot.stone += sp.stone; tot.influence += sp.influence;
   tot.research += sp.research * (1 + (cm.researchPct || 0) / 100);
+  // Bounded space-only population and life-support production, proportional to actual arrived colony levels.
+  if(_civ?.exile){
+    const levels=(state.space?.[civId]?.colonies||[]).filter(col=>SPACE_BODY_BY_ID[col.body]&&!SPACE_BODY_BY_ID[col.body].station&&col.arriveTurn<=state.turn).reduce((n,col)=>n+Math.max(0,Math.min(3,col.level||0)),0);
+    const pop=levels*0.12;tot.pop+=pop;tot.manpowerPop+=pop;tot.manpower+=levels*0.06;tot.food+=levels*2;tot.foodUse+=levels*0.7;tot.wood+=levels*0.4;tot.stone+=levels*0.6;tot.gold+=levels*1.5;
+  }
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
   const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; } // R06b: inflation eats gold income
@@ -375,7 +380,8 @@ function computeRealmYield(state, civId) {
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
   for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
-  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)addUpkeep(tot,col.units,upkeepMult);
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}
+  if(_civ?.exile?.units)addUpkeep(tot,_civ.exile.units,upkeepMult);
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
   return tot;
 }

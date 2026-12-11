@@ -27,6 +27,7 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, colonyExpeditionCandidates, colonyDefensePower } from './future.js';
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
+import { returnOptions } from './exile.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
@@ -300,7 +301,19 @@ export function planAI(s, expectedTurn) {
   for (const civ of civs) {
     const id = civ.id;
     const mine = owned.get(id) || [];
-    if (!mine.length) continue;
+    if (!mine.length) {
+      if(civ.exile){
+        const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel');
+        const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
+        opts.sort((a,b)=>priority[a.type]-priority[b.type]);
+        for(const o of opts){
+          if(o.type==='rte_target'&&civ.exile.targetId===o.territoryId)continue;
+          const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+expectedTurn+'-'+id};
+          if(validateOrder(order,s,orders)===true){orders.push(order);break;}
+        }
+      }
+      continue;
+    }
     const st = s.resources[id];
     const visible = visibleSetForCiv(s, id);
     const spyTargets = new Set(activeSpyTargets(s, id));

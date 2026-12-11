@@ -71,6 +71,7 @@ function calculateArmySupply(state,army) {
     return !!city?.buildings?.some(b=>DEPOTS.has(b)&&(b!=='harbor'||!t.blockadedBy));
   };
   if(source(tid))return result(true,'local',[tid]);
+  if(army.returnSupplyUntil>state.turn&&state.civilizations?.[cid]?.exile?.armyId===army.id)return result(true,'orbital',[tid]);
   const units=army.units||{};
   if((units.orbital_logistics_u||0)>0&&state.research?.[cid]?.known?.includes('orbital_logistics')&&(state.space?.[cid]?.colonies||[]).some(col=>col.arriveTurn<=state.turn)&&(state.resources?.[cid]?.helium3||0)>0)return result(true,'orbital',[tid]);
   const hasLog=Object.keys(units).some(u=>units[u]>0&&LOGISTICS_IDS.has(u));

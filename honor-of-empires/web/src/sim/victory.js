@@ -95,9 +95,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: rivalsAlive === 0 ? 100 : Math.min(domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
+      pct: owned>0 && rivalsAlive === 0 ? 100 : Math.min(domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
       detail: `${owned} provinces (${domPct.toFixed(1)}% / 30% goal)`,
-      won: (domPct >= 30 || rivalsAlive === 0),
+      won: owned>0 && (domPct >= 30 || rivalsAlive === 0),
     },
     {
       id: 'exodus',
@@ -121,7 +121,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       icon: '🕊',
       pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= 120 ? 100 : 99, Math.round(((Math.min(allianceGoal, dipPct) / allianceGoal) * 70) + ((Math.min(120, inf) / 120) * 30))),
       detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
-      won: worldOk && dipPct >= allianceGoal && inf >= 120,
+      won: living.length>0 && worldOk && dipPct >= allianceGoal && inf >= 120,
     },
   ];
 

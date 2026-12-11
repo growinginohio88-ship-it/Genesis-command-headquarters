@@ -13,6 +13,7 @@ import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
+import { RETURN_ORDERS, returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
 
 const EMPTY_DOOM = { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
 /** Read-only view (validation and UI must not mutate state). */
@@ -66,7 +67,7 @@ export function strikeWeapon(s, civId) {
   if (knows(s, civId, 'fusion_warheads')) return 'fusion_warheads';
   return null;
 }
-export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.arriveTurn <= s.turn && SPACE.survivesExtinction(c.body));
+export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.arriveTurn <= s.turn && SPACE_BODY_BY_ID[c.body] && SPACE.survivesExtinction(c.body));
 
 /* ---------- orders ---------- */
 export const COLONY_UNITS=['starfighter_wing','orbital_battlestation','void_dreadnought'];
@@ -190,8 +191,9 @@ export function resolveColonyExpeditions(s,news){
     S.expeditions=remaining;
   }
 }
-export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, fortify_colony:2, recruit_colony:2, transfer_colony_force:2, assault_colony:2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
+export const FUTURE_ORDERS = { ...RETURN_ORDERS, launch_colony: 2, develop_colony: 2, fortify_colony:2, recruit_colony:2, transfer_colony_force:2, assault_colony:2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
 export function futureCost(s, o) {
+  if(Object.hasOwn(RETURN_ORDERS,o.type))return returnCost(s,o);
   switch (o.type) {
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return {};
@@ -217,6 +219,7 @@ export function futureCost(s, o) {
 }
 export function validateFuture(s, o, civ, dup) {
   if (!civ?.alive) return 'Your civilization is no longer active';
+  if(Object.hasOwn(RETURN_ORDERS,o.type))return validateReturn(s,o,dup);
   switch (o.type) {
     case 'transfer_colony_force': case 'assault_colony': return validateExpedition(s,o,dup);
     case 'launch_colony': {
@@ -312,6 +315,7 @@ export function validateFuture(s, o, civ, dup) {
   return 'Unknown order';
 }
 export function applyFuture(s, o, ctx) {
+  if(Object.hasOwn(RETURN_ORDERS,o.type)){applyReturn(s,o,ctx.news);return;}
   const civ = s.civilizations[o.civId];
   switch (o.type) {
     case 'transfer_colony_force': case 'assault_colony': departExpedition(s,o,ctx);break;
@@ -449,6 +453,7 @@ export function futureUpdates(s, r, news, { destroyCiv, spawnArmy }) {
   }
   for (const c of alive(s)) if (!c.nuclear && !c.nuclearDisarmed && knows(s, c.id, 'fusion_warheads')) c.nuclear = true; // the bomb is its own deterrent unless disarmed by treaty
   spaceProgramme(s, news);
+  advanceExiles(s,news,{destroyCiv,spawnArmy});
   // new holders of a doomsday technology make the world jump
   D.unprot ??= {};
   for (const k of Object.keys(DOOM_TRACKS)) {

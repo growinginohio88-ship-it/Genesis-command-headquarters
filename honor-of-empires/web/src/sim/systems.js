@@ -38,6 +38,7 @@ import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
+import { enterExile, restoreFromExile } from './exile.js';
 import { advanceWonders } from './wonders.js';
 import { advanceHistoricalEvents } from './events.js';
 import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, engagementTrainingAward, pruneEngagementTraining, reinforceArmiesFromManpower } from './military_xp.js';
@@ -1688,7 +1689,8 @@ export function capture(s, t, newOwner, fate = 'occupy', r) {
     oldCiv.capitalId = rest[0]?.id ?? null;
     if (rest[0]) news(s)({ kind: 'capital', text: `${oldCiv.displayName} move their capital to ${terr(rest[0].id).name}.`, civIds: [oldOwner], importance: oldCiv.isPlayer ? 3 : 0 });
   }
-  if (!ownedBy(s, oldOwner).length) destroyCiv(s, oldOwner, newOwner);
+  if(newCiv.exile)restoreFromExile(s,newOwner,t.id,news(s));
+  if (!ownedBy(s, oldOwner).length && !enterExile(s,oldOwner,t.id,news(s))) destroyCiv(s, oldOwner, newOwner);
 }
 function spawnArmy(s, civId, tid, units, name) {
   const id = `army-${String(s.meta.nextIds.army++).padStart(4, '0')}`;
