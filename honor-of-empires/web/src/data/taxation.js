@@ -38,8 +38,10 @@ export const EXEMPTIONS = [
 /** Loans: gold now, repaid with interest over a fixed term. */
 export const LOANS = {
   term: 10,                  // turns
-  maxTurnsOfIncome: 8,       // the most you can owe, in turns of gross gold income
-  minLimit: 100,             // even a poor realm can borrow this much
+  maxTurnsOfIncome: 4,       // the most you can owe, in turns of gross gold income
+  minLimit: 0,               // a realm without income cannot take new loans
+  restructuringPenalty: 0.05, // one bounded charge per outstanding debt
+  restructuringIncomeShare: 0.25, // at most a quarter of gross income each turn
   baseRate: 0.25,            // total interest over the term
   techRate: { banking: -0.06, banking_houses: -0.05, accounting: -0.03, economics: -0.03 },
   inflationPerTurnsOfIncome: 1.5, // inflation points per turn of income borrowed
