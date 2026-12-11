@@ -95,8 +95,8 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   return pct;
 }
 
-/** Build or upgrade a Field Fortification directly on an owned territory (via commitImmediate). */
-export function buildFieldWork(state, civId, tid, workId) {
+/** Quote the same fortification cost used by manual, AI and delegated construction. No mutation. */
+export function quoteFieldWork(state, civId, tid, workId) {
   const w = FIELD_WORK_BY_ID[workId];
   if (!w) return { ok: false, reason: 'Unknown fortification.' };
   const t = state.territories?.[tid];
@@ -104,23 +104,25 @@ export function buildFieldWork(state, civId, tid, workId) {
   if (w.requires && !state.research?.[civId]?.known?.includes(w.requires)) {
     return { ok: false, reason: `Requires technology: ${TECH_BY_ID[w.requires]?.name || w.requires}.` };
   }
+  const level = t.fieldWorks?.[workId] || 0;
+  const maxLevel = w.maxLevel || 1;
+  if (level >= maxLevel) return { ok: false, reason: `${w.name} already at maximum level (${maxLevel}).` };
+  const cost = Object.fromEntries(Object.entries(w.cost || {}).map(([k,v]) => [k,Math.round(v*(1+level*0.45))]));
+  const res=state.resources?.[civId];
+  for(const [k,n] of Object.entries(cost)) if((res?.[k]||0)<n) return {ok:false,reason:`Need ${n} ${k}.`,cost,level};
+  return {ok:true,cost,level,maxLevel};
+}
 
+/** Build or upgrade directly, using the shared quote and charging once. */
+export function buildFieldWork(state, civId, tid, workId) {
+  const q=quoteFieldWork(state,civId,tid,workId);
+  if(!q.ok)return q;
+  const t=state.territories[tid],res=state.resources[civId],w=FIELD_WORK_BY_ID[workId];
+  for(const [k,n] of Object.entries(q.cost))res[k]-=n;
   t.fieldWorks ??= {};
-  const curLv = t.fieldWorks[workId] || 0;
-  const maxLv = w.maxLevel || 1;
-  if (curLv >= maxLv) return { ok: false, reason: `${w.name} already at maximum level (${maxLv}).` };
-
-  const res = state.resources?.[civId];
-  for (const [k, v] of Object.entries(w.cost || {})) {
-    const need = Math.round(v * (1 + curLv * 0.45));
-    if ((res?.[k] || 0) < need) return { ok: false, reason: `Need ${need} ${k}.` };
-  }
-  for (const [k, v] of Object.entries(w.cost || {})) {
-    res[k] -= Math.round(v * (1 + curLv * 0.45));
-  }
-  t.fieldWorks[workId] = curLv + 1;
-  const place = state.cities?.[tid]?.name || tid;
-  return { ok: true, summary: `${w.name}${maxLv > 1 ? ` Lv.${curLv + 1}` : ''} constructed in ${place}!` };
+  t.fieldWorks[workId]=q.level+1;
+  const place=state.cities?.[tid]?.name||tid;
+  return {ok:true,summary:`${w.name}${q.maxLevel>1?' Lv.'+(q.level+1):''} constructed in ${place}!`};
 }
 
 /** True if an army contains long-range Artillery or Siege guns capable of 1-tile distant bombardment. */
