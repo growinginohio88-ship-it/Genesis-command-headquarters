@@ -113,7 +113,9 @@ export function orbitalPower(state, civId) {
     }
     for (const [id, sp] of Object.entries(state.space || {})) {
       if (!hasTech(state,id,'orbital_mechanics')) continue;
-      let b = (sp?.colonies||[]).filter(col=>col.arriveTurn<=state.turn).length * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
+      const arrived=(sp?.colonies||[]).filter(col=>col.arriveTurn<=state.turn);
+      for(const col of arrived)addUnits(id,col.units);
+      let b = arrived.length * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
     c = { turn: state.turn, byCiv };
@@ -148,6 +150,7 @@ export function orbitalFleetPower(state, civId) {
   for (const city of Object.values(state.cities || {})) {
     if (state.territories?.[city.territoryId]?.owner === civId) add(city.garrison);
   }
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)add(col.units,col.hp,col.xp);
   if (doctrine?.effects?.navalPct) power *= 1 + doctrine.effects.navalPct / 100;
   return Math.round(power);
 }
@@ -205,6 +208,13 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
         const owner = state.territories?.[city.territoryId]?.owner;
         if (owner === a.id) applyOrbitalUnitLoss(state,a.id,city, 'garrison', lossA);
         else if (owner === b.id) applyOrbitalUnitLoss(state,b.id,city, 'garrison', lossB);
+      }
+      // Satellite shields protect local defenders only; they never generate free attack power.
+      for(const [id,loss] of [[a.id,lossA],[b.id,lossB]])for(const col of state.space?.[id]?.colonies||[]){
+        if(col.arriveTurn>turn)continue;
+        const shield=hasTech(state,id,'planetary_shield')?Math.min(2,col.defenseLevel||0):0;
+        col.hp??={};col.xp??={};
+        applyOrbitalUnitLoss(state,id,col,'units',loss/(1+0.5*shield));
       }
       const winnerId = powerA > powerB * 1.15 ? a.id : powerB > powerA * 1.15 ? b.id : null;
       const report = {
