@@ -113,7 +113,7 @@ export function orbitalPower(state, civId) {
     }
     for (const [id, sp] of Object.entries(state.space || {})) {
       if (!hasTech(state,id,'orbital_mechanics')) continue;
-      let b = (sp?.colonies?.length || 0) * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
+      let b = (sp?.colonies||[]).filter(col=>col.arriveTurn<=state.turn).length * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
     c = { turn: state.turn, byCiv };
