@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 await mkdir('opening-screens',{recursive:true});
 try{
- for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'iron',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
+ for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'bronze',false],[360,780,'iron',false],[780,360,'medieval',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -18,7 +18,8 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
-  await page.locator('#era-seg [data-era="'+era+'"]').click();
+  await page.locator('#era-slider').fill(String(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)));
+  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS$/}).click();
   await page.locator('#density-seg [data-density="Low"]').click();
   if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
