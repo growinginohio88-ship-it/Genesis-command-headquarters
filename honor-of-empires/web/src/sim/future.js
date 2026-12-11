@@ -72,7 +72,125 @@ export const offWorld = (s, civId) => spaceOf(s, civId).colonies.filter(c => c.a
 export const COLONY_UNITS=['starfighter_wing','orbital_battlestation','void_dreadnought'];
 export const colonyCapacity=col=>Math.max(1,col.level||1)*2;
 export const colonyDefenseCost=col=>({gold:250*(col.defenseLevel||0)+350,stone:100*(1+(col.defenseLevel||0))});
-export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, fortify_colony:2, recruit_colony:2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
+/** Satellite territory operations use real stationed craft, normal paid orders,
+ * stored transit and a single arrival resolution. Stations stay where built. */
+const MOBILE_COLONY_UNITS=['starfighter_wing','void_dreadnought'];
+const colAt=(s,id,body)=>spaceOf(s,id).colonies.find(c=>c.body===body&&c.arriveTurn<=s.turn);
+const craftCount=units=>Object.values(units||{}).reduce((n,v)=>n+Math.max(0,Number(v)||0),0);
+export function colonyIncoming(s,id,body){
+  return (spaceOf(s,id).expeditions||[]).filter(e=>e.targetCivId===id&&e.targetBodyId===body).reduce((n,e)=>n+e.count,0);
+}
+export function colonyDefensePower(col){
+  return (col.level||1)*40+(col.defenseLevel||0)*150+Object.entries(col.units||{}).reduce((n,[u,k])=>n+(UNIT_BY_ID[u]?.defense||0)*k*(col.hp?.[u]??1),0);
+}
+const expeditionDuration=(from,to)=>Math.max(2,Math.ceil(Math.abs(from.voyage-to.voyage)/2)+2+(from.interstellar||to.interstellar?2:0));
+function expeditionCost(s,o){
+  const a=SPACE_BODY_BY_ID[o.bodyId],b=SPACE_BODY_BY_ID[o.targetBodyId];
+  if(!a||!b||!Number.isInteger(o.count)||o.count<1)return {};
+  return {gold:Math.ceil((a.cost.gold+b.cost.gold)*.035*o.count),stone:Math.ceil(8*o.count)};
+}
+function validateExpedition(s,o,dup){
+  const id=o.civId,a=colAt(s,id,o.bodyId),b=SPACE_BODY_BY_ID[o.targetBodyId],from=SPACE_BODY_BY_ID[o.bodyId],targetId=o.targetCivId;
+  const target=colAt(s,targetId,o.targetBodyId),u=UNIT_BY_ID[o.unitId];
+  if(!a||!from||!b||!target||o.bodyId===o.targetBodyId)return 'Choose distinct arrived outposts';
+  if(!knows(s,id,'orbital_mechanics')||!knows(s,id,b.requires)||!knows(s,id,from.requires))return 'Requires destination and orbital technology';
+  if((b.interstellar||from.interstellar)&&!knows(s,id,'hyperspace_navigation'))return 'Requires hyperspace navigation';
+  if(!MOBILE_COLONY_UNITS.includes(o.unitId)||!knows(s,id,u?.requires)||!Number.isInteger(o.count)||o.count<1||o.count>(a.units?.[o.unitId]||0))return 'Choose available mobile orbital craft';
+  if(dup.any(p=>p.bodyId===a.body&&['transfer_colony_force','assault_colony'].includes(p.type)))return 'An expedition is already ordered from this outpost';
+  if((spaceOf(s,id).expeditions||[]).some(e=>e.originBodyId===a.body&&!e.returning))return 'An expedition is already underway from this outpost';
+  if(o.type==='transfer_colony_force'){
+    if(targetId!==id)return 'Transfer only to your own outpost';
+    const reserved=dup.orders.filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===target.body).reduce((n,p)=>n+p.count,0);
+    if(craftCount(target.units)+colonyIncoming(s,id,target.body)+reserved+o.count+(target.militaryProject?.kind==='unit'?1:0)>colonyCapacity(target))return 'Destination military capacity reached';
+  }else{
+    if(targetId===id||!s.civilizations[targetId]?.alive||!atWar(s,id,targetId))return 'Assault requires an active war with the target';
+    if(b.station||hasBody(s,id,b.id))return 'Cannot conquer an orbital station or duplicate an existing outpost';
+    if(o.count>colonyCapacity(target))return 'Expedition exceeds target military capacity';
+    if(dup.any(p=>p.targetBodyId===b.id&&['assault_colony','transfer_colony_force'].includes(p.type)))return 'Destination already assigned an expedition';
+  }
+  return true;
+}
+/** UI and AI use one candidate generator; the order validator remains authoritative. */
+export function colonyExpeditionCandidates(s,id,source){
+  if(!source||source.arriveTurn>s.turn)return [];
+  const out=[];
+  for(const u of MOBILE_COLONY_UNITS){
+    const n=source.units?.[u]||0;if(!n)continue;
+    for(const target of spaceOf(s,id).colonies){
+      if(target.body===source.body||target.arriveTurn>s.turn)continue;
+      const free=colonyCapacity(target)-craftCount(target.units)-colonyIncoming(s,id,target.body)-(target.militaryProject?.kind==='unit'?1:0);
+      if(free>0)out.push({type:'transfer_colony_force',bodyId:source.body,targetBodyId:target.body,targetCivId:id,unitId:u,count:Math.min(n,free)});
+    }
+    for(const enemy of Object.values(s.civilizations||{}).filter(c=>c.alive&&c.id!==id&&atWar(s,id,c.id))){
+      for(const target of spaceOf(s,enemy.id).colonies){
+        if(target.body===source.body||target.arriveTurn>s.turn||SPACE_BODY_BY_ID[target.body]?.station||hasBody(s,id,target.body))continue;
+        out.push({type:'assault_colony',bodyId:source.body,targetBodyId:target.body,targetCivId:enemy.id,unitId:u,count:Math.min(n,colonyCapacity(target))});
+      }
+    }
+  }
+  return out;
+}
+function departExpedition(s,o,ctx){
+  const S=spaceW(s,o.civId),a=colAt(s,o.civId,o.bodyId),n=o.count,u=o.unitId;
+  const e={originBodyId:a.body,targetBodyId:o.targetBodyId,targetCivId:o.targetCivId,unitId:u,count:n,hp:a.hp?.[u]??1,xp:a.xp?.[u]||0,assault:o.type==='assault_colony',arriveTurn:s.turn+expeditionDuration(SPACE_BODY_BY_ID[a.body],SPACE_BODY_BY_ID[o.targetBodyId])};
+  a.units[u]-=n;if(!a.units[u]){delete a.units[u];if(a.hp)delete a.hp[u];if(a.xp)delete a.xp[u];}
+  (S.expeditions??=[]).push(e);
+  ctx.news({kind:'space',text:SPACE_BODY_BY_ID[a.body].name+' dispatches '+n+' '+UNIT_BY_ID[u].name+' to '+SPACE_BODY_BY_ID[e.targetBodyId].name+'.',civIds:[o.civId],importance:s.civilizations[o.civId].isPlayer?2:0});
+}
+function returnExpedition(s,id,e){
+  e.returning=true;e.assault=false;e.targetCivId=id;e.targetBodyId=e.originBodyId;e.arriveTurn=s.turn+2;
+}
+function landExpedition(col,e){
+  const u=e.unitId,n=col.units?.[u]||0;col.units??={};col.hp??={};col.xp??={};
+  col.hp[u]=(n*(col.hp[u]??1)+e.count*e.hp)/(n+e.count);
+  col.xp[u]=(n*(col.xp[u]||0)+e.count*e.xp)/(n+e.count);
+  col.units[u]=n+e.count;
+}
+export function resolveColonyExpeditions(s,news){
+  for(const [id,S] of Object.entries(s.space||{})){
+    if(!s.civilizations[id]?.alive||!S.expeditions?.length)continue;
+    const remaining=[];
+    for(const e of S.expeditions){
+      if(e.arriveTurn>s.turn+1){remaining.push(e);continue;}
+      const target=colAt(s,e.targetCivId,e.targetBodyId);
+      if(e.assault){
+        if(!target||!s.civilizations[e.targetCivId]?.alive||!atWar(s,id,e.targetCivId)||hasBody(s,id,e.targetBodyId)){
+          returnExpedition(s,id,e);remaining.push(e);continue;
+        }
+        const attack=(UNIT_BY_ID[e.unitId]?.attack||0)*e.count*e.hp*(1+Math.min(.25,e.xp*.025));
+        const defense=colonyDefensePower(target);
+        if(attack>defense*1.15){
+          const loser=e.targetCivId,other=spaceW(s,loser);
+          other.colonies=other.colonies.filter(c=>c!==target);
+          // Captured infrastructure persists; defeated defenders and unfinished hostile projects do not.
+          const captured={...target,units:{},hp:{},xp:{},defenseLevel:Math.max(0,(target.defenseLevel||0)-1)};
+          delete captured.militaryProject;delete captured.development;
+          e.count=Math.max(1,e.count-Math.floor(e.count*Math.min(.75,defense/Math.max(1,attack)*.55)));
+          e.hp=Math.max(.25,e.hp*.75);e.xp+=1;
+          landExpedition(captured,e);S.colonies.push(captured);
+          news({kind:'space',text:s.civilizations[id].displayName+' takes control of '+SPACE_BODY_BY_ID[target.body].name+'.',civIds:[id,loser],importance:3});
+        }else{
+          e.count=Math.floor(e.count*.6);e.hp=Math.max(.2,e.hp*.65);
+          if(e.count>0){returnExpedition(s,id,e);remaining.push(e);}
+          news({kind:'space',text:'The defense of '+SPACE_BODY_BY_ID[e.targetBodyId===e.originBodyId?target.body:e.targetBodyId].name+' repels an expedition.',civIds:[id],importance:2});
+        }
+        continue;
+      }
+      if(target&&e.targetCivId===id&&craftCount(target.units)+e.count+(target.militaryProject?.kind==='unit'?1:0)<=colonyCapacity(target)){
+        landExpedition(target,e);
+        news({kind:'space',text:SPACE_BODY_BY_ID[target.body].name+' receives orbital reinforcements.',civIds:[id],importance:s.civilizations[id].isPlayer?2:0});
+      }else if(!e.returning){
+        returnExpedition(s,id,e);remaining.push(e);
+      }else{
+        // No disappearing ships on a lost or full base. Wait for a berth or redirect to an arrived friendly base.
+        const fallback=S.colonies.find(c=>c.arriveTurn<=s.turn&&craftCount(c.units)+e.count+(c.militaryProject?.kind==='unit'?1:0)<=colonyCapacity(c));
+        if(fallback)e.targetBodyId=fallback.body;e.arriveTurn=s.turn+2;remaining.push(e);
+      }
+    }
+    S.expeditions=remaining;
+  }
+}
+export const FUTURE_ORDERS = { launch_colony: 2, develop_colony: 2, fortify_colony:2, recruit_colony:2, transfer_colony_force:2, assault_colony:2, build_megaproject: 2, sponsor_treaty: 1, wmd_strike: 4, cyber_strike: 1, proxy_arms: 1, kinetic_strike: 4 };
 export function futureCost(s, o) {
   switch (o.type) {
     case 'launch_colony': {
@@ -87,6 +205,7 @@ export function futureCost(s, o) {
     }
     case 'fortify_colony': {const col=spaceOf(s,o.civId).colonies.find(c=>c.body===o.bodyId);return col?colonyDefenseCost(col):{};}
     case 'recruit_colony': {if(!COLONY_UNITS.includes(o.unitId))return {};return {...unitCost(s,o.civId,o.unitId),manpower:unitManpower(o.unitId)};}
+    case 'transfer_colony_force': case 'assault_colony': return expeditionCost(s,o);
     case 'build_megaproject': return { ...(MEGAPROJECT_BY_ID[o.projectId]?.cost || {}) };
     case 'sponsor_treaty': return { ...DOOM.treaty.cost };
     case 'wmd_strike': { const w=strikeWeapon(s,o.civId); return {...DOOM.strike.cost,...(w==='fusion_warheads'?{uranium:8}:w==='orbital_bombardment'?{helium3:6}:{})}; }
@@ -99,6 +218,7 @@ export function futureCost(s, o) {
 export function validateFuture(s, o, civ, dup) {
   if (!civ?.alive) return 'Your civilization is no longer active';
   switch (o.type) {
+    case 'transfer_colony_force': case 'assault_colony': return validateExpedition(s,o,dup);
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId]; if (!b) return 'Unknown destination';
       if (!knows(s, o.civId, b.requires)) return `Requires ${TECH_BY_ID[b.requires].name}`;
@@ -134,7 +254,7 @@ export function validateFuture(s, o, civ, dup) {
         if(!COLONY_UNITS.includes(o.unitId)||!u||!knows(s,o.civId,u.requires))return 'Requires researched orbital craft';
         if(o.unitId==='void_dreadnought'&&col.level<3)return 'Dreadnoughts require a level 3 outpost';
         if(obsoleteRecruitmentTarget(s,o.civId,o.unitId))return 'This craft is obsolete';
-        if(Object.values(col.units||{}).reduce((n,v)=>n+v,0)>=colonyCapacity(col))return 'Outpost military capacity reached';
+        if(craftCount(col.units)+colonyIncoming(s,o.civId,col.body)+dup.orders.filter(p=>p.type==='transfer_colony_force'&&p.targetBodyId===col.body).reduce((n,p)=>n+p.count,0)>=colonyCapacity(col))return 'Outpost military capacity reached';
       }
       return true;
     }
@@ -194,6 +314,7 @@ export function validateFuture(s, o, civ, dup) {
 export function applyFuture(s, o, ctx) {
   const civ = s.civilizations[o.civId];
   switch (o.type) {
+    case 'transfer_colony_force': case 'assault_colony': departExpedition(s,o,ctx);break;
     case 'launch_colony': {
       const b = SPACE_BODY_BY_ID[o.bodyId];
       spaceW(s, o.civId).colonies.push({ body: b.id, level: 1, launchTurn: s.turn, arriveTurn: s.turn + b.voyage });
@@ -399,6 +520,7 @@ export function spaceProgramme(s, news) {
       }
     }
   }
+  resolveColonyExpeditions(s,news);
 }
 
 function capitalOf(s, civId) { const c = s.civilizations[civId]; return c.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : owned(s, civId)[0]?.id; }
