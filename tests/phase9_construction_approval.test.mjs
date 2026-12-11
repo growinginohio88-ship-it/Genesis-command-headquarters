@@ -162,3 +162,60 @@ test('preventive autonomy resolves warned unrest without waiting for rebellion',
  for(let n=3;n<=10;n++){state.turn=n;unrestTurn(state);}
  assert.equal(t.revolt,undefined);assert.equal(t.revoltRisk,undefined);
 });
+
+import { quoteReligiousMission, runReligiousAction, religionPressure } from '../honor-of-empires/web/src/sim/religion.js';
+import { shareOf } from '../honor-of-empires/web/src/sim/faith_shares.js';
+function missionFixture(){
+ const {state,province,cap}=unrestFixture(80);
+ state.civilizations.player.faith='REL_CATHOLIC';
+ state.resources.player={gold:120,influence:50};
+ state.territories[province].faith='REL_ORTHODOX';
+ state.territories[cap].faith='REL_CATHOLIC';
+ return {state,province,cap};
+}
+test('delegated mission quote is pure; approval spends nothing and authorized mission spends once',()=>{
+ const {state,province}=missionFixture();
+ const before=structuredClone(state);
+ const quote=quoteReligiousMission(state,'player',province);
+ assert.ok(quote.ok);assert.deepEqual(quote.cost,{influence:15,gold:40});
+ assert.deepEqual(state,before);
+ const order={type:'religious_mission',targetId:province,foreign:false};
+ assert.equal(automationCategory(order,quote.cost,state.resources.player),'spending:religious_mission');
+ assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),false);
+ assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),false);
+ assert.equal(automationRequests(state,'player').length,1);
+ assert.deepEqual(state.resources.player,before.resources.player);
+ assert.ok(resolveAutomationRequest(state,'player',automationRequests(state,'player')[0].id,true,true).ok);
+ assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),true);
+ assert.ok(runReligiousAction(state,'player','send_mission',{targetId:province}).ok);
+ assert.deepEqual(state.resources.player,{gold:80,influence:35});
+ assert.equal(runReligiousAction(state,'player','send_mission',{targetId:province}).ok,false);
+ assert.deepEqual(state.resources.player,{gold:80,influence:35});
+ state.turn++;
+ religionPressure(state);
+ assert.ok(shareOf(state.territories[province],'REL_CATHOLIC')>0);
+});
+test('foreign missions always need separate permission and cannot operate at declaration time during war',()=>{
+ const {state,province}=missionFixture();
+ state.territories[province].owner='other';
+ state.territories[province].faiths={REL_ORTHODOX:0.9,REL_CATHOLIC:0.1};
+ state.resources.player={gold:1000,influence:1000};
+ const quote=quoteReligiousMission(state,'player',province);assert.ok(quote.ok);
+ const order={type:'religious_mission',targetId:province,foreign:true};
+ assert.equal(automationCategory(order,quote.cost,state.resources.player),'faith:foreign_mission');
+ assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),false);
+ state.diplomacy['other|player']={status:'war'};
+ const snapshot=structuredClone(state);
+ assert.equal(quoteReligiousMission(state,'player',province).ok,false);
+ assert.deepEqual(state,snapshot);
+ assert.equal(runReligiousAction(state,'player','send_mission',{targetId:province}).ok,false);
+ assert.deepEqual(state.resources.player,snapshot.resources.player);
+});
+test('mission rejects an already converted province and insufficient treasury',()=>{
+ const {state,province,cap}=missionFixture();
+ assert.equal(quoteReligiousMission(state,'player',cap).ok,false);
+ state.resources.player.gold=39;
+ const snapshot=structuredClone(state);
+ assert.equal(quoteReligiousMission(state,'player',province).ok,false);
+ assert.deepEqual(state,snapshot);
+});
