@@ -4,6 +4,10 @@ export const CITY_ERAS = ['ancient','bronze','iron','medieval','renaissance','in
 export const CITY_CULTURES = ['woodland','mountain','plains','coastal','desert','arctic'];
 export const CITY_CELL=128, CITY_DOT_ZOOM=1.9, CITY_MODEL_ZOOM=3.2, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
 export const CITY_ANCHOR_Y=.84;
+/** Ground line of the miniatures' diorama base, as a share of sprite height: the semi-3D cast shadow starts here. */
+export const CITY_SHADOW_GROUND=.80;
+/** Semi-3D prototype switch ('off' | 'depth' | 'lit'), see sprite_depth.js. */
+export { setSpriteDepthMode as setCityDepthMode, spriteDepthMode as cityDepthMode, setSpriteSun as setCitySun } from './sprite_depth.js';
 const cuts=new Map();
 export function cutCitySprite(atlas,era,culture) {
   if(!atlas || (atlas.naturalWidth||atlas.width)!==1024 || (atlas.naturalHeight||atlas.height)!==768) return null;
