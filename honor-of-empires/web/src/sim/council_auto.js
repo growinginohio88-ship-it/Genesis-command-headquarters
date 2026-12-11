@@ -16,7 +16,7 @@ import { invalidateMods } from './effects.js';
 import { authorizeAutomationOrder } from './automation_approval.js';
 
 export const COUNCIL_AUTO_DESC = {
-  steward:        'Uses paid integration and normal missions; preserves a reserve of influence.',
+  steward:        'Uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
   war:            'Auto-upgrades outdated army regiments & rearms armies parked in Smithy/Armorer/Foundry cities.',
   treasury:       'Proposes trade through normal bilateral rules and trade capacity.',
   science:        'Auto-selects the next optimal technology (prioritizing Era Breakthroughs) whenever research is idle.',
@@ -94,10 +94,18 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     if (target) attempt({type:'integrate',territoryId:target.id},'steward');
     if(civ.faith){
       const targets=owned.filter(t=>missionTargetOk(state,pid,t.id)===true).sort((a,b)=>(faithShares(a)[civ.faith]||0)-(faithShares(b)[civ.faith]||0)||a.id.localeCompare(b.id));
-      const mission=targets[0];
+      // Domestic unity takes priority. Only consider foreign missions to known peaceful
+      // nations, and let the same mission quote enforce border/community and faith rules.
+      const foreignTargets=targets.length?[]:Object.values(state.territories||{}).filter(t=>{
+        if(!t.owner||t.owner===pid||!state.civilizations?.[t.owner]?.alive)return false;
+        const relation=state.diplomacy?.[[pid,t.owner].sort().join('|')];
+        return !!relation&&relation.status!=='war'&&relation.status!=='unknown'&&
+          (faithShares(t)[civ.faith]||0)>0&&missionTargetOk(state,pid,t.id)===true;
+      }).sort((a,b)=>(faithShares(b)[civ.faith]||0)-(faithShares(a)[civ.faith]||0)||a.id.localeCompare(b.id));
+      const mission=targets[0]||foreignTargets[0];
       if(mission){
         const q=quoteReligiousMission(state,pid,mission.id);
-        const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:false};
+        const payload={type:'religious_mission',targetId:mission.id,faith:civ.faith,foreign:mission.owner!==pid};
         if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,payload,q.cost,'steward')){
           const result=runReligiousAction(state,pid,'send_mission',{targetId:mission.id},newsFn);
           if(result.ok){invalidateMods(pid);newsFn?.({kind:'faith',text:result.summary,civIds:[pid],territoryId:mission.id,importance:1});}
