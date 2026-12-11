@@ -791,6 +791,10 @@ export function planAI(s, expectedTurn) {
       const v = (o) => validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true;
       if (knows(s, id, 'orbital_mechanics') && !hasLaunchComplex(s, id) && civ.capitalId && s.cities[civ.capitalId] && !s.production[civ.capitalId]?.queue.some(q => q.id === 'launch_complex')) { const o = { type: 'build', territoryId: civ.capitalId, buildingId: 'launch_complex' }; if (v(o)) emit(o); }
       if (jitter('launch') < Math.min(0.95, (goal === 'exodus' ? 0.85 : 0.3) * spaceBias)) { const b = SPACE_BODIES.find(b => v({ type: 'launch_colony', bodyId: b.id }) && Object.entries(futureCost(s, { type: 'launch_colony', bodyId: b.id, civId: id })).every(([k, n]) => st[k] - n >= (k === 'gold' ? 400 : 0))); if (b) emit({ type: 'launch_colony', bodyId: b.id }); }
+      if(jitter('colony-development')<Math.min(0.9,0.35*spaceBias)){
+        const col=(s.space?.[id]?.colonies||[]).find(c=>{const o={type:'develop_colony',bodyId:c.body,expectedLevel:c.level};return v(o)&&Object.entries(futureCost(s,{...o,civId:id})).every(([k,n])=>(st[k]||0)-n>=(k==='gold'?400:0));});
+        if(col)emit({type:'develop_colony',bodyId:col.body,expectedLevel:col.level});
+      }
       if (jitter('mega') < Math.min(0.95, (goal === 'exodus' ? 0.7 : 0.2) * spaceBias)) { const p = MEGAPROJECTS.find(p => v({ type: 'build_megaproject', projectId: p.id }) && st.gold - p.cost.gold > 150 && st.stone >= p.cost.stone); if (p) emit({ type: 'build_megaproject', projectId: p.id }); }
       if ((s.doomsday?.clock || 0) > 35 && jitter('treaty') < 0.3) { const k = Object.keys(DOOM_TRACKS).find(k => (s.doomsday?.holders?.[k] || 0) > 0 && v({ type: 'sponsor_treaty', track: k })); if (k) emit({ type: 'sponsor_treaty', track: k }); }
       if (enemies.length && strikeWeapon(s, id) && (s.doomsday?.clock || 0) < 85) {
