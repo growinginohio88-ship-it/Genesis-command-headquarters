@@ -639,17 +639,18 @@ export function requiresIndustrialProduction(unit) {
 export function hasIndustrialProduction(state,civId) {
   return Object.entries(state.cities||{}).some(([tid,c])=>!c.ruins&&!c.siege&&state.territories?.[tid]?.owner===civId&&c.buildings?.some(b=>b==='factory'||b==='nanoforge'));
 }
-export function industrialProductionReady(state,civId,unit) {
-  return !requiresIndustrialProduction(unit)||hasIndustrialProduction(state,civId);
+export function industrialProductionReady(state,civId,unit,industry) {
+  return !requiresIndustrialProduction(unit)||(industry??hasIndustrialProduction(state,civId));
 }
 /** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
  * Unique replacements, elite/specialty and levy units remain independent options. Existing troops are untouched. */
-export function obsoleteRecruitmentTarget(state,civId,id) {
+export function obsoleteRecruitmentTarget(state,civId,id,industry) {
   const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.specialty||uniqueUnitFor(state,civId,id))return null;
-  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d))best=d;next=d.upgradesTo;}return best;
+  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best;
 }
 export function availableUnits(state, civId) {
-  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!obsoleteRecruitmentTarget(state,civId,u.id));
+  const industry=hasIndustrialProduction(state,civId);
+  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];
