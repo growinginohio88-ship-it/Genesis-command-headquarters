@@ -246,9 +246,22 @@ export function advanceGovernance(state, newsFn) {
         if (before < 40) { addMod(state, g, 'succession_crisis', 6, { stability: -10 }); note = ' A succession crisis shakes the realm (−10 stability for 6 turns).'; }
         else if (before >= 80) { addMod(state, g, 'smooth_succession', 4, { stability: 4 }); note = ' The succession is smooth (+4 stability for 4 turns).'; }
         bump(g, meter, before < 40 ? 10 : 2);
-        if (civ.id === pid && newsFn) {
-          newsFn({ kind: 'politics', text: `${oldName} has passed. ${g.ruler.name} (${LEADER_TRAIT_BY_ID[g.ruler.traitId]?.name || ''}) ascends as the new ruler of ${civ.displayName}.${note}`, civIds: [pid], importance: 3 });
-        }
+        newsFn?.({ kind: 'politics', text: `${oldName} has passed. ${g.ruler.name} (${LEADER_TRAIT_BY_ID[g.ruler.traitId]?.name || ''}) ascends as the new ruler of ${civ.displayName}.${note}`, civIds: [civ.id], importance: civ.id === pid ? 3 : 1, public: true });
+      }
+    } else if (g.system === 'regime' || (g.system === 'galactic' && civ.government !== 'synth_collective')) {
+      // Directorate leadership changes use the existing loyalty meter and timed modifiers.
+      // A contested handover is avoidable through stable government and available loyalty actions.
+      if (g.ruler && g.ruler.age >= 68 && ((state.turn + civ.id.length) % 4 === 0 || g.ruler.age >= 76)) {
+        const oldName = g.ruler.name;
+        const before = g.blocLoyalty ?? 70;
+        const seed = Math.floor(roll(state.meta?.seed ?? '', civ.id, state.turn, 'directorate_succession') * 1000000000);
+        g.ruler = makePerson(civ, seed, 38 + seed % 15, 'ruler');
+        const contested = before < 40;
+        if (contested) addMod(state, g, 'directorate_contest', 6, { stability: -8 });
+        else if (before >= 80) addMod(state, g, 'directorate_mandate', 4, { stability: 4 });
+        bump(g, 'blocLoyalty', contested ? 8 : 2);
+        const note = contested ? ' Rival blocs contest the handover (−8 stability for 6 turns).' : before >= 80 ? ' The blocs support an orderly handover (+4 stability for 4 turns).' : '';
+        newsFn?.({ kind: 'politics', text: `${oldName} leaves office. ${g.ruler.name} takes leadership of ${civ.displayName}.${note}`, civIds: [civ.id], importance: civ.id === pid ? 3 : 1, public: true });
       }
     } else if (g.system === 'democracy') {
       if (g.electionDue && civ.id === pid && (state.turn || 0) >= (g.nextElectionTurn || 0) + 3) {
