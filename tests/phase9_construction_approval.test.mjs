@@ -591,3 +591,47 @@ test('sustained instability can reach a political crisis and good governance can
  for(let t=10;t<=16;t++){state.turn=t;advanceGovernance(state);}
  assert.ok(g.blocLoyalty>=40);
 });
+
+
+import { quoteGovernanceAutomation, runGovernanceAction } from '../honor-of-empires/web/src/sim/governance.js';
+test('steward proposes political support without spending, obeys permissions, cooldown and pause',()=>{
+ const {state,province}=unrestFixture(25);
+ state.civilizations.player.faith=null;state.territories[province].integration=100;
+ state.resources.player={gold:1000,influence:100};
+ state.research.player.known=['code_of_laws'];
+ state.greatPeople.steward={id:'steward',civId:'player',alive:true,role:'council',assignment:'steward',trait:'administrator',level:1};
+ state.councils={player:{steward:'steward'}};
+ const g=ensureGovernance(state,'player');g.unity=30;
+ const snapshot=structuredClone(state);
+ assert.deepEqual(quoteGovernanceAutomation(state,'player','clan_assembly','clan'),{ok:true,cost:{influence:10}});
+ assert.deepEqual(state,snapshot);
+ runCouncilAutomation(state);
+ const requests=automationRequests(state,'player');assert.equal(requests.length,1);
+ assert.equal(requests[0].category,'governance:clan_assembly');assert.equal(state.resources.player.influence,100);assert.equal(g.unity,30);
+ assert.ok(resolveAutomationRequest(state,'player',requests[0].id,true,true).ok);
+ runCouncilAutomation(state);
+ assert.equal(state.resources.player.influence,90);assert.equal(g.unity,45);
+ runCouncilAutomation(state);assert.equal(state.resources.player.influence,90);
+ state.turn=7;state.councilAuto={player:{steward:false}};runCouncilAutomation(state);assert.equal(state.resources.player.influence,90);
+ state.civilizations.player.government='monarchy';
+ assert.equal(quoteGovernanceAutomation(state,'player','clan_assembly','clan').ok,false);
+});
+test('declined or unaffordable political support never executes and dangerous actions have separate permissions',()=>{
+ const {state,province}=unrestFixture(20);
+ state.civilizations.player.faith=null;state.territories[province].integration=100;
+ state.civilizations.player.government='military_junta';
+ state.resources.player={gold:500,influence:100};
+ state.research.player.known=['code_of_laws'];
+ state.greatPeople.steward={id:'steward',civId:'player',alive:true,role:'council',assignment:'steward',trait:'administrator',level:1};
+ state.councils={player:{steward:'steward'}};
+ const g=ensureGovernance(state,'player');g.blocLoyalty=30;
+ runCouncilAutomation(state);const req=automationRequests(state,'player')[0];
+ assert.equal(req.category,'governance:party_purge');
+ assert.ok(resolveAutomationRequest(state,'player',req.id,false).ok);
+ runCouncilAutomation(state);assert.equal(automationRequests(state,'player').length,0);
+ assert.equal(state.resources.player.influence,100);assert.equal(g.purgePenaltyUntil,undefined);
+ state.turn=7;state.resources.player.influence=25;runCouncilAutomation(state);
+ assert.equal(automationRequests(state,'player').length,0);
+ assert.equal(state.resources.player.influence,25);
+ assert.equal(quoteGovernanceAutomation(state,'player','set_directive','regime').ok,false);
+});
