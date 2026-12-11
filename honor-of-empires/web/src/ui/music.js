@@ -11,40 +11,33 @@ export const MENU_TRACK = { file: 'menu_valkyries.webm', title: 'Ride of the Val
 
 const T = (file, title, by = 'Kevin MacLeod') => ({ file: 'music/' + file + '.webm', title, by }) // Opus 40 kbps in WebM (Android WebView, Chrome, Firefox, Edge, Safari 15+);
 
-/** Signature peace and war playlists by era. */
+/** CEO-approved A08 curated music selection: title plus 24 tracks across four era groups.
+ * Original recordings and attribution retained; runtime packaging is a separate gate. */
+const GROUP_ANCIENT_IRON = {
+  peace: [T('ancient_peace_that_zen_moment', 'That Zen Moment'), T('bronze_peace_desert_city', 'Desert City'), T('iron_peace_eastern_thought', 'Eastern Thought')],
+  war: [T('ancient_war_rites', 'Rites'), T('bronze_war_celtic_impulse', 'Celtic Impulse'), T('iron_war_five_armies', 'Five Armies')],
+};
+const GROUP_MEDIEVAL_RENAISSANCE = {
+  peace: [T('medieval_peace_the_britons', 'The Britons'), T('medieval_peace_folk_round', 'Folk Round'), T('renaissance_peace_suonatore_di_liuto', 'Suonatore di Liuto')],
+  war: [T('medieval_war_the_pyre', 'The Pyre'), T('medieval_war_crusade', 'Crusade'), T('renaissance_war_angevin_b', 'Angevin B')],
+};
+const GROUP_INDUSTRIAL_MODERN = {
+  peace: [T('industrial_peace_meditation_impromptu_03', 'Meditation Impromptu 03'), T('industrial_peace_frost_waltz', 'Frost Waltz'), T('modern_peace_dreams_become_real', 'Dreams Become Real')],
+  war: [T('industrial_war_industrial_revolution', 'Industrial Revolution'), T('industrial_war_the_escalation', 'The Escalation'), T('modern_war_controlled_chaos', 'Controlled Chaos')],
+};
+const GROUP_MODERN_FUTURE = {
+  peace: [T('modern_peace_vibing_over_venus', 'Vibing Over Venus'), T('futuristic_peace_mesmerizing_galaxy_loop', 'Mesmerizing Galaxy Loop'), T('futuristic_peace_floating_cities', 'Floating Cities')],
+  war: [T('modern_war_constance', 'Constance'), T('futuristic_war_brain_dance', 'Brain Dance'), T('futuristic_war_future_gladiator', 'Future Gladiator')],
+};
 export const PLAYLISTS = {
-  ancient: {
-    peace: [T('ancient_peace_that_zen_moment', 'That Zen Moment'), T('ancient_peace_gymnopedie_no_1', 'Gymnopédie No. 1', 'Kevin MacLeod (Satie)'), T('ancient_peace_morning', 'Morning'), T('ancient_peace_ancient_rite', 'Ancient Rite'), T('ancient_peace_temple_of_the_manes', 'Temple of the Manes')],
-    war: [T('ancient_war_rites', 'Rites'), T('ancient_war_stormfront', 'Stormfront'), T('ancient_war_drums_of_the_deep', 'Drums of the Deep'), T('ancient_war_firesong', 'Firesong')],
-  },
-  bronze: {
-    peace: [T('bronze_peace_meditation_impromptu_01', 'Meditation Impromptu 01'), T('bronze_peace_sovereign', 'Sovereign'), T('bronze_peace_evening', 'Evening'), T('bronze_peace_desert_city', 'Desert City'), T('bronze_peace_ishikari_lore', 'Ishikari Lore')],
-    war: [T('bronze_war_celtic_impulse', 'Celtic Impulse'), T('bronze_war_interloper', 'Interloper'), T('bronze_war_curse_of_the_scarab', 'Curse of the Scarab'), T('bronze_war_achaidh_cheide', 'Achaidh Cheide')],
-  },
-  iron: {
-    peace: [T('iron_peace_moorland', 'Moorland'), T('iron_peace_meditation_impromptu_02', 'Meditation Impromptu 02'), T('iron_peace_sovereign_quarter', 'Sovereign Quarter'), T('iron_peace_eastern_thought', 'Eastern Thought'), T('iron_peace_arcadia', 'Arcadia')],
-    war: [T('iron_war_five_armies', 'Five Armies'), T('iron_war_grave_blow', 'Grave Blow'), T('iron_war_clash_defiant', 'Clash Defiant'), T('iron_war_movement_proposition', 'Movement Proposition')],
-  },
-  medieval: {
-    peace: [T('medieval_peace_the_britons', 'The Britons'), T('medieval_peace_dreamy_flashback', 'Dreamy Flashback'), T('medieval_peace_pippin_the_hunchback', 'Pippin the Hunchback'), T('medieval_peace_folk_round', 'Folk Round')],
-    war: [T('medieval_war_the_pyre', 'The Pyre'), T('alternate_alt_the_descent', 'The Descent'), T('medieval_war_crusade', 'Crusade'), T('medieval_war_darkest_child', 'Darkest Child')],
-  },
-  renaissance: {
-    peace: [T('renaissance_peace_angevin', 'Angevin'), T('renaissance_peace_the_forest_and_the_trees', 'The Forest and the Trees'), T('renaissance_peace_suonatore_di_liuto', 'Suonatore di Liuto'), T('renaissance_peace_master_of_the_feast', 'Master of the Feast')],
-    war: [T('renaissance_war_angevin_b', 'Angevin B'), T('renaissance_war_volatile_reaction', 'Volatile Reaction'), T('renaissance_war_prelude_and_action', 'Prelude and Action'), T('renaissance_war_machinations', 'Machinations')],
-  },
-  industrial: {
-    peace: [T('industrial_peace_meditation_impromptu_03', 'Meditation Impromptu 03'), T('alternate_alt_at_rest', 'At Rest'), T('industrial_peace_frost_waltz', 'Frost Waltz'), T('industrial_peace_danse_morialta', 'Danse Morialta')],
-    war: [T('industrial_war_1812_overture', '1812 Overture', 'Tchaikovsky · Skidmore College Orchestra'), T('alternate_alt_black_vortex', 'Black Vortex'), T('industrial_war_the_escalation', 'The Escalation'), T('industrial_war_industrial_revolution', 'Industrial Revolution')],
-  },
-  modern: {
-    peace: [T('modern_peace_vibing_over_venus', 'Vibing Over Venus'), T('modern_peace_dreams_become_real', 'Dreams Become Real'), T('modern_peace_space_1990', 'Space 1990'), T('modern_peace_comfortable_mystery', 'Comfortable Mystery'), T('modern_peace_impact_prelude', 'Impact Prelude')],
-    war: [T('modern_war_controlled_chaos', 'Controlled Chaos'), T('modern_war_night_of_chaos', 'Night of Chaos'), T('modern_war_constance', 'Constance'), T('modern_war_nerves', 'Nerves')],
-  },
-  future: {
-    peace: [T('futuristic_peace_mesmerizing_galaxy_loop', 'Mesmerizing Galaxy Loop'), T('futuristic_peace_equatorial_complex', 'Equatorial Complex'), T('futuristic_peace_space_1990_b', 'Space 1990-B'), T('futuristic_peace_lightless_dawn', 'Lightless Dawn'), T('futuristic_peace_floating_cities', 'Floating Cities')],
-    war: [T('futuristic_war_brain_dance', 'Brain Dance'), T('futuristic_war_oppressive_gloom', 'Oppressive Gloom'), T('futuristic_war_the_complex', 'The Complex'), T('futuristic_war_future_gladiator', 'Future Gladiator')],
-  },
+  ancient: GROUP_ANCIENT_IRON,
+  bronze: GROUP_ANCIENT_IRON,
+  iron: GROUP_ANCIENT_IRON,
+  medieval: GROUP_MEDIEVAL_RENAISSANCE,
+  renaissance: GROUP_MEDIEVAL_RENAISSANCE,
+  industrial: GROUP_INDUSTRIAL_MODERN,
+  modern: GROUP_MODERN_FUTURE,
+  future: GROUP_MODERN_FUTURE,
 };
 
 /** Historically compatible neighboring-era secondary tracks woven into long eras (~35% weight after signature tracks)
