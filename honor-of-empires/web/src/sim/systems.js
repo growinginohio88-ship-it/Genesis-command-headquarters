@@ -40,7 +40,7 @@ import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js
 import { futureUpdates, techCost, onTechLearned } from './future.js';
 import { advanceWonders } from './wonders.js';
 import { advanceHistoricalEvents } from './events.js';
-import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, reinforceArmiesFromManpower } from './military_xp.js';
+import { applyArmyCasualties, grantArmyExperience, grantCommanderExperience, engagementTrainingAward, pruneEngagementTraining, reinforceArmiesFromManpower } from './military_xp.js';
 import { armyAvgRank, isEncircled } from './military_xp.js';
 import { countArmiesMen, countUnitsMen, breakdownCasualties, recordBattleReport } from './battle_reports.js';
 import { promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
@@ -975,6 +975,7 @@ export function buildDelegatedTrenches(s) {
   return built.size;
 }
 function militaryUpdates(s) {
+  pruneEngagementTraining(s);
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
@@ -1323,13 +1324,15 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
   const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
   const dMed = (1 + dSup.casualtyPct / 100) * (1 + 0.14 * trenchLv);
+  const aTraining=engagementTrainingAward(s,engagement,aCiv,attackerAhead,0.7+ratio),dTraining=engagementTrainingAward(s,engagement,dCiv,!attackerAhead,0.7+ratio);
+  const trainedCommanders=new Set();
   for (const army of att) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s, army.owner, "telegraph") && knows(s, army.owner, "trench_warfare") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
-      grantArmyExperience(army, attackerAhead, 0.7 + ratio);
-      grantCommanderExperience(s, army, attackerAhead);
+      grantArmyExperience(army, attackerAhead, 0.7 + ratio,aTraining);
+      if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,attackerAhead,aTraining);trainedCommanders.add(army.generalId);}
     }
   }
   for (const army of def) {
@@ -1337,8 +1340,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
     applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
-      grantArmyExperience(army, !attackerAhead, 0.7 + ratio);
-      grantCommanderExperience(s, army, !attackerAhead);
+      grantArmyExperience(army, !attackerAhead, 0.7 + ratio,dTraining);
+      if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,!attackerAhead,dTraining);trainedCommanders.add(army.generalId);}
     }
   }
   engagement.rounds++;

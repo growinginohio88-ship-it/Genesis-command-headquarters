@@ -179,10 +179,11 @@ export function applyArmyCasualties(army, share) {
 }
 
 /** Grant combat experience (Rome: Total War 0–9 chevrons) to surviving regiments in an army. */
-export function grantArmyExperience(army, won, intensity = 1) {
+export function grantArmyExperience(army, won, intensity = 1, maxGain = Infinity) {
   if (!army?.units) return;
   if (!army.xp) army.xp = {};
-  const gain = (won ? 1.0 : 0.45) * Math.max(0.5, Math.min(1.8, intensity));
+  const gain = Math.min(maxGain,(won ? 1.0 : 0.45) * Math.max(0.5, Math.min(1.8, intensity)));
+  if (!(gain > 0)) return;
   for (const [u, n] of Object.entries(army.units)) {
     if (n <= 0) continue;
     army.xp[u] = Math.min(9, Number(((army.xp[u] || 0) + gain).toFixed(2)));
@@ -260,11 +261,33 @@ export function isEncircled(state, army, terrFn) {
 }
 
 /** Build 2.9: Advance attached Commander across 10 Ranks (1–5 Silver Stars -> 1–5 Gold Stars). */
-export function grantCommanderExperience(state, army, won = true) {
+export function grantCommanderExperience(state, army, won = true, fraction = 1) {
   if (!army?.generalId) return;
   const gp = state.greatPeople?.[army.generalId];
   if (!gp || !gp.alive) return;
-  gp.xp = (gp.xp || 0) + (won ? 1.5 : 0.5);
+  if (!(fraction > 0)) return;
+  gp.xp = (gp.xp || 0) + (won ? 1.5 : 0.5) * Math.min(1,fraction);
   gp.commanderRank = Math.max(1, Math.min(10, 1 + Math.floor(gp.xp / 2)));
   ensureGoldCommanderSkill(gp);
+}
+
+/** B975-07: one rank budget per side of a continuous field engagement. The key
+ * describes the front and opposing nations, so splitting/merging/replacing formations
+ * or briefly leaving the battlefield does not reset it. */
+export function engagementTrainingAward(state, engagement, civId, won, intensity=1) {
+  const now=state.turn||0,key=engagement.key;
+  state.engagementXpBudget??={};
+  let rec=state.engagementXpBudget[key];
+  if(!rec||now-rec.lastTurn>3){
+    const prior=Math.min(1,Math.max(0,engagement.rounds||0)*0.35);
+    rec=state.engagementXpBudget[key]={lastTurn:now,used:prior?{[engagement.attackerId]:prior,[engagement.defenderId]:prior}:{}};
+  }
+  rec.lastTurn=now;rec.used??={};
+  const proposed=Math.min(0.4,(won?1:0.45)*Math.max(0.5,Math.min(1.8,intensity))*0.4);
+  const amount=Math.max(0,Math.min(proposed,1-(rec.used[civId]||0)));
+  rec.used[civId]=Math.min(1,(rec.used[civId]||0)+amount);
+  return amount;
+}
+export function pruneEngagementTraining(state){
+  for(const [key,rec] of Object.entries(state.engagementXpBudget||{}))if((state.turn||0)-(rec.lastTurn||0)>3&&!state.activeEngagements?.[key])delete state.engagementXpBudget[key];
 }
