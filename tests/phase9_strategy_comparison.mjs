@@ -6,6 +6,7 @@ import { Session, previewWorld, encodeSession } from '../honor-of-empires/web/sr
 import { decodeStoredSave } from '../honor-of-empires/web/src/sim/save_codec.js';
 import { terr } from '../honor-of-empires/web/src/sim/world.js';
 import { TECHS, UNITS } from '../honor-of-empires/web/src/data/rules.js';
+import { FAITHS } from '../honor-of-empires/web/src/data/faiths.js';
 import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/future.js';
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
 
@@ -68,6 +69,11 @@ async function campaign(cfg,plan){
   else if(plan==='education')build(['research_lab','university','library']);
   else if(plan==='breadth')build(['market','farmstead']);
   else if(plan==='tolerance'||plan==='orthodoxy'){
+   if(!c.faith){
+    // Historical starts do not necessarily establish a state religion. Both plans
+    // select the same first legal faith through the real player order.
+    for(const f of FAITHS)if(submit({type:'set_faith',faithId:f.id},'found-faith'))break;
+   }
    if(c.faith){
     if(turn===1||!accepted['stance:'+plan])act('set_rel_stance',{stance:plan},'stance:'+plan);
     if(turn%5===1&&plan==='orthodoxy'){
@@ -98,6 +104,12 @@ async function campaign(cfg,plan){
     }
    }
   }else{
+   // Both space strategies retain an identical, paid home-defense policy.
+   // No survival grant or scripted peace. Avoid spending all reserves on launches.
+   if(turn%5===1&&st.territories[cap]?.owner===id){
+    const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.levy&&!u.support&&(!u.requires||R.known.includes(u.requires))).reverse();
+    for(const u of units)if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'home-defense'))break;
+   }
    build(['launch_complex','stock_exchange','research_lab','market']);
    const sp=st.space?.[id];
    if(plan==='infrastructure'){
@@ -120,7 +132,8 @@ async function campaign(cfg,plan){
   }
  }
  const final=metrics(s);
- console.log('STRATEGY '+JSON.stringify({path:cfg.path,plan,seed:cfg.seed,difficulty:cfg.difficulty,nationSize:cfg.size,initial,final,accepted,rejected,examples,snapshots}));
+ const recentEvents=(s.state.newsLog||[]).filter(e=>e.civIds?.includes(s.playerId)).slice(-15).map(e=>({turn:e.turn,kind:e.kind,text:e.text}));
+ console.log('STRATEGY '+JSON.stringify({path:cfg.path,plan,seed:cfg.seed,difficulty:cfg.difficulty,nationSize:cfg.size,initial,final,accepted,rejected,examples,snapshots,recentEvents}));
  assert.ok(Object.values(accepted).reduce((a,b)=>a+b,0)>0,'No legal player orders accepted');
  return {initial,final,accepted};
 }
