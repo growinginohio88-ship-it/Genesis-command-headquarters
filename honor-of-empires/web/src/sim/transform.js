@@ -5,7 +5,7 @@ import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
 import { terr } from './world.js';
 
-export const currentNode = (state, civId) => state.nationTransformations[civId]?.current ?? null;
+export const currentNode = (state, civId) => state.nationTransformations?.[civId]?.current ?? null;
 
 /** All tree nodes for a civ's people, with availability and the reasons any are blocked. */
 export function transformOptions(state, civId) {
