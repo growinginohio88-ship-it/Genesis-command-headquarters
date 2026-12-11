@@ -16,7 +16,7 @@ import { ERA_START_PROFILES } from '../data/era_start_profiles.js';
 import { STRATEGIC } from '../data/resources.js';
 import { TERRITORY_ZONES } from '../data/sea_zones.js';
 import { cultureFor, CULTURE_BY_ID } from '../data/cultures.js';
-import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID } from '../data/rules.js';
+import { AI_DENSITY, STARTING_STOCKS, CITY_LEVELS, PEOPLES, DIFFICULTY, START_YEAR, ERAS, TECH_BY_ID, UNIT_BY_ID, GOVERNMENTS, BUILDING_BY_ID, completedBuildingList, buildingSlotCount } from '../data/rules.js';
 import { createRng, fromSigned, hashString } from './util.js';
 import { createCampaignState } from '../core/game_core_shell.js';
 
@@ -651,16 +651,15 @@ export function createInitialState({ seed, settings, playerName, people, homelan
       const cObj = createCity(state, id, level);
       if (profile) {
         const slots = CITY_LEVELS.find(l=>l.level===level)?.slots ?? 2;
-        let occupied = 0;
         const candidates = isCapital ? profile.capital : profile.regional;
         // Ports are waterfront infrastructure; build only where the map is coastal.
         for (const buildingId of [...new Set([...candidates,...(t.coastal?['harbor']:[])])]) {
           const building = BUILDING_BY_ID[buildingId];
           if (!building || (building.requires&&!known.includes(building.requires)) || (building.coastal&&!t.coastal)) continue;
-          if (!building.free && occupied>=slots) continue;
-          if (!building.free) occupied++;
-          cObj.buildings.push(buildingId);
-          cObj.walls = Math.max(cObj.walls,building.effects?.walls||0);
+          const evolved=completedBuildingList(cObj.buildings,buildingId);
+          if(buildingSlotCount(evolved)>slots)continue;
+          cObj.buildings=evolved;
+          cObj.walls=Math.max(0,...evolved.map(id=>BUILDING_BY_ID[id]?.effects?.walls||0));
         }
         cObj.foodStore = 40 + 10*(level-1);
         state.territories[id].roads = (isCapital || level>=2) ? (custom&&ownerCiv.isPlayer ? Math.min(profile.roads,known.includes('railways')?2:known.includes('the_wheel')?1:0) : profile.roads) : 0;
