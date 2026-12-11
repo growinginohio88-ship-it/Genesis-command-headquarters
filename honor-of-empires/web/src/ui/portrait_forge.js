@@ -5,7 +5,29 @@
  *  - Deterministic per-entity unique plate styling so no two units, techs, or buildings render identically.
  */
 
+import {presentationForName} from '../data/person_identity.js';
 const CULTURE_GROUPS = ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'];
+// Presentation tags on the 102 fictional paintings, reviewed from the actual WebP files.
+// Not a classifier of real people or nationality. A covered or unclear figure is not
+// used as a gender-specific fallback.
+const FEMININE_ART=new Set([
+ 'woodland_02','woodland_04','woodland_08','woodland_11','woodland_14',
+ 'mountain_04','mountain_11','mountain_16',
+ 'plains_02','plains_08','plains_14','wo002_plains',
+ 'coastal_07','coastal_08','coastal_09','coastal_10','coastal_11','coastal_14',
+ 'desert_02','desert_08','desert_11','desert_16',
+ 'arctic_02','arctic_04','arctic_08','arctic_11','arctic_13','arctic_15'
+]);
+const UNCLASSIFIED_ART=new Set(['desert_01','desert_15','arctic_16']);
+export const paintingPresentation=id=>UNCLASSIFIED_ART.has(id)?null:FEMININE_ART.has(id)?'female':'male';
+const PERIOD_ART={
+ early:['woodland_01','woodland_02','woodland_08','woodland_09','mountain_01','mountain_02','mountain_03','mountain_10','mountain_11','coastal_01','coastal_02','coastal_09','desert_02','desert_03','desert_11','arctic_01','arctic_02','arctic_04','arctic_09','wo002_woodland','wo002_coastal','wo002_mountain','wo002_desert'],
+ medieval:['woodland_03','woodland_04','woodland_05','woodland_06','woodland_10','woodland_11','mountain_05','mountain_06','mountain_08','mountain_09','plains_01','plains_08','plains_10','coastal_03','desert_04','desert_06','desert_07','desert_10','arctic_03','arctic_07','arctic_08','arctic_11','wo002_plains'],
+ renaissance:['woodland_07','woodland_11','woodland_15','mountain_13','plains_02','plains_03','plains_10','plains_13','plains_14','coastal_05','coastal_11','coastal_13','desert_05','desert_07','desert_10','arctic_11'],
+ industrial:['woodland_12','mountain_14','plains_04','plains_05','plains_06','plains_07','plains_09','plains_15','coastal_06','coastal_14','desert_09','arctic_05','arctic_10'],
+ modern:['woodland_13','woodland_16','mountain_15','plains_11','coastal_07','coastal_15','desert_12','arctic_05','arctic_12','arctic_13'],
+ future:['woodland_14','mountain_07','plains_12','plains_16','coastal_08','coastal_16','arctic_14']
+};
 
 // ART-WO-025: painterly historical reconstructions. Names match the live roster
 // or its cultural name pools, not generated names or dynamic Great Person IDs.
@@ -62,10 +84,10 @@ export function cultureGroupFor(gp, civ) {
  */
 export function forgedPortraitFor(gp, civ) {
   const group = cultureGroupFor(gp, civ);
-  const named = gp?.historical === true && NAMED_PORTRAITS.get(gp.name);
+  const named = gp?.historical === true && NAMED_PORTRAITS.get(gp.portraitName??gp.name);
   if (named) return { src: `./src/assets/portraits/${named}`, group, faceIdx: 0, variant: 0, uniqueIndex: 137 + Number(named.slice(2,4)), style: '', named: true };
 
-  const key = `${gp?.id || ''}|${gp?.name || ''}|${gp?.cultureId || civ?.cultureId || ''}`;
+  const key = `${gp?.id || ''}|${gp?.portraitName ?? gp?.name ?? ''}|${gp?.cultureId || civ?.cultureId || ''}`;
   const h = hash32(key);
   const faceIdx = (h % 17) + 1;
   const variant = (h >>> 4) % 8;
@@ -121,8 +143,21 @@ export function forgedPortraitFor(gp, civ) {
   // For the ancient Roman/Greek examples, use the known female given names
   // and avoid assigning the female portrait to a male name or vice versa.
   if(early&&(family==='italic'||family==='aegean')){
-    const female=/^(Cornelia|Julia|Aemilia|Claudia|Valeria|Octavia|Ismene|Kleobule|Melissa|Phaidra|Xanthippe|Diotima|Praxagora)\b/i.test(gp?.name||'');
+    const female=/^(Cornelia|Julia|Aemilia|Claudia|Valeria|Octavia|Ismene|Kleobule|Melissa|Phaidra|Xanthippe|Diotima|Praxagora)\b/i.test(gp?.portraitName??gp?.name??'');
     pool=female?['coastal_09']:pool.filter(x=>x!=='coastal_09');
+  }
+  const presentation=gp?.portraitPresentation||(!gp?.historical?presentationForName(cid,gp?.portraitName??gp?.name):null);
+  let artGap=false;
+  if(presentation){
+    const same=pool.filter(id=>paintingPresentation(id)===presentation);
+    if(same.length)pool=same;
+    else{
+      // Match the fictional character's authored presentation and period.
+      // Generic era art is a temporary gap-fill, NOT a nationality assertion.
+      pool=(PERIOD_ART[period]||PERIOD_ART.early).filter(id=>paintingPresentation(id)===presentation);
+      artGap=true;
+      if(!pool.length)pool=PERIOD_ART.medieval.filter(id=>paintingPresentation(id)===presentation);
+    }
   }
   if(pool.length)src='./src/assets/portraits/'+pool[h%pool.length]+'.webp';
 
@@ -140,7 +175,7 @@ export function forgedPortraitFor(gp, civ) {
   const mirror = variant >= 4 ? 'scaleX(-1)' : '';
   const scale = variant % 2 === 1 ? ' scale(1.05)' : '';
   const style = `filter:${filters[variant]};${(mirror || scale) ? `transform:${(mirror + scale).trim()};` : ''}`;
-  return { src, group, faceIdx, variant, uniqueIndex: (faceIdx - 1) * 8 + variant + 1, style };
+  return { src, group, faceIdx, variant, uniqueIndex: (faceIdx - 1) * 8 + variant + 1, style, artGap };
 }
 
 /** Deterministic unique framing & subtle color-grade signature per unit / tech / building ID. */
