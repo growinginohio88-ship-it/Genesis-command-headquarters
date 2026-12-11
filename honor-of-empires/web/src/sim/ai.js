@@ -14,7 +14,7 @@ import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
 import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } from './orders.js';
-import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, hasHarbor, effectiveWalls, nationStability } from './effects.js';
+import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
 import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage } from './sea.js';
@@ -380,7 +380,7 @@ export function planAI(s, expectedTurn) {
       if ((rich || (lateEra && enemies.length)) && pick) { const second = mine.filter(t => t.id !== where?.id && s.cities[t.id] && !s.cities[t.id].ruins && !s.cities[t.id].siege).sort((a, b) => qLen(a.id) - qLen(b.id))[0]; if (second && afford(pick) >= 1) emit({ type: 'recruit', territoryId: second.id, unitId: pick.id, count: afford(pick) }); }
     }
     // turn garrisons into field armies (keep a small garrison; respect separate combat and support caps)
-    const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a));
+    const myArmiesNow = (armiesByOwner.get(id) || []).filter(a => !isFleet(a)&&!isAirGroup(a));
     // Amphibious support is planned from the same snapshot as land orders. A transport
     // fleet must be on the actual sea-zone route and have enough lift for the whole army.
     const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
@@ -426,7 +426,7 @@ export function planAI(s, expectedTurn) {
         const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
         const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
         if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
-        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !frontOf(s, a.id) && !a.levyUntil);
+        const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
       }
@@ -812,13 +812,14 @@ export function planAI(s, expectedTurn) {
     const assigned = new Set();
     if(knows(s,id,'telegraph')) for(const enemy of enemies.sort()){
       if(Object.values(s.fronts||{}).some(f=>f.owner===id && f.enemy===enemy)) continue;
-      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
+      const free=(armiesByOwner.get(id)||[]).filter(a=>a.auto && a.generalId && s.greatPeople[a.generalId]?.alive && !isFleet(a) && !isAirGroup(a) && !a.levyUntil && !a.order && !frontOf(s,a.id) && !assigned.has(a.id) && s.territories[a.territoryId]?.owner===id && terr(a.territoryId)?.adj?.some(n=>s.territories[n]?.owner===enemy));
       if(free.length<2) continue;
       if(emit({type:'create_front',enemyCivId:enemy,armyIds:free.map(a=>a.id),stance:'hold',delegated:true})) for(const a of free) assigned.add(a.id);
     }
     for (const a of (armiesByOwner.get(id) || [])) {
       if (assigned.has(a.id) || a.owner !== id || !delegatedCommandActive(s,a) || a.levyUntil || a.order || frontOf(s, a.id)) continue;
       if(isFleet(a)){const command=planDelegatedFleetOrder(s,a,enemyTerr,mineT);if(command)emit(command);continue;}
+      if(isAirGroup(a))continue;
       if(!enemies.length)continue;
       const here = s.cities[a.territoryId], ht = s.territories[a.territoryId];
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
