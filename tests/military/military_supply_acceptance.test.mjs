@@ -5,7 +5,7 @@ import { MAP, terr } from '../../honor-of-empires/web/src/sim/world.js';
 import { zonesOf, ZONES } from '../../honor-of-empires/web/src/sim/sea.js';
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { applyArmyCasualties, isEncircled } from '../../honor-of-empires/web/src/sim/military_xp.js';
-import { isArmyInSupply } from '../../honor-of-empires/web/src/sim/war_depth.js';
+import { armySupplyStatus, isArmyInSupply } from '../../honor-of-empires/web/src/sim/war_depth.js';
 
 function emptyState(owner = 'enemy') {
   const territories = Object.fromEntries(MAP.ids.map(id => [id, { id, owner }]));
@@ -79,9 +79,9 @@ test('land supply cannot pass through enemy-controlled territory', () => {
 });
 
 test('a remote or empty fleet cannot prevent coastal encirclement', () => {
-  const coastalId = MAP.ids.find(id => terr(id).coastal && zonesOf(id).length > 0);
+  const coastalId = MAP.ids.find(id => terr(id).coastal && zonesOf(id).some(z=>ZONES.get(z).land.some(t=>t!==id)));
   assert.ok(coastalId, 'map must contain a coastal territory with sea-zone links');
-  const near = zonesOf(coastalId);
+  const near = [...zonesOf(coastalId)].sort((a,b)=>Number(ZONES.get(b).land.some(t=>t!==coastalId))-Number(ZONES.get(a).land.some(t=>t!==coastalId)));
   const remote = [...ZONES.keys()].find(id => !near.includes(id));
   assert.ok(remote, 'test needs a non-adjacent sea zone');
   const navalUnitId = Object.keys(UNIT_BY_ID).find(id => UNIT_BY_ID[id]?.naval);
@@ -101,6 +101,37 @@ test('a remote or empty fleet cannot prevent coastal encirclement', () => {
     'a zero-strength naval stack must not count as a supply fleet');
 
   state.armies.nearbyFleet = { id: 'nearbyFleet', owner: 'observer', territoryId: near[0], units: { [navalUnitId]: 2 } };
+  assert.equal(isEncircled(state, army, terr), true,
+    'a friendly fleet with no supply port cannot sustain an expedition indefinitely');
+  const port=ZONES.get(near[0]).land.find(id=>id!==coastalId);
+  assert.ok(port,'test coast must have a second territory sharing its zone');
+  state.territories[port].owner='observer';
+  state.cities[port]={territoryId:port,buildings:['harbor']};
+  state.research={observer:{known:['sailing','ocean_navigation']}};
   assert.equal(isEncircled(state, army, terr), false,
-    'a real friendly fleet in an adjacent sea zone maintains coastal supply');
+    'a friendly fleet connected to a friendly harbor maintains coastal supply');
+  assert.equal(isArmyInSupply(state,state.armies.nearbyFleet),true);
+  state.territories[port].blockadedBy='enemy';
+  // If the coast has an adjacent land route to the port, it remains locally supplied;
+  // the fleet itself must lose its maritime connection regardless.
+  assert.equal(isArmyInSupply(state,state.armies.nearbyFleet),false);
+
+});
+
+test('naval routes require reachable operational harbors, respect technology and show real path',()=>{
+  const state=emptyState('enemy');
+  const z=[...ZONES.values()].find(x=>x.kind==='coastal'&&x.land.length);
+  const port=z.land[0],uid=Object.keys(UNIT_BY_ID).find(id=>UNIT_BY_ID[id]?.naval);
+  const fleet={id:'fleet',owner:'observer',territoryId:z.id,units:{[uid]:1}};
+  state.armies.fleet=fleet;
+  state.territories[port].owner='observer';state.cities[port]={buildings:['harbor']};
+  state.research={observer:{known:[]}};
+  assert.equal(isArmyInSupply(state,fleet),false);
+  state.research.observer.known=['sailing'];
+  assert.deepEqual(armySupplyStatus(state,fleet),{supplied:true,kind:'sea',path:[z.id,port]});
+  state.cities[port].siege={};assert.equal(isArmyInSupply(state,fleet),false);
+  delete state.cities[port].siege;
+  state.territories[port].owner='ally';state.diplomacy['ally|observer']={status:'alliance'};
+  assert.equal(isArmyInSupply(state,fleet),true);
+  state.diplomacy['ally|observer'].status='peace';assert.equal(isArmyInSupply(state,fleet),false);
 });
