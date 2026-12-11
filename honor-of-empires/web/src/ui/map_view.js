@@ -42,7 +42,7 @@ import { roadLine, followRoads } from '../sim/roadnet.js';
 import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
-import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
+import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, spriteZoomFactor, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { SPRITE_STANDARDS, isPhase8Sprite, cityFootprint, townFootprint, improvementFootprint } from './phase8_sprite_manifest.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
@@ -723,7 +723,7 @@ export class MapView {
     // labels, armies and order arrows in screen space
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.hits = []; this.badges=[];this.activeBattleMarkers=[];this.battleMarkers=[]; this.fxFlows = []; this.fxRoutes = []; this.fxSieges = []; this.fxBattles = []; this.fxShields = []; this.fxWarfare = []; this.selPos = null;
-    const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM;
+    const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
     if(!politicalOverview){
     this.drawRoads(ctx, vis);
     this.drawTowns(ctx, vis, s);
@@ -767,7 +767,7 @@ export class MapView {
   /** A tappable thing on the map: tapping it opens its pop-up. */
   hit(x, y, r, info) { this.hits.push({ x, y, r, info }); }
   /** Army sprite scale with zoom (also used to space armies beside a city). */
-  armyScale() { return Math.max(0.75, Math.min(1.5, 0.62 + this.cam.z * 0.08)); }
+  armyScale() { return Math.max(0.75, 0.62 + Math.min(7,this.cam.z) * 0.08)*spriteZoomFactor(this.cam.z); }
   /** A city's works (0.32 map package): defences, hubs, port, farms, lumber, quarry, mine on a known deposit, factory…
    *  and the besiegers' camp. Mid zoom: a row of small icons under the city's name; close in: the buildings themselves
    *  around the city. Out of sight, nothing: only the city as last seen is remembered. */
@@ -813,9 +813,9 @@ export class MapView {
         const info = camp ? { kind: 'siege', tid: g.id, img } : mega ? { kind: 'megaproject', tid: g.id, img, ids: mega, title } : { kind: 'works', tid: g.id, type, ids, img };
         if (sa > 0) {
           const [ox, oy] = SLOTS[i]; const p8=isPhase8Sprite(img), w = p8 ? this.cityWidth(g,{level:1},s)*improvementFootprint(type) : camp ? iw * 1.15 : iw, h = w * img.height / img.width;
-          const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5 + h * 0.5;
+          const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5;
           const top=by-h*(p8?SPRITE_STANDARDS.anchorY:1);
-          ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, cx - w / 2, top, w, h); ctx.restore();
+          ctx.save(); ctx.globalAlpha = sa; ctx.fillStyle='rgba(10,8,5,.22)';ctx.beginPath();ctx.ellipse(cx,by,w*.40,Math.max(1.5,w*.09),0,0,Math.PI*2);ctx.fill();ctx.drawImage(img, cx - w / 2, top, w, h); ctx.restore();
           if (sa >= 0.5) this.hit(cx, top+h*.5, Math.max(9, w * 0.42), info);
         }
         if (ia > 0) {
@@ -992,7 +992,7 @@ export class MapView {
         if(p.x< -50||p.x>this.CW+50||p.y< -50||p.y>this.CH+50)continue;
         const img=z>=CITY_MODEL_ZOOM?citySprite(civ,g.id,city):null;
         const p8=isPhase8Sprite(img), cap=civ.capitalId===g.id;
-        const w=p8?Math.min(44,this.cityWidth(g,{level:1},s)*cityFootprint(city.level,cap),g.inner*s*.72):this.cityWidth(g,city,s);
+        const w=p8?Math.min(44*spriteZoomFactor(z),this.cityWidth(g,{level:1},s)*cityFootprint(city.level,cap),g.inner*s*.72):this.cityWidth(g,city,s);
         const h=img&&img.width?w*img.height/img.width:0;
         entries.push({id:g.id,g,city,civ,seen,cap:civ.capitalId===g.id,level:city.level||1,x:p.x,y:p.y,width:w,height:h,hasArt:!!img,img,anchorY:p8?SPRITE_STANDARDS.anchorY:undefined});
       }
@@ -1098,7 +1098,7 @@ export class MapView {
           const r = r0 * (0.75 + 0.25 * shown.level);
           const city = st.cities?.[g.id];
           const parentWidth = z < 3.2 ? 2*this.cityIconR(city || {level:1},civ?.capitalId === g.id) : this.cityWidth(g,city,s);
-          const p8=isPhase8Sprite(art.base), w = p8 ? Math.min(40,this.cityWidth(g,{level:1},s)*townFootprint(shown.level)) : townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
+          const p8=isPhase8Sprite(art.base), w = p8 ? Math.min(40*spriteZoomFactor(z),this.cityWidth(g,{level:1},s)*townFootprint(shown.level)) : townWidth(z,shown.level,parentWidth), x = p.x, y = p.y;
           ctx.save();
           // Preserve a small owner-color road marker, including while art loads.
           ctx.beginPath(); ctx.ellipse(x,y,Math.max(3,w*.30),Math.max(2,w*.11),0,0,Math.PI*2);
@@ -1367,7 +1367,7 @@ export class MapView {
   drawArmies(ctx, s) {
     const st = this.state; this.badges = []; if (!st) return;
     const z = this.cam.z;
-    if(z<CITY_DOT_ZOOM&&this.mode==='political')return;
+    if(z<CITY_DOT_ZOOM&&this.mode==='political'&&!this.isTargeting?.())return;
     const byTerr = new Map();
     for (const a of Object.values(st.armies)) { if (a.owner !== st.playerCivilizationId && !this.isVisible(a.territoryId)) continue; if (!byTerr.has(a.territoryId)) byTerr.set(a.territoryId, []); byTerr.get(a.territoryId).push(a); }
     for (const [tid, list] of byTerr) {
