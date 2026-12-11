@@ -195,25 +195,31 @@ export function grantArmyExperience(army, won, intensity = 1) {
  * (1.0 manpower unit = 1,000 recruits). Dilutes veteran XP slightly if massive rookie replacements arrive.
  */
 export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0) {
-  for (const army of Object.values(state.armies || {})) {
+  const holders=Object.values(state.armies||{}).map(army=>({army,owner:army.owner,satellite:false}));
+  for(const [owner,space] of Object.entries(state.space||{})){
+    if(!state.civilizations?.[owner]?.alive||!state.research?.[owner]?.known?.includes('orbital_mechanics'))continue;
+    for(const col of space.colonies||[])if(col.arriveTurn<=state.turn&&col.level>=2)holders.push({army:col,owner,satellite:true});
+  }
+  for (const {army,owner,satellite} of holders) {
     if (!army?.hp || !army.units) continue;
     const t = state.territories?.[army.territoryId];
-    if (!t || t.owner !== army.owner) continue;
+    if (!satellite&&(!t || t.owner !== owner)) continue;
     const city = state.cities?.[army.territoryId];
     if (city?.siege) continue;
-    const res = state.resources?.[army.owner];
+    const res = state.resources?.[owner];
     if (!res || (res.manpower || 0) <= 0.01) continue;
 
     const hasBarracks = !!city?.buildings?.includes('barracks');
-    const bonus = Math.max(0,Math.min(0.12,Number(bonusRate(army))||0));
-    const healRate = (hasBarracks ? 0.35 : 0.22) + (bonus && isArmyInSupply(state,army) ? bonus : 0);
+    const bonus = satellite?0:Math.max(0,Math.min(0.12,Number(bonusRate(army))||0));
+    const healRate = (satellite ? 0.22 : hasBarracks ? 0.35 : 0.22) + (bonus && isArmyInSupply(state,army) ? bonus : 0);
 
     for (const [u, n] of Object.entries(army.units)) {
       if (n <= 0) continue;
       const curHp = army.hp[u] ?? 1;
       if (curHp >= 0.999) { army.hp[u] = 1; continue; }
       const d = UNIT_BY_ID[u];
-      if (!d) continue; if (d.naval && !city?.buildings?.includes('harbor')) continue;
+      if (!d) continue; if (d.naval && !satellite && !city?.buildings?.includes('harbor')) continue;
+      if(satellite&&d.requires&&!state.research?.[owner]?.known?.includes(d.requires))continue;
       const menPerUnit = Number(typeof menPerUnitFn === 'function' ? menPerUnitFn(u) : 0);
       if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
