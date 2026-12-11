@@ -58,7 +58,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     const rel = state.diplomacy?.[[civId, o.id].sort().join('|')];
     if (rel && (rel.status === 'alliance' || rel.overlord === civId)) partners++;
   }
-  const dipPct = living.length ? (partners / living.length) * 100 : 100;
+  const dipPct = living.length ? (partners / living.length) * 100 : 0;
   const inf = state.resources?.[civId]?.influence || 0;
 
   const eraIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;

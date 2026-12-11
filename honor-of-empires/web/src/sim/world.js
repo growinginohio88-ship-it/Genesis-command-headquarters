@@ -243,7 +243,7 @@ export function generateWorld({ seed, aiDensity = 'Medium', difficulty = 'Classi
     const id = `civ-ai-${String(i + 1).padStart(3, '0')}`;
     const hue = nation?.color ? Number.parseInt(nation.color.slice(1, 3), 16) * 360 / 255 : (culture.hue + (culturesCount[culture.id] * 37) + rng.int(20)) % 360;
     civs[id] = makeCiv({ id, displayName: name, cultureId: culture.id, people: nation?.people ?? peopleOfLand(t), hue, sat: nation ? 48 : 38 + rng.int(25), light: nation ? 52 : 46 + rng.int(14), isPlayer: false, rng, difficulty });
-    const archId = pickAiArchetype(aiMix, rng);
+    const archId = pickAiArchetype(aiMix, rng, nation);
     civs[id].aiArchetype = archId;
     const wm = AI_ARCHETYPES[archId]?.warMult ?? 1;
     if (civs[id].ai) civs[id].ai.aggression = Math.max(0.12, Math.min(0.98, civs[id].ai.aggression * wm));
@@ -320,7 +320,7 @@ export function generateDatedWorld({seed,difficulty,startEra,selectedNationId,ai
     const id='civ-ai-'+String(Object.keys(civs).length+1).padStart(3,'0');
     const t=terr(n.capitalId),c=makeCiv({id,displayName:n.name,cultureId:t.cultureId,people:n.people,hue:rng.int(360),rng,difficulty});
     applyDatedIdentity(c,n,startEra);c.capitalId=n.capitalId;
-    c.aiArchetype=pickAiArchetype(aiMix,rng);civs[id]=c;
+    c.aiArchetype=pickAiArchetype(aiMix,rng,n);civs[id]=c;
     for(const tid of n.territories)if(!reserved.has(tid))owners.set(tid,id);
   }
   return {civs,owners,playerTerritories:[...reserved],eligible:[selected.capitalId],generation:{placement:'Dated',year:selected.year,actualAiTerritories:owners.size,sourceAssigned:DATED_CROSSWALK[startEra].assigned}};
@@ -379,7 +379,7 @@ export function generateConfiguredWorld({seed,aiDensity,difficulty,startEra,sele
     const t=terr(id),culture=CULTURE_BY_ID[t.cultureId],key='civ-ai-'+String(Object.keys(civs).length+1).padStart(3,'0');
     const name=nation?.name||nameFor(t);usedNames.add(name);
     const c=makeCiv({id:key,displayName:name,cultureId:culture.id,people:nation?.people||peopleOfLand(t),hue:rng.int(360),isPlayer:false,rng,difficulty});
-    c.aiArchetype=pickAiArchetype(aiMix,rng);const wm=AI_ARCHETYPES[c.aiArchetype]?.warMult??1;
+    c.aiArchetype=pickAiArchetype(aiMix,rng,nation);const wm=AI_ARCHETYPES[c.aiArchetype]?.warMult??1;
     c.ai.aggression=Math.max(.12,Math.min(.98,c.ai.aggression*wm));
     if(nation)applyRosterIdentity(c,nation,startEra);
     else {c.proceduralRealm=true;if(startEra!=='ancient')c.government=nationGovernment({gov:'GOV_CHIEFDOM'},startEra);}

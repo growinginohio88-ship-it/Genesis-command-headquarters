@@ -76,7 +76,17 @@ export function knownEnemyTerritories(state, civId, enemyIds, owned) {
 const ROLE_WEIGHT = { inf: 0.34, ranged: 0.18, spear: 0.14, cav: 0.14, lightcav: 0.06, elephant: 0.04, art: 0.1, armor: 0.22, at: 0.08, gunship: 0.05, aa: 0.04 };
 function chooseUnit(s, id, units, enemies, jitter, idx = null) {
   if (!units.length) return null;
-  const byRole = {}; for (const u of units) if (u.role !== 'siege') { const cur = byRole[u.role]; if (!cur || u.attack + u.defense > cur.attack + cur.defense) byRole[u.role] = u; }
+  // Strength alone favors expensive elite units even when an affordable regiment is better.
+  const stocks = s.resources[id] || {};
+  const ratings = new Map();
+  const scoreUnit = u => {
+    if (ratings.has(u.id)) return ratings.get(u.id);
+    const costs = unitCost(s, id, u.id);
+    const burden = Object.entries(costs).reduce((v,[k,n]) => v + n * (k === 'gold' ? 1 : 0.6) * (1 + Math.min(2, n / Math.max(1, stocks[k] || 0))), 0) + unitManpower(u.id) * 18;
+    const score = (u.attack + u.defense) / Math.pow(Math.max(1, burden), 0.30);
+    ratings.set(u.id, score); return score;
+  };
+  const byRole = {}; for (const u of units) if (u.role !== 'siege') { const cur = byRole[u.role]; if (!cur || scoreUnit(u) > scoreUnit(cur)) byRole[u.role] = u; }
   const mine = {}, theirs = {}; let line = 0, sup = 0;
   const myArmyList = idx ? (idx.armiesByOwner.get(id) || []) : Object.values(s.armies).filter(a => a.owner === id);
   for (const a of myArmyList) {
@@ -543,6 +553,8 @@ export function planAI(s, expectedTurn) {
     // Build 3.9: AI acts within diplomatic reason — wars require genuine diplomatic breakdown (or warlike personality + soured relations),
     // and nations denounce rivals to telegraph hostility before attacking.
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
+    const distantRival = frontRunner && frontRunner !== id && !neigh.has(frontRunner) && s.diplomacy?.[pairKey(id, frontRunner)] && frRel.status === 'peace';
+    if (!civ.isTribe && distantRival && (frRel.opinion || 0) < 0 && (frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && jitter('distant-rival') < 0.1 * D.rivalry) emit({type:'diplomacy',action:'denounce',targetCivId:frontRunner});
     const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
       && KP(frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;

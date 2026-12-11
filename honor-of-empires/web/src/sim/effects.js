@@ -120,9 +120,9 @@ export function stepCost(state, civId, a, b) {
 /** Maximum number of trade agreements a nation can hold. */
 export function tradeCapacity(state, civId) {
   if (!knows(state, civId, 'currency')) return 0;
-  let markets = 0, harbors = 0, guilds = 0;
-  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) { if (c.buildings.includes('market')) markets++; if (c.buildings.includes('harbor')) harbors++; if (c.buildings.includes('guild_hall')) guilds++; }
-  return TRADE.baseRoutes + guilds + (knows(state, civId, 'mercantilism') ? 1 : 0) + (Object.values(state.organisations || {}).some(o => o.kind === 'trade' && o.members.includes(civId)) ? 1 : 0) + Math.floor(markets / TRADE.perMarkets) + (harbors ? TRADE.harborBonus : 0) + (knows(state, civId, 'trade_networks') ? TRADE.networksBonus : 0) + townTradeRoutes(state, civId);
+  let markets = 0, harbors = 0, guilds = 0, exchanges = 0;
+  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) { if (c.buildings.includes('market') || c.buildings.includes('stock_exchange')) markets++; if (c.buildings.includes('stock_exchange')) exchanges++; if (c.buildings.includes('harbor')) harbors++; if (c.buildings.includes('guild_hall')) guilds++; }
+  return TRADE.baseRoutes + guilds + exchanges + (knows(state, civId, 'mercantilism') ? 1 : 0) + (Object.values(state.organisations || {}).some(o => o.kind === 'trade' && o.members.includes(civId)) ? 1 : 0) + Math.floor(markets / TRADE.perMarkets) + (harbors ? TRADE.harborBonus : 0) + (knows(state, civId, 'trade_networks') ? TRADE.networksBonus : 0) + townTradeRoutes(state, civId);
 }
 export function tradeAgreements(state, civId) {
   return Object.entries(state.diplomacy).filter(([k, r]) => r.trade && k.split('|').includes(civId)).map(([k]) => k.split('|').find(x => x !== civId));
