@@ -467,6 +467,7 @@ function validateBody(o, state, civ, dup) {
     }
     case 'assault': {
       const a = state.armies[o.armyId]; if (!a || a.owner !== o.civId) return 'Unknown army';
+      if(o.delegatedCommand&&!delegatedCommandActive(state,a))return 'Delegated command is no longer active';
       const city = state.cities[a.territoryId];
       if (!city?.siege || city.siege.by !== o.civId) return 'This army is not besieging a city';
       if (a.order?.assault) return 'Already storming';
@@ -477,6 +478,7 @@ function validateBody(o, state, civ, dup) {
     case 'army_move': {
       const a = state.armies[o.armyId];
       if (!a || a.owner !== o.civId) return 'Unknown army';
+      if(o.delegatedCommand&&!delegatedCommandActive(state,a))return 'Delegated command is no longer active';
       if (!['move', 'attack', 'defend', 'raid', 'retreat'].includes(o.stance)) return 'Unknown command';
       if (!state.territories[o.targetId] && !ZONES.has(o.targetId)) return 'Unknown destination';
       if (dup(p => p.armyId === o.armyId)) return 'This army already has an order this turn';
@@ -883,7 +885,7 @@ export function applyOrder(state, o, ctx) {
     }
     case 'disband': { const a = state.armies[o.armyId]; const mp = menOf(a.units) / 1000 * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
-    case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy' }; break; }
+    case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }
     case 'assign_gp': assignGreatPerson(state, o); break;
     case 'set_army_auto': { const a=state.armies[o.armyId]; if(o.enabled){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
     case 'set_automation': { const t = state.territories[o.territoryId]; t.automation = !!o.enabled; if (o.priorities) t.priorities = { ...o.priorities }; break; }
@@ -936,10 +938,16 @@ export function releaseGeneral(state, army) {
   if (army.generalId && state.greatPeople[army.generalId]) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
   for (const jid of (army.juniorIds || [])) { const jgp = state.greatPeople?.[jid]; if (jgp && jgp.assignment === army.id) { jgp.role = 'none'; jgp.assignment = null; } }
 }
+/** Only a living, assigned commander may continue delegated operations. */
+export function delegatedCommandActive(state, army) {
+  const gp=state.greatPeople?.[army?.generalId];
+  return !!(army?.auto&&gp?.alive&&gp.civId===army.owner&&gp.role==='general'&&gp.assignment===army.id);
+}
 /** Manual commands take precedence over delegated front orders. */
 export function reclaimArmyCommand(state, army) {
   army.auto = false;
   army.battleControl = 'command';
+  if(army.order?.delegatedCommand&&army.order.stance!=='retreat')army.order=null;
   for (const f of Object.values(state.fronts || {})) if(f.delegated && f.owner===army.owner && f.armies.includes(army.id)) { f.armies=f.armies.filter(id=>id!==army.id); if(army.order?.stance!=='retreat')army.order=null; }
 }
 export function assignGreatPerson(state, o) {
