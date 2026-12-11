@@ -791,7 +791,7 @@ export function planAI(s, expectedTurn) {
   for (const civ of Object.values(s.civilizations).filter(c => c.alive && c.isPlayer)) {
     const id = civ.id, enemies = enemiesNow(s, id).map(([k]) => k.split('|').find(x => x !== id)); let n = 0;
     if (!enemies.length) continue;
-    const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
+    const emit = (o) => { const order = { orderId: `auto-${expectedTurn}-${id}-${String(n++).padStart(3, '0')}`, expectedTurn, civId: id, ...o, ...(o.type==='army_move'||o.type==='assault'?{delegatedCommand:true}:{}) }; if (validateOrder(order, s, orders) === true) { orders.push(order); return true; } return false; };
     const enemyTerr = knownEnemyTerritories(s, id, enemies, owned), mineT = owned.get(id) || [];
     const assigned = new Set();
     if(knows(s,id,'telegraph')) for(const enemy of enemies.sort()){
