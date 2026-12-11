@@ -2,7 +2,7 @@
  * Unknown orders are major by default; only explicitly recognized routine work can execute without approval.
  * Spending at least 25% of any current resource stock also requires approval (initial balance threshold).
  */
-const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units']);
+const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town']);
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}) {
   if (order.type === 'diplomacy') return 'diplomacy:' + keyPart(order.action);
@@ -27,7 +27,7 @@ function record(state, civId) {
   for (const [k, until] of Object.entries(a.declined)) if (until < state.turn) delete a.declined[k];
   return a;
 }
-export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null) {
+export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null, sourceTerritory = null) {
   if (civId !== state.playerCivilizationId) return true;
   const category = automationCategory(order, cost, state.resources?.[civId]);
   if (!category) return true;
@@ -36,7 +36,7 @@ export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceS
   const { civId: ignoredCiv, expectedTurn, orderId, ...payload } = order;
   const signature = category + ':' + JSON.stringify(Object.entries(payload).sort(([a],[b]) => a.localeCompare(b)));
   if ((a.declined[signature] ?? -1) >= state.turn || a.requests.some(r => r.id === signature)) return false;
-  if (a.requests.length < 12) a.requests.push({ id: signature, category, payload, sourceSeat, cost: { ...cost }, created: state.turn, expires: state.turn + 3 });
+  if (a.requests.length < 12) a.requests.push({ id: signature, category, payload, sourceSeat, sourceTerritory, cost: { ...cost }, created: state.turn, expires: state.turn + 3 });
   return false;
 }
 /** Called only after a player accepts a currently legal order, or explicitly declines it. */
