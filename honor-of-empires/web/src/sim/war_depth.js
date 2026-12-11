@@ -7,7 +7,7 @@
  *  5. 1-Tap Army Battle Plans (Standard, Flank & Encircle, Hold the Line, Shock Assault)
  */
 import { terr } from './world.js';
-import { zonesOf, isZone } from './sea.js';
+import { zonesOf, isZone, navalSupplyPath } from './sea.js';
 import { UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { civMods } from './effects.js';
 /** How fast war exhaustion builds for this nation (governments, laws, leaders, techs: warExhaustionPct). */
@@ -55,7 +55,7 @@ export function armySupplyStatus(state, army) {
   if (!tid) return result(false,'unknown');
   const territory=state.territories?.[tid];
   if (!isZone(tid) && (territory?.orbitalBlockadeUntil || 0) > (state.turn || 0)) return result(false,'orbital_blockade',[tid]);
-  if (isZone(tid)) return result(true,'at_sea',[tid]);
+  if (isZone(tid)) {const path=navalSupplyPath(state,army.owner,tid);return path?result(true,'sea',path):result(false,'cut',[tid]);}
   const units=army.units||{};
   if ((units.orbital_logistics_u||0)>0) return result(true,'orbital',[tid]);
   const cid=army.owner;
@@ -68,7 +68,10 @@ export function armySupplyStatus(state, army) {
   for(const fleet of Object.values(state.armies||{})){
     if(fleet.owner!==cid||!zones.includes(fleet.territoryId))continue;
     const active=Object.entries(fleet.units||{}).filter(([,n])=>n>0);
-    if(active.length&&active.every(([u])=>UNIT_BY_ID[u]?.naval))return result(true,'sea',[tid,fleet.territoryId]);
+    if(active.length&&active.every(([u])=>UNIT_BY_ID[u]?.naval)){
+      const path=navalSupplyPath(state,cid,fleet.territoryId);
+      if(path)return result(true,'sea',[tid,...path]);
+    }
   }
   const hasLog=Object.keys(units).some(u=>units[u]>0&&LOGISTICS_IDS.has(u));
   const roadBonus=(territory?.roads||0)>=1?1:0;
