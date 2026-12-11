@@ -194,11 +194,12 @@ export function restlessnessCauses(state, t, civ) {
   if ((t.integration ?? 100) < 100) rows.push({ label: `Not yet integrated (${Math.round(t.integration ?? 100)}%)`, value: round1((100 - (t.integration ?? 100)) / 20) });
   if (t.cultureId && capCulture && t.cultureId !== capCulture) rows.push({ label: 'Another culture than the capital', value: 2 });
   if (civ.faith && t.faith && t.faith !== civ.faith) rows.push({ label: 'Another faith than the state', value: 1.5 });
-  if (!troopsIn(state, t)) rows.push({ label: 'No troops or garrison', value: 2 });
+  const troops=troopsIn(state,t);
+  if (!troops) rows.push({ label: 'No troops or garrison', value: 2 });
   const gp=state.greatPeople?.[t.governorId];
   if (!gp||gp.alive===false||gp.civId!==t.owner) rows.push({ label: 'No governor', value: 1 });
   else rows.push({ label: 'Governor maintains order', value: -1.5 });
-  if (troopsIn(state,t)) rows.push({ label: 'Local defensive forces', value: -1 });
+  if (troops) rows.push({ label: 'Local defensive forces', value: -1 });
   if ((t.autonomyUntil||0)>(state.turn||0)) rows.push({label:'Regional autonomy',value:-3});
   if (t.devastation) rows.push({ label: `Devastation (${Math.round(t.devastation)})`, value: round1(t.devastation / 20) });
   return rows;
@@ -305,6 +306,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     // path to rebellion instead of an indefinitely unlucky random roll.
     const candidates=[];
     for(const t of owned){
+      if(stab>=70||t.revolt||martial||(t.autonomyUntil||0)>now){delete t.revoltRisk;continue;}
       const score=restlessness(state,t,civ),pressure=localRevoltPressure(state,t,civ);
       const local=stab>=REBELS.threshold&&pressure>0&&stab-pressure<35;
       const dangerous=!t.revolt&&!martial&&(t.autonomyUntil||0)<=now&&score>=REBELS.minScore&&(stab<REBELS.threshold||local);
@@ -337,6 +339,16 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
       const ripe = owned.filter(t => t.revolt && (t.revolt.idle || 0) >= SEPARATISTS.revoltTurns && canSecede(state, t, civ));
       if (ripe.length) secede(state, civ, ripe, { say, relation, declareWar, spawnArmy });
     }
+  }
+  // Opposition without active forces, provinces or a live revolt must not remain a phantom rival.
+  for(const rebel of Object.values(state.civilizations)){
+    if(!rebel.alive||!rebel.isRebel)continue;
+    if(Object.values(state.territories).some(t=>t.owner===rebel.id||(t.revolt&&t.revolt.civId===rebel.parentCivId)))continue;
+    if(Object.values(state.armies).some(a=>a.owner===rebel.id&&unitCount(a.units)>0))continue;
+    rebel.alive=false;
+    const parent=state.civilizations[rebel.parentCivId];
+    if(parent?.rebelFactionId===rebel.id)delete parent.rebelFactionId;
+    for(const k of Object.keys(state.diplomacy||{}))if(k.split('|').includes(rebel.id))delete state.diplomacy[k];
   }
 }
 
