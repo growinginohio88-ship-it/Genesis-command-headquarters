@@ -553,10 +553,11 @@ export function createInitialState({ seed, settings, playerName, people, homelan
   else if (selectedRosterNation) applyRosterIdentity(player, selectedRosterNation, start.era.id);
   if (settings.customColorHex && /^#[0-9a-fA-F]{6}$/.test(settings.customColorHex)) {
     const cc = rgbHexToHsl(settings.customColorHex);
-    if (cc) player.color = cc;
+    if (cc) { player.color = cc; player.customBanner = true; }
   }
   if (settings.customFlagMotif && typeof settings.customFlagMotif === 'string' && settings.customFlagMotif.trim()) {
     player.flagDescription = settings.customFlagMotif.trim().slice(0, 64);
+    player.customBanner = true;
   }
   if (Array.isArray(settings.customTraits) && settings.customTraits.length) player.customTraits = settings.customTraits.slice(0, 2);
   player.capitalId = homelandId;
