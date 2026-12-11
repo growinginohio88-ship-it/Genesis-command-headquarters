@@ -2749,16 +2749,17 @@ export class GameUI {
     const request = automationRequests(this.st,pid).find(x=>x.id===id);
     if (!request) { this.toast('Request has expired.'); onDone?.(); return; }
     const order = request.payload;
-    const legal = (!request.sourceSeat || isCouncilAuto(this.st,pid,request.sourceSeat)) ? this.probe(order) : 'The requesting office is no longer automated.';
+    const sourceActive = req => (!req.sourceSeat||isCouncilAuto(this.st,pid,req.sourceSeat)) && (!req.sourceTerritory || (this.st.territories[req.sourceTerritory]?.owner===pid && autoState(this,'terr',req.sourceTerritory).on));
+    const legal = sourceActive(request) ? this.probe(order) : 'The requesting official is no longer automated.';
     const target = this.st.civilizations?.[order.targetCivId]?.displayName || this.st.cities?.[order.territoryId]?.name || this.st.armies?.[order.armyId]?.name || '';
     const action = String(order.action || order.decisionId || order.opId || order.type).replace(/_/g,' ');
     const cost = legal===true ? orderCost(this.st,{...order,civId:pid}) : request.cost;
-    const detail = '<p class="note">Your '+esc(request.sourceSeat || 'official')+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
+    const detail = '<p class="note">Your '+esc(request.sourceSeat || (request.sourceTerritory?'governor':'official'))+' requests: <b>'+esc(action)+'</b>'+ (target?' · '+esc(target):'')+'.</p><p class="note">Current cost: '+esc(costText(cost)||'None')+'</p>';
     let dialog;
     const decline = () => { const res=this.s.commitImmediate(d=>resolveAutomationRequest(d,pid,id,false)); if(!res.ok)this.toast(res.reason||'Request expired.',true); onDone?.(); };
     const accept = () => {
       const fresh=automationRequests(this.st,pid).find(x=>x.id===id);
-      if (!fresh || (fresh.sourceSeat&&!isCouncilAuto(this.st,pid,fresh.sourceSeat))) {this.toast('Request is no longer active.',true);onDone?.();return;}
+      if (!fresh || !sourceActive(fresh)) {this.toast('Request is no longer active.',true);onDone?.();return;}
       const check=this.probe(fresh.payload);
       if(check!==true){this.toast(String(check),true);onDone?.();return;}
       const updatedCost=orderCost(this.st,{...fresh.payload,civId:pid});
@@ -2835,7 +2836,7 @@ export class GameUI {
     const cities=Object.values(st.territories||{}).filter(t=>t.owner===pid&&t.governorId&&st.greatPeople?.[t.governorId]?.alive);
     const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!isFleet(a)&&a.generalId&&st.greatPeople?.[a.generalId]?.alive);
     const row=(name,kind,id,on)=>'<div class="row"><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';
-    let html='<p class="note">Appointed officials manage routine work. Important proposals require approval unless you allow that decision type.</p><div class="sec">PENDING APPROVALS</div>';
+    let html='<p class="note">Appointed officials manage routine work. Important proposals require approval unless you allow that decision type.</p><div class="acts"><button class="act" data-am="bulk-on">AUTO ALL AVAILABLE</button><button class="act" data-am="bulk-off">PAUSE ALL</button></div><div class="sec">PENDING APPROVALS</div>';
     html+=requests.length?requests.map((q,i)=>'<div class="row"><div class="main"><b>'+esc(q.category.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="request" data-id="'+i+'">REVIEW</button></div>').join(''):'<p class="note">No decisions awaiting approval.</p>';
     html+='<div class="sec">COUNCIL</div>'+ (active.length?active.map(seat=>row(councilSeatTitle(st,pid,seat.id),'seat',seat.id,isCouncilAuto(st,pid,seat.id))).join(''):'<p class="note">Appoint an eligible official to delegate.</p>');
     html+='<div class="sec">CITIES</div>'+ (cities.length?cities.map(t=>row(st.cities?.[t.id]?.name||t.id,'city',t.id,autoState(this,'terr',t.id).on)+'<details class="auto"><summary>PRIORITIES</summary>'+['growth','food','industry','wealth','construction','military'].map(k=>'<label class="slider">'+esc(k)+'<input type="range" min="0" max="5" value="'+(t.priorities?.[k]??this.player().automationDefaults?.[k]??3)+'" data-am-pr="'+k+'" data-t="'+esc(t.id)+'"></label>').join('')+'</details>').join(''):'<p class="note">No appointed governors.</p>');
@@ -2849,6 +2850,12 @@ export class GameUI {
       dialog.remove();
       if(kind==='request'){this.showAutomationRequest(requests[Number(id)]?.id,()=>this.openAutomationManagement());return;}
       if(kind==='seat'){const res=this.s.commitImmediate(d=>toggleCouncilAuto(d,pid,id));if(!res.ok)this.toast(res.reason||'Cannot change automation.',true);}
+      if(kind==='bulk-on'||kind==='bulk-off'){
+        const on=kind==='bulk-on';
+        this.s.commitImmediate(d=>{for(const seat of active)if(isCouncilAuto(d,pid,seat.id)!==on)toggleCouncilAuto(d,pid,seat.id);return {ok:true};});
+        this.s.batch(()=>{for(const [type,key,items,k] of [['set_automation','territoryId',cities,'terr'],['set_army_auto','armyId',armies,'army']])for(const item of items){if(autoState(this,k,item.id).on===on)continue;for(const pending of this.s.pending.filter(p=>p.type===type&&p[key]===item.id))this.s.cancel(pending.orderId);this.s.order({type,[key]:item.id,enabled:on});}});
+        this.toast('Available delegation settings updated; city and army changes take effect at End Turn.');
+      }
       if(kind==='city'||kind==='army'){const o=kind==='city'?{type:'set_automation',territoryId:id,enabled:b.dataset.on!=='1'}:{type:'set_army_auto',armyId:id,enabled:b.dataset.on!=='1'};this.order(o);}
       if(kind==='reset'||kind==='reset-all'){const category=kind==='reset'?Object.keys(permissions).sort()[Number(id)]:null;this.s.commitImmediate(d=>resetAutomationPermission(d,pid,category));}
       this.openAutomationManagement();
