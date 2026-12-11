@@ -629,11 +629,24 @@ export function availableBuildings(state, tid, pending = []) {
 import { BUILDINGS } from '../data/rules.js';
 const BUILDINGS_REF = { BUILDINGS };
 
+/** A small national industrial base, rather than a factory in every recruiting city.
+ * Only advanced fuel-dependent equipment requires it; ordinary infantry and early weapons remain available.
+ * Already fielded forces are grandfathered; their normal fuel consumption still applies.
+ */
+export function requiresIndustrialProduction(unit) {
+  return !!unit && (ERA_INDEX[unit.era]??-1)>=5 && Object.values(unit.fuel||{}).some(n=>n>0);
+}
+export function hasIndustrialProduction(state,civId) {
+  return Object.entries(state.cities||{}).some(([tid,c])=>!c.ruins&&!c.siege&&state.territories?.[tid]?.owner===civId&&c.buildings?.some(b=>b==='factory'||b==='nanoforge'));
+}
+export function industrialProductionReady(state,civId,unit) {
+  return !requiresIndustrialProduction(unit)||hasIndustrialProduction(state,civId);
+}
 /** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
  * Unique replacements, elite/specialty and levy units remain independent options. Existing troops are untouched. */
 export function obsoleteRecruitmentTarget(state,civId,id) {
   const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.specialty||uniqueUnitFor(state,civId,id))return null;
-  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if(!d.requires||knows(state,civId,d.requires))best=d;next=d.upgradesTo;}return best;
+  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d))best=d;next=d.upgradesTo;}return best;
 }
 export function availableUnits(state, civId) {
   return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&!obsoleteRecruitmentTarget(state,civId,u.id));
