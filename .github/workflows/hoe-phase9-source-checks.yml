@@ -31,3 +31,10 @@ jobs:
       - name: Campaign, save, map and military regressions
         if: always()
         run: node --experimental-default-type=module --test tests/campaign_lifecycle.test.mjs tests/saveload_acceptance.test.mjs tests/map_integrity_full.test.mjs tests/military/military_supply_acceptance.test.mjs
+
+      - name: Seeded eight-era campaign smoke and save/load
+        if: always()
+        run: node --experimental-default-type=module --test tests/phase9_campaign_balance.test.mjs
+      - name: Full existing module regression inventory
+        if: always()
+        run: node --experimental-default-type=module --test --test-concurrency=2 $(find tests -name '*.test.mjs' -type f ! -name 'phase9_campaign_balance.test.mjs' | sort)
