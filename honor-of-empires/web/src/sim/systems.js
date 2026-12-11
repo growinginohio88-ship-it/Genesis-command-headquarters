@@ -4,7 +4,7 @@ import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionStat
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, buyStrategicResource } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
-import { BATTLE_PLANS, GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
+import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel, sharedCombatProfile, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagedArmies, applyDisengagementLosses, logBattleRound } from './battle_command.js';
 import { ROUGH } from '../data/combat.js';
@@ -29,7 +29,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet } from './sea.js';
 import { planAI } from './ai.js';
@@ -1131,11 +1131,6 @@ const merge = (list) => { const u = {}; for (const a of list) for (const [k, n] 
  * Each contingent retains its own health, veterancy, equipment, commander, battle
  * plan, supply, encirclement and temporary combat effects.
  */
-function battlePlanOf(s, army) {
-  // R10: a general's order for the current round (delegated armies) outranks the standing plan.
-  const plan = BATTLE_PLANS[army?.battleCommand?.plan ?? army?.battlePlan] || BATTLE_PLANS.standard;
-  return plan.requires && !knows(s, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
-}
 export function armyGroupStrength(s, civId, armies, options = {}) {
   const { opposingArmies = [], defending = false, phase = null, ...strengthOptions } = options;
   let total = 0;
@@ -1147,15 +1142,9 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
       army,
     });
     const plan = battlePlanOf(s, army);
-    const mountedShare = Object.entries(army.units || {}).reduce((sum, [unitId, count]) =>
-      sum + (UNIT_BY_ID[unitId]?.mounted || UNIT_BY_ID[unitId]?.role === 'armor' ? Math.max(0, count) : 0), 0) /
-      Math.max(1, unitCount(army.units));
-    const planPct = strengthOptions.siege ? (plan.siegePct || 0) :
-      (defending ? (plan.defPct || 0) : (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mountedShare);
-    const planMultiplier = Math.max(0.5, 1 + planPct / 100);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
     const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    total += strength * planMultiplier * phaseMultiplier * (strengthOptions.air
+    total += strength * phaseMultiplier * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }

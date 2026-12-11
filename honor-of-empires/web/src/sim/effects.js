@@ -485,6 +485,21 @@ export function counterMult(role, vsShares) {
   let m = 1; for (const [r, sh] of Object.entries(vsShares)) m += (row[r] || 0) * sh;
   return Math.max(0.35, m);
 }
+/** B975-03: the active, legal land battle plan is shared by previews, combat and casualties. */
+export function battlePlanOf(state, army) {
+  if (!army || isFleet(army) || isAirGroup(army)) return BATTLE_PLANS.standard;
+  const plan = BATTLE_PLANS[army.battleCommand?.plan ?? army.battlePlan] || BATTLE_PLANS.standard;
+  return plan.requires && !knows(state, army.owner, plan.requires) ? BATTLE_PLANS.standard : plan;
+}
+export function battlePlanStrengthMultiplier(state, army, units, { attacking, siege = false, naval = false, air = false } = {}) {
+  if (!army || naval || air) return 1;
+  const plan = battlePlanOf(state, army);
+  const land = Object.entries(units || {}).filter(([id,n]) => n > 0 && UNIT_BY_ID[id] && !UNIT_BY_ID[id].naval && !UNIT_BY_ID[id].air);
+  const total = land.reduce((sum,[,n]) => sum+n,0);
+  const mounted = land.reduce((sum,[id,n]) => sum + (UNIT_BY_ID[id].mounted || isArmorUnit(UNIT_BY_ID[id],id) ? n : 0),0);
+  const pct = (attacking ? (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mounted / Math.max(1,total) : (plan.defPct || 0)) + (siege ? plan.siegePct || 0 : 0);
+  return Math.max(0.5, 1 + pct / 100);
+}
 export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
@@ -549,12 +564,6 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
   }
-  if (army && !naval && !air && army.battlePlan && BATTLE_PLANS[army.battlePlan]) {
-    const bp = BATTLE_PLANS[army.battlePlan];
-    pct += attacking ? bp.atkPct : bp.defPct;
-    if (siege) pct += bp.siegePct || 0;
-    if (attacking && bp.cavArmorBonus && Object.keys(units || {}).some(u => units[u] > 0 && (UNIT_BY_ID[u]?.mounted || isArmorUnit(UNIT_BY_ID[u], u)))) pct += bp.cavArmorBonus;
-  }
   if (general?.goldSkill && GOLD_SKILLS[general.goldSkill]) {
     const gs = GOLD_SKILLS[general.goldSkill];
     pct += attacking ? gs.atkPct : gs.defPct;
@@ -574,7 +583,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (hasOrbitalSupremacy(state, civId)) pct += 15;
   }
-  return s * (1 + pct / 100);
+  return s * (1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
 
 export const unitCount = (units) => Object.values(units || {}).reduce((a, b) => a + b, 0);
