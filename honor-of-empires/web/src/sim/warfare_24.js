@@ -6,6 +6,7 @@
  *  - 1-Tap Strategic Resource Market (buy Iron, Coal, Oil, Uranium, Helium-3, etc. for Gold)
  */
 import { STRATEGIC_BY_ID } from '../data/resources.js';
+import { UNIT_BY_ID } from '../data/rules.js';
 
 export const AIR_MISSIONS = {
   superiority: {
@@ -78,10 +79,10 @@ export const INDUSTRIAL_DOCTRINES = {
   renaissance_guns: {id:'renaissance_guns',era:4,requires:['ballistics'],name:'Artillery Warfare',icon:'⛫',desc:'Artillery +12% strength; siege +12%.',effects:{role_art:12,siegePct:12},roleBias:{art:1.6}},
   renaissance_regulars: {id:'renaissance_regulars',era:4,requires:['standing_armies'],name:'Standing Army',icon:'🛡',desc:'Infantry +8% strength; upkeep −10%.',effects:{role_inf:8,upkeepPct:-10},roleBias:{inf:1.4}},
   industrial_mass: {id:'industrial_mass',era:5,requires:['conscription','total_war'],name:'Mass Mobilization',icon:'⚔',desc:'Infantry +12% strength; upkeep −8%.',effects:{role_inf:12,upkeepPct:-8},roleBias:{inf:1.5}},
-  modern_joint: {id:'modern_joint',era:6,requires:['combined_arms','modern_logistics'],name:'Joint Operations',icon:'⚑',desc:'Armor and infantry +10% strength; upkeep −8%.',effects:{role_armor:10,role_inf:10,upkeepPct:-8},roleBias:{armor:1.3,inf:1.3}},
-  modern_precision: {id:'modern_precision',era:6,requires:['precision_munitions'],name:'Precision Warfare',icon:'⌖',desc:'Artillery +15% strength; air power +8%.',effects:{role_art:15,airPct:8},roleBias:{art:1.5}},
-  future_networked: {id:'future_networked',era:7,requires:['neural_command'],name:'Networked Warfare',icon:'⚑',desc:'Infantry and armor +12% strength.',effects:{role_inf:12,role_armor:12},roleBias:{inf:1.3,armor:1.3}},
-  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +15%.',effects:{defensePct:15},roleBias:{inf:1.2}},
+  modern_joint: {id:'modern_joint',era:6,requires:['combined_arms','modern_logistics'],name:'Joint Operations',icon:'⚑',desc:'Armor and infantry +22% strength; upkeep −8%.',effects:{role_armor:22,role_inf:22,upkeepPct:-8},roleBias:{armor:1.3,inf:1.3}},
+  modern_precision: {id:'modern_precision',era:6,requires:['precision_munitions'],name:'Precision Warfare',icon:'⌖',desc:'Artillery +23% strength; air power +22%.',effects:{role_art:23,airPct:22},roleBias:{art:1.5}},
+  future_networked: {id:'future_networked',era:7,requires:['neural_command'],name:'Networked Warfare',icon:'⚑',desc:'Infantry and armor +25% strength.',effects:{role_inf:25,role_armor:25},roleBias:{inf:1.3,armor:1.3}},
+  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +25%.',effects:{defensePct:25},roleBias:{inf:1.2}},
 
   trench_attrition: {
     id: 'trench_attrition', era:5,
@@ -169,14 +170,29 @@ export function availableLandDoctrines(state,civId) {
   const known=new Set(state.research?.[civId]?.known||[]);
   return Object.values(INDUSTRIAL_DOCTRINES).filter(d=>d.requires.every(id=>known.has(id)));
 }
+/** Compare doctrine benefits to fielded combat power, not only the era label. */
+export function landDoctrineScore(state,civId,d,preferredId) {
+  if(!d||!d.requires.every(id=>state.research?.[civId]?.known?.includes(id)))return -Infinity;
+  const e=d.effects||{};
+  let total=0,benefit=0;
+  for(const army of Object.values(state.armies||{})) {
+    if(army.owner!==civId)continue;
+    for(const [id,count] of Object.entries(army.units||{})) {
+      const u=UNIT_BY_ID[id];
+      if(!u||u.naval||!(count>0))continue;
+      const w=count*Math.max(1,(u.attack||0)+(u.defense||0));
+      const defenseShare=army.order?.stance==='defend'?0.75:0.5;
+      const role=e['role_'+u.role]||0;
+      const atk=(isArmorUnit(u,id)?d.armorAttackPct||0:0)+(isArtilleryOrAirUnit(u,id)?d.artAirAttackPct||0:0);
+      benefit+=w*(role+(u.air?e.airPct||0:0)+atk*(1-defenseShare)+(e.defensePct||0)*defenseShare+(e.siegePct||0)*(isArtilleryOrAirUnit(u,id)?0.25:0.05));
+      total+=w;
+    }
+  }
+  const base=total?benefit/total:((d.era||0)*2);
+  return base+Math.min(4,Math.max(0,-(e.upkeepPct||0))*0.3)+Math.max(0,1-(d.casualtyMult??1))*10+(d.era||0)*0.25+(d.id===preferredId?0.5:0);
+}
 export function preferredLandDoctrine(state,civId,preferredId) {
-  const available=availableLandDoctrines(state,civId);
-  if(!available.length)return null;
-  const latest=Math.max(...available.map(d=>d.era||5));
-  const top=available.filter(d=>(d.era||5)===latest);
-  const arch=state.civilizations?.[civId]?.aiArchetype;
-  const prefs={militaristic:['future_networked','modern_precision','blitzkrieg','industrial_mass','renaissance_guns','medieval_knights','iron_mounted','bronze_mobile'],economic:['future_defense','modern_joint','industrial_mass','renaissance_regulars','medieval_levies','iron_siege','bronze_mass'],scientific:['future_networked','modern_precision','superior_firepower','renaissance_guns','medieval_defense','iron_siege','bronze_formation']};
-  return top.find(d=>d.id===preferredId)||top.find(d=>prefs[arch]?.includes(d.id))||top[0];
+  return availableLandDoctrines(state,civId).sort((a,b)=>landDoctrineScore(state,civId,b,preferredId)-landDoctrineScore(state,civId,a,preferredId)||a.id.localeCompare(b.id))[0]||null;
 }
 export function setIndustrialDoctrine(state, civId, doctrineId) {
   const civ = state.civilizations?.[civId];
