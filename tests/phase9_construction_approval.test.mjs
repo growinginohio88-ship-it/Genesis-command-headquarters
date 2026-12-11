@@ -104,7 +104,7 @@ test('education and finance modernization preserve capacity and cannot be revers
   assert.ok(!ids(s,[{type:'build',territoryId:tid,civId:pid,buildingId:'university'}]).includes('research_lab'));
 });
 
-import { occupationIntegration, occupationRecoveryMultiplier, unrestTurn } from '../honor-of-empires/web/src/sim/administration.js';
+import { occupationIntegration, occupationRecoveryMultiplier, unrestTurn, applyAdminDecisionSpecial } from '../honor-of-empires/web/src/sim/administration.js';
 import { advanceGovernance, ensureGovernance } from '../honor-of-empires/web/src/sim/governance.js';
 function unrestFixture(stability=20) {
   const [cap,province,otherCap]=MAP.ids;
@@ -151,4 +151,14 @@ test('autonomous elections resolve through actual approval and reset campaign mo
  state.turn=1;advanceGovernance(state);
  assert.equal(g.nextElectionTurn,9);assert.equal(g.electionDue,false);assert.equal(g.campaignBoost,0);
  assert.ok(g.approval>=55);assert.ok(g.partyId);
+});
+
+test('preventive autonomy resolves warned unrest without waiting for rebellion',()=>{
+ const {state,province}=unrestFixture();
+ for(let n=1;n<=2;n++){state.turn=n;unrestTurn(state);}
+ const t=state.territories[province];assert.equal(t.revoltRisk.turns,2);
+ assert.ok(applyAdminDecisionSpecial(state,'player',{special:'regional_autonomy'}));
+ assert.equal(t.revoltRisk,undefined);assert.equal(t.autonomyUntil,22);
+ for(let n=3;n<=10;n++){state.turn=n;unrestTurn(state);}
+ assert.equal(t.revolt,undefined);assert.equal(t.revoltRisk,undefined);
 });
