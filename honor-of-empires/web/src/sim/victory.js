@@ -19,7 +19,7 @@ export const WORLD_MIN_ERA = 6;
 export const VICTORY_PATHS = [
   { id: 'ascension',  name: 'Ascension',           icon: '✦', desc: 'Survive the Extinction Event through colonies beyond Earth.' },
   { id: 'domination', name: 'Imperial Domination', icon: '⚔', desc: 'Control 30% of all inhabited territories (or stand as the sole Great Power).' },
-  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Establish 3+ off-world Space Colonies and complete 1 Future Megaproject.' },
+  { id: 'exodus',     name: 'Galactic Hegemony',   icon: '🚀', desc: 'Build an off-world civilization and complete Future Megaprojects. Later starts also require developed colonies and interstellar settlements.' },
   { id: 'cultural',   name: 'Wonder & Legacy',     icon: '★', desc: 'Build 5+ World Wonders and reach 2,500+ Legacy score, in the Industrial era or later, once the world has reached the Modern era.' },
   { id: 'diplomatic', name: 'World Hegemony',      icon: '🕊', desc: 'Ally or vassalize 45%+ of living nations while holding 120+ Influence, once the world has reached the Modern era.' },
 ];
@@ -42,7 +42,10 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const domPct = (owned / Math.max(1, inhabited)) * 100;
 
   const sp = state.space?.[civId] || { colonies: [], done: [] };
-  const activeColonies = new Set((sp.colonies || []).filter(c => SPACE_BODY_BY_ID[c.body] && !SPACE_BODY_BY_ID[c.body].station && (c.arriveTurn || 0) <= (state.turn || 0)).map(c => c.body)).size;
+  const arrived=(sp.colonies||[]).filter(c=>SPACE_BODY_BY_ID[c.body]&&!SPACE_BODY_BY_ID[c.body].station&&(c.arriveTurn||0)<=(state.turn||0));
+  const activeColonies=new Set(arrived.map(c=>c.body)).size;
+  const developedColonies=new Set(arrived.filter(c=>(c.level||1)>=SPACE.maxLevel).map(c=>c.body)).size;
+  const interstellarColonies=new Set(arrived.filter(c=>SPACE_BODY_BY_ID[c.body].interstellar).map(c=>c.body)).size;
   const megas = new Set((sp.done || []).filter(id => MEGAPROJECT_BY_ID[id])).size;
 
   const builtWonders = _cache ? (_cache.wondersByCiv.get(civId) || 0) : Object.values(state.wonders?.built || {}).filter(w => w.owner === civId).length;
@@ -66,10 +69,17 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   // Conquest and extinction remain unrestricted by this pacing gate.
   const start = state.settings?.startEra ?? state.meta?.settings?.startEra;
   const lateStart=['industrial','modern','future'].includes(start);
-  const colonyGoal=lateStart?5:3, megaGoal=lateStart?2:1;
+  // Achievement-based gates, not turn numbers. A Future scenario already starts
+  // with advanced technology; it must build a mature and genuinely interstellar civilization.
+  const futureStart=start==='future';
+  const colonyGoal=futureStart?8:lateStart?6:3,megaGoal=futureStart?4:lateStart?3:1;
+  const developedGoal=futureStart?6:lateStart?4:0,interstellarGoal=futureStart?2:lateStart?1:0;
+  const share=(n,goal)=>goal?Math.min(1,n/goal):1;
+  const exodusProgress=lateStart?40*share(activeColonies,colonyGoal)+30*share(megas,megaGoal)+20*share(developedColonies,developedGoal)+10*share(interstellarColonies,interstellarGoal):60*share(activeColonies,colonyGoal)+40*share(megas,megaGoal);
   const wonderGoal=lateStart?7:5, legacyGoal=lateStart?3500:LEGACY_SCORE_TARGET;
   const allianceGoal=lateStart?60:45;
   const futureReady=civ.eraId==='future';
+  const exodusWon=futureReady&&activeColonies>=colonyGoal&&megas>=megaGoal&&developedColonies>=developedGoal&&interstellarColonies>=interstellarGoal;
   const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
 
   const paths = [
@@ -93,9 +103,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'exodus',
       name: 'Galactic Hegemony',
       icon: '🚀',
-      pct: Math.min(futureReady ? 100 : 99, Math.round(((Math.min(colonyGoal, activeColonies) / colonyGoal) * 60) + ((Math.min(megaGoal, megas) / megaGoal) * 40))),
-      detail: `${activeColonies}/${colonyGoal} off-world colonies · ${megas}/${megaGoal} megaprojects${civ.eraId === 'future' ? '' : ' · needs the Future era'}`,
-      won: futureReady && activeColonies >= colonyGoal && megas >= megaGoal,
+      pct: Math.min(exodusWon?100:99,Math.round(exodusProgress)),
+      detail: `${activeColonies}/${colonyGoal} off-world colonies · ${megas}/${megaGoal} megaprojects${lateStart?` · ${developedColonies}/${developedGoal} fully developed · ${interstellarColonies}/${interstellarGoal} interstellar`:''}${futureReady?'':' · needs the Future era'}`,
+      won: exodusWon,
     },
     {
       id: 'cultural',
