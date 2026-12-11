@@ -35,7 +35,7 @@ import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quoteReligiousMission, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
-import { automationRequests, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
+import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
 import { makePeace, capture, declareWar } from '../sim/systems.js';
@@ -480,7 +480,7 @@ export class GameUI {
       return !!report && this.canViewBattleReport(report);
     });
     const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&/war|siege|revolt|rebell|disaster|invasion|nuclear|defeat|crisis/i.test([n.kind,n.type,n.title,n.text].join(' ')));
-    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||automationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
+    if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||urgentAutomationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
     // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
     if (clearIds.length) this.s.commitImmediate(d => { d.pendingBattleReports = (d.pendingBattleReports || []).filter(x => !clearIds.includes(x)); });
@@ -524,7 +524,7 @@ export class GameUI {
     };
     const afterReport = () => {
       const next = () => { if (newAge) this.eraModal(newAge, afterWonder); else afterWonder(); };
-      const req = automationRequests(this.st,pid)[0];
+      const req = urgentAutomationRequests(this.st,pid)[0];
       if (req) this.showAutomationRequest(req.id,next); else next();
     };
     // At most one completed player-involved city event in the existing turn report.
@@ -2910,6 +2910,7 @@ export class GameUI {
     const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid&&a.generalId&&st.greatPeople?.[a.generalId]?.alive);
     const row=(name,kind,id,on)=>'<div class="row"><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';
     let html='<p class="note">Appointed officials manage routine work. Important proposals require approval unless you allow that decision type.</p><div class="acts"><button class="act" data-am="bulk-on">AUTO ALL AVAILABLE</button><button class="act" data-am="bulk-off">PAUSE ALL</button></div><div class="sec">PENDING APPROVALS</div>';
+    html+=automationOverflow(st,pid)?'<p class="note">'+automationOverflow(st,pid)+' additional proposals deferred; officials will retry if still needed.</p>':'';
     html+=requests.length?requests.map((q,i)=>'<div class="row"><div class="main"><b>'+esc(q.category.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="request" data-id="'+i+'">REVIEW</button></div>').join(''):'<p class="note">No decisions awaiting approval.</p>';
     html+='<div class="sec">COUNCIL</div>'+ (active.length?active.map(seat=>row(councilSeatTitle(st,pid,seat.id),'seat',seat.id,isCouncilAuto(st,pid,seat.id))).join(''):'<p class="note">Appoint an eligible official to delegate.</p>');
     html+='<div class="sec">CITIES</div>'+ (cities.length?cities.map(t=>row(st.cities?.[t.id]?.name||t.id,'city',t.id,autoState(this,'terr',t.id).on)+'<details class="auto"><summary>PRIORITIES</summary>'+['growth','food','industry','wealth','construction','military'].map(k=>'<label class="slider">'+esc(k)+'<input type="range" min="0" max="5" value="'+(t.priorities?.[k]??this.player().automationDefaults?.[k]??3)+'" data-am-pr="'+k+'" data-t="'+esc(t.id)+'"></label>').join('')+'</details>').join(''):'<p class="note">No appointed governors.</p>');

@@ -49,7 +49,7 @@ test('field work quotes are pure, tech-gated, and construction charges exactly o
 });
 test('large delegated construction requests deduplicate, spend nothing, and retain category permission',()=>{
   const s=fixture(), order={type:'build_field_work',armyId:'army',territoryId:tid,workId:'trenches',level:0};
-  const cost=quoteFieldWork(s,pid,tid,'trenches').cost;
+  const cost={gold:160,stone:40};
   assert.equal(automationCategory(order,cost,s.resources[pid]),'spending:build_field_work');
   assert.equal(authorizeAutomationOrder(s,pid,order,cost),false);
   assert.equal(authorizeAutomationOrder(s,pid,order,cost),false);
@@ -173,20 +173,17 @@ function missionFixture(){
  state.territories[cap].faith='REL_CATHOLIC';
  return {state,province,cap};
 }
-test('delegated mission quote is pure; approval spends nothing and authorized mission spends once',()=>{
+test('routine delegated domestic mission quote is pure and executes at its normal cost',()=>{
  const {state,province}=missionFixture();
  const before=structuredClone(state);
  const quote=quoteReligiousMission(state,'player',province);
  assert.ok(quote.ok);assert.deepEqual(quote.cost,{influence:15,gold:40});
  assert.deepEqual(state,before);
  const order={type:'religious_mission',targetId:province,foreign:false};
- assert.equal(automationCategory(order,quote.cost,state.resources.player),'spending:religious_mission');
- assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),false);
- assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),false);
- assert.equal(automationRequests(state,'player').length,1);
- assert.deepEqual(state.resources.player,before.resources.player);
- assert.ok(resolveAutomationRequest(state,'player',automationRequests(state,'player')[0].id,true,true).ok);
+ assert.equal(automationCategory(order,quote.cost,state.resources.player),null);
  assert.equal(authorizeAutomationOrder(state,'player',order,quote.cost),true);
+ assert.equal(automationRequests(state,'player').length,0);
+ assert.deepEqual(state.resources.player,before.resources.player);
  assert.ok(runReligiousAction(state,'player','send_mission',{targetId:province}).ok);
  assert.deepEqual(state.resources.player,{gold:80,influence:35});
  assert.equal(runReligiousAction(state,'player','send_mission',{targetId:province}).ok,false);

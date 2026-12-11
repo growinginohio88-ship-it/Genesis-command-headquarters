@@ -1,10 +1,13 @@
 /** Phase 9.5: player authorization for council-generated orders. Plain campaign state, no external side effects.
  * Unknown orders are major by default; only explicitly recognized routine work can execute without approval.
- * Spending at least 25% of any current resource stock also requires approval (initial balance threshold).
+ * B975-01: extraordinary spending is measured against net income with a resource-specific floor, not current stock.
+ * Routine expensive proposals are nonurgent; major decisions take priority.
  */
 const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
+const SPEND_FLOOR = Object.freeze({gold:150,wood:100,stone:100,food:100,influence:25,manpower:10});
+export const isUrgentApproval = request => !String(request.category||'').startsWith('spending:');
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
-export function automationCategory(order, cost = {}, stock = {}) {
+export function automationCategory(order, cost = {}, stock = {}, income = {}) {
   if (order.type === 'governance_action') return 'governance:' + keyPart(order.action);
   if (order.type === 'religious_mission' && order.foreign) return 'faith:foreign_mission';
   if (order.type === 'diplomacy') return 'diplomacy:' + keyPart(order.action);
@@ -12,11 +15,18 @@ export function automationCategory(order, cost = {}, stock = {}) {
   if (order.type === 'covert_op' && order.opId !== 'recon') return 'covert:' + keyPart(order.opId);
   const routine = ROUTINE.has(order.type) || (order.type === 'covert_op' && order.opId === 'recon');
   if (!routine) return 'order:' + keyPart(order.type);
-  if (Object.entries(cost).some(([id, n]) => n > 0 && n >= 0.25 * Math.max(0, stock[id] || 0))) return 'spending:' + keyPart(order.type);
+  if (Object.entries(cost).some(([id, n]) => n > Math.max(SPEND_FLOOR[id] ?? 10, 4 * Math.max(0, income[id] || 0)))) return 'spending:' + keyPart(order.type);
   return null;
 }
 export function automationRequests(state, civId) {
-  return (state.automationApproval?.[civId]?.requests || []).filter(r => r.expires >= state.turn);
+  return (state.automationApproval?.[civId]?.requests || []).filter(r => r.expires >= state.turn).sort((a,b)=>Number(isUrgentApproval(b))-Number(isUrgentApproval(a))||a.created-b.created||a.id.localeCompare(b.id));
+}
+export function automationOverflow(state,civId) {
+  const overflow=state.automationApproval?.[civId]?.overflow;
+  return overflow && overflow.turn>=state.turn-1 ? overflow.count || 0 : 0;
+}
+export function urgentAutomationRequests(state,civId) {
+  return automationRequests(state,civId).filter(isUrgentApproval);
 }
 export function automationPermissions(state, civId) {
   return state.automationApproval?.[civId]?.permissions || {};
@@ -31,14 +41,23 @@ function record(state, civId) {
 }
 export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null, sourceTerritory = null) {
   if (civId !== state.playerCivilizationId) return true;
-  const category = automationCategory(order, cost, state.resources?.[civId]);
+  const category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
   if (!category) return true;
   const a = record(state, civId);
   if (a.permissions[category] === true) return true;
   const { civId: ignoredCiv, expectedTurn, orderId, ...payload } = order;
   const signature = category + ':' + JSON.stringify(Object.entries(payload).sort(([a],[b]) => a.localeCompare(b)));
   if ((a.declined[signature] ?? -1) >= state.turn || a.requests.some(r => r.id === signature)) return false;
-  if (a.requests.length < 12) a.requests.push({ id: signature, category, payload, sourceSeat, sourceTerritory, cost: { ...cost }, created: state.turn, expires: state.turn + 3 });
+  const request={ id: signature, category, payload, sourceSeat, sourceTerritory, cost: { ...cost }, created: state.turn, expires: state.turn + 3 };
+  // Major proposals may displace a routine one; overflow remains visible, and candidates retry on later turns.
+  const limit=96;
+  if(a.requests.length<limit) a.requests.push(request);
+  else {
+    const idx=isUrgentApproval(request)?a.requests.findIndex(r=>!isUrgentApproval(r)):-1;
+    if(idx>=0){a.requests.splice(idx,1);a.requests.push(request);}
+    if(a.overflow?.turn!==state.turn)a.overflow={turn:state.turn,count:0};
+    a.overflow.count++;
+  }
   return false;
 }
 /** Called only after a player accepts a currently legal order, or explicitly declines it. */

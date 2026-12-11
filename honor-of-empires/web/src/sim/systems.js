@@ -691,6 +691,8 @@ function planStatecraftAI(s, expectedTurn, orders) {
 }
 /* ---------- 6. economy and upkeep ---------- */
 function economyAndUpkeep(s) {
+  const pid=s.playerCivilizationId;
+  const opening={...(s.resources?.[pid]||{})};
   updateTradeRoutes(s);
   for (const id of civIds(s)) {
     const y = pace(s, id);
@@ -717,6 +719,10 @@ function economyAndUpkeep(s) {
   }
   // Resolve treaty imports after every nation has produced and paid domestic costs.
   resolveStrategicEconomy(s, news(s));
+  if(s.resources?.[pid]){
+    s.automationIncome??={};
+    s.automationIncome[pid]=Object.fromEntries(Object.entries(s.resources[pid]).filter(([k,v])=>Number.isFinite(v)).map(([k,v])=>[k,Math.max(0,v-(opening[k]||0))]));
+  }
 }
 export function overlordOf(s, civId) { for (const [k, r] of Object.entries(s.diplomacy)) if (r.overlord && r.overlord !== civId && k.split('|').includes(civId)) return r.overlord; return null; }
 export function vassalsOf(s, civId) { return Object.entries(s.diplomacy).filter(([k, r]) => r.overlord === civId).map(([k]) => k.split('|').find(x => x !== civId)); }
@@ -896,7 +902,7 @@ export function governorChoose(s, t) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
       if(validateOrder({...payload,orderId:'governor-'+t.id,expectedTurn:s.turn},s,[])!==true)continue;
-      if(!permit(type,b.cost,type==='build'?{buildingId:b.id}:{}))return;
+      if(!permit(type,b.cost,type==='build'?{buildingId:b.id}:{}))continue;
       if (b.id === '__rail') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'rail', id: 'rail', yearsLeft: RAIL.years, totalYears: RAIL.years, auto: true }); return; }
       if (b.id === '__road') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years, auto: true }); return; }
       pay(s, civId, b.cost);
