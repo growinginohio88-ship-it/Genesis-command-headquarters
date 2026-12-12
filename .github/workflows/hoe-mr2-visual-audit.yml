@@ -1,0 +1,30 @@
+name: Honor of Empires — MR2 eight-era visual audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/web/**'
+      - 'tests/mr2_visual_browser.mjs'
+      - '.github/workflows/hoe-mr2-visual-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node honor-of-empires/native/tools/prepare_www.mjs
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - run: node tests/mr2_visual_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MR2-eight-era-real-ui
+          path: mr2-visual-evidence/
