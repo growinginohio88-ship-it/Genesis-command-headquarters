@@ -1,0 +1,15 @@
+// Shared voluntary peace policy. Planner and order resolver use the same rule;
+ // the observer supplies lawful strength estimates, not hidden opponent units.
+import { warGoalOf, goalHeld } from './war_goals.js';
+export function willingToSettle(s,civId,otherId,myStr,theirStr){
+ for(const x of [civId,otherId]){const m=s.civilizations[x];if(m?.isMachine&&s.turn<(m.machineUntil||0))return false;}
+ const rel=s.diplomacy?.[[civId,otherId].sort().join('|')];
+ if(rel?.status!=='war')return false;
+ const margin=(rel.warScore?.[civId]||0)-(rel.warScore?.[otherId]||0);
+ const turns=Math.max(0,s.turn-(rel.since||0)),we=s.civilizations[civId]?.warExhaustion||0;
+ const g=warGoalOf(rel);
+ if(g?.id==='independence'&&g.by===civId)return true;
+ const goalBias=g&&!g.joined&&goalHeld(s,rel)?(g.by===civId?6:3):0;
+ const pressure=turns/4+we/5+(myStr<theirStr*.6?10:0)-(myStr>theirStr*1.5?5:0)+goalBias;
+ return pressure>margin+6;
+}

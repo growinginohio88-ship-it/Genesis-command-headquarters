@@ -343,8 +343,11 @@ export function religionPressure(state, say) {
     if (!gp.alive || gp.role !== 'clergy' || !gp.assignment) continue;
     const civ = state.civilizations[gp.civId]; const t = state.territories[gp.assignment];
     if (!civ?.faith || !t) continue;
-    if (t.owner !== gp.civId && !isMissionaryFaith(civ.faith)) continue;
-    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * ((gp.tier || 1) - 1))*(1-corruptionEffects(state,gp.civId).faith));
+    if (t.owner !== gp.civId) {
+      if (!isMissionaryFaith(civ.faith)) continue;
+      if (t.owner && state.diplomacy?.[[gp.civId,t.owner].sort().join('|')]?.status === 'war') continue;
+    }
+    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * (Math.max(1,Math.min(5,Number(gp.tier)||1)) - 1))*(1-corruptionEffects(state,gp.civId).faith));
   }
 }
 

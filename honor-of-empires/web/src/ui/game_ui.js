@@ -2504,6 +2504,7 @@ export class GameUI {
       this.setPlay(0);
       const names=[r.attackerId,r.defenderId].map(id=>esc(st.civilizations[id]?.displayName||id));
       const loss=domain==='air'?`Aircraft losses: ${r.attackerLost} / ${r.defenderLost} · Unmanned: ${r.attackerUnmannedLost||0} / ${r.defenderUnmannedLost||0}`:`Fleet losses: ${Math.round(r.attackerLossShare*100)}% / ${Math.round(r.defenderLossShare*100)}%`;
+      this.playCue('battle',domain==='orbital'?'future':(r.attackerEra||r.defenderEra||this.player().eraId),{...r,domain});
       this.modal(domain==='air'?'AIR OPERATIONS':'ORBITAL ENGAGEMENT','Campaign turn '+r.turn,renderDomainReportVisual(r,domain,motion)+`<p class="note">${names[0]} vs ${names[1]} · ${r.attackerPower} / ${r.defenderPower} combat power</p><p class="note">${loss}</p><p class="note">Schematic replay of recorded results, not a simulation of individual craft.</p>`,[['CLOSE',null]]);
       return;
     }

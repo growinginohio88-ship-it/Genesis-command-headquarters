@@ -36,7 +36,8 @@ import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPe
 import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
-import { planAI } from './ai.js';
+import { planAI, knownPower } from './ai.js';
+import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
@@ -406,7 +407,7 @@ function airCombatUpdates(s, r) {
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
       if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
-        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,attackerEra:s.civilizations[aCiv]?.eraId,defenderEra:s.civilizations[bCiv]?.eraId,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
         if(s.airBattleReports.length>50) s.airBattleReports.shift();
       }
       if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
@@ -468,6 +469,10 @@ function pruneFronts(s) {
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner);
   }
 }
+// Provisional readiness thresholds: prevent commanders from automatically throwing isolated or exhausted armies into offensives.
+export function frontArmyReady(army){
+  return !army.lowSupply&&(army.morale??70)>=25&&(army.fatigue??0)<75;
+}
 export function planFronts(s) {
   const pinned = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s,e.attackerId,e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id => s.armies[id]?.territoryId === e.territoryId)));
   const sectors=Object.values(s.fronts||{});for(const f of sectors)if(!f.sectorAnchor)f.sectorAnchor=s.armies[f.armies?.[0]]?.territoryId;
@@ -493,40 +498,59 @@ export function planFronts(s) {
     const armies = f.armies.map(id => s.armies[id]).filter(a => !pinned.has(a.id) && a.order?.stance !== 'retreat').sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
     const at = (id) => terr(id);
     const near = (a, list) => list.slice().sort((x, y) => Math.hypot(at(x).lx - at(a.territoryId).lx, at(x).ly - at(a.territoryId).ly) - Math.hypot(at(y).lx - at(a.territoryId).lx, at(y).ly - at(a.territoryId).ly));
+    // Observe real units only where this commander has intelligence; use a public terrain/population baseline otherwise.
+    const visibleArmiesByTile = new Map();
+    for(const x of Object.values(s.armies)) {
+      if(isFleet(x)||isAirGroup(x)||!atWar(s,f.owner,x.owner)||!isVisibleToCiv(s,f.owner,x.territoryId))continue;
+      if(!visibleArmiesByTile.has(x.territoryId))visibleArmiesByTile.set(x.territoryId,[]);
+      visibleArmiesByTile.get(x.territoryId).push(x);
+    }
+    const estimate=new Map(enemyLine.map(tid=>{
+      const t=s.territories[tid], seen=isVisibleToCiv(s,f.owner,tid), city=seen?s.cities[tid]:null;
+      let d=1+(seen?(t.pop||0):(at(tid)?.pop||0))/12;
+      if(city)d+=unitsStrength(s,t.owner,city.garrison||{},{attacking:false,terrainId:tid,walls:effectiveWalls(city)});
+      for(const x of visibleArmiesByTile.get(tid)||[])d+=unitsStrength(s,x.owner,x.units,{attacking:false,terrainId:tid});
+      return [tid,d];
+    }));
+    const threat=new Map(frontLine.map(tid=>[tid,1+at(tid).adj.reduce((n,adj)=>n+(visibleArmiesByTile.get(adj)||[]).filter(x=>x.owner===f.enemy).reduce((v,x)=>v+unitsStrength(s,x.owner,x.units,{attacking:true}),0),0)]));
+    const load=new Map(frontLine.map(tid=>[tid,0]));
+    const defend=(a)=>{
+      const candidates=frontLine.slice().sort((x,y)=>threat.get(y)/(1+load.get(y))-threat.get(x)/(1+load.get(x))||String(x).localeCompare(String(y)));
+      const pick=candidates.find(tid=>a.territoryId===tid||findPath(s,f.owner,a.territoryId,tid,'defend'));
+      if(pick){load.set(pick,load.get(pick)+Math.max(1,unitsStrength(s,a.owner,a.units,{attacking:false,terrainId:pick})));a.order={stance:'defend',targetId:pick};}
+      else if(a.order?.stance==='attack')a.order=null; // no unreachable or stale offensive order
+    };
+    const offensive=war&&enemyLine.length&&knows(s,f.owner,'total_war')&&(f.stance==='advance'||(f.stance==='spearhead'&&knows(s,f.owner,'mechanized_warfare')));
+    const ready=offensive?armies.filter(frontArmyReady):armies;
+    if(offensive)for(const a of armies)if(!frontArmyReady(a))defend(a);
     if (f.stance === 'spearhead' && knows(s,f.owner,'total_war') && knows(s,f.owner,'mechanized_warfare') && war && enemyLine.length) {
       // Eastern Front Spearhead / Blitzkrieg: concentrate fastest Armor/Mech/Cav on the single weakest breakthrough hinge!
-      const def = (tid) => { const t = s.territories[tid], c = s.cities[tid]; let d = 1 + t.pop / 12 + (c ? unitsStrength(s, t.owner, c.garrison, { attacking: false, terrainId: tid, walls: effectiveWalls(c) }) : 0); for (const x of Object.values(s.armies)) if (x.territoryId === tid && !isFleet(x) && atWar(s, f.owner, x.owner)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: tid }); return d; };
+      const def = tid => estimate.get(tid) ?? 1;
       const sorted = enemyLine.slice().sort((x, y) => def(x) - def(y));
       const hinge1 = sorted[0], hinge2 = sorted[1] || hinge1;
-      for (let i = 0; i < armies.length; i++) {
-        const a = armies[i];
+      for (let i = 0; i < ready.length; i++) {
+        const a = ready[i];
         const fast = Object.keys(a.units || {}).some(u => UNIT_BY_ID[u]?.role === 'armor' || UNIT_BY_ID[u]?.mounted || (UNIT_BY_ID[u]?.speed || 1) >= 2);
         const tgt = fast ? (i % 3 === 2 ? hinge2 : hinge1) : (sorted[i % Math.min(3, sorted.length)] || hinge1);
         if (findPath(s, f.owner, a.territoryId, tgt, 'attack')) {
           a.order = { stance: 'attack', targetId: tgt, fate: 'occupy', spearhead: fast };
-        }
+        } else defend(a);
       }
     } else if (f.stance === 'advance' && knows(s,f.owner,'total_war') && war && enemyLine.length) {
-      const def = (tid) => { const t = s.territories[tid], c = s.cities[tid]; let d = 1 + t.pop / 12 + (c ? unitsStrength(s, t.owner, c.garrison, { attacking: false, terrainId: tid, walls: effectiveWalls(c) }) : 0); for (const x of Object.values(s.armies)) if (x.territoryId === tid && !isFleet(x) && atWar(s, f.owner, x.owner)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: tid }); return d; };
+      const def = tid => estimate.get(tid) ?? 1;
       const need = new Map(enemyLine.map(t => [t, def(t) * FRONT.advanceRatio]));
       const targets = enemyLine.slice().sort((x, y) => need.get(x) - need.get(y));
-      for (const a of armies) {
+      for (const a of ready) {
         const c = s.cities[a.territoryId];
         if (c?.siege?.by === f.owner && a.order?.targetId === a.territoryId) continue; // keep pressing a siege
         const open = targets.filter(t => need.get(t) > 0);
         const pick = near(a, open.length ? open.slice(0, 4) : targets.slice(0, 2)).find(t => findPath(s, f.owner, a.territoryId, t, 'attack'));
-        if (!pick) continue;
+        if (!pick) { defend(a); continue; }
         need.set(pick, need.get(pick) - unitsStrength(s, f.owner, a.units, { attacking: true }));
         a.order = { stance: 'attack', targetId: pick, fate: 'occupy' };
       }
     } else if (frontLine.length) {
-      const threat = new Map(frontLine.map(t => [t, 1 + terr(t).adj.reduce((n, x) => n + Object.values(s.armies).filter(y => y.territoryId === x && y.owner === f.enemy && !isFleet(y)).reduce((m, y) => m + unitsStrength(s, y.owner, y.units, { attacking: true }), 0), 0)]));
-      const load = new Map(frontLine.map(t => [t, 0]));
-      for (const a of armies) {
-        const pick = frontLine.slice().sort((x, y) => threat.get(y) / (1 + load.get(y)) - threat.get(x) / (1 + load.get(x)))[0];
-        load.set(pick, load.get(pick) + 1);
-        a.order = { stance: 'defend', targetId: pick };
-      }
+      for (const a of armies) defend(a);
     } else {
       // no shared border: gather at our territory nearest the enemy
       const theirs = ownedBy(s, f.enemy); if (!theirs.length) continue;
@@ -1122,11 +1146,11 @@ function militaryUpdates(s) {
   dismissLevies(s);
   staffAiCommands(s);
   staffFrontCommands(s);
+  // Refresh supply before front planning and combat.
+  for (const army of Object.values(s.armies || {})) refreshArmySupply(s,army);
   planFronts(s);
   buildDelegatedTrenches(s);
   buildAiFieldWorks(s);
-  // Refresh supply before combat so readiness uses this turn's actual logistics state.
-  for (const army of Object.values(s.armies || {})) refreshArmySupply(s,army);
   advanceFrontOperations(s);
   recoverCarrierAirWings(s);
   recoverDisplacedAirGroups(s);
@@ -2244,24 +2268,10 @@ function knownArmyPower(s, targetId, observerId) {
   }
   c.by.set(key, p); return p;
 }
-export function aiAcceptsPeace(s, civId, otherId) {
-  for (const x of [civId, otherId]) { const m = s.civilizations[x]; if (m?.isMachine && s.turn < (m.machineUntil || 0)) return false; } // the machines will not talk yet
-  const rel = relation(s, civId, otherId);
-  const mine = rel.warScore?.[civId] || 0, theirs = rel.warScore?.[otherId] || 0;
-  const turns = s.turn - (rel.since || 0);
-  const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
-  // Build 1.1 (P1-7): peace is weighed, not automatic. War score (battles and captured land) says who is winning;
-  // war exhaustion, a weaker army and the length of the war push toward peace. A clear winner keeps fighting.
-  const margin = mine - theirs;
-  const we = s.civilizations[civId]?.warExhaustion || 0;
-  // war goals: breakaways take their independence the moment it is offered; a side whose goal is met settles sooner;
-  // a defender who has already lost the contested province is readier to sign it away
-  const g = warGoalOf(rel);
-  if (g?.id === 'independence' && g.by === civId) return true;
-  const goalBias = g && !g.joined && goalHeld(s, rel) ? (g.by === civId ? 6 : 3) : 0;
-  const pressure = turns / 4 + we / 5 + (myStr < theirStr * 0.6 ? 10 : 0) - (myStr > theirStr * 1.5 ? 5 : 0) + goalBias;
-  return pressure > margin + 6;
+export function aiAcceptsPeace(s,civId,otherId){
+ return willingToSettle(s,civId,otherId,knownPower(s,civId,civId),knownPower(s,otherId,civId));
 }
+
 function diplomacyUpdates(s) {
   tickReparations(s);
   advanceGovernance(s, news(s));
