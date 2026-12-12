@@ -27,7 +27,7 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, colonyExpeditionCandidates, colonyDefensePower } from './future.js';
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
-import { returnOptions, RETURN_UNITS } from './exile.js';
+import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
 import { hasOrbitalSupremacy } from './galactic_war.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
@@ -261,8 +261,19 @@ export function planExileOrders(s,id,expectedTurn,orders=[]){
     if(tech&&R.current!==tech&&!(R.queue||[]).includes(tech))emit({type:'research',techId:tech,path:true},'research');
   }
   const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
-  const desired=Math.min(3,(base?.level||1)*2);
-  const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&&(o.type!=='rte_withdraw'||!!s.armies?.[ex.armyId]?.lastWithdrawalTurn));
+  const desired=Math.max(2,Math.min(ex.transport||((base?.level||1)*2),(base?.level||1)*2));
+  // Recover a stalled expedition through ordinary retreat/attack orders.
+  // Do not overwrite an active assault or decide on behalf of a human player.
+  if(ex.stage==='landed'){
+    const a=s.armies?.[ex.armyId];
+    if(a&&!a.order){
+      if(emit({type:'rte_withdraw'},'recovery'))return orders;
+      if(s.territories?.[ex.targetId]?.owner&&atWar(s,id,s.territories[ex.targetId].owner))
+        emit({type:'army_move',armyId:a.id,targetId:ex.targetId,stance:'attack',fate:'occupy'},'resume');
+    }
+    return orders;
+  }
+  const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&&o.type!=='rte_withdraw');
   if(ex.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
   if(ex.stage==='preparing'){
     for(const col of colonies){
@@ -271,7 +282,9 @@ export function planExileOrders(s,id,expectedTurn,orders=[]){
     }
   }
   const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:4,develop_colony:1,rte_authorize:4,rte_withdraw:0};
-  opts.sort((a,b)=>priority[a.type]-priority[b.type]);
+  opts.sort((a,b)=>priority[a.type]-priority[b.type]||
+    (a.type==='rte_target'&&b.type==='rte_target'?returnLandingScore(s,id,a.territoryId)-returnLandingScore(s,id,b.territoryId):
+    a.type==='rte_train'&&b.type==='rte_train'?(UNIT_BY_ID[b.unitId]?.attack||0)-(UNIT_BY_ID[a.unitId]?.attack||0):0));
   for(const o of opts){
     if(o.type==='rte_target'){
       const owner=s.territories[o.territoryId]?.owner;

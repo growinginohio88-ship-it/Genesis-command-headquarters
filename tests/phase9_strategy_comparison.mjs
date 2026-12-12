@@ -15,7 +15,7 @@ import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_
 import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
 import { orbitalPower, hasOrbitalSupremacy } from '../honor-of-empires/web/src/sim/galactic_war.js';
-import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
+import { planExileOrders } from '../honor-of-empires/web/src/sim/ai.js';
 
 const scenarios=[
  {path:'economy',era:'iron',seed:202612117,size:'Single',difficulty:'Classic',plans:['trade','production']},
@@ -35,7 +35,7 @@ function metrics(s){
  return {turn:st.turn,alive:c.alive,era:c.eraId,territories:owned.length,population:owned.reduce((n,t)=>n+(t.pop||0),0),
   stability:c.stability,corruption:c.corruption?.level??0,corruptionScandal:c.corruption?.scandal||null,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:structuredClone(r),
   budget:c.alive?(()=>{const y=realmYield(st,id);return {income:y.gold,upkeep:y.upkeepGold,net:y.gold-y.upkeepGold,trade:y.trade};})():null,
-  techs:st.research[id]?.known?.length||0,rpPerTurn:c.alive?researchPointsPerTurn(st,id,realmYield(st,id)):0,exile:c.exile?structuredClone(c.exile):null,returnHistory:c.lastReturnToEarth||null,buildings:cities.flatMap(x=>x.buildings||[]),
+  techs:st.research[id]?.known?.length||0,rpPerTurn:c.alive?researchPointsPerTurn(st,id,realmYield(st,id)):0,exile:c.exile?structuredClone(c.exile):null,returnHistory:c.lastReturnToEarth||null,expedition:c.exile?.armyId?(()=>{const a=st.armies[c.exile.armyId];return a?{territory:a.territoryId,units:a.units,hp:a.hp,order:a.order,lowSupply:a.lowSupply??false,lastWithdrawalTurn:a.lastWithdrawalTurn??null}:null;})():null,buildings:cities.flatMap(x=>x.buildings||[]),
   armyUnits:Object.values(st.armies).filter(a=>a.owner===id).reduce((n,a)=>n+Object.values(a.units||{}).reduce((a,b)=>a+b,0),0),
   garrisonUnits:cities.reduce((n,c)=>n+Object.values(c.garrison||{}).reduce((a,b)=>a+b,0),0),
   colonies:sp?.colonies?.map(c=>({body:c.body,level:c.level,arrived:c.arriveTurn<=st.turn}))||[],
@@ -94,7 +94,10 @@ async function campaign(cfg,plan){
     if(other.id===id||!other.alive||!st.diplomacy[[id,other.id].sort().join('|')])continue;
     if(submit({type:'diplomacy',action:'propose_trade',targetCivId:other.id},'trade'))break;
    }
-  }else if(plan==='production')build(['farmstead','workshop','factory','smithy']);
+  }else if(plan==='production'){
+   build(['farmstead','workshop','factory','smithy','quarry']);
+   if(turn%6===1&&(st.resources[id]?.wood||0)+(st.resources[id]?.stone||0)>500)submit({type:'decision',decisionId:'sell_surplus'},'sell-surplus');
+  }
   else if(plan==='education'){
    if(!build(['research_lab','university','library'])&&turn%4===1&&st.territories[cap]?.owner===id)submit({type:'upgrade_city',territoryId:cap},'education-capacity');
    if(turn%5===1)submit({type:'decision',decisionId:'scientific_endowment'},'science-investment');
@@ -162,19 +165,13 @@ async function campaign(cfg,plan){
         }
       }
     }
-    const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel');
-    const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
-    const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
-    options.sort((a,b)=>(priority[a.type]??9)-(priority[b.type]??9));
-    for(const o of options){
-      if((o.type==='rte_launch'||o.type==='rte_target')&&ground<2)continue;
-      if(o.type==='rte_withdraw')continue; // the expedition must resolve its normal combat first
-      if(o.type==='rte_target'){
-        const owner=st.territories[o.territoryId]?.owner;
-        if(!hasOrbitalSupremacy(st,id,owner))continue;
-        if(c.exile.targetId===o.territoryId&&c.exile.targetOwner===owner)continue;
-      }
-      if(submit(o,o.type))break;
+    // Execute the same legal recovery planner used by AI nations. Ground
+    // preparation, choosing a weaker beachhead and retrying a stopped
+    // expedition all go through the real player order path.
+    for(const o of planExileOrders(st,id,st.turn,[])){
+      if(o.type==='research')continue;
+      const {civId,orderId,expectedTurn,...payload}=o;
+      submit(payload,payload.type);
     }
    }
    if(plan==='infrastructure'){
