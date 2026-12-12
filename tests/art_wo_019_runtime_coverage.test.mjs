@@ -8,12 +8,13 @@ const ERAS = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industria
 const WONDERS = ['great_pyramid', 'stonehenge', 'labyrinth_hawara', 'hanging_gardens'];
 const ROOT = 'honor-of-empires/web/src/assets/map_sprites/cultures';
 
-test('all 276 WO-019 per-people runtime sprites are present and valid WebP files', () => {
+test('all 300 original and approved closeout per-people runtime sprites are present and valid WebP files', () => {
   let total = 0;
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;
     const files = readdirSync(dir).filter(file => file.endsWith('.webp') && file !== 'army_stack.webp' && !/_city_tier[123]\.webp$/.test(file));
-    assert.equal(files.length, 46, `${culture} must have exactly 46 approved runtime sprites`);
+    assert.equal(files.length, 50, `${culture} must have 46 original plus 4 approved closeout sprites`);
+    for (const addition of ['era_07_modern_ship_late','era_08_future_ship_late','era_08_future_research_hub','era_06_industrial_ww2_lumber_mill']) assert.ok(files.includes(addition+'.webp'), `${culture}/${addition}`);
     for (const file of files) {
       const path = `${dir}/${file}`;
       const bytes = readFileSync(path);
@@ -23,7 +24,7 @@ test('all 276 WO-019 per-people runtime sprites are present and valid WebP files
       total++;
     }
   }
-  assert.equal(total, 276);
+  assert.equal(total, 300);
 });
 
 test('all 24 named World Wonder files have direct per-people routes and exist', () => {
@@ -53,12 +54,11 @@ test('six foundational peoples map all eight eras and three city tiers to exact 
   assert.equal(checked, 240);
 });
 
-test('five WO-020 RE-HOME cards are byte-identical copies of their original archetype art', () => {
+test('four remaining WO-020 RE-HOME cards are byte-identical copies of their original archetype art', () => {
   const pairs = [
     ['units/biplane.webp', 'cards/units/biplane_fighter.webp'],
     ['units/paratroopers.webp', 'cards/units/paratroopers_i.webp'],
     ['ships/submarine.webp', 'cards/ships/nuclear_sub.webp'],
-    ['units/repair_drone.webp', 'cards/units/med_pod_dropship.webp'],
     ['units/drop_pod.webp', 'cards/units/orbital_drop_support.webp'],
   ];
   for (const [source, target] of pairs) {
@@ -68,7 +68,7 @@ test('five WO-020 RE-HOME cards are byte-identical copies of their original arch
   }
 });
 
-test('all 276 WO-019 per-people runtime sprites have explicit resolver references', () => {
+test('all 300 per-people runtime sprites have explicit resolver references', () => {
   const resolver = readFileSync('honor-of-empires/web/src/ui/map_sprites.js', 'utf8');
   for (const culture of CULTURES) {
     const dir = `${ROOT}/${culture}`;

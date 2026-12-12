@@ -15,7 +15,7 @@ import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
 import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
-import { authorizeAutomationOrder } from './automation_approval.js';
+import { authorizeAutomationOrder, automationRequests } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
 import { spaceOf, COLONY_UNITS, colonyExpeditionCandidates } from './future.js';
 
@@ -96,7 +96,9 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   }
   if (skillOf('steward')>0) {
     if(corruptionOf(state,pid)>=25||corruptionScandal(state,pid)){
-      for(const decisionId of ['integrity_reform','integrity_inquiry','integrity_pay','integrity_faith'])if(attempt({type:'decision',decisionId},'steward'))break;
+      // One anti-corruption proposal at a time: the steward asks once, not four times in a row.
+      const asking=()=>automationRequests(state,pid).some(r=>String(r.category).startsWith('decision:integrity_'));
+      for(const decisionId of ['integrity_reform','integrity_inquiry','integrity_pay','integrity_faith']){if(asking()||attempt({type:'decision',decisionId},'steward'))break;}
     }
     const political=state.research?.[pid]?.known?.includes('code_of_laws')?governanceAutomationProposal(state,pid):null;
     if(political){

@@ -35,7 +35,7 @@ import { armyAvgRank } from './military_xp.js';
 import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, releaseFrontCommander } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
-import { addStabilityModifier } from './administration.js';
+import { addStabilityModifier, adminCapacity } from './administration.js';
 import { canSetTax, setTax, canSetExemption, setExemption, canTakeLoan, takeLoan, repayCost, clearDebt } from './taxation.js';
 import { checkProject, applyProjectSpecial } from './projects.js';
 import { shiftFaith, setFaithWhole } from './faith_shares.js';
@@ -65,7 +65,7 @@ export function compareOrders(a, b) {
 /* ---------- costs ---------- */
 export function orderCost(state, o) {
   switch (o.type) {
-    case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0));
+    case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
     case 'build': return { ...(BUILDING_BY_ID[o.buildingId]?.cost || {}) };
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
     case 'promote_officer': return { influence: 15 };

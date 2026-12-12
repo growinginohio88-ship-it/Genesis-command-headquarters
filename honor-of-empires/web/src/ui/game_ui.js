@@ -38,6 +38,7 @@ import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quoteReligiousMission, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
+import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
@@ -109,6 +110,7 @@ const ICON = new Proxy(ICON_FALLBACK, { get: (t, k) => (typeof k === 'string' &&
 const TOWN_EFFECT_LABEL = { foodPct: 'food', capacityPct: 'room to grow', growth: 'growth', wood: 'wood', stone: 'stone', gold: 'gold', goldPct: 'gold', research: 'research', influence: 'influence', stability: 'stability', manpower: 'manpower', manpowerPct: 'manpower', recruitSpeed: 'recruit speed', unitStrength: 'defence', startRank: 'veteran rank', buildSpeed: 'build speed', tradeRoutes: 'trade route', food: 'food' };
 const PCT_KEYS = new Set(['foodPct', 'capacityPct', 'goldPct', 'manpowerPct', 'recruitSpeed', 'unitStrength', 'buildSpeed']);
 const fmtEff = (k, v) => PCT_KEYS.has(k) ? `${+v.toFixed(1)}%` : `${+v.toFixed(2)}`;
+export const URGENT_NEWS = /\b(wars?|warning|sieges?|besieged|revolts?|rebels?|rebellions?|disasters?|invasions?|invaded|nuclear|defeat(?:ed)?|crisis|crises)\b/i;
 const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]) => `${ICON[k] || ''}${fmt(v)}`).join(' ');
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
@@ -485,7 +487,7 @@ export class GameUI {
       const report = reportById.get(id);
       return !!report && this.canViewBattleReport(report);
     });
-    const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&/war|siege|revolt|rebell|disaster|invasion|nuclear|defeat|crisis/i.test([n.kind,n.type,n.title,n.text].join(' ')));
+    const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&URGENT_NEWS.test([n.kind,n.type,n.title,n.text].join(' ')));
     if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||urgentAutomationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
     // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
@@ -861,7 +863,8 @@ export class GameUI {
       const y = territoryYield(st, tid), pace = civPace(st, this.s.playerId);
       h += `<div class="yield-strip"><span>${ICON.food}${fmt((y.food - y.foodUse) * pace)}</span><span>${ICON.wood}${fmt(y.wood * pace)}</span><span>${ICON.stone}${fmt(y.stone * pace)}</span><span>${ICON.gold}${fmt(y.gold * pace)}</span></div>`;
     } else if (!t.owner) {
-      const sc = settleCost(Object.values(st.territories).filter(x => x.owner === pid).length);
+      const queuedSettles = this.pendingFor(o => o.type === 'settle').length;
+      const sc = settleCost(Object.values(st.territories).filter(x => x.owner === pid).length + queuedSettles, adminCapacity(st, pid).capacity);
       const queued = this.pendingFor(o => o.type === 'settle' && o.territoryId === tid).length;
       const v = validateOrder({ type: 'settle', civId: pid, territoryId: tid, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending);
       h += `<div class="sec">SETTLE</div><p class="note">Found a village here. Its ${ppl(st, t)} people join your nation.</p><div class="row"><div class="main"><b>FOUND A VILLAGE</b><span class="cost">${costText(sc)}k</span>${v !== true && !queued ? `<span class="why">${esc(v)}</span>` : ''}</div>${queued ? '<span class="pill queued">QUEUED</span>' : `<button class="act primary" data-a="settle" data-t="${tid}" ${v !== true ? 'disabled' : ''}>SETTLE</button>`}</div>`;

@@ -540,8 +540,12 @@ export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficu
 export const AI_DENSITY = { Low: 0.18, Medium: 0.5, Full: 0.92 };
 
 export const SETTLE_COST = { influence: 8, gold: 30, manpower: 0.5 };
-/** Settling grows dearer as a realm grows (keeps empires from blobbing across empty land). */
-export const settleCost = (ownedCount) => ({ influence: Math.round(10 + 3 * ownedCount), gold: Math.round(30 + 6 * ownedCount), manpower: 0.5 });
+/** Settling grows dearer as a realm grows, but every point of governing capacity (government, laws, tech, governors,
+ *  faith, cities, councils) keeps new villages at the lighter rate. Only land beyond capacity costs the full rate. */
+export const settleCost = (ownedCount, capacity = 0) => {
+  const within = Math.min(ownedCount, Math.max(0, capacity)), beyond = Math.max(0, ownedCount - within);
+  return { influence: Math.round(10 + 2 * within + 3 * beyond), gold: Math.round(30 + 4 * within + 6 * beyond), manpower: 0.5 };
+};
 export const ASSIMILATION = { share: 0.5, turns: 15 };
 export const TACTICS = {
   charge: { name: 'Charge', beats: 'skirmish', text: 'Ride them down. Beats Skirmish; broken by Hold the Line. Stronger with cavalry.' },
@@ -584,6 +588,7 @@ export const BALANCE = {
   capacityPerArea: 0.22,        // thousand people per map-unit area at fertility 1 (~60M world cap at village level)
   conquestProductivity: 0.5,    // charter section 10
   integrationPerYear: 1.2,      // % per year toward full productivity
+  integrationYearsCap: 2.5,     // early eras run 5-10 years a turn; occupation still takes about a dozen turns there
   tribeEmergeYears: 150,        // unsettled years before a tribe may appear
   tribeChancePerTurn: 0.08,
   greatPersonEveryYears: 400,

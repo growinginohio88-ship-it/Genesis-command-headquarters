@@ -16,7 +16,7 @@ import { advancePiracy } from './piracy.js';
 import { buildFieldWork, quoteFieldWork } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
-import { authorizeAutomationOrder } from './automation_approval.js';
+import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
 import { purchaseStrategic } from './resource_market.js';
 import { advanceGovernance } from './governance.js';
 import { tickReparations, executePeaceDeal } from './peace.js';
@@ -124,7 +124,9 @@ function civilizationAndCityUpdates(s) {
         const per = BALANCE.integrationPerYear + (cm.integration || 0) + (tm.integration || 0) + Math.min(2, garrisonPower * 0.15) + (t.roads >= 2 ? RAIL.integration : t.roads > 0 ? ROAD.integration : 0);
         // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
         // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
-        t.integration = Math.min(100, t.integration + Math.max(0,per) * y * occupationRecoveryMultiplier(s,t));
+        // Ancient and Bronze turns span 5-10 years; capping the occupation clock keeps a conquest restless for about a dozen turns.
+        const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s));
+        t.integration = Math.min(100, t.integration + Math.max(0,per) * occupationYears * occupationRecoveryMultiplier(s,t));
         if (t.integration >= 100) { t.cultureId = s.territories[s.civilizations[t.owner].capitalId]?.cultureId ?? t.cultureId; news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 }); }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
@@ -940,7 +942,16 @@ export function governorChoose(s, t) {
   const mt = terr(t.id);
   const stock = s.resources[civId];
   const options = availableBuildings(s, t.id);
-  const permit = (type, cost, extra={}) => !s.civilizations[civId]?.isPlayer || authorizeAutomationOrder(s,civId,{type,territoryId:t.id,civId,...extra},cost,null,t.id);
+  // One approval request per province per turn: once the governor has asked, it only goes on with routine work.
+  let asked = false;
+  const permit = (type, cost, extra={}) => {
+    if (!s.civilizations[civId]?.isPlayer) return true;
+    const order = {type,territoryId:t.id,civId,...extra};
+    if (asked && automationCategory(order,cost,s.resources?.[civId],s.automationIncome?.[civId]||{})) return false;
+    const ok = authorizeAutomationOrder(s,civId,order,cost,null,t.id);
+    if (!ok) asked = true;
+    return ok;
+  };
   const atWarNow = Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)); // this nation's wars only
   const score = (b) => {
     // B975-12: a modernization displaces existing effects; evaluate the net gain only.
