@@ -19,3 +19,9 @@ test('actual battle markup uses original approved artwork and only displays reco
  const fortified=renderTacticalVisual(s,{visualCues:{trenches:2},lastRound:{phase:'offensive'}},a,b,false);
  assert.match(fortified,/fw_trench_reinforced\.webp/);assert.match(fortified,/fx_arrow_volley\.webp/);assert.doesNotMatch(fortified,/<animate/);
 });
+
+test('eligible ancient infantry displays the approved transparent atlas',()=>{
+ const s={civilizations:{a:{eraId:'ancient',cultureId:'woodland'}},research:{a:{known:['archery','bronze_working','spear_making','hunting']}}};
+ const html=renderTacticalVisual(s,{attackerId:'a'},[{owner:'a',units:{militia:3}}],[],false);
+ assert.match(html,/bg_land_ancient/);assert.match(html,/hoe-army-culture-atlas\.webp/);
+});

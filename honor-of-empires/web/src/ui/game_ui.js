@@ -2,7 +2,7 @@ import { militaryProductionWork, militaryProductionSpeed, airRole, navalRole, ai
 import { corruptionOf } from '../sim/corruption.js';
 import { NationalAdvisor, ADVISOR_LEVELS, ADVISOR_LABELS, advisorLevel } from './advisor.js';
 import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
-import { BATTLE_PHASES, combatPhases, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
+import { BATTLE_PHASES, combatPhases, combatProfile, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
 import { renderTacticalVisual, renderDomainReportVisual } from './tactical_visual.js';
 import { BUILD_INFO, openProblemReport } from './beta_support.js';
 import { encodeSession } from '../sim/session.js';
@@ -3147,13 +3147,16 @@ export class GameUI {
     };
     const attacker = side(engagement.attackerArmyIds, engagement.attackerId, true);
     const defender = side(engagement.defenderArmyIds, engagement.defenderId, false);
-    const phaseIds = combatPhases(engagement.combatProfile);
-    const phaseId = engagement.rounds ? engagement.phase : (engagement.nextPhase || phaseIds[0]);
+    const domain=engagement.naval?'naval':'land';
+    const profiles=[engagement.attackerId,engagement.defenderId].map(id=>combatProfile(st,id,domain));
+    const inferredProfile=profiles.sort((a,b)=>combatPhases(b).length-combatPhases(a).length)[0];
+    const phaseIds = combatPhases(engagement.combatProfile||inferredProfile);
+    const phaseId = engagement.rounds && phaseIds.includes(engagement.phase) ? engagement.phase : (phaseIds.includes(engagement.nextPhase)?engagement.nextPhase:phaseIds[0]);
     const phase = BATTLE_PHASES[phaseId]?.name || String(phaseId || 'engagement').replaceAll('_',' ');
     const phaseNumber = Math.max(1, phaseIds.indexOf(phaseId)+1);
     const phaseRail = '<div class="eng-phase-rail" aria-label="Battle phases">'+phaseIds.map((id,i)=>'<div class="eng-phase-step '+(id===phaseId?'current':i<phaseNumber-1?'passed':'')+'"><small>PHASE '+(i+1)+'</small><b>'+esc(BATTLE_PHASES[id]?.name||id)+'</b></div>').join('')+'</div>';
     const duration = engagement.battleDays ? battleDurationLabel(engagement.battleDays) : `${Math.round((engagement.elapsedYears || 0) * 10) / 10} campaign years`;
-    const nextPhase = BATTLE_PHASES[engagement.nextPhase || engagement.phase] || BATTLE_PHASES.engagement;
+    const nextPhase = BATTLE_PHASES[phaseIds.includes(engagement.nextPhase)?engagement.nextPhase:phaseId] || BATTLE_PHASES.engagement;
     const effect = engagement.naval ? '⚓  🌊  ⚓' : (st.civilizations[pid]?.eraId === 'future' ? '⚡  ✦  ⚡' : ['industrial', 'modern'].includes(st.civilizations[pid]?.eraId) ? '💥  ✈  💥' : '⚔  🛡  ⚔');
     const stageArt = (data) => {
       const army = data.armies[0];
