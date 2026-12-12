@@ -1,3 +1,4 @@
+import { NationalAdvisor, ADVISOR_LEVELS, ADVISOR_LABELS, advisorLevel } from './advisor.js';
 import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
 import { BATTLE_PHASES, battleDurationLabel, availableCombatCapabilities, COMBAT_CAPABILITIES, COMBAT_PHASE_LABELS } from '../sim/combat_operations.js';
 import { renderTacticalVisual, renderDomainReportVisual } from './tactical_visual.js';
@@ -179,8 +180,9 @@ export class GameUI {
     document.addEventListener('visibilitychange', this._saveOnHide);
     window.addEventListener('pagehide', this._saveOnHide);
     const cap = this.player().capitalId; if (cap) this.map.flyTo(cap, 5);
+    this.advisor=new NationalAdvisor(this);
   }
-  destroy() { this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
+  destroy() { this.advisor?.destroy(); this._hudObserver?.disconnect(); window.removeEventListener('resize', this._placeHud); if (window.__ui === this) delete window.__ui; if (window.__mapView === this.map) delete window.__mapView; document.removeEventListener('visibilitychange', this._saveOnHide); window.removeEventListener('pagehide', this._saveOnHide); this.unsub?.(); this.playing = 0; clearTimeout(this.timer); this.map?.destroy(); this.root.innerHTML = ''; }
   /** Build 4.1: Android hardware Back button & Escape handler inside active campaign. */
   handleBack() {
     const modals = this.root.querySelectorAll('.modal');
@@ -302,7 +304,7 @@ export class GameUI {
   }
   onSession(kind, data) {
     if (kind === 'orders') { if (data && data.accepted === false) this.toast(data.reason, true); this.refresh(); }
-    if (kind === 'turn') { this.newsIssueTurn = null; this.refresh(); }
+    if (kind === 'turn') { this.newsIssueTurn = null; this.refresh(); this.advisor?.onTurn(); }
     if (kind === 'error') this.toast(`Turn could not be resolved: ${data.reason}`, true);
   }
   refresh() {
@@ -312,6 +314,7 @@ export class GameUI {
     this.syncMusic();
     this.renderHud();
     this.checkAmbitions();
+    this.advisor?.refresh();
     if (this.panel === 'cityview') this.rerenderCity?.(); else if (this.panel) this.renderSheet();
   }
 
@@ -587,6 +590,7 @@ export class GameUI {
       const res=this.s.commitImmediate(draft=>{const valid=validateOrder(full,draft,this.s.pending);if(valid!==true)return {ok:false,reason:valid};
         applyOrder(draft,full,{news:ev=>{draft.newsLog??=[];draft.newsLog.push({turn:draft.turn,...ev});}});return {ok:true};});
       this.toast(res?.ok?'Updated immediately.':res?.reason||'Cannot apply change.',!res?.ok);
+      this.advisor?.onOrder(o,!!res?.ok);
       return {accepted:!!res?.ok,reason:res?.reason};
     }
     const r = this.s.order(o);
@@ -626,6 +630,7 @@ export class GameUI {
       }
       if (okMsg) this.toast(okMsg);
     }
+    this.advisor?.onOrder(o,r.accepted);
     return r;
   }
 
@@ -3436,7 +3441,8 @@ export class GameUI {
   /** In-game menu option buttons: each one flips its own preference and relabels itself. */
   togglePref(p) {
     const P = this.prefs, k = p.dataset.pref, onOff = (v) => (v ? 'ON' : 'OFF');
-    if (k === 'music') {
+    if(k==='advisorLevel'){const next=ADVISOR_LEVELS[(ADVISOR_LEVELS.indexOf(advisorLevel(P.advisorLevel))+1)%ADVISOR_LEVELS.length];this.advisor?.setLevel(next);p.textContent=ADVISOR_LABELS[next];}
+    else if (k === 'music') {
       const steps = [[false, P.musicVol || 25], [true, 25], [true, 50], [true, 85]];
       const i = !P.music ? 0 : (P.musicVol ?? 25) <= 25 ? 1 : (P.musicVol ?? 25) <= 50 ? 2 : 3;
       const [on, v] = steps[(i + 1) % 4]; P.music = on; P.musicVol = v; applyMusicPrefs(P); p.textContent = this.musicWord();
@@ -3457,11 +3463,7 @@ export class GameUI {
     else if (k === 'turnReports') { P.turnReports = P.turnReports === false; p.textContent = onOff(P.turnReports !== false); }
     P.save?.();
   }
-  startingGuide() {
-    const ancient = this.player().eraId === 'ancient';
-    const steps = [ ['REALM','Appoint available Great People and inspect government and stability.'], ['CITIES', ancient ? 'Build food production and storage; settle a nearby empty province when affordable.' : 'Inspect your capital, resources, satellite towns and infrastructure.'], ['TECH','Choose a research priority appropriate to your era.'], ['ARMY','Inspect your forces and supply. Recruit or reinforce if necessary.'], ['ENVOYS','Check neighboring nations, alliances and threats.'], ['END TURN','Review pending orders, then advance. The map and Chronicle reveal what changed.'] ];
-    this.modal('GETTING STARTED','Optional guide', '<ol>'+steps.map(([name,desc])=>'<li><b>'+name+'</b> — '+desc+'</li>').join('')+'</ol>', [['CLOSE',null]]);
-  }
+  startingGuide() { this.advisor?.choose(); }
   closeCampaignMenu(){this.root.querySelector('.campaign-menu-flyout')?.remove();this.$('campaign-menu')?.setAttribute('aria-expanded','false');}
   gameMenu(){
     if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return;}
@@ -3497,6 +3499,7 @@ export class GameUI {
     const m=document.createElement('div');m.className='modal';
     m.innerHTML=`<div class="card"><h2>OPTIONS</h2>
       <div class="sec">OPTIONS</div>
+      <div class="row"><div class="main"><b>ADVISOR GUIDANCE</b>${optionHelp("Advisor guidance","Full setup and milestones, advanced milestones only, or off. Reopen Tutorial from the campaign menu.")}</div><button class="act" data-pref="advisorLevel">${ADVISOR_LABELS[advisorLevel(this.prefs.advisorLevel)]}</button></div>
       <div class="row"><div class="main"><b>ACCESSIBLE MAP COLORS</b>${optionHelp('Accessible map colors', 'Your realm is blue, enemies orange, allies teal, neutral nations use high-contrast colors. National flags are unchanged.')}</div><button class="act" data-pref="accessibleColors">${this.prefs.accessibleColors ? 'ON' : 'OFF'}</button></div>
       <div class="row"><div class="main"><b>MAP COUNTERS</b>${optionHelp("MAP COUNTERS", "Switch between detailed illustrated unit silhouettes (Tanks, Samurai, Redcoats, Walkers) and fast classic NATO counters.")}</div><button class="act" data-pref="basicCounters">${this.prefs.basicCounters ? 'BASIC (FAST)' : 'ILLUSTRATED'}</button></div>
       <div class="row"><div class="main"><b>CINEMATICS</b>${optionHelp("CINEMATICS", "Play short atmospheric video clips on War, Peace Treaties, Wonders, Era Advances, and Orbital Strikes.")}</div><button class="act" data-pref="cinematics">${this.prefs.cinematics === false ? 'OFF' : 'ON'}</button></div>
