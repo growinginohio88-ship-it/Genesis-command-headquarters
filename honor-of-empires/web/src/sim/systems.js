@@ -445,7 +445,7 @@ export function planFronts(s) {
     const peers=sectors.filter(x=>x.owner===f.owner&&x.enemy===f.enemy&&x.armies?.some(id=>s.armies[id]?.owner===x.owner));
     if(peers.length>1){const ownSector=frontSectorAssignment(peers,frontLine,terr)[f.id]||[],enemySector=frontSectorAssignment(peers,enemyLine,terr)[f.id]||[];frontLine.splice(0,frontLine.length,...ownSector);enemyLine.splice(0,enemyLine.length,...enemySector);}
     f.line = frontLine; f.enemyLine = enemyLine;
-    if(peers.length>1&&!frontLine.length&&!enemyLine.length)continue;
+    if(peers.length>1&&!frontLine.length&&!enemyLine.length&&own.some(t=>terr(t.id).adj.some(n=>s.territories[n]?.owner===f.enemy))){for(const id of f.armies)if(!pinned.has(id)&&s.armies[id]?.order?.stance!=='retreat')s.armies[id].order=null;continue;}
     const war = atWar(s, f.owner, f.enemy);
     const armies = f.armies.map(id => s.armies[id]).filter(a => !pinned.has(a.id) && a.order?.stance !== 'retreat').sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
     const at = (id) => terr(id);

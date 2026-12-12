@@ -575,7 +575,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (!naval && !air) { const sp = supportOf(units); pct += attacking ? sp.attackPct : sp.defensePct; if (siege) pct += sp.siegePct; }
   if (general) { const g = TRAIT_BY_ID[general.trait]?.general || {}; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
   if (army?.juniorIds?.length) pct += juniorCommandersBonusPct(state, army, { attacking, siege });
-  if (army && !naval && !air) pct -= commandCoordinationPenalty(state,army);
+  if (army) pct -= commandCoordinationPenalty(state,army);
   if (!attacking && terrainId && !naval && !air && terr(terrainId)) {
     const mt = terr(terrainId);
     const terrDef = { mountains: 30, woodland: 15, jungle: 20, plains: 0, desert: 5, arctic: 10 }[mt.terrain] || 0;

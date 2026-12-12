@@ -160,6 +160,12 @@ export function recordBattleStats(state, { attArmies, defArmies, attackerWins, a
 
   const shareA = Math.max(1, attArmies.length);
   const shareD = Math.max(1, defArmies.length);
+  // Senior staff receive credit once per battle, proportional to participating subordinate armies.
+  for(const [forces,won,inflicted,suffered,cap] of [[attArmies,attackerWins,defKia,attKia,attackerWins?captives:0],[defArmies,!attackerWins,attKia,defKia,!attackerWins?captives:0]])for(const f of Object.values(state.fronts||{})){
+    const commander=frontCommander(state,f),count=forces.filter(a=>a.owner===f.owner&&f.armies?.includes(a.id)).length;if(!commander||!count)continue;
+    const share=count/Math.max(1,forces.length);bump(commander,won,inflicted*share,suffered*share,cap*share);
+    commander.xp=(commander.xp||0)+(won?.7:.25);commander.commanderRank=Math.max(1,Math.min(10,1+Math.floor(commander.xp/2)));
+  }
   for (const a of attArmies) {
     bump(a, attackerWins, defKia / shareA, attKia / shareA, attackerWins ? captives / shareA : 0);
     if (a.generalId) bump(state.greatPeople?.[a.generalId], attackerWins, defKia / shareA, attKia / shareA, attackerWins ? captives / shareA : 0);
@@ -208,7 +214,9 @@ export function formationLabel(state,army){
   if(army?.levyUntil||ids.length&&ids.every(u=>UNIT_BY_ID[u]?.levy))return 'Levies';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.naval))return 'Fleet';
   if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.air))return 'Air Group';
-  return maxArmyUnits(state,army?.owner).label;
+  const label=maxArmyUnits(state,army?.owner).label,men=armyPersonnel(army);
+  if(label==='Army Corps'||label==='Field Army')return men>=80000?'Field Army':men>=20000?'Army Corps':'Army';
+  return label;
 }
 export function recruitFormation(unitId){
   const d=UNIT_BY_ID[unitId];if(!d)return 'Formation';
@@ -217,19 +225,21 @@ export function recruitFormation(unitId){
   if(unitId==='hoplites'||unitId==='phalangites'||/phalanx/i.test(d.name))return 'Phalanx';
   if(/cohort/i.test(d.name)||unitId==='legionaries'||unitId==='praetorian_guard')return 'Cohort';
   const explicit=d.name.match(/\b(company|battalion|regiment|brigade|division|corps|squadron|banner|retinue)\b/i);
-  if(explicit)return explicit[0][0].toUpperCase()+explicit[0].slice(1).toLowerCase();
   const era=d.era||TECH_BY_ID[d.requires]?.era||'ancient',men=menPerUnit(unitId);
+  if(explicit&&!['industrial','modern','future'].includes(era))return explicit[0][0].toUpperCase()+explicit[0].slice(1).toLowerCase();
   if(era==='ancient')return 'Warband';if(era==='bronze')return 'Warband';if(era==='iron')return 'Cohort';
   if(era==='medieval')return 'Company';if(era==='renaissance')return men>=1000?'Regiment':'Battalion';
   return men>=8000?'Division':men>=3000?'Brigade':men>=800?'Battalion':'Company';
 }
+/** Keep the cultural name, but reconcile inconsistent modern echelon words to paid headcount. */
+export function recruitDisplayName(unitId,name){const d=UNIT_BY_ID[unitId],text=name||d?.name||unitId;if(!d||d.naval||d.air||d.levy)return text;const era=d.era||TECH_BY_ID[d.requires]?.era;return ['industrial','modern','future'].includes(era)?text.replace(/\b(company|battalion|regiment|brigade|division|corps)\b/i,recruitFormation(unitId)):text;}
 export function armyPersonnel(army,ready=false){
   return Object.entries(army?.units||{}).reduce((n,[u,count])=>n+Math.round(Math.max(0,count)*menPerUnit(u)*(ready?Math.max(0,Math.min(1,army.hp?.[u]??1)):1)),0);
 }
 function validOfficer(state,army,id){const p=state.greatPeople?.[id];return !!(p?.alive&&p.civId===army.owner&&p.assignment===army.id);}
 export function commandGroups(state,army){
   if(!army)return [];
-  const cap=maxJuniorCommanders(state,army.owner),max=maxArmyUnits(state,army.owner).cap;
+  const cap=maxJuniorCommanders(state,army.owner),label=formationLabel(state,army),max=['Fleet','Air Group'].includes(label)?Math.max(8,Math.ceil(maxArmyUnits(state,army.owner).cap/2)):maxArmyUnits(state,army.owner).cap;
   const entries=Object.entries(army.units||{}).filter(([id,n])=>UNIT_BY_ID[id]&&Number.isFinite(n)&&n>0);
   const count=entries.reduce((n,[,v])=>n+Math.floor(v),0);
   const officers=[...new Set(army.juniorIds||[])].filter(id=>id!==army.generalId&&validOfficer(state,army,id)).slice(0,cap);
@@ -247,15 +257,15 @@ export function commandGroups(state,army){
   return groups;
 }
 export function officerForceShare(state,army,id){
-  const groups=commandGroups(state,army),total=groups.reduce((n,g)=>n+g.personnel,0);
-  const g=groups.find(g=>g.officerId===id);return g&&total>0?g.personnel/total:0;
+  const groups=commandGroups(state,army),total=groups.reduce((n,g)=>n+g.personnel,0),stacks=groups.reduce((n,g)=>n+g.stacks,0);
+  const g=groups.find(g=>g.officerId===id);return g?(total>0?g.personnel/total:stacks>0?g.stacks/stacks:0):0;
 }
 export function commandCoordinationPenalty(state,army){
   const groups=commandGroups(state,army);
   if(groups.length<=1||formationLabel(state,army)==='Levies')return 0;
-  const total=groups.reduce((n,g)=>n+g.personnel,0);if(!total)return 0;
+  const people=groups.reduce((n,g)=>n+g.personnel,0),key=people?'personnel':'stacks',total=groups.reduce((n,g)=>n+g[key],0);if(!total)return 0;
   // Only vacant subordinate commands incur a bounded coordination penalty.
-  return Math.min(8,8*groups.slice(1).filter(g=>!g.officerId).reduce((n,g)=>n+g.personnel,0)/total);
+  return Math.min(8,8*groups.slice(1).filter(g=>!g.officerId).reduce((n,g)=>n+g[key],0)/total);
 }
 /** AI may fill vacant subordinate commands with existing reserve personnel only. */
 export function staffAiCommands(state){
@@ -265,7 +275,7 @@ export function staffAiCommands(state){
   }
   for(const list of reserve.values())list.sort((a,b)=>(b.commanderRank||1)-(a.commanderRank||1)||(b.xp||0)-(a.xp||0)||a.id.localeCompare(b.id));
   for(const army of Object.values(state.armies||{})){
-    if((state.civilizations?.[army.owner]?.isPlayer&&!state.civilizations[army.owner].gpAutomation)||!army.generalId||!['Warband','Warhost','Legion','Army','Army Corps','Field Army'].includes(formationLabel(state,army)))continue;
+    if((state.civilizations?.[army.owner]?.isPlayer&&!state.civilizations[army.owner].gpAutomation)||!army.generalId||!['Warband','Warhost','Legion','Army','Army Corps','Field Army','Fleet','Air Group'].includes(formationLabel(state,army)))continue;
     const list=reserve.get(army.owner);if(!list?.length)continue;
     const vacancies=commandGroups(state,army).slice(1).filter(g=>!g.officerId).length;
     for(let i=0;i<vacancies&&list.length;i++)assignJuniorCommander(state,army.owner,army.id,list.shift().id);
@@ -306,6 +316,7 @@ export function releaseFrontCommander(state,front){
 }
 export function staffFrontCommands(state){
   for(const front of Object.values(state.fronts||{})){
+    if(!front.armies?.some(id=>state.armies[id]?.owner===front.owner)){releaseFrontCommander(state,front);continue;}
     if(frontCommander(state,front))continue;delete front.commanderId;
     const civ=state.civilizations?.[front.owner];if(!civ||!civ.alive||(civ.isPlayer&&!civ.gpAutomation)||front.armies.length<2)continue;
     const gp=Object.values(state.greatPeople||{}).filter(p=>p.alive&&p.civId===front.owner&&(!p.role||p.role==='none')&&!p.assignment).sort((a,b)=>(b.commanderRank||1)-(a.commanderRank||1)||a.id.localeCompare(b.id))[0];

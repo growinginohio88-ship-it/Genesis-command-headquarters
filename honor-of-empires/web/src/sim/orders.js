@@ -964,7 +964,7 @@ export function applyOrder(state, o, ctx) {
 }
 
 export function releaseGeneral(state, army) {
-  if (army.generalId && state.greatPeople[army.generalId]) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
+  if (army.generalId && state.greatPeople[army.generalId]?.assignment===army.id) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
   for (const jid of (army.juniorIds || [])) { const jgp = state.greatPeople?.[jid]; if (jgp && jgp.assignment === army.id) { jgp.role = 'none'; jgp.assignment = null; } }
 }
 /** Only a living, assigned commander may continue delegated operations. */
