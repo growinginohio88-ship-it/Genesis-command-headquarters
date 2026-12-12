@@ -33,7 +33,8 @@ import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPe
 import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet } from './sea.js';
-import { planAI } from './ai.js';
+import { planAI, knownPower } from './ai.js';
+import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
@@ -2044,24 +2045,10 @@ function knownArmyPower(s, targetId, observerId) {
   }
   c.by.set(key, p); return p;
 }
-export function aiAcceptsPeace(s, civId, otherId) {
-  for (const x of [civId, otherId]) { const m = s.civilizations[x]; if (m?.isMachine && s.turn < (m.machineUntil || 0)) return false; } // the machines will not talk yet
-  const rel = relation(s, civId, otherId);
-  const mine = rel.warScore?.[civId] || 0, theirs = rel.warScore?.[otherId] || 0;
-  const turns = s.turn - (rel.since || 0);
-  const myStr = knownArmyPower(s, civId, civId), theirStr = knownArmyPower(s, otherId, civId);
-  // Build 1.1 (P1-7): peace is weighed, not automatic. War score (battles and captured land) says who is winning;
-  // war exhaustion, a weaker army and the length of the war push toward peace. A clear winner keeps fighting.
-  const margin = mine - theirs;
-  const we = s.civilizations[civId]?.warExhaustion || 0;
-  // war goals: breakaways take their independence the moment it is offered; a side whose goal is met settles sooner;
-  // a defender who has already lost the contested province is readier to sign it away
-  const g = warGoalOf(rel);
-  if (g?.id === 'independence' && g.by === civId) return true;
-  const goalBias = g && !g.joined && goalHeld(s, rel) ? (g.by === civId ? 6 : 3) : 0;
-  const pressure = turns / 4 + we / 5 + (myStr < theirStr * 0.6 ? 10 : 0) - (myStr > theirStr * 1.5 ? 5 : 0) + goalBias;
-  return pressure > margin + 6;
+export function aiAcceptsPeace(s,civId,otherId){
+ return willingToSettle(s,civId,otherId,knownPower(s,civId,civId),knownPower(s,otherId,civId));
 }
+
 function diplomacyUpdates(s) {
   tickReparations(s);
   advanceGovernance(s, news(s));

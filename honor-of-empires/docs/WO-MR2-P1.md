@@ -11,3 +11,9 @@ Acceptance: evidence against exact candidate, controlled multi-seed comparisons,
 - MR-07: stationed clergy may no longer continue foreign conversion during war; tier modifier bounded to approved five levels. This aligns continuing influence with existing missionary war restrictions, without new faith mechanics.
 - MR-05: historical pacing benchmark across eight real starts, 200 turns each and 400 Future turns. Baseline measurement before altering RP costs; late-era starts may be partially researched, so transitions must be interpreted against starting knowledge. No arbitrary time gates. 
 - MR-09: audio/visual acceptance pending; staged compression is provisional, not auditioned. P0 exact candidate validation still required. No new layout or production release.
+
+## Second implementation checkpoint
+- Shared peace policy used by planner and resolver, preserves exhaustion, actual military condition, war goals, and machine restrictions. Avoids automatic peace solely after a fixed turn count. Rival-containment attacks now require adequate food/gold and no existing war; defensive response is unchanged.
+- Air and orbital report cues are distinct, based on recorded domain/power, respecting existing SFX mute and background handling. Audio quality still needs listening acceptance.
+- A08 audio rights register lists all 25 recordings and distinguishes exact-title repository documentation from general attribution. No commercial rights certification claimed.
+- Added direct peace-policy regression. Await latest campaign pacing/strategy, full source, Android, visual and rights gates before final approval.

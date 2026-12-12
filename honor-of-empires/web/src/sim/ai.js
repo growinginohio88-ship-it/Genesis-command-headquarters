@@ -34,6 +34,7 @@ import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
 import { pickWarGoal } from './war_goals.js';
+import { willingToSettle } from './peace_policy.js';
 const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.capitalId && s.territories[c.capitalId]?.owner === civId ? c.capitalId : Object.values(s.territories).find(t => t.owner === civId)?.id; };
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
@@ -136,19 +137,13 @@ function seenDefence(s, observerId, t, armiesByTerr = null) {
   let d = unitsStrength(s, t.owner, seen ? (city?.garrison || {}) : city ? guessGarrison(s, t.id) : {}, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) });
   if (seen) {
     const here = armiesByTerr ? (armiesByTerr.get(t.id) || []) : Object.values(s.armies).filter(x => x.territoryId === t.id);
-    for (const x of here) if (x.owner === t.owner) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id });
+    for (const x of here) if (x.owner === t.owner && !isFleet(x) && !isAirGroup(x)) d += unitsStrength(s, x.owner, x.units, { attacking: false, terrainId: t.id, army:x });
   }
   return d;
 }
-function acceptsPeace(s, civId, otherId, idx = null) {
-  for (const x of [civId, otherId]) { const m = s.civilizations[x]; if (m?.isMachine && s.turn < (m.machineUntil || 0)) return false; }
-  const r = rel(s, civId, otherId);
-  const mine = r.warScore?.[civId] || 0, theirs = r.warScore?.[otherId] || 0;
-  const turns = s.turn - (r.since || 0);
-  // war weariness: long wars end; a decisive winner is satisfied
-  return theirs > mine + 3 || turns > 12 || power(s, civId, idx) < knownPower(s, otherId, civId, idx) * 0.6 || (turns > 5 && Math.abs(mine - theirs) < 3) || (turns > 6 && mine > theirs + 15);
+function acceptsPeace(s,civId,otherId,idx=null){
+ return willingToSettle(s,civId,otherId,power(s,civId,idx),knownPower(s,otherId,civId,idx));
 }
-
 /** Routine delegated naval command. Preserve lift fleets for embarked-army logistics;
  * combat fleets may blockade a known enemy harbor or return to a friendly port.
  * All selected routes still pass the ordinary army_move validator. */
@@ -560,7 +555,7 @@ export function planAI(s, expectedTurn) {
     const frRel = frontRunner ? rel(s, id, frontRunner) : null;
     const distantRival = frontRunner && frontRunner !== id && !neigh.has(frontRunner) && s.diplomacy?.[pairKey(id, frontRunner)] && frRel.status === 'peace';
     if (!civ.isTribe && distantRival && (frRel.opinion || 0) < 0 && (frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && jitter('distant-rival') < 0.1 * D.rivalry) emit({type:'diplomacy',action:'denounce',targetCivId:frontRunner});
-    const canContestLeader = frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
+    const canContestLeader = !foodStress && !financialStress && !enemies.length && frontRunner && frontRunner !== id && neigh.has(frontRunner) && !atWar(s, id, frontRunner) && !civ.isTribe
       && !((frRel.truceUntil || -1) > expectedTurn) && frRel.status !== 'alliance'
       && KP(frontRunner, id) < P(id) * (0.9 + 0.35 * D.rivalry) && jitter('stop-leader') < 0.12 + 0.08 * D.rivalry;
     if (canContestLeader) {
@@ -625,7 +620,7 @@ export function planAI(s, expectedTurn) {
       if (knows(s, id, 'feudalism') && (r.warScore?.[id] || 0) - (r.warScore?.[e] || 0) >= FEUDAL.vassalWarscore + 5 && !s.civilizations[e].isPlayer && emit({ type: 'diplomacy', action: 'demand_vassal', targetCivId: e })) continue;
       const stubborn = e === frontRunner && (r.warScore?.[e] || 0) <= (r.warScore?.[id] || 0) + 6 && P(id) > KP(e, id) * 0.5;
       const warTurns = expectedTurn - (r.since || 0);
-      if (!stubborn && warTurns > 4 && (acceptsPeace(s, id, e, turnIdx) || warTurns > 15) && jitter('peace-conference-' + e) < 0.35) {
+      if (!stubborn && warTurns > 4 && acceptsPeace(s, id, e, turnIdx) && jitter('peace-conference-' + e) < 0.35) {
         let remaining = peaceBudget(s, id, e);
         const deal = {};
         const enemyLand = knownEnemyTerritories(s, id, [e], owned);
