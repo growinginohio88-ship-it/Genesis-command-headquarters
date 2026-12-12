@@ -1,5 +1,5 @@
 /* Ambitions, the chronicle, the Empire Handbook and coach marks (0.20). Pure data and small helpers; game_ui.mjs draws them.
-   Ambitions are soft goals read live from the game state: no rewards, no saved state, nothing the player must do. */
+   Missions are optional goals read live from the state; claimed rewards are recorded per nation. */
 import { TECHS } from '../data/rules.js';
 import { knows } from '../sim/effects.js';
 import { pairKey } from '../sim/util.js';
@@ -10,6 +10,10 @@ const techCount = (st, pid) => TECHS.filter(t => knows(st, pid, t.id)).length;
 
 /** Each ambition: id, name, hint, and progress(st, pid) → [have, need]. Done when have >= need. */
 export const AMBITIONS = [
+  { id:'found_gov',name:'Establish your government',hint:'Choose a government in Realm → Overview.',reward:{gold:15},progress:(st,p)=>[st.civilizations[p].foundingGovernmentChosen||st.turn>0?1:0,1] },
+  { id:'found_army',name:'Raise your first formation',hint:'Train and raise a field army.',reward:{food:15,gold:10},progress:(st,p)=>[Object.values(st.armies||{}).some(a=>a.owner===p)?1:0,1] },
+  { id:'found_faith',name:'Establish your faith',hint:'Adopt a faith from Realm → Faith.',reward:{food:20},progress:(st,p)=>[st.civilizations[p].faith?1:0,1] },
+  { id:'found_council',name:'Convene your council',hint:'Appoint your first councillor.',reward:{influence:5},progress:(st,p)=>[Object.values(st.councils?.[p]||{}).some(Boolean)?1:0,1] },
   { id: 'roots', name: 'Put down roots', hint: 'Settle land next to your own. Gold-starred sites are the best.', progress: (st, p) => [mine(st, p).length, 5] },
   { id: 'cities', name: 'A land of cities', hint: 'Cities grow where you build and rule well. Manage a city to see what it can build.', progress: (st, p) => [mine(st, p).filter(t => st.cities[t.id] && !st.cities[t.id].ruins).length, 3] },
   { id: 'scholars', name: 'Scholars of the realm', hint: 'Research a few technologies. Each opens a new way to build or rule.', progress: (st, p) => [techCount(st, p), 8] },
@@ -24,7 +28,7 @@ export const AMBITIONS = [
   { id: 'destiny_steward', name: 'Destiny: Steward of Earth', hint: 'Lead disarmament treaties and keep the Doomsday Clock safe.', progress: (st, p) => [Object.keys(st.doomsday?.treaties || {}).length, 3] },
   { id: 'destiny_exodus', name: 'Destiny: Starfaring Exodus', hint: 'Establish 3 off-world colonies across the Moon, Mars, and the stars.', progress: (st, p) => [(st.space?.[p]?.colonies || []).filter(c => c.body !== 'orbit' && c.arriveTurn <= st.turn).length, 3] },
 ];
-export function ambitionState(st, pid) { return AMBITIONS.map(a => { const [have, need] = a.progress(st, pid); return { ...a, have: Math.min(have, need), need, done: have >= need }; }); }
+export function ambitionState(st, pid) { return AMBITIONS.map(a => { const [have, need] = a.progress(st, pid); return { ...a, reward:a.reward||{gold:20,food:10}, have: Math.min(have, need), need, done: have >= need, claimed:!!st.civilizations[p]?.missionClaims?.[a.id] }; }); }
 
 /** "Legacy": a plain tally of what the nation has made, for the chronicle screen. Not a win condition. */
 export function legacyOf(st, pid) {
@@ -50,13 +54,13 @@ export const HANDBOOK = [
   { id: 'war', title: 'War and peace', text: 'You cannot attack a nation unless you are at war. Declare war in Envoys. Peace is made there too. Wars cost lives and gold; think before you start one.' },
   { id: 'research', title: 'Research', text: 'Technology opens buildings, units, roads and ages. Pick one and it is learned over the coming turns. Breakthroughs require their key prerequisites and a breadth of technologies from the era. Research Path plans those technologies for you.', see: ['research'] },
   { id: 'diplomacy', title: 'Envoys and diplomacy', text: 'Other nations are met here. Trade, alliances, treaties and war are all arranged through envoys. Opinion matters: a nation that likes you is easier to deal with.', see: ['diplomacy'] },
-  { id: 'eras', title: 'The eight ages', text: 'The game runs from the Ancient age to the Future. Each age changes how you rule, fight and trade, and each turn covers more or fewer years. See Realm → Ages for what the next age opens.' },
+  { id: 'eras', title: 'The eight ages', text: 'The game runs from the Ancient age to the Future. Each age changes how you rule, fight and trade, and each turn covers more or fewer years. Open Menu → Era Map to see the next breakthrough, required technology and future systems.' },
   { id: 'realm', title: 'Realm', text: 'Realm shows your nation as a whole: what you make each turn, taxes, government, faith, colonies and the doomsday clock when it matters. Its tabs open with your knowledge.', see: ['realm'] },
-  { id: 'ambitions', title: 'Ambitions', text: 'Ambitions are optional goals the game suggests. They give no rewards and nothing is lost by ignoring them; they are only a thread to follow when you are unsure what to do. Find them in Realm → Ambitions.' },
-  { id: 'chronicle', title: 'The chronicle', text: 'Your nation’s story so far: its great moments by age, and a tally of what you have built. Find it in Realm → Chronicle.' },
+  { id: 'ambitions', title: 'Ambitions', text: 'Missions are optional goals in Realm → Missions. Complete founding objectives, then follow development goals and claim small rewards. You can ignore them without penalty.' },
+  { id: 'chronicle', title: 'The chronicle', text: 'Your nation’s story so far: its great moments by age, and a tally of what you have built. Open Menu → World History to see your chronicle. Timelapse replays changes to the political map.' },
   { id: 'news', title: 'News', text: 'News tells what has happened to your nation and, in the World tab, to others.', see: ['news'] },
   { id: 'modes', title: 'Map modes', text: 'The globe button changes what the map shows: political, terrain, population, culture, military, trade, faith or resources.' },
-  { id: 'saves', title: 'Saving', text: 'Menu → Save writes to one of three slots. The game also saves when you go to the main menu.' },
+  { id: 'saves', title: 'Saving', text: 'Menu → Save / Load provides ten manual slots and autosaves. Save before leaving a campaign; the game also autosaves when you exit.' },
   { id: 'access', title: 'Text size and motion', text: 'In Menu you can make text larger and turn off most movement. Both are remembered.' },
 ];
 export const HANDBOOK_BY_ID = Object.fromEntries(HANDBOOK.map(h => [h.id, h]));
