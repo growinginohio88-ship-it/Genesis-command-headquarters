@@ -63,7 +63,8 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
 
   const skillOf = seatId => councilAutomationSkill(state,pid,seatId);
   const era = ERA_BY_ID[civ.eraId]?.index || 0;
-  const reserve = {gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20};
+  const spending=civ.automationPolicy?.spending??3, reserveFactor=[2.2,1.7,1.3,1,.75,.5][spending]??1;
+  const reserve = Object.fromEntries(Object.entries({gold:60+25*era,influence:20+5*era,food:20,wood:20,stone:20}).map(([k,v])=>[k,Math.ceil(v*reserveFactor)]));
   const spare = cost => Object.entries(cost || {}).every(([k,v])=>(res[k]||0)>=v+(reserve[k]||0));
   const attempt = (payload, sourceSeat) => {
     const o={...payload,civId:pid,expectedTurn:state.turn,orderId:'council-'+state.turn+'-'+payload.type};
@@ -86,7 +87,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
   if (skillOf('war')>0) {
     let done=false;
     for (const a of Object.values(state.armies||{})) {
-      if (a.owner!==pid||state.territories?.[a.territoryId]?.owner!==pid||state.cities?.[a.territoryId]?.siege||a.lowSupply) continue;
+      if (a.owner!==pid||a.automationOverride===false||state.territories?.[a.territoryId]?.owner!==pid||state.cities?.[a.territoryId]?.siege||a.lowSupply) continue;
       if (attempt({type:'rearm_army',armyId:a.id},'war')) {done=true;break;}
       for (const uid of Object.keys(a.units||{})) {
         if (upgradeTarget(state,pid,uid)&&attempt({type:'upgrade_units',armyId:a.id,unitId:uid},'war')) {done=true;break;}
