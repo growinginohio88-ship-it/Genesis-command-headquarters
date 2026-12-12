@@ -2,9 +2,9 @@
 
 Each front sector with air cover (`front.airCoverage` in `sim/systems.js`) now shows the owner's own painted aircraft flying over it on the map's effects layer (`web/src/ui/air_patrols.js`):
 
-- **Patrols:** 1–3 planes depending on air power (1 below 6, 2 from 6, 3 from 14). They fly a racetrack over the sector, bank into turns, point their noses where they are going, and cast a shadow on the map from the terrain's north-west sun. Jets and spacecraft leave a short trail.
-- **Close air support:** the lead plane breaks off every 6.5 s into a diving pass. At the bottom it strikes once, using the existing impact effect.
-- **Contested skies:** where the player and an enemy both fly over the same sector, tracer bursts cross between the nearest planes of each side.
+- **Sorties, not circling:** a flight of 1–3 planes in echelon, depending on air power (1 below 6, 2 from 6, 3 from 14), comes in from beyond the sector. It crosses on a long, gently curving track and leaves. After a pause of a few seconds the next flight comes through on a different line, often from the other side. Planes fly nearly level, lean into the curve, cast a shadow on the map from the terrain's north-west sun, and fade in and out at the ends of the track. Props cross in about 6 s and jets in about 4 s. Jets and spacecraft draw a thin vapour trail.
+- **Close air support:** the lead plane's pass becomes a shallow dive onto the sector, with one strike at the bottom and a climb away.
+- **Contested skies:** where the player and an enemy both fly over the same sector, short tracer bursts fire forward at the nearest enemy plane in range.
 - **Who is shown:** the player's fronts (still with their AIR / AIR+ / CAS tags), and enemy fronts facing the player wherever the player can see the sector.
 - **Planes by era and people:** prop fighters before the modern era, jets in the modern era, and spacecraft in the future era. Each of the 14 peoples/cultures has its own plane. The six older art cultures fly the plane of the people whose look they share.
 
@@ -23,5 +23,5 @@ Each front sector with air cover (`front.airCoverage` in `sim/systems.js`) now s
 
 `node tests/map/air_patrols_film_browser.mjs <out> [industrial|modern|future]` films the real game with a demonstration front.
 
-![Industrial era, close air support](evidence/air/air-cover-industrial.gif)
+![Industrial era, close air support](evidence/air/sorties-industrial.gif)
 ![Modern era](evidence/air/air-cover-modern.jpg)

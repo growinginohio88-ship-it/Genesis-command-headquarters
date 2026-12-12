@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { planePose, planesFor, budgetSites, MAX_PLANES, CAS_PERIOD, DIVE_TIME, seedOf } from '../../honor-of-empires/web/src/ui/air_patrols.js';
+import { planePose, planesFor, budgetSites, MAX_PLANES, sortieTiming } from '../../honor-of-empires/web/src/ui/air_patrols.js';
 
 const site = (id, extra = {}) => ({ id, x: 100, y: 100, power: 10, mission: 'air_superiority', kind: 'jet', ...extra });
 
@@ -12,27 +12,31 @@ test('air power decides 1 to 3 planes and the screen never shows more than the c
   assert.equal(chosen.reduce((n, s) => n + s.planes, 0), MAX_PLANES);
 });
 
-test('planes circle their own sector, flying above it, and turn to face where they are going', () => {
-  const s = site('front:42'), headings = new Set();
-  for (let t = 0; t < 12; t += 0.1) {
+test('flights cross the sector on straight, gently curving tracks and then leave the sky clear', () => {
+  const s = site('front:42'), { period, transit } = sortieTiming(s), dirs = new Set();
+  let seen = 0, clear = 0;
+  for (let t = 0; t < period * 6; t += 0.05) {
     const p = planePose(s, 0, 2, t);
-    assert.ok(Math.abs(p.gx - 100) <= 39 && Math.abs(p.gy - 100) <= 16, 'stays over the sector');
-    assert.ok(p.alt > 15, 'airborne');
-    const q = planePose(s, 0, 2, t + 0.02); if (Math.abs(q.gx - p.gx) > 0.05) assert.equal(Math.sign(q.gx - p.gx), p.heading, 'nose points along the flight path');
-    headings.add(p.heading);
+    if (!p) { clear++; continue; } seen++;
+    assert.ok(Math.abs(p.gx - 100) <= 155 && Math.abs(p.gy - 100) <= 60, 'track passes over the sector');
+    assert.ok(p.alt > 20, 'airborne');
+    assert.ok(Math.abs(p.heading) < 0.5, 'nearly level: no loops or spins');
+    const q = planePose(s, 0, 2, t + 0.05); if (q && Math.abs(q.gx - p.gx) > 0.05) assert.equal(Math.sign(q.gx - p.gx), p.facing, 'nose points along the flight path');
+    dirs.add(p.facing);
   }
-  assert.deepEqual([...headings].sort(), [-1, 1]);
-  const a = planePose(s, 0, 2, 3), b = planePose(s, 1, 2, 3);
-  assert.ok(Math.hypot(a.gx - b.gx, a.gy - b.gy) > 20, 'wingmen are spread around the loop');
+  assert.ok(seen > 0 && clear > 0, 'sorties come and go');
+  assert.ok(clear / (seen + clear) > (period - transit) / period * 0.8, 'the sky is clear between sorties');
+  assert.deepEqual([...dirs].sort(), [-1, 1], 'flights come from both sides over time');
+  const a = planePose(s, 0, 3, 1.3 * transit / 2 + 0.01), b = planePose(s, 1, 3, 1.3 * transit / 2 + 0.01);
+  if (a && b) assert.ok(Math.hypot(a.gx - b.gx, a.gy - b.gy) > 4 && Math.hypot(a.gx - b.gx, a.gy - b.gy) < 40, 'wingman flies close in echelon');
 });
 
-test('close air support dives once per cycle and strikes at the bottom; other missions never dive', () => {
-  const cas = site('front:7', { mission: 'cas' }), seed = seedOf('front:7');
-  let minAlt = 1e9, struck = new Set();
-  for (let t = 0; t < CAS_PERIOD * 2; t += 0.02) { const p = planePose(cas, 0, 1, t); minAlt = Math.min(minAlt, p.alt); if (p.strike) struck.add(p.cycle); }
-  assert.ok(minAlt < 8, 'dives low'); assert.equal(struck.size, 2, 'one strike per dive');
-  for (let t = 0; t < CAS_PERIOD * 2; t += 0.05) { assert.equal(planePose(site('front:7'), 0, 1, t).diving, false); assert.equal(planePose(cas, 1, 2, t).diving, false, 'only the lead plane dives'); }
-  assert.ok(DIVE_TIME < CAS_PERIOD && seed >= 0 && seed < 1);
+test('close air support dives once per pass and strikes at the bottom; other missions stay level', () => {
+  const cas = site('front:7', { mission: 'cas' }), { period } = sortieTiming(cas);
+  let minAlt = 1e9; const struck = new Set();
+  for (let t = 0; t < period * 3; t += 0.02) { const p = planePose(cas, 0, 1, t); if (!p) continue; minAlt = Math.min(minAlt, p.alt); if (p.strike) struck.add(p.cycle); }
+  assert.ok(minAlt < 12, 'dives low'); assert.ok(struck.size >= 2 && struck.size <= 4, 'one strike per pass');
+  for (let t = 0; t < period * 2; t += 0.05) { const p = planePose(site('front:7'), 0, 1, t); if (p) assert.ok(p.alt > 20); const w = planePose(cas, 1, 2, t); if (w) assert.ok(w.alt > 20, 'only the lead dives'); }
 });
 
 test('every culture has flying art for each era of flight, and the map wires patrols to the effects layer only', () => {
