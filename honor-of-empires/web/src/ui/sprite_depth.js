@@ -242,4 +242,13 @@ export function drawDepthSprite(ctx, img, dx, dy, w, h, ground = null) {
   ctx.drawImage(depthSprite(img), dx, dy, w, h);
   return shadowed;
 }
-export function clearSpriteDepthCache() { SHADED = new WeakMap(); SHADOWS = new WeakMap(); CROPS = new WeakMap(); }
+/** A flat dark copy of a sprite, for the shadow an aircraft throws on the map below it. */
+let SILHOUETTES = new WeakMap();
+export function silhouetteSprite(src) {
+  if (!usable(src)) return null;
+  let c = SILHOUETTES.get(src); if (c) return c;
+  c = canvasOf(src.width, src.height); const ctx = c.getContext('2d'); if (!ctx) return null;
+  ctx.drawImage(src, 0, 0); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = 'rgb(14,11,18)'; ctx.fillRect(0, 0, c.width, c.height);
+  SILHOUETTES.set(src, c); return c;
+}
+export function clearSpriteDepthCache() { SHADED = new WeakMap(); SHADOWS = new WeakMap(); CROPS = new WeakMap(); SILHOUETTES = new WeakMap(); }
