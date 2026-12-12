@@ -58,20 +58,10 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
   const pages = Math.max(1, Math.ceil(cands.length / pageSize));
   const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
   let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
-  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On · delegated appointments' : 'Off · manual appointments'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
-  for (const g of people.sort((a, b) => (b.tier || 1) - (a.tier || 1))) {
-    const p = careerProgress(g);
-    const where = g.role === 'none' || !g.role ? 'in reserve' : g.role === 'governor' ? `governor of ${esc(state.cities[g.assignment]?.name ?? g.assignment)}` : g.role === 'general' ? `commands ${esc(state.armies[g.assignment]?.name ?? '')}` : g.role === 'council' ? `council: ${esc(g.assignment)}` : g.role === 'clergy' ? 'serves the faith' : g.role === 'leader' ? "ruler's chief adviser" : esc(g.role);
-    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)} <button class="phase6-pencil" data-a="rename" data-kind="gp" data-id="${esc(g.id)}" aria-label="Rename great person">✎</button>${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
-    const trait = TRAIT_BY_ID[g.trait];
-    h += `<details class="tbr"><summary>Manage ${esc(g.name)}</summary>
-      <p class="note">Governor: ${fx(trait?.governor)} · General: ${fx(trait?.general)} · Adviser: ${fx(trait?.leader)}</p>
-      <div class="acts">
-        ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'leader' }, 'ADVISER', probe)}
-        ${g.role === 'clergy' ? '' : orderBtn({ type: 'assign_gp', gpId: g.id, role: 'clergy' }, 'APPOINT TO CLERGY', probe)}
-        <button class="act" data-a="gov-pick" data-gp="${esc(g.id)}">GOVERNOR…</button>
-        ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
-      </div></details>`;
+  for (const g of people.sort((a,b)=>(b.tier||1)-(a.tier||1)||a.name.localeCompare(b.name))) {
+    const p=careerProgress(g),trait=TRAIT_BY_ID[g.trait]||{},where=g.role==='none'||!g.role?'Reserve':g.role==='governor'?(state.cities[g.assignment]?.name||g.assignment):g.role==='general'?(state.armies[g.assignment]?.name||'Commander'):g.role==='council'?'Council: '+g.assignment:g.role;
+    const stats=[['Govern',trait.governor],['Command',trait.general],['Statecraft',trait.leader]].map(([label,effects])=>{const entries=Object.entries(effects||{}).filter(([,v])=>typeof v==='number');const count=entries.length;return '<span title="'+esc(fx(effects))+'">'+label+'<meter min="0" max="5" value="'+Math.min(5,count)+'" aria-label="'+esc(label+' trait modifier count')+'"></meter><small>'+esc(fx(effects))+'</small></span>';}).join('');
+    h+='<details class="phase102-person"><summary><div class="gp-frame sm">'+(portraitArt?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'')+'</div><div class="main"><b>'+esc(g.name)+(g.historical?' ★':'')+'</b><small>'+esc(trait.name||g.trait)+' · '+esc(where)+' · Tier '+p.tier+'/5</small><div class="phase102-gp-stats">'+stats+'</div></div></summary><div class="acts"><button class="act" data-a="gp-position" data-role="council" data-gp="'+esc(g.id)+'">COUNCILLOR</button><button class="act" data-a="gp-position" data-role="clergy" data-gp="'+esc(g.id)+'">HOLYMAN</button><button class="act" data-a="gp-position" data-role="general" data-gp="'+esc(g.id)+'">COMMANDER</button><button class="act" data-a="gp-position" data-role="governor" data-gp="'+esc(g.id)+'">GOVERNOR</button>'+orderBtn({type:'assign_gp',gpId:g.id,role:'none'},'RELIEVE',probe)+'<button class="act" data-a="rename" data-kind="gp" data-id="'+esc(g.id)+'">RENAME</button></div></details>';
   }
   // Review: the pool folds into one line (with its count) so the panel fits a phone screen; paging keeps it open.
   h += `<details class="tactic-group" id="talent-pool" ${poolOpen || currentPage > 0 ? 'open' : ''}><summary>TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES${people.length >= cap ? ' · COURT FULL' : ''}</summary>`;
@@ -124,7 +114,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
       const why = on ? true : canEnactLaw(state, civId, l.id);
       const o = { type: 'toggle_law', lawId: l.id, on: !on };
       const tags = [l.group ? `group: ${l.group.replace(/_/g, ' ')}` : '', l.govs ? `only ${l.govs.map(g => g.replace(/_/g, ' ')).join(' / ')}` : ''].filter(Boolean).join(' · ');
-      h += `<div class="row ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name.toUpperCase())}${on ? ' <span class="pill">IN FORCE</span>' : ''}</b></div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}${optionHelp(l.name, l.text, tags, why !== true && why, probe?.(o) !== true && probe?.(o))}</div>`;
+      h += `<div class="row phase102-law-card ${on || why === true ? '' : 'locked'}"><div class="main"><b>${esc(l.name)}${on ? ' <span class="pill">IN FORCE</span>' : why===true?' <span class="pill ally">AVAILABLE</span>':''}</b><span>${esc(l.text||'')}</span>${why!==true?`<small class="why">${esc(why)}</small>`:''}</div>${orderBtn(o, on ? 'REPEAL' : 'ENACT', probe)}${optionHelp(l.name, l.text, tags, why !== true && why, probe?.(o) !== true && probe?.(o))}</div>`;
     }
   }
   return h;
@@ -142,7 +132,7 @@ export function decisionsPanelHtml(state, civId, { probe, category = null } = {}
       const o = { type: 'decision', decisionId: d.id };
       const v = probe ? probe(o) : true;
       const last = LD.lastUsed?.[d.id];
-      h += `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name.toUpperCase())}</b><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
+      h += `<div class="row phase102-law-card ${v === true ? '' : 'locked'}"><div class="main"><b>${esc(d.name)}</b><span>${esc(d.text||'')}</span><span class="cost">${esc(costLine(orderCost(state,{...o,civId})))} · ${d.project ? ((LD.projects || []).includes(d.id) ? 'great work, built' : 'great work, built once') : `cooldown ${d.cooldown} turns`}${last != null && !d.project ? ` · last used turn ${last}` : ''}</span></div>${orderBtn(o, 'PROCLAIM', probe)}${optionHelp(d.name, d.text, v !== true && v)}</div>`;
     }
   }
   return h;
