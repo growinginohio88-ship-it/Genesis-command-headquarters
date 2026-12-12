@@ -10,6 +10,7 @@ import { FAITHS } from '../honor-of-empires/web/src/data/faiths.js';
 import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/future.js';
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
 import { realmYield, unitCost } from '../honor-of-empires/web/src/sim/effects.js';
+import { civPace } from '../honor-of-empires/web/src/sim/util.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
@@ -68,7 +69,7 @@ async function campaign(cfg,plan){
   }
   // Both economic strategies use the same affordable, paid home defense policy.
   // This measures economic specialization rather than undefended elimination.
-  if((plan==='trade'||plan==='production')&&turn%4===1&&st.territories[cap]?.owner===id){
+  if((['trade','production','tolerance','orthodoxy'].includes(plan))&&turn%4===1&&st.territories[cap]?.owner===id){
     const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.support&&!u.levy&&(!u.requires||R.known.includes(u.requires))).sort((a,b)=>(b.defense||0)-(a.defense||0));
     const budget=realmYield(st,id),gold=st.resources[id]?.gold||0;
     const wartime=Object.entries(st.diplomacy||{}).some(([k,r])=>k.split('|').includes(id)&&r.status==='war');
@@ -78,7 +79,11 @@ async function campaign(cfg,plan){
     const reserve=wartime?Math.max(50,budget.upkeepGold*3):Math.max(120,budget.upkeepGold*6);
     if(garrison<(wartime?10:5))for(const u of units){
       const cost=unitCost(st,id,u.id).gold||0;
-      if(gold-cost<reserve||(!wartime&&budget.gold-budget.upkeepGold<(u.upkeep?.gold||0)*0.6))continue;
+      const netAfter=budget.gold-budget.upkeepGold-(u.upkeep?.gold||0)*.6;
+      const burn=Math.max(0,-netAfter)*civPace(st,id);
+      // Peace requires sustainable recurring income; war permits a bounded
+      // deficit only if the stockpile can sustain twenty more turns.
+      if(gold-cost<reserve||(!wartime&&netAfter<0)||(wartime&&gold-cost-reserve<burn*20))continue;
       if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'home-defense'))break;
     }
   }
