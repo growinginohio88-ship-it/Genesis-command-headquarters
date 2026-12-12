@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 /**
  * R06 — Governing capacity, the stability breakdown, taxes, timed stability modifiers and the graduated
  * consequences of low stability (unrest, rebels, separatists). Data and the design rule live in
@@ -135,6 +136,8 @@ export function stabilityBreakdown(state, civId) {
   if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
   const fu = faithUnrest(state, civId, cm);
   if (fu) push('Provinces of another faith', -fu, 'faith');
+  const integrityLoss=corruptionEffects(state,civId).stability;
+  if(integrityLoss)push('Institutional corruption',-integrityLoss,'corruption');
   const modRows = stabilityModifierRows(state, civId);
   if (modRows.length) {
     const sum = modRows.reduce((a, r) => a + r.value, 0);
@@ -171,7 +174,7 @@ export function occupationRecoveryMultiplier(state,t) {
   const faithDifference=!!(civ?.faith&&t.faith&&civ.faith!==t.faith);
   const stab=Math.max(0,Math.min(100,civ?.stability??60));
   const peaceful=state.cities?.[t.id]?.siege?0.85:1;
-  return Math.max(.65,Math.min(1.35,(1+(stab-60)*.005+(sameCulture?.10:0)-(faithDifference?.08:0))*peaceful));
+  return Math.max(.65,Math.min(1.35,(1+(stab-60)*.005+(sameCulture?.10:0)-(faithDifference?.08:0))*peaceful))*(1-corruptionEffects(state,t.owner).occupation);
 }
 
 /* ---------- Consequences ---------- */
@@ -223,8 +226,11 @@ export function localRevoltPressure(state, t, civ) {
   const score = restlessness(state, t, civ);
   // Only genuinely severe local damage/occupation can endanger an otherwise stable realm.
   // Cultural or religious difference alone must never impose a large instability penalty.
-  const severe=(t.integration??100)<65||(t.devastation||0)>=35;
-  return score >= 5 ? Math.min(severe?50:35, score * (severe?5.5:5)) : 0;
+  const integration=t.integration??100, devastation=t.devastation||0;
+  // Recent occupation scales continuously; severe damage can reach 50.
+  // Peaceful diversity alone is capped at 30 and cannot destabilize a stable realm.
+  const cap=Math.max(30, Math.min(50, 30+(70-integration)*0.8), Math.min(50,30+Math.max(0,devastation-25)*0.8));
+  return score >= 5 ? Math.min(cap, score * 5.5) : 0;
 }
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
 export function rebelStrength(t) {
@@ -296,7 +302,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     for (const t of owned) {
       if (!t.revolt) continue;
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
-      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= (t.revolt.local ? REBELS.localThreshold+5 : REBELS.endAbove)) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
       if (t.revolt.armyId && (!state.armies[t.revolt.armyId]||!unitCount(state.armies[t.revolt.armyId].units))) { endRevolt(state,t); if(mine)say?.({kind:'stability',text:`The rebel force in ${name} has been defeated.`,civIds:[id],territoryId:t.id,importance:1}); continue; }
       t.revolt.strength = rebelStrength(t);

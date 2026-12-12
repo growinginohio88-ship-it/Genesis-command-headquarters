@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Living Religion System.
  * Adds Fervor (0–100%), Faith-Named Great Holy Wars (Crusade, Jihad, Sacred Dharmic War, Great Holy War),
@@ -330,11 +331,11 @@ export function religionPressure(state, say) {
   for (const t of Object.values(state.territories || {})) {
     if (t.mission) {
       if (t.mission.until <= now) { delete t.mission; }
-      else shiftFaith(t, t.mission.faith, SHARES.missionStep);
+      else shiftFaith(t, t.mission.faith, SHARES.missionStep*(1-corruptionEffects(state,t.mission.civId||t.owner).faith));
     }
     if (t.faithInstitution && (faithShares(t)[t.faithInstitution.faith] || 0) < 1) {
-      if (t.owner && state.civilizations[t.owner]?.faith !== t.faithInstitution.faith && t.faithInstitution.civId !== t.owner) { /* a foreign institution under hostile rule still teaches, more slowly */ shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep / 2); }
-      else shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep);
+      if (t.owner && state.civilizations[t.owner]?.faith !== t.faithInstitution.faith && t.faithInstitution.civId !== t.owner) { /* a foreign institution under hostile rule still teaches, more slowly */ shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep / 2*(1-corruptionEffects(state,t.faithInstitution.civId||t.owner).faith)); }
+      else shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep*(1-corruptionEffects(state,t.faithInstitution.civId||t.owner).faith));
     }
   }
   // clergy Great People preach where they are posted (R02 clergy posts; foreign provinces only for missionary faiths)
@@ -343,7 +344,7 @@ export function religionPressure(state, say) {
     const civ = state.civilizations[gp.civId]; const t = state.territories[gp.assignment];
     if (!civ?.faith || !t) continue;
     if (t.owner !== gp.civId && !isMissionaryFaith(civ.faith)) continue;
-    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * ((gp.tier || 1) - 1)));
+    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * ((gp.tier || 1) - 1))*(1-corruptionEffects(state,gp.civId).faith));
   }
 }
 

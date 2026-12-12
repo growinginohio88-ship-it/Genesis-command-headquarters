@@ -1,3 +1,4 @@
+import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
 import { DECISIONS_R06 } from './administration.js';
@@ -283,6 +284,10 @@ export const BUILDINGS = [
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
+BUILDINGS.push(
+ {id:'naval_dockyard',name:'Naval Dockyard',requires:'industrialization',coastal:true,free:true,cost:{gold:180,stone:100,iron:3},years:6,effects:{},text:'Specialized warship construction; +80% naval production capacity. Requires a harbor for ships.'},
+ {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
+);
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 /** Shared building-chain rules for queues, completed construction and historical presets. */
@@ -362,6 +367,7 @@ export const UNITS = [
   { id: 'levy', name: 'Tribal Levy', requires: '__levy', levy: true, cost: {}, manpower: 0.5, years: 0, attack: 3, defense: 4, speed: 1, upkeep: { food: 0.2 }, upgradesTo: null, text: 'Raised by Call the Banners; returns home after a few turns.' },
 ];
 UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS);
+UNITS.push({id:'troopship_convoy',name:'Troop Transport Convoy',era:'industrial',requires:'industrialization',naval:true,needsHarbor:true,dedicatedTransport:true,transportCapacity:16,transportPersonnel:12000,men:800,manpower:.8,cost:{gold:240,stone:65,iron:3,coal:2},fuel:{coal:.12},years:3,attack:4,defense:12,speed:3,upkeep:{gold:1.2},specialty:true,upgradesTo:null,text:'A group of troopships and cargo vessels with capacity for 12,000 personnel and their equipment; requires a combat escort.'});
 export { UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES };
 // combat roles (Core Build 0.10): every land unit has one; families upgrade along their role
 for (const u of UNITS) { u.role ??= ROLE_OF[u.id] ?? (u.naval ? 'naval' : u.air ? 'air' : 'inf'); if (UPGRADES[u.id] !== undefined) u.upgradesTo = UPGRADES[u.id]; u.era ??= (u.requires && TECH_BY_ID[u.requires]?.era) || 'ancient'; u.branch = branchOfUnit(u); }
@@ -423,7 +429,7 @@ for(const u of UNITS){
   if(!u.naval&&!u.air&&!u.levy)u.manpower=u.men/1000;
   else if(u.naval&&u.men)u.manpower=u.men/1000;
   // Distinct elite/cultural and tactical specialties are not compulsory replacements.
-  u.specialty=!!(u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
+  u.specialty=!!(u.specialty||u.dedicatedTransport||u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
 }
 // Beta 9.75 review: every ship can lift troops. Warships carry a small detachment scaled by era
 // (submarines a commando team, carriers a little more); dedicated transports keep the largest holds.
@@ -437,6 +443,20 @@ for (const u of UNITS) {
     u.transportCapacity = sub ? 1 : (SHIP_LIFT[u.era] || 1) + (carrier ? 2 : 0);
     if (u.text && !/carr(y|ies)|lift/i.test(u.text)) u.text += ` Lifts ${u.transportCapacity} land unit${u.transportCapacity === 1 ? '' : 's'}.`;
   }
+}
+// Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
+const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
+const basicShipLift={ancient:250,bronze:400,iron:500,medieval:350,renaissance:500,industrial:600,modern:600,future:1200};
+for(const u of UNITS){
+ if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?800:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
+ // Complete missing fuel/material coverage without replacing curated costs.
+ if(!['industrial','modern','future'].includes(u.era))continue;
+ const machine=u.air||u.naval||u.role==='armor'||u.role==='gunship'||/motor|mechan|ifv|armored_car|armoured_car|tank_destroyer|sp_howitzer|sp_artillery/.test(u.id);
+ if(!machine)continue;
+ const future=u.era==='future',steam=u.era==='industrial'&&u.naval&&/ironclad|cruiser|battleship|destroyer|troopship/.test(u.id)&&!u.carrierAir;
+ const fuel=future?'helium3':steam?'coal':'oil';
+ if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval ? .12 : u.air ? .12 : .1};
+ if(!Object.keys(u.cost).some(k=>['iron','coal','oil','helium3','uranium'].includes(k)))u.cost={...u.cost,iron:u.naval?4:2,[fuel]:u.naval?2:1};
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
@@ -489,7 +509,7 @@ export const LAWS = [
 LAWS.push(...EXTRA_TECH_LAWS);
 LAWS.push(...LAWS_11);
 for (const l of LAWS) Object.assign(l, { category: 'administration', ...EXISTING_LAW_META[l.id] }); // R04: categories and exclusive groups
-LAWS.push(...LAWS_R04);
+LAWS.push(...LAWS_R04,...CORRUPTION_LAWS);
 for (const l of LAWS) if (LAW_WE_11[l.id]) { l.effects = { ...l.effects, warExhaustionPct: LAW_WE_11[l.id] }; l.text = `${l.text} War exhaustion builds ${Math.abs(LAW_WE_11[l.id])}% slower.`; }
 export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
@@ -610,5 +630,5 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

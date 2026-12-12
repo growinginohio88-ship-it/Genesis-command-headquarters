@@ -35,6 +35,7 @@ export const STANDING = {
 
 /** One-off reasons (memories). Each fades by 2% a year like everything else. */
 export const MEMORIES = {
+  contract_scandal: 'Trade contract scandal',
   past: 'Past dealings',
   other: 'Other dealings',
   denounced: 'Denounced us',

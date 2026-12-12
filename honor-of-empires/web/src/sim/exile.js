@@ -41,9 +41,25 @@ function targetLegal(s,id,tid){
  if(hasActivePlanetaryShield(s,tid))return 'Planetary shield blocks the landing';
  return true;
 }
+/** Rank accessible landing sites using information visible to this nation.
+ * Hidden garrisons are not treated as undefended; unknown sites receive
+ * a conservative prior. The player can still select the homeland manually. */
+export function returnLandingScore(s,id,tid){
+ const t=s.territories?.[tid];if(!t)return Infinity;
+ if(!isVisibleToCiv(s,id,tid))return 50;
+ const city=s.cities?.[tid];
+ const defense=Object.entries(city?.garrison||{}).reduce((n,[u,k])=>n+(UNIT_BY_ID[u]?.defense||0)*Math.max(0,k),0);
+ const field=Object.values(s.armies||{}).filter(a=>a.owner===t.owner&&a.territoryId===tid).reduce((n,a)=>n+Object.entries(a.units||{}).reduce((v,[u,k])=>v+(!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air?(UNIT_BY_ID[u]?.defense||0)*Math.max(0,k):0),0),0);
+ return defense+field+Math.max(0,(city?.walls||0)*(city?.wallHp??100)/100)*12+Math.min(20,(t.pop||0)/6)+(city?.level||0)*2;
+}
 export function returnTargets(s,id){
  const ex=s.civilizations[id]?.exile;if(!ex)return [];
- return Object.values(s.territories||{}).filter(t=>targetLegal(s,id,t.id)===true).sort((a,b)=>Number(b.id===ex.homeTerritory)-Number(a.id===ex.homeTerritory)||String(a.id).localeCompare(String(b.id))).slice(0,12);
+ // Preserve the homeland as an option, then prioritize legal targets with
+ // actual orbital access. Otherwise the 12-item cap can hide every viable landing.
+ const access=new Map();
+ const targets=Object.values(s.territories||{}).filter(t=>targetLegal(s,id,t.id)===true);
+ for(const t of targets)if(!access.has(t.owner))access.set(t.owner,hasOrbitalSupremacy(s,id,t.owner));
+ return targets.sort((a,b)=>Number(b.id===ex.homeTerritory)-Number(a.id===ex.homeTerritory)||Number(access.get(b.owner))-Number(access.get(a.owner))||returnLandingScore(s,id,a.id)-returnLandingScore(s,id,b.id)||String(a.id).localeCompare(String(b.id))).slice(0,12);
 }
 export function returnCost(s,o){
  const ex=s.civilizations[o.civId]?.exile;
@@ -177,7 +193,9 @@ export function advanceExiles(s,news,{destroyCiv,spawnArmy}){
    army.hp={...ex.hp};army.xp={...ex.xp};army.equip={w:0,a:0};army.morale=75;
    const commander=Object.values(s.greatPeople||{}).filter(g=>g.civId===id&&g.alive&&g.role==='none'&&(g.track==='military'||['tactician','conqueror'].includes(g.trait))).sort((a,b)=>(b.level||0)-(a.level||0)||a.id.localeCompare(b.id))[0];
    if(commander){army.generalId=commander.id;commander.role='general';commander.assignment=armyId;}
-   army.order={stance:'attack',targetId:t.id,fate:'occupy',assault:true};
+   // Do not automatically storm intact walls with a small landing party.
+   const city=s.cities?.[t.id];
+   army.order={stance:'attack',targetId:t.id,fate:'occupy',assault:!(city?.walls>0&&(city.wallHp??100)>0)};
    army.returnSupplyUntil=s.turn+3;ex.armyId=armyId;ex.stage='landed';delete ex.units;delete ex.hp;delete ex.xp;
    announce(s,id,'rte_earth_landing','The expedition lands and must win normal ground combat.',news);
   }else if(ex.stage==='returning'&&ex.arriveTurn<=s.turn+1){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {enterExile,viableColonies,validateReturn,returnCost,applyReturn,advanceExiles,restoreFromExile,RETURN_EVENT_TITLES} from '../honor-of-empires/web/src/sim/exile.js';
+import {enterExile,viableColonies,validateReturn,returnCost,applyReturn,advanceExiles,restoreFromExile,returnTargets,RETURN_EVENT_TITLES} from '../honor-of-empires/web/src/sim/exile.js';
 import {UNIT_BY_ID} from '../honor-of-empires/web/src/data/rules.js';
 import {eventStillSrc} from '../honor-of-empires/web/src/ui/event_art.js';
 import {applyOrder,validateOrder} from '../honor-of-empires/web/src/sim/orders.js';
@@ -62,4 +62,55 @@ test('real campaign final territorial capture preserves the exiled player, save/
  const advanced=await session.endTurn();assert.equal(advanced.advanced,true,advanced.reason);
  assert.equal(session.state.civilizations[id].alive,true);
  assert.equal(session.state.civilizations[id].exile.capitalBody,'moon');
+});
+
+test('return list retains homeland and surfaces accessible landings beyond the original twelve',()=>{
+ const s=fixture();
+ const ids=MAP.ids.filter(id=>id!==tid).slice(0,16).sort((a,b)=>String(a).localeCompare(String(b)));
+ s.civilizations.w={id:'w',alive:true,eraId:'future'};
+ s.diplomacy['c|w']={status:'war'};
+ s.research.e.known=['orbital_mechanics','starfighters'];
+ s.space.e={colonies:[{body:'moon',level:3,arriveTurn:0,units:{starfighter_wing:100}}],done:[]};
+ s.claims={c:{}};
+ for(const [i,id] of ids.entries()){
+   s.territories[id]={id,owner:i===ids.length-1?'w':'e',pop:1};
+   s.claims.c[id]={since:1};
+ }
+ assert.equal(enterExile(s,pid,tid),true);
+ const targets=returnTargets(s,pid);
+ assert.equal(targets[0].id,tid);
+ assert.equal(targets[1].id,ids.at(-1));
+ assert.equal(targets.length,12);
+});
+
+test('exile AI continues legal research after losing its final Earth territory',async()=>{
+ const {planExileOrders}=await import('../honor-of-empires/web/src/sim/ai.js');
+ const s=fixture();s.research.c.known=s.research.c.known.filter(t=>t!=='orbital_logistics');
+ s.research.c.current=null;
+ assert.equal(enterExile(s,pid,tid),true);
+ const orders=planExileOrders(s,pid,s.turn,[]);
+ const research=orders.find(o=>o.type==='research');
+ assert.equal(research?.techId,'orbital_logistics');
+ assert.equal(validateOrder(research,s,[]),true);
+ assert.ok(!orders.some(o=>o.type==='rte_authorize'));
+});
+
+test('landing against intact walls begins a siege rather than a forced storm',()=>{
+ const s=fixture();s.cities[tid].walls=3;s.cities[tid].wallHp=100;
+ enterExile(s,pid,tid);const ex=s.civilizations.c.exile;
+ Object.assign(ex,{stage:'transit',originBody:'moon',targetId:tid,targetOwner:'e',arriveTurn:s.turn+1,units:{odst_troopers:2},hp:{odst_troopers:1},xp:{}});
+ tick(s);
+ assert.equal(s.civilizations.c.exile.stage,'landed');
+ assert.equal(s.armies.expedition.order.stance,'attack');
+ assert.equal(s.armies.expedition.order.assault,false);
+ assert.equal(s.territories[tid].owner,'e','normal combat is still required');
+});
+test('idle landed AI expedition proposes a legal evacuation instead of remaining stuck',async()=>{
+ const {planExileOrders}=await import('../honor-of-empires/web/src/sim/ai.js');
+ const s=fixture();s.civilizations.c.isPlayer=false;enterExile(s,pid,tid);
+ const ex=s.civilizations.c.exile;Object.assign(ex,{stage:'landed',targetId:tid,targetOwner:'e',originBody:'moon',armyId:'expedition'});
+ s.armies.expedition={id:'expedition',owner:pid,territoryId:tid,units:{odst_troopers:2},hp:{odst_troopers:1},order:null};
+ const orders=planExileOrders(s,pid,s.turn,[]);
+ const withdrawal=orders.find(o=>o.type==='rte_withdraw');
+ assert.ok(withdrawal);assert.equal(validateOrder(withdrawal,s,[]),true);
 });

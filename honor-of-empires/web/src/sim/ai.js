@@ -1,3 +1,4 @@
+import { productionFacility, airRoleProfile, navalRole } from './military_industry.js';
 /**
  * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
  * returns ORDERS only — it never mutates CampaignState. Every order is pre-checked with the same
@@ -17,7 +18,7 @@ import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } fro
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
+import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -27,7 +28,8 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, colonyExpeditionCandidates, colonyDefensePower } from './future.js';
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
-import { returnOptions } from './exile.js';
+import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
+import { hasOrbitalSupremacy } from './galactic_war.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
@@ -181,9 +183,9 @@ export function coordinateVoyage(s, army, targetId, {fleets, reserved=new Map(),
   if(i<0)return {ready:true,needed:false};
   const from=path[i-1],to=path[i],route=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id));
   if(!route)return {ready:false,needed:true};
-  const required=unitCount(army.units);
+  const required=armyLiftPersonnel(army);
   const eligible=f=>f.owner===id&&activeNavalFleet(f)&&!f.order&&!assigned.has(f.id)&&!f.lowSupply&&(f.morale??70)>=40&&(!s.civilizations[id]?.isPlayer||delegatedCommandActive(s,f))&&!Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(f.id));
-  const free=f=>fleetTransportCapacity(f)-(f.transportUsedTurn===s.turn?Math.max(0,f.transportUsed||0):0)-(reserved.get(f.id)||0);
+  const free=f=>fleetLiftPersonnel(f)-usedLiftPersonnel(f,s.turn)-(reserved.get(f.id)||0);
   const safe=voyagePath(from,to,voyageRange(s,id),canSailDeep(s,id),z=>!!navalZoneBlocker(s,id,z));
   if(!safe){
     const blocked=route.find(z=>navalZoneBlocker(s,id,z));
@@ -240,6 +242,59 @@ export function planNationalAirOrders(s,id,ownTerritories,ownArmies,emit){
     }
     const order=planDelegatedAirOrder(s,g);if(order)emit({...order,delegatedCommand:true});
   }
+}
+
+/** Exiled nations must still research, recruit and pay for a legal return. */
+export function planExileOrders(s,id,expectedTurn,orders=[]){
+  const civ=s.civilizations[id],ex=civ?.exile;
+  if(!ex||!civ.alive)return orders;
+  const colonies=(s.space?.[id]?.colonies||[]).filter(c=>c.arriveTurn<=s.turn);
+  const base=colonies.find(c=>c.body===(ex.originBody||ex.capitalBody));
+  const emit=(o,key)=>{
+    const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+key+'-'+expectedTurn+'-'+id};
+    if(validateOrder(order,s,orders)!==true)return false;
+    orders.push(order);return true;
+  };
+  const R=s.research?.[id];
+  if(R){
+    const required=['orbital_mechanics','orbital_logistics',SPACE_BODIES.find(b=>b.id===base?.body)?.requires, ...RETURN_UNITS.map(u=>UNIT_BY_ID[u]?.requires),...COLONY_UNITS.slice().reverse().map(u=>UNIT_BY_ID[u]?.requires)].filter(Boolean);
+    const tech=required.find(t=>!R.known.includes(t));
+    if(tech&&R.current!==tech&&!(R.queue||[]).includes(tech))emit({type:'research',techId:tech,path:true},'research');
+  }
+  const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
+  const desired=Math.max(2,Math.min(ex.transport||((base?.level||1)*2),(base?.level||1)*2));
+  // Recover a stalled expedition through ordinary retreat/attack orders.
+  // Do not overwrite an active assault or decide on behalf of a human player.
+  if(ex.stage==='landed'){
+    const a=s.armies?.[ex.armyId];
+    if(a&&!a.order){
+      if(emit({type:'rte_withdraw'},'recovery'))return orders;
+      if(s.territories?.[ex.targetId]?.owner&&atWar(s,id,s.territories[ex.targetId].owner))
+        emit({type:'army_move',armyId:a.id,targetId:ex.targetId,stance:'attack',fate:'occupy'},'resume');
+    }
+    return orders;
+  }
+  const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&&o.type!=='rte_withdraw');
+  if(ex.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
+  if(ex.stage==='preparing'){
+    for(const col of colonies){
+      if(col.level<2||col.militaryProject||Object.values(col.units||{}).reduce((a,b)=>a+b,0)>=col.level*2)continue;
+      for(const unitId of COLONY_UNITS.slice().reverse())opts.push({type:'recruit_colony',bodyId:col.body,unitId});
+    }
+  }
+  const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:4,develop_colony:1,rte_authorize:4,rte_withdraw:0};
+  opts.sort((a,b)=>priority[a.type]-priority[b.type]||
+    (a.type==='rte_target'&&b.type==='rte_target'?returnLandingScore(s,id,a.territoryId)-returnLandingScore(s,id,b.territoryId):
+    a.type==='rte_train'&&b.type==='rte_train'?(UNIT_BY_ID[b.unitId]?.attack||0)-(UNIT_BY_ID[a.unitId]?.attack||0):0));
+  for(const o of opts){
+    if(o.type==='rte_target'){
+      const owner=s.territories[o.territoryId]?.owner;
+      if(!hasOrbitalSupremacy(s,id,owner)||(ex.targetId===o.territoryId&&ex.targetOwner===owner))continue;
+    }
+    if(o.type==='rte_train'&&ground>=desired)continue;
+    if(emit(o,'recovery'))break;
+  }
+  return orders;
 }
 
 export function planAI(s, expectedTurn) {
@@ -312,25 +367,7 @@ export function planAI(s, expectedTurn) {
     const id = civ.id;
     const mine = owned.get(id) || [];
     if (!mine.length) {
-      if(civ.exile){
-        const base=s.space?.[id]?.colonies?.find(col=>col.body===(civ.exile.originBody||civ.exile.capitalBody));
-        const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
-        const desired=Math.min(3,(base?.level||1)*2);
-        const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&& (o.type!=='rte_withdraw'||!!s.armies?.[civ.exile.armyId]?.lastWithdrawalTurn));
-        if(civ.exile.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
-        if(civ.exile.stage==='preparing'&&base){
-          const defense=[...COLONY_UNITS].reverse().map(unitId=>({type:'recruit_colony',bodyId:base.body,unitId}));
-          if(!base.militaryProject&&Object.values(base.units||{}).reduce((a,b)=>a+b,0)<Math.min(3,base.level))opts.push(...defense);
-        }
-        const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:2.5,develop_colony:1,rte_authorize:4,rte_withdraw:0};
-        opts.sort((a,b)=>priority[a.type]-priority[b.type]);
-        for(const o of opts){
-          if(o.type==='rte_target'&&civ.exile.targetId===o.territoryId&&civ.exile.targetOwner===s.territories[o.territoryId]?.owner)continue;
-          if(o.type==='rte_train'&&ground>=desired)continue;
-          const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+expectedTurn+'-'+id};
-          if(validateOrder(order,s,orders)===true){orders.push(order);break;}
-        }
-      }
+      if(civ.exile) planExileOrders(s,id,expectedTurn,orders);
       continue;
     }
     const st = s.resources[id];
@@ -496,8 +533,9 @@ export function planAI(s, expectedTurn) {
     // Amphibious support is planned from the same snapshot as land orders. A transport
     // fleet must be on the actual sea-zone route and have enough lift for the whole army.
     const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
+    if(enemies.length&&knows(s,id,'industrialization')&&!financialStress&&ports.length&&!ports.some(t=>s.cities[t.id]?.buildings?.some(b=>['factory','nanoforge','naval_dockyard'].includes(b))||(s.production[t.id]?.queue||[]).some(q=>q.id==='naval_dockyard')))emit({type:'build',territoryId:ports[0].id,buildingId:'naval_dockyard'});
     const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
-    const bestShip = navalAvail[0];
+    const bestShip = navalAvail.find(u=>!u.dedicatedTransport);
     const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
     const transportDemandByPort = new Map();
     const reservedTransportFleetIds = new Set();
@@ -532,13 +570,22 @@ export function planAI(s, expectedTurn) {
     }
 
     // war and peace
-    // Industrial: one front (army group) per enemy; advance when stronger, hold when not
+    // Industrial: ordinary single front; additional sectors only for large wars with reserves
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
-        const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
+        const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
         const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
-        if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
+        for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
+        // not a way to force all reserves into early offensives.
+        if(groups.length){
+          if(!knows(s,id,'total_war')||groups.length>=3||groups.reduce((n,f)=>n+f.armies.length,0)<8||free.length<6)continue;
+          const reserve=Math.max(2,Math.ceil(free.length/3));
+          const share=free.slice(0,Math.min(4,free.length-reserve));
+          if(share.length)emit({type:'create_front',enemyCivId:e,armyIds:share.map(a=>a.id),stance:want});
+          continue;
+        }
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
       }
@@ -673,8 +720,8 @@ export function planAI(s, expectedTurn) {
               const i=path.findIndex((t,j)=>j>0&&!terr(path[j-1]).adj.includes(t));
               const route=i>0?voyagePath(path[i-1],path[i],aiVoyageRange,aiDeepWater,z=>!!navalZoneBlocker(s,id,z)):null;
               const port=route&&ports.find(p=>zonesOf(p.id).some(z=>route.includes(z)));
-              const required=unitCount(a.units);
-              if(port&&!fleets.some(f=>fleetTransportCapacity(f)>=required)){
+              const required=armyLiftPersonnel(a);
+              if(port&&!fleets.some(f=>fleetLiftPersonnel(f)>=required)){
                 const prior=[...transportDemandByPort.values()][0];
                 if(!prior||required>prior.demand){transportDemandByPort.clear();transportDemandByPort.set(port.id,{demand:required,route});}
               }
@@ -710,7 +757,7 @@ export function planAI(s, expectedTurn) {
       const shipCountIn = (gar) => Object.entries(gar || {}).reduce((n, [u, c]) => n + (UNIT_BY_ID[u]?.naval ? c : 0), 0);
       const shipsTotal = fleets.reduce((n, a) => n + unitCount(a.units), 0) + ports.reduce((n, t) => n + shipCountIn(s.cities[t.id]?.garrison), 0);
       const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
-      const transportShip = navalAvail.filter(u => (u.transportCapacity || 0) > 0).sort((a, b) => b.transportCapacity - a.transportCapacity || a.id.localeCompare(b.id))[0];
+      const fleetRoles={screen:0,carrier:0,capital:0,submarine:0};for(const a of fleets)for(const [id,n] of Object.entries(a.units||{})){const role=navalRole(UNIT_BY_ID[id]);if(role in fleetRoles)fleetRoles[role]+=n;}
 
       // Reposition an idle lift fleet if one exists; otherwise recruit enough lift
       // at the matching port. Reserve the fleet so the blockade planner cannot divert it.
@@ -719,9 +766,9 @@ export function planAI(s, expectedTurn) {
         const route = plan.route;
         const existing = fleets.find(f => {
           if (f.order || reservedTransportFleetIds.has(f.id)) return false;
-          const used = f.transportUsedTurn === s.turn ? Math.max(0, Number(f.transportUsed) || 0) : 0;
+          const used = usedLiftPersonnel(f,s.turn);
           const reserved = reservedTransportLift.get(f.id) || 0;
-          return fleetTransportCapacity(f) - used - reserved >= plan.demand;
+          return fleetLiftPersonnel(f) - used - reserved >= plan.demand;
         });
         if (existing) {
           const onRoute = route.includes(existing.territoryId) || zonesOf(existing.territoryId).some(z => route.includes(z));
@@ -736,21 +783,24 @@ export function planAI(s, expectedTurn) {
           }
         }
         const garrison = s.cities[portId]?.garrison || {};
-        const lift = fleetTransportCapacity(garrison);
-        if (lift < plan.demand && transportShip && st.gold > (transportShip.cost?.gold || 40) * 1.4) {
-          emit({ type: 'recruit', territoryId: portId, unitId: transportShip.id, count: 1 });
+        const lift = fleetLiftPersonnel(garrison);
+        const localTransport=navalAvail.filter(u=>u.transportPersonnel>0&&!productionFacility(s.cities[portId],u)).sort((a,b)=>b.transportPersonnel-a.transportPersonnel||a.id.localeCompare(b.id))[0];
+        if (lift < plan.demand && localTransport && st.gold > (localTransport.cost?.gold || 40) * 1.4) {
+          emit({ type: 'recruit', territoryId: portId, unitId: localTransport.id, count: 1 });
           transportRecruitIssued = true;
         }
       }
       if (!transportDemandByPort.size && !transportRecruitIssued && ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) {
-        emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
+        const preferScreen=knows(s,id,'industrialization')&&fleetRoles.screen<Math.max(1,fleetRoles.capital+fleetRoles.carrier);
+        const options=navalAvail.filter(u=>!u.dedicatedTransport).sort((a,b)=>Number(preferScreen&&navalRole(b)==='screen')-Number(preferScreen&&navalRole(a)==='screen')||(b.attack+b.defense)-(a.attack+a.defense));
+        outer:for(const ship of options)for(const port of ports){if(!productionFacility(s.cities[port.id],ship)&&emit({type:'recruit',territoryId:port.id,unitId:ship.id,count:1}))break outer;}
       }
 
       for (const t of ports) {
         const ships = {}; let sc = 0;
         for (const [u, c] of Object.entries(s.cities[t.id]?.garrison || {})) if (UNIT_BY_ID[u]?.naval && c > 0) { ships[u] = c; sc += c; }
         const plan = transportDemandByPort.get(t.id);
-        const lift = fleetTransportCapacity(ships);
+        const lift = fleetLiftPersonnel(ships);
         const shouldForm = plan ? lift >= plan.demand : sc >= 2;
         if (shouldForm && fleets.length < 3) {
           emit({ type: 'form_army', territoryId: t.id, units: ships });
@@ -816,8 +866,9 @@ export function planAI(s, expectedTurn) {
     planNationalAirOrders(s,id,mine,armiesByOwner.get(id)||[],emit);
     if (enemies.length && civ.capitalId && s.cities[civ.capitalId] && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
       const cap = s.cities[civ.capitalId]; const air = (armiesByOwner.get(id)||[]).reduce((n,a)=>n+Object.entries(a.units||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0),0)+mine.reduce((n,t)=>n+Object.entries(s.cities[t.id]?.garrison||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0)+ (s.production[t.id]?.queue||[]).reduce((sum,q)=>sum+(q.kind==='unit'&&UNIT_BY_ID[q.id]?.air?(q.count||1):0),0),0);
-      const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
-      const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      if(knows(s,id,'aviation')&&!cap.buildings?.some(b=>['airfield','factory','nanoforge'].includes(b))&&!(s.production[civ.capitalId]?.queue||[]).some(q=>q.id==='airfield'))emit({type:'build',territoryId:civ.capitalId,buildingId:'airfield'});
+      const airAvail = availableUnits(s, id).filter(u => u.air && airRoleProfile(u).fighter>=.5 && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const bombAvail = availableUnits(s, id).filter(u => u.air && (airRoleProfile(u).bomb||airRoleProfile(u).land>=.6) && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
       if (bombAvail[0] && air < 6 && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
     }

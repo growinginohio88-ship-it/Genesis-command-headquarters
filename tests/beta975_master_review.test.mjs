@@ -61,3 +61,10 @@ test('faith institutions and clergy raise governing capacity (a faith counter to
   assert.ok(after.capacity > before);
   assert.ok(after.rows.some(r => /Faith/.test(r.label)));
 });
+
+test('dedicated lift is economical relative to combat ships', () => {
+  const perStack = (id, key) => (UNIT_BY_ID[id].cost[key] || 0) / UNIT_BY_ID[id].transportCapacity;
+  assert.ok(perStack('galleon','gold') < perStack('caravel','gold'));
+  assert.ok(perStack('amphib_assault_ship','gold') < perStack('supercarrier','gold'));
+  assert.ok(perStack('amphib_assault_ship','stone') < perStack('supercarrier','stone'));
+});

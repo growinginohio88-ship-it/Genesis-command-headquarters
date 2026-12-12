@@ -25,7 +25,11 @@ export function knownInEra(state, civId, eraId) {
   return counts[eraId] || 0;
 }
 /** Technologies of its era a breakthrough needs known first (excluding the breakthrough itself). */
-export const breakthroughNeed = (eraId) => Math.ceil(BREAKTHROUGH_SHARE * Math.max(0, eraTechCount(eraId) - 1));
+// Standard campaign calibration: require broader development in the eras
+// that were ending well before the CEO's 150–200 turn target. The calendar
+// continues to follow actual research; no arbitrary turn-count unlock.
+export const BREAKTHROUGH_SHARE_BY_ERA = Object.freeze({ancient:0.75,bronze:0.85,renaissance:0.8,industrial:0.9,modern:0.9});
+export const breakthroughNeed = (eraId) => Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[eraId] ?? BREAKTHROUGH_SHARE) * Math.max(0, eraTechCount(eraId) - 1));
 /** 0 when the tech may be researched as far as the era-share rule goes; otherwise how many more techs of its era are needed. */
 export function breakthroughShortfall(state, civId, techId) {
   const t = TECH_BY_ID[techId];
