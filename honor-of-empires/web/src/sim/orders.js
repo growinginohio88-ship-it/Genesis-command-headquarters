@@ -412,7 +412,7 @@ function validateBody(o, state, civ, dup) {
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
       if (!industrialProductionReady(state,o.civId,u)) return 'Requires an operational Factory or Nanoforge in your nation';
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
-      if (!Number.isInteger(o.count ?? 1) || (o.count ?? 1) < 1 || (o.count ?? 1) > 20) return 'Count must be 1–20';
+      if (!Number.isSafeInteger(o.count ?? 1) || (o.count ?? 1) < 1) return 'Recruitment count must be a positive whole number';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
       if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a))return 'Choose a compatible formation in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
