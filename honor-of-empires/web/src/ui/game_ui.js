@@ -779,6 +779,7 @@ export class GameUI {
     const [title, html] = fn.call(this); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
     const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? [sc.scrollLeft,sc.scrollTop] : null; const keepTab = this.tab.research;
     this.$('sheet-title').textContent = title; this.$('sheet-b').innerHTML = html;
+    const pool = this.$('sheet-b').querySelector?.('#talent-pool'); if (pool?.addEventListener) pool.addEventListener('toggle', () => { this.talentPoolOpen = pool.open; });
     const sc2 = this.$('sheet-b').querySelector('[data-scroll="tree"]');
     if (sc2) { if (keep != null && keepTab === this.treeTab) {sc2.scrollLeft=keep[0];sc2.scrollTop=keep[1];} else {const n=sc2.querySelector('.tc.current')||sc2.querySelector('.tc.open');if(n){const p=n.closest('.phase6-tech-node')||n;const z=this.techZoom||1;sc2.scrollLeft=Math.max(0,p.offsetLeft*z-40);sc2.scrollTop=Math.max(0,p.offsetTop*z-20);}} this.treeTab = this.tab.research;
       // Two-finger zoom stays local to the tech graph; single-finger scrolling remains native.
@@ -807,7 +808,7 @@ export class GameUI {
       if (t.revolt) h += `<div class="sec">PROVINCE IN REVOLT</div><p class="note">Rebel strength: ${fmt(t.revolt.strength)} units. ${esc((t.revolt.causes || []).join(' · '))}</p>`;
       h += `<div class="yield-strip"><span>${ICON.food}${fmt((y.food - y.foodUse) * pace)}</span><span>${ICON.wood}${fmt(y.wood * pace)}</span><span>${ICON.stone}${fmt(y.stone * pace)}</span><span>${ICON.gold}${fmt(y.gold * pace)}</span></div>`;
       if (city?.siege) h += siegeBox(st, city, t);
-      if ((t.integration ?? 100) < 100) { const o = { type: 'integrate', territoryId: tid }; const v = this.probe(o); h += `<div class="row"><div class="main"><b>INTEGRATE · ${Math.round(t.integration)}%</b><span class="cost">✶${INFLUENCE_COSTS.integrate} · +${INFLUENCE_COSTS.integrateStep}%</span></div><button class="act sm primary" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>INTEGRATE</button></div>`; }
+      if ((t.integration ?? 100) < 100) { const o = { type: 'integrate', territoryId: tid }; const v = this.probe(o); h += `<div class="row"><div class="main"><b>INTEGRATE · ${Math.round(t.integration)}%</b><span class="cost">✶${orderCost(st, { ...o, civId: pid }).influence} · +${INFLUENCE_COSTS.integrateStep}%</span></div><button class="act sm primary" data-a="order" data-o='${JSON.stringify(o)}' ${v !== true ? 'disabled' : ''}>INTEGRATE</button></div>`; }
       if (marchableGarrison > 1) {
         const keepPct = this.garrisonKeepPct ?? 0;
         h += `<div class="slider-card"><div class="sl-h"><span>⚑ RAISE ARMY GARRISON KEEP</span><b id="garr-keep-val">${keepPct === 0 ? 'All march' : `Keep ${keepPct}% on walls`}</b></div><input id="garr-keep-sl" type="range" min="0" max="75" step="25" value="${keepPct}"></div>`;
@@ -1681,7 +1682,7 @@ export class GameUI {
     let h = pend.map(o => `<div class="row"><div class="main"><b>${o.type === 'army_move' ? `${FLEET_STANCE[o.stance]} → ${esc(placeName(st, o.targetId))}` : o.type.replace('_', ' ')} <span class="pill queued">END TURN</span></b></div><button class="act" data-a="cancel" data-id="${o.orderId}">UNDO</button></div>`).join('');
     const lift = fleetTransportCapacity(a);
     const liftUsed = a.transportUsedTurn === st.turn ? Math.max(0, Number(a.transportUsed) || 0) : 0;
-    h += `<div class="sec">COMMAND</div><p class="note">Transport lift: <b>${liftUsed}/${lift}</b> land unit stacks committed this turn. Armies can cross water only when a friendly transport fleet with enough spare lift is stationed along the route. Escort fleets also contest enemy waters and blockade ports.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
+    h += `<div class="sec">COMMAND</div><p class="note">Transport lift: <b>${liftUsed}/${lift}</b> land units committed this turn. Every ship carries a detachment; rafts, cogs, galleons and assault ships carry the most. Station a fleet with spare lift on the route to ship an army across. A second fleet with warships clears enemy waters and blockades ports.</p><div class="acts"><button class="act" data-a="target" data-stance="move">SAIL</button><button class="act danger" data-a="target" data-stance="attack">BLOCKADE</button></div>
       <div class="acts">${a.order ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'army_stop', armyId: a.id })}'>HOLD</button>` : ''}${st.territories[a.territoryId].owner === pid && st.cities[a.territoryId] ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'garrison_army', armyId: a.id })}'>DOCK IN PORT</button>` : ''}${Object.values(st.armies).filter(x => x.owner === pid && x.id !== a.id && x.territoryId === a.territoryId && isFleet(x)).map(x => `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'merge_armies', armyId: a.id, intoArmyId: x.id })}'>MERGE INTO ${esc(x.name.toUpperCase())}</button>`).join('')}<button class="act danger" data-a="order" data-o='${JSON.stringify({ type: 'disband', armyId: a.id })}'>SCUTTLE</button></div>`;
     return h + this.tacticButtons(a);
   }
@@ -1770,6 +1771,7 @@ export class GameUI {
         probe: order => this.probe(order),
         portraitArt,
         page: this.talentPage || 0,
+        poolOpen: !!this.talentPoolOpen,
       });
     }
     return ['Realm', subNav + h];
@@ -2018,12 +2020,16 @@ export class GameUI {
     const list = FAITHS.filter(f => f.eraIndex <= era && f.id !== civ.faith).map(f => ({ f, o: { type: 'set_faith', faithId: f.id }, v: this.probe({ type: 'set_faith', faithId: f.id }) }));
     const row = ({ f, o, v }) => `<div class="row ${v === true ? '' : 'locked'}"><div class="main"><b><span class="swatch" style="background:${faithColor(f)}"></span>${esc(f.name.toUpperCase())}${f.parent ? ` <span class="pill">BRANCH OF ${esc(FAITH_BY_ID[f.parent].name.toUpperCase())}</span>` : ''}</b><span class="cost">${fx(f.effects)}</span>${v !== true ? `<span class="why">${esc(v)}</span>` : ''}</div>${v === true ? `<button class="act" data-a="order" data-o='${JSON.stringify(o)}'>${civ.faith ? 'CONVERT' : 'ADOPT'}</button>` : ''}</div>`;
     const open = list.filter(x => x.v === true), shut = list.filter(x => x.v !== true);
-    h += `<div class="sec">${civ.faith ? `CHANGE FAITH · ✶${FAITH_RULES.changeCost}, −15 stability for 10 turns` : 'ESTABLISH A STATE FAITH'}</div>` + (open.length ? open.map(row).join('') : '<p class="note">No other faith has reached you yet.</p>');
-    if (shut.length) h += `<div class="sec">NOT YET WITHIN REACH · ${shut.length}${optionHelp('Faith availability','A faith must be born in your region, grow out of your own faith, or reach you through your own lands, a neighbour, an ally or a trading partner.')}</div>` + shut.map(row).join('');
+    // Review: long faith lists fold away so the panel fits a phone screen; the current faith stays in view.
+    const openRows = open.length ? open.map(row).join('') : '<p class="note">No other faith has reached you yet.</p>';
+    h += civ.faith
+      ? `<details class="tactic-group"><summary>CHANGE FAITH · ${open.length} OPEN · ✶${FAITH_RULES.changeCost}, −15 STABILITY FOR 10 TURNS</summary>${openRows}</details>`
+      : `<div class="sec">ESTABLISH A STATE FAITH</div>${openRows}`;
+    if (shut.length) h += `<details class="tactic-group"><summary>NOT YET WITHIN REACH · ${shut.length}</summary>${optionHelp('Faith availability','A faith must be born in your region, grow out of your own faith, or reach you through your own lands, a neighbour, an ally or a trading partner.')}${shut.map(row).join('')}</details>`;
     // the world's faiths
     const land = {}, states = {}; for (const t of Object.values(st.territories)) if (t.faith) land[t.faith] = (land[t.faith] || 0) + 1;
     for (const c of Object.values(st.civilizations)) if (c.alive && c.faith) states[c.faith] = (states[c.faith] || 0) + 1;
-    h += `<div class="sec">FAITHS OF THE WORLD</div>` + Object.entries(land).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<div class="row"><div class="main"><b><span class="swatch" style="background:${faithColor(FAITH_BY_ID[id])}"></span>${esc(FAITH_BY_ID[id]?.name ?? id)}</b><span>${n} lands · ${states[id] || 0} state${states[id] === 1 ? '' : 's'}</span></div></div>`).join('');
+    h += `<details class="tactic-group"><summary>FAITHS OF THE WORLD · ${Object.keys(land).length}</summary>` + Object.entries(land).sort((a, b) => b[1] - a[1]).map(([id, n]) => `<div class="row"><div class="main"><b><span class="swatch" style="background:${faithColor(FAITH_BY_ID[id])}"></span>${esc(FAITH_BY_ID[id]?.name ?? id)}</b><span>${n} lands · ${states[id] || 0} state${states[id] === 1 ? '' : 's'}</span></div></div>`).join('') + '</details>';
     return h;
   }
   vAges() {
@@ -2450,7 +2456,7 @@ export class GameUI {
     }
     if (a === 'news-turn') { this.newsIssueTurn = Number(b.dataset.nt); this.renderSheet(); return; }
     if (a === 'talent-page') {
-      this.talentPage = Number(b.dataset.page);
+      this.talentPage = Number(b.dataset.page); this.talentPoolOpen = true;
       this.renderSheet();
       this.root.querySelector('#talent-pool')?.scrollIntoView({ block: 'nearest' });
       return;

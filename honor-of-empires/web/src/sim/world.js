@@ -26,7 +26,7 @@ export const MAP = (() => {
   for (const t of TERRITORIES) {
     const lon = t.lx / 5 - 180, lat = 90 - t.ly / 5;
     // coastal = touches a sea zone (Gemini Order 3 zones, links re-derived from map v3 geometry)
-    byId.set(t.id, { ...t, coastal: !!TERRITORY_ZONES[t.id], lon, lat, cultureId: cultureFor(lon, lat).id });
+    byId.set(t.id, { ...t, coastal: (TERRITORY_ZONES[t.id] || []).length > 0, lon, lat, cultureId: cultureFor(lon, lat).id });
   }
   // reciprocal adjacency (land) and sea links
   for (const t of byId.values()) {

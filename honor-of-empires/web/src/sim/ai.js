@@ -17,7 +17,7 @@ import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } fro
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
-import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet } from './sea.js';
+import { ZONES, zonesOf, pointOf, voyageTargets, canSailDeep, voyagePath, voyageRange, fleetTransportCapacity, transportFleetForVoyage, navalZoneBlocker, activeNavalFleet, isEscortFleet, isLiftFleet } from './sea.js';
 import { COLONY } from '../data/rules.js';
 import { pairKey, hashString } from './util.js';
 import { aiEmpireReady } from './transform.js';
@@ -165,7 +165,7 @@ export function planDelegatedFleetOrder(s, fleet, enemyHarbors, ownPorts) {
     const p=home();return p&&p.targetId!==fleet.territoryId?{type:'army_move',armyId:fleet.id,targetId:p.targetId,stance:'move'}:null;
   }
   // Healthy troop transports remain available for lift rather than blockade duty.
-  if(fleetTransportCapacity(fleet)>0)return null;
+  if(isLiftFleet(fleet))return null;
   const targets=[...new Set(enemyHarbors.filter(t=>s.territories[t.id]?.owner&&atWar(s,id,s.territories[t.id].owner)&&hasHarbor(s,t.id)).flatMap(t=>zonesOf(t.id)))];
   const target=routes(targets)[0];
   return target?{type:'army_move',armyId:fleet.id,targetId:target.targetId,stance:'attack'}:null;
@@ -188,7 +188,7 @@ export function coordinateVoyage(s, army, targetId, {fleets, reserved=new Map(),
   if(!safe){
     const blocked=route.find(z=>navalZoneBlocker(s,id,z));
     if(blocked){
-      const escort=fleets.filter(f=>eligible(f)&&!reserved.has(f.id)&&fleetTransportCapacity(f)===0).map(f=>({f,path:findFleetPath(s,id,f.territoryId,blocked)})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.f.id.localeCompare(b.f.id))[0];
+      const escort=fleets.filter(f=>eligible(f)&&!reserved.has(f.id)&&isEscortFleet(f)).map(f=>({f,path:findFleetPath(s,id,f.territoryId,blocked)})).filter(x=>x.path).sort((a,b)=>a.path.length-b.path.length||a.f.id.localeCompare(b.f.id))[0];
       if(escort&&emit({type:'army_move',armyId:escort.f.id,targetId:blocked,stance:'attack'}))assigned.add(escort.f.id);
     }
     return {ready:false,needed:true};

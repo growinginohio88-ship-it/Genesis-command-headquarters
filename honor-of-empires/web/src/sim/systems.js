@@ -119,7 +119,9 @@ function civilizationAndCityUpdates(s) {
       if ((t.integration ?? 100) < 100) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
         const per = BALANCE.integrationPerYear + (cm.integration || 0) + (tm.integration || 0) + Math.min(2, garrisonPower * 0.15) + (t.roads >= 2 ? RAIL.integration : t.roads > 0 ? ROAD.integration : 0);
-        t.integration = Math.min(100, t.integration + Math.max(0,per) * pace(s, t.owner) * occupationRecoveryMultiplier(s,t));
+        // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
+        // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
+        t.integration = Math.min(100, t.integration + Math.max(0,per) * y * occupationRecoveryMultiplier(s,t));
         if (t.integration >= 100) { t.cultureId = s.territories[s.civilizations[t.owner].capitalId]?.cultureId ?? t.cultureId; news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 }); }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
@@ -1004,12 +1006,32 @@ export function buildDelegatedTrenches(s) {
   }
   return built.size;
 }
+/** Review: AI nations also dig in on threatened borders with whatever fortification their technology allows
+ *  (watchtowers to orbital bunkers), one work per nation per turn, only from a healthy stockpile. */
+const AI_FIELD_WORK_ORDER=['laser_bunker','trenches','star_redoubt','bridge_fort','watchtower'];
+export function buildAiFieldWorks(s) {
+  const built=new Set();
+  for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
+    const civ=s.civilizations?.[army.owner], tid=army.territoryId, tile=s.territories?.[tid];
+    if(!civ||civ.isPlayer||!civ.alive||civ.isTribe||civ.isRebel||built.has(army.owner)||isFleet(army)||isAirGroup(army)||tile?.owner!==army.owner)continue;
+    if(army.order&&!['defend','hold'].includes(army.order.stance))continue;
+    if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner&&atWar(s,army.owner,s.territories[n].owner)))continue;
+    const res=s.resources?.[army.owner];
+    for(const workId of AI_FIELD_WORK_ORDER){
+      const q=quoteFieldWork(s,army.owner,tid,workId);
+      if(!q.ok||Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<3*n))continue;
+      if(buildFieldWork(s,army.owner,tid,workId).ok){built.add(army.owner);break;}
+    }
+  }
+  return built.size;
+}
 function militaryUpdates(s) {
   pruneEngagementTraining(s);
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
   buildDelegatedTrenches(s);
+  buildAiFieldWorks(s);
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
   for (const army of Object.values(s.armies || {})) refreshArmySupply(s,army);
   advanceFrontOperations(s);
