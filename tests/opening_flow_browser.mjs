@@ -186,6 +186,8 @@ try{
     assert.ok(await picker.getByRole('button', {name:territory, exact:true}).first().isVisible());
     await picker.getByRole('button', {name:'Cancel'}).click();
 
+    // The talent pool folds into one line until opened (master review); open it, then page.
+    if (!(await page.locator('#talent-pool').evaluate(d => d.open))) await page.locator('#talent-pool > summary').click();
     await page.locator('[data-a="talent-page"]').filter({hasText:'NEXT'}).click();
     const recruit = page.locator('[data-a="order"]:enabled').filter({hasText:/^RECRUIT ✶/}).first();
     const serial = JSON.parse(await recruit.getAttribute('data-o')).candidate;

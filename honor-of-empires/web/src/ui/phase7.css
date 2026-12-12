@@ -307,7 +307,7 @@ html #game.imperial-prototype .sheet .phase6-army-row .phase7-meter span b{font-
    leaving about 100px for content such as the tech tree. Compact the chrome only; colours and layout stay. */
 @media (orientation:landscape) and (max-height:500px){
   html #game.imperial-prototype .sheet .sheet-h{min-height:32px;padding-block:1px}
-  html #game.imperial-prototype .sheet .sheet-h h3{font-size:18px;padding:2px 12px}
+  html #game.imperial-prototype .sheet .sheet-h h3{font-size:20px;padding:2px 12px} /* V5 keeps titles at 20px or more */
   html #game.imperial-prototype .sheet .sheet-h .x{width:30px;height:30px;min-width:30px;min-height:30px}
   html #game.imperial-prototype .sheet .tabs button,
   html #game.imperial-prototype .sheet .phase6-folder-tabs button{padding-block:3px;min-height:28px}
