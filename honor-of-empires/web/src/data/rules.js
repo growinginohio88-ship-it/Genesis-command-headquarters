@@ -284,6 +284,10 @@ export const BUILDINGS = [
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
+BUILDINGS.push(
+ {id:'naval_dockyard',name:'Naval Dockyard',requires:'industrialization',coastal:true,free:true,cost:{gold:180,stone:100,iron:3},years:6,effects:{},text:'Specialized warship construction; +80% naval production capacity. Requires a harbor for ships.'},
+ {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
+);
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
 /** Shared building-chain rules for queues, completed construction and historical presets. */

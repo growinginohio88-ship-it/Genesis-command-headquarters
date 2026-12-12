@@ -1,3 +1,4 @@
+import { militaryProductionWork, militaryProductionSpeed, airRole, navalRole } from '../sim/military_industry.js';
 import { corruptionOf } from '../sim/corruption.js';
 import { NationalAdvisor, ADVISOR_LEVELS, ADVISOR_LABELS, advisorLevel } from './advisor.js';
 import { engagementControlOf, setEngagementControl } from '../sim/battle_command.js';
@@ -1011,6 +1012,7 @@ export class GameUI {
     this.recruitQtyByType??={};this.recruitQtyByType[id]=n;
     const per=u.naval||u.air?1:menPerUnit(id),label=u.naval?'ships':u.air?'air units':'soldiers';
     const cost=unitCost(this.st,this.s.playerId,id),display=input.closest('.phase6-recruit-row')?.querySelector('[data-rec-count]');
+    const turns=input.closest('.phase6-recruit-row')?.querySelector('[data-rec-turns]');if(turns)turns.textContent=String(u.years?Math.max(1,Math.ceil(militaryProductionWork(u,n)/civPace(this.st,this.s.playerId)/militaryProductionSpeed(this.st.cities[this.cityView],u))):0);
     if(display)display.textContent=(u.naval||u.air?'':n+' × '+recruitFormation(id)+' · ')+(n*per).toLocaleString()+' '+label+' · '+costText(Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v*n])))+' · '+Math.round(unitManpower(id)*n*10)/10+'k manpower';
   }
   vRecruitCardsHtml(tid, preUnits = null) {
@@ -1018,11 +1020,11 @@ export class GameUI {
     const units=preUnits||this._lastRecruitUnits||[];
     const render=u=>{
       const uu=uniqueUnitFor(st,pid,u.id), per=u.naval||u.air?1:menPerUnit(u.id), label=u.naval?'ships':u.air?'air units':'soldiers';
-      const turns=u.years?Math.max(1,Math.ceil(u.years/pace/(st.cities[tid]?.buildings.includes('barracks')?2:1))):0;
+      const turnsFor=n=>u.years?Math.max(1,Math.ceil(militaryProductionWork(u,n)/pace/militaryProductionSpeed(st.cities[tid],u))):0;
       const cost=unitCost(st,pid,u.id);
       const costFor=n=>costText(Object.fromEntries(Object.entries(cost).map(([k,v])=>[k,v*n])))+' · '+Math.round(unitManpower(u.id)*n*10)/10+'k manpower';
       const dest=this.recruitDestination||'';let max=0,reason='Unavailable';for(let n=1;n<=20;n++){const v=validateOrder({type:'recruit',civId:pid,territoryId:tid,unitId:u.id,count:n,orderId:'probe',expectedTurn:st.turn,...(dest?{toArmyId:dest}:{})},st,this.s.pending);if(v!==true){if(n===1)reason=String(v);break;}max=n;}const qty=Math.min(max,Math.max(1,this.recruitQtyByType?.[u.id]||1));
-      return '<div class="phase6-recruit-row"><img src="'+unitCardArt(u,this.player(),uu)+'" alt="" loading="lazy"><div class="main"><b>'+esc(recruitDisplayName(u.id,uu?.name||u.name))+'</b><small>'+(u.naval||u.air?'':esc(recruitFormation(u.id))+' · ')+turns+' turns · ⚔ '+u.attack+' · ⛨ '+u.defense+'</small><label class="phase6-recruit-quantity"><span data-rec-count>'+ (max?(u.naval||u.air?'':qty+' × '+recruitFormation(u.id)+' · ')+(qty*per).toLocaleString()+' '+label+' · '+esc(costFor(qty)):esc(reason)) +'</span><input type="range" min="1" max="'+Math.max(1,max)+'" value="'+Math.max(1,qty)+'" data-rec-qty="'+esc(u.id)+'" aria-label="Recruit quantity" '+(!max?'disabled':'')+'></label></div><button class="act" data-a="phase6-recruit" data-t="'+esc(tid)+'" data-unit="'+esc(u.id)+'" '+(!max?'disabled':'')+'>RECRUIT</button></div>';
+      return '<div class="phase6-recruit-row"><img src="'+unitCardArt(u,this.player(),uu)+'" alt="" loading="lazy"><div class="main"><b>'+esc(recruitDisplayName(u.id,uu?.name||u.name))+'</b><small>'+esc((u.naval?navalRole(u):u.air?airRole(u):recruitFormation(u.id))||'Formation')+' · <span data-rec-turns>'+turnsFor(Math.max(1,qty))+'</span> turns (base) · ⚔ '+u.attack+' · ⛨ '+u.defense+'</small><label class="phase6-recruit-quantity"><span data-rec-count>'+ (max?(u.naval||u.air?'':qty+' × '+recruitFormation(u.id)+' · ')+(qty*per).toLocaleString()+' '+label+' · '+esc(costFor(qty)):esc(reason)) +'</span><input type="range" min="1" max="'+Math.max(1,max)+'" value="'+Math.max(1,qty)+'" data-rec-qty="'+esc(u.id)+'" aria-label="Recruit quantity" '+(!max?'disabled':'')+'></label></div><button class="act" data-a="phase6-recruit" data-t="'+esc(tid)+'" data-unit="'+esc(u.id)+'" '+(!max?'disabled':'')+'>RECRUIT</button></div>';
     };
     const combat=units.filter(u=>branchOfUnit(u)!=='support'),support=units.filter(u=>branchOfUnit(u)==='support');
     return (combat.map(render).join('')+(support.length?'<div class="sec rec-support-heading">SUPPORT UNITS</div><div class="rec-support-list">'+support.map(render).join('')+'</div>':''))||'<p class="note">No unlocked troop types match this filter.</p>';

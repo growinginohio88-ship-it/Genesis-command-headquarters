@@ -1,3 +1,4 @@
+import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
@@ -229,21 +230,29 @@ export function airBases(s) {
   const map = new Map();
   const add = (civ, id, units, carrierFleet = null, sourceArmyId = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
-    const fighterBands=[];
-    for (const [u, n] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d?.air || n <= 0 || (d.requires && !knows(s, civ, d.requires))) continue; if (d.bomber) { bomb += d.attack * n; bradius = Math.max(bradius, d.radius); } else { fight += d.attack * n; radius = Math.max(radius, d.radius); fighterBands.push({power:d.attack*n,radius:d.radius,unmanned:isDroneUnit(u)}); } }
+    const fighterBands=[],strikeBands=[],bomberBands=[];
+    for (const [u,n] of Object.entries(units||{})){
+      const d=UNIT_BY_ID[u];if(!d?.air||n<=0||(d.requires&&!knows(s,civ,d.requires)))continue;
+      const role=airRoleProfile(d),hp=sourceArmyId?(s.armies[sourceArmyId]?.hp?.[u]??1):1;
+      const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k])?.65:1;
+      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel;
+      if(role.fighter){fight+=power*role.fighter;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter,radius:d.radius,unmanned:isDroneUnit(u)});}
+      if(role.bomb){bomb+=power*role.bomb;bradius=Math.max(bradius,d.radius);bomberBands.push({power:power*role.bomb,radius:d.radius});}
+      if(role.land||role.sea)strikeBands.push({land:power*role.land,sea:power*role.sea,radius:d.radius});
+    }
     let carrierWing = null;
     if (carrierFleet) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
       fight += carrierWing.fight;
       if(carrierWing.fight>0) fighterBands.push({power:carrierWing.fight,radius:carrierWing.radius,unmanned:false});
-      bomb += carrierWing.bomb;
+      if(carrierWing.bomb>0)strikeBands.push({land:carrierWing.bomb*.7,sea:carrierWing.bomb,radius:carrierWing.bradius});
       radius = Math.max(radius, carrierWing.radius);
       bradius = Math.max(bradius, carrierWing.bradius);
     }
-    if (!fight && !bomb) return;
+    if (!fight && !bomb && !strikeBands.length) return;
     const p = isZone(id) ? { x: ZONES.get(id).cx, y: ZONES.get(id).cy } : { x: terr(id).lx, y: terr(id).ly };
     if (!map.has(civ)) map.set(civ, []);
-    const base = { id, sourceArmyId, citySource:!sourceArmyId&&!carrierFleet, x: p.x, y: p.y, fight, bomb, radius, bradius, fighterBands, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
+    const base = { id, sourceArmyId, citySource:!sourceArmyId&&!carrierFleet, x: p.x, y: p.y, fight, bomb, radius, bradius, fighterBands, strikeBands, bomberBands, radar: 1 + Math.max(0, ...(s.cities[id]?.buildings || []).map(b => BUILDING_BY_ID[b]?.effects?.airDefence || 0)) / 100 };
     if (carrierFleet && carrierWing?.aircraft) {
       base.carrierFleetIds = [carrierFleet.id];
       base.carrierAircraft = carrierWing.aircraft;
@@ -298,7 +307,10 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const A = aAir.power / (1 + ((bu ? supportOf(bu).airDefPct : 0)+(owner===b?aa:0)) / 100);
   const B = bAir.power / (1 + ((au ? supportOf(au).airDefPct : 0)+(owner===a?aa:0)) / 100);
   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
-  return {...airMissionCombatMultipliers(A, B, mission(a), mission(b), AIR.superiorityMax), attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
+  const strike=id=>{const p=isZone(tid)?{x:ZONES.get(tid).cx,y:ZONES.get(tid).cy}:{x:terr(tid).lx,y:terr(tid).ly};let total=0;for(const [owner,bases] of AIRMAP)if(owner===id||allied(s,owner,id))for(const base of bases)for(const band of base.strikeBands||[])if(Math.hypot(base.x-p.x,base.y-p.y)<=band.radius)total+=naval?band.sea:band.land;return total;};
+  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax),sa=strike(a),sb=strike(b);
+  result.attacker*=1+Math.min(.15,sa/(sa+B+40)*.15);result.defender*=1+Math.min(.15,sb/(sb+A+40)*.15);
+  return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0};
@@ -308,7 +320,7 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   let lost = 0, unmanned = 0;
   for (const units of holders) for (const [unitId, count] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[unitId];
-    if (!def?.air || def.bomber || count <= 0 || (def.requires && !knows(s,civId,def.requires))) continue;
+    if (!def?.air || !airRoleProfile(def).fighter || count <= 0 || (def.requires && !knows(s,civId,def.requires))) continue;
     const total = Math.max(0, Math.floor(count));
     let casualties = 0;
     for (let i = 0; i < total; i++) if (r.chance(lossShare)) casualties++;
@@ -384,19 +396,20 @@ function strategicBombing(s, r) {
     const civ = s.civilizations[civId]; if (!civ?.alive || !knows(s, civId, 'strategic_bombing')) continue;
     for (const b of list) {
       if (!b.bomb) continue;
-      const inRange = (tid) => Math.hypot(terr(tid).lx - b.x, terr(tid).ly - b.y) <= b.bradius;
+      const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
       let target = civ.bombTarget && s.territories[civ.bombTarget]?.owner && atWar(s, civId, s.territories[civ.bombTarget].owner) && inRange(civ.bombTarget) ? civ.bombTarget : null;
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }
       if (!target) continue;
       const t = s.territories[target], c = s.cities[target];
       const intercept = airAt(s, t.owner, target);
-      const hit = r.chance(b.bomb / (b.bomb + intercept + 1));
+      const bombPower=(b.bomberBands||[]).filter(x=>Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=x.radius).reduce((n,x)=>n+x.power,0);
+      const hit = r.chance(bombPower / (bombPower + intercept + 1));
       // interceptors take their toll on the bombers either way
-      const loss = Math.min(0.5, AIR.bomberLoss * intercept / (b.bomb + 1));
+      const loss = Math.min(0.5, AIR.bomberLoss * intercept / (bombPower + 1));
       const sourceArmy=b.sourceArmyId?s.armies[b.sourceArmyId]:null;
       const holders=[b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]?.garrison:null,sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id?sourceArmy.units:null].filter(Boolean);
       if (loss > 0) {
-        for (const units of holders) for (const u of Object.keys(units)) if (UNIT_BY_ID[u]?.bomber) {
+        for (const units of holders) for (const u of Object.keys(units)) if (airRoleProfile(UNIT_BY_ID[u]).bomb && Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius) {
           const effLoss = isDroneUnit(u) ? loss * 0.5 : loss;
           units[u] = Math.max(0, units[u] - Math.round(units[u] * effLoss));
           if (!units[u]) delete units[u];
@@ -879,7 +892,7 @@ function productionAndConstruction(s) {
     let budget = y * speed;
     while (budget > 0 && pq.queue.length) {
       const item = pq.queue[0];
-      const unitSpeed = item.kind === 'unit' && city.buildings.includes('barracks') ? 2 : 1;
+      const unitSpeed = item.kind === 'unit' ? militaryProductionSpeed(city,UNIT_BY_ID[item.id]) : 1;
       const need = item.yearsLeft / unitSpeed;
       if (budget >= need) {
         budget -= need; pq.queue.shift(); complete(s, t, city, item);
@@ -1393,8 +1406,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const ap = domainForceProfile(s,aCiv,au), dp = domainForceProfile(s,dCiv,du);
   const aDomain = domainPhaseModifier(s,aCiv,ap,dp,domainPhaseId,domain,{lowSupply:att.every(a=>a.lowSupply)});
   const dDomain = domainPhaseModifier(s,dCiv,dp,ap,domainPhaseId,domain,{lowSupply:def.every(a=>a.lowSupply)});
-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * aDomain * combatReadinessMultiplier(s, att);
-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * dDomain * combatReadinessMultiplier(s, def);
+  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, battleTerrain: tid, opposingArmies: def, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * (naval?navalCompositionModifier(au,du,UNIT_BY_ID):1) * aDomain * combatReadinessMultiplier(s, att);
+  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, opposingArmies: att, defending: true, phase: phaseId }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * (naval?navalCompositionModifier(du,au,UNIT_BY_ID):1) * dDomain * combatReadinessMultiplier(s, def);
   const attackerAhead = aS >= dS;
   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.

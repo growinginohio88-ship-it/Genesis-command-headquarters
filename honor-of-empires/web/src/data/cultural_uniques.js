@@ -26,8 +26,8 @@ const CU = (replaces, name, attackPct = 14, defensePct = 10, extra = {}) => ({
 });
 
 /**
- * 23 Cultures × 8 Eras = 184 distinct Cultural Unique Units.
- * Keyed by cultureId -> array of 8 era entries (Ancient, Bronze, Iron, Medieval, Renaissance, Industrial, Modern, Future).
+ * 23 cultural identities, with era-specific and additional national equipment variants.
+ * Keyed by cultureId -> array of era entries (Ancient, Bronze, Iron, Medieval, Renaissance, Industrial, Modern, Future).
  */
 export const CULTURAL_UNIQUES = {
   nile: [
@@ -117,6 +117,8 @@ export const CULTURAL_UNIQUES = {
     CU('longbowmen', 'Welsh & English Longbowmen', 20, 14),
     CU('flintlock_line', 'Royal Redcoat Line Infantry', 18, 18),
     CU('fighter_wing', 'Spitfire Interceptor Wing', 22, 16),
+    CU('heavy_bomber_i','Lancaster Bomber Wing',16,8),
+    CU('heavy_tank_bn','Churchill Heavy Tank Formation',8,18),
     CU('sas_tier1', 'SAS Special Air Service', 22, 16),
     CU('odst_troopers', 'Albion Orbital Drop Guard', 18, 18),
   ],
@@ -126,7 +128,11 @@ export const CULTURAL_UNIQUES = {
     CU('swordsmen', 'Teutonic Iron-Blades', 16, 14),
     CU('teutonic_knights', 'Teutonic Order Knights', 20, 16),
     CU('zweihanders', 'Imperial Landsknechts', 20, 14),
-    CU('heavy_tank_bn', 'Panzer Tiger Breakthrough Bn.', 22, 18),
+    CU('heavy_tank_bn', 'Tiger Heavy Tank Formation', 18, 15),
+    CU('armored_division','Panzer IV Armoured Division',14,10),
+    CU('fighter_wing','Bf 109 Fighter Wing',14,12),
+    CU('tactical_dive_bomber','Ju 87 Stuka Wing',18,4),
+    CU('battleship','Bismarck-class Battleship',12,14),
     CU('stealth_tank', 'Leopard Composite MBT', 20, 18),
     CU('titan_walker', 'Valkyrie Heavy Titan Walker', 22, 18),
   ],
@@ -147,6 +153,9 @@ export const CULTURAL_UNIQUES = {
     CU('steppe_heavy_ha', 'Mongol Keshig Imperial Guard', 22, 16),
     CU('light_hussars', 'Cossack Steppe Cavalry', 18, 14),
     CU('rocket_artillery_i', 'Katyusha Guard Rocket Corps', 22, 10),
+    CU('armored_division','T-34 Armoured Division',12,14),
+    CU('heavy_tank_bn','IS-2 Heavy Tank Formation',14,16),
+    CU('fighter_wing','Yak Fighter Wing',12,10),
     CU('mech_infantry', 'Steppe Guards Mechanised', 16, 16),
     CU('grav_lancers', 'Khanate Grav-Horde Lancers', 22, 14),
   ],
@@ -186,7 +195,9 @@ export const CULTURAL_UNIQUES = {
     CU('swordsmen', 'Kofun Lamellar Swordsmen', 16, 14),
     CU('dismounted_knights', 'Samurai Bushido Retainers', 22, 16),
     CU('turtle_ship', 'Geobukseon Iron Turtle Ship', 18, 22),
-    CU('biplane_fighter', 'Imperial Zero Fighter Wing', 22, 14),
+    CU('fighter_wing', 'A6M Zero Fighter Wing', 18, 6),
+    CU('battleship','Yamato-class Battleship',16,12),
+    CU('fleet_carrier_i','Akagi Carrier Group',12,14),
     CU('aegis_destroyer', 'Kongo Aegis Destroyer', 18, 18),
     CU('siege_mech', 'Ronin Assault Mech', 22, 16),
   ],
@@ -237,6 +248,10 @@ export const CULTURAL_UNIQUES = {
     CU('forest_rangers_m', 'Mohawk Woodland Ambushers', 18, 16),
     CU('colonial_militia', 'Continental Minuteman Rifles', 16, 18),
     CU('fleet_carrier_i', 'Essex Fleet Carrier Group', 20, 18),
+    CU('armored_division','M4 Sherman Armoured Division',10,14),
+    CU('fighter_wing','P-51 Mustang Fighter Wing',14,12),
+    CU('heavy_bomber_i','B-17 Flying Fortress Wing',16,10),
+    CU('battleship','Iowa-class Battleship',14,12),
     CU('supercarrier', 'Nimitz Nuclear Supercarrier', 22, 20),
     CU('stealth_starfighter', 'Aegis Stealth Starfighter Wing', 22, 18),
   ],

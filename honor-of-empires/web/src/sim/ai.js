@@ -1,3 +1,4 @@
+import { productionFacility, airRoleProfile, industrialEra } from './military_industry.js';
 /**
  * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
  * returns ORDERS only — it never mutates CampaignState. Every order is pre-checked with the same
@@ -532,6 +533,7 @@ export function planAI(s, expectedTurn) {
     // Amphibious support is planned from the same snapshot as land orders. A transport
     // fleet must be on the actual sea-zone route and have enough lift for the whole army.
     const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
+    if(enemies.length&&knows(s,id,'industrialization')&&!financialStress&&ports.length&&!ports.some(t=>s.cities[t.id]?.buildings?.some(b=>['factory','nanoforge','naval_dockyard'].includes(b))||(s.production[t.id]?.queue||[]).some(q=>q.id==='naval_dockyard')))emit({type:'build',territoryId:ports[0].id,buildingId:'naval_dockyard'});
     const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
     const bestShip = navalAvail[0];
     const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
@@ -861,8 +863,9 @@ export function planAI(s, expectedTurn) {
     planNationalAirOrders(s,id,mine,armiesByOwner.get(id)||[],emit);
     if (enemies.length && civ.capitalId && s.cities[civ.capitalId] && !s.cities[civ.capitalId]?.siege && st.gold > 600) {
       const cap = s.cities[civ.capitalId]; const air = (armiesByOwner.get(id)||[]).reduce((n,a)=>n+Object.entries(a.units||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0),0)+mine.reduce((n,t)=>n+Object.entries(s.cities[t.id]?.garrison||{}).reduce((sum,[u,k])=>sum+(UNIT_BY_ID[u]?.air?k:0),0)+ (s.production[t.id]?.queue||[]).reduce((sum,q)=>sum+(q.kind==='unit'&&UNIT_BY_ID[q.id]?.air?(q.count||1):0),0),0);
-      const airAvail = availableUnits(s, id).filter(u => u.air && !u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
-      const bombAvail = availableUnits(s, id).filter(u => u.air && u.bomber && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      if(knows(s,id,'aviation')&&!cap.buildings?.some(b=>['airfield','factory','nanoforge'].includes(b))&&!(s.production[civ.capitalId]?.queue||[]).some(q=>q.id==='airfield'))emit({type:'build',territoryId:civ.capitalId,buildingId:'airfield'});
+      const airAvail = availableUnits(s, id).filter(u => u.air && airRoleProfile(u).fighter>=.5 && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
+      const bombAvail = availableUnits(s, id).filter(u => u.air && (airRoleProfile(u).bomb||airRoleProfile(u).land>=.6) && fuelReady(u)&&!productionFacility(cap,u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense));
       if (airAvail[0] && air < 5) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: airAvail[0].id, count: 1 });
       if (bombAvail[0] && air < 6 && st.gold > (bombAvail[0].cost?.gold || 400) * 1.4) emit({ type: 'recruit', territoryId: civ.capitalId, unitId: bombAvail[0].id, count: 1 });
     }
