@@ -33,10 +33,8 @@ export function advancePiracy(state, newsFn) {
 
   const era = (state.calendar?.worldEra ?? state.calendar?.eraId) || 'ancient';
   const info = pirateEraInfo(era);
-  if (!state.piracy.active) {
-    state.piracy.active = true;
-    newsFn?.({ kind: 'event', text: `${info.icon} ${info.name} have emerged along the world's sea lanes as maritime trade expands!`, civIds: living.map(c => c.id), importance: 2 });
-  }
+  const wasActive=!!state.piracy.active;
+  // Sailing unlocks potential piracy, but does not mean pirates actually emerged.
 
   const fleetsByCiv = new Map();
   for (const a of Object.values(state.armies || {})) {
@@ -45,7 +43,7 @@ export function advancePiracy(state, newsFn) {
       fleetsByCiv.set(a.owner, (fleetsByCiv.get(a.owner) || 0) + 1);
     }
   }
-  let globalSum = 0;
+  let globalSum = 0, peakLocal = 0;
   const coastOf = new Map();
   for (const t of Object.values(state.territories || {})) if (t.owner && terr(t.id)?.coastal) { if (!coastOf.has(t.owner)) coastOf.set(t.owner, []); coastOf.get(t.owner).push(t); }
   const seaRoutes = new Map();
@@ -95,11 +93,12 @@ export function advancePiracy(state, newsFn) {
       }
     }
     state.piracy.byCiv[id] = Math.round(lv);
-    globalSum += lv;
     // AI admiralties hunt pirates once they bite
     if (!civ.isPlayer && lv >= 40 && (state.resources?.[id]?.gold || 0) > 200 && (state.piracy.huntedUntil?.[id] || 0) < (state.turn || 0) - 5) {
       state.piracy.byCiv[id] = lv = Math.max(0, lv - (fleets ? 40 : 20)); state.piracy.huntedUntil ??= {}; state.piracy.huntedUntil[id] = (state.turn || 0) + 5;
     }
+    globalSum += lv;
+    peakLocal = Math.max(peakLocal, lv);
     // privateers bring home prize money while their letters run
     if (privateer && state.resources?.[id]) state.resources[id].gold += Math.round((3 + fleets * 4) * (1 + (eraIdxOf(civ) * 0.5)));
     // a strong pirate presence raids the coast itself
@@ -123,10 +122,12 @@ export function advancePiracy(state, newsFn) {
     }
   }
   state.piracy.globalLevel = living.length ? Math.round(globalSum / living.length) : 0;
-  // Build 3.7: Piracy subsides when world naval patrols & charters suppress global pressure to near-zero
-  if (state.piracy.active && state.piracy.globalLevel <= 2 && (state.turn || 0) > 10) {
-    state.piracy.active = false;
-  }
+  // Hysteresis: a real threat must build before announcing emergence.
+  // Local hotspots remain active even when the global average is diluted by inland nations.
+  state.piracy.active=wasActive
+    ? state.piracy.globalLevel>2||peakLocal>=15
+    : state.piracy.globalLevel>=5||peakLocal>=25;
+  if(!wasActive&&state.piracy.active)newsFn?.({kind:'event',text:`${info.icon} ${info.name} have emerged along the world's sea lanes as maritime trade expands!`,civIds:living.map(c=>c.id),importance:2});
 }
 
 const ERA_IDX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissance: 4, industrial: 5, modern: 6, future: 7 };

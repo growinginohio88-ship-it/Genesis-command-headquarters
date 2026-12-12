@@ -665,3 +665,11 @@ test('persistent severe local damage can cause unrest despite national stability
  assert.ok(applyAdminDecisionSpecial(state,'player',{special:'regional_autonomy'}));
  assert.equal(t.revolt,undefined);
 });
+
+test('piracy emergence does not repeat each peaceful turn after suppression',async()=>{
+ const {advancePiracy}=await import('../honor-of-empires/web/src/sim/piracy.js');
+ const state={turn:20,civilizations:{a:{id:'a',alive:true},b:{id:'b',alive:true}},research:{a:{known:['sailing']},b:{known:['sailing']}},territories:{},armies:{},piracy:{active:true,globalLevel:0,byCiv:{},charteredUntil:{}}};
+ const events=[];
+ for(let n=0;n<10;n++){state.turn++;advancePiracy(state,x=>events.push(x));}
+ assert.equal(state.piracy.active,false);assert.equal(events.length,0);
+});

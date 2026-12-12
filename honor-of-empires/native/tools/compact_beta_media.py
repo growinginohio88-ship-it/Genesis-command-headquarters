@@ -122,5 +122,8 @@ if manifest.exists():
     manifest.write_text(json.dumps(m,indent=2)+"\n")
 after=total()
 report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
+# Per-folder byte inventory makes any remaining packaging bottleneck measurable.
+report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
+report["staged_audio_bytes"]=sum(p.stat().st_size for p in (ROOT/"src/audio").rglob("*") if p.is_file())
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))

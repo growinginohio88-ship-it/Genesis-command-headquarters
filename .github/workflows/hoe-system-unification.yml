@@ -10,6 +10,13 @@ on:
       - 'tests/phase9_campaign_balance.test.mjs'
       - 'tests/phase9_strategy_comparison.mjs'
       - '.github/workflows/hoe-system-unification.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/web/src/sim/**'
+      - 'honor-of-empires/web/src/data/**'
+      - 'tests/**'
+      - '.github/workflows/hoe-system-unification.yml'
   workflow_dispatch:
 permissions:
   contents: read

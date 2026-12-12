@@ -223,8 +223,11 @@ export function localRevoltPressure(state, t, civ) {
   const score = restlessness(state, t, civ);
   // Only genuinely severe local damage/occupation can endanger an otherwise stable realm.
   // Cultural or religious difference alone must never impose a large instability penalty.
-  const severe=(t.integration??100)<70||(t.devastation||0)>=35;
-  return score >= 5 ? Math.min(severe?50:35, score * (severe?5.5:5)) : 0;
+  const integration=t.integration??100, devastation=t.devastation||0;
+  // Recent occupation scales continuously; severe damage can reach 50.
+  // Peaceful diversity alone is capped at 30 and cannot destabilize a stable realm.
+  const cap=Math.max(30, Math.min(50, 30+(70-integration)*0.8), Math.min(50,30+Math.max(0,devastation-25)*0.8));
+  return score >= 5 ? Math.min(cap, score * 5.5) : 0;
 }
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
 export function rebelStrength(t) {

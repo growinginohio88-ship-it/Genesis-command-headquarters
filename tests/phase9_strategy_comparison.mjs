@@ -58,9 +58,9 @@ async function campaign(cfg,plan){
   const owned=Object.values(st.territories).filter(t=>t.owner===id);
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
-  if(!R.current || (c.exile && !R.known.includes('orbital_logistics') && R.current!=='orbital_logistics' && !(R.queue||[]).includes('orbital_logistics'))){
-   const priority=c.exile?['orbital_logistics','starfighters','powered_armour','fusion_drive']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
-   const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
+  if(!R.current || (plan==='defense' && !R.known.includes('trench_warfare') && R.current!=='trench_warfare' && !(R.queue||[]).includes('trench_warfare')) || (c.exile && !R.known.includes('orbital_logistics') && R.current!=='orbital_logistics' && !(R.queue||[]).includes('orbital_logistics'))){
+   const priority=plan==='defense'?['trench_warfare']:c.exile?['orbital_logistics','starfighters','powered_armour','fusion_drive']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
+   const options=TECHS.filter(t=>!t.locked&&!R.known.includes(t.id)&&(t.era===c.eraId||priority.includes(t.id)));
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
    const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
