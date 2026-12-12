@@ -49,3 +49,104 @@ export function matchesAdvisorOrder(lesson,o){
  if(o.type==='diplomacy'&&lesson.id==='diplomacy')return !['declare_war','denounce'].includes(o.action);
  return true;
 }
+
+const CSS=`
+.hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
+.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(340px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:9px;padding:9px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,#292824,#141b20);color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
+.hoe-advisor img{width:64px;height:86px;object-fit:cover;border:1px solid var(--advisor-accent);border-radius:5px}
+.hoe-advisor h3{font-size:13px;margin:2px 0 4px;color:var(--advisor-accent)}
+.hoe-advisor p{font-size:12px;line-height:1.3;margin:3px 0}
+.hoe-advisor small{font-size:10px;color:#e4d3b0}
+.hoe-advisor-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.hoe-advisor-actions button{min-height:30px;padding:4px 8px;font-size:11px}
+.hoe-advisor-choice img{width:100px;height:130px;object-fit:cover;float:left;margin:0 12px 8px 0;border-radius:6px;border:1px solid currentColor}
+@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(300px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
+`;
+export class NationalAdvisor {
+ constructor(ui){
+  this.ui=ui;this.root=ui.root;this.progress=normalizeAdvisor(ui.s.advisorProgress);ui.s.advisorProgress=this.progress;
+  this.lesson=null;this.done=false;this.kind=null;
+  this.style=document.createElement('style');this.style.textContent=CSS;this.root.append(this.style);
+  this.click=()=>this.refresh();this.root.addEventListener('click',this.click,true);
+ }
+ get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
+ art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
+ portrait(){const {era,fallback}=this.art();return '<img src="./src/assets/advisors/'+era+'.webp" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
+ bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}
+ persist(){this.ui.s.advisorProgress=this.progress;}
+ setLevel(v){this.ui.prefs.advisorLevel=advisorLevel(v);this.ui.prefs.save?.();if(v==='off'||v==='milestones'&&this.kind==='founding')this.close();}
+ choose(){
+  this.close();this.ui.setPlay(0);
+  const m=this.ui.modal('YOUR NATIONAL ADVISOR','Choose your level of guidance','<div class="hoe-advisor-choice">'+this.portrait()+'<p>My ruler, I can guide our first steps and offer counsel as new opportunities arise.</p><p class="note">Full guidance walks you through setup. Advanced only offers advice when new mechanics arise. Off leaves every decision to you.</p></div>',[
+   ['OFF',()=>this.setLevel('off')],['ADVANCED ONLY',()=>{this.setLevel('milestones');this.onTurn();}],['FULL GUIDANCE',()=>{this.setLevel('full');this.start();}]
+  ]);this.bindPortrait(m);
+ }
+ resume(){if(this.level==='full'&&!this.progress.finished&&this.ui.st.turn===0)this.start();else if(this.level!=='off')this.onTurn();}
+ start(reset=false){
+  if(this.level==='off')return;
+  if(reset)this.progress={...this.progress,step:0,finished:false};
+  if(this.progress.finished||this.progress.step>=FOUNDING_LESSONS.length){this.progress.step=0;this.progress.finished=false;}
+  this.persist();this.kind='founding';this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+ }
+ navigate(){
+  const l=this.lesson;if(!l)return;
+  this.ui.setPlay(0);
+  if(l.panel==='realm'){this.ui.tab.realm=l.tab||'overview';this.ui.openPanel('realm');}
+  else if(l.panel){if(l.tab)this.ui.tab[l.panel]=l.tab;if(l.panel==='diplomacy')this.ui.selCiv=null;this.ui.openPanel(l.panel);}
+  else this.ui.closeSheet();
+  this.render();this.refresh();
+ }
+ clearTarget(){this.root.querySelectorAll('.hoe-advisor-target').forEach(x=>x.classList.remove('hoe-advisor-target'));}
+ close(){this.clearTarget();this.card?.remove();this.card=null;this.lesson=null;this.kind=null;this.done=false;}
+ finishStep(){
+  if(this.kind==='milestone'){this.close();return;}
+  if(this.kind!=='founding')return;
+  this.progress.step++;if(this.progress.step>=FOUNDING_LESSONS.length){this.progress.finished=true;this.persist();this.close();return;}
+  this.persist();this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+ }
+ skipAll(){if(this.kind==='founding'){this.progress.finished=true;this.persist();}this.close();}
+ onOrder(o,accepted){if(accepted&&matchesAdvisorOrder(this.lesson,o)){this.done=true;this.render();}}
+ onTurn(){
+  if(this.level==='off'||this.lesson||this.ui.st.campaignRetired)return;
+  if(this.level==='full'&&!this.progress.finished&&this.ui.st.turn===0)return;
+  const l=milestoneFor(this.ui.st,this.ui.s.playerId,this.progress.seen);if(!l)return;
+  this.progress.seen.push(l.id);this.persist();this.kind='milestone';this.lesson=l;this.done=false;
+  // Do not interrupt reports or change the player's current page automatically.
+  this.render();this.refresh();
+ }
+ target(){
+  const l=this.lesson;if(!l)return null;
+  if(!l.panel)return this.root.querySelector('#t-play');
+  const scope=this.root.querySelector('#sheet-b');
+  const visible=e=>e&&!e.disabled&&e.getClientRects().length>0;
+  const buttons=[...this.root.querySelectorAll('[data-o]')].filter(visible);
+  const matched=buttons.find(e=>{try{const o=JSON.parse(e.dataset.o);return matchesAdvisorOrder(l,o)&&this.ui.probe(o)===true;}catch{return false;}});
+  if(matched)return matched;
+  const selectors={cities:'[data-a="city-manage-quick"]',governor:'[data-a="choose-governor"]',military:'[data-a="choose-commander"],[data-a="form-menu"],[data-a="army"]',research:'[data-a="tech"],.tc.open',diplomacy:'[data-a="nation"]',war:'[data-a="army"],[data-a="target"]',battle:'[data-a="open-engagement"]',siege:'[data-a="army"],[data-a="target"]',naval:'[data-tab="fleet"]',air:'[data-tab="air"]',shortage:'[data-a="open-ledger"]',front:'[data-a="army"]'};
+  const specific=selectors[l.id]&&[...this.root.querySelectorAll(selectors[l.id])].find(visible);
+  return specific||[...this.root.querySelectorAll('[data-nav="'+l.panel+'"]')].find(visible)||scope;
+ }
+ refresh(){
+  if(!this.lesson||this.scheduled)return;
+  this.scheduled=true;requestAnimationFrame(()=>{this.scheduled=false;if(!this.lesson||!this.card)return;
+   this.clearTarget();if(this.done)return;const el=this.target();if(!el)return;
+   el.classList.add('hoe-advisor-target');
+   const r=this.root.getBoundingClientRect(),b=el.getBoundingClientRect(),h=this.card.offsetHeight;
+   this.card.style.top=b.top-r.top>r.height/2?Math.max(8,Math.min(75,r.height-h-8))+'px':'auto';
+   this.card.style.bottom=this.card.style.top==='auto'?'66px':'auto';
+   this.card.style.left=b.left-r.left<r.width/2?'auto':'8px';this.card.style.right=this.card.style.left==='auto'?'8px':'auto';
+  });
+ }
+ render(){
+  if(!this.lesson)return;
+  if(!this.card){this.card=document.createElement('aside');this.card.className='hoe-advisor';this.card.setAttribute('aria-label','National advisor');this.card.setAttribute('aria-live','polite');this.root.append(this.card);
+   this.card.addEventListener('click',e=>{const k=e.target.closest('[data-advisor]')?.dataset.advisor;if(k==='open')this.navigate();else if(k==='next'||k==='skip')this.finishStep();else if(k==='end')this.skipAll();});
+  }
+  const {accent}=this.art();this.card.style.setProperty('--advisor-accent',accent);
+  const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+FOUNDING_LESSONS.length:'NEW OPPORTUNITY';
+  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions"><button class="act" data-advisor="open">SHOW ME</button><button class="act primary" data-advisor="next">'+(this.done?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
+  this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?'Order accepted. Continue when ready.':l.message;
+  this.bindPortrait(this.card);
+ }
+ destroy(){this.close();this.root.removeEventListener('click',this.click,true);this.style.remove();}
+}
