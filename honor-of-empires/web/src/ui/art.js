@@ -373,6 +373,7 @@ export function unitCardArt(unit, civ, uniqueUnit) {
       if (NATIONAL_CARD_PATHS.has(path)) return `${A}${path}`;
     }
   }
+  if(unit?.id==='med_pod_dropship')return `${A}cards/units/med_pod_dropship.webp`;
   if(unit?.id==='troopship_convoy')return `${A}cards/ships/troopship_convoy.webp`;
   if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;

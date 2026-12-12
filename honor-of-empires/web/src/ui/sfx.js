@@ -328,6 +328,16 @@ export function dispatchSfx(tier = 'tap', eraId = 'ancient', extra = null) {
       cannonBoom(ac, 0.18, 0.15);
       return;
     }
+    case 'era': {
+      // A new age: low horn swell under a rising open-fifth chord, bigger than the everyday triumph.
+      const ac = getCtx(); if (!ac) return;
+      const late = ['industrial','modern','future'].includes(eraId);
+      tone(ac, { type: 'sawtooth', f0: 98, f1: 98, t: 0, dur: 1.1, gain: 0.07, attack: 0.25 });
+      tone(ac, { type: 'sawtooth', f0: 147, f1: 147, t: 0.05, dur: 1.05, gain: 0.05, attack: 0.25 });
+      [196, 293.66, 392, 587.33].forEach((f, i) => tone(ac, { type: late ? 'sine' : 'triangle', f0: f, t: 0.35 + i * 0.12, dur: 0.95 - i * 0.08, gain: 0.07, attack: 0.02 }));
+      if (!late) noiseBurst(ac, { t: 0.35, dur: 0.5, gain: 0.05, filter: 'lowpass', freq: 220, q: 0.8 });   // timpani roll under the chord
+      return;
+    }
     case 'triumph': {
       const ac = getCtx(); if (!ac) return;
       [330, 440, 554.37, 659.25].forEach((f, i) => {

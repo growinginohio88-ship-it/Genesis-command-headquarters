@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: AVIF startup compatibility and alpha media regression
+        run: node --experimental-default-type=module --test tests/media_compatibility.test.mjs tests/alpha_closeout_media.test.mjs
       - name: Historical event Chronicle regression
         run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
       - name: Phase 8 artwork pack integrity
@@ -59,14 +61,18 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
 
       - name: Install runtime media tools
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil python3-venv
+          # Ubuntu's Pillow has no AVIF encoder; the media compaction step uses a pinned Pillow that does.
+          python3 -m venv /tmp/hoe-media && /tmp/hoe-media/bin/pip install -q "pillow==11.3.0"
+          /tmp/hoe-media/bin/python -c "from PIL import features; assert features.check('avif'), 'Pillow AVIF encoder missing'"
 
       - name: Create the Capacitor Android project around the game
         working-directory: honor-of-empires/native
         run: |
           npm ci --no-audit --no-fund
           npm run build:web
-          if [ "$HOE_BETA_COMPACT" = 1 ]; then /usr/bin/python3 tools/compact_beta_media.py; fi
+          if [ "$HOE_BETA_COMPACT" = 1 ]; then /tmp/hoe-media/bin/python tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
           npx capacitor-assets generate --android

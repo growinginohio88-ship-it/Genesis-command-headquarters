@@ -1,0 +1,8 @@
+# Alpha closeout — replacement media and compatibility
+CEO delivered HoE-Missing-Art-51.zip and HoE Cinematics Redo Complete.zip.
+- Verified every supplied artwork and clip SHA-256 against its archive manifest. 51 images, 839,638 bytes; 12 original clips, 28,122,293 bytes; 12 paired posters.
+- Encoded replacement clips with approved H.264 640×360, CRF 32, 240 kbps cap and verified all 12 decode, unchanged duration. Encoded videos total 2,635,843 bytes. Original upload archives retained; do not delete originals before backup. No peace_treaty.mp4 replacement supplied; preserve existing clip.
+- Added 75 runtime files (51 art + 12 clips + 12 posters), 4,008,419 bytes, with every Git blob SHA verified against prepared runtime bytes. 19 replacements, 56 additions.
+- Combined prior 42 national cards, AVIF compatibility, and Claude's PR154 sprite/audio fixes. Route new modern/future fleets, future research hubs, and late lumber mills; fix med-pod card and holy-war/peace art. Era-specific replacements take precedence for land battle clips only; no inappropriate medieval footage in modern war or ancient footage in later wonder completion. Keep still fallback for failed video decode.
+- Source master cinematic archive and full-resolution assets are not equivalent to the runtime files; preserve the originals separately. The compactor skips already-compatible low-bitrate clips to avoid a second lossy encode.
+- Final exact-head Android package, visual and balance gates pending. Do not delete existing branches or production backups until the combined candidate passes and master/current testing backups exist.
