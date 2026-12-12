@@ -732,28 +732,16 @@ body::before {
           </div>
           <div class="setup-block setup-wide">
           <h3>STARTING ERA</h3>
-          <div class="seg era-grid" id="era-seg" role="group" aria-label="Starting era">
-            <button aria-pressed="true" data-era="ancient">ANCIENT<br><small>4500 BC</small></button>
-            <button aria-pressed="false" data-era="bronze">BRONZE<br><small>3300 BC</small></button>
-            <button aria-pressed="false" data-era="iron">IRON<br><small>1200 BC</small></button>
-            <button aria-pressed="false" data-era="medieval">MEDIEVAL<br><small>500 AD</small></button>
-            <button aria-pressed="false" data-era="renaissance">RENAISSANCE<br><small>1450 AD</small></button>
-            <button aria-pressed="false" data-era="industrial">INDUSTRIAL<br><small>1760 AD</small></button>
-            <button aria-pressed="false" data-era="modern">MODERN<br><small>1945 AD</small></button>
-            <button aria-pressed="false" data-era="future">FUTURE<br><small>2050 AD</small></button>
-          </div>
+          <div class="field"><label id="era-choice-label" for="era-slider">ANCIENT · 4500 BC</label><input id="era-slider" type="range" min="0" max="7" step="1" value="0" aria-labelledby="era-choice-label"></div>
           <p class="idline" id="era-note">Begin in the Ancient Era with a fresh campaign.</p>
           </div>
           <div class="setup-block">
           <h3>DIFFICULTY</h3>
-          <div class="seg" id="difficulty-seg">
-            <button aria-pressed="false" data-diff="Story">STORY</button>
-            <button aria-pressed="true" data-diff="Classic">CLASSIC</button>
-            <button aria-pressed="false" data-diff="Legendary">LEGENDARY</button>
-            <button aria-pressed="false" data-diff="Grandmaster">GRANDMASTER</button>
-          </div>
+          <div class="field"><label id="difficulty-choice-label" for="difficulty-slider">CLASSIC</label><input id="difficulty-slider" type="range" min="0" max="3" step="1" value="1" aria-labelledby="difficulty-choice-label"></div>
           <p class="idline" id="diff-note">An even contest: rivals start, fight and research as you do.</p>
           </div>
+          <div class="setup-block setup-wide" id="starting-research-block" hidden><details><summary>STARTING TECHNOLOGY</summary><div class="field"><label><input type="checkbox" id="custom-starting-tech"> Customize starting research</label><p class="idline">Choose current-era technologies with the same research allowance as the standard preset. Earlier technologies are inherited.</p></div><div id="starting-tech-choices"></div></details></div>
+          <details class="setup-block setup-wide"><summary>ADVANCED OPTIONS</summary><div class="setup-grid">
           <div class="setup-block">
           <h3>AI MAP COVERAGE</h3>
           <div class="seg" id="density-seg">
@@ -819,6 +807,7 @@ body::before {
             <button aria-pressed="false" data-res="Sandbox">SANDBOX</button>
           </div>
           </div>
+          </div></details>
           </div>
           <details class="setup-block setup-custom">
           <summary>OPTIONAL NATION CUSTOMIZATION</summary>

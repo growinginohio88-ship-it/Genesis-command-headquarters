@@ -119,9 +119,16 @@ export const AI_MIX_MODES = {
 };
 
 /** Deterministically pick an AI archetype for a civilization based on campaign setup mix. */
-export function pickAiArchetype(mixMode = 'Balanced Mix', rng = Math.random) {
+export function pickAiArchetype(mixMode = 'Balanced Mix', rng = Math.random, identity = null) {
   const mode = AI_MIX_MODES[mixMode] || AI_MIX_MODES['Balanced Mix'];
-  const entries = Object.entries(mode.weights);
+  const weights = {...mode.weights};
+  // Historical identity is a tendency, never a fixed personality; explicit mixes take precedence.
+  if (mixMode === 'Balanced Mix' && identity?.name) {
+    const name = identity.name.toLowerCase();
+    const bias = /phoenici|carthage|venice|hanseatic/.test(name) ? 'economic' : /mongol|assyri|sparta/.test(name) ? 'militaristic' : /scotland|switzerland/.test(name) ? 'diplomatic' : /papal|vatican/.test(name) ? 'religious' : null;
+    if (bias && weights[bias] > 0) weights[bias] *= 2.5;
+  }
+  const entries = Object.entries(weights);
   const total = entries.reduce((s, [, w]) => s + w, 0);
   let r = (typeof rng === 'function' ? rng() : Math.random()) * total;
   for (const [id, w] of entries) {

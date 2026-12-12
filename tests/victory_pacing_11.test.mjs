@@ -28,7 +28,7 @@ test('era index lookup is consistent for the median', () => {
 });
 
 
-test('Galactic Hegemony needs Future era, three distinct non-station colonies, a real megaproject, and later-start pacing', () => {
+test('Galactic Hegemony needs Future era, distinct arrived colonies, mature settlements, interstellar reach and real megaprojects for later starts', () => {
   const st = structuredClone(session('modern').state), id = st.playerCivilizationId;
   st.turn = 200;
   st.space = {[id]: {colonies: ['orbit','moon','mars','asteroids'].map(body => ({body, arriveTurn:1})), done:['orbital_ring']}};
@@ -37,8 +37,18 @@ test('Galactic Hegemony needs Future era, three distinct non-station colonies, a
   st.civilizations[id].eraId='future';
   st.turn=120; assert.equal(path().won,false);
   st.turn=150; assert.equal(path().won,false,'waiting alone never grants victory');
-  st.space[id].colonies.push({body:'venus',arriveTurn:1},{body:'outer_moons',arriveTurn:1});
-  st.space[id].done.push('space_elevator');
+  st.space[id].colonies.push({body:'venus',arriveTurn:1},{body:'outer_moons',arriveTurn:1},{body:'proxima',arriveTurn:1});
+  st.space[id].done.push('space_elevator','generation_ark');
+  assert.equal(path().won,false,'outposts alone are not a mature off-world civilization');
+  for(const col of st.space[id].colonies)col.level=3;
   st.turn=20; assert.equal(path().won,true,'real accomplishments, not turn number');
+  const star=st.space[id].colonies.at(-1);star.arriveTurn=21;
+  assert.equal(path().won,false,'in-transit outposts do not qualify');
+  star.arriveTurn=1;
+  st.settings.startEra='future';
+  assert.equal(path().won,false,'Future starts must accomplish more than Modern starts');
+  st.space[id].colonies.push({body:'barnard',level:3,arriveTurn:1},{body:'tau_ceti',level:3,arriveTurn:1});
+  st.space[id].done.push('global_mind');
+  assert.equal(path().won,true);
   st.space[id].colonies.pop(); assert.equal(path().won,false);
 });

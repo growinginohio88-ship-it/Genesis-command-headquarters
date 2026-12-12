@@ -1,0 +1,31 @@
+name: Honor of Empires — eight-era campaign soak (no APK)
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - '.github/workflows/hoe-phase9-campaign-soak.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  soak:
+    strategy:
+      fail-fast: false
+      matrix:
+        era: [ancient, bronze, iron, medieval, renaissance, industrial, modern, future]
+        scenario: [{seed: 202612110, density: Low}, {seed: 202612210, density: Medium}]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HOE_CAMPAIGN_ERA: ${{ matrix.era }}
+      HOE_CAMPAIGN_TURNS: ${{ matrix.era == 'future' && '350' || '300' }}
+      HOE_CAMPAIGN_SEED: ${{ matrix.scenario.seed }}
+      HOE_CAMPAIGN_DENSITY: ${{ matrix.scenario.density }}
+      HOE_CAMPAIGN_RESEARCH: active
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Final recalibrated campaign with active research and periodic save/load
+        run: node --experimental-default-type=module --test tests/phase9_campaign_balance.test.mjs

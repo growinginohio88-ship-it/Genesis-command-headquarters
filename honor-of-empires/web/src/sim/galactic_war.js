@@ -6,6 +6,7 @@
  */
 import { UNIT_BY_ID } from '../data/rules.js';
 import { applyArmyCasualties } from './military_xp.js';
+import { unitManpower } from './effects.js';
 import { domainPhase, engagementPhaseIntensity } from './combat_operations.js';
 
 export const GALACTIC_DOCTRINES = {
@@ -94,7 +95,7 @@ const orbitalUnitLegal=(state,civ,id)=>ORBITAL_IDS.has(id) && hasTech(state,civ,
 /** Compute a nation's total Orbital / Space Fleet Power (cached per state & turn for fast Future turns). */
 export function orbitalPower(state, civId) {
   let c = ORBITAL_CACHE.get(state);
-  if (!c || c.turn !== state.turn) {
+  if (!Object.isFrozen(state) || !c || c.turn !== state.turn) {
     const byCiv = {};
     const addUnits = (owner, units) => {
       if (!owner || !units) return;
@@ -113,11 +114,13 @@ export function orbitalPower(state, civId) {
     }
     for (const [id, sp] of Object.entries(state.space || {})) {
       if (!hasTech(state,id,'orbital_mechanics')) continue;
-      let b = (sp?.colonies?.length || 0) * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
+      const arrived=(sp?.colonies||[]).filter(col=>col.arriveTurn<=state.turn);
+      for(const col of arrived)addUnits(id,col.units);
+      let b = arrived.length * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
     c = { turn: state.turn, byCiv };
-    ORBITAL_CACHE.set(state, c);
+    if(Object.isFrozen(state))ORBITAL_CACHE.set(state, c);
   }
   return Math.round(c.byCiv[civId] || 0);
 }
@@ -148,6 +151,7 @@ export function orbitalFleetPower(state, civId) {
   for (const city of Object.values(state.cities || {})) {
     if (state.territories?.[city.territoryId]?.owner === civId) add(city.garrison);
   }
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)add(col.units,col.hp,col.xp);
   if (doctrine?.effects?.navalPct) power *= 1 + doctrine.effects.navalPct / 100;
   return Math.round(power);
 }
@@ -206,6 +210,13 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
         if (owner === a.id) applyOrbitalUnitLoss(state,a.id,city, 'garrison', lossA);
         else if (owner === b.id) applyOrbitalUnitLoss(state,b.id,city, 'garrison', lossB);
       }
+      // Satellite shields protect local defenders only; they never generate free attack power.
+      for(const [id,loss] of [[a.id,lossA],[b.id,lossB]])for(const col of state.space?.[id]?.colonies||[]){
+        if(col.arriveTurn>turn)continue;
+        const shield=hasTech(state,id,'planetary_shield')?Math.min(2,col.defenseLevel||0):0;
+        col.hp??={};col.xp??={};
+        applyOrbitalUnitLoss(state,id,col,'units',loss/(1+0.5*shield));
+      }
       const winnerId = powerA > powerB * 1.15 ? a.id : powerB > powerA * 1.15 ? b.id : null;
       const report = {
         turn, attackerId: a.id, defenderId: b.id,
@@ -249,15 +260,32 @@ export function hasActivePlanetaryShield(state, tid) {
   return (c.shieldDisabledUntil || 0) <= (state.turn || 0);
 }
 
+export const GALACTIC_OP_COOLDOWN = 5;
+const orbitalDropRoster = civ => civ?.galacticDoctrine === 'rebel_alliance'
+  ? { odst_troopers: 2, neural_commandos: 1 }
+  : { odst_troopers: 2, powered_armour: 2 };
 export function galacticOpCost(state, civId, opId) {
   const op = GALACTIC_OP_BY_ID[opId];
   if (!op) return { gold: 999, influence: 999 };
   const doc = state.civilizations?.[civId]?.galacticDoctrine;
   const mult = (opId === 'orbital_drop' && doc === 'grand_republic') ? 0.75 : 1;
-  return {
+  const cost = {
     gold: Math.round((op.cost.gold || 0) * mult),
     influence: Math.round((op.cost.influence || 0) * mult),
   };
+  // The doctrine discount applies to launch overhead, not the troops' replacement cost.
+  if (opId === 'orbital_drop') {
+    for (const [id,n] of Object.entries(orbitalDropRoster(state.civilizations?.[civId]))) {
+      const unit = UNIT_BY_ID[id];
+      if (!unit) continue;
+      for (const [resource,amount] of Object.entries(unit.cost || {})) {
+        if (resource !== 'manpower') cost[resource] = (cost[resource] || 0) + Math.ceil(amount * n);
+      }
+      cost.manpower = (cost.manpower || 0) + unitManpower(id) * n;
+    }
+    cost.oil = (cost.oil || 0) + 10;
+  }
+  return cost;
 }
 
 /** Set a Future Era nation's Galactic Military Doctrine. */
@@ -288,9 +316,7 @@ export function galacticOpEligibility(state, civId, tid, opId) {
   }
   const relKey = [civId, target.owner].sort().join('|');
   if (state.diplomacy?.[relKey]?.status !== 'war') return 'You must be at war with this nation.';
-  const dropUnits = civ.galacticDoctrine === 'rebel_alliance'
-    ? ['odst_troopers', 'neural_commandos']
-    : ['odst_troopers', 'powered_armour'];
+  const dropUnits = Object.keys(orbitalDropRoster(civ));
   if (opId === 'orbital_drop' && dropUnits.some(id => !UNIT_BY_ID[id])) {
     return 'Orbital drop roster is incomplete; required unit definitions are missing.';
   }
@@ -299,12 +325,12 @@ export function galacticOpEligibility(state, civId, tid, opId) {
   if(missing) return 'Requires researched technology: '+missing.replaceAll('_',' ');
   const cost = galacticOpCost(state, civId, opId);
   const resources = state.resources?.[civId];
-  if (!resources || (resources.gold || 0) < cost.gold || (resources.influence || 0) < cost.influence) {
-    return `Need ${cost.gold} Gold and ${cost.influence} Influence.`;
-  }
+  const missingResource = Object.entries(cost).find(([k,v]) => !Number.isFinite(resources?.[k]) || resources[k] < v);
+  if (missingResource) return `Need ${missingResource[1]} ${missingResource[0]}.`;
   const cdKey = `${civId}|${opId}`;
-  if ((state.galacticOpCd?.[cdKey] || -1) >= (state.turn || 0)) {
-    return `${op.name} already executed this turn.`;
+  const last = state.galacticOpCd?.[cdKey];
+  if (Number.isFinite(last) && (state.turn || 0) < last + GALACTIC_OP_COOLDOWN) {
+    return `${op.name} already executed; available on turn ${last + GALACTIC_OP_COOLDOWN}.`;
   }
   if (op.needsOrbit && !hasOrbitalSupremacy(state, civId, target.owner)) {
     return `Requires Orbital Supremacy over ${state.civilizations[target.owner]?.displayName || 'enemy'} (build Starfighters, Battlestations, or Void Dreadnoughts).`;
@@ -322,16 +348,13 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
   const op = GALACTIC_OP_BY_ID[opId];
   const civ = state.civilizations[civId];
   const t = state.territories[tid];
-  const dropUnits = civ.galacticDoctrine === 'rebel_alliance'
-    ? { odst_troopers: 2, neural_commandos: 1 }
-    : { odst_troopers: 2, powered_armour: 2 };
+  const dropUnits = orbitalDropRoster(civ);
   const cost = galacticOpCost(state, civId, opId);
   const res = state.resources[civId];
   state.galacticOpCd ??= {};
   const cdKey = `${civId}|${opId}`;
 
-  res.gold -= cost.gold;
-  res.influence -= cost.influence;
+  for (const [resource,amount] of Object.entries(cost)) res[resource] -= amount;
   state.galacticOpCd[cdKey] = state.turn;
 
   const city = state.cities?.[tid];
@@ -339,7 +362,9 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
   let summary = '';
 
   if (opId === 'orbital_drop') {
-    const id = `drop_${state.turn}_${Object.keys(state.armies || {}).length + 1}`;
+    let sequence = Object.keys(state.armies || {}).length + 1;
+    while (state.armies?.[`drop_${state.turn}_${sequence}`]) sequence++;
+    const id = `drop_${state.turn}_${sequence}`;
     const units = dropUnits;
     state.armies ??= {};
     state.armies[id] = {
@@ -349,8 +374,8 @@ export function executeGalacticOp(state, civId, tid, opId, newsFn) {
       territoryId: tid,
       units,
       hp: Object.fromEntries(Object.keys(units).map(u => [u, 1])),
-      xp: Object.fromEntries(Object.keys(units).map(u => [u, 2])),
-      equip: { w: 3, a: 3 },
+      xp: Object.fromEntries(Object.keys(units).map(u => [u, 0])),
+      equip: { w: 0, a: 0 },
       order: { stance: 'attack', targetId: tid, fate: 'occupy' },
     };
     summary = `Orbital Drop Assault landed in ${place}! Elite drop-troopers deployed behind enemy lines.`;

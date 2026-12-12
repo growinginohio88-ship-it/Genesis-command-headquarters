@@ -71,15 +71,24 @@ test('exemptions trade gold for calm, faith, trade or growth; the clergy exempti
 
 test('loans: borrow within a limit, repay in instalments, or default with a recoverable penalty', () => {
   const st = world(); const gross = 50;
-  assert.ok(loanLimit(st, 'c', gross) >= gross * LOANS.maxTurnsOfIncome - 1);
+  assert.equal(loanLimit(st, 'c', gross), Math.floor(gross * LOANS.maxTurnsOfIncome / (1 + loanRate(st, 'c'))));
   assert.match(String(canTakeLoan(st, 'c', 99999, gross)), /at most/);
   const rich = world({ known: ['currency', 'banking'] }); assert.ok(loanRate(rich, 'c') < loanRate(st, 'c'), 'banking lowers interest');
-  takeLoan(st, 'c', 200, gross);
-  const d = st.civilizations.c.debt; assert.ok(d.owed > 200 && d.perTurn > 0); assert.equal(st.resources.c.gold, 300);
+  assert.equal(takeLoan(st, 'c', 160, gross), true);
+  const d = st.civilizations.c.debt; assert.ok(d.owed > 160 && d.perTurn > 0); assert.equal(st.resources.c.gold, 260);
   assert.ok(st.civilizations.c.inflation > 0, 'borrowing raises inflation');
-  treasuryTurn(st, 'c', gross, { addStabilityModifier }); assert.ok(st.civilizations.c.debt.owed < d.owed + 1 && st.resources.c.gold < 300, 'an instalment is paid');
+  const initialOwed=d.owed;
+  treasuryTurn(st, 'c', gross, { addStabilityModifier }); assert.ok(st.civilizations.c.debt.owed < initialOwed && st.resources.c.gold < 260, 'an instalment is paid');
+  const beforeDefault=d.owed;
   st.resources.c.gold = 0; treasuryTurn(st, 'c', gross, { addStabilityModifier });
-  assert.equal(st.civilizations.c.debt, undefined, 'a default writes off the debt');
+  assert.ok(st.civilizations.c.debt.restructured && d.owed >= beforeDefault, 'default retains the debt');
+  const afterDefault=d.owed;
+  st.turn++; treasuryTurn(st,'c',0,{addStabilityModifier});
+  assert.equal(d.owed,afterDefault,'zero-income repeated defaults do not compound');
+  st.resources.c.gold=50; st.turn++; treasuryTurn(st,'c',gross,{});
+  assert.ok(d.owed<afterDefault && st.resources.c.gold>=37,'repayment resumes within the income budget');
+  const saved=JSON.parse(JSON.stringify(st));
+  assert.equal(saved.civilizations.c.debt.owed,d.owed);
   assert.ok(st.civilizations.c.creditBanUntil > st.turn);
   assert.ok(stabilityBreakdown(st, 'c').rows.some(r => /Default/.test(r.label)), 'the default shows in the breakdown and fades');
   assert.match(String(canTakeLoan(st, 'c', 50, gross)), /No lender/);

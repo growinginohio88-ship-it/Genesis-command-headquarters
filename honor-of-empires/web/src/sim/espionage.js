@@ -10,7 +10,7 @@ import { learnTech, canLearn } from './tech.js';
  * Stored as state.spyNetworks[civId][targetId] = { strength, since, updatedTurn }.
  * Design rule (Mark): every penalty has several counters; ESPIONAGE_COUNTERS (data/espionage.js) lists them.
  */
-import { TECH_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { hashString, pairKey } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
 import { addStabilityModifier, restlessness, restlessnessCauses } from './administration.js';
@@ -225,7 +225,7 @@ export function covertOpCost(state, civId, opId) {
   if (!op) return { gold: 999, influence: 999 };
   const disc = spyBonus(state, civId) > 0 ? 0.78 : 1;
   return {
-    gold: Math.round((op.cost.gold || 0) * disc),
+    gold: Math.round((op.cost.gold || 0) * disc * (1 + (ERA_BY_ID[state.civilizations[civId]?.eraId]?.index ?? 0) * (opId === 'steal_tech' ? 0.45 : 0.30))),
     influence: Math.round((op.cost.influence || 0) * disc),
   };
 }
@@ -248,7 +248,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
   // Cooldown: max 1 op per target per turn
   state.espionageCooldown ??= {};
   const cdKey = `${civId}>${targetId}`;
-  if ((state.espionageCooldown[cdKey] || -1) >= state.turn) {
+  if ((state.espionageCooldown[cdKey] ?? -1) >= state.turn) {
     return { ok: false, reason: 'Already ran a covert operation against this nation this turn.' };
   }
   // One technology theft per turn in total, so thefts cannot be stacked across every rival at once.

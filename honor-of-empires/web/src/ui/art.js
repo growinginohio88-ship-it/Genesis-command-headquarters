@@ -126,8 +126,9 @@ function hashStr(s) {
 
 function colorToCss(c, fallback = '#7a2222') {
   if (!c) return fallback;
-  if (typeof c === 'string') return c;
-  if (Array.isArray(c)) return `hsl(${c[0]} ${c[1]}% ${Math.max(18, Math.min(62, c[2]))}%)`;
+  if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) return c;
+  const v=Array.isArray(c)?c:[c.h,c.s,c.l];
+  if(v.every(Number.isFinite)) return `hsl(${((v[0]%360)+360)%360} ${Math.max(0,Math.min(100,v[1]))}% ${Math.max(0,Math.min(100,v[2]))}%)`;
   return fallback;
 }
 
@@ -173,28 +174,29 @@ function pickPalette(flagText, baseCss, seed) {
 const p7FlagFinish = '<path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
-  const ancientRosterId = entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
-  const ancientFlagPath = ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
+  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
+  const evolvedRoster=node&&(ROSTER_BY_NAME.get(node.name.toLowerCase())||ROSTER_BY_ID.get(node.id));
+  const ancientRosterId = node ? (evolvedRoster?.rosterId||'') : entity.rosterId || (entity.id ? String(entity.id).toUpperCase() : '');
+  const ancientFlagPath = !entity.customBanner && ANCIENT_FLAG_PATH_BY_ROSTER_ID[ancientRosterId];
   if (ancientFlagPath) {
     const name = entity.displayName || entity.name || 'Ancient Realm';
     return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true"><image href="${A}${ancientFlagPath}" x="0" y="0" width="36" height="24" preserveAspectRatio="xMidYMid meet"/>${p7FlagFinish}<rect x=".5" y=".5" width="35" height="23" fill="none" stroke="rgba(246,227,161,.42)" stroke-width=".9"/></svg></span>`;
   }
-  const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;
-  const roster =
+  const roster = node ? evolvedRoster : (
     ROSTER_BY_ID.get(entity.rosterId) ||
     ROSTER_BY_ID.get(entity.id) ||
     ROSTER_BY_NAME.get((entity.displayName || entity.name || '').toLowerCase()) ||
     (node && ROSTER_BY_NAME.get((node.name || '').toLowerCase())) ||
-    null;
+    null);
 
-  const flagText = entity.flag || entity.flagDescription || node?.flag || roster?.flag || '';
+  const flagText = entity.customBanner ? (entity.flagDescription||'') : node?.flag || evolvedRoster?.flag || entity.flag || entity.flagDescription || roster?.flag || '';
   const name = entity.displayName || entity.name || roster?.name || 'Realm';
-  const historical = phase6Flag(String(roster?.id || entity.rosterId || '').toLowerCase());
+  const historical = !entity.customBanner && phase6Flag(String(roster?.id || (!node&&entity.rosterId) || '').toLowerCase());
   if(historical) return '<span class="hoe-flag '+size+'" title="'+name.replace(/"/g,'&quot;')+'"><svg viewBox="0 0 36 24" aria-hidden="true">'+historical+p7FlagFinish+'<rect x=".4" y=".4" width="35.2" height="23.2" fill="none" stroke="#cbb78b" stroke-width=".8"/></svg></span>';
   const seed = hashStr(name + '|' + flagText);
   const baseCss = colorToCss(entity.color || node?.color || roster?.color, '#7d2024');
   const { bg, fg, acc } = pickPalette(flagText, baseCss, seed);
-  const f = (flagText + ' ' + name).toLowerCase();
+  const f = (entity.customBanner ? flagText : flagText + ' ' + name).toLowerCase();
 
   let field = `<rect width="36" height="24" fill="${bg}"/>`;
   // Background divisions (tricolours, bicolours, bands, cantons)
@@ -690,7 +692,10 @@ export function eraBannerArt(eraId) {
   }
 }
 
-export function cityBannerArt(city, territory) {
+export function cityBannerArt(city, territory, eraId = null) {
+  // A modern or space-age city must not show an ancient granary or timber harbor.
+  // Reuse the established era paintings until dedicated city panoramas are reviewed.
+  if (eraId && ['medieval','renaissance','industrial','world_wars','modern','future'].includes(eraId)) return eraBannerArt(eraId);
   if (city?.buildings?.includes('harbor') || city?.buildings?.includes('shipyard') || territory?.coastal) {
     return `${A}buildings/harbor.webp`;
   }
@@ -791,6 +796,25 @@ function phase6Flag(id){
  const star=(x,y,r,c)=>'<polygon fill="'+c+'" points="'+Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,k=i%2?r*.382:r;return (x+Math.cos(a)*k).toFixed(2)+','+(y+Math.sin(a)*k).toFixed(2)}).join(' ')+'"/>';
  const jack=field('#17346b')+'<path d="M0 0L36 24M36 0L0 24" stroke="#fff" stroke-width="5"/><path d="M0 0L36 24M36 0L0 24" stroke="#c8102e" stroke-width="1.8"/><path d="M18 0V24M0 12H36" stroke="#fff" stroke-width="8"/><path d="M18 0V24M0 12H36" stroke="#c8102e" stroke-width="4.8"/>';
  switch(id){
+ // Added distinct, roster-specific vector designs for previously generic flags.
+ case 'nat_industrial_151':return h('#fff','#1d4588','#c72b36'); // imperial tricolor, not a Soviet-era flag by default
+ case 'nat_industrial_153':return cross('#006aa7','#fecc00')+'<g transform="scale(.28)">'+field('#c8102e')+'<path d="M0 0L36 24M36 0L0 24" stroke="#ffcc00" stroke-width="9"/><path d="M0 0L36 24M36 0L0 24" stroke="#006aa7" stroke-width="4"/></g>';
+ case 'nat_industrial_154':return field('#b22234')+'<g transform="scale(.5)">'+jack+'</g>'+'<path d="M23 10h8v6q-4 6-8 0Z" fill="#fff" stroke="#e5c158"/>'+rect(24,11,6,2,'#b22234')+rect(26.5,13,1,4,'#237346');
+ case 'nat_industrial_163':return h('#d42b2b','#efc64a','#17498a')+rect(0,14.4,36,4.8,'#fff')+rect(0,19.2,36,4.8,'#171717')+rect(0,0,36,4.8,'#d42b2b')+rect(0,4.8,36,4.8,'#efc64a')+rect(0,9.6,36,4.8,'#17498a');
+ case 'nat_add_007':return field('#ba1832')+rect(10,0,6,24,'#fff')+rect(0,9,36,6,'#fff')+rect(11.5,0,3,24,'#20366e')+rect(0,10.5,36,3,'#20366e');
+ case 'nat_add_008':return field('#02529c')+rect(10,0,6,24,'#fff')+rect(0,9,36,6,'#fff')+rect(11.5,0,3,24,'#dc1e35')+rect(0,10.5,36,3,'#dc1e35');
+ case 'nat_add_020':return rect(0,0,36,12,'#fff')+rect(0,12,36,12,'#d52b1e')+rect(0,0,12,12,'#0039a6')+star(6,6,4,'#fff');
+ case 'nat_add_035':return v('#111','#fdda24','#ef3340');
+ case 'nat_add_037':return v('#009246','#fff','#ce2b37');
+ case 'nat_add_038':return field('#a51931')+rect(0,4,36,16,'#fff')+rect(0,8,36,8,'#2d2a4a');
+ case 'nat_add_039':return rect(0,0,36,12,'#0057b7')+rect(0,12,36,12,'#ffd700');
+ case 'nat_add_049':return field('#fff')+rect(0,3,36,2,'#0038b8')+rect(0,19,36,2,'#0038b8')+'<path d="M18 7L22.33 14.5H13.67ZM18 17L13.67 9.5H22.33Z" stroke="#0038b8" stroke-width="1.1" fill="none"/>';
+ case 'nat_add_050':return field('#01411c')+rect(0,0,9,24,'#fff')+circle(22,12,6.7,'#fff')+circle(24,10,5.5,'#01411c')+star(27,7.5,2.4,'#fff');
+ case 'nat_add_064':return rect(0,0,36,12,'#ce1126')+rect(0,12,36,12,'#fff');
+ case 'nat_add_078':return field('#da251d')+star(18,12,7,'#ffff00');
+ case 'nat_add_079':return v('#008753','#fff','#008753');
+ case 'nat_add_080':return v('#169b62','#fff','#ff883e');
+ case 'nat_modern_210':return h('#216c45','#fff','#276491')+'<path d="M18 4L13 11H16L11 16H17V20H19V16H25L20 11H23Z" fill="#216c45" stroke="#fff" stroke-width=".4"/>';
  case 'nat_modern_181':return h('#fff','#174794','#c72b36');
  case 'nat_modern_182':return jack;
  case 'nat_industrial_152':return field('#17346b')+'<g transform="scale(.5)">'+jack+'</g>';

@@ -7,6 +7,7 @@
  * State: state.towns[territoryId] = [{ site, level, focus, founded, focusTurn }]. A save without `towns` simply has
  * none; nothing is migrated.
  */
+import { authorizeAutomationOrder } from './automation_approval.js';
 import { TOWN_SITES } from '../data/town_sites.js';
 import { terr } from './world.js';
 import { ERA_BY_ID } from '../data/rules.js';
@@ -220,7 +221,7 @@ export function governTowns(state, t, newsFn) {
     o = tw ? { type: 'upgrade_town', civId: civ.id, territoryId: t.id, site: tw.site } : null;
     if (!o || validateTownOrder(state, o, civ, dup) !== true) return;
   }
-  const cost = townOrderCost(state, o); if (!rich(cost)) return;
+  const cost = townOrderCost(state, o); if (!rich(cost)||!authorizeAutomationOrder(state,civ.id,o,cost,null,t.id)) return;
   pay(cost); applyTownOrder(state, o, { news: newsFn }); t.townActionTurn = state.turn || 0;
 }
 

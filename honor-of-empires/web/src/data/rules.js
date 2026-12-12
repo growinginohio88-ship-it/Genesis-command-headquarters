@@ -213,15 +213,12 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Build 3.7: Era pacing calibration (trim Medieval, Industrial, Modern research bottlenecks)
-const _ERA_COST_SCALE_37 = { medieval: 0.78, industrial: 0.82, modern: 0.74 };
-for (const _t of TECHS) {
-  const _sc = _ERA_COST_SCALE_37[_t.era];
-  if (_sc && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _sc) / 5) * 5);
+// Phase 9.5: one era cost table paired with the actual RP curve.
+// Avoid stacking old cost multipliers calibrated against a different research system.
+export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
+for (const t of TECHS) {
+  if (t.cost && !t.repeatable) t.cost = Math.max(5, Math.round(t.cost * (ERA_PACE_11[t.era] || 1) / 5) * 5);
 }
-// Build 1.1 (P1-2): era lengths toward 150-200 turns for the median nation on Standard, measured on 1,000-turn seeded runs
-export const ERA_PACE_11 = { ancient: 2.2, bronze: 1.6, iron: 1, medieval: 0.95, renaissance: 0.95, industrial: 1.3, modern: 1.15, future: 1.5 };
-for (const _t of TECHS) { const _m = ERA_PACE_11[_t.era]; if (_m && _m !== 1 && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _m) / 5) * 5); }
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
@@ -263,31 +260,46 @@ export const BUILDINGS = [
   { id: 'guild_hall', name: 'Guild Hall', requires: 'guilds', cost: { wood: 40, stone: 40, gold: 80 }, years: 20, effects: { goldPct: 15, tradeRoutes: 1 }, text: '+15% gold; +1 trade route for the realm.' },
   { id: 'monastery', name: 'Monastery', requires: 'theology', cost: { stone: 60, gold: 50 }, years: 20, effects: { research: 0.3, stability: 4, faith: 1 }, text: '+0.3 research/yr, +4 stability; spreads your faith.' },
   { id: 'cathedral', name: 'Cathedral', requires: 'theology', cost: { stone: 160, gold: 120 }, years: 40, effects: { influence: 1, stability: 10, faith: 2 }, text: '+1 influence/yr, +10 stability; spreads your faith strongly.' },
-  { id: 'university', name: 'University', requires: 'scholasticism', cost: { stone: 100, gold: 150 }, years: 30, effects: { research: 0.8 }, text: '+0.8 research/yr.' },
+  { id: 'university', name: 'University', requires: 'scholasticism', replaces: 'library', standaloneUpgrade: true, cost: { stone: 100, gold: 150 }, years: 30, effects: { research: 0.8 }, text: '+0.8 research/yr.' },
   { id: 'star_fort', name: 'Star Fort', requires: 'gunpowder', replaces: 'castle', cost: { stone: 260, gold: 120 }, years: 20, effects: { walls: 5, stability: 3 }, text: 'Walls level 5, built to shrug off cannon. Needs a Castle.' },
   { id: 'observatory', name: 'Observatory', requires: 'astronomy', cost: { stone: 80, gold: 140 }, years: 20, effects: { research: 1 }, text: '+1 research/yr.' },
-  { id: 'factory', name: 'Factory', requires: 'industrialization', cost: { stone: 120, wood: 80, gold: 150 }, years: 10, effects: { gold: 1.2, research: 0.3, wood: 0.5, stone: 0.5, buildSpeed: 50 }, text: '+1.2 gold, +0.3 research, +0.5 wood and stone per year; +50% build speed.' },
+  { id: 'factory', name: 'Factory', requires: 'industrialization', replaces: 'workshop', standaloneUpgrade: true, cost: { stone: 120, wood: 80, gold: 150 }, years: 10, effects: { gold: 1.2, research: 0.3, wood: 0.5, stone: 0.5, buildSpeed: 50 }, text: '+1.2 gold, +0.3 research, +0.5 wood and stone per year; +50% build speed.' },
   { id: 'refinery', name: 'Oil Refinery', requires: 'combustion', cost: { stone: 150, gold: 200 }, years: 10, effects: { gold: 1.5, manpowerPct: 5 }, text: '+1.5 gold/yr; fuels the war machine.' },
   { id: 'fortified_line', name: 'Fortified Line', requires: 'artillery', replaces: 'star_fort', cost: { stone: 300, gold: 150 }, years: 10, effects: { walls: 6 }, text: 'Walls level 6: bunkers and trenches. Needs a Star Fort.' },
   { id: 'radar_station', name: 'Radar Station', requires: 'radar', cost: { stone: 100, gold: 200 }, years: 6, effects: { airDefence: 50 }, text: 'Fighters defending this city intercept 50% harder.' },
-  { id: 'research_lab', name: 'Research Lab', requires: 'computers', cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
+  { id: 'research_lab', name: 'Research Lab', requires: 'computers', replaces: 'university', standaloneUpgrade: true, cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
   { id: 'power_grid', name: 'National Power Grid', requires: 'electronics', cost: { stone: 140, gold: 240 }, years: 8, effects: { gold: 2.5, buildSpeed: 25 }, text: '+2.5 gold/yr; +25% build speed.' },
-  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'mass_media', cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 30, tradeRoutes: 1 }, text: '+30% gold; +1 trade route for the realm.' },
+  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'mass_media', replaces: 'market', standaloneUpgrade: true, cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 55, tradeRoutes: 1 }, text: '+55% gold; +1 trade route for the realm.' },
   { id: 'media_network', name: 'Global Media Network', requires: 'mass_media', cost: { stone: 90, gold: 260 }, years: 8, effects: { influence: 1.2, stability: 8 }, text: '+1.2 influence/yr, +8 stability.' },
   { id: 'nuclear_plant', name: 'Nuclear Plant', requires: 'nuclear_fission', cost: { stone: 300, gold: 400 }, years: 10, effects: { gold: 3, buildSpeed: 25 }, text: '+3 gold/yr; +25% build speed.' },
   { id: 'launch_complex', name: 'Launch Complex', requires: 'orbital_mechanics', free: true, cost: { stone: 300, gold: 500 }, years: 8, effects: { research: 1 }, text: 'Launches to orbit and beyond. +1 research/yr. Takes no building slot.' },
   { id: 'fusion_reactor', name: 'Fusion Reactor', requires: 'fusion_power', replaces: 'nuclear_plant', cost: { stone: 300, gold: 600 }, years: 8, effects: { gold: 6, buildSpeed: 40 }, text: '+6 gold/yr; +40% build speed. Replaces a Nuclear Plant.' },
-  { id: 'quantum_vault', name: 'Quantum Server Vault', requires: 'neural_networks', cost: { stone: 200, gold: 500 }, years: 8, effects: { research: 4 }, text: '+4 research/yr.' },
+  { id: 'quantum_vault', name: 'Quantum Server Vault', requires: 'neural_networks', replaces: 'research_lab', standaloneUpgrade: true, cost: { stone: 200, gold: 500 }, years: 8, effects: { research: 4 }, text: '+4 research/yr.' },
   { id: 'gene_clinic', name: 'Gene Clinic', requires: 'genetic_engineering', cost: { stone: 150, gold: 400 }, years: 6, effects: { capacityPct: 20, stability: 3 }, text: '+20% population capacity; +3 stability.' },
   { id: 'arcology', name: 'Arcology', requires: 'arcologies', cost: { stone: 500, gold: 600 }, years: 12, effects: { capacityPct: 60, gold: 2 }, text: 'A city in one tower: +60% population capacity; +2 gold/yr.' },
   { id: 'shield_generator', name: 'Shield Generator', requires: 'planetary_shield', replaces: 'fortified_line', cost: { stone: 400, gold: 600 }, years: 8, effects: { walls: 8, airDefence: 100 }, text: 'Walls level 8 and an energy dome: fighters defending here intercept twice as hard. Needs a Fortified Line.' },
-  { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3 }, text: '+60% build speed; +3 stone and wood/yr.' },
+  { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', replaces: 'factory', standaloneUpgrade: true, cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3, gold: 1.2, research: 0.3 }, text: '+60% build speed; +3 stone and wood/yr; preserves industrial gold and research output.' },
   { id: 'antimatter_reactor', name: 'Antimatter Reactor', requires: 'antimatter_power', replaces: 'fusion_reactor', cost: { stone: 400, gold: 900 }, years: 10, effects: { gold: 12, buildSpeed: 50 }, text: '+12 gold/yr; +50% build speed. Needs a Fusion Reactor.' },
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
+/** Shared building-chain rules for queues, completed construction and historical presets. */
+export function buildingSupersedes(descendant, ancestor) {
+  let id=BUILDING_BY_ID[descendant]?.replaces;
+  const seen=new Set([descendant]);
+  while(id&&!seen.has(id)){if(id===ancestor)return true;seen.add(id);id=BUILDING_BY_ID[id]?.replaces;}
+  return false;
+}
+export function completedBuildingList(buildings, id) {
+  const list=[...new Set(buildings||[])];
+  if(!BUILDING_BY_ID[id]||list.some(b=>buildingSupersedes(b,id)))return list;
+  return [...list.filter(b=>b!==id&&!buildingSupersedes(id,b)),id];
+}
+export function buildingSlotCount(buildings) {
+  return [...new Set(buildings||[])].filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].free&&!BUILDING_BY_ID[id].effects?.walls).length;
+}
 
 /** Units. One regiment = 500 men (0.5k manpower). Upkeep per year. */
 export const UNITS = [
@@ -479,15 +491,15 @@ export const PEOPLES = {
   'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
 };;
 
-/** Difficulty, one table read everywhere. Each step up is harder on every line:
- *  start = starting stocks; combat = battle strength; yield = research and gold per turn; army = how large an army
- *  the AI keeps; grace = turns before the AI may attack the player; aggression = added to AI warlike temperament;
- *  rivalry = how readily the AI turns on a player who is close to winning. */
+/** Difficulty is behavioral only. Legacy multiplier fields remain neutral for compatible callers/saves.
+ * aiArmy adjusts the AI's desired, normally paid-for recruitment; grace is a shared AI war-planning delay;
+ * aggression and rivalry govern strategic willingness, not free resources or combat strength.
+ */
 export const DIFFICULTY = {
-  Story:       { aiBonusPct: -20, playerBonusPct: 15,  aiCombat: 0.9,  playerCombat: 1.15, aiYieldPct: -10, playerYieldPct: 10, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
-  Classic:     { aiBonusPct: 0,   playerBonusPct: 0,   aiCombat: 1,    playerCombat: 1,    aiYieldPct: 0,   playerYieldPct: 0,  aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
-  Legendary:   { aiBonusPct: 25,  playerBonusPct: 0,   aiCombat: 1.1,  playerCombat: 1,    aiYieldPct: 10,  playerYieldPct: 0,  aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
-  Grandmaster: { aiBonusPct: 40,  playerBonusPct: -10, aiCombat: 1.2,  playerCombat: 1,    aiYieldPct: 20,  playerYieldPct: 0,  aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
+  Story:       { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
+  Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
+  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
+  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
 };
 export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficulty ?? state?.settings?.difficulty] ?? DIFFICULTY.Classic;
 

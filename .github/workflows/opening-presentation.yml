@@ -1,5 +1,11 @@
 name: Opening presentation acceptance
 on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - 'honor-of-empires/web/**'
+      - 'tests/opening_*'
+      - '.github/workflows/opening-presentation.yml'
   pull_request:
     branches: [main]
     paths:

@@ -79,6 +79,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
     if (phase.tactics.includes(id)) score += 0.06;
     if (score > best + 1e-9) { tactic = id; best = score; }
   }
+  if(isFleet(army))return {plan:'standard',tactic};
   const can = (id) => { const p = BATTLE_PLANS[id]; return !!p && (!p.requires || knows(state, army.owner, p.requires)); };
   const mobile = shareOf(units, u => u.mounted || u.role === 'armor');
   const ahead = pressure >= 115, behind = pressure <= 85;
@@ -119,9 +120,10 @@ export function clearBattleRound(armies) { for (const army of armies || []) dele
 export function phaseArmyMultiplier(state, army, phaseId, { plan = null, tactic = null, rough = 0 } = {}) {
   const phase = BATTLE_PHASES[phaseId];
   if (!phase || phaseId === 'engagement') return 1;
-  let mult = phaseRoleFactor(army.units, phaseId, rough);
-  mult *= 1 + (phase.plans[plan] || 0) / 100;
-  if (tactic && phase.tactics.includes(tactic)) mult *= 1.06;
+  const naval=isFleet(army);
+  let mult = naval?1:phaseRoleFactor(army.units, phaseId, rough);
+  if(!naval){mult *= 1 + (phase.plans[plan] || 0) / 100;
+  if (tactic && phase.tactics.includes(tactic)) mult *= 1.06;}
   if (phase.commander) mult *= 1 + commanderSkill(state, army) * phase.commander / 100;
   if (army.lowSupply && phaseId !== 'opening') mult *= 0.93;
   return mult;

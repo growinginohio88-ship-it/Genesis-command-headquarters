@@ -85,5 +85,5 @@ export const STABILITY_MODS = { floor: -25, ceiling: 15 };
 /** New decisions: put revolts down without an army. */
 export const DECISIONS_R06 = [
   { id: 'martial_law', name: 'Martial Law', category: 'administration', requires: 'code_of_laws', cost: { influence: 20, gold: 40 }, scaleByEra: true, turns: 6, cooldown: 14, special: 'martial_law', effects: { researchPct: -5, tradePct: -5 }, text: 'For 6 turns no new revolt can start, every revolt is suppressed a turn faster and unrest costs half as much; −5% research and trade.' },
-  { id: 'regional_autonomy', name: 'Grant Regional Autonomy', category: 'administration', requires: 'statecraft', cost: { influence: 35 }, scaleByEra: true, cooldown: 20, special: 'regional_autonomy', text: 'Every province in revolt lays down its arms in return for self-rule: revolts end, and those provinces weigh half as much on governing capacity for 20 turns.' },
+  { id: 'regional_autonomy', name: 'Grant Regional Autonomy', category: 'administration', requires: 'statecraft', cost: { influence: 35 }, scaleByEra: true, cooldown: 20, special: 'regional_autonomy', text: 'Provinces in revolt or with serious unrest accept self-rule: revolts end, new uprisings are prevented there and those provinces weigh half as much on governing capacity for 20 turns.' },
 ];

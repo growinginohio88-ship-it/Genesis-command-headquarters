@@ -78,7 +78,8 @@ test('all menu and era playlist music references resolve to local WebM files', (
       for (const track of era[mood] || []) files.add(track.file);
     }
   }
-  assert.ok(files.size >= 65, 'the era playlists should retain the complete music library');
+  assert.equal(files.size, 25, 'CEO-approved curated title theme and 24 campaign tracks');
+  for (const era of Object.values(PLAYLISTS)) for (const mood of ['peace','war']) assert.ok(era[mood].length >= 3, 'each era and mood needs a complete curated playlist');
   for (const file of files) requireFile(`${WEB}/src/audio/${file}`, 1000);
 });
 
