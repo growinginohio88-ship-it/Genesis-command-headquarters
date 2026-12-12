@@ -52,7 +52,11 @@ try {
     }, mode);
     const run = { mode, firstDrawMs: +bake.toFixed(1), scenes: [] };
     for (const [name, x, y, z] of SCENES) {
-      await page.evaluate(([x, y, z]) => { const m = window.__mapView; m.cam = { x, y, z }; m.clamp(); m.invalidate(); }, [x, y, z]);
+      // first frame at this view, with the real per-frame bake budget: the worst case a player would feel
+      const firstMs = await page.evaluate(async ([x, y, z]) => {
+        const sd = await import('./src/ui/sprite_depth.js'), m = window.__mapView; m.cam = { x, y, z }; m.clamp();
+        const t = performance.now(); sd.beginDepthFrame(6); m.draw(); const ms = performance.now() - t; m.invalidate(); return ms;
+      }, [x, y, z]);
       await page.waitForTimeout(900);
       const [ms, cityMs, sprites] = await page.evaluate(() => {
         const m = window.__mapView, t = [], c = [], orig = m.drawLabels; let acc = 0;
@@ -62,7 +66,7 @@ try {
         return [t[7], c[7], [...(m.cityMarkerLayout?.values() || [])].filter(v => v.mode === 'sprite').length];
       });
       await page.screenshot({ path: `${out}/${mode}-${name}.png` });
-      run.scenes.push({ name, x, y, z, citySprites: sprites, drawMsMedian: +ms.toFixed(2), cityLayerMsMedian: +cityMs.toFixed(2) });
+      run.scenes.push({ name, x, y, z, firstFrameMs: +firstMs.toFixed(1), citySprites: sprites, drawMsMedian: +ms.toFixed(2), cityLayerMsMedian: +cityMs.toFixed(2) });
     }
     log.runs.push(run);
   }

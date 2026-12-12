@@ -167,31 +167,79 @@ export function castShadow(img, groundY, opts = {}) {
 
 /* ---------- canvas helpers (browser) ---------- */
 
-const SHADED = new Map(), SHADOWS = new Map();
+// Caches hang off the source sprite object itself (sprites are cached by their loaders), so two different
+// sprites can never share an entry, and nothing is kept alive once a source sprite is dropped.
+let SHADED = new WeakMap(), SHADOWS = new WeakMap(), CROPS = new WeakMap();
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function slot(map, src) { let m = map.get(src); if (!m) { m = new Map(); map.set(src, m); } return m; }
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/** Shaded copy of a sprite canvas for the current mode and sun (the sprite itself when the mode is 'off'). */
+/* Bake budget: baking happens the first time a sprite appears. Spread it over frames so a screen full of
+ * new sprites never stalls one frame: past the budget a sprite is drawn plain for a frame and baked next time. */
+let deadline = Infinity, pending = false;
+/** Call at the start of a frame; `ms` is how long this frame may spend baking. */
+export function beginDepthFrame(ms = 6) { deadline = now() + ms; pending = false; }
+/** True when some sprite was left unbaked this frame (draw again soon to finish). */
+export function depthPending() { return pending; }
+function overBudget() { if (now() > deadline) { pending = true; return true; } return false; }
+const usable = src => src && (src.width || 0) > 0 && (src.height || 0) > 0 && (src.complete !== false);
+
+/** A cached canvas holding one region of a sprite sheet, so the region can be shaded on its own. */
+export function cropSprite(src, sx, sy, sw, sh) {
+  if (!usable(src)) return null;
+  const m = slot(CROPS, src), key = `${sx},${sy},${sw},${sh}`;
+  let c = m.get(key); if (c) return c;
+  c = canvasOf(Math.max(1, Math.round(sw)), Math.max(1, Math.round(sh)));
+  c.getContext('2d')?.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  c.spriteKey = `${src.spriteKey || 'crop'}|${key}`; m.set(key, c); return c;
+}
+
+/** Shaded copy of a sprite for the current mode and sun (the sprite itself when the mode is 'off'). */
 export function depthSprite(src) {
-  if (mode === 'off' || !src || !src.width) return src;
-  const key = `${src.spriteKey || ''}|${spriteDepthKey()}`;
-  let c = SHADED.get(key); if (c) return c;
-  c = canvasOf(src.width, src.height); const ctx = c.getContext('2d', { willReadFrequently: true }); if (!ctx) return src;
-  ctx.drawImage(src, 0, 0); const id = ctx.getImageData(0, 0, c.width, c.height);
-  shadeSprite(id, { lit: mode === 'lit', sun }); ctx.putImageData(id, 0, 0);
-  c.spriteKey = key; c.baseKey = src.spriteKey; SHADED.set(key, c); return c;
+  if (mode === 'off' || !usable(src)) return src;
+  const m = slot(SHADED, src), key = spriteDepthKey();
+  let c = m.get(key); if (c) return c;
+  if (overBudget()) return src;
+  try {
+    c = canvasOf(src.width, src.height); const ctx = c.getContext('2d', { willReadFrequently: true }); if (!ctx) return src;
+    ctx.drawImage(src, 0, 0); const id = ctx.getImageData(0, 0, c.width, c.height);
+    shadeSprite(id, { lit: mode === 'lit', sun }); ctx.putImageData(id, 0, 0);
+  } catch { c = src; }   // a cross-origin sprite cannot be read back: keep it plain
+  c.spriteKey ??= src.spriteKey; m.set(key, c); return c;
 }
 
-/** Cached cast shadow { canvas, ox, oy } for a sprite canvas, or null when the mode is 'off'. groundFrac: ground line as a share of height. */
+/** Cached cast shadow { canvas, ox, oy } for a sprite, or null when the mode is 'off'. groundFrac: ground line as a share of height. */
 export function depthShadow(src, groundFrac) {
-  if (mode === 'off' || !src || !src.width) return null;
-  const key = `${src.baseKey || src.spriteKey || ''}|${groundFrac}|${sunKey}`;
-  let s = SHADOWS.get(key); if (s) return s;
-  const r = canvasOf(src.width, src.height), rctx = r.getContext('2d', { willReadFrequently: true }); if (!rctx) return null;
-  rctx.drawImage(src, 0, 0);
-  const m = castShadow(rctx.getImageData(0, 0, r.width, r.height), Math.round(src.height * groundFrac), { sun });
-  const c = canvasOf(m.width, m.height), ctx = c.getContext('2d'), id = ctx.createImageData(m.width, m.height);
-  for (let i = 0; i < m.data.length; i++) { id.data[i * 4] = 14; id.data[i * 4 + 1] = 11; id.data[i * 4 + 2] = 18; id.data[i * 4 + 3] = m.data[i]; }
-  ctx.putImageData(id, 0, 0);
-  s = { canvas: c, ox: m.ox, oy: m.oy }; SHADOWS.set(key, s); return s;
+  if (mode === 'off' || !usable(src)) return null;
+  const m = slot(SHADOWS, src), key = `${groundFrac}|${sunKey}`;
+  if (m.has(key)) return m.get(key);
+  if (overBudget()) return null;
+  let s = null;
+  try {
+    const r = canvasOf(src.width, src.height), rctx = r.getContext('2d', { willReadFrequently: true });
+    if (rctx) {
+      rctx.drawImage(src, 0, 0);
+      const sh = castShadow(rctx.getImageData(0, 0, r.width, r.height), Math.round(src.height * groundFrac), { sun });
+      const c = canvasOf(sh.width, sh.height), ctx = c.getContext('2d'), id = ctx.createImageData(sh.width, sh.height);
+      for (let i = 0; i < sh.data.length; i++) { id.data[i * 4] = 14; id.data[i * 4 + 1] = 11; id.data[i * 4 + 2] = 18; id.data[i * 4 + 3] = sh.data[i]; }
+      ctx.putImageData(id, 0, 0); s = { canvas: c, ox: sh.ox, oy: sh.oy };
+    }
+  } catch { s = null; }
+  m.set(key, s); return s;
 }
-export function clearSpriteDepthCache() { SHADED.clear(); SHADOWS.clear(); }
+
+/**
+ * Draw a map sprite with the semi-3D treatment at (dx, dy, w, h), exactly where it would be drawn plain.
+ * ground: share of the sprite's height where it meets the map (cast shadow starts there), or null for things
+ * in the air (no shadow). Returns true when a cast shadow was drawn, so callers can skip their flat ellipse.
+ */
+export function drawDepthSprite(ctx, img, dx, dy, w, h, ground = null) {
+  let shadowed = false;
+  if (ground != null) {
+    const s = depthShadow(img, ground);
+    if (s) { const k = w / img.width, kh = h / img.height; ctx.drawImage(s.canvas, dx - s.ox * k, dy - s.oy * kh, s.canvas.width * k, s.canvas.height * kh); shadowed = true; }
+  }
+  ctx.drawImage(depthSprite(img), dx, dy, w, h);
+  return shadowed;
+}
+export function clearSpriteDepthCache() { SHADED = new WeakMap(); SHADOWS = new WeakMap(); CROPS = new WeakMap(); }

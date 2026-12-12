@@ -41,7 +41,7 @@ import { roadLine, followRoads } from '../sim/roadnet.js';
 import { townSites } from '../sim/towns.js';
 import { townArtImages } from './map_sprites.js';
 import { townWidth, townCrop } from './town_art.js';
-import { depthSprite, depthShadow } from './sprite_depth.js';
+import { depthSprite, depthShadow, drawDepthSprite, cropSprite, beginDepthFrame, depthPending } from './sprite_depth.js';
 import { CITY_DOT_ZOOM, CITY_MODEL_ZOOM, CITY_ANCHOR_Y, CITY_SHADOW_GROUND, CITY_DOT_COLORS, cityMiniatureWidth, cityDotRadius, layoutCityMarkers } from './city_visuals.js';
 import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
@@ -238,7 +238,7 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
-      if (this.dirty) { this.dirty = false; this.draw(); this.fxDirty = true; }
+      if (this.dirty) { this.dirty = false; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending()) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
       if (this.fxDirty || (moving && t - this.lastFx > 32)) {
@@ -745,7 +745,7 @@ export class MapView {
         if (!depositsOf(terrOf(g.id)).some(id => known.has(STRATEGIC_BY_ID[id].reveal))) continue;
         const img = resourceNodeSprite(g.id); if (!img) continue;
         const info = { kind: 'node', tid: g.id, img };
-        if (sa > 0) { const w = Math.min(46, g.inner * s * 0.26), h = w * img.height / img.width; ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, p.x - w / 2, p.y + 26, w, h); ctx.restore(); if (sa >= 0.5) this.hit(p.x, p.y + 26 + h / 2, w * 0.45, info); }
+        if (sa > 0) { const w = Math.min(46, g.inner * s * 0.26), h = w * img.height / img.width; ctx.save(); ctx.globalAlpha = sa; drawDepthSprite(ctx, img, p.x - w / 2, p.y + 26, w, h, 0.9); ctx.restore(); if (sa >= 0.5) this.hit(p.x, p.y + 26 + h / 2, w * 0.45, info); }
         continue;
       }
       const civ = st.civilizations[t.owner]; if (!civ) continue;
@@ -770,7 +770,7 @@ export class MapView {
         if (sa > 0) {
           const [ox, oy] = SLOTS[i]; const w = camp ? iw * 1.15 : iw, h = w * img.height / img.width;
           const cx = p.x + ox * cw, by = p.y + 3 + oy * cw * 0.5 + h * 0.5;
-          ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, cx - w / 2, by - h, w, h); ctx.restore();
+          ctx.save(); ctx.globalAlpha = sa; drawDepthSprite(ctx, img, cx - w / 2, by - h, w, h, 0.9); ctx.restore();
           if (sa >= 0.5) this.hit(cx, by - h * 0.5, Math.max(9, w * 0.42), info);
         }
         if (ia > 0) {
@@ -805,7 +805,7 @@ export class MapView {
       }
       if (sa > 0) {
         const w = Math.min(28, 10 + (z - LOD.CITY_SPRITE_START) * 2.5), h = w * img.height / img.width;
-        ctx.save(); ctx.globalAlpha = sa; ctx.drawImage(img, p.x - w / 2, p.y - h * 0.6, w, h); ctx.restore();
+        ctx.save(); ctx.globalAlpha = sa; drawDepthSprite(ctx, img, p.x - w / 2, p.y - h * 0.6, w, h, 0.85); ctx.restore();
         if (sa >= 0.5) this.hit(p.x, p.y - h * 0.1, w * 0.42, info);
         if (z >= 5) {   // its name, small, once there is room
           ctx.save(); ctx.globalAlpha = sa; ctx.font = 'italic 600 11px "Cormorant Garamond", "HOE Serif", Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -830,7 +830,7 @@ export class MapView {
       const o = st.territories[tid]?.owner, img = battleSprite(o ? st.civilizations[o] : null, tid); if (!img) continue;
       const w = Math.max(40, Math.min(g.inner * s * 0.7, 54 * this.armyScale())), h = w * img.height / img.width;
       const p = this.toScreenFlat(g.lx, g.ly), x = p.x, y = p.y + Math.min(g.inner * s * 0.35, 46);
-      ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+      drawDepthSprite(ctx, img, x - w / 2, y - h / 2, w, h, 0.85);
       this.hit(x, y, w * 0.45, { kind: 'battle', tid, img });
       this.fxBattles.push({ tid, x, y: y - h * 0.1, era: (o && st.civilizations[o]?.eraId) || this.era() });
       if ((st.cities[tid]?.buildings || []).includes('shield_generator')) this.fxShields.push({ x, y: y - h * 0.3 });
@@ -843,7 +843,7 @@ export class MapView {
       const t = st.territories[g.id], city = st.cities[g.id]; if (!t?.owner || !city || city.ruins || !city.garrison) continue;
       const civ = st.civilizations[t.owner], img = civ && aircraftSprite(civ, g.id, city.garrison, UNIT_BY_ID); if (!img) continue;
       const cw = this.cityWidth(g, city, s), w = cw * 0.8, h = w * img.height / img.width, p = this.toScreenFlat(g.lx, g.ly);
-      ctx.drawImage(img, p.x - w / 2, p.y - cw * 0.55 - h, w, h);
+      drawDepthSprite(ctx, img, p.x - w / 2, p.y - cw * 0.55 - h, w, h);
       this.hit(p.x, p.y - cw * 0.55 - h / 2, Math.max(9, w * 0.4), { kind: 'air', tid: g.id, img });
     }
     ctx.restore();
@@ -1064,7 +1064,7 @@ export class MapView {
           if (showTownArt) {
             const [sx,sy,sw,sh]=townCrop(art.base.spriteKey), h=w*sh/sw, bx=x-w/2, by=y-h+2;
             ctx.globalAlpha = ruin ? .48 : plan && !town ? .62 : 1;
-            ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
+            const townArt=cropSprite(art.base,sx,sy,sw,sh); if(townArt) drawDepthSprite(ctx,townArt,bx,by,w,h,.9); else ctx.drawImage(art.base,sx,sy,sw,sh,bx,by,w,h); ctx.globalAlpha=1;
             if (art.overlay) { const os=z<3.2 ? Math.max(10,w*.65) : w; ctx.drawImage(art.overlay,x-os/2,y-os*.68,os,os); }
             if (art.badge && !ruin) {const b=Math.max(9,Math.min(16,w*.42));ctx.drawImage(art.badge,x+w*.28-b/2,by-b*.25,b,b);}
           } else {
@@ -1117,7 +1117,7 @@ export class MapView {
         const o = this.knownTerritory(b.tid)?.owner, img = bridgeSprite(o ? st.civilizations[o] : null, b.tid); if (!img) continue;
         const p = this.toScreenFlat(b.x, b.y), h = w * img.height / img.width;
         if (p.x < -w || p.x > this.CW + w || p.y < -w || p.y > this.CH + w) continue;
-        ctx.drawImage(img, p.x - w / 2, p.y - h / 2, w, h);
+        drawDepthSprite(ctx, img, p.x - w / 2, p.y - h / 2, w, h, 0.75);
         this.hit(p.x, p.y, w * 0.35, { kind: 'bridge', tid: b.tid, img });
       }
       ctx.restore();
@@ -1240,20 +1240,22 @@ export class MapView {
       baseY = y + h * 0.42;
       ctx.globalAlpha = sa;
       // diplomatic ground ring under the formation
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.5, h * 0.22, 0, 0, 7); ctx.fill();
+      const formationArt = sp.isRTK13Army ? sp : getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24);
+      const formationShadow = depthShadow(formationArt, 0.9);
+      if (formationShadow) { const k = w / formationArt.width, kh = h / formationArt.height; ctx.drawImage(formationShadow.canvas, x - w / 2 - formationShadow.ox * k, baseY - h - formationShadow.oy * kh, formationShadow.canvas.width * k, formationShadow.canvas.height * kh); }
+      else { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.5, h * 0.22, 0, 0, 7); ctx.fill(); }
       ctx.strokeStyle = sel ? '#fff3c4' : PAL.glow; ctx.lineWidth = sel ? 2.6 : tier === 2 ? 2 : 1.5;
       ctx.beginPath(); ctx.ellipse(x, baseY - h * 0.12, w * 0.52, h * 0.24, 0, 0, 7); ctx.stroke();
       // supply train trailing armies that carry support companies
       if (Object.entries(a.units || {}).some(([u, k]) => k > 0 && UNIT_BY_ID[u]?.role === 'support')) {
         const sup = supplySprite(civ, a.territoryId);
-        if (sup) { const sw = w * 0.55, sh = sw * sup.height / sup.width; ctx.drawImage(sup, x - w / 2 - sw * 0.55, baseY - sh * 0.9, sw, sh); }
+        if (sup) { const sw = w * 0.55, sh = sw * sup.height / sup.width; drawDepthSprite(ctx, sup, x - w / 2 - sw * 0.55, baseY - sh * 0.9, sw, sh, 0.9); }
       }
       // the formation, branded with the nation's own crest (0.35 faction identity: colour, gold rim, initials)
-      const formationArt = sp.isRTK13Army ? sp : getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24);
-      ctx.drawImage(formationArt, x - w / 2, baseY - h, w, h);
+      ctx.drawImage(depthSprite(formationArt), x - w / 2, baseY - h, w, h);
       // air wings flying with the army
       const air = aircraftSprite(civ, a.territoryId, a.units, UNIT_BY_ID);
-      if (air) { const aw2 = w * 0.75, ah = aw2 * air.height / air.width; ctx.drawImage(air, x - aw2 / 2, baseY - h - ah * 0.95, aw2, ah); }
+      if (air) { const aw2 = w * 0.75, ah = aw2 * air.height / air.width; drawDepthSprite(ctx, air, x - aw2 / 2, baseY - h - ah * 0.95, aw2, ah); }
       px = x + w * 0.44; py = baseY - h * 0.92; hitY = baseY - h * 0.5; hitR = w * 0.45;
       // strength bar (share of a full 12-unit army)
       const bw = tier === 2 ? 32 : 24, bx = x - bw / 2, by = baseY + 2, fill = Math.min(1, n / 12);
@@ -1323,13 +1325,15 @@ export class MapView {
             const rimCol = rel === 'enemy' ? '#ff6b60' : rel === 'ally' ? '#7fe3a8' : rel === 'player' ? '#f6d56a' : '#d8ccb4';
             const pillCol = rel === 'enemy' ? '#a61b22' : rel === 'ally' ? '#19663e' : rel === 'player' ? '#123a7a' : hsl(civ.color, -12);
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,.44)';
-            ctx.beginPath(); ctx.ellipse(x, y + sz * 0.28, sz * 0.4, sz * 0.15, 0, 0, 7); ctx.fill();
+            const fleetArt = getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24);
+            const fleetShadow = depthShadow(fleetArt, 0.85);
+            if (fleetShadow) { const k = sz / fleetArt.width, kh = sh / fleetArt.height; ctx.drawImage(fleetShadow.canvas, x - sz / 2 - fleetShadow.ox * k, y + sz * 0.3 - sh - fleetShadow.oy * kh, fleetShadow.canvas.width * k, fleetShadow.canvas.height * kh); }
+            else { ctx.fillStyle = 'rgba(0,0,0,.44)'; ctx.beginPath(); ctx.ellipse(x, y + sz * 0.28, sz * 0.4, sz * 0.15, 0, 0, 7); ctx.fill(); }
             if (sel || rel === 'enemy' || rel === 'ally') {
               ctx.strokeStyle = sel ? '#fff3c4' : rimCol; ctx.lineWidth = sel ? 2.4 : 1.5;
               ctx.beginPath(); ctx.ellipse(x, y + sz * 0.24, sz * 0.45, sz * 0.2, 0, 0, 7); ctx.stroke();
             }
-            ctx.drawImage(getFactionBrandedSprite(sp, nationHeraldry(civ, civ.isPlayer ? '#163f82' : hsl(civ.color, -4)), sp.spriteKey, 0.24), x - sz / 2, y + sz * 0.3 - sh, sz, sh);
+            ctx.drawImage(depthSprite(fleetArt), x - sz / 2, y + sz * 0.3 - sh, sz, sh);
             const bx = x + sz * 0.34, by = y - sz * 0.3;
             ctx.fillStyle = pillCol;
             ctx.strokeStyle = sel ? '#fff3c4' : rimCol; ctx.lineWidth = 1.4;
