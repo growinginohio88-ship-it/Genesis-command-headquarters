@@ -2,13 +2,16 @@
 export const ADVISOR_LEVELS=['full','milestones','off'];
 export const ADVISOR_LABELS={full:'FULL GUIDANCE',milestones:'ADVANCED ONLY',off:'OFF'};
 export const advisorLevel=v=>ADVISOR_LEVELS.includes(v)?v:'full';
-// Enable dedicated portrait IDs only after the art package is integrated and checked.
-export const DEDICATED_ADVISOR_ART=new Set();
+// Approved original v2 assets: 48 distinct culture/era characters, each with two views.
+export const ADVISOR_CULTURES=['woodland','mountain','plains','coastal','desert','arctic'];
+export const advisorCulture=civ=>{const people=String(civ?.people||'').toLowerCase().trim().replace(/ people$/,'');const culture=String(civ?.cultureId||'').toLowerCase();return ADVISOR_CULTURES.includes(people)?people:ADVISOR_CULTURES.includes(culture)?culture:'woodland';};
 export const ADVISOR_ART={
  ancient:['woodland_02','#d4b277'],bronze:['desert_02','#c79a53'],iron:['coastal_09','#d2aa76'],
  medieval:['woodland_04','#bfa16e'],renaissance:['coastal_11','#d0aa72'],industrial:['coastal_14','#c7ab77'],
  modern:['arctic_13','#a6c4d4'],future:['woodland_14','#8bdce7']
 };
+export const DEDICATED_ADVISOR_ART=new Set(ADVISOR_CULTURES.flatMap(c=>Object.keys(ADVISOR_ART).map(e=>c+'_'+e)));
+export function advisorAsset(civ,view='face'){const era=Object.hasOwn(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}
 export const FOUNDING_LESSONS=[
  {id:'government',title:'Establish government',panel:'realm',tab:'gov',message:'Choose the government that will guide our realm, or retain the one we have.',orders:['set_government']},
  {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
@@ -56,13 +59,13 @@ export function matchesAdvisorOrder(lesson,o){
 const CSS=`
 .hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
 .hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(340px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:9px;padding:9px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,#292824,#141b20);color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
-.hoe-advisor img{width:64px;height:86px;object-fit:cover;border:1px solid var(--advisor-accent);border-radius:5px}
+.hoe-advisor img{width:64px;height:86px;object-fit:contain;border:0;align-self:end;pointer-events:none}
 .hoe-advisor h3{font-size:13px;margin:2px 0 4px;color:var(--advisor-accent)}
 .hoe-advisor p{font-size:12px;line-height:1.3;margin:3px 0}
 .hoe-advisor small{font-size:10px;color:#e4d3b0}
 .hoe-advisor-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .hoe-advisor-actions button{min-height:30px;padding:4px 8px;font-size:11px}
-.hoe-advisor-choice img{width:100px;height:130px;object-fit:cover;float:left;margin:0 12px 8px 0;border-radius:6px;border:1px solid currentColor}
+.hoe-advisor-choice{display:flow-root;min-height:145px}.hoe-advisor-choice img{width:112px;height:195px;max-height:42vh;object-fit:contain;object-position:bottom;float:left;margin:0 12px 0 0;border:0;pointer-events:none}
 @media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(300px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
 `;
 export class NationalAdvisor {
@@ -74,17 +77,17 @@ export class NationalAdvisor {
  }
  get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
  art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
- portrait(){const {era,fallback}=this.art();const src=DEDICATED_ADVISOR_ART.has(era)?'./src/assets/advisors/'+era+'.webp':'./src/assets/portraits/'+fallback+'.webp';return '<img src="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
+ portrait(view='face'){const {fallback}=this.art();const src=advisorAsset(this.ui.player(),view);return '<img src="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
  bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){if(img.getAttribute('src')===img.dataset.advisorFallback)img.hidden=true;else {img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}}
  persist(){this.ui.s.advisorProgress=this.progress;}
  setLevel(v){this.ui.prefs.advisorLevel=advisorLevel(v);this.ui.prefs.save?.();if(v==='off'||v==='milestones'&&this.kind==='founding')this.close();}
  choose(){
   this.close();this.ui.setPlay(0);
-  const m=this.ui.modal('YOUR NATIONAL ADVISOR','Choose your level of guidance','<div class="hoe-advisor-choice">'+this.portrait()+'<p>My ruler, I can guide our first steps and offer counsel as new opportunities arise.</p><p class="note">Full guidance walks you through setup. Advanced only offers advice when new mechanics arise. Off leaves every decision to you.</p></div>',[
+  const m=this.ui.modal('YOUR NATIONAL ADVISOR','Choose your level of guidance','<div class="hoe-advisor-choice">'+this.portrait('body')+'<p>My ruler, I can guide our first steps and offer counsel as new opportunities arise.</p><p class="note">Full guidance walks you through setup. Advanced only offers advice when new mechanics arise. Off leaves every decision to you.</p></div>',[
    ['OFF',()=>this.setLevel('off')],['ADVANCED ONLY',()=>{this.setLevel('milestones');this.onTurn();}],['FULL GUIDANCE',()=>{this.setLevel('full');this.start();}]
   ]);this.bindPortrait(m);
  }
- resume(){if(this.level==='full'&&!this.progress.finished&&this.ui.st.turn===0)this.start();else if(this.level!=='off')this.onTurn();}
+ resume(){if(this.level==='full'&&!this.progress.finished)this.start();else if(this.level!=='off')this.onTurn();}
  start(reset=false){
   if(this.level==='off')return;
   if(reset)this.progress={...this.progress,step:0,finished:false};
