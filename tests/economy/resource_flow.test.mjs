@@ -34,6 +34,11 @@ test('technologically advanced nations retain earned research output, while lagg
   assert.equal(researchPaceMultiplier(state, 'a'), 1.6);
   assert.equal(researchPaceMultiplier(state, 'b'), 1);
   assert.equal(researchPaceMultiplier(state, 'c'), 1);
+  // CEO-approved bounded catch-up: tribes remain excluded from the median, but may research faster when behind.
+  assert.equal(researchPaceMultiplier(state, 't'), 1.4);
+  assert.equal(researchPaceMultiplier(state, 't', 1), 1.2);
+  assert.equal(researchPaceMultiplier(state, 't', 0), 1);
+  state.civilizations.t.eraId = 'future';
   assert.equal(researchPaceMultiplier(state, 't'), 1);
 });
 
