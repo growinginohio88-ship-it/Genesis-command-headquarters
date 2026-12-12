@@ -21,6 +21,7 @@ const shares = (a, b) => (sharedEdges.get([a, b].sort().join('|')) || 0) > 0;
 // Land links that cross water or meet at a single corner; anything else that is adjacent must share a border.
 const STRAIT_CROSSINGS = ['1244|607', '1245|607', '1446|1455', '1458|723', '1155|1158', '1384|1385', '1350|443',
   '1036|1039', '1068|1070', '1068|1072', '1495|567'];
+const WRAPPED_LAND_CONTACTS = ['471|474']; // verified 3 map units of shared seam
 const CORNER_CONTACTS = ['1064|1095', '1066|1092', '1117|1120', '1526|836', '1540|1545', '1542|596', '1544|1546', '890|896', '892|895'];
 
 test('the approved 807-territory baseline is preserved: same ids, same count', () => {
@@ -51,7 +52,7 @@ test('land adjacency is valid, symmetric and agrees with the geometry', () => {
       assert.ok(BY.get(n).adj.includes(t.id), `adjacency ${t.id}-${n} is one-way`);
     }
   }
-  const allowed = new Set([...STRAIT_CROSSINGS, ...CORNER_CONTACTS].map(k => k.split('|').sort().join('|')));
+  const allowed = new Set([...STRAIT_CROSSINGS, ...CORNER_CONTACTS, ...WRAPPED_LAND_CONTACTS].map(k => k.split('|').sort().join('|')));
   for (const t of TERRITORIES) for (const n of t.adj) {
     if (t.id > n) continue;
     const k = [t.id, n].sort().join('|');
@@ -133,6 +134,7 @@ test('land and sea routes: Suez opens, strait crossings and island rules unchang
   assert.equal(steps(land, '640', '1275'), null, 'Ireland to England still needs ships');
   assert.equal(steps(sail, '640', '1275'), 1, 'and ships still make it');
   assert.equal(steps(land, '1459', '1275'), 3, 'Scotland reaches southern England over land');
+  assert.equal(steps(land,'471','474'),1,'Chukotka crosses the wraparound land seam without a fleet');
   for(const target of ['1453','1401','1446']){const p=findPath(sail,'X','1411',target);assert.ok(p,'Rome reaches mainland and approved Messina land crossing');assert.ok(p.slice(1).every((id,i)=>MAP.byId.get(p[i]).adj.includes(id)),'Sailing never replaces a legal land route with a sea shortcut');}
 });
 

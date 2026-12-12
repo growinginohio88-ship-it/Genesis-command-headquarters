@@ -17,3 +17,10 @@ test('viewport copies use the opposite map edge with the correct sign',()=>{
  assert.deepEqual(wrapOffsetsForViewport(-40,MAP_WIDTH+40),[0,-MAP_WIDTH,MAP_WIDTH]);
  assert.deepEqual(wrapOffsetsForViewport(100,MAP_WIDTH-100),[0]);
 });
+import { canRebaseAirGroup } from '../../honor-of-empires/web/src/sim/effects.js';
+test('owned operational air bases across the map seam use the wrapped distance',()=>{
+ const army={owner:'X',territoryId:'471',units:{fighter_wing:1}};
+ const state={research:{X:{known:['aviation']}},cities:{'474':{territoryId:'474',buildings:['airfield']}},territories:{'474':{owner:'X'}}};
+ assert.equal(canRebaseAirGroup(state,army,'474'),true);
+ state.cities['474'].siege=true;assert.equal(canRebaseAirGroup(state,army,'474'),false);
+});
