@@ -27,10 +27,10 @@ def probe(p):
 def compress_music(p):
     old=probe(p)
     duration=float(old["format"]["duration"])
-    if p.stat().st_size<=duration*8000:return
+    if p.stat().st_size<=duration*6000:return
     tmp=p.with_name(p.stem+".compact.webm")
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","64k","-vbr","on","-compression_level","10",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","48k","-vbr","on","-compression_level","10",str(tmp)],check=True)
         new=probe(tmp)
         old_audio=next(x for x in old["streams"] if x["codec_type"]=="audio")
         new_audio=next(x for x in new["streams"] if x["codec_type"]=="audio")
@@ -53,6 +53,42 @@ for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
         if tmp.stat().st_size<p.stat().st_size: tmp.replace(p)
         else: tmp.unlink()
 after_sprites=total()
+# Individually addressed artwork only. Keep original pixel dimensions, alpha,
+# filenames, and all atlas/advisor/WO-026 manifest-verified assets untouched.
+def compact_still(p):
+    if p.stat().st_size<12000:return
+    tmp=p.with_name(p.stem+".compact.webp")
+    try:
+        with Image.open(p) as im:
+            if getattr(im,"n_frames",1)!=1:return
+            size=im.size
+            im=im.convert("RGBA") if "A" in im.getbands() else im.convert("RGB")
+            im.save(tmp,"WEBP",quality=71,method=6,alpha_quality=90)
+        with Image.open(tmp) as check:
+            if check.size!=size:raise ValueError("Still geometry changed: "+str(p))
+            check.load()
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
+for folder in ("cards","tech","events","portraits","buildings","wonders","combat"):
+    for p in sorted((ASSETS/folder).rglob("*.webp")):compact_still(p)
+# Flags and emblems are small in-game. Lossless PNG optimization first,
+# followed by indexed PNG only for the staged copies if it actually saves bytes.
+for folder in ("flags","emblems"):
+    for p in sorted((ASSETS/folder).rglob("*.png")):
+        tmp=p.with_name(p.stem+".compact.png")
+        try:
+            with Image.open(p) as im:
+                size=im.size
+                im=im.convert("RGBA")
+                im.quantize(colors=256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE).save(tmp,"PNG",optimize=True)
+            with Image.open(tmp) as check:
+                if check.size!=size:raise ValueError("PNG geometry changed: "+str(p))
+                check.load()
+            if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+        finally:
+            tmp.unlink(missing_ok=True)
+after_stills=total()
 # Retain every cinematic and its poster. Keep the original timing and dimensions.
 def compress_video(p):
     old=probe(p)
@@ -85,6 +121,6 @@ if manifest.exists():
     m["profile"]+="; Android compact runtime, unchanged geometry and duration"
     manifest.write_text(json.dumps(m,indent=2)+"\n")
 after=total()
-report={"profile":"25 offline tracks (staged Opus 64k when smaller), 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"staged_bytes_after":after,"saved_bytes":before-after}
+report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))
