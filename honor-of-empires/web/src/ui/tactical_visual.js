@@ -5,6 +5,7 @@
  */
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { TERRITORIES } from '../data/map_data.js';
+import { ARMY_ATLAS_PATH, ARMY_ERAS, ARMY_CULTURES } from './army_formations.js';
 // Keep tactical diagrams independent from cinematic files and their asset routing.
 function legalFieldUnits(state, armies, naval = false) {
   const result = [];
@@ -44,6 +45,25 @@ function unitStyle(u,naval){
  if(/spear|pike|phalanx|hoplite/.test(id))return 'spear';return 'infantry';
 }
 const formation=(units,naval)=>[...new Set(units.map(u=>unitStyle(u,naval)))].slice(0,4);
+// The existing transparent atlas depicts era-specific infantry squads, not
+// vehicles, cavalry or bowmen. Use it only for matching infantry categories.
+function infantryArt(unit,state,x,y,dir,color){
+ const civ=state.civilizations?.[unit.owner],era=unit.era;
+ const e=ARMY_ERAS.indexOf(era),c=ARMY_CULTURES.indexOf(civ?.cultureId);
+ if(e<0||c<0)return '';
+ return '<g transform="translate('+x+' '+y+') scale('+dir+' 1)"><ellipse cy="17" rx="25" ry="5" fill="#111a18" opacity=".35"/><svg x="-31" y="-42" width="62" height="62" viewBox="'+(e*112)+' '+(c*112)+' 112 112" overflow="hidden"><image href="'+ARMY_ATLAS_PATH+'" width="896" height="672"/></svg><path d="M-13 20H13" stroke="'+color+'" stroke-width="3" stroke-linecap="round"/></g>';
+}
+function fieldPiece(type,units,state,x,y,dir,color,naval){
+ const actual=units.find(u=>unitStyle(u,naval)===type);
+ if(!naval&&actual&&['infantry','rifle','spear'].includes(type)){
+  // Avoid illustrating guns in a pre-gunpowder unit, or vice versa.
+  const late=ARMY_ERAS.indexOf(actual.era)>=4;
+  if((late&&type==='rifle')||(!late&&['infantry','spear'].includes(type))){
+   const art=infantryArt(actual,state,x,y,dir,color);if(art)return art;
+  }
+ }
+ return shape(type,x,y,dir,color,naval?1.3:1.5);
+}
 const shot=(x,y,tx,ty,color,motion,delay,arc=false)=>{
  const path=arc?'M'+x+' '+y+' Q'+((x+tx)/2)+' '+(Math.min(y,ty)-45)+' '+tx+' '+ty:'M'+x+' '+y+' L'+tx+' '+ty;
  return motion?'<g><circle r="2.4" fill="'+color+'"><animateMotion path="'+path+'" begin="'+delay+'s" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="'+tx+'" cy="'+ty+'" r="4" fill="'+color+'" opacity="0"><animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.86;0.94;1" begin="'+delay+'s" dur="1.6s" repeatCount="indefinite"/></circle></g>':'<path d="'+path+'" stroke="'+color+'" stroke-width="1.2" opacity=".35" stroke-dasharray="5 6" fill="none"/>';
@@ -85,14 +105,15 @@ function wrap(content,domain){
 }
 export function renderTacticalVisual(state,engagement,attackers,defenders,motion=true){
  const naval=!!engagement.naval,domain=naval?'naval':'land',cue=engagement.visualCues||{},r=engagement.lastRound||{};
- const a=formation(legalFieldUnits(state,attackers,naval),naval),d=formation(legalFieldUnits(state,defenders,naval),naval);
+ const aUnits=legalFieldUnits(state,attackers,naval),dUnits=legalFieldUnits(state,defenders,naval);
+ const a=formation(aUnits,naval),d=formation(dUnits,naval);
  const colors=['#c5a66d','#b2c0c3'];
  const territory=TERRAIN_BY_ID.get(engagement.territoryId),tile=state.territories?.[engagement.territoryId];
- const trenches=naval?0:(cue.trenches??(tile?.owner===engagement.defenderId?tile.fieldWorks?.trenches||0:0));
+ const trenches=naval?0:(cue.trenches??(tile&&tile.owner===engagement.defenderId?tile.fieldWorks?.trenches||0:0));
  const era=latestEra(state.civilizations?.[engagement.attackerId]?.eraId,state.civilizations?.[engagement.defenderId]?.eraId,...legalFieldUnits(state,[...(attackers||[]),...(defenders||[])],naval).map(u=>u.era));
  const harbor=!!territory&&!!state.cities?.[engagement.territoryId]?.buildings?.includes('harbor');
  let content=battlefield(domain,{era,territory,harbor,trenches});
- for(const [types,dir,color] of [[a,1,colors[0]],[d,-1,colors[1]]])types.forEach((type,i)=>{const x=dir===1?145+(i%2)*64:495-(i%2)*64,y=113+Math.floor(i/2)*49;content+=shape(type,x,y,dir,color,naval?1.3:1.5);if(naval)content+='<path d="M'+(x-dir*28)+' '+(y+20)+'h'+(-dir*36)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';});
+ for(const [types,dir,color] of [[a,1,colors[0]],[d,-1,colors[1]]])types.forEach((type,i)=>{const x=dir===1?145+(i%2)*64:495-(i%2)*64,y=113+Math.floor(i/2)*49;content+=fieldPiece(type,dir===1?aUnits:dUnits,state,x,y,dir,color,naval);if(naval)content+='<path d="M'+(x-dir*28)+' '+(y+20)+'h'+(-dir*36)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';});
  if(a.length&&d.length){
    const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);
    const position=(i,dir)=>({x:dir===1?145+(i%2)*64:495-(i%2)*64,y:113+Math.floor(i/2)*49});

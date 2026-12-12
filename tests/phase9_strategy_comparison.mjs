@@ -57,10 +57,11 @@ async function campaign(cfg,plan){
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
   if(!R.current){
-   const priority=plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
+   const priority=plan==='defense'?['trench_warfare','machine_guns','telegraph']:plan==='field-force'?['mechanized_warfare','total_war']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
+   const reachablePriority=priority.map(id=>TECHS.find(t=>t.id===id&&!t.locked&&!R.known.includes(t.id))).filter(Boolean);
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
-   const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
+   const ordered=[...reachablePriority,...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
   }
   // Economic specialization is not military negligence. Both economic policies

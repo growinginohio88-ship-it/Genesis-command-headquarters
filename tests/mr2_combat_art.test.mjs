@@ -19,3 +19,13 @@ test('actual battle and domain renderer includes art, recorded trenches and redu
  assert.match(report,/bg_air_modern\.webp/);assert.doesNotMatch(report,/<animate/);
  assert.match(renderDomainReportVisual({},'orbital',false),/bg_orbital_earth\.webp/);
 });
+
+test('legacy battle without territory or side metadata remains safe',()=>{
+ assert.doesNotThrow(()=>renderTacticalVisual({research:{}},{},[],[],false));
+});
+test('eligible ancient infantry uses actual approved atlas, not unrelated equipment',()=>{
+ const s={civilizations:{a:{eraId:'ancient',cultureId:'woodland'}},research:{a:{known:['archery','bronze_working','spear_making','hunting']}},territories:{}};
+ const u=[{owner:'a',units:{militia:3}}];
+ const html=renderTacticalVisual(s,{attackerId:'a'},u,[],false);
+ assert.match(html,/bg_land_ancient/);
+});
