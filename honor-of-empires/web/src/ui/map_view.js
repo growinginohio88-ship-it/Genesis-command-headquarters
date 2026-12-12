@@ -1203,7 +1203,7 @@ export class MapView {
     }
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(15,10,8,.75)'; ctx.lineWidth = 6; ctx.beginPath(); for (const q of segs) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); } ctx.stroke();
-    for (const [stance, col] of [[null, '#b8342b'], ['hold', '#f0c75a'], ['advance', '#ff5a45']]) {
+    for (const [stance, col] of [[null, '#b8342b'], ['hold', '#f0c75a'], ['advance', '#ff5a45'], ['spearhead','#ff9b55']]) {
       ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath();
       for (const q of segs) if (q.stance === stance) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); }
       ctx.stroke();
@@ -1211,11 +1211,12 @@ export class MapView {
     // teeth toward the enemy on advancing fronts
     ctx.fillStyle = '#ff5a45';
     for (const q of segs) {
-      if (q.stance !== 'advance' || !q.to) continue;
+      if (!['advance','spearhead'].includes(q.stance) || !q.to) continue;
+      ctx.fillStyle=q.stance==='spearhead'?'#ff9b55':'#ff5a45';
       const mx = (q.A.x + q.B.x) / 2, my = (q.A.y + q.B.y) / 2, len = Math.hypot(q.B.x - q.A.x, q.B.y - q.A.y); if (len < 6) continue;
       let nx = -(q.B.y - q.A.y) / len, ny = (q.B.x - q.A.x) / len; if ((q.to.x - mx) * nx + (q.to.y - my) * ny < 0) { nx = -nx; ny = -ny; }
       const tx = (q.B.x - q.A.x) / len * 3.5, ty = (q.B.y - q.A.y) / len * 3.5;
-      ctx.beginPath(); ctx.moveTo(mx - tx, my - ty); ctx.lineTo(mx + tx, my + ty); ctx.lineTo(mx + nx * 6, my + ny * 6); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(mx - tx, my - ty); ctx.lineTo(mx + tx, my + ty); ctx.lineTo(mx + nx * (q.stance==='spearhead'?10:6), my + ny * (q.stance==='spearhead'?10:6)); ctx.closePath(); ctx.fill();
     }
   }
   /** A Hearts of Iron division counter: nation colour, NATO symbol of the army's main arm, divisions, strength bar. */
