@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'honor-of-empires/web/src/sim/**'
+      - 'honor-of-empires/web/src/ui/**'
+      - 'tests/national_advisor.test.mjs'
       - 'tests/system_unification_balance.test.mjs'
       - 'tests/phase9_campaign_balance.test.mjs'
       - '.github/workflows/hoe-system-unification.yml'
@@ -20,7 +22,7 @@ jobs:
         with:
           node-version: '22'
       - name: Focused cross-system checks
-        run: node --experimental-default-type=module --test tests/system_unification_balance.test.mjs tests/master_refinement_economy_automation.test.mjs tests/economy/economy_governance_acceptance.test.mjs
+        run: node --experimental-default-type=module --test tests/system_unification_balance.test.mjs tests/national_advisor.test.mjs tests/master_refinement_economy_automation.test.mjs tests/economy/economy_governance_acceptance.test.mjs
       - name: Complete module regression inventory
         if: always()
         run: node --experimental-default-type=module --test --test-concurrency=2 $(find tests -name '*.test.mjs' -type f ! -name 'phase9_campaign_balance.test.mjs' | sort)
