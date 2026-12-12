@@ -167,6 +167,7 @@ export function resolveColonyExpeditions(s,news){
           // Captured infrastructure persists; defeated defenders and unfinished hostile projects do not.
           const captured={...target,units:{},hp:{},xp:{},defenseLevel:Math.max(0,(target.defenseLevel||0)-1)};
           delete captured.militaryProject;delete captured.development;
+          delete captured.returnGround;delete captured.returnHp;delete captured.returnXp;
           e.count=Math.max(1,e.count-Math.floor(e.count*Math.min(.75,defense/Math.max(1,attack)*.55)));
           e.hp=Math.max(.25,e.hp*.75);e.xp+=1;
           landExpedition(captured,e);S.colonies.push(captured);

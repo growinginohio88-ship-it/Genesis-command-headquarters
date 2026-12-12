@@ -370,7 +370,9 @@ function computeRealmYield(state, civId) {
   // Bounded space-only population and life-support production, proportional to actual arrived colony levels.
   if(_civ?.exile){
     const levels=(state.space?.[civId]?.colonies||[]).filter(col=>SPACE_BODY_BY_ID[col.body]&&!SPACE_BODY_BY_ID[col.body].station&&col.arriveTurn<=state.turn).reduce((n,col)=>n+Math.max(0,Math.min(3,col.level||0)),0);
-    const pop=levels*0.12;tot.pop+=pop;tot.manpowerPop+=pop;tot.manpower+=levels*0.06;tot.food+=levels*2;tot.foodUse+=levels*0.7;tot.wood+=levels*0.4;tot.stone+=levels*0.6;tot.gold+=levels*1.5;
+    // One colony level represents 225,000 inhabitants at Future population scale.
+    // At 2% mobilization a developed level-2 colony can support three 3,000-person ODST regiments, but must accumulate and pay manpower.
+    const pop=levels*0.75;tot.pop+=pop;tot.manpowerPop+=pop;tot.manpower+=levels*0.20;tot.food+=levels*2;tot.foodUse+=levels*0.7;tot.wood+=levels*0.4;tot.stone+=levels*0.6;tot.gold+=levels*2.5;
   }
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
@@ -393,7 +395,7 @@ function addUpkeep(tot, units, mult) {
     tot.upkeepFood += (def.upkeep.food || 0) * n * mult;
   }
 }
-export function popOf(state, civId) { let p = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) p += t.pop; return p; }
+export function popOf(state, civId) { let p = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) p += t.pop; if(state.civilizations?.[civId]?.exile)p+=(state.space?.[civId]?.colonies||[]).filter(col=>SPACE_BODY_BY_ID[col.body]&&!SPACE_BODY_BY_ID[col.body].station&&col.arriveTurn<=state.turn).reduce((n,col)=>n+Math.max(0,Math.min(3,col.level||0))*0.75,0);return p; }
 
 /** Stability 0..100. R06: every term is listed by stabilityBreakdown (sim/administration.js), which replaces the
  *  flat territory-size penalty with governing capacity, caps the unintegrated and war terms, adds taxes and
@@ -461,6 +463,8 @@ export function strategicIncome(state, civId) {
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner===civId&&!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n;
   for(const e of state.space?.[civId]?.expeditions||[])for(const [k,v] of Object.entries(UNIT_BY_ID[e.unitId]?.fuel||{}))burn[k]=(burn[k]||0)+v*e.count;
+  for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.returnGround||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n*0.25;
+  for(const [u,n] of Object.entries(state.civilizations?.[civId]?.exile?.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n*0.25;
   const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
   for (const k of Object.keys(burn)) burn[k] *= burnMult;
   let extraCap = 0;

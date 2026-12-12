@@ -315,16 +315,17 @@ export function planAI(s, expectedTurn) {
       if(civ.exile){
         const base=s.space?.[id]?.colonies?.find(col=>col.body===(civ.exile.originBody||civ.exile.capitalBody));
         const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
-        const desired=Math.min(4,(base?.level||1)*2);
+        const desired=Math.min(3,(base?.level||1)*2);
         const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&& (o.type!=='rte_withdraw'||!!s.armies?.[civ.exile.armyId]?.lastWithdrawalTurn));
+        if(civ.exile.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
         if(civ.exile.stage==='preparing'&&base){
           const defense=[...COLONY_UNITS].reverse().map(unitId=>({type:'recruit_colony',bodyId:base.body,unitId}));
-          if(!Object.values(base.units||{}).some(n=>n>0)&&!base.militaryProject)opts.push(...defense);
+          if(!base.militaryProject&&Object.values(base.units||{}).reduce((a,b)=>a+b,0)<Math.min(3,base.level))opts.push(...defense);
         }
-        const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:2.5,rte_authorize:4,rte_withdraw:0};
+        const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:2.5,develop_colony:1,rte_authorize:4,rte_withdraw:0};
         opts.sort((a,b)=>priority[a.type]-priority[b.type]);
         for(const o of opts){
-          if(o.type==='rte_target'&&civ.exile.targetId===o.territoryId)continue;
+          if(o.type==='rte_target'&&civ.exile.targetId===o.territoryId&&civ.exile.targetOwner===s.territories[o.territoryId]?.owner)continue;
           if(o.type==='rte_train'&&ground>=desired)continue;
           const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+expectedTurn+'-'+id};
           if(validateOrder(order,s,orders)===true){orders.push(order);break;}

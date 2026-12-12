@@ -168,7 +168,7 @@ export function advanceExiles(s,news,{destroyCiv,spawnArmy}){
    const t=s.territories?.[ex.targetId];
    if(!t||t.owner!==ex.targetOwner||targetLegal(s,id,ex.targetId)!==true||!hasOrbitalSupremacy(s,id,t.owner)){
     ex.stage='returning';ex.arriveTurn=s.turn+2;
-    for(const u of Object.keys(ex.units||{})){ex.units[u]=Math.floor(ex.units[u]*0.75);ex.hp[u]=Math.max(0.15,(ex.hp[u]??1)*0.8);}
+    for(const u of Object.keys(ex.units||{})){ex.hp[u]=(ex.hp[u]??1)*0.75;if(ex.hp[u]<0.1)delete ex.units[u];}
     announce(s,id,'rte_failed_return','Landing blocked; surviving troops are returning to the colony.',news);
     continue;
    }
