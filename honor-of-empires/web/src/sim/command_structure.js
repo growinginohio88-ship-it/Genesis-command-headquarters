@@ -199,7 +199,7 @@ export function intelTierFor(state, playerId, targetId) {
 }
 
 const ERA_MEN = { ancient: 500, bronze: 600, iron: 800, medieval: 1000, renaissance: 2000, industrial: 10000, modern: 12000, future: 10000 };
-export const menPerUnit = (u) => { if (isDroneUnit(u)) return 0;
+export const menPerUnit = (u) => { if (isDroneUnit(u)) return 0; const d = UNIT_BY_ID[u]; return d?.men ?? (d?.levy ? 1000 : ERA_MEN[TECH_BY_ID[d?.requires]?.era] ?? 500); };
 
 /** Technology sets organizational capacity; existing recruits retain their own equipment-era scale. */
 export function formationLabel(state,army){
@@ -241,7 +241,8 @@ export function commandGroups(state,army){
     const g=groups.reduce((best,x)=>x.personnel<best.personnel||x.personnel===best.personnel&&x.stacks<best.stacks?x:best,groups[0]);
     g.units[u]=(g.units[u]||0)+1;g.stacks++;g.personnel+=menPerUnit(u);
   }
-  for(const g of groups)g.ready=armyPersonnel({units:g.units,hp:army.hp},true);
+  const allocated={};
+  for(const g of groups)for(const [u,n] of Object.entries(g.units)){const before=allocated[u]||0,per=menPerUnit(u)*Math.max(0,Math.min(1,army.hp?.[u]??1));g.ready+=Math.round((before+n)*per)-Math.round(before*per);allocated[u]=before+n;}
   return groups;
 }
 export function officerForceShare(state,army,id){
