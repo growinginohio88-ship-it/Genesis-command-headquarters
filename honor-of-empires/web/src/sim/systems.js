@@ -750,6 +750,7 @@ function greatPeopleTurn(s) {
     if (!c.isPlayer) { aiRecruit(s, id); autoAppoint(s, id); }
     else if (c.gpAutomation) autoAppoint(s, id);
   }
+  applyPlayerAutomationPolicy(s);
 }
 /**
  * R04 AI parity: after the strategic AI has planned, each AI nation may change one law and proclaim one decision a
@@ -2392,11 +2393,25 @@ export function scoreUpdate(s) {
 }
 
 /** The system map handed to GameCore. */
+/** Player department defaults. An explicit item override always wins; new staffed items inherit. */
+export function applyPlayerAutomationPolicy(s) {
+  const pid=s.playerCivilizationId,civ=s.civilizations?.[pid],policy=civ?.automationPolicy;
+  if(!policy||!civ.alive)return;
+  if(typeof policy.military==='boolean')for(const a of Object.values(s.armies||{})){
+    if(a.owner!==pid)continue;
+    const enabled=(a.automationOverride??policy.military)&&!!s.greatPeople?.[a.generalId]?.alive;
+    if(enabled&&!a.auto){a.auto=true;a.battleControl='delegate';}
+    if(!enabled&&a.auto)reclaimArmyCommand(s,a);
+  }
+  if(typeof policy.cities==='boolean')for(const t of Object.values(s.territories||{})){
+    if(t.owner===pid)t.automation=!!((t.automationOverride??policy.cities)&&s.greatPeople?.[t.governorId]?.alive);
+  }
+}
 export function createSystems() {
   return {
     validateOrder: (order, state, pending) => validateOrder(order, state, pending),
     planAI: (snapshot, { expectedTurn }) => { const st = snapshot.state ?? snapshot; return planStatecraftAI(st, expectedTurn, planAI(st, expectedTurn)); },
-    resolveOrders: (s, orders) => resolveOrders(s, orders),
+    resolveOrders: (s, orders) => {const result=resolveOrders(s,orders);applyPlayerAutomationPolicy(s);return result;},
     civilizationAndCityUpdates,
     // stages that cannot change a nation's modifiers share one civMods cache (tech learned → that nation's entry is dropped)
     economyAndUpkeep: (s) => withModsCache(s, () => economyAndUpkeep(s)),
