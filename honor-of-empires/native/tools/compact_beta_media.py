@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, features
 
 # AVIF stills: ~40% smaller than WebP at the same look (CEO-approved size prototype, Dec 2026).
-# The bytes keep their .webp filenames: Android WebView (Chrome 85+) decodes images by content,
+# The bytes keep their .webp filenames: AVIF-capable Android WebView decodes images by content,
 # so no runtime path changes. Without AVIF support in this Pillow the build stays on WebP.
 AVIF=features.check("avif")
 if not AVIF: print("::warning::Pillow has no AVIF support; staged stills stay WebP")
@@ -136,10 +136,25 @@ if manifest.exists():
         if (ASSETS/"cinematics/wo026"/x["poster"]).exists(): x["poster_sha256"]=hashlib.sha256((manifest.parent/x["poster"]).read_bytes()).hexdigest()
     m["profile"]+="; Android compact runtime: clips at most 640 px wide, unchanged duration"
     manifest.write_text(json.dumps(m,indent=2)+"\n")
+# Probe a real staged AVIF with the same filename extension and MIME path as game images.
+# Source builds and packages containing only WebP retain the null marker.
+def is_avif(p):
+    with p.open("rb") as f:
+        header=f.read(12)
+    return header[4:8]==b"ftyp" and header[8:12] in (b"avif",b"avis")
+avif_paths=[p for p in ASSETS.rglob("*.webp") if is_avif(p)]
+guard=ROOT/"src/ui/media_compatibility.js"
+guard_text=guard.read_text(encoding="utf8")
+marker="var probe = null; // HOE_AVIF_PROBE"
+if marker not in guard_text: raise ValueError("Missing media compatibility source marker")
+if avif_paths:
+    sample=min(avif_paths,key=lambda p:(p.stat().st_size,str(p)))
+    guard.write_text(guard_text.replace(marker,"var probe = "+json.dumps("./"+sample.relative_to(ROOT).as_posix())+"; // HOE_AVIF_PROBE"),encoding="utf8")
 after=total()
 report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px independent map sprites, AVIF or WebP stills (smaller wins), H264 cinematics at most 640 px wide; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
 # Per-folder byte inventory makes any remaining packaging bottleneck measurable.
 report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
+report["staged_avif_images"]=len(avif_paths)
 report["staged_audio_bytes"]=sum(p.stat().st_size for p in (ROOT/"src/audio").rglob("*") if p.is_file())
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))
