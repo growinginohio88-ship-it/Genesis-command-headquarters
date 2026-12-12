@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 /**
  * R06 — Governing capacity, the stability breakdown, taxes, timed stability modifiers and the graduated
  * consequences of low stability (unrest, rebels, separatists). Data and the design rule live in
@@ -135,6 +136,8 @@ export function stabilityBreakdown(state, civId) {
   if (we >= 25) push('War exhaustion', -Math.min(12, Math.floor(we / 8)), 'war');
   const fu = faithUnrest(state, civId, cm);
   if (fu) push('Provinces of another faith', -fu, 'faith');
+  const integrityLoss=corruptionEffects(state,civId).stability;
+  if(integrityLoss)push('Institutional corruption',-integrityLoss,'corruption');
   const modRows = stabilityModifierRows(state, civId);
   if (modRows.length) {
     const sum = modRows.reduce((a, r) => a + r.value, 0);
@@ -171,7 +174,7 @@ export function occupationRecoveryMultiplier(state,t) {
   const faithDifference=!!(civ?.faith&&t.faith&&civ.faith!==t.faith);
   const stab=Math.max(0,Math.min(100,civ?.stability??60));
   const peaceful=state.cities?.[t.id]?.siege?0.85:1;
-  return Math.max(.65,Math.min(1.35,(1+(stab-60)*.005+(sameCulture?.10:0)-(faithDifference?.08:0))*peaceful));
+  return Math.max(.65,Math.min(1.35,(1+(stab-60)*.005+(sameCulture?.10:0)-(faithDifference?.08:0))*peaceful))*(1-corruptionEffects(state,t.owner).occupation);
 }
 
 /* ---------- Consequences ---------- */

@@ -1,3 +1,5 @@
+import { advanceCorruption,corruptionEffects } from './corruption.js';
+import { adminCapacity } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
@@ -155,6 +157,10 @@ function civilizationAndCityUpdates(s) {
   withGreatPeopleIndex(s, () => greatPeopleTurn(s));
   // stability
   for (const id of civIds(s)) s.civilizations[id].stability = nationStability(s, id);
+  // Integrity is updated once per nation/turn, following the current stability calculation.
+  const integrityLands=new Map();
+  for(const t of Object.values(s.territories))if(t.owner){if(!integrityLands.has(t.owner))integrityLands.set(t.owner,[]);integrityLands.get(t.owner).push(t);}
+  for(const id of civIds(s))if(!s.civilizations[id].isTribe)advanceCorruption(s,id,adminCapacity(s,id),civMods(s,id),integrityLands.get(id)||[],news(s));
   // R06: unrest, rebels and separatists, each with several counters (sim/administration.js)
   unrestTurn(s, { say: news(s), relation, declareWar, spawnArmy });
   faithSpread(s, r);
@@ -849,6 +855,7 @@ function productionAndConstruction(s) {
     if (t.automation && t.governorId && s.civilizations[t.owner]?.isPlayer) governTowns(s, t, news(s)); // a governor also founds and grows the road towns
     const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
     let speed = 1 + ((tm.buildSpeed || 0) + (cm.buildSpeed || 0) + (knows(s, t.owner, 'construction') ? 20 : 0)) / 100;
+    speed *= 1-corruptionEffects(s,t.owner).construction;
     if (city.siege) speed *= 0.3;
     let budget = y * speed;
     while (budget > 0 && pq.queue.length) {

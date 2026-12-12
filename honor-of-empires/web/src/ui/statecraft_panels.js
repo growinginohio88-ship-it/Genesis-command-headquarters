@@ -1,3 +1,5 @@
+import { corruptionOf,corruptionEffects,corruptionScandal,corruptionPressure,corruptionRisk } from '../sim/corruption.js';
+import { civMods } from '../sim/effects.js';
 /**
  * Statecraft panels (Claude, R02–R07 refinement, 5 Dec 2026).
  *
@@ -158,6 +160,13 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity}</div><p class="note">Only provinces beyond your capacity cost stability (${a.penalty ? `now −${a.penalty}` : 'none now'}, never more than 15).</p>`;
   h += `<p class="note">Capacity: ${a.rows.map(r => `${esc(r.label)} ${sign(r.value)}`).join(' · ')}.<br>Load: ${a.loadRows.map(r => `${esc(r.label)} ${r.value}`).join(' · ')}.</p>`;
   h += `<p class="note">Ways to raise it: ${COUNTERS.admin.map(esc).join('; ')}.</p>`;
+  const integrity=corruptionOf(state,civId),fx=corruptionEffects(state,civId),sc=corruptionScandal(state,civId);
+  const pressure=corruptionPressure(state,civId,b.admin,civMods(state,civId));
+  h+='<div class="sec">CORRUPTION · '+integrity+'%</div><p class="note">Projected pressure '+pressure.target+'%. Low stability raises scandal risk; institutions and oversight bring it down over time.</p>';
+  h+='<p class="note">Gold leakage '+Math.round(fx.gold*100)+'% · Research '+Math.round(fx.research*100)+'% · Influence '+Math.round(fx.influence*100)+'% · Construction '+Math.round(fx.construction*100)+'% · Military upkeep +'+Math.round(fx.military*100)+'%.</p>';
+  if(sc)h+='<div class="row"><div class="main"><b>'+esc(sc.title)+'</b><span>'+Math.max(0,sc.until-state.turn)+' turns remaining; investigate or reform.</span></div></div>';
+  h+='<details><summary>Causes and countermeasures</summary>'+pressure.rows.map(r=>'<div class="row"><div class="main"><span>'+esc(r.label)+'</span></div><b>'+sign(r.value)+'</b></div>').join('')+'</details>';
+  if(integrity>=8||sc)for(const [id,label] of [['integrity_inquiry','INVESTIGATE'],['integrity_reform','REFORM'],['integrity_pay','FUND SALARIES'],['integrity_purge','DISMISS OFFICIALS'],['integrity_faith','ACCOUNTABILITY']])h+=orderBtn({type:'decision',decisionId:id},label,probe);
   const t = b.tax;
   h += `<div class="sec">TAXES · ${t.rate}%</div><p class="note">${t.rate > TAX.neutral ? `Taxes above 50% cost stability and growth. Your tolerance lets ${t.tolerance} points pass free; now ${sign(t.stability)} stability, ${sign(t.growthPct)}% growth.` : t.rate < TAX.neutral ? `Light taxes buy calm: ${sign(t.stability)} stability.` : 'Taxes at 50% are neutral.'} Counters: ${COUNTERS.tax.map(esc).join('; ')}.</p>`;
   const loss = unrestLoss(state, civId);

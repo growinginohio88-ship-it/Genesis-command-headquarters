@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
 import { religionEffects } from './religion.js';
@@ -379,7 +380,12 @@ function computeRealmYield(state, civId) {
   tot.lawUpkeep = lawUpkeep(state, civId); if (tot.lawUpkeep) tot.influence = Math.max(0, tot.influence - tot.lawUpkeep); // R06b: laws cost influence
   const unrest = unrestLoss(state, civId);
   if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
-  const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
+  const integrity=corruptionEffects(state,civId);
+  const leakedTrade=tot.trade*integrity.trade;
+  const leakedGold=Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade;
+  tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
+  tot.research*=1-integrity.research;tot.influence*=1-integrity.influence;
+  const upkeepMult = (1 + (cm.upkeepPct || 0) / 100)*(1+integrity.military);
   for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}

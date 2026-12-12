@@ -1,3 +1,4 @@
+import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
 import { DECISIONS_R06 } from './administration.js';
@@ -489,7 +490,7 @@ export const LAWS = [
 LAWS.push(...EXTRA_TECH_LAWS);
 LAWS.push(...LAWS_11);
 for (const l of LAWS) Object.assign(l, { category: 'administration', ...EXISTING_LAW_META[l.id] }); // R04: categories and exclusive groups
-LAWS.push(...LAWS_R04);
+LAWS.push(...LAWS_R04,...CORRUPTION_LAWS);
 for (const l of LAWS) if (LAW_WE_11[l.id]) { l.effects = { ...l.effects, warExhaustionPct: LAW_WE_11[l.id] }; l.text = `${l.text} War exhaustion builds ${Math.abs(LAW_WE_11[l.id])}% slower.`; }
 export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
@@ -610,5 +611,5 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

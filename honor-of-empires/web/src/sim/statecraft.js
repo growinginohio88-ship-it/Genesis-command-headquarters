@@ -1,3 +1,4 @@
+import { corruptionDecisionReady,applyCorruptionDecision } from './corruption.js';
 /**
  * Build 1.1 statecraft systems: special national decisions, natural disasters with relief and foreign aid,
  * and casualties that thin the population. Data lives in data/expansion_11.js.
@@ -23,6 +24,7 @@ const struckLands = (s, civId) => owned(s, civId).filter(t => t.disaster && !t.d
 
 /* ---------- decisions with special effects ---------- */
 export function checkDecisionSpecial(s, civId, d) {
+  const integrity=corruptionDecisionReady(s,civId,d);if(integrity!==null)return integrity;
   switch (d.special) {
     case 'hunt_pirates': return (s.piracy?.byCiv?.[civId] || 0) >= 5 ? true : 'No pirates trouble your waters';
     case 'reduce_war_exhaustion': return (s.civilizations[civId]?.warExhaustion || 0) >= 5 ? true : 'Your people are not weary of war';
@@ -36,6 +38,7 @@ export function checkDecisionSpecial(s, civId, d) {
 }
 
 export function applyDecisionSpecial(s, civId, d, say) {
+  if(applyCorruptionDecision(s,civId,d,say))return;
   const civ = s.civilizations[civId]; const st = s.resources[civId];
   switch (d.special) {
     case 'hunt_pirates': {

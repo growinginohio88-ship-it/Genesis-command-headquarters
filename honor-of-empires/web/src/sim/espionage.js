@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 import { learnTech, canLearn } from './tech.js';
 /**
  * Honor of Empires — espionage. Build 1.7 covert operations, refined:
@@ -215,7 +216,7 @@ export function covertOdds(state, civId, targetId, opId) {
   const bonus = spyBonus(state, civId);
   const net = networkLevel(state, civId, targetId), ci = op.defensive ? 0 : counterIntel(state, targetId);
   return {
-    success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess)),
+    success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess + (op.defensive?0:corruptionEffects(state,targetId).espionage))),
     detect: op.detectRisk <= 0 ? 0 : Math.max(0.03, op.detectRisk - bonus * 0.5 - net * NETWORK.detectCutPerLevel + ci * NETWORK.counterDetect),
   };
 }

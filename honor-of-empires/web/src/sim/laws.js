@@ -1,3 +1,5 @@
+import { corruptionOf,corruptionDecisionValue } from './corruption.js';
+import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
 /**
  * R04 — Laws and decisions: capacity, gating, exclusive groups, lapsing, decision specials and AI hooks (Claude).
  * Data: data/laws_r04.js (merged into LAWS / DECISIONS in data/rules.js).
@@ -162,6 +164,7 @@ export function aiValueOfEffects(state, civId, effects = {}) {
   const stab = civ?.stability ?? 60;
   const atWar = Object.entries(state.diplomacy || {}).some(([k, r]) => k.split('|').includes(civId) && r?.status === 'war');
   const W = {
+    corruptionResistance: corruptionOf(state,civId)>=25?1.3:corruptionOf(state,civId)>=12?.65:.15,
     stability: stab < 45 ? 2.2 : stab < 65 ? 1.2 : 0.5, goldPct: arch === 'economic' ? 1.3 : 0.9, tradePct: arch === 'economic' ? 0.8 : 0.5,
     researchPct: arch === 'scientific' || arch === 'expansionist' ? 1.2 : 0.8, attackPct: arch === 'militaristic' || atWar ? 1.3 : 0.5, defensePct: atWar ? 1.1 : 0.5,
     manpowerPct: arch === 'militaristic' || atWar ? 0.7 : 0.3, foodPct: 0.6, growthPct: 0.7, influence: 8, integration: 3, adminCapacity: 1.5, taxTolerance: 0.4,
@@ -181,13 +184,13 @@ export function aiLawChoice(state, civId) {
   if (inf < 60) return null;
   const active = lawsOf(state, civId);
   // drop a law that has become a net harm (for example a stability cost while unrest is high)
-  const worst = active.map(id => ({ id, v: aiValueOfEffects(state, civId, LAW_BY_ID[id]?.effects) })).sort((a, b) => a.v - b.v)[0];
+  const worst = active.map(id => ({ id, v: aiValueOfEffects(state, civId, {...LAW_BY_ID[id]?.effects,corruptionResistance:(LAW_BY_ID[id]?.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[id]||0)}) })).sort((a, b) => a.v - b.v)[0];
   if (worst && worst.v < -6 && canRepeal(state, civId, worst.id)) return { lawId: worst.id, on: false };
   let best = null;
   for (const l of LAWS) {
     if (active.includes(l.id)) continue;
     if (canEnactLaw(state, civId, l.id) !== true) continue;
-    const v = aiValueOfEffects(state, civId, l.effects) - lawsReplacedBy(state, civId, l.id).reduce((a, x) => a + aiValueOfEffects(state, civId, LAW_BY_ID[x]?.effects), 0);
+    const v = aiValueOfEffects(state, civId, {...l.effects,corruptionResistance:(l.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[l.id]||0)}) - lawsReplacedBy(state, civId, l.id).reduce((a, x) => a + aiValueOfEffects(state, civId, LAW_BY_ID[x]?.effects), 0);
     if (v > 4 && (!best || v > best.v)) best = { lawId: l.id, on: true, v };
   }
   return best ? { lawId: best.lawId, on: true } : null;
@@ -222,6 +225,7 @@ export function aiDecisionChoice(state, civId, affordable) {
     const pv = aiProjectValue(state, civId, d, v); if (pv != null) v = pv; // R04b: great works and old-resource drives
     const av = aiAdminDecisionValue(state, civId, d); // R06: amnesty, martial law and autonomy answer revolts
     if (av != null) v = d.special === 'amnesty' ? Math.max(v, av) : av;
+    const integrity=corruptionDecisionValue(state,civId,d);if(integrity!==null)v=integrity;
     if (d.instant?.gold) v += (st.gold || 0) < 200 ? 18 : 2;
     // spend what is piling up: decisions paid in plentiful resources are cheaper in the AI's eyes
     const strain = Object.entries(d.cost || {}).reduce((a, [r, c]) => a + c / Math.max(1, st[r] || 0), 0);

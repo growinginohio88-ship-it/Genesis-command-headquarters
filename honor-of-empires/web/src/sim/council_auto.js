@@ -1,3 +1,4 @@
+import { corruptionOf,corruptionScandal } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Skill-Based State Council Automation.
  * Any system that requires ongoing effort can be handed to an appointed Council Minister
@@ -19,7 +20,7 @@ import { SPACE_BODIES } from '../data/future.js';
 import { spaceOf, COLONY_UNITS, colonyExpeditionCandidates } from './future.js';
 
 export const COUNCIL_AUTO_DESC = {
-  steward:        'Proposes political stabilization, uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
+  steward:        'Proposes political stabilization and anti-corruption reforms, uses paid integration and domestic missions; proposes foreign missions to established communities with permission, preserving reserves.',
   war:            'Auto-upgrades outdated army regiments & rearms armies parked in Smithy/Armorer/Foundry cities.',
   treasury:       'Proposes trade through normal bilateral rules and trade capacity.',
   science:        'Auto-selects the next optimal technology (prioritizing Era Breakthroughs) whenever research is idle.',
@@ -94,6 +95,9 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     }
   }
   if (skillOf('steward')>0) {
+    if(corruptionOf(state,pid)>=25||corruptionScandal(state,pid)){
+      for(const decisionId of ['integrity_reform','integrity_inquiry','integrity_pay','integrity_faith'])if(attempt({type:'decision',decisionId},'steward'))break;
+    }
     const political=state.research?.[pid]?.known?.includes('code_of_laws')?governanceAutomationProposal(state,pid):null;
     if(political){
       const q=quoteGovernanceAutomation(state,pid,political.action,political.system);
