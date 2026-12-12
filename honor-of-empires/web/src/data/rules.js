@@ -31,7 +31,7 @@ export const ERAS = [
     { name: 'Statecraft', text: 'Laws, influence, national decisions, Great People and your Nation Path.' },
   ] },
   { id: 'bronze', name: 'Bronze Age', yearsPerTurn: 5, calendarYears: 26, startYear: -3300, index: 1, systems: [
-    { name: 'Seafaring', tech: 'sailing', text: 'Harbors and galleys. Armies cross water only aboard transport-capable fleets; escorts clear routes, fleets fight at sea and blockade enemy ports. Open ocean waits for a later age.' },
+    { name: 'Seafaring', tech: 'sailing', text: 'Harbors and galleys. Every ship can carry troops (transports carry the most); escorts clear routes, fleets fight at sea and blockade enemy ports. Open ocean waits for a later age.' },
     { name: 'Trade', tech: 'currency', text: 'Trade agreements open routes over land or sea. Longer, safer routes earn more; war and blockades cut them.' },
     { name: 'Roads', tech: 'the_wheel', text: 'Build roads territory by territory. Armies march twice as fast on them and land trade earns more.' },
   ] },
@@ -95,7 +95,7 @@ export const TECHS = [
   { id: 'bronze_working', name: 'Bronze Working', era: 'ancient', branch: 'military', cost: 175, requires: ['mining', 'writing'], breakthrough: true, advancesTo: 'bronze', text: 'BREAKTHROUGH: enter the Bronze Age. Spearmen, Smithy. Opens Seafaring, Trade and Roads.' },
   // Bronze
   { id: 'the_wheel', name: 'The Wheel', era: 'bronze', branch: 'infrastructure', cost: 170, requires: ['bronze_working'], text: 'ROADS: build roads (armies march twice as fast, land trade +). Workshop.' },
-  { id: 'sailing', name: 'Sailing', era: 'bronze', branch: 'infrastructure', cost: 190, requires: ['bronze_working'], text: 'SEAFARING: Harbors and fleets; armies embark only aboard transport-capable ships.' },
+  { id: 'sailing', name: 'Sailing', era: 'bronze', branch: 'infrastructure', cost: 190, requires: ['bronze_working'], text: 'SEAFARING: Harbors and fleets; every ship can carry troops, and transports carry the most.' },
   { id: 'construction', name: 'Construction', era: 'bronze', branch: 'infrastructure', cost: 240, requires: ['bronze_working'], text: '+20% build speed.' },
   { id: 'chariotry', name: 'Chariotry', era: 'bronze', branch: 'military', cost: 210, requires: ['the_wheel', 'horseback_riding'], text: 'Chariots.' },
   { id: 'currency', name: 'Currency', era: 'bronze', branch: 'economic', cost: 190, requires: ['bronze_working', 'writing'], text: 'TRADE: trade agreements and routes; Market; adjustable tax rate.' },
@@ -424,6 +424,19 @@ for(const u of UNITS){
   else if(u.naval&&u.men)u.manpower=u.men/1000;
   // Distinct elite/cultural and tactical specialties are not compulsory replacements.
   u.specialty=!!(u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
+}
+// Beta 9.75 review: every ship can lift troops. Warships carry a small detachment scaled by era
+// (submarines a commando team, carriers a little more); dedicated transports keep the largest holds.
+// Escort duty no longer depends on a zero-capacity fleet: any fleet with a combat ship can escort.
+const SHIP_LIFT = { ancient: 1, bronze: 1, iron: 2, medieval: 2, renaissance: 3, industrial: 3, modern: 4, future: 5 };
+for (const u of UNITS) {
+  if (!u.naval) continue;
+  if (u.transportCapacity > 0) u.primaryTransport = true; // purpose-built holds stay reserved for lift duty
+  else {
+    const sub = /sub|uboat/.test(u.id), carrier = !!u.carrierAir;
+    u.transportCapacity = sub ? 1 : (SHIP_LIFT[u.era] || 1) + (carrier ? 2 : 0);
+    if (u.text && !/carr(y|ies)|lift/i.test(u.text)) u.text += ` Lifts ${u.transportCapacity} land unit${u.transportCapacity === 1 ? '' : 's'}.`;
+  }
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 

@@ -5,11 +5,13 @@ import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
 import { fleetTransportCapacity, transportFleetForVoyage } from '../../honor-of-empires/web/src/sim/sea.js';
 import { BATTLE_PLANS, setArmyBattlePlan } from '../../honor-of-empires/web/src/sim/war_depth.js';
 
-test('transport lift is derived only from ships with explicit transport capacity', () => {
+test('every ship lifts troops; dedicated transports carry the most', () => {
   assert.equal(UNIT_BY_ID.raft_transports?.transportCapacity, 2);
   assert.equal(UNIT_BY_ID.cog?.transportCapacity, 4);
   assert.equal(UNIT_BY_ID.amphib_assault_ship?.transportCapacity, 12);
-  assert.equal(fleetTransportCapacity({ raft_transports: 2, bireme: 3 }), 4);
+  assert.equal(fleetTransportCapacity({ raft_transports: 2, bireme: 3 }), 7);
+  for (const u of Object.values(UNIT_BY_ID)) if (u.naval) assert.ok(u.transportCapacity >= 1, u.id + ' must lift troops');
+  assert.ok(UNIT_BY_ID.galleon.transportCapacity > UNIT_BY_ID.ship_of_the_line.transportCapacity);
   assert.equal(fleetTransportCapacity({ units: { cog: 2, amphib_assault_ship: 1 } }), 20);
 });
 
