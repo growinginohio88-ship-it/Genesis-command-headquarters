@@ -190,7 +190,7 @@ seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
 if (traitGrid) {
-  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="trait-bullet">•</span> ${t.icon} ${esc(t.name)}</button>`).join('');
+  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="phase101-trait-icon">${t.icon}</span><span>${esc(t.name)}</span></button>`).join('');
   traitGrid.addEventListener('click', e => {
     const b = e.target.closest('[data-tr]'); if (!b) return;
     const id = b.dataset.tr;
@@ -224,8 +224,8 @@ function renderNationChoices() {
   const select = nationSelect();
   select.innerHTML = nationOptionsHtml(era,setup.placement);
   if (era === 'ancient') {
-    peopleGrid.innerHTML = ancientPeopleMarkup;
-    peopleGrid.setAttribute('aria-label', 'Six founding peoples');
+    peopleGrid.innerHTML = ancientPeopleMarkup + FOUNDING_PEOPLES.map(p=>{const nations=eraNations(era,setup.placement).filter(n=>n.people===p);return nations.length?'<div class="phase101-culture-title">'+esc(p)+'</div>'+nations.map(featuredCardHtml).join(''):'';}).join('');
+    peopleGrid.setAttribute('aria-label', 'Founding peoples and named Ancient realms');
     $('people-stage-lede').textContent = 'Choose a founding people, or browse optional named Ancient realms.';
   } else {
     peopleGrid.setAttribute('aria-label', 'Six featured nations');

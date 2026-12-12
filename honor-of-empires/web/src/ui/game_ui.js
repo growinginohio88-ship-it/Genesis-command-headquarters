@@ -140,7 +140,7 @@ export class GameUI {
       </div>
       <div class="map-ctl" style="top:calc(var(--hud-b, 60px) + 6px)">
         <button class="fab" id="f-modes" title="Map modes">🗺</button>
-        <button class="fab" id="f-home" title="Go to capital" aria-label="Go to capital"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M8 11l4-4 4 4v6h-8zM11 17v-4h2v4" stroke-linecap="round"/></svg></button>
+        <button class="fab" id="f-home" title="Go to capital" aria-label="Go to capital"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 12 3l10 7H2zm2 9h16v2H4z" fill="currentColor"/><path d="M6 11v7m4-7v7m4-7v7m4-7v7" stroke-width="2"/><path d="M12 1v2M3 4l2 2m16-2-2 2" stroke-linecap="round"/></svg></button>
         <button class="fab" id="f-military" title="Map military management" aria-expanded="false">＋</button><div id="map-military-box" class="phase7-map-military" hidden></div>
       </div>
       <div class="modes" id="modes" hidden style="top:calc(var(--hud-b, 60px) + 6px)"></div>
@@ -231,7 +231,7 @@ export class GameUI {
       this.modal(help.dataset.optionLabel, '', `<p class="note">${esc(help.dataset.optionDetails)}</p>`, [['CLOSE', null]], { informational: true, returnFocus: help });
     }, true);
     this.root.addEventListener('pointerdown', e => { const b = e.target.closest('button, .act, .tc, [data-nav], [data-tab], [data-mode]'); if (b && !b.disabled) this.playCue('click'); }, { passive: true });
-    this.$('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const k = b.dataset.nav; if (k === 'diplomacy') this.selCiv = null; this.panel === k ? this.closeSheet() : this.openPanel(k); });
+    this.$('nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const k = b.dataset.nav; delete this.tab[k]; if (k === 'diplomacy') this.selCiv = null; if(k==='cities')this.expandedCities?.clear(); if(k==='research'){this.closeTechPop();this.selTech=null;} this.openPanel(k); this.$('sheet-b').scrollTop=0; const tree=this.$('sheet-b').querySelector('[data-scroll="tree"]');if(tree){tree.scrollLeft=0;tree.scrollTop=0;}  });
     this.$('campaign-menu').addEventListener('click', () => this.gameMenu());
     this.$('campaign-news').addEventListener('click', () => { this.closeCampaignMenu(); this.panel==='news'?this.closeSheet():this.openPanel('news'); });
     this.$('hq-toggle').addEventListener('click', () => { const list=this.$('hq-list'); list.hidden=!list.hidden; this.$('hq-toggle').setAttribute('aria-expanded',String(!list.hidden)); });
@@ -333,7 +333,7 @@ export class GameUI {
     const hf = this.$('hud-flag'); if (hf) hf.innerHTML = flagSvg(this.player(), 'md');
     const si=strategicIncome(st,pid); const advanced=STRATEGIC.filter(x=>si.revealed.includes(x.id)).map(x=>x.id);
     this.resourceChoice ||= {common:'food',advanced:advanced[0]};
-    const chip=(k)=>'<button class="chip phase7-res-chip" data-help="'+k+'" title="'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'">'+(ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+' <b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b></button>';
+    const chip=(k)=>'<button class="chip phase7-res-chip" data-help="'+k+'" title="'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'">'+'<span class="phase101-res-mark">'+(ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+'</span><b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b><small>'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</small></button>';
     const group=(name,keys)=>{let k=this.resourceChoice[name];if(!keys.includes(k))k=keys[0];this.resourceChoice[name]=k;if(!k)return '<span class="phase7-res-empty">Advanced —</span>';return '<div class="phase7-res-group">'+chip(k)+'<button class="phase7-res-open" data-res-group="'+name+'" aria-label="Choose '+name+' resource" aria-expanded="'+(this.resourceOpen===name)+'">▾</button>'+(this.resourceOpen===name?'<div class="phase7-res-menu">'+keys.map(x=>'<button data-res-pick="'+x+'" data-group="'+name+'">'+(ICON[x]||STRATEGIC.find(t=>t.id===x)?.icon||'◆')+' '+esc(RESOURCE_LABELS[x]||STRATEGIC.find(t=>t.id===x)?.name||x)+' '+fmt(r[x]??0)+'</button>').join('')+'</div>':'')+'</div>';};
     this.$('res').innerHTML=chip('gold')+group('common',['food','wood','stone'])+group('advanced',advanced)+chip('manpower')+chip('influence');
     const era = ERA_BY_ID[st.calendar.eraId];

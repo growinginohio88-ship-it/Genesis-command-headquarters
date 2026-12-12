@@ -58,7 +58,7 @@ export function matchesAdvisorOrder(lesson,o){
 
 const CSS=`
 .hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
-.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(340px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:9px;padding:9px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,#292824,#141b20);color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
+.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(285px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:6px;padding:6px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,rgba(41,40,36,.82),rgba(20,27,32,.82));color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
 .hoe-advisor img{width:64px;height:86px;object-fit:contain;border:0;align-self:end;pointer-events:none}
 .hoe-advisor h3{font-size:13px;margin:2px 0 4px;color:var(--advisor-accent)}
 .hoe-advisor p{font-size:12px;line-height:1.3;margin:3px 0}
@@ -66,7 +66,7 @@ const CSS=`
 .hoe-advisor-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .hoe-advisor-actions button{min-height:30px;padding:4px 8px;font-size:11px}
 .hoe-advisor-choice{display:flow-root;min-height:145px}.hoe-advisor-choice img{width:112px;height:195px;max-height:42vh;object-fit:contain;object-position:bottom;float:left;margin:0 12px 0 0;border:0;pointer-events:none}
-@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(300px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
+@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(260px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
 `;
 export class NationalAdvisor {
  constructor(ui){

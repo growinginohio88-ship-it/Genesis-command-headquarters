@@ -50,6 +50,8 @@ import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { getFactionBrandedSprite, nationHeraldry } from './faction_identity.js';
+import { flagSvg } from './art.js';
+const phase101FlagCache=new Map();
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
 /* painted terrain (Core Build 0.16): one shared WebGL painter; a plain relief image only if WebGL is missing */
@@ -1028,9 +1030,9 @@ export class MapView {
         const {w,h,bounds}=m;
         ctx.save();
         // Ground shadow is centered at the city coordinate, not at an offset display marker.
-        const shadow=depthShadow(img,isPhase8Sprite(img)?SPRITE_STANDARDS.anchorY:CITY_SHADOW_GROUND);
+        const shadow=null; // tight contact shadow avoids disconnected cast-shadow silhouettes
         if(shadow){const k=w/img.width;ctx.drawImage(shadow.canvas,bounds.left-shadow.ox*k,bounds.top-shadow.oy*k,shadow.canvas.width*k,shadow.canvas.height*k);}
-        else{ctx.fillStyle='rgba(10,8,5,.23)';ctx.beginPath();ctx.ellipse(x,y,w*.43,Math.max(2,w*.10),0,0,7);ctx.fill();}
+        else{ctx.fillStyle='rgba(10,8,5,.23)';ctx.beginPath();ctx.ellipse(x,y,w*.43,Math.max(1.5,w*.075),0,0,7);ctx.fill();}
         if(city.walls||selected){ctx.strokeStyle=selected?'#fff3c4':'rgba(246,227,161,.75)';ctx.lineWidth=1.1;ctx.beginPath();ctx.ellipse(x,y,w*.47,w*.12,0,0,7);ctx.stroke();}
         ctx.drawImage(depthSprite(img),bounds.left,bounds.top,w,h);ctx.restore();
         this.hit(x,y,Math.max(7,w*.25),info);
@@ -1327,7 +1329,7 @@ export class MapView {
     ctx.save();
     let hitY = y, hitR = 14, px = x + 10, py = y - 10, pr = tier === 2 ? 9 : tier === 1 ? 8 : 7, baseY = y;
     if (sa > 0) {
-      const w = Math.round((tier === 2 ? 74 : tier === 1 ? 62 : 50) * this.armyScale()), h = w * sp.height / sp.width;
+      const w = Math.round((tier === 2 ? 43 : tier === 1 ? 36 : 30) * this.armyScale()), h = w * sp.height / sp.width;
       baseY = y + h * 0.42;
       ctx.globalAlpha = sa;
       // diplomatic ground ring under the formation
@@ -1368,7 +1370,7 @@ export class MapView {
     ctx.fillStyle = '#fff'; ctx.font = `800 ${tier === 2 ? 10 : 9}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, px, py + 0.5);
     // gold commander pip if led by a Great Person general
-    if (a.generalId) { ctx.fillStyle = '#f6e3a1'; ctx.strokeStyle = '#1b1712'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(px - pr - 4, py, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (a.generalId) { ctx.fillStyle = '#f6e3a1'; ctx.strokeStyle = '#1b1712'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(px - pr - 4, py-3, 2, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath();ctx.moveTo(px-pr-7,py+4);ctx.lineTo(px-pr-4,py-1);ctx.lineTo(px-pr-1,py+4);ctx.closePath();ctx.fill();ctx.stroke(); }
     ctx.restore();
     this.badges.push({ x, y: hitY, r: hitR, armyId: a.id });
     return true;
@@ -1377,15 +1379,22 @@ export class MapView {
   armyExtras(ctx, a, st) {
     const b = this.badges[this.badges.length - 1]; if (!b || b.armyId !== a.id) return;
     if (a.id === this.selectedArmy) this.selPos = { x: b.x, y: b.y, r: b.r + 5 };
+    const civ=st.civilizations[a.owner];if(civ)this.drawPhase101Flag(ctx,civ,b.x+b.r*.45,b.y-b.r*.85);
     if (a.owner !== st.playerCivilizationId) return;
     const list = armyStatuses(st, a), bs = 15;
     list.forEach((q, i) => this.drawStatus(ctx, q, b.x - b.r - bs * 0.8, b.y - b.r * 0.4 + i * (bs + 2), bs, a.territoryId));
   }
+  drawPhase101Flag(ctx,civ,x,y){
+    const markup=flagSvg(civ,'sm'); if(!markup)return;
+    let img=phase101FlagCache.get(markup);
+    if(!img){img=new Image();const svg=markup.match(/<svg[\s\S]*?<\/svg>/)?.[0];if(!svg)return;const external=svg.match(/<image[^>]*href="([^"]+)"/);img.onload=()=>{this.dirty=true;};img.src=external?external[1]:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));phase101FlagCache.set(markup,img);}
+    if(img.complete&&img.naturalWidth){ctx.save();ctx.fillStyle='#1d1811';ctx.fillRect(x-1,y-1,15,11);ctx.drawImage(img,x,y,13,9);ctx.restore();}
+  }
   drawCompactArmy(ctx,a,civ,rel,x,y,label,fleet){
     const color={player:'#fff7e6',ally:'#5f9dff',enemy:'#f05b55',neutral:'#c6c0af'}[rel]||'#c6c0af';
-    const w=18,h=14;ctx.save();ctx.fillStyle='#302a20';ctx.strokeStyle=color;ctx.lineWidth=a.id===this.selectedArmy?2.4:1.3;
+    const w=14,h=12;ctx.save();ctx.fillStyle='#302a20';ctx.strokeStyle=color;ctx.lineWidth=a.id===this.selectedArmy?2.4:1.3;
     ctx.beginPath();ctx.moveTo(x-w/2,y-h/2);ctx.lineTo(x+w/2,y-h/2);ctx.lineTo(x+w/2,y+h/2-3);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y+h/2-3);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.font='700 9px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y-1);ctx.restore();
+    ctx.font='700 9px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fleet?'≈':(['⌃','◇','⚑','✚','⚔','▥','×','✦'][ERA_IDX[civ.eraId]??0]||'◇'),x,y-1);ctx.restore();
     this.badges.push({x,y,r:9,armyId:a.id});
   }
   drawArmies(ctx, s) {
@@ -1398,7 +1407,7 @@ export class MapView {
       const g = pointOf(tid); if (!g) continue; const atSea = isZone(tid);
       // once cities are drawn as sprites, land armies stand in a row to the right of the city
       const gg = !atSea && z >= LOD.CITY_SPRITE_START ? GEO.byId.get(tid) : null, kc = gg && this.knownTerritory(tid)?.owner && st.cities[tid];
-      const aw = 62 * this.armyScale(), cityMark=this.cityMarkerLayout?.get(tid), cityHalf = kc && cityMark?.mode==='sprite' ? cityMark.w*.5 : 0;
+      const aw = 38 * this.armyScale(), cityMark=this.cityMarkerLayout?.get(tid), cityHalf = kc && cityMark?.mode==='sprite' ? cityMark.w*.5 : 0;
       list.sort((a, b) => (st.civilizations[b.owner]?.isPlayer ? 1 : 0) - (st.civilizations[a.owner]?.isPlayer ? 1 : 0));
       list.forEach((a, i) => {
         const civ = st.civilizations[a.owner]; if (!civ) return;
@@ -1406,7 +1415,7 @@ export class MapView {
         if (z < 2.2 && rel !== 'player' && rel !== 'enemy') return;
         const p = this.toScreenFlat(g.x, g.y);
         const fleet = isFleetA(a);
-        const x = p.x + (atSea ? (i - (list.length - 1) / 2) * 28 : kc ? cityHalf + aw * 0.42 + i * aw * 0.8 : 10 + i * 24);
+        const x = p.x + (atSea ? (i - (list.length - 1) / 2) * 28 : kc ? cityHalf + aw * 0.42 + i * aw * 0.72 : 10 + i * 17);
         const y = atSea ? p.y : fleet ? p.y + 18 : kc ? p.y - aw * 0.12 + (i % 2) * aw * 0.18 : p.y - 10 + (i % 2) * 10;
         if (x < -40 || x > this.CW + 40 || y < -40 || y > this.CH + 40) return;
         const { n, label } = this.armySize(a, Object.values(a.units).reduce((q, w) => q + w, 0));
