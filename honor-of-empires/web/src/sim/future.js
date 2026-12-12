@@ -13,7 +13,8 @@ import { withLegacyCache } from './legacy_score.js';
 import { terr, makeCiv } from './world.js';
 import { pairKey, clamp } from './util.js';
 import { addOpinion, boundOpinion } from './opinion.js';
-import { RETURN_ORDERS, returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
+import { RETURN_ORDERS } from '../data/return_to_earth.js';
+import { returnCost, validateReturn, applyReturn, advanceExiles } from './exile.js';
 
 const EMPTY_DOOM = { clock: 0, treaties: {}, holders: {}, warned: 0, events: [], lastStrike: {} };
 /** Read-only view (validation and UI must not mutate state). */

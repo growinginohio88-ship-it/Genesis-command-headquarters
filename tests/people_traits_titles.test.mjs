@@ -59,7 +59,7 @@ test('Plains relay package extends neutral-corridor supply reach by one territor
  assert.ok(pair,'map must contain a three-edge land route');
  const territories=Object.fromEntries(MAP.ids.map(id=>[id,{owner:null,roads:0}]));
  territories[pair.destination].owner='c';
- const state={turn:1,territories,civilizations:{c:{people:'Plains People'}},armies:{},diplomacy:{}};
+ const state={turn:1,territories,civilizations:{c:{people:'Plains People',capitalId:pair.destination}},cities:{[pair.destination]:{buildings:[]}},armies:{},diplomacy:{}};
  const army={owner:'c',territoryId:pair.start,units:{}};
  assert.equal(isArmyInSupply(state,army),true,'Plains relay reach covers the third neutral step');
  state.civilizations.c.people='Woodland People';

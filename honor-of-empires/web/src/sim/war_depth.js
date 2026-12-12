@@ -78,6 +78,12 @@ function calculateArmySupply(state,army) {
   const yam=CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach||0;
   const woodland=territory.terrain==='woodland'&&PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
   const exposed=Math.max(1,Math.floor(((hasLog?4:2)+(territory.roads>=1?1:0)+yam)*(woodland&&territory.owner!==cid?0.8:1)));
+  // Coastal expeditions retain the existing real sea-lane and operational harbor rules.
+  const zones=zonesOf(tid)||[];
+  if(zones.length)for(const fleet of Object.values(state.armies||{})){
+    if(!['own','alliance'].includes(relation(fleet.owner))||!zones.includes(fleet.territoryId)||!activeNavalFleet(fleet))continue;
+    const path=navalSupplyPath(state,cid,fleet.territoryId);if(path)return result(true,'sea',[tid,...path]);
+  }
   // An expedition can cross a limited number of neutral tiles; connected friendly corridors
   // may stretch across the homeland. Hostile control/armies and orbital blockades cut them.
   const queue=[{id:tid,open:friendly(tid)?0:1,depth:0}],visited=new Map([[tid,friendly(tid)?0:1]]),parent=new Map();
@@ -96,12 +102,6 @@ function calculateArmySupply(state,army) {
     if(found)break;
   }
   if(found){const path=[found],seen=new Set(path);while(path[0]!==tid){const n=parent.get(path[0]);if(!n||seen.has(n))break;seen.add(n);path.unshift(n);}if(path[0]===tid)return result(true,'land',path);}
-  // Coastal expeditions retain the existing real sea-lane and operational harbor rules.
-  const zones=zonesOf(tid)||[];
-  if(zones.length)for(const fleet of Object.values(state.armies||{})){
-    if(!['own','alliance'].includes(relation(fleet.owner))||!zones.includes(fleet.territoryId)||!activeNavalFleet(fleet))continue;
-    const path=navalSupplyPath(state,cid,fleet.territoryId);if(path)return result(true,'sea',[tid,...path]);
-  }
   return result(false,territory.blockadedBy?'port_blockade':'cut',[tid]);
 }
 export function armySupplyStatus(state,army){
