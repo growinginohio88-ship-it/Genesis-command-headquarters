@@ -228,9 +228,11 @@ let AIRMAP = new Map();
 /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
 export function airBases(s) {
   const map = new Map(),atBase=new Map();
-  const countWings=units=>Object.entries(units||{}).reduce((n,[id,c])=>n+(UNIT_BY_ID[id]?.air?Math.max(0,c):0),0);
-  for(const c of Object.values(s.cities||{}))atBase.set(c.territoryId,countWings(c.garrison));
-  for(const a of Object.values(s.armies||{}))if(isAirGroup(a))atBase.set(a.territoryId,(atBase.get(a.territoryId)||0)+countWings(a.units));
+  // Only operational, technology-legal aircraft stationed at their own base consume its sortie capacity.
+  const operationalBase=(civ,id)=>{const c=s.cities?.[id];return !!(c&&!c.ruins&&!c.siege&&s.territories?.[id]?.owner===civ);};
+  const countWings=(civ,units)=>Object.entries(units||{}).reduce((n,[id,c])=>{const d=UNIT_BY_ID[id];return n+(d?.air&&(!d.requires||knows(s,civ,d.requires))?Math.max(0,c):0);},0);
+  for(const c of Object.values(s.cities||{})){const civ=s.territories?.[c.territoryId]?.owner;if(civ&&operationalBase(civ,c.territoryId))atBase.set(c.territoryId,countWings(civ,c.garrison));}
+  for(const a of Object.values(s.armies||{}))if(operationalBase(a.owner,a.territoryId)&&(!isAirGroup(a)||canRebaseAirGroup(s,a,a.territoryId)))atBase.set(a.territoryId,(atBase.get(a.territoryId)||0)+countWings(a.owner,a.units));
   const add = (civ, id, units, carrierFleet = null, sourceArmyId = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
     const fighterBands=[],strikeBands=[],bomberBands=[];
@@ -238,7 +240,7 @@ export function airBases(s) {
       const d=UNIT_BY_ID[u];if(!d?.air||n<=0||(d.requires&&!knows(s,civ,d.requires)))continue;
       const role=airRoleProfile(d),hp=sourceArmyId?(s.armies[sourceArmyId]?.hp?.[u]??1):1;
       const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k]) ? .65 : 1;
-      const variant=uniqueUnitFor(s,civ,u),baseFactor=airBaseReadiness(s.cities?.[id],atBase.get(id)||0);
+      const variant=uniqueUnitFor(s,civ,u),baseFactor=operationalBase(civ,id)?airBaseReadiness(s.cities?.[id],atBase.get(id)||0):0;
       const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+(variant?.attackPct||0)/100);
       if(role.fighter){fight+=power*role.fighter;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter,radius:d.radius,unmanned:isDroneUnit(u)});}
       if(role.bomb){bomb+=power*role.bomb;bradius=Math.max(bradius,d.radius);bomberBands.push({power:power*role.bomb,radius:d.radius});}
