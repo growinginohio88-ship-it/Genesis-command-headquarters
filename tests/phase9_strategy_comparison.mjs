@@ -57,7 +57,7 @@ async function campaign(cfg,plan){
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
   if(!R.current){
-   const priority=plan==='defense'?['trench_warfare','machine_guns','telegraph']:plan==='field-force'?['mechanized_warfare','total_war']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
+   const priority=plan==='defense'?['trench_warfare','machine_guns','telegraph']:plan==='field-force'?['mechanized_warfare','total_war']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','orbital_logistics','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','orbital_logistics','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
    const reachablePriority=priority.map(id=>TECHS.find(t=>t.id===id&&!t.locked&&!R.known.includes(t.id))).filter(Boolean);
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
@@ -66,6 +66,15 @@ async function campaign(cfg,plan){
   }
   // Economic specialization is not military negligence. Both economic policies
   // have the same paid defensive and diplomatic floor; no scripted allies or grants.
+  // Both strategies may negotiate to survive. Do not accept annexation of the
+  // last city or vassalization, and never manufacture offers or peace.
+  if(cfg.path==='economy'||cfg.path==='faith'){
+   for(const offer of c.offers||[]){
+    if(offer.kind==='peace'||(offer.kind==='peace_deal'&&!offer.deal?.vassalize&&!(offer.deal?.annex||[]).length)){
+     submit({type:'accept_offer',offerId:offer.id},'accept-survivable-peace');
+    }
+   }
+  }
   if(cfg.path==='economy'&&st.territories[cap]?.owner===id){
    const known=Object.values(st.civilizations).filter(o=>o.alive&&o.id!==id&&st.diplomacy[[id,o.id].sort().join('|')]);
    const enemies=known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='war');

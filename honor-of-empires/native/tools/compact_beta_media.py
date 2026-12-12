@@ -74,10 +74,10 @@ def compress_video(p):
     old=probe(p)
     v=next(s for s in old["streams"] if s["codec_type"]=="video")
     duration=float(old["format"]["duration"])
-    if p.stat().st_size<=duration*30000:return
+    if p.stat().st_size<=duration*27000:return
     tmp=p.with_suffix(".compact.mp4")
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","31","-maxrate","330k","-bufsize","660k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","32","-maxrate","300k","-bufsize","600k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
         new=probe(tmp)
         nv=next(s for s in new["streams"] if s["codec_type"]=="video")
         if (nv["width"],nv["height"])!=(v["width"],v["height"]) or abs(float(new["format"]["duration"])-duration)>.15:
