@@ -760,6 +760,7 @@ export class GameUI {
       attack:'<path d="M5 4L15 10 26 26 22 30 8 16Z M31 4L21 10 10 26 14 30 28 16Z"/><path d="M5 24L13 32M23 32L31 24" fill="none"/>',
       defend:'<path d="M18 3L31 8 29 21Q27 28 18 33 9 28 7 21L5 8Z"/><path d="M18 7V28M10 12H26" fill="none"/>',
       raid:'<path d="M19 3Q31 12 25 20 34 17 30 26 25 34 15 32 3 30 6 19 8 15 13 11 11 22 17 21 22 14 19 3Z"/><path d="M17 29Q12 23 19 20 25 26 17 29" fill="#30241e"/>',
+      hold:'<path d="M8 6H28V30H8Z"/><path d="M14 11V25M22 11V25" fill="none" stroke-width="3"/>',
       manage:'<circle cx="15" cy="14" r="10" fill="none" stroke-width="3"/><circle cx="15" cy="14" r="6" fill="#9bb6be" fill-opacity=".4"/><path d="M23 22L32 31 28 35 19 26Z"/>',
       patrol:'<path d="M4 17L18 6 32 17 18 29Z"/><circle cx="18" cy="17" r="5" fill="#26363b"/><path d="M4 32H32" fill="none"/>',
       blockade:'<path d="M3 25L7 31H29L33 25Z M10 20H26L24 24H12Z M17 4H20V19H17Z"/><path d="M4 10H32M8 7V13M28 7V13" fill="none"/>',
@@ -787,7 +788,7 @@ export class GameUI {
     this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
     const war=Object.keys(st.civilizations).some(id=>id!==pid&&atWar(st,pid,id));
     const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
-    let actions=army?(air?[['rebase','Rebase'],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing']]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),['govern','Govern'],['manage','Manage']];
+    let actions=army?(air?[['rebase','Rebase',!Object.values(st.cities||{}).some(c=>c.territoryId!==army.territoryId&&canRebaseAirGroup(st,army,c.territoryId))],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing',!Object.keys(army.units||{}).some(u=>UNIT_BY_ID[u]?.bomber)]]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],...(army.order?[['hold','Hold position']]:[]),['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),['govern','Govern'],['manage','Manage']];
     this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
     const roman=n=>{let v=n,out='';for(const [k,l] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(v>=k){out+=l;v-=k;}return out;};
     const slot=(image,label,action,id,health)=>'<button class="mc-slot" data-mc="'+action+'" data-id="'+esc(id||'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><img class="mc-image" src="'+esc(image)+'" alt=""><span class="mc-caption">'+esc(label)+'</span>'+(health===undefined?'':'<i class="mc-health" style="width:'+Math.max(0,Math.min(100,health))+'%"></i>')+'</button>';
@@ -797,7 +798,7 @@ export class GameUI {
     const chunks=items=>{const r=[];for(let i=0;i<items.length;i+=10)r.push(items.slice(i,i+10));return r;};
     let rows=[];
     if(army){
-      const unitSlots=(units,support)=>Object.entries(units||{}).flatMap(([u,n])=>{const d=UNIT_BY_ID[u];if(!d||Boolean(isSupportUnit(u))!==support)return [];const unique=uniqueUnitFor(st,pid,u);return Array.from({length:Math.max(0,Math.floor(n))},()=>slot(unitCardArt(d,civ,unique),unique?.name||d.name,'unit',u,Math.round((army.hp?.[u]??1)*100)));});
+      const unitSlots=(units,support)=>Object.entries(units||{}).flatMap(([u,n])=>{const d=UNIT_BY_ID[u];const attached=Boolean(isSupportUnit(u)||(fleet&&navalRole(d)==='transport')||(air&&airRole(d)==='recon'));if(!d||attached!==support)return [];const unique=uniqueUnitFor(st,pid,u);return Array.from({length:Math.max(0,Math.floor(n))},()=>slot(unitCardArt(d,civ,unique),unique?.name||d.name,'unit',u,Math.round((army.hp?.[u]??1)*100)));});
       const groups=commandGroups(st,army),all=unitSlots(army.units,false),support=unitSlots(army.units,true),main=st.greatPeople[army.generalId],canExpand=groups.length>1||all.length>10;
       const lead=officer(main,'officer',fleet?'Admiral':air?'Commander':'General');
       rows.push(row(lead,'I',ctx.expanded?unitSlots(groups[0]?.units||army.units,false).slice(0,10):all.slice(0,10),canExpand,support.length>0));
@@ -846,6 +847,7 @@ export class GameUI {
       if(action==='unit'&&id){const name=uniqueUnitFor(this.st,a.owner,id)?.name||UNIT_BY_ID[id]?.name;const cards=[...this.$('sheet-b').querySelectorAll('.roster-unit')];cards.find(c=>c.textContent.includes(name))?.scrollIntoView({block:'nearest'});}
       return;
     }
+    if(action==='hold'){const order={type:'army_stop',armyId:a.id};if(this.probe(order)!==true){this.toast('Cannot halt this formation.',true);return;}this.order(order);return;}
     if(action==='rebase'){
       const bases=Object.values(this.st.cities||{}).filter(c=>c.territoryId!==a.territoryId&&canRebaseAirGroup(this.st,a,c.territoryId));
       if(!bases.length){this.toast('No operational base within range.',true);return;}
