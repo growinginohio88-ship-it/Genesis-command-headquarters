@@ -2,6 +2,8 @@
 export const ADVISOR_LEVELS=['full','milestones','off'];
 export const ADVISOR_LABELS={full:'FULL GUIDANCE',milestones:'ADVANCED ONLY',off:'OFF'};
 export const advisorLevel=v=>ADVISOR_LEVELS.includes(v)?v:'full';
+// Enable dedicated portrait IDs only after the art package is integrated and checked.
+export const DEDICATED_ADVISOR_ART=new Set();
 export const ADVISOR_ART={
  ancient:['woodland_02','#d4b277'],bronze:['desert_02','#c79a53'],iron:['coastal_09','#d2aa76'],
  medieval:['woodland_04','#bfa16e'],renaissance:['coastal_11','#d0aa72'],industrial:['coastal_14','#c7ab77'],
@@ -27,6 +29,7 @@ export const MILESTONE_LESSONS=[
  {id:'shortage',title:'Restore supplies',panel:'realm',tab:'overview',message:'Open the ledger. Check production, consumption and available trade before spending.',orders:[]},
  {id:'front',title:'Organize a front',panel:'military',message:'Review the front and available forces. Prepare defenses and keep supply routes open.',orders:['set_front']},
  {id:'air',title:'Air power',panel:'military',tab:'air',message:'Open an air group and choose a mission that supports your campaign.',orders:[]},
+ {id:'nuclear',title:'Strategic deterrence',panel:'realm',tab:'overview',message:'Review strategic resources and your era’s available weapons. Their use has global consequences.',orders:[]},
  {id:'space',title:'Beyond Earth',panel:'realm',tab:'space',message:'Review available space infrastructure, resources and launch options.',orders:[]}
 ];
 export function normalizeAdvisor(v){
@@ -36,9 +39,9 @@ export function normalizeAdvisor(v){
 }
 export function milestoneFor(st,pid,seen=[]){
  const civ=st.civilizations?.[pid];if(!civ?.alive)return null;
- const known=new Set(st.research?.[pid]?.known||[]),own=Object.values(st.armies||{}).filter(a=>a.owner===pid);
+ const known=new Set(st.research?.[pid]?.known||[]);
  const war=Object.entries(st.diplomacy||{}).some(([k,r])=>k.split('|').includes(pid)&&r.status==='war');
- const flags={war,battle:Object.values(st.activeEngagements||{}).some(e=>e.attackerId===pid||e.defenderId===pid),siege:Object.values(st.cities||{}).some(c=>c.siege&&(c.siege.by===pid||st.territories?.[c.territoryId]?.owner===pid)),naval:known.has('sailing'),revolt:Object.values(st.territories||{}).some(t=>t.owner===pid&&t.revolt),shortage:Object.keys(civ.shortages||{}).length>0||st.resources?.[pid]?.food===0||st.resources?.[pid]?.gold===0,front:known.has('total_war')&&war,air:known.has('aviation'),space:known.has('orbital_mechanics')};
+ const flags={war,battle:Object.values(st.activeEngagements||{}).some(e=>e.attackerId===pid||e.defenderId===pid),siege:Object.values(st.cities||{}).some(c=>c.siege&&(c.siege.by===pid||st.territories?.[c.territoryId]?.owner===pid)),naval:known.has('sailing'),revolt:Object.values(st.territories||{}).some(t=>t.owner===pid&&t.revolt),shortage:Object.keys(civ.shortages||{}).length>0||st.resources?.[pid]?.food===0||st.resources?.[pid]?.gold===0,front:known.has('total_war')&&war,air:known.has('aviation'),nuclear:known.has('nuclear_fission'),space:known.has('orbital_mechanics')};
  return MILESTONE_LESSONS.find(l=>flags[l.id]&&!seen.includes(l.id))||null;
 }
 export function matchesAdvisorOrder(lesson,o){
@@ -71,8 +74,8 @@ export class NationalAdvisor {
  }
  get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
  art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
- portrait(){const {era,fallback}=this.art();return '<img src="./src/assets/advisors/'+era+'.webp" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
- bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}
+ portrait(){const {era,fallback}=this.art();const src=DEDICATED_ADVISOR_ART.has(era)?'./src/assets/advisors/'+era+'.webp':'./src/assets/portraits/'+fallback+'.webp';return '<img src="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
+ bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){if(img.getAttribute('src')===img.dataset.advisorFallback)img.hidden=true;else {img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}}
  persist(){this.ui.s.advisorProgress=this.progress;}
  setLevel(v){this.ui.prefs.advisorLevel=advisorLevel(v);this.ui.prefs.save?.();if(v==='off'||v==='milestones'&&this.kind==='founding')this.close();}
  choose(){
