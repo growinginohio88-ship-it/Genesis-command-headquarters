@@ -1,4 +1,4 @@
-import { culturalUniqueFor } from '../data/cultural_uniques.js';
+import { culturalUniqueFor, nationalEquipmentFor, NATIONAL_EQUIPMENT } from '../data/cultural_uniques.js';
 /** Nation Transformations: availability and application. */
 import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } from '../data/transformations.js';
 import { ROSTER } from '../data/roster.js';
@@ -102,8 +102,10 @@ export function nationUniqueUnit(state, civId) {
 
 /** A nation's unique unit for a role (master bundle unique_unit: { name, replaces, attackPct, defensePct, terrain, terrainBonusPct, siegeBonusPct }). */
 export function uniqueUnitFor(state, civId, unitId) {
+  const model=nationalEquipmentFor(state,civId,unitId);if(model)return model;
+  const civ=state.civilizations?.[civId],national=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];
   const u = nationUniqueUnit(state, civId);
-  if (u && u.replaces === unitId) return u;
+  if (u && u.replaces === unitId && !national.some(n=>n.replaces===unitId)) return u;
   return culturalUniqueFor(state, civId, unitId);
 }
 function hexToHsl(hex) {
