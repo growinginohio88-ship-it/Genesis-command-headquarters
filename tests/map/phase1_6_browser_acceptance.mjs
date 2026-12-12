@@ -23,9 +23,9 @@ try{
  const labels=async sel=>await page.locator(sel).allTextContents();
  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
  await visible('[data-build-info]');await shot('01-title');
- await click('#stage [data-open="panel-new"]');await click('#era-seg [data-era="iron"]');await click('#placement-seg [data-placement="Dated"]');assert.ok(await page.locator('#nation-name').evaluate(e=>e.closest('.setup-block').contains(document.querySelector('#trait-grid'))));await shot('02-game-options');await click('#setup-next');
+ await click('#stage [data-open="panel-new"]');await visible('#era-slider');await page.locator('#era-slider').fill('2');await click('.setup-block:has(#placement-seg) > summary');await click('#placement-seg [data-placement="Dated"]');assert.ok(await page.locator('#nation-name').evaluate(e=>e.closest('.setup-block').contains(document.querySelector('#trait-grid'))));await shot('02-game-options');await click('#setup-next');
  await visible('#stage-people');const romans=page.locator('#people-grid .people').filter({hasText:/Rome|Roman/i});if(await romans.count())await romans.first().click();else await click('#people-grid .people');await visible('.phase7-nation-info');assert.equal(await page.locator('.nation-era-art').evaluate(e=>getComputedStyle(e).objectFit),'contain');await shot('02-nation-selection');await click('#people-next');await visible('#opening-back');await shot('02-homeland');
- await visible('#opening-start');await click('#opening-start');await page.locator('.opening-intro').waitFor({state:'visible',timeout:60000});await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();
+ await visible('#opening-start');await click('#opening-start');await page.locator('.opening-intro').waitFor({state:'visible',timeout:60000});await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();await visible('.hoe-advisor-choice');await page.locator('.modal:has(.hoe-advisor-choice) button').filter({hasText:/^OFF$/}).click();
  const verifyRails=async()=>{
   const layout=await page.evaluate(()=>{
    const top=document.querySelector('.hud-top'),nav=document.querySelector('.hud-nav'),buttons=[...nav.querySelectorAll('[data-nav]')];
