@@ -1,0 +1,5 @@
+# MC-11 — Simplified military organization, first integration
+
+CEO-approved: Warband, Warhost, Legion, Army, Army Corps, Field Army, Levies; optional cultural names (e.g. phalanx). This patch preserves existing paid stack sizes and costs, uses equipment-era personnel, partitions each force into non-overlapping subordinate staff assignments, weights officer bonuses and stats by personnel, and adds a bounded missing-officer coordination penalty. AI uses existing reserve officers; player assignments remain explicit. Recruitment identifies formation size/type, existing cultural names are preserved, and existing army rows are grouped in collapsible front/reserve lists.
+
+Not yet complete: persistent higher command hierarchy independent of front, multiple sectors against one enemy, exact era-specific manpower/transport and unit name reconciliation, naval/air/off-world subordinate staffing, player automation staffing policy, all-screen browser/device acceptance and paired balance. Existing unit headcounts intentionally unchanged until audited. Do not certify alpha from this patch alone.

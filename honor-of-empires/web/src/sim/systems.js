@@ -5,7 +5,7 @@ import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
-import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
+import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel, sharedCombatProfile, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagedArmies, applyDisengagementLosses, logBattleRound } from './battle_command.js';
@@ -1051,6 +1051,7 @@ function militaryUpdates(s) {
   pruneEngagementTraining(s);
   const r = rngOf(s);
   dismissLevies(s);
+  staffAiCommands(s);
   planFronts(s);
   buildDelegatedTrenches(s);
   buildAiFieldWorks(s);

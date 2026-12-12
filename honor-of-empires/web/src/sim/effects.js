@@ -5,7 +5,7 @@ import { religionEffects } from './religion.js';
 import { governanceEffects } from './governance.js';
 import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
-import { juniorCommandersBonusPct } from './command_structure.js';
+import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { SANDBOX_TRAIT_BY_ID } from '../data/sandbox_traits.js';
@@ -575,6 +575,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (!naval && !air) { const sp = supportOf(units); pct += attacking ? sp.attackPct : sp.defensePct; if (siege) pct += sp.siegePct; }
   if (general) { const g = TRAIT_BY_ID[general.trait]?.general || {}; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
   if (army?.juniorIds?.length) pct += juniorCommandersBonusPct(state, army, { attacking, siege });
+  if (army && !naval && !air) pct -= commandCoordinationPenalty(state,army);
   if (!attacking && terrainId && !naval && !air && terr(terrainId)) {
     const mt = terr(terrainId);
     const terrDef = { mountains: 30, woodland: 15, jungle: 20, plains: 0, desert: 5, arctic: 10 }[mt.terrain] || 0;
@@ -617,8 +618,7 @@ export const isSupportUnit = (u) => UNIT_BY_ID[u]?.role === 'support';
 export const combatUnitCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (isSupportUnit(u) ? 0 : (n || 0)), 0);
 export const supportUnitCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (isSupportUnit(u) ? (n || 0) : 0), 0);
 /** Soldiers per unit: a regiment of 500 early on, ten thousand per division by the World Wars. */
-const ERA_MEN = { ancient: 500, bronze: 600, iron: 800, medieval: 1000, renaissance: 2000, industrial: 10000, modern: 12000, future: 10000 };
-export const menPerUnit = (u) => { if (isDroneUnit(u)) return 0; const d = UNIT_BY_ID[u]; return d?.men ?? (d?.levy ? 1000 : ERA_MEN[TECH_BY_ID[d?.requires]?.era] ?? 500); };
+export { menPerUnit } from './command_structure.js'; const d = UNIT_BY_ID[u]; return d?.men ?? (d?.levy ? 1000 : ERA_MEN[TECH_BY_ID[d?.requires]?.era] ?? 500); };
 export const menOf = (units, hp = null) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : Math.round(n * menPerUnit(u) * (hp ? Math.max(0.05, Math.min(1, hp[u] ?? 1)) : 1))), 0);
 export const landCount = (units) => Object.entries(units || {}).reduce((a, [u, n]) => a + (UNIT_BY_ID[u]?.naval ? 0 : n), 0);
 export const armySpeed = (state, army) => {

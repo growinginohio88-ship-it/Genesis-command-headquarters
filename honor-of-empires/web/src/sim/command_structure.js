@@ -3,7 +3,8 @@
  * Tech-Driven Army Capacity, 5-Stage Visual Army Size, & Unified War Stats.
  */
 import { TRAIT_BY_ID } from '../data/cultures.js';
-import { UNIT_BY_ID } from '../data/rules.js';
+import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { isDroneUnit } from './warfare_24.js';
 
 /** Max Junior Commander slots unlocked by technology:
  *  0 in Ancient/Bronze -> 2 in Iron Age (iron_working) -> 4 in Industrial/WW2 (telegraph). */
@@ -17,14 +18,14 @@ export function maxJuniorCommanders(state, civId) {
 /** Max combat unit stacks an army can hold, expanding strictly with military organization tech. */
 export function maxArmyUnits(state, civId) {
   const known = state?.research?.[civId]?.known || [];
-  if (known.includes('neural_command') || known.includes('orbital_mechanics')) return { cap: 48, label: 'Theatre Force', unitWord: 'divisions' };
-  if (known.includes('combined_arms')) return { cap: 36, label: 'Army Group', unitWord: 'divisions' };
+  if (known.includes('neural_command') || known.includes('orbital_mechanics')) return { cap: 48, label: 'Field Army', unitWord: 'divisions' };
+  if (known.includes('combined_arms')) return { cap: 36, label: 'Field Army', unitWord: 'divisions' };
   if (known.includes('telegraph') || known.includes('conscription')) return { cap: 28, label: 'Army Corps', unitWord: 'divisions' };
-  if (known.includes('military_drill')) return { cap: 20, label: 'Regimental Army', unitWord: 'regiments' };
-  if (known.includes('feudalism')) return { cap: 16, label: 'Feudal Host', unitWord: 'banners' };
-  if (known.includes('iron_working')) return { cap: 12, label: 'Classical Legion', unitWord: 'cohorts' };
-  if (known.includes('bronze_working')) return { cap: 8, label: 'Bronze Warhost', unitWord: 'warbands' };
-  return { cap: 6, label: 'Tribal Warband', unitWord: 'warbands' };
+  if (known.includes('military_drill')) return { cap: 20, label: 'Army', unitWord: 'regiments' };
+  if (known.includes('feudalism')) return { cap: 16, label: 'Army', unitWord: 'banners' };
+  if (known.includes('iron_working')) return { cap: 12, label: 'Legion', unitWord: 'cohorts' };
+  if (known.includes('bronze_working')) return { cap: 8, label: 'Warhost', unitWord: 'warbands' };
+  return { cap: 6, label: 'Warband', unitWord: 'warbands' };
 }
 
 /** Dedicated Support Unit attachment slots per army, kept outside combat stack limits once unlocked by tech. */
@@ -75,7 +76,7 @@ export function armySizeTier(state, army) {
   return 1;
 }
 
-/** Assign a Great Person as an off-map Junior Commander (commands 1/3 share of troops & bonuses). */
+/** Assign a Great Person as an off-map Junior Commander (commands assigned subordinate formations). */
 export function assignJuniorCommander(state, civId, armyId, gpId) {
   const cap = maxJuniorCommanders(state, civId);
   if (cap <= 0) return { ok: false, reason: 'Requires Iron Working (Iron Age) to unlock Junior Commanders.' };
@@ -96,7 +97,7 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   gp.role = 'junior_commander';
   gp.assignment = armyId;
   army.juniorIds.push(gpId);
-  return { ok: true, summary: `${gp.name} assigned as Junior Commander of ${army.name} (commands 1/3 force share).` };
+  return { ok: true, summary: `${gp.name} assigned as Junior Commander of ${army.name} (assigned a subordinate command).` };
 }
 
 /** Remove a Junior Commander from an army. */
@@ -109,7 +110,7 @@ export function removeJuniorCommander(state, civId, armyId, gpId) {
   return { ok: true, summary: 'Junior Commander reassigned to reserve.' };
 }
 
-/** Aggregate combat bonus % from attached Junior Commanders (each contributes 1/3 of their trait & rank bonus). */
+/** Aggregate combat bonus % from attached Junior Commanders (weighted by assigned personnel). */
 export function juniorCommandersBonusPct(state, army, { attacking = false, siege = false } = {}) {
   if (!army?.juniorIds?.length) return 0;
   let total = 0;
@@ -119,7 +120,7 @@ export function juniorCommandersBonusPct(state, army, { attacking = false, siege
     const g = TRAIT_BY_ID[gp.trait]?.general || {};
     const cRank = Math.max(1, Math.min(10, gp.commanderRank || (1 + Math.floor((gp.xp || 0) / 2))));
     const raw = (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)) + (siege ? (g.siege || 0) : 0);
-    total += raw / 3; // Commands 1/3 of the troops
+    total += raw * officerForceShare(state,army,gpId);
   }
   return Math.round(total);
 }
@@ -164,7 +165,7 @@ export function recordBattleStats(state, { attArmies, defArmies, attackerWins, a
     for (const jid of a.juniorIds || []) {
       const j = state.greatPeople?.[jid];
       if (j && j.alive) {
-        bump(j, attackerWins, (defKia / shareA) / 3, (attKia / shareA) / 3, 0);
+        bump(j, attackerWins, (defKia / shareA) * officerForceShare(state,a,jid), (attKia / shareA) * officerForceShare(state,a,jid), 0);
         j.xp = (j.xp || 0) + (attackerWins ? 1.0 : 0.4);
         j.commanderRank = Math.max(1, Math.min(10, 1 + Math.floor(j.xp / 2)));
       }
@@ -176,7 +177,7 @@ export function recordBattleStats(state, { attArmies, defArmies, attackerWins, a
     for (const jid of d.juniorIds || []) {
       const j = state.greatPeople?.[jid];
       if (j && j.alive) {
-        bump(j, !attackerWins, (attKia / shareD) / 3, (defKia / shareD) / 3, 0);
+        bump(j, !attackerWins, (attKia / shareD) * officerForceShare(state,d,jid), (defKia / shareD) * officerForceShare(state,d,jid), 0);
         j.xp = (j.xp || 0) + (!attackerWins ? 1.0 : 0.4);
         j.commanderRank = Math.max(1, Math.min(10, 1 + Math.floor(j.xp / 2)));
       }
@@ -195,4 +196,76 @@ export function intelTierFor(state, playerId, targetId) {
   if (spyOn || rel?.intelligenceSharing || rel?.status === 'alliance' || known.includes('satellite_recon') || known.includes('orbital_mechanics')) return 3;
   if (rel?.trade || known.includes('radar') || known.includes('statecraft')) return 2;
   return 1;
+}
+
+const ERA_MEN = { ancient: 500, bronze: 600, iron: 800, medieval: 1000, renaissance: 2000, industrial: 10000, modern: 12000, future: 10000 };
+export const menPerUnit = (u) => { if (isDroneUnit(u)) return 0;
+
+/** Technology sets organizational capacity; existing recruits retain their own equipment-era scale. */
+export function formationLabel(state,army){
+  const ids=Object.keys(army?.units||{}).filter(u=>army.units[u]>0);
+  if(army?.levyUntil||ids.length&&ids.every(u=>UNIT_BY_ID[u]?.levy))return 'Levies';
+  if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.naval))return 'Fleet';
+  if(ids.length&&ids.every(u=>UNIT_BY_ID[u]?.air))return 'Air Group';
+  return maxArmyUnits(state,army?.owner).label;
+}
+export function recruitFormation(unitId){
+  const d=UNIT_BY_ID[unitId];if(!d)return 'Formation';
+  if(d.naval)return 'Naval unit';if(d.air)return 'Air wing';if(d.levy||unitId==='militia')return 'Levy';
+  // Preserve historically named equipment formations; a phalanx is a specific spear formation, not a universal command tier.
+  if(unitId==='hoplites'||unitId==='phalangites'||/phalanx/i.test(d.name))return 'Phalanx';
+  if(/cohort/i.test(d.name)||unitId==='legionaries'||unitId==='praetorian_guard')return 'Cohort';
+  const explicit=d.name.match(/\b(company|battalion|regiment|brigade|division|corps|squadron|banner|retinue)\b/i);
+  if(explicit)return explicit[0][0].toUpperCase()+explicit[0].slice(1).toLowerCase();
+  const era=d.era||TECH_BY_ID[d.requires]?.era||'ancient',men=menPerUnit(unitId);
+  if(era==='ancient')return 'Warband';if(era==='bronze')return 'Warband';if(era==='iron')return 'Cohort';
+  if(era==='medieval')return 'Company';if(era==='renaissance')return men>=1000?'Regiment':'Battalion';
+  return men>=8000?'Division':men>=3000?'Brigade':men>=800?'Battalion':'Company';
+}
+export function armyPersonnel(army,ready=false){
+  return Object.entries(army?.units||{}).reduce((n,[u,count])=>n+Math.round(Math.max(0,count)*menPerUnit(u)*(ready?Math.max(0,Math.min(1,army.hp?.[u]??1)):1)),0);
+}
+function validOfficer(state,army,id){const p=state.greatPeople?.[id];return !!(p?.alive&&p.civId===army.owner&&p.assignment===army.id);}
+export function commandGroups(state,army){
+  if(!army)return [];
+  const cap=maxJuniorCommanders(state,army.owner),max=maxArmyUnits(state,army.owner).cap;
+  const entries=Object.entries(army.units||{}).filter(([id,n])=>UNIT_BY_ID[id]&&Number.isFinite(n)&&n>0);
+  const count=entries.reduce((n,[,v])=>n+Math.floor(v),0);
+  const officers=[...new Set(army.juniorIds||[])].filter(id=>id!==army.generalId&&validOfficer(state,army,id)).slice(0,cap);
+  const needed=Math.min(cap+1,Math.max(1,Math.ceil(count/Math.max(1,Math.ceil(max/(cap+1))))));
+  const slots=Math.min(Math.max(1,count),Math.max(needed,officers.length+1));
+  const groups=Array.from({length:slots},(_,i)=>({id:i,officerId:i===0?(validOfficer(state,army,army.generalId)?army.generalId:null):(officers[i-1]||null),units:{},personnel:0,ready:0,stacks:0}));
+  // Assign whole paid stacks, balanced by actual personnel. No extra unit state or duplication.
+  entries.sort((a,b)=>menPerUnit(b[0])-menPerUnit(a[0])||a[0].localeCompare(b[0]));
+  for(const [u,n] of entries)for(let i=0;i<Math.floor(n);i++){
+    const g=groups.reduce((best,x)=>x.personnel<best.personnel||x.personnel===best.personnel&&x.stacks<best.stacks?x:best,groups[0]);
+    g.units[u]=(g.units[u]||0)+1;g.stacks++;g.personnel+=menPerUnit(u);
+  }
+  for(const g of groups)g.ready=armyPersonnel({units:g.units,hp:army.hp},true);
+  return groups;
+}
+export function officerForceShare(state,army,id){
+  const groups=commandGroups(state,army),total=groups.reduce((n,g)=>n+g.personnel,0);
+  const g=groups.find(g=>g.officerId===id);return g&&total>0?g.personnel/total:0;
+}
+export function commandCoordinationPenalty(state,army){
+  const groups=commandGroups(state,army);
+  if(groups.length<=1||formationLabel(state,army)==='Levies')return 0;
+  const total=groups.reduce((n,g)=>n+g.personnel,0);if(!total)return 0;
+  // Only vacant subordinate commands incur a bounded coordination penalty.
+  return Math.min(8,8*groups.slice(1).filter(g=>!g.officerId).reduce((n,g)=>n+g.personnel,0)/total);
+}
+/** AI may fill vacant subordinate commands with existing reserve personnel only. */
+export function staffAiCommands(state){
+  const reserve=new Map();
+  for(const gp of Object.values(state.greatPeople||{}))if(gp.alive&&(!gp.role||gp.role==='none')&&!gp.assignment){
+    const list=reserve.get(gp.civId)||[];list.push(gp);reserve.set(gp.civId,list);
+  }
+  for(const list of reserve.values())list.sort((a,b)=>(b.commanderRank||1)-(a.commanderRank||1)||(b.xp||0)-(a.xp||0)||a.id.localeCompare(b.id));
+  for(const army of Object.values(state.armies||{})){
+    if(state.civilizations?.[army.owner]?.isPlayer||!army.generalId||!['Warband','Warhost','Legion','Army','Army Corps','Field Army'].includes(formationLabel(state,army)))continue;
+    const list=reserve.get(army.owner);if(!list?.length)continue;
+    const vacancies=commandGroups(state,army).slice(1).filter(g=>!g.officerId).length;
+    for(let i=0;i<vacancies&&list.length;i++)assignJuniorCommander(state,army.owner,army.id,list.shift().id);
+  }
 }
