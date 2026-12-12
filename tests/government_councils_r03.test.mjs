@@ -122,12 +122,25 @@ test('Realm displays government offices, real appointment orders and automation 
   const st = state('republic', 'future');
   const seat = unlockedGovernmentSeats(st, 'c')[0];
   assert.ok(seat);
-  const ui = { st, s: { playerId: 'c' }, player: () => st.civilizations.c };
-  const html = GameUI.prototype.vCouncil.call(ui);
-  assert.ok(html.includes(councilNameFor(st, 'c').toUpperCase()));
-  assert.ok(html.includes(councilSeatTitle(st, 'c', seat.id).toUpperCase()));
-  const orders = [...html.matchAll(/data-o='([^']+)'/g)].map(([, o]) => JSON.parse(o.replaceAll('&quot;', '"')));
-  assert.ok(orders.some(o => o.type === 'assign_council' && o.seatId === seat.id && o.gpId === 'b'));
-  assignCouncilSeat(st, 'c', seat.id, 'b');
-  assert.ok(!GameUI.prototype.vCouncil.call(ui).includes(`data-a="council-auto" data-seat="${seat.id}"`));
+  let appointmentHtml, appointmentClick, dispatched;
+  const ui = Object.assign(Object.create(GameUI.prototype), {
+    s: { state: st, playerId: 'c' },
+    campaignPageHtml: (_kind, body) => body,
+    probe: () => true,
+    order: order => { dispatched = order; },
+    modal: (_title, _subtitle, html) => {
+      appointmentHtml = html;
+      return { addEventListener: (_event, fn) => { appointmentClick = fn; }, remove() {} };
+    }
+  });
+  const html = ui.vCouncil();
+  assert.ok(html.toUpperCase().includes(councilNameFor(st, 'c').toUpperCase()));
+  assert.ok(html.toUpperCase().includes(councilSeatTitle(st, 'c', seat.id).toUpperCase()));
+  assert.ok(html.includes(`data-a="council-seat" data-seat="${seat.id}"`));
+  ui.onSheetClick({ target: { closest: () => ({ dataset: { a: 'council-seat', seat: seat.id } }) } });
+  assert.match(appointmentHtml, /data-seat-pick="b"/);
+  appointmentClick({ target: { closest: () => ({ dataset: { seatPick: 'b' } }) } });
+  assert.deepEqual(dispatched, { type: 'assign_council', seatId: seat.id, gpId: 'b' });
+  assert.ok(assignCouncilSeat(st, 'c', seat.id, 'b'));
+  assert.ok(!ui.vCouncil().includes(`data-a="council-auto" data-seat="${seat.id}"`));
 });
