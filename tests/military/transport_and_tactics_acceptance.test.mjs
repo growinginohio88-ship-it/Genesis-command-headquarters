@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { UNIT_BY_ID } from '../../honor-of-empires/web/src/data/rules.js';
-import { fleetTransportCapacity, transportFleetForVoyage } from '../../honor-of-empires/web/src/sim/sea.js';
+import { fleetTransportCapacity, fleetLiftPersonnel, armyLiftPersonnel, usedLiftPersonnel, transportFleetForVoyage } from '../../honor-of-empires/web/src/sim/sea.js';
 import { BATTLE_PLANS, setArmyBattlePlan } from '../../honor-of-empires/web/src/sim/war_depth.js';
 
-test('every ship lifts troops; dedicated transports carry the most', () => {
+test('legacy capacity remains readable; actual lift is measured in people', () => {
   assert.equal(UNIT_BY_ID.raft_transports?.transportCapacity, 2);
   assert.equal(UNIT_BY_ID.cog?.transportCapacity, 4);
   assert.equal(UNIT_BY_ID.amphib_assault_ship?.transportCapacity, 12);
@@ -13,6 +13,9 @@ test('every ship lifts troops; dedicated transports carry the most', () => {
   for (const u of Object.values(UNIT_BY_ID)) if (u.naval) assert.ok(u.transportCapacity >= 1, u.id + ' must lift troops');
   assert.ok(UNIT_BY_ID.galleon.transportCapacity > UNIT_BY_ID.ship_of_the_line.transportCapacity);
   assert.equal(fleetTransportCapacity({ units: { cog: 2, amphib_assault_ship: 1 } }), 20);
+  assert.equal(fleetLiftPersonnel({submarine:1}),50);assert.ok(fleetLiftPersonnel({troopship_convoy:1})>=armyLiftPersonnel({rifle_division:1}));
+  assert.ok(fleetLiftPersonnel({troopship_convoy:1})>fleetLiftPersonnel({battleship:1}));
+  for(const u of Object.values(UNIT_BY_ID))if(u.naval)assert.ok(u.transportPersonnel>0,u.id+' requires actual lift metadata');
 });
 
 test('a friendly transport fleet on the voyage route can lift a matching army', () => {
@@ -36,8 +39,10 @@ test('transport selection rejects insufficient lift, used lift, enemy fleets, an
 
   army.units = { spearmen: 2 };
   base.transportUsedTurn = 7;
-  base.transportUsed = 2;
+  base.transportUsed = 2; // old saves must not be allowed to double-use capacity
+  assert.equal(usedLiftPersonnel(base,7),fleetLiftPersonnel(base));
   assert.equal(transportFleetForVoyage(state, 'player', army, ['Z-route']), null);
+  base.transportUsedPersonnel=fleetLiftPersonnel(base);assert.equal(transportFleetForVoyage(state,'player',army,['Z-route']),null);
 
   base.transportUsedTurn = 6;
   base.transportUsed = 2;
@@ -89,3 +94,5 @@ test('battle-plan effects expose distinct attack, defence, siege, and casualty t
   assert.ok(BATTLE_PLANS.shock_assault.atkPct > 0);
   assert.ok(BATTLE_PLANS.shock_assault.casMult > 1);
 });
+
+test('a submarine cannot carry a division; a paid convoy can',()=>{const f={id:'f',owner:'player',territoryId:'Z-route',units:{submarine:1}},state={turn:7,armies:{f}};const army={units:{rifle_division:1}};assert.equal(transportFleetForVoyage(state,'player',army,['Z-route']),null);f.units={troopship_convoy:1};assert.equal(transportFleetForVoyage(state,'player',army,['Z-route']),f);});

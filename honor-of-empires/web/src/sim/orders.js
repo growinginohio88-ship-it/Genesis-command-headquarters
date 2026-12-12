@@ -1,3 +1,4 @@
+import { productionFacility, militaryProductionWork, canRefitPlatform } from './military_industry.js';
 /**
  * Orders: one schema for the player and the AI (architecture baseline §5).
  * Every order: { orderId, expectedTurn, civId, type, ...payload }.
@@ -15,7 +16,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetTransportCapacity, isEscortFleet } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -99,7 +100,7 @@ export function orderCost(state, o) {
 /** The best unit this one can be retrained into: walk its upgrade line as far as the nation's technology allows. */
 export function upgradeTarget(state, civId, unitId) {
   let cur = UNIT_BY_ID[unitId]?.upgradesTo, best = null; const seen = new Set();
-  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if ((!d.requires || knows(state, civId, d.requires)) && industrialProductionReady(state,civId,d)) best = d; cur = d.upgradesTo; }
+  while (cur && !seen.has(cur)) { seen.add(cur); const d = UNIT_BY_ID[cur]; if (!d) break; if ((!d.requires || knows(state, civId, d.requires)) && industrialProductionReady(state,civId,d) && canRefitPlatform(UNIT_BY_ID[unitId],d)) best = d; cur = d.upgradesTo; }
   return best;
 }
 function upgradeCost(state, o) {
@@ -386,10 +387,11 @@ function validateBody(o, state, civ, dup) {
       if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a))return 'Choose a compatible formation in this city';}
       if (u.needsHarbor && !hasHarbor(state, o.territoryId)) return `${u.name}s need a Harbor in this city`;
       if (u.coastal && !terr(o.territoryId)?.coastal) return `${u.name}s need a coastal city`;
+      const facility=productionFacility(state.cities[o.territoryId],u);if(facility)return facility;
       return true;
     }
     case 'upgrade_units': {
-      const from = UNIT_BY_ID[o.unitId]; if (!from?.upgradesTo) return 'No upgrade available';
+      const from = UNIT_BY_ID[o.unitId]; if(from?.naval||from?.air)return 'Build a new ship or aircraft; existing platforms cannot transform into new hulls'; if (!from?.upgradesTo) return 'No upgrade available';
       const next = UNIT_BY_ID[from.upgradesTo]; const to = upgradeTarget(state, o.civId, o.unitId);
       if (!to) return next && !industrialProductionReady(state,o.civId,next) ? 'Requires an operational Factory or Nanoforge in your nation' : `${next?.name||'Upgrade'} requires ${TECH_BY_ID[next?.requires]?.name||'further research'}`;
       const units = o.armyId ? state.armies[o.armyId]?.owner === o.civId && state.armies[o.armyId].units : ownsT(state, o.civId, o.territoryId) && state.cities[o.territoryId]?.garrison;
@@ -529,8 +531,8 @@ function validateBody(o, state, civ, dup) {
         if(civ.isPlayer&&!o.delegatedCommand&&o.stance!=='retreat'&&potential){
           const ready=f=>f.owner===o.civId&&activeNavalFleet(f)&&!f.order&&delegatedCommandActive(state,f)&&!f.lowSupply&&(f.morale??70)>=40&&!dup.any(p=>p.armyId===f.id||p.gpId===f.generalId);
           const fleet=Object.values(state.armies||{}).filter(ready);
-          const needed=unitCount(a.units);
-          const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetTransportCapacity(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
+          const needed=armyLiftPersonnel(a);
+          const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetLiftPersonnel(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
           const contested=potential.filter(blocked);
           const escort=!contested.length||fleet.some(f=>f!==lift&&isEscortFleet(f)&&contested.every(z=>findFleetPath(state,o.civId,f.territoryId,z)));
           if(needed>0&&lift&&escort)continue;
@@ -842,7 +844,7 @@ export function applyOrder(state, o, ctx) {
     case 'recruit': {
       const u = UNIT_BY_ID[o.unitId];
       if (u.years === 0) { const g = state.cities[o.territoryId].garrison; g[o.unitId] = (g[o.unitId] || 0) + (o.count || 1); if(o.toArmyId)attachTrainedRecruits(state,o.civId,o.territoryId,o.toArmyId,o.unitId,o.count||1); }
-      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: u.years, totalYears: u.years, ...(o.toArmyId?{toArmyId:o.toArmyId,recruitOwner:o.civId}:{}) });
+      else state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'unit', id: o.unitId, count: o.count || 1, yearsLeft: militaryProductionWork(u,o.count||1), totalYears: militaryProductionWork(u,o.count||1), ...(o.toArmyId?{toArmyId:o.toArmyId,recruitOwner:o.civId}:{}) });
       break;
     }
     case 'upgrade_units': {

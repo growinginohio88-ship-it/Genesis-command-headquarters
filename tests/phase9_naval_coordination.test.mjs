@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { coordinateVoyage } from '../honor-of-empires/web/src/sim/ai.js';
 import { terr, MAP } from '../honor-of-empires/web/src/sim/world.js';
-import { ZONES, zonesOf, voyagePath, voyageRange, canSailDeep, navalZoneBlocker } from '../honor-of-empires/web/src/sim/sea.js';
+import { ZONES, zonesOf, voyagePath, voyageRange, canSailDeep, navalZoneBlocker, armyLiftPersonnel, fleetLiftPersonnel } from '../honor-of-empires/web/src/sim/sea.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 function fixture(){
  const zone=[...ZONES.values()].find(z=>z.kind==='coastal'&&z.land.some(a=>z.land.some(b=>a!==b&&!terr(a).adj.includes(b))));
@@ -16,14 +16,14 @@ function fixture(){
 }
 test('same sea lift cannot be reserved twice beyond capacity',()=>{
  const {s,home,target,army,add}=fixture();
- const fleet=add('lift',home,{cog:1}),reserved=new Map(),assigned=new Set(),orders=[];
+ const fleet=add('lift',home,{cog:2}),reserved=new Map(),assigned=new Set(),orders=[];
  const opts={fleets:[fleet],reserved,assigned,emit:o=>{orders.push(o);return true;}};
  assert.equal(coordinateVoyage(s,army,target,opts).ready,true);
- assert.equal(reserved.get(fleet.id),3);
+ assert.equal(reserved.get(fleet.id),armyLiftPersonnel(army));
  assert.equal(coordinateVoyage(s,{...army,id:'second',units:{warriors:2}},target,opts).ready,false);
- assert.equal(reserved.get(fleet.id),3);assert.equal(orders.length,0);
+ assert.equal(reserved.get(fleet.id),armyLiftPersonnel(army));assert.equal(orders.length,0);
  assert.equal(coordinateVoyage(s,{...army,id:'third',units:{warriors:1}},target,opts).ready,true);
- assert.equal(reserved.get(fleet.id),4);
+ assert.equal(reserved.get(fleet.id),armyLiftPersonnel({warriors:4}));assert.ok(reserved.get(fleet.id)<=fleetLiftPersonnel(fleet));
 });
 test('only delegated player fleets stage; a real escort is sent to clear a blocked route',()=>{
  const {s,zone,home,target,army,add}=fixture();
@@ -42,7 +42,7 @@ test('only delegated player fleets stage; a real escort is sent to clear a block
 test('manual overseas objective can wait for an actual delegated escort without moving the army early',()=>{
  const {s,zone,home,target,army,add}=fixture();
  for(const z of zonesOf(home))add('hostile-'+z,z,{galley:2},false,'enemy');
- const lift=add('lift',home,{cog:1},true),escort=add('escort',home,{galley:2},false);
+ const lift=add('lift',home,{cog:2},true),escort=add('escort',home,{galley:2},false);
  const order={orderId:'manual',civId:'player',type:'army_move',armyId:army.id,targetId:target,stance:'attack'};
  assert.notEqual(validateOrder(order,s,[]),true);
  escort.auto=true;

@@ -5,10 +5,10 @@ import { BUILDINGS } from '../honor-of-empires/web/src/data/rules.js';
 import { buildingCardArt } from '../honor-of-empires/web/src/ui/art.js';
 
 const ASSET_DIR = 'honor-of-empires/web/src/assets/buildings';
-const EXPECTED_UNASSIGNED = ['airfield.webp', 'armory.webp', 'media_network.webp', 'power_grid.webp', 'proving_grounds.webp', 'rail_depot.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp'];
+const EXPECTED_UNASSIGNED = ['armory.webp', 'media_network.webp', 'power_grid.webp', 'proving_grounds.webp', 'rail_depot.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
-  assert.equal(BUILDINGS.length, 75); // 56 + 19 added in Build 1.1 (data/expansion_11.js)
+  assert.equal(BUILDINGS.length, 77); // MC-12 adds an Airfield and Naval Dockyard
   const used = new Set();
   for (const building of BUILDINGS) {
     const path = buildingCardArt(building);
@@ -26,3 +26,5 @@ test('legacy placeholder and unassigned building files are inventoried but no lo
   const unassigned = available.filter(file => !used.has(file)).sort();
   for (const file of EXPECTED_UNASSIGNED) assert.ok(unassigned.includes(file), `${file} should remain preserved but unused`);
 });
+
+test('MC-12 military facilities reuse the existing dedicated artwork',()=>{for(const [id,file] of [['airfield','airfield.webp'],['naval_dockyard','shipyard.webp']])assert.equal(buildingCardArt(BUILDINGS.find(b=>b.id===id)).split('/').pop(),file);});

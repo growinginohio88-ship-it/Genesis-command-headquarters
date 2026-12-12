@@ -161,7 +161,7 @@ export function setAirMission(state, civId, missionId) {
   if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };
   const known = state.research?.[civId]?.known || [];
   if (!known.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
-  if (missionId === 'bombing' && !known.includes('strategic_bombing')) return { ok: false, reason: 'Requires technology: Strategic Bombing' };
+  if (missionId === 'bombing' && !known.includes('strategic_bombing') && !known.includes('total_war')) return { ok: false, reason: 'Requires Total War or Strategic Bombing' };
   civ.airMission = missionId;
   return { ok: true, missionId };
 }
