@@ -63,7 +63,7 @@ export const UNREST = {
 };
 export const REBELS = {
   threshold: 25,      // below this, provinces may rise
-  localThreshold: 45, // a restless province (unintegrated, foreign, ungoverned, ungarrisoned) may rise when stability minus its local pressure falls below this
+  localThreshold: 50, // a restless province (unintegrated, foreign, ungoverned, ungarrisoned) may rise when stability minus its local pressure falls below this
   endAbove: 40,       // every revolt ends once stability is back here
   baseChance: 0.15, extraChance: 0.35, // per turn, rising as stability falls
   cooldown: 3,        // turns between new revolts in one nation
