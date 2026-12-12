@@ -15,10 +15,11 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.locator('#stage [data-open="panel-new"]').click();
   await page.locator('#stage-setup').waitFor({state:'visible'});
-  await page.locator('#difficulty-seg [data-diff="Grandmaster"]').click();
-  assert.equal(await page.locator('#difficulty-seg [data-diff="Grandmaster"]').getAttribute('aria-pressed'),'true');
-  await page.locator('#era-seg [data-era="renaissance"]').click();
-  assert.equal(await page.locator('#era-seg [data-era="renaissance"]').getAttribute('aria-pressed'),'true');
+  await page.locator('#difficulty-slider').fill('3');
+  assert.equal(await page.locator('#difficulty-choice-label').textContent(),'GRANDMASTER');
+  await page.locator('#era-slider').fill('4');
+  assert.match(await page.locator('#era-choice-label').textContent(),/RENAISSANCE/);
+  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS$/}).click();
   await page.locator('.setup-custom summary').click();
   const overflow=await page.locator('#stage-setup button, #stage-setup input, #stage-setup .setup-block').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2&&e.tagName!=='INPUT').map(e=>({text:e.textContent.trim().slice(0,90),scroll:e.scrollWidth,client:e.clientWidth})));
   assert.deepEqual(overflow,[],width+'x'+height+' horizontal overflow');
@@ -54,7 +55,7 @@ try{
   assert.equal(await page.locator('#era-nation-select').inputValue(),alternate);
   assert.equal(await page.locator('#chosen-name').textContent(),title);
   await page.locator('#stage-people [data-back="1"]').click();
-  await page.locator('#era-seg [data-era="ancient"]').click();
+  await page.locator('#era-slider').fill('0');
   await page.locator('#setup-next').click();
   assert.equal(await page.locator('#people-grid .people').count(),6);
   assert.equal(await page.locator('#era-nation-select option').count(),37);

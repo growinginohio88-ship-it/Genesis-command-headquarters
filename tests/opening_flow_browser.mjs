@@ -54,6 +54,26 @@ try{
   await page.screenshot({path:'opening-screens/'+tag+'-5-intro.png'});
   await page.locator('.modal:has(.opening-intro) button').filter({hasText:/^BEGIN$/}).click();
   assert.equal(await page.locator('.opening-intro').count(),0);
+  const advisor=page.locator('.modal:has(.hoe-advisor-choice)');
+  await advisor.waitFor({state:'visible'});
+  const body=advisor.locator('img');
+  await body.evaluate(img=>img.decode());
+  const expected=await page.evaluate(async()=>{const {advisorAsset}=await import('./src/ui/advisor.js');return advisorAsset(window.__ui.player(),'body');});
+  assert.equal(await body.getAttribute('src'),expected);
+  assert.equal(await body.evaluate(img=>img.naturalWidth),512);
+  await page.screenshot({path:'opening-screens/'+tag+'-advisor-welcome.png'});
+  if(era==='ancient'){
+    await advisor.getByRole('button',{name:'FULL GUIDANCE',exact:true}).click();
+    const card=page.locator('.hoe-advisor');await card.waitFor({state:'visible'});
+    await card.locator('img').evaluate(img=>img.decode());
+    assert.equal(await card.locator('img').evaluate(img=>img.naturalWidth),256);
+    assert.match(await card.innerText(),/STEP 1 \/ 9/);
+    await page.screenshot({path:'opening-screens/'+tag+'-advisor-guided.png'});
+    await card.getByRole('button',{name:'SKIP',exact:true}).click();
+    assert.match(await card.innerText(),/STEP 2 \/ 9/);
+    await card.getByRole('button',{name:'END GUIDE',exact:true}).click();
+    assert.equal(await card.count(),0);
+  }else await advisor.getByRole('button',{name:'OFF',exact:true}).click();
   assert.equal(await page.locator('.coach').count(),0);
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
   assert.equal(await page.locator('#t-play').isVisible(),true);
