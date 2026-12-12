@@ -242,7 +242,7 @@ export class MapView {
       if (this.dirty) { this.dirty = false; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending()) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
-      if (this.fxDirty || (moving && t - this.lastFx > 32)) {
+      if (this.fxDirty || (moving && t - this.lastFx > (this.fxAirPatrols?.length ? 15 : 32))) {   // aircraft move at 60 fps for smoothness
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }

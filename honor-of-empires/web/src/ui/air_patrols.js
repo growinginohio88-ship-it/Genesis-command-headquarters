@@ -15,7 +15,7 @@ import { depthSprite, silhouetteSprite } from './sprite_depth.js';
 
 export const MAX_PLANES = 12;
 /** Seconds a flight takes to cross its track, by aircraft kind. */
-export const TRANSIT = { prop: 6.2, jet: 4.0, orbital: 3.6 };
+export const TRANSIT = { prop: 14, jet: 10, orbital: 9 };
 
 /** Planes in a flight for the sector's air power: 1, 2 or 3. */
 export function planesFor(power) { return power >= 14 ? 3 : power >= 6 ? 2 : 1; }
@@ -23,19 +23,20 @@ export function planesFor(power) { return power >= 14 ? 3 : power >= 6 ? 2 : 1; 
 /** Small stable hash (0..1), so each sector has its own timing and tracks. */
 export function seedOf(id) { let h = 2166136261; for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296; }
 const frac = x => x - Math.floor(x);
+const smooth = x => x * x * (3 - 2 * x);
 
 /** The timing of a sector's sorties: one flight crosses (transit), then the sky is clear for a while (gap). */
 export function sortieTiming(site) {
   const seed = seedOf(site.id), transit = TRANSIT[site.kind] || TRANSIT.prop;
-  return { seed, transit, period: transit + 2.2 + seed * 2.8 };
+  return { seed, transit, period: transit + 4 + seed * 4 };
 }
 
 /** Track of flight `cycle` over the sector: centre line through the sector, heading, bow and side offset. */
 function track(site, cycle, seed, scale) {
   const r1 = frac(seed * 7.13 + cycle * 0.618), r2 = frac(seed * 3.71 + cycle * 0.414), r3 = frac(seed * 5.27 + cycle * 0.732);
   const dir = (cycle + Math.floor(seed * 2) + (site.side === 'enemy' ? 1 : 0)) % 2 ? -1 : 1;   // alternate sides of the front
-  const ang = (r1 - 0.5) * 0.55;                    // within ~±16° of level: the art is drawn side-on
-  return { dir, ang, bow: (r2 - 0.5) * 28 * scale, off: (r3 - 0.5) * 22 * scale, half: 150 * scale };
+  const ang = (r1 - 0.5) * 0.4;                     // within ~±11° of level: the art is drawn side-on
+  return { dir, ang, bow: (r2 - 0.5) * 22 * scale, off: (r3 - 0.5) * 22 * scale, half: 150 * scale };
 }
 
 /**
@@ -47,7 +48,7 @@ export function planePose(site, j, n, t, scale = 1) {
   const { seed, transit, period } = sortieTiming(site);
   const v = t + seed * period, cycle = Math.floor(v / period), u0 = (v - cycle * period) / transit;
   // wingmen trail the lead in echelon: a little behind and to alternate sides
-  const lag = j * 0.05, u = u0 - lag;
+  const lag = j * 0.035, u = u0 - lag;
   if (u < 0 || u > 1) return null;
   const tr = track(site, cycle, seed, scale);
   const cos = Math.cos(tr.ang), sin = Math.sin(tr.ang);
@@ -59,7 +60,7 @@ export function planePose(site, j, n, t, scale = 1) {
   const wing = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 13 * scale;
   const dx = q.x - pr.x, dy = q.y - pr.y, len = Math.hypot(dx, dy) || 1;
   const gx = p.x - dy / len * wing, gy = p.y + dx / len * wing * 0.5;
-  let alt = (30 + 4 * Math.sin(u * 5 + j)) * scale, strike = false;
+  let alt = (30 + 2.5 * Math.sin(u * 3 + j * 1.7)) * scale, strike = false;
   if (site.mission === 'cas' && j === 0) {             // shallow dive onto the sector, strike, climb away
     const d = Math.min(1, Math.max(0, (u - 0.18) / 0.5));
     alt *= 1 - 0.72 * Math.sin(Math.PI * d) ** 1.5;
@@ -69,8 +70,8 @@ export function planePose(site, j, n, t, scale = 1) {
   return {
     gx, gy, alt, facing,
     heading: Math.atan2(dy, Math.abs(dx)) * facing,    // nose up or down along the track
-    bank: tr.bow / (28 * scale) * 0.35 * tr.dir,         // lean into the curve
-    alpha: Math.min(1, u * 7, (1 - u) * 7),
+    bank: tr.bow / (22 * scale) * 0.3 * tr.dir,         // lean into the curve
+    alpha: smooth(Math.min(1, u * 6, (1 - u) * 6)),   // ease in and out at the ends of the track
     strike, cycle,
   };
 }
@@ -116,7 +117,7 @@ export function drawAirPatrols(ctx, sites, t, w, onStrike) {
     }
   }
   // contested sky: short tracer bursts from each side's planes at the nearest plane of the other side, when in range
-  if (Math.sin(t * 11) > 0.6) {
+  if (Math.sin(t * 7) > 0.7) {
     ctx.save(); ctx.lineWidth = 1;
     for (const a of poses) {
       if (!a.site.contested || a.alpha < 0.8) continue;

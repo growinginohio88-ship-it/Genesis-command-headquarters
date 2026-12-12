@@ -56,7 +56,7 @@ try {
   log.scene = scene;
   await page.waitForTimeout(1500);
   log.patrols = await page.evaluate(() => { const m = window.__mapView; m.draw(); return m.fxAirPatrols.length; });
-  for (let i = 0; i < 70; i++) { await page.screenshot({ path: `${out}/frame-${String(i).padStart(2, '0')}.png` }); await page.waitForTimeout(90); log.frames++; }
+  for (let i = 0; i < 70; i++) { await page.screenshot({ path: `${out}/frame-${String(i).padStart(2, '0')}.png` }); await page.waitForTimeout(170); log.frames++; }
   log.fxFrameMs = await page.evaluate(() => { const m = window.__mapView, t = []; for (let i = 0; i < 30; i++) { const a = performance.now(); m.drawFx(0.033, performance.now()); t.push(performance.now() - a); } t.sort((x, y) => x - y); return +t[15].toFixed(2); });
 } finally {
   await writeFile(`${out}/film.json`, JSON.stringify(log, null, 1));
