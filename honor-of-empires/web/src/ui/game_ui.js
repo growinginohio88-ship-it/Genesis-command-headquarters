@@ -329,7 +329,7 @@ export class GameUI {
     const d = { food: (y.food - y.foodUse - y.upkeepFood) * pace, wood: y.wood * pace, stone: y.stone * pace, gold: (y.gold - y.upkeepGold) * pace, influence: y.influence * pace, manpower: y.manpower * pace };
     this.root.dataset.era = this.player().eraId;
     const sheetHeader=this.$('sheet-title')?.parentElement;
-    if(sheetHeader)sheetHeader.style.setProperty('--phase9-era-header', `url("${eraBannerArt(this.player().eraId)}")`);
+    if(sheetHeader)sheetHeader.style.setProperty('--phase9-era-header', `url("${new URL(eraBannerArt(this.player().eraId), document.baseURI).href}")`);
     const hf = this.$('hud-flag'); if (hf) hf.innerHTML = flagSvg(this.player(), 'md');
     const si=strategicIncome(st,pid); const advanced=STRATEGIC.filter(x=>si.revealed.includes(x.id)).map(x=>x.id);
     this.resourceChoice ||= {common:'food',advanced:advanced[0]};
