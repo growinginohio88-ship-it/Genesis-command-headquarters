@@ -487,7 +487,17 @@ export function supportOf(units) {
     const cover = Math.min(1, c * (d.cover || 6) / Math.max(1, line));
     for (const [k, v] of Object.entries(d.support)) out[k] += v * cover;
   }
+  // Bound overlapping medical, siege and defensive support; obsolete variants
+  // cannot be stacked into immunity. Additional support can cover larger armies.
+  for(const [key,limit] of Object.entries({attackPct:45,defensePct:45,siegePct:85,airDefPct:100}))out[key]=Math.min(limit,Math.max(0,out[key]));
+  out.casualtyPct=Math.max(-55,Math.min(0,out.casualtyPct));
   return out;
+}
+/** B975-13: combined site protection has diminishing returns above 60%.
+ * Terrain remains important, and better defenses still improve protection. */
+export function siteDefenseBonus(raw) {
+  const n=Math.max(0,Number(raw)||0);
+  return Math.min(95,n<=60?n:60+(n-60)*0.35);
 }
 /** How a unit fares against a force: its role's counters, weighted by the enemy's make-up. */
 export function counterMult(role, vsShares) {
@@ -557,15 +567,13 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (!naval && !air) { const sp = supportOf(units); pct += attacking ? sp.attackPct : sp.defensePct; if (siege) pct += sp.siegePct; }
   if (general) { const g = TRAIT_BY_ID[general.trait]?.general || {}; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
   if (army?.juniorIds?.length) pct += juniorCommandersBonusPct(state, army, { attacking, siege });
-  if (!attacking && terrainId && !naval && terr(terrainId)) {
+  if (!attacking && terrainId && !naval && !air && terr(terrainId)) {
     const mt = terr(terrainId);
     const terrDef = { mountains: 30, woodland: 15, jungle: 20, plains: 0, desert: 5, arctic: 10 }[mt.terrain] || 0;
-    pct += terrDef + (PEOPLES[civ?.people]?.effects?.defenseTerrain?.[mt.terrain] || 0);
-  }
-  if (!attacking && walls) pct += walls * SIEGE.wallBonusPct;
-  if (!attacking && terrainId && !naval && !air) pct += fieldWorkDefensePct(state, terrainId, { attackerUnits: vs });
-  // Smithy (0.32 review): troops fighting in a territory with a Smithy are better armed (+10% defence)
-  if (!attacking && terrainId && !naval && !air && state.territories[terrainId]?.owner === civId) pct += territoryMods(state, terrainId).unitStrength || 0;
+    pct += siteDefenseBonus(terrDef + (PEOPLES[civ?.people]?.effects?.defenseTerrain?.[mt.terrain] || 0) +
+      (state.territories?.[terrainId]?.owner===civId ? fieldWorkDefensePct(state,terrainId,{attackerUnits:vs}) + (territoryMods(state,terrainId).unitStrength||0) : 0) +
+      (walls||0)*SIEGE.wallBonusPct);
+  } else if (!attacking && !naval && !air && walls) pct += siteDefenseBonus(walls*SIEGE.wallBonusPct);
   const doc = eraWarfareBonus(state, civId, units, { attacking, vs, naval, air });
   if (doc.pct) pct += doc.pct;
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
@@ -593,7 +601,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (hasOrbitalSupremacy(state, civId)) pct += 15;
   }
-  return s * (1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
+  return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
 
 export const unitCount = (units) => Object.values(units || {}).reduce((a, b) => a + b, 0);

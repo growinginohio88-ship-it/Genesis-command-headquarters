@@ -1335,8 +1335,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const trainedCommanders=new Set();
   for (const army of att) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s, army.owner, "telegraph") && knows(s, army.owner, "trench_warfare") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
-    applyArmyCasualties(army, (attackerAhead ? winLoss : loseLoss) * aMed * mult);
-    applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? winLoss : loseLoss, won: attackerAhead, encircled: aEnc });
+    const loss=clamp((attackerAhead ? winLoss : loseLoss)*aMed*mult,0.02,0.95);
+    applyArmyCasualties(army,loss);
+    applyCombatOutcome(s, army, { casualtyShare: loss, won: attackerAhead, encircled: aEnc });
     if (unitCount(army.units) > 0) {
       grantArmyExperience(army, attackerAhead, 0.7 + ratio,aTraining);
       if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,attackerAhead,aTraining);trainedCommanders.add(army.generalId);}
@@ -1344,8 +1345,9 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   }
   for (const army of def) {
     const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s, army.owner, "telegraph") && knows(s, army.owner, "trench_warfare") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
-    applyArmyCasualties(army, (attackerAhead ? loseLoss : winLoss) * dMed * mult);
-    applyCombatOutcome(s, army, { casualtyShare: attackerAhead ? loseLoss : winLoss, won: !attackerAhead, encircled: dEnc });
+    const loss=clamp((attackerAhead ? loseLoss : winLoss)*dMed*mult,0.02,0.95);
+    applyArmyCasualties(army,loss);
+    applyCombatOutcome(s, army, { casualtyShare: loss, won: !attackerAhead, encircled: dEnc });
     if (unitCount(army.units) > 0) {
       grantArmyExperience(army, !attackerAhead, 0.7 + ratio,dTraining);
       if(army.generalId&&!trainedCommanders.has(army.generalId)){grantCommanderExperience(s,army,!attackerAhead,dTraining);trainedCommanders.add(army.generalId);}
@@ -1471,9 +1473,9 @@ export function tacticOf(s, army, units) {
   if (commanded && tacticEligibility(s, army, commanded) === true) return commanded;
   if (army.tactic && tacticEligibility(s, army, army.tactic) === true) return army.tactic;
   if (isFleet(army)) return tacticsFor(s, army).find(([id]) => tacticEligibility(s, army, id) === true)?.[0] || null;
-  if (s.civilizations[army.owner]?.isPlayer) return 'hold';
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
-  return m >= 0.4 ? 'charge' : rg >= 0.4 ? 'skirmish' : (hashString(army.id) % 2 ? 'flank' : 'hold');
+  const preferred=s.civilizations[army.owner]?.isPlayer?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold');
+  return tacticEligibility(s,army,preferred)===true?preferred:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
 }
 export function tacticMult(mine, theirs, units, defending) {
   const tactic = TACTICS[mine];

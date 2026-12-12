@@ -23,7 +23,7 @@ export const BATTLE_PLANS = {
   flank_encircle: {
     id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻', requires: 'chivalry',
     atkPct: 16, cavArmorBonus: 8, defPct: -5, siegePct: 0, casMult: 1.15,
-    desc: '+16% attack (+24% with Cavalry/Armor), −5% defence, +15% casualties.',
+    desc: '+16% attack (up to +24% with Cavalry/Armor share), −5% defence, +15% casualties.',
   },
   hold_line: {
     id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',
@@ -141,6 +141,7 @@ export function setArmyBattlePlan(state, civId, armyId, planId) {
   if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!BATTLE_PLANS[planId]) return { ok: false, reason: 'Unknown battle plan.' };
   const plan = BATTLE_PLANS[planId];
+  if(planId!=='standard' && Object.entries(a.units||{}).some(([u,n])=>n>0&&(UNIT_BY_ID[u]?.naval||UNIT_BY_ID[u]?.air)))return {ok:false,reason:'Land battle plans do not apply to fleets or air groups.'};
   if (plan.requires && !state.research?.[civId]?.known?.includes(plan.requires)) return { ok: false, reason: `Requires ${plan.requires.replaceAll('_', ' ')}.` };
   a.battlePlan = planId;
   return { ok: true, summary: `${a.name} battle plan set to ${plan.name}.` };

@@ -362,8 +362,14 @@ export function airCombatLossShare(ownPower, enemyPower, baseLoss = 0.06) {
 export function combatReadinessMultiplier(state, armies) {
   const list = (armies || []).filter(Boolean);
   if (!list.length) return 1;
-  const average = list.reduce((sum, army) => sum + combatResolveForArmy(state, army), 0) / list.length;
-  return 0.80 + average * 0.002;
+  let sum=0,weight=0;
+  for(const army of list){
+    const power=Object.entries(army.units||{}).reduce((n,[id,count])=>{
+      const u=UNIT_BY_ID[id];return n+(u?Math.max(0,count||0)*Math.max(0,Math.min(1,army.hp?.[id]??1))*Math.max(1,(u.attack||0)+(u.defense||0)):0);
+    },0);
+    sum+=power*combatResolveForArmy(state,army);weight+=power;
+  }
+  return weight?0.80+(sum/weight)*0.002:1;
 }
 
 export const COMBAT_PHASE_LABELS = Object.freeze({engagement:'Engagement',opening:'Opening',main_engagement:'Main engagement',maneuver:'Maneuver',resolution:'Resolution',air_detection:'Detection',air_interception:'Interception',air_engagement:'Engagement',air_recovery:'Return to base',orbital_detection:'Tracking',orbital_contest:'Supremacy contest',orbital_strike:'Fleet exchange',orbital_recovery:'Recovery'});
