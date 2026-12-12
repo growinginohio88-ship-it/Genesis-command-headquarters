@@ -55,6 +55,30 @@ try{
  const slider=page.locator('[data-rec-qty]:not([disabled])').first();await slider.waitFor({state:'visible'});await slider.evaluate(el=>{el.value=el.max;el.dispatchEvent(new Event('input',{bubbles:true}));});assert.match(await slider.locator('..').innerText(),/soldiers|ships|air units/);await shot('08-recruitment');
  await nav('diplomacy');await visible('#sheet-tabs.phase6-folder-tabs');assert.equal(await page.locator('#sheet-tabs [data-tab="all"]').innerText(),'NATIONS');assert.equal(await page.locator('#sheet-tabs [data-tab="trade"],#sheet-tabs [data-tab="neighbours"]').count(),0);await shot('09-diplomacy');
  await page.setViewportSize({width:360,height:780});await nav('realm');await verifyRails();await shot('10-portrait-realm');await page.setViewportSize({width:780,height:360});await nav('realm');await verifyRails();
+
+ // Exercise the real battle modal on isolated presentation fixtures, never the saved campaign.
+ for(const [profile,tech,era,naval] of [['simple','archery','ancient',false],['commanded','chivalry','medieval',false],['industrial','telegraph','industrial',false],['networked','neural_networks','future',false],['naval_advanced','radar','modern',true]]){
+   const expected=await page.evaluate(async ({profile,tech,era,naval})=>{
+     const u=window.__ui, st=structuredClone(u.st), pid=u.s.playerId;
+     const enemy=Object.keys(st.civilizations).find(id=>id!==pid&&st.civilizations[id].alive);
+     const {combatPhases,BATTLE_PHASES}=await import('/src/sim/combat_operations.js');
+     const phases=combatPhases(profile), phase=phases[Math.min(1,phases.length-1)], next=phases[Math.min(2,phases.length-1)];
+     for(const id of [pid,enemy]){st.civilizations[id].eraId=era;st.research[id].known=[tech];}
+     const territoryId=Object.values(st.territories).find(t=>t.owner===pid).id;
+     const key='qa-visual-'+profile;
+     st.activeEngagements={[key]:{key,territoryId,naval,attackerId:pid,defenderId:enemy,attackerArmyIds:[],defenderArmyIds:[],deployedAttacker:1000,deployedDefender:1000,rounds:2,cycle:1,phase,nextPhase:next,phaseDepth:phases.length,combatProfile:profile,battleDays:30,log:[{round:2,phase}],visualCues:{trenches:profile==='industrial'?2:0}}};
+     const qa=Object.create(u);Object.defineProperty(qa,'st',{value:st});qa.setPlay=()=>{};qa.openEngagementModal(key);
+     return {count:phases.length,label:BATTLE_PHASES[phase].name,next:BATTLE_PHASES[next].name};
+   },{profile,tech,era,naval});
+   await visible('.engagement-modal .eng-phase-rail');
+   assert.equal(await page.locator('.engagement-modal .eng-phase-step').count(),expected.count);
+   assert.ok((await page.locator('.engagement-modal .eng-phase-step.current').innerText()).includes(expected.label));
+   assert.ok((await page.locator('.engagement-modal .eng-phase-brief').innerText()).includes(expected.next));
+   const assets=await page.locator('.engagement-modal .hoe-tactical-visual svg image').evaluateAll(async els=>Promise.all(els.map(async el=>{const url=el.getAttribute('href'),img=new Image();img.src=url;try{await img.decode();return {url,ok:img.naturalWidth>0};}catch{return {url,ok:false};}})));
+   assert.ok(assets.length&&assets.every(a=>a.ok),JSON.stringify(assets));
+   await shot('battle-'+profile);
+   await page.locator('[data-engage-close]').click();
+ }
  // Compare era skins visually against the same real page without modifying the saved campaign.
  for(const era of ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future']){
   await page.locator('#game').evaluate((e,era)=>e.dataset.era=era,era);
