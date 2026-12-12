@@ -40,6 +40,11 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
     rivalsAlive = Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId).length;
   }
   const domPct = (owned / Math.max(1, inhabited)) * 100;
+  const difficulty=state.meta?.settings?.difficulty??state.settings?.difficulty??'Classic';
+  // Difficulty adjusts player objectives, not rival rules or hidden economic bonuses.
+  const tier=civId===state.playerCivilizationId?difficulty:'Classic';
+  const scale=({Story:.85,Classic:1,Legendary:1.15,Grandmaster:1.3})[tier]??1;
+  const dominationGoal=Math.round(30*scale), influenceGoal=Math.round(120*scale);
 
   const sp = state.space?.[civId] || { colonies: [], done: [] };
   const arrived=(sp.colonies||[]).filter(c=>SPACE_BODY_BY_ID[c.body]&&!SPACE_BODY_BY_ID[c.body].station&&(c.arriveTurn||0)<=(state.turn||0));
@@ -76,8 +81,8 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const developedGoal=futureStart?6:lateStart?4:0,interstellarGoal=futureStart?2:lateStart?1:0;
   const share=(n,goal)=>goal?Math.min(1,n/goal):1;
   const exodusProgress=lateStart?40*share(activeColonies,colonyGoal)+30*share(megas,megaGoal)+20*share(developedColonies,developedGoal)+10*share(interstellarColonies,interstellarGoal):60*share(activeColonies,colonyGoal)+40*share(megas,megaGoal);
-  const wonderGoal=lateStart?7:5, legacyGoal=lateStart?3500:LEGACY_SCORE_TARGET;
-  const allianceGoal=lateStart?60:45;
+  const wonderGoal=Math.ceil((lateStart?7:5)*scale), legacyGoal=Math.round((lateStart?3500:LEGACY_SCORE_TARGET)*scale);
+  const allianceGoal=Math.min(90,Math.round((lateStart?60:45)*scale));
   const futureReady=civ.eraId==='future';
   const exodusWon=futureReady&&activeColonies>=colonyGoal&&megas>=megaGoal&&developedColonies>=developedGoal&&interstellarColonies>=interstellarGoal;
   const survivedExtinction = !!state.doomsday?.extinct && (sp.colonies || []).some(c => (c.arriveTurn || 0) <= (state.turn || 0) && SPACE.survivesExtinction(c.body));
@@ -95,9 +100,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'domination',
       name: 'Imperial Domination',
       icon: '⚔',
-      pct: owned>0 && rivalsAlive === 0 ? 100 : Math.min(domPct >= 30 ? 100 : 99, Math.round((domPct / 30) * 100)),
-      detail: `${owned} provinces (${domPct.toFixed(1)}% / 30% goal)`,
-      won: owned>0 && (domPct >= 30 || rivalsAlive === 0),
+      pct: owned>0 && rivalsAlive === 0 ? 100 : Math.min(domPct >= dominationGoal ? 100 : 99, Math.round((domPct / dominationGoal) * 100)),
+      detail: `${owned} provinces (${domPct.toFixed(1)}% / ${dominationGoal}% goal)`,
+      won: owned>0 && (domPct >= dominationGoal || rivalsAlive === 0),
     },
     {
       id: 'exodus',
@@ -119,9 +124,9 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
       id: 'diplomatic',
       name: 'World Hegemony',
       icon: '🕊',
-      pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= 120 ? 100 : 99, Math.round(((Math.min(allianceGoal, dipPct) / allianceGoal) * 70) + ((Math.min(120, inf) / 120) * 30))),
-      detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/120 Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
-      won: living.length>0 && worldOk && dipPct >= allianceGoal && inf >= 120,
+      pct: Math.min(worldOk && dipPct >= allianceGoal && inf >= influenceGoal ? 100 : 99, Math.round(((Math.min(allianceGoal, dipPct) / allianceGoal) * 70) + ((Math.min(influenceGoal, inf) / influenceGoal) * 30))),
+      detail: `${dipPct.toFixed(1)}%/${allianceGoal}% allies & vassals · ${inf.toFixed(1)}/${influenceGoal} Influence${worldOk ? '' : ' · the world must reach the Modern era'}`,
+      won: living.length>0 && worldOk && dipPct >= allianceGoal && inf >= influenceGoal,
     },
   ];
 
