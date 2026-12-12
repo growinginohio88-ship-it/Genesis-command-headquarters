@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {enterExile,viableColonies,validateReturn,returnCost,applyReturn,advanceExiles,restoreFromExile,RETURN_EVENT_TITLES} from '../honor-of-empires/web/src/sim/exile.js';
+import {enterExile,viableColonies,validateReturn,returnCost,applyReturn,advanceExiles,restoreFromExile,returnTargets,RETURN_EVENT_TITLES} from '../honor-of-empires/web/src/sim/exile.js';
 import {UNIT_BY_ID} from '../honor-of-empires/web/src/data/rules.js';
 import {eventStillSrc} from '../honor-of-empires/web/src/ui/event_art.js';
 import {applyOrder,validateOrder} from '../honor-of-empires/web/src/sim/orders.js';
@@ -62,4 +62,23 @@ test('real campaign final territorial capture preserves the exiled player, save/
  const advanced=await session.endTurn();assert.equal(advanced.advanced,true,advanced.reason);
  assert.equal(session.state.civilizations[id].alive,true);
  assert.equal(session.state.civilizations[id].exile.capitalBody,'moon');
+});
+
+test('return list retains homeland and surfaces accessible landings beyond the original twelve',()=>{
+ const s=fixture();
+ const ids=MAP.ids.filter(id=>id!==tid).slice(0,16).sort((a,b)=>String(a).localeCompare(String(b)));
+ s.civilizations.w={id:'w',alive:true,eraId:'future'};
+ s.diplomacy['c|w']={status:'war'};
+ s.research.e.known=['orbital_mechanics','starfighters'];
+ s.space.e={colonies:[{body:'moon',level:3,arriveTurn:0,units:{starfighter_wing:100}}],done:[]};
+ s.claims={c:{}};
+ for(const [i,id] of ids.entries()){
+   s.territories[id]={id,owner:i===ids.length-1?'w':'e',pop:1};
+   s.claims.c[id]={since:1};
+ }
+ assert.equal(enterExile(s,pid,tid),true);
+ const targets=returnTargets(s,pid);
+ assert.equal(targets[0].id,tid);
+ assert.equal(targets[1].id,ids.at(-1));
+ assert.equal(targets.length,12);
 });

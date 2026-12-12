@@ -9,11 +9,11 @@ import { TECHS, UNITS } from '../honor-of-empires/web/src/data/rules.js';
 import { FAITHS } from '../honor-of-empires/web/src/data/faiths.js';
 import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/future.js';
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
-import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
+import { realmYield, unitCost } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
-import { orbitalPower } from '../honor-of-empires/web/src/sim/galactic_war.js';
+import { orbitalPower, hasOrbitalSupremacy } from '../honor-of-empires/web/src/sim/galactic_war.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
 
 const scenarios=[
@@ -33,6 +33,7 @@ function metrics(s){
  const cities=Object.entries(st.cities).filter(([tid])=>st.territories[tid]?.owner===id).map(([,x])=>x);
  return {turn:st.turn,alive:c.alive,era:c.eraId,territories:owned.length,population:owned.reduce((n,t)=>n+(t.pop||0),0),
   stability:c.stability,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:structuredClone(r),
+  budget:c.alive?(()=>{const y=realmYield(st,id);return {income:y.gold,upkeep:y.upkeepGold,net:y.gold-y.upkeepGold,trade:y.trade};})():null,
   techs:st.research[id]?.known?.length||0,rpPerTurn:c.alive?researchPointsPerTurn(st,id,realmYield(st,id)):0,exile:c.exile?structuredClone(c.exile):null,returnHistory:c.lastReturnToEarth||null,buildings:cities.flatMap(x=>x.buildings||[]),
   armyUnits:Object.values(st.armies).filter(a=>a.owner===id).reduce((n,a)=>n+Object.values(a.units||{}).reduce((a,b)=>a+b,0),0),
   garrisonUnits:cities.reduce((n,c)=>n+Object.values(c.garrison||{}).reduce((a,b)=>a+b,0),0),
@@ -69,7 +70,17 @@ async function campaign(cfg,plan){
   // This measures economic specialization rather than undefended elimination.
   if((plan==='trade'||plan==='production')&&turn%4===1&&st.territories[cap]?.owner===id){
     const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.support&&!u.levy&&(!u.requires||R.known.includes(u.requires))).sort((a,b)=>(b.defense||0)-(a.defense||0));
-    for(const u of units)if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'home-defense'))break;
+    const budget=realmYield(st,id),gold=st.resources[id]?.gold||0;
+    const wartime=Object.entries(st.diplomacy||{}).some(([k,r])=>k.split('|').includes(id)&&r.status==='war');
+    const garrison=Object.values(st.cities[cap]?.garrison||{}).reduce((a,b)=>a+b,0);
+    // Preserve a working treasury for nonmilitary investment; use cheaper troops
+    // when appropriate instead of bankrupting the realm by buying every four turns.
+    const reserve=wartime?Math.max(50,budget.upkeepGold*3):Math.max(120,budget.upkeepGold*6);
+    if(garrison<(wartime?10:5))for(const u of units){
+      const cost=unitCost(st,id,u.id).gold||0;
+      if(gold-cost<reserve||(!wartime&&budget.gold-budget.upkeepGold<(u.upkeep?.gold||0)*0.6))continue;
+      if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'home-defense'))break;
+    }
   }
   if(plan==='trade'){
    build(['stock_exchange','market','harbor']);
@@ -140,14 +151,26 @@ async function campaign(cfg,plan){
     if(base&&base.arriveTurn<=st.turn&&turn%3===1){
       const rival=st.territories[c.exile.targetId||c.exile.homeTerritory]?.owner;
       if(!rival||orbitalPower(st,id)<=orbitalPower(st,rival)*1.1){
-        for(const unitId of COLONY_UNITS.slice().reverse())if(submit({type:'recruit_colony',bodyId:base.body,unitId},'exile-orbital-defense'))break;
+        for(const col of sp?.colonies||[]){
+          if(col.arriveTurn>st.turn||col.level<2)continue;
+          if(COLONY_UNITS.slice().reverse().some(unitId=>submit({type:'recruit_colony',bodyId:col.body,unitId},'exile-orbital-defense')))break;
+        }
       }
     }
     const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel');
     const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
     const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
     options.sort((a,b)=>(priority[a.type]??9)-(priority[b.type]??9));
-    for(const o of options){if((o.type==='rte_launch'||o.type==='rte_target')&&ground<2)continue;if(o.type==='rte_target'&&c.exile.targetId===o.territoryId&&c.exile.targetOwner===st.territories[o.territoryId]?.owner)continue;if(submit(o,o.type))break;}
+    for(const o of options){
+      if((o.type==='rte_launch'||o.type==='rte_target')&&ground<2)continue;
+      if(o.type==='rte_withdraw')continue; // the expedition must resolve its normal combat first
+      if(o.type==='rte_target'){
+        const owner=st.territories[o.territoryId]?.owner;
+        if(!hasOrbitalSupremacy(st,id,owner))continue;
+        if(c.exile.targetId===o.territoryId&&c.exile.targetOwner===owner)continue;
+      }
+      if(submit(o,o.type))break;
+    }
    }
    if(plan==='infrastructure'){
     for(const p of MEGAPROJECTS)if(submit({type:'build_megaproject',projectId:p.id},'megaproject'))break;

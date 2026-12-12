@@ -43,7 +43,12 @@ function targetLegal(s,id,tid){
 }
 export function returnTargets(s,id){
  const ex=s.civilizations[id]?.exile;if(!ex)return [];
- return Object.values(s.territories||{}).filter(t=>targetLegal(s,id,t.id)===true).sort((a,b)=>Number(b.id===ex.homeTerritory)-Number(a.id===ex.homeTerritory)||String(a.id).localeCompare(String(b.id))).slice(0,12);
+ // Preserve the homeland as an option, then prioritize legal targets with
+ // actual orbital access. Otherwise the 12-item cap can hide every viable landing.
+ const access=new Map();
+ const targets=Object.values(s.territories||{}).filter(t=>targetLegal(s,id,t.id)===true);
+ for(const t of targets)if(!access.has(t.owner))access.set(t.owner,hasOrbitalSupremacy(s,id,t.owner));
+ return targets.sort((a,b)=>Number(b.id===ex.homeTerritory)-Number(a.id===ex.homeTerritory)||Number(access.get(b.owner))-Number(access.get(a.owner))||String(a.id).localeCompare(String(b.id))).slice(0,12);
 }
 export function returnCost(s,o){
  const ex=s.civilizations[o.civId]?.exile;
