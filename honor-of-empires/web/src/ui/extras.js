@@ -1,6 +1,6 @@
 /* Ambitions, the chronicle, the Empire Handbook and coach marks (0.20). Pure data and small helpers; game_ui.mjs draws them.
    Missions are optional goals read live from the state; claimed rewards are recorded per nation. */
-import { TECHS } from '../data/rules.js';
+import { TECHS, ERAS } from '../data/rules.js';
 import { knows } from '../sim/effects.js';
 import { pairKey } from '../sim/util.js';
 import { legacyScoreForCiv } from '../sim/legacy_score.js';
@@ -28,7 +28,21 @@ export const AMBITIONS = [
   { id: 'destiny_steward', name: 'Destiny: Steward of Earth', hint: 'Lead disarmament treaties and keep the Doomsday Clock safe.', progress: (st, p) => [Object.keys(st.doomsday?.treaties || {}).length, 3] },
   { id: 'destiny_exodus', name: 'Destiny: Starfaring Exodus', hint: 'Establish 3 off-world colonies across the Moon, Mars, and the stars.', progress: (st, p) => [(st.space?.[p]?.colonies || []).filter(c => c.body !== 'orbit' && c.arriveTurn <= st.turn).length, 3] },
 ];
-export function ambitionState(st, pid) { return AMBITIONS.map(a => { const [have, need] = a.progress(st, pid); return { ...a, reward:a.reward||{gold:20,food:10}, have: Math.min(have, need), need, done: have >= need, claimed:!!st.civilizations[p]?.missionClaims?.[a.id] }; }); }
+export function ambitionState(st, pid) {
+  const civ=st.civilizations[pid], eraId=civ.eraId||st.calendar.eraId;
+  const age=Math.max(0,ERAS.findIndex(e=>e.id===eraId));
+  const council=Object.entries(st.councils?.[pid]||{}).filter(([,person])=>!!person);
+  const goals=[
+    {name:'Develop the realm',hint:'Increase the number of territories under your banner.',reward:{gold:25,food:15},progress:(s,p)=>[mine(s,p).length,5+age*3]},
+    {name:'Build a strong army',hint:'Maintain several active formations.',reward:{gold:20,food:20},progress:(s,p)=>[Object.values(s.armies||{}).filter(a=>a.owner===p).length,2+age]},
+    {name:'Advance knowledge',hint:'Research technologies to strengthen your nation.',reward:{influence:8},greatPersonReward:true,progress:(s,p)=>[techCount(s,p),8+age*6]},
+  ];
+  const proposed=council.map(([seat],i)=>({...goals[i%goals.length],id:'council_'+eraId+'_'+seat,seat}));
+  return [...AMBITIONS,...proposed].map(a=>{
+    const [have,need]=a.progress(st,pid);
+    return {...a,reward:a.reward||{gold:20,food:10},have:Math.min(have,need),need,done:have>=need,claimed:!!civ.missionClaims?.[a.id]};
+  });
+}
 
 /** "Legacy": a plain tally of what the nation has made, for the chronicle screen. Not a win condition. */
 export function legacyOf(st, pid) {
