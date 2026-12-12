@@ -58,7 +58,7 @@ async function campaign(cfg,plan){
   const owned=Object.values(st.territories).filter(t=>t.owner===id);
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
-  if(!R.current || (c.exile && !R.known.includes('orbital_logistics') && R.current!=='orbital_logistics')){
+  if(!R.current || (c.exile && !R.known.includes('orbital_logistics') && R.current!=='orbital_logistics' && !(R.queue||[]).includes('orbital_logistics'))){
    const priority=c.exile?['orbital_logistics','starfighters','powered_armour','fusion_drive']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
