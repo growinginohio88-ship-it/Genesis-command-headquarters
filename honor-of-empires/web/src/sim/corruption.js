@@ -1,4 +1,4 @@
-import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_TECHS,CORRUPTION_LAW_MODS,CORRUPTION_EVENTS } from '../data/corruption.js';
+import { CORRUPTION_GOVERNMENTS,CORRUPTION_CULTURES,CORRUPTION_FAITHS,CORRUPTION_FAITH_PRACTICES,CORRUPTION_TECHS,CORRUPTION_LAW_MODS,CORRUPTION_EVENTS } from '../data/corruption.js';
 import { FAITH_BY_ID } from '../data/faiths.js';
 import { hashString } from './util.js';
 const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
@@ -19,6 +19,7 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  const gov=CORRUPTION_GOVERNMENTS[c.government]||[6,'patronage','administrative oversight'];
  const culture=CORRUPTION_CULTURES[c.people];
  const faith=CORRUPTION_FAITHS[FAITH_BY_ID[c.faith]?.family];
+ const practice=CORRUPTION_FAITH_PRACTICES[c.faith];
  push('Institutional baseline',6);
  push('Government vulnerability',gov[0]);
  push('Instability',Math.max(0,75-(c.stability??60))*.55);
@@ -42,7 +43,10 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  if(faith){
    const institutions=land.filter(t=>t.faithInstitution).length;
    const clergy=Object.values(s.greatPeople||{}).filter(p=>p.civId===id&&p.alive!==false&&p.role==='clergy').length;
-   push('Faith: '+faith[0],-(known.has(faith[2])?2:0)-Math.min(6,institutions/n*5+clergy*.5));
+   push('Faith: '+(practice?.[0]||faith[0]),-(known.has(practice?.[1]||faith[2])?2:0)-Math.min(6,institutions/n*5+clergy*.5));
+   const stance=s.religion?.[id]?.stance;
+   if(stance==='tolerance')push('Independent community oversight',-2);
+   if(stance==='orthodoxy'&&institutions>0)push('Central institutional oversight',-2);
  }
  if(known.has('code_of_laws'))push('Government: '+gov[2],-3);
  if(c.exile)push('Exile administration',-3);
@@ -60,14 +64,17 @@ export function advanceCorruption(s,id,admin,mods,owned,news){
  const p=corruptionPressure(s,id,admin,mods,owned);
  // Slow accumulation and faster recovery; no automatic transfer to conquered states.
  const before=corruptionOf(s,id),level=round(clamp(before+clamp((p.target-before)*.16,-3,2)));
- c.corruption={...prev,level,target:p.target,rows:p.rows,lastTurn:now};
+ c.corruption={...prev,level,target:p.target,lastTurn:now};
+ // The full cause breakdown is derived on demand rather than bloating every save.
+ delete c.corruption.rows;
  if(c.corruption.scandal?.until<=now)delete c.corruption.scandal;
  const mode=s.settings?.eventsMode??s.meta?.settings?.eventsMode??'Standard';
  if(c.corruption.scandal||now-(prev.lastScandal??-100)<12)return;
  const roll=(hashString([s.meta?.seed??0,now,id,'integrity'].join('|'))>>>0)/4294967296;
  if(roll>=corruptionRisk(c.stability,level,mode))return;
  const domains=[...Object.keys(CORRUPTION_EVENTS),...p.domains,...p.domains].filter(k=>CORRUPTION_EVENTS[k]);
- const k=domains[(hashString(id+'|'+now+'|sector')>>>0)%domains.length], [title,sector]=CORRUPTION_EVENTS[k];
+ const eligible=domains.filter(k=>k!=='faith'||c.faith);
+ const k=eligible[(hashString(id+'|'+now+'|sector')>>>0)%eligible.length], [title,sector]=CORRUPTION_EVENTS[k];
  c.corruption.scandal={id:k,title,sector,since:now,until:now+6};
  c.corruption.lastScandal=now;c.corruption.level=round(clamp(level+2));
  news?.({kind:'politics',text:title+' in '+(c.displayName||'the realm')+'. Temporary inefficiency for 6 turns; investigate, reform or allow it to expire.',civIds:[id],importance:c.isPlayer?2:0});

@@ -190,7 +190,7 @@ export function aiLawChoice(state, civId) {
   for (const l of LAWS) {
     if (active.includes(l.id)) continue;
     if (canEnactLaw(state, civId, l.id) !== true) continue;
-    const v = aiValueOfEffects(state, civId, {...l.effects,corruptionResistance:(l.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[l.id]||0)}) - lawsReplacedBy(state, civId, l.id).reduce((a, x) => a + aiValueOfEffects(state, civId, LAW_BY_ID[x]?.effects), 0);
+    const v = aiValueOfEffects(state, civId, {...l.effects,corruptionResistance:(l.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[l.id]||0)}) - lawsReplacedBy(state, civId, l.id).reduce((a, x) => a + aiValueOfEffects(state, civId, {...LAW_BY_ID[x]?.effects,corruptionResistance:(LAW_BY_ID[x]?.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[x]||0)}), 0);
     if (v > 4 && (!best || v > best.v)) best = { lawId: l.id, on: true, v };
   }
   return best ? { lawId: best.lawId, on: true } : null;

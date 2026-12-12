@@ -24,6 +24,24 @@ export const CORRUPTION_FAITHS=Object.freeze({
  iranic:['ethical administration','faith','philosophy'],east_asian:['ethical scholarship','research','civil_service'],
  secular:['public accountability','research','printing_press']
 });
+// Each faith has a distinct institutional practice. All use the same maximum
+// oversight bonus; access depends on historical institutions and research, not identity.
+export const CORRUPTION_FAITH_PRACTICES=Object.freeze({
+ REL_ANIMISM:['elders as witnesses','elders_council'],REL_SKY_FATHER:['oath and muster records','elders_council'],
+ REL_EARTH_MOTHER:['communal storehouse accounts','writing'],REL_AFRICAN:['community councils','elders_council'],
+ REL_SOLAR:['temple treasury records','writing'],REL_MESOPOTAMIAN:['scribed temple accounts','writing'],
+ REL_VEDIC:['ethical instruction','philosophy'],REL_MESOAMERICAN:['tribute accounting','writing'],REL_ANDEAN:['communal tribute oversight','census'],
+ REL_JUDAISM:['legal and communal accountability','code_of_laws'],REL_HELLENIC:['civic magistrates','statecraft'],
+ REL_ZOROASTRIAN:['ethical public service','philosophy'],REL_DRUIDIC:['council arbitration','elders_council'],
+ REL_NORSE:['assembly witnesses','elders_council'],REL_HINDUISM:['ethical administration','philosophy'],
+ REL_BUDDHISM:['monastic accountability','philosophy'],REL_JAINISM:['ethical commerce','currency'],
+ REL_CONFUCIAN:['merit and civil examinations','civil_service'],REL_TAOISM:['ethical scholarship','philosophy'],
+ REL_SHINTO:['institutional stewardship','writing'],REL_ABRAHAMIC_CHR:['community stewardship','code_of_laws'],
+ REL_CATHOLIC:['diocesan records','theology'],REL_ORTHODOX:['synodal accountability','theology'],
+ REL_ABRAHAMIC_ISL:['charitable and commercial accounts','currency'],REL_SUNNI:['legal scholarship','scholasticism'],
+ REL_SHIA:['scholarly oversight','scholasticism'],REL_PROTESTANT:['public scripture and records','printing_press'],
+ REL_SIKHISM:['community stewardship and service','printing_press'],REL_SECULAR:['public scrutiny','printing_press']
+});
 export const CORRUPTION_TECHS=Object.freeze({elders_council:2,writing:2,census:2,code_of_laws:3,accounting:3,civil_service:4,statecraft:2,printing_press:3,bureaucracy:3,state_bureaus:2,telegraph:2,computers:3,internet:3,planetary_governance:4,neural_networks:3});
 export const CORRUPTION_LAW_MODS=Object.freeze({clan_assemblies:3,press_freedom:4,provincial_administration:4,professional_army:2,central_bank:2,religious_tolerance:2,censorship:-3,harsh_rule:-3,coin_debasement:-3,land_grants:-2,serfdom:-2});
 export const CORRUPTION_LAWS=[

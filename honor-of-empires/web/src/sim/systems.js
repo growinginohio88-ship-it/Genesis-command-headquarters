@@ -1,4 +1,4 @@
-import { advanceCorruption,corruptionEffects } from './corruption.js';
+import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { adminCapacity } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
@@ -160,7 +160,20 @@ function civilizationAndCityUpdates(s) {
   // Integrity is updated once per nation/turn, following the current stability calculation.
   const integrityLands=new Map();
   for(const t of Object.values(s.territories))if(t.owner){if(!integrityLands.has(t.owner))integrityLands.set(t.owner,[]);integrityLands.get(t.owner).push(t);}
-  for(const id of civIds(s))if(!s.civilizations[id].isTribe)advanceCorruption(s,id,adminCapacity(s,id),civMods(s,id),integrityLands.get(id)||[],news(s));
+  // Apply only public trade-contract scandals to established trading partners;
+  // private corruption never grants foreign nations omniscient intelligence.
+  for(const id of civIds(s))if(!s.civilizations[id].isTribe){
+    const previous=s.civilizations[id].corruption?.lastScandal;
+    advanceCorruption(s,id,adminCapacity(s,id),civMods(s,id),integrityLands.get(id)||[],news(s));
+    const sc=corruptionScandal(s,id);
+    if(sc?.id==='trade'&&s.civilizations[id].corruption.lastScandal!==previous){
+      for(const [key,rel] of Object.entries(s.diplomacy||{})){
+        const [a,b]=key.split('|');if(!rel.trade||(a!==id&&b!==id))continue;
+        const partner=a===id?b:a;
+        if(s.civilizations[partner]?.alive)addOpinion(s,partner,id,'contract_scandal',-3);
+      }
+    }
+  }
   // R06: unrest, rebels and separatists, each with several counters (sim/administration.js)
   unrestTurn(s, { say: news(s), relation, declareWar, spawnArmy });
   faithSpread(s, r);
@@ -551,6 +564,7 @@ function faithSpread(s, r) {
         const zealous = (tf.effects?.conversion || 0) > 0 || tf.missionary;
         if (zealous && FAITH_BY_ID[owner.faith]?.family === 'pagan' && (ERA_BY_ID[owner.eraId]?.index ?? 0) >= 3) p *= 0.25; // the old gods cannot hold back a missionary faith
       }
+      p *= 1-corruptionEffects(s,owner.id).faith;
       if (cm.tolerance) p *= 0.5;
       if (t.faith === owner.faith) p *= 0.5; // minorities under a ruler of the majority faith hold on longer
       if (r.chance(Math.min(0.6, p * k * SHARES.chanceMult))) {
