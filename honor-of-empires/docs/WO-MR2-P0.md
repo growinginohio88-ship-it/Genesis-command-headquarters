@@ -12,3 +12,10 @@ CEO authorized 11 December 2026. Baseline 4807eb2e4bec2e65856af3956266b289f0b990
 | MR-12 | Final product validation | Installable test APK when authorized, offline campaigns, save/load, recovery, handoff for Claude review |
 Initial changes: eliminate duplicate stale music-selection policy in native staging; update old test entry selectors to exercise approved discrete sliders and Advanced Options. Acceptance pending CI. No physical-device claims.
 Claude master review target: midnight ET, 12 December 2026; review exact candidate SHA and open gates, not a certification by deadline.
+
+## Implementation checkpoint — P0 in progress
+- 992b0951: native media compaction validates rather than overwrites the approved 25-track staged library; browser tests use discrete era/difficulty sliders and Advanced Options.
+- d7b95aa3: battle background selection wired into all four combat domains, with resolved trench and air-power cues; 20-file mapping and reduced-motion regression tests. Representative unit silhouettes remain; actual screen/device visual approval still open.
+- ec8688cf: frontline threat estimates use visible forces, reachable defensive positions, strength-weighted distribution and supply/morale/fatigue readiness. Provisional threshold 25 morale and <75 fatigue; no claimed final calibration. Front pressure now excludes unseen armies. Campaign regression pending.
+- This revision fixes G07's trench test: all 34 earlier orders were rejected as an unknown order type; the actual game uses paid buildFieldWork via Session.commitImmediate. Both economic policies now use the same modest paid security policy, and economy/military pairs gain a second seed. These test corrections do not prove gameplay balance. Report prior and revised results distinctly.
+- Remaining: actual visual captures, representative foreground art quality, full regression, Android build/emulator, human device performance and size, campaign balance, all acceptance requirements, final review package. P1 remains queued. No production release.

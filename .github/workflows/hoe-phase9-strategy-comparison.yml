@@ -15,9 +15,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        path: [economy, faith, research, military, space]
+        include:
+          - {path: economy, seed_offset: 0}
+          - {path: economy, seed_offset: 101}
+          - {path: military, seed_offset: 0}
+          - {path: military, seed_offset: 101}
+          - {path: faith, seed_offset: 0}
+          - {path: research, seed_offset: 0}
+          - {path: space, seed_offset: 0}
     env:
       HOE_STRATEGY_PATH: ${{ matrix.path }}
+      HOE_STRATEGY_SEED_OFFSET: ${{ matrix.seed_offset }}
       HOE_STRATEGY_TURNS: ${{ matrix.path == 'space' && '160' || '100' }}
     steps:
       - uses: actions/checkout@v4
@@ -31,5 +39,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: strategy-${{ matrix.path }}
+          name: strategy-${{ matrix.path }}-${{ matrix.seed_offset }}
           path: strategy-results.log

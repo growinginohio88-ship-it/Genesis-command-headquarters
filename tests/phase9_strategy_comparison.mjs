@@ -12,6 +12,7 @@ import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
+import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 
 const scenarios=[
  {path:'economy',era:'iron',seed:202612117,size:'Single',difficulty:'Classic',plans:['trade','production']},
@@ -62,6 +63,21 @@ async function campaign(cfg,plan){
    const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
   }
+  // Economic specialization is not military negligence. Both economic policies
+  // have the same paid defensive and diplomatic floor; no scripted allies or grants.
+  if(cfg.path==='economy'&&st.territories[cap]?.owner===id){
+   const known=Object.values(st.civilizations).filter(o=>o.alive&&o.id!==id&&st.diplomacy[[id,o.id].sort().join('|')]);
+   const enemies=known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='war');
+   const garrison=Object.values(st.cities[cap]?.garrison||{}).reduce((n,v)=>n+v,0);
+   if(turn%3===1&&garrison<(enemies.length?8:4)){
+    const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.levy&&!u.support&&u.role!=='support'&&(!u.requires||R.known.includes(u.requires))).sort((a,b)=>b.defense-a.defense||a.id.localeCompare(b.id));
+    for(const u of units)if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'baseline-defense'))break;
+   }
+   if(turn%5===1){
+    if(enemies.length){for(const o of enemies)if(submit({type:'diplomacy',action:'propose_peace',targetCivId:o.id},'baseline-peace'))break;}
+    else for(const o of known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='peace'))if(submit({type:'diplomacy',action:'propose_alliance',targetCivId:o.id},'baseline-alliance'))break;
+   }
+  }
   if(plan==='trade'){
    build(['stock_exchange','market','harbor']);
    if(turn%5===1)for(const other of Object.values(st.civilizations)){
@@ -90,7 +106,7 @@ async function campaign(cfg,plan){
    }
    build(plan==='orthodoxy'?['temple','shrine']:['library','market']);
   }else if(plan==='defense'||plan==='field-force'){
-   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3)submit({type:'build_field_work',territoryId:cap,workId:'trenches'},'trenches');
+   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3){const q=s.commitImmediate(d=>buildFieldWork(d,id,cap,'trenches'));mark('trenches',q?.ok===true,q?.reason);}
    build(plan==='defense'?['fortified_line','stone_walls','palisade','barracks','smithy']:['factory','barracks','workshop']);
    if(plan==='field-force'&&turn%4===2&&st.territories[cap]?.owner===id){
     const g=st.cities[cap]?.garrison||{};
@@ -157,7 +173,10 @@ async function campaign(cfg,plan){
  assert.ok(Object.values(accepted).reduce((a,b)=>a+b,0)>0,'No legal player orders accepted');
  return {initial,final,accepted,cumulativeRP,exileTurns,trenchedTurns};
 }
-for(const cfg of scenarios){
+const seedOffset=Number(process.env.HOE_STRATEGY_SEED_OFFSET||0);
+assert.ok(Number.isInteger(seedOffset)&&seedOffset>=0&&seedOffset<=10000);
+for(const original of scenarios){
+ const cfg={...original,seed:original.seed+seedOffset};
  if(chosen&&chosen!==cfg.path)continue;
  test('G07 paired '+cfg.path+' strategies',async()=>{
   const [a,b]=[await campaign(cfg,cfg.plans[0]),await campaign(cfg,cfg.plans[1])];
