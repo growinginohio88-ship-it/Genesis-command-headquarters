@@ -38,6 +38,7 @@ import { HOW_TO_STOP } from '../sim/victory_watch.js';
 import { legacyScoreForCiv, rankLegacyScores } from '../sim/legacy_score.js';
 import { RELIGIOUS_STANCES, holyWarTitle, holyOrderUnitFor, religiousUnity, quoteReligiousMission, runReligiousAction } from '../sim/religion.js';
 import { COUNCIL_AUTO_DESC, isCouncilAuto, toggleCouncilAuto } from '../sim/council_auto.js';
+import { adminCapacity } from '../sim/administration.js';
 import { automationRequests, urgentAutomationRequests, automationOverflow, automationPermissions, resolveAutomationRequest, resetAutomationPermission } from '../sim/automation_approval.js';
 import { FIELD_WORKS, buildFieldWork, quoteFieldWork, armyArtilleryPower, fireArtilleryBarrage } from '../sim/field_works.js';
 import { ERA_MOTTOS } from '../data/cultural_uniques.js';
@@ -109,6 +110,7 @@ const ICON = new Proxy(ICON_FALLBACK, { get: (t, k) => (typeof k === 'string' &&
 const TOWN_EFFECT_LABEL = { foodPct: 'food', capacityPct: 'room to grow', growth: 'growth', wood: 'wood', stone: 'stone', gold: 'gold', goldPct: 'gold', research: 'research', influence: 'influence', stability: 'stability', manpower: 'manpower', manpowerPct: 'manpower', recruitSpeed: 'recruit speed', unitStrength: 'defence', startRank: 'veteran rank', buildSpeed: 'build speed', tradeRoutes: 'trade route', food: 'food' };
 const PCT_KEYS = new Set(['foodPct', 'capacityPct', 'goldPct', 'manpowerPct', 'recruitSpeed', 'unitStrength', 'buildSpeed']);
 const fmtEff = (k, v) => PCT_KEYS.has(k) ? `${+v.toFixed(1)}%` : `${+v.toFixed(2)}`;
+export const URGENT_NEWS = /\b(wars?|warning|sieges?|besieged|revolts?|rebels?|rebellions?|disasters?|invasions?|invaded|nuclear|defeat(?:ed)?|crisis|crises)\b/i;
 const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]) => `${ICON[k] || ''}${fmt(v)}`).join(' ');
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
@@ -485,7 +487,7 @@ export class GameUI {
       const report = reportById.get(id);
       return !!report && this.canViewBattleReport(report);
     });
-    const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&/war|siege|revolt|rebell|disaster|invasion|nuclear|defeat|crisis/i.test([n.kind,n.type,n.title,n.text].join(' ')));
+    const urgentNews=(this.st.newsLog||[]).some(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)&&URGENT_NEWS.test([n.kind,n.type,n.title,n.text].join(' ')));
     if(auto&&(newAge||pendEv||doneW||pendBats.length||urgentNews||this.hqUrgency===2||this.player().offers?.length||this.st.victoryRecord||urgentAutomationRequests(this.st,pid).length)){this.setPlay(0);auto=false;}
     // Trimmed, inaccessible, and auto-play reports are cleared so the notification queue stays bounded.
     const clearIds = auto ? allPending : allPending.filter(id => !pendBats.includes(id));
@@ -525,6 +527,7 @@ export class GameUI {
     const afterWonder = () => {
       if (doneW && WONDER_BY_ID[doneW.id] && !auto) {
         const w = WONDER_BY_ID[doneW.id];
+        this.playCue('triumph');
         this.showCinematic({ video: 'src/assets/cinematics/wonder_built.mp4', art: wonderArt(w), kicker: 'WORLD WONDER COMPLETED', title: w.name, quote: w.quote, body: `${w.text} (+${w.legacy} Legacy)`, onDone: afterVictory });
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
@@ -545,9 +548,10 @@ export class GameUI {
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
     this.setPlay(0);
-    const useVid = videoAllowed(this.prefs, reducedMotion());
+    this.playCue('era', eraId);
+    const useVid = ['medieval','renaissance'].includes(eraId) && videoAllowed(this.prefs, reducedMotion());
     const media = useVid
-      ? `<div class="modal-banner cine-stage has-vid"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="${eraBannerArt(eraId)}" autoplay muted loop playsinline></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
+      ? `<div class="modal-banner cine-stage has-vid"><img class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt="" style="display:none"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="src/assets/cinematics/era_advance.webp" autoplay muted loop playsinline onerror="this.previousElementSibling.style.display='';this.parentElement.classList.remove('has-vid');this.remove()"></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
       : `<div class="modal-banner cine-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`;
     this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]]);
   }
@@ -598,26 +602,28 @@ export class GameUI {
     const r = this.s.order(o);
     if (r.accepted) {
       const curEra = this.player?.()?.eraId || 'ancient';
+      // One cue per accepted order. The button press has already clicked, so no extra 'tap' is layered on a specific cue.
+      let cued = true;
       if (o.type === 'recruit') this.playCue('recruit', curEra, UNIT_BY_ID[o.unitId]);
-      else if (o.type === 'build' || o.type === 'build_walls' || o.type === 'build_road' || o.type === 'upgrade_city') this.playCue('build', curEra);
+      else if (o.type === 'build' || o.type === 'build_road' || o.type === 'build_rail' || o.type === 'build_wonder' || o.type === 'upgrade_city' || o.type === 'settle' || o.type === 'rebuild_ruins') this.playCue('build', curEra);
       else if (o.type === 'research') this.playCue('research', curEra);
-      else if (o.type === 'army_move' || o.type === 'move' || o.type === 'form_army' || o.type === 'form_fleet') this.playCue('march', curEra);
-      else if (o.type === 'toggle_law' || o.type === 'pass_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'enact_decision') this.playCue('decree', curEra);
-      else if (o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade')) this.playCue('coin', curEra);
+      else if (o.type === 'army_move' || o.type === 'form_army' || o.type === 'merge_armies' || o.type === 'split_army') this.playCue('march', curEra);
+      else if (o.type === 'toggle_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'set_ideology' || o.type === 'set_faith') this.playCue('decree', curEra);
+      else if ((o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade')) || o.type === 'take_loan' || o.type === 'repay_loan' || o.type === 'set_tax') this.playCue('coin', curEra);
+      else cued = false;
       if (o.type === 'diplomacy' && o.action === 'declare_war') {
         const tgt = this.st.civilizations?.[o.targetCivId];
         this.playCue('war'); this.shakeMap();
         if (tgt?.capitalId) this.map.triggerEffect('war', tgt.capitalId);
-        const warEra = this.player()?.eraId || 'ancient', modernWar = ['industrial', 'modern', 'future'].includes(warEra);
+        const warEra = this.player()?.eraId || 'ancient', medievalWar = warEra==='medieval';
         this.showCinematic({
-          video: modernWar ? 'src/assets/cinematics/war_declared.mp4' : null, // the clip shows an industrial war; earlier ages get their own era art
+          video: medievalWar ? 'src/assets/cinematics/war_declared.mp4' : null, // replacement shows a medieval muster; other eras retain their own illustration
           art: eraBannerArt(warEra),
           kicker: 'STATE OF WAR',
           title: `War with ${tgt?.displayName || 'Rival'}`,
           body: 'Your armies are mobilized. Strike decisively on the front.',
         });
       } else if (o.type === 'build' || o.type === 'upgrade_city' || o.type === 'settle' || o.type === 'build_wonder') {
-        this.playCue('tap');
         if (o.territoryId) this.map.triggerEffect('build', o.territoryId);
         if (o.type === 'settle') this.showMiniVignette({ icon: '🏛', art: eraBannerArt(curEra), kicker: 'NEW SETTLEMENT', title: terr(o.territoryId)?.name || 'New City', sub: 'Foundations laid — rises at End Turn', tone: 'gold' });
         else if (o.type === 'upgrade_city') this.showMiniVignette({ icon: '⬆', art: eraBannerArt(curEra), kicker: 'CITY EXPANSION', title: this.st.cities?.[o.territoryId]?.name || 'City', sub: 'Expanding walls & urban district', tone: 'gold' });
@@ -627,7 +633,7 @@ export class GameUI {
       } else if (o.type === 'diplomacy' && (o.action === 'denounce' || o.action === 'propose_alliance')) {
         const tgt = this.st.civilizations?.[o.targetCivId];
         this.showMiniVignette({ icon: o.action === 'denounce' ? '⚡' : '🤝', kicker: o.action === 'denounce' ? 'DIPLOMATIC WARNING' : 'ALLIANCE ENVOY', title: tgt?.displayName || 'Nation', sub: o.action === 'denounce' ? 'Formal denouncement dispatched (−25 opinion)' : 'Alliance proposal dispatched', tone: o.action === 'denounce' ? 'war' : 'ally' });
-      } else {
+      } else if (!cued) {
         this.playCue('tap');
       }
       if (okMsg) this.toast(okMsg);
@@ -857,7 +863,8 @@ export class GameUI {
       const y = territoryYield(st, tid), pace = civPace(st, this.s.playerId);
       h += `<div class="yield-strip"><span>${ICON.food}${fmt((y.food - y.foodUse) * pace)}</span><span>${ICON.wood}${fmt(y.wood * pace)}</span><span>${ICON.stone}${fmt(y.stone * pace)}</span><span>${ICON.gold}${fmt(y.gold * pace)}</span></div>`;
     } else if (!t.owner) {
-      const sc = settleCost(Object.values(st.territories).filter(x => x.owner === pid).length);
+      const queuedSettles = this.pendingFor(o => o.type === 'settle').length;
+      const sc = settleCost(Object.values(st.territories).filter(x => x.owner === pid).length + queuedSettles, adminCapacity(st, pid).capacity);
       const queued = this.pendingFor(o => o.type === 'settle' && o.territoryId === tid).length;
       const v = validateOrder({ type: 'settle', civId: pid, territoryId: tid, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending);
       h += `<div class="sec">SETTLE</div><p class="note">Found a village here. Its ${ppl(st, t)} people join your nation.</p><div class="row"><div class="main"><b>FOUND A VILLAGE</b><span class="cost">${costText(sc)}k</span>${v !== true && !queued ? `<span class="why">${esc(v)}</span>` : ''}</div>${queued ? '<span class="pill queued">QUEUED</span>' : `<button class="act primary" data-a="settle" data-t="${tid}" ${v !== true ? 'disabled' : ''}>SETTLE</button>`}</div>`;
@@ -1110,7 +1117,8 @@ export class GameUI {
     const relInf = Math.max(4, Math.min(30, Math.round((rep.captives || 0) / 250)));
     const conMen = Math.round((rep.captives || 0) * 0.6);
     const battleSceneId = battleClipId(rep);
-    const scene = wo026BattleScene(rep,this.prefs,reducedMotion()) || approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
+    const redoneLandScene = ['ancient','bronze','iron','medieval','renaissance','industrial'].includes(battleSceneId) ? approvedScene(battleSceneId,this.prefs,'Battlefield') : '';
+    const scene = redoneLandScene || wo026BattleScene(rep,this.prefs,reducedMotion()) || approvedScene(battleSceneId, this.prefs, rep.naval ? 'Naval engagement' : 'Battlefield') || futureSceneHtml(futureBattleKind(rep), this.prefs, reducedMotion());
     const fallbackEra = eraKey(rep.eraId);
     const fallbackScene = !scene && this.prefs?.cinematics !== false && ERAS.some(e => e.id === fallbackEra) ? `<figure class="wo025-scene"><img class="wo025-still" src="${eraBannerArt(fallbackEra)}" alt="" aria-hidden="true"><figcaption>Era illustration · no dedicated clip</figcaption></figure>` : '';
     const html =
@@ -1272,7 +1280,7 @@ export class GameUI {
           this.refresh();
           this.showCinematic({
             video: 'src/assets/cinematics/peace_treaty.mp4',
-            art: 'src/assets/wonders/forbidden_palace.webp',
+            art: 'src/assets/keyart/peace_treaty.webp',
             kicker: 'TREATY SIGNED',
             title: `Peace with ${tCiv.displayName}`,
             body: res.summary,
@@ -1881,8 +1889,11 @@ export class GameUI {
     this.setPlay(0);
     this.playCue('triumph');
     const st = this.st, civ = this.player();
+    const clip=['exodus','ascension'].includes(vp.achieved.id)?'victory_exodus':civ.eraId==='medieval'?'heroic_victory':null;
+    const useVictoryVideo=clip&&videoAllowed(this.prefs,reducedMotion());
+    const victoryArt=clip?'src/assets/cinematics/'+clip+'.webp':eraBannerArt(civ.eraId);
     const html = `
-      <div class="modal-banner">${['exodus', 'ascension'].includes(vp.achieved.id) ? '<video src="src/assets/cinematics/victory_exodus.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;border-radius:8px"></video>' : `<img onerror="this.style.display='none'" src="${eraBannerArt(civ.eraId)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`}</div>
+      <div class="modal-banner"><img src="${victoryArt}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;${useVictoryVideo?'display:none':''}">${useVictoryVideo?`<video src="src/assets/cinematics/${clip}.mp4" poster="${victoryArt}" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.previousElementSibling.style.display='';this.remove()"></video>`:''}</div>
       <div class="battle-banner" style="border-color:#f7d560">
         <div class="bb-rank" style="color:#f7d560">${vp.achieved.icon} ${esc(vp.achieved.name.toUpperCase())}</div>
         <div class="bb-meta">${esc(civ.displayName)} · ${esc(yearLabel(st.calendar))} · Campaign Grade: <b>${vp.grade}</b></div>
@@ -2431,7 +2442,7 @@ export class GameUI {
           this.playCue('war'); this.shakeMap();
           const tc = st.civilizations?.[b.dataset.target];
           if (tc?.capitalId) this.map.triggerEffect('war', tc.capitalId);
-          this.showCinematic({ video: 'src/assets/cinematics/war_declared.mp4', art: 'src/assets/units/knight.webp', kicker: 'HOLY WAR PROCLAIMED', title: `${holyWarTitle(this.player().faith)} vs ${tc?.displayName || 'Rival'}`, body: res.summary });
+          this.showCinematic({ video: null, art: 'src/assets/keyart/holy_war.webp', kicker: 'HOLY WAR PROCLAIMED', title: `${holyWarTitle(this.player().faith)} vs ${tc?.displayName || 'Rival'}`, body: res.summary });
         } else { this.playCue('triumph'); }
         this.refresh();
       }
@@ -3035,14 +3046,16 @@ export class GameUI {
   showCinematic({ video, art, kicker, title, quote, body, tone = null, onDone }) {
     if (this.prefs?.cinematics === false) { onDone?.(); return; }
     this.setPlay(0);
-    const industrialClip = /war_declared/.test(video || '') && !['industrial', 'modern', 'future'].includes(this.player()?.eraId);
-    const useVid = video && !industrialClip && videoAllowed(this.prefs, reducedMotion());
+    const era=this.player()?.eraId;
+    const wrongEra = (/war_declared/.test(video||'')&&era!=='medieval') || (/era_advance/.test(video||'')&&!['medieval','renaissance'].includes(era)) || (/wonder_built/.test(video||'')&&!['ancient','bronze','iron'].includes(era));
+    const useVid = video && !wrongEra && videoAllowed(this.prefs, reducedMotion());
+    const poster=useVid&&/(?:era_advance|war_declared|wonder_built)\.mp4$/.test(video)?video.replace(/\.mp4$/,'.webp'):art;
     const fxTone = tone || (/war|strike|raze|holy/i.test(`${kicker} ${title}`) ? 'war' : /peace|treaty/i.test(`${kicker} ${title}`) ? 'silver' : 'gold');
     const motes = !this.prefs?.motion ? `<div class="cine-motes tone-${fxTone}">${'<i></i>'.repeat(10)}</div>` : '';
     const m = document.createElement('div'); m.className = 'modal cinematic-modal';
     m.innerHTML = `<div class="card cine-card">
       <div class="cine-stage${useVid ? ' has-vid' : ''}">
-        ${useVid ? `<video class="cine-vid" src="${video}" ${art ? `poster="${art}"` : ''} autoplay muted loop playsinline></video>` : (art ? `<img onerror="this.style.display='none'" class="cine-art kenburns" src="${art}" alt="">` : '')}
+        ${(art ? `<img class="cine-art kenburns" src="${art}" alt="" ${useVid?'style="display:none"':''} onerror="this.style.display='none'">` : '')}${useVid ? `<video class="cine-vid" src="${video}" ${poster ? `poster="${poster}"` : ''} autoplay muted loop playsinline onerror="if(this.previousElementSibling)this.previousElementSibling.style.display='';this.parentElement.classList.remove('has-vid');this.remove()"></video>` : ''}
         ${motes}
         <div class="cine-vignette"></div>
         <div class="cine-kicker">${esc(kicker || 'HISTORICAL MOMENT')}</div>

@@ -270,7 +270,7 @@ export const BUILDINGS = [
   { id: 'radar_station', name: 'Radar Station', requires: 'radar', cost: { stone: 100, gold: 200 }, years: 6, effects: { airDefence: 50 }, text: 'Fighters defending this city intercept 50% harder.' },
   { id: 'research_lab', name: 'Research Lab', requires: 'computers', replaces: 'university', standaloneUpgrade: true, cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
   { id: 'power_grid', name: 'National Power Grid', requires: 'electronics', cost: { stone: 140, gold: 240 }, years: 8, effects: { gold: 2.5, buildSpeed: 25 }, text: '+2.5 gold/yr; +25% build speed.' },
-  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'mass_media', replaces: 'market', standaloneUpgrade: true, cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 55, tradeRoutes: 1 }, text: '+55% gold; +1 trade route for the realm.' },
+  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'stock_exchanges', replaces: 'market', standaloneUpgrade: true, cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 55, tradeRoutes: 1 }, text: '+55% gold; +1 trade route for the realm.' },
   { id: 'media_network', name: 'Global Media Network', requires: 'mass_media', cost: { stone: 90, gold: 260 }, years: 8, effects: { influence: 1.2, stability: 8 }, text: '+1.2 influence/yr, +8 stability.' },
   { id: 'nuclear_plant', name: 'Nuclear Plant', requires: 'nuclear_fission', cost: { stone: 300, gold: 400 }, years: 10, effects: { gold: 3, buildSpeed: 25 }, text: '+3 gold/yr; +25% build speed.' },
   { id: 'launch_complex', name: 'Launch Complex', requires: 'orbital_mechanics', free: true, cost: { stone: 300, gold: 500 }, years: 8, effects: { research: 1 }, text: 'Launches to orbit and beyond. +1 research/yr. Takes no building slot.' },
@@ -524,15 +524,15 @@ export const PEOPLES = {
   'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
 };;
 
-/** Difficulty is behavioral only. Legacy multiplier fields remain neutral for compatible callers/saves.
- * aiArmy adjusts the AI's desired, normally paid-for recruitment; grace is a shared AI war-planning delay;
- * aggression and rivalry govern strategic willingness, not free resources or combat strength.
+/** Difficulty is primarily behavioral; upper levels receive small CEO-approved combat modifiers only.
+ * aiArmy adjusts desired paid recruitment; grace, aggression and rivalry govern strategic willingness.
+ * Opening resources, research and economic yield remain equal across levels.
  */
 export const DIFFICULTY = {
   Story:       { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
   Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
-  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
-  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
+  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.03, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
+  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.06, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
 };
 export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficulty ?? state?.settings?.difficulty] ?? DIFFICULTY.Classic;
 
@@ -540,8 +540,12 @@ export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficu
 export const AI_DENSITY = { Low: 0.18, Medium: 0.5, Full: 0.92 };
 
 export const SETTLE_COST = { influence: 8, gold: 30, manpower: 0.5 };
-/** Settling grows dearer as a realm grows (keeps empires from blobbing across empty land). */
-export const settleCost = (ownedCount) => ({ influence: Math.round(10 + 3 * ownedCount), gold: Math.round(30 + 6 * ownedCount), manpower: 0.5 });
+/** Settling grows dearer as a realm grows, but every point of governing capacity (government, laws, tech, governors,
+ *  faith, cities, councils) keeps new villages at the lighter rate. Only land beyond capacity costs the full rate. */
+export const settleCost = (ownedCount, capacity = 0) => {
+  const within = Math.min(ownedCount, Math.max(0, capacity)), beyond = Math.max(0, ownedCount - within);
+  return { influence: Math.round(10 + 2 * within + 3 * beyond), gold: Math.round(30 + 4 * within + 6 * beyond), manpower: 0.5 };
+};
 export const ASSIMILATION = { share: 0.5, turns: 15 };
 export const TACTICS = {
   charge: { name: 'Charge', beats: 'skirmish', text: 'Ride them down. Beats Skirmish; broken by Hold the Line. Stronger with cavalry.' },
@@ -584,6 +588,7 @@ export const BALANCE = {
   capacityPerArea: 0.22,        // thousand people per map-unit area at fertility 1 (~60M world cap at village level)
   conquestProductivity: 0.5,    // charter section 10
   integrationPerYear: 1.2,      // % per year toward full productivity
+  integrationYearsCap: 2.5,     // early eras run 5-10 years a turn; occupation still takes about a dozen turns there
   tribeEmergeYears: 150,        // unsettled years before a tribe may appear
   tribeChancePerTurn: 0.08,
   greatPersonEveryYears: 400,

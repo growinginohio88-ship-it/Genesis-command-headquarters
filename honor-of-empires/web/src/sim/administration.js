@@ -340,7 +340,8 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
       const pick=candidates.filter(x=>x.turns>=3).sort((a,b)=>b.turns-a.turns||a.effective-b.effective||b.s-a.s||a.t.id.localeCompare(b.t.id))[0];
       if(pick){
         const threshold=pick.local?REBELS.localThreshold:REBELS.threshold;
-        const chance=Math.min(.5,REBELS.baseChance+(threshold-pick.effective)/threshold*REBELS.extraChance);
+        const occupationBonus=pick.local&&(pick.t.integration??100)<85?0.05:0;
+        const chance=Math.min(.5,REBELS.baseChance+(threshold-pick.effective)/threshold*REBELS.extraChance+occupationBonus);
         if(pick.turns>=6||h32(state.meta?.seed??0,now,id,'revolt')<chance){
           pick.t.revolt={civId:id,since:now,turns:0,progress:0,idle:0,local:pick.local,causes:restlessnessCauses(state,pick.t,civ).filter(r=>r.value>0).map(r=>r.label)};
           delete pick.t.revoltRisk;

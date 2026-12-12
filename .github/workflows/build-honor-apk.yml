@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: AVIF startup compatibility and alpha media regression
+        run: node --experimental-default-type=module --test tests/media_compatibility.test.mjs tests/alpha_closeout_media.test.mjs
       - name: Historical event Chronicle regression
         run: node --experimental-default-type=module tests/events_newspaper_art.test.mjs
       - name: Phase 8 artwork pack integrity

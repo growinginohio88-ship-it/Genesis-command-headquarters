@@ -32,6 +32,7 @@ import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
 import { hasOrbitalSupremacy } from './galactic_war.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
+import { adminCapacity } from './administration.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
@@ -344,7 +345,9 @@ export function planAI(s, expectedTurn) {
     return fleetPathCache.get(k);
   };
   const civs = Object.values(s.civilizations).filter(c => c.alive && !c.isPlayer).sort((a, b) => a.id.localeCompare(b.id));
-  const D = difficultyOf(s), story = D === DIFFICULTY.Story;
+  const selectedDifficulty = difficultyOf(s), story = selectedDifficulty === DIFFICULTY.Story;
+  // Story protects the player, not the entire world's independent simulation.
+  const D = story ? DIFFICULTY.Classic : selectedDifficulty;
   // The race for victory: every nation's best path. A nation close to winning becomes everyone's problem —
   // AI reacts to the leading nation under the same target rules regardless of controller.
   const race = victoryRace(s);
@@ -389,6 +392,7 @@ export function planAI(s, expectedTurn) {
     const emit = (o) => {
       if (story && o.type==='diplomacy' && o.action==='declare_war' && s.civilizations[o.targetCivId]?.isPlayer) {
         const target=o.targetCivId;
+        if (expectedTurn <= DIFFICULTY.Story.grace || jitter('story-war:'+target) >= 0.55) return false;
         if (Object.values(s.civilizations).some(other=>other.alive && other.id!==id && other.id!==target && atWar(s,other.id,target)) || orders.some(q=>q.civId!==id&&q.type==='diplomacy'&&q.action==='declare_war'&&q.targetCivId===target)) return false;
       }
       if(o.type==='diplomacy'&&o.action==='declare_war'&&!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
@@ -479,7 +483,7 @@ export function planAI(s, expectedTurn) {
     }
     // expansion into empty land
     const settles = 1;
-    const sc = settleCost(mine.length);
+    const sc = settleCost(mine.length, adminCapacity(s, id).capacity);
     if (st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < 0.35 + civ.ai.expansion * 0.4) {
       const cands = new Map();
       for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
@@ -614,7 +618,7 @@ export function planAI(s, expectedTurn) {
       const stopThresh = warlike ? -5 : -20;
       if ((frRel.opinion || 0) <= stopThresh) emit({ type: 'diplomacy', action: 'declare_war', targetCivId: frontRunner });
       else if ((frRel.denouncedTurn == null || expectedTurn - frRel.denouncedTurn >= 10) && (frRel.opinion || 0) < 25) emit({ type: 'diplomacy', action: 'denounce', targetCivId: frontRunner });
-    } else if (!foodStress && !financialStress && !enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (story ? 0.65 : hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
+    } else if (!foodStress && !financialStress && !enemies.length && !recentlyAtWar && expectedTurn > 4 && warPressure > (hunger.length ? 0.40 : 0.48) && jitter('war') < 0.25) {
       const coveted = (o) => mine.some(t => terr(t.id).adj.some(n => ownerOfT(n) === o && prize(n)));
       const warOpLimit = warlike ? 0 : Math.max(-35, Math.min(-10, -25 + (warMult - 1) * 20));
       const targets = [...neigh].filter(o => { const r = rel(s, id, o); return r.status === 'peace' && !((r.truceUntil || -1) > expectedTurn) && (r.opinion || 0) < 15; })
