@@ -36,6 +36,14 @@ export function fleetTransportCapacity(fleetOrUnits) {
   }, 0);
 }
 
+/** A fleet built around troop holds (rafts, cogs, galleons, assault ships) is kept for lift duty. */
+export function isLiftFleet(fleet){
+  return Object.entries(fleet?.units||{}).some(([id,n])=>n>0&&UNIT_BY_ID[id]?.primaryTransport);
+}
+/** A fleet can escort (contest blocked waters) when it holds at least one combat ship. */
+export function isEscortFleet(fleet){
+  return activeNavalFleet(fleet)&&Object.entries(fleet.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.dedicatedTransport);
+}
 /** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
 export function transportFleetForVoyage(state, civId, army, route) {
   if (!army || !Array.isArray(route) || !route.length) return null;

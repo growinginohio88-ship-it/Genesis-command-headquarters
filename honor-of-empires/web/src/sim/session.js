@@ -114,6 +114,7 @@ export class Session {
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
     const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
+    session.advisorProgress = envelope.advisorProgress && typeof envelope.advisorProgress === 'object' ? envelope.advisorProgress : { finished: r.state.turn > 0 };
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).
     const queued = Array.isArray(envelope.queuedOrders) ? envelope.queuedOrders : [];
     let restored = 0;
@@ -176,7 +177,7 @@ export class Session {
     else this.emit('error', r);
     return r;
   }
-  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); e.playtimeMs = this.playtimeMs + Math.max(0, Date.now() - this._playStartedAt); return e; }
+  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); if(this.advisorProgress)e.advisorProgress=JSON.parse(JSON.stringify(this.advisorProgress)); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); e.playtimeMs = this.playtimeMs + Math.max(0, Date.now() - this._playStartedAt); return e; }
   /** Saved memory only: current sight is rebuilt on load. */
   saveIntelligence() { const out = {}; for (const [k, v] of Object.entries(this.intelligence || {})) { const { visible, ...rest } = v || {}; out[k] = rest; } return out; }
 }

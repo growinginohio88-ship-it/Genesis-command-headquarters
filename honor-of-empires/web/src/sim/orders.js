@@ -15,7 +15,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetTransportCapacity } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetTransportCapacity, isEscortFleet } from './sea.js';
 import { pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -117,7 +117,7 @@ export function orderCost(state, o) {
     case 'set_faith': return state.civilizations[o.civId]?.faith ? { influence: FAITH_RULES.changeCost } : {};
     case 'set_ideology': return state.civilizations[o.civId]?.ideology ? { influence: IDEOLOGY.changeCost } : {};
     case 'found_org': return { ...ORG.foundCost };
-    case 'integrate': return { influence: IC.integrate };
+    case 'integrate': return { influence: Math.round(IC.integrate * eraScale(state, o.civId)) }; // review: scales with the era like decisions
     case 'decision': { const d = DECISION_BY_ID[o.decisionId]; const k = d?.scaleByEra ? eraScale(state, o.civId) : 1; return Object.fromEntries(Object.entries(d?.cost || {}).map(([r, v]) => [r, Math.round(v * k)])); }
     case 'seek_great_person': return { influence: greatPersonCost(state, o.civId, o.candidate ?? null) };
     case 'covert_op': return covertOpCost(state, o.civId, o.opId);
@@ -562,7 +562,7 @@ function validateBody(o, state, civ, dup) {
           const needed=unitCount(a.units);
           const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetTransportCapacity(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
           const contested=potential.filter(blocked);
-          const escort=!contested.length||fleet.some(f=>fleetTransportCapacity(f)===0&&contested.every(z=>findFleetPath(state,o.civId,f.territoryId,z)));
+          const escort=!contested.length||fleet.some(f=>f!==lift&&isEscortFleet(f)&&contested.every(z=>findFleetPath(state,o.civId,f.territoryId,z)));
           if(needed>0&&lift&&escort)continue;
         }
         if(!voyage)return 'No safe sea route: enemy fleets control the crossing';
@@ -940,7 +940,7 @@ export function applyOrder(state, o, ctx) {
       delete state.armies[o.armyId];
       break;
     }
-    case 'disband': { const a = state.armies[o.armyId]; const mp = menOf(a.units) / 1000 * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
+    case 'disband': { const a = state.armies[o.armyId]; const mp = Object.entries(a.units || {}).reduce((sum,[u,n]) => sum + n * unitManpower(u) * Math.max(0, Math.min(1, a.hp?.[u] ?? 1)), 0) * 0.5; state.resources[o.civId].manpower += mp; releaseGeneral(state, a); delete state.armies[o.armyId]; break; }
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
     case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }
     case 'assign_gp': assignGreatPerson(state, o); break;

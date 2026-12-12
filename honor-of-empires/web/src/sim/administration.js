@@ -55,6 +55,10 @@ export function adminCapacity(state, civId, cm = civMods(state, civId)) {
     const c = state.cities[t.id]; if (c && !c.ruins && (c.level || 1) >= ADMIN.cityLevel) cities += ADMIN.perCity;
   }
   push('Governors', Math.min(ADMIN.governorCap, gov));
+  // Faith counters size too: monasteries, madrasas and clergy keep records and settle disputes.
+  const institutions = owned.filter(t => t.faithInstitution).length;
+  const clergy = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive !== false && g.role === 'clergy').length;
+  push('Faith (institutions and clergy)', Math.min(ADMIN.faithCap, institutions * ADMIN.perInstitution + clergy * ADMIN.perClergy));
   push('Regional cities', Math.min(ADMIN.cityCap, cities));
   const capacity = rows.reduce((a, r) => a + r.value, 0);
   const over = Math.max(0, load - capacity);
@@ -154,7 +158,9 @@ export function occupationIntegration(state,t,newOwner,fate='occupy') {
   const loyalty=Math.max(0,Math.min(100,t.integration??100));
   const stability=Math.max(0,Math.min(100,old?.stability??60));
   const devastation=Math.max(0,Math.min(100,t.devastation??0));
-  const score=80+(sameCulture?12:0)-(faithDifference?5:0)+(stability-60)*0.10-(100-loyalty)*0.12-devastation*0.08-(fate==='raze'?15:fate==='sack'?8:0);
+  // Beta 9.75 review: foreign conquests start restless (about 60-65%) so occupation is a real problem with real counters
+  // (governors, garrisons, claims, roads, autonomy, martial law, shared culture). Kindred land still settles quickly.
+  const score=68+(sameCulture?20:0)-(faithDifference?5:0)+(stability-60)*0.10-(100-loyalty)*0.12-devastation*0.08-(fate==="raze"?15:fate==="sack"?8:0);
   return Math.round(Math.max(45,Math.min(100,score)));
 }
 /** Bounded multiplier; existing governance, roads, garrison and integration effects remain additive. */
@@ -218,7 +224,7 @@ export function localRevoltPressure(state, t, civ) {
   // Only genuinely severe local damage/occupation can endanger an otherwise stable realm.
   // Cultural or religious difference alone must never impose a large instability penalty.
   const severe=(t.integration??100)<65||(t.devastation||0)>=35;
-  return score >= 5 ? Math.min(severe?50:30, score * (severe?5.5:5)) : 0;
+  return score >= 5 ? Math.min(severe?50:35, score * (severe?5.5:5)) : 0;
 }
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
 export function rebelStrength(t) {
@@ -314,7 +320,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     for(const t of owned){
       if(t.revolt||martial||(t.autonomyUntil||0)>now){delete t.revoltRisk;continue;}
       const score=restlessness(state,t,civ),pressure=localRevoltPressure(state,t,civ);
-      const local=stab>=REBELS.threshold&&pressure>0&&stab-pressure<35;
+      const local=stab>=REBELS.threshold&&pressure>0&&stab-pressure<REBELS.localThreshold;
       const dangerous=!t.revolt&&!martial&&(t.autonomyUntil||0)<=now&&score>=REBELS.minScore&&(stab<REBELS.threshold||local);
       if(!dangerous){delete t.revoltRisk;continue;}
       const previous=t.revoltRisk;
@@ -327,7 +333,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     if(!martial&&now-(civ.lastRevolt??-99)>=REBELS.cooldown&&revolting<Math.max(1,Math.floor(owned.length*REBELS.maxShare))){
       const pick=candidates.filter(x=>x.turns>=3).sort((a,b)=>b.turns-a.turns||a.effective-b.effective||b.s-a.s||a.t.id.localeCompare(b.t.id))[0];
       if(pick){
-        const threshold=pick.local?35:REBELS.threshold;
+        const threshold=pick.local?REBELS.localThreshold:REBELS.threshold;
         const chance=Math.min(.5,REBELS.baseChance+(threshold-pick.effective)/threshold*REBELS.extraChance);
         if(pick.turns>=6||h32(state.meta?.seed??0,now,id,'revolt')<chance){
           pick.t.revolt={civId:id,since:now,turns:0,progress:0,idle:0,local:pick.local,causes:restlessnessCauses(state,pick.t,civ).filter(r=>r.value>0).map(r=>r.label)};
@@ -447,7 +453,7 @@ export function aiAdminDecisionValue(state, civId, d) {
 
 /* ---------- Ways to counter (for the panel) ---------- */
 export const COUNTERS = {
-  admin: ['Research administration techs (Writing, Code of Laws, Civil Service, Bureaucracy, Telegraph, Computers…)', 'Adopt a more centralised government', 'Enact laws such as Provincial Administration or Regional Capitals', 'Proclaim a Land Survey or Bureaucratic Reform', 'Appoint governors (administrators count double)', 'Grow cities to level 3', 'Build roads and railways', 'Charter colonies or release vassals'],
+  admin: ['Research administration techs (Writing, Code of Laws, Civil Service, Bureaucracy, Telegraph, Computers…)', 'Adopt a more centralised government', 'Enact laws such as Provincial Administration or Regional Capitals', 'Proclaim a Land Survey or Bureaucratic Reform', 'Appoint governors (administrators count double)', 'Found faith institutions and appoint clergy', 'Grow cities to level 3', 'Build roads and railways', 'Charter colonies or release vassals'],
   tax: ['Lower the tax rate', 'Research Tax Surveys, Accounting, Banking Houses or Economics', 'Enact Progressive Taxation', 'Appoint a Treasurer to the council'],
   unrest: ['Raise stability by any means', 'Proclaim Martial Law (halves the loss)'],
   rebels: ['Station troops or a garrison in the province', 'Appoint a governor there', 'Proclaim a General Amnesty', 'Proclaim Martial Law', 'Grant Regional Autonomy', 'Raise stability to 40 (every revolt ends)'],

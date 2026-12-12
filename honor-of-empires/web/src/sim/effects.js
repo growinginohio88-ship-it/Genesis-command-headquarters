@@ -273,7 +273,7 @@ export function territoryYield(state, tid) {
   const cm = civMods(state, civId);
   const tm = territoryMods(state, tid);
   const civ = state.civilizations[civId];
-  const prod = (t.integration ?? 100) / 100 * (1 - (t.devastation || 0) / 100) * revoltYieldFactor(t); // R06: rebels hold the countryside
+  const prod = Math.max(0, Math.min(1, (t.integration ?? 100) / 100)) * Math.max(0, Math.min(1, 1 - (t.devastation || 0) / 100)) * Math.max(0, revoltYieldFactor(t)); // R06: rebels hold the countryside
   const pop = t.pop;
   const f = effectiveFertility(state, tid, civId);
   let food = (BALANCE.baseFoodPerYear + pop * BALANCE.foodYieldPerYear) * (0.55 + 0.65 * f);
@@ -294,11 +294,11 @@ export function territoryYield(state, tid) {
   const blockaded = !!t.blockadedBy;
   const harborGold = blockaded && tm.harbor ? BUILDING_BY_ID.harbor.effects.gold : 0;
   let gold = (pop * BALANCE.goldPerPopPerYear * tax + (tm.gold || 0) - harborGold + (t.roads >= 2 ? RAIL.gold : t.roads > 0 ? ROAD.gold : 0)) * (1 + ((cm.goldPct || 0) + (tm.goldPct || 0)) / 100);
-  wood -= needs.wood || 0; stone -= needs.stone || 0; gold -= needs.gold || 0;
+  // Occupation and devastation reduce production, not the upkeep of surviving towns.
   const research = (tm.research || 0); // realm research adds a population term in realmYield
   const influence = (tm.influence || 0);
   return {
-    food: food * prod, foodUse, wood: wood * prod, stone: stone * prod, gold: gold * prod,
+    food: Math.max(0, food * prod), foodUse, wood: wood * prod - (needs.wood || 0), stone: stone * prod - (needs.stone || 0), gold: gold * prod - (needs.gold || 0),
     research: research * prod, influence: influence * prod,
     manpower: pop * BALANCE.manpowerPerPopPerYear * (1 + ((cm.manpowerPct || 0) + (tm.manpowerPct || 0)) / 100) * prod * manpowerFactorForCiv(state, civId),
     manpowerPop: pop * (1 + (tm.manpowerPct || 0) / 100),

@@ -109,21 +109,24 @@ function civilizationAndCityUpdates(s) {
     if (t.owner) {
       const y = years(s, t.owner);
       const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
-      const fed = (s.resources[t.owner]?.food ?? 0) > 0;
+      const city = s.cities[t.id];
+      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
       if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
-      rate *= 1 + ((cm.growthPct || 0) + (rate > 0 ? taxGrowth.get(t.owner) : 0)) / 100;
-      const siegePenalty = s.cities[t.id]?.siege ? 0.5 : 1;
+      if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
+      const siegePenalty = city?.siege && rate > 0 ? 0.5 : 1;
       t.pop = logistic(t.pop, cap, rate * siegePenalty, y);
       if ((t.integration ?? 100) < 100) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
         const per = BALANCE.integrationPerYear + (cm.integration || 0) + (tm.integration || 0) + Math.min(2, garrisonPower * 0.15) + (t.roads >= 2 ? RAIL.integration : t.roads > 0 ? ROAD.integration : 0);
-        t.integration = Math.min(100, t.integration + Math.max(0,per) * pace(s, t.owner) * occupationRecoveryMultiplier(s,t));
+        // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
+        // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
+        t.integration = Math.min(100, t.integration + Math.max(0,per) * y * occupationRecoveryMultiplier(s,t));
         if (t.integration >= 100) { t.cultureId = s.territories[s.civilizations[t.owner].capitalId]?.cultureId ?? t.cultureId; news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 }); }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
       const c = s.cities[t.id];
-      if (c && !c.siege && !c.ruins) { // walls are repaired and stores refilled in peacetime
+      if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
         if (c.walls) c.wallHp = Math.min(100, (c.wallHp ?? 100) + SIEGE.wallRepairPerTurn);
         c.foodStore = Math.min(foodStoreCap(c), (c.foodStore ?? 0) + SIEGE.refillPerTurn);
       }
@@ -574,8 +577,13 @@ function missionaries(s, r, t, k) {
     if (r.chance(FAITH_RULES.foreignSpread * k * zeal * (folk ? 1 : pagan ? 0.4 : 0.15) * SHARES.chanceMult)) { shiftFaith(nt, f.id, SHARES.step); return; }
   }
 }
-function logistic(p, cap, rate, yrs) {
-  for (let i = 0; i < yrs; i++) p += rate * p * (rate > 0 ? Math.max(-0.5, 1 - p / cap) : 1);
+export function logistic(p, cap, rate, yrs) {
+  // Fractional calendar years must not be simulated as an entire year.
+  // Keep existing precision for saves and the population floor.
+  for (let remaining = Math.max(0, yrs); remaining > 1e-9; remaining -= 1) {
+    const step = Math.min(1, remaining);
+    p += step * rate * p * (rate > 0 ? Math.max(-0.5, 1 - p / cap) : 1);
+  }
   return Math.max(0.3, Math.round(p * 100) / 100);
 }
 /** R08: a tribe that rises late starts one era behind the world's median nation (Ancient while the world is young),
@@ -696,27 +704,44 @@ function economyAndUpkeep(s) {
   const pid=s.playerCivilizationId;
   const opening={...(s.resources?.[pid]||{})};
   updateTradeRoutes(s);
-  for (const id of civIds(s)) {
+  const ids = civIds(s);
+  const treasuryIncome = new Map();
+  const tributeTransfers = [];
+  for (const id of ids) {
     const y = pace(s, id);
     const st = s.resources[id];
     const ry = realmYield(s, id);
     st.food += (ry.food - ry.foodUse - ry.upkeepFood) * y;
     const sc = storeCap(s, id);
-    st.wood = Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood)); st.stone = Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone));
+    st.wood = Math.max(0, Math.min(st.wood + ry.wood * y, Math.max(sc, st.wood))); st.stone = Math.max(0, Math.min(st.stone + ry.stone * y, Math.max(sc, st.stone)));
     st.gold += (ry.gold - ry.upkeepGold) * y;
     st.influence = Math.min(influenceCap(s, id), st.influence + ry.influence * y);
     const pop = ry.pop;
     // manpower pool: the share of the nation's real people that can be called up (see expansion_11.js)
-    st.manpower = Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * (1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y);
+    st.manpower = Math.max(0, Math.min(ry.manpowerPop * BALANCE.manpowerCapShare * manpowerFactorForCiv(s, id) * Math.max(0, 1 + (civMods(s, id).manpowerPct || 0) / 100), (st.manpower || 0) + ry.manpower * y));
     // granaries cap stored food; starvation and bankruptcy have consequences
     const foodCap = nationalFoodCap(s, id, pop);
     st.food = Math.min(st.food, foodCap);
     const vassalOf = overlordOf(s, id);
-    if (vassalOf) { const tribute = Math.max(0, (ry.gold - ry.upkeepGold) * y * FEUDAL.tribute); st.gold -= tribute; s.resources[vassalOf].gold += tribute; s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10; }
-    treasuryTurn(s, id, Math.max(0, ry.gold * y), { say: news(s), addStabilityModifier }); // R06b: loan instalments and inflation
+    if (vassalOf && s.civilizations[vassalOf]?.alive && s.resources[vassalOf]) {
+      const tribute = Math.max(0, Math.min(st.gold, (ry.gold - ry.upkeepGold) * y * FEUDAL.tribute));
+      tributeTransfers.push({ from: id, to: vassalOf, amount: tribute });
+      s.civilizations[id].tributePaid = Math.round(tribute * 10) / 10;
+    } else s.civilizations[id].tributePaid = 0;
+    treasuryIncome.set(id, Math.max(0, ry.gold * y));
+  }
+  // Settle every vassal transfer before any treasury/default decision. Iteration order
+  // must not determine whether a sovereign can pay troops or service debt.
+  for (const { from, to, amount } of tributeTransfers) {
+    s.resources[from].gold -= amount;
+    s.resources[to].gold += amount;
+  }
+  for (const id of ids) {
+    const st = s.resources[id];
+    treasuryTurn(s, id, treasuryIncome.get(id), { say: news(s), addStabilityModifier }); // R06b: loan instalments and inflation
     if (st.gold < 0) { desertion(s, id, 0.15); st.gold = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'The treasury is empty — unpaid troops desert.', civIds: [id], importance: 3 }); }
     if (st.food < 0) { st.food = 0; if (s.civilizations[id].isPlayer) news(s)({ kind: 'warning', text: 'Food stores are exhausted — the population shrinks.', civIds: [id], importance: 3 }); }
-    for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.round(st[k] * 10) / 10;
+    for (const k of ['food', 'wood', 'stone', 'gold', 'influence']) st[k] = Math.max(0, Math.round(st[k] * 10) / 10);
     st.manpower = Math.round(st.manpower * 100) / 100;
   }
   // Resolve treaty imports after every nation has produced and paid domestic costs.
@@ -994,12 +1019,32 @@ export function marchOrder(s) {
   return Object.values(s.armies).sort((a, b) => key.get(a.id).hostile - key.get(b.id).hostile
     || key.get(b.id).initiative - key.get(a.id).initiative || a.id.localeCompare(b.id));
 }
+/** Review: AI nations also dig in on threatened borders with whatever fortification their technology allows
+ *  (watchtowers to orbital bunkers), one work per nation per turn, only from a healthy stockpile. */
+const AI_FIELD_WORK_ORDER=['laser_bunker','trenches','star_redoubt','bridge_fort','watchtower'];
+export function buildAiFieldWorks(s) {
+  const built=new Set();
+  for(const army of Object.values(s.armies||{}).sort((a,b)=>a.id.localeCompare(b.id))){
+    const civ=s.civilizations?.[army.owner], tid=army.territoryId, tile=s.territories?.[tid];
+    if(!civ||civ.isPlayer||!civ.alive||civ.isTribe||civ.isRebel||built.has(army.owner)||isFleet(army)||isAirGroup(army)||tile?.owner!==army.owner)continue;
+    if(army.order&&!['defend','hold'].includes(army.order.stance))continue;
+    if(!terr(tid)?.adj?.some(n=>s.territories?.[n]?.owner&&atWar(s,army.owner,s.territories[n].owner)))continue;
+    const res=s.resources?.[army.owner];
+    for(const workId of AI_FIELD_WORK_ORDER){
+      const q=quoteFieldWork(s,army.owner,tid,workId);
+      if(!q.ok||Object.entries(q.cost).some(([k,n])=>(res?.[k]||0)<3*n))continue;
+      if(buildFieldWork(s,army.owner,tid,workId).ok){built.add(army.owner);break;}
+    }
+  }
+  return built.size;
+}
 function militaryUpdates(s) {
   pruneEngagementTraining(s);
   const r = rngOf(s);
   dismissLevies(s);
   planFronts(s);
   buildDelegatedTrenches(s);
+  buildAiFieldWorks(s);
   // Refresh supply before combat so readiness uses this turn's actual logistics state.
   for (const army of Object.values(s.armies || {})) refreshArmySupply(s,army);
   advanceFrontOperations(s);
@@ -1660,6 +1705,8 @@ function siegeTurn(s, t, city, besiegers, r) {
       const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: true, medSavePct: supportOf(au).casualtyPct, decisive: true });
       const defStats = breakdownCasualties({ deployed: defDep, remaining: 0, isWinner: false, encircled: true, decisive: true });
       recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true, attStats, defStats, ratio: dRoll / Math.max(1, aRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: walled ? 'Breach Assault' : 'City Storming', encircled: true, ...siegeDuration });
+      casualtiesToPopulation(s, att, attStats.killed);
+      casualtiesToPopulation(s, t.owner, defStats.killed);
       city.garrison = {}; capture(s, t, att, besiegers[0].order.fate, r); return;
     }
     const loss = standing ? 0.35 : 0.25;
@@ -1669,6 +1716,8 @@ function siegeTurn(s, t, city, besiegers, r) {
     const attStats = breakdownCasualties({ deployed: attDep, remaining: attRem, isWinner: false, medSavePct: supportOf(au).casualtyPct });
     const defStats = breakdownCasualties({ deployed: defDep, remaining: defRem, isWinner: true });
     recordBattleReport(s, { territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: false, attStats, defStats, ratio: aRoll / Math.max(1, dRoll), attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Repelled Assault', ...siegeDuration });
+    casualtiesToPopulation(s, att, attStats.killed);
+    casualtiesToPopulation(s, t.owner, defStats.killed);
     say({ kind: 'siege', text: `${walled ? 'The storming of' : 'The assault on'} ${city.name} is thrown back.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 2 : 0 });
     return;
   }
@@ -1699,10 +1748,13 @@ function siegeTurn(s, t, city, besiegers, r) {
     say({ kind: 'siege', text: `${city.name} surrenders from starvation.`, civIds: [att, t.owner], territoryId: t.id, importance: involved ? 3 : 1 });
     // R10: a siege that ends in surrender is reported like a storm, with the camp's losses to disease.
     const attNow = countArmiesMen(besiegers), lostToCamp = city.siege.attritionLost || 0;
+    const attStats = breakdownCasualties({ deployed: attNow + lostToCamp, remaining: attNow, isWinner: true, medSavePct: supportOf(au).casualtyPct });
+    const defStats = breakdownCasualties({ deployed: garrisonMen, remaining: 0, isWinner: false, encircled: true });
+    casualtiesToPopulation(s, att, attStats.killed);
+    casualtiesToPopulation(s, t.owner, defStats.killed);
     recordBattleReport(s, {
       territoryId: t.id, placeName: city.name, siege: true, attackerId: att, defenderId: t.owner, attackerWins: true,
-      attStats: breakdownCasualties({ deployed: attNow + lostToCamp, remaining: attNow, isWinner: true, medSavePct: supportOf(au).casualtyPct }),
-      defStats: breakdownCasualties({ deployed: garrisonMen, remaining: 0, isWinner: false, encircled: true }),
+      attStats, defStats,
       ratio: 0.3, attGeneral: gpOf(s, besiegers[0])?.name || null, tacticText: 'Starved Into Surrender', encircled: true,
       durationTurns: city.siege.turns, durationYears: Math.max(0, (city.siege.turns - 1) * yearsPerTurn(s.calendar?.eraId || 'ancient')),
     });

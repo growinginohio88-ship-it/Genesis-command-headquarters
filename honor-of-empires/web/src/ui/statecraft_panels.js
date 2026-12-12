@@ -47,7 +47,7 @@ export function greatPeopleHelpHtml(state,civId){
   return `<p>People in service are tied to real posts: ${posts.rows.filter(r=>r.value).map(r=>`${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p><p>Court automation fills empty posts with suitable people at the end of each turn. Turn it off to appoint every post personally.</p><p>Base candidate growth: ${src.total.toFixed(2)} (${src.rows.filter(r=>r.value>0).map(r=>`${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p><p>Careers: people gain experience each turn they serve, more in suitable posts, and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect*100)}% to their effects and lengthens service.</p>`;
 }
 /** R02 — talent pool, people in service, careers, posts and automation. */
-export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0 } = {}) {
+export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0, poolOpen = false } = {}) {
   const civ = state.civilizations[civId];
   const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
   const cap = activePeopleCap(state, civId);
@@ -71,7 +71,8 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
       </div></details>`;
   }
-  h += `<div class="sec" id="talent-pool">TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES</div>`;
+  // Review: the pool folds into one line (with its count) so the panel fits a phone screen; paging keeps it open.
+  h += `<details class="tactic-group" id="talent-pool" ${poolOpen || currentPage > 0 ? 'open' : ''}><summary>TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES${people.length >= cap ? ' · COURT FULL' : ''}</summary>`;
   if (pages > 1) {
     h += `<div class="acts"><button class="act" data-a="talent-page" data-page="${currentPage - 1}" ${currentPage === 0 ? 'disabled' : ''}>PREVIOUS</button>
       <span>Page ${currentPage + 1} of ${pages}</span>
@@ -82,7 +83,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
     const t = TRAIT_BY_ID[c.trait];
     h += `<div class="row"><div class="main"><b>${esc(c.name)}${c.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(t?.name || c.trait)} · starts at career tier ${c.tier}</span><span class="cost">Governor: ${fx(t?.governor)} · General: ${fx(t?.general)} · Adviser: ${fx(t?.leader)}</span></div>${orderBtn({ type: 'seek_great_person', candidate: c.serial }, `RECRUIT ✶${recruitCost(state, civId, c.serial)}`, probe)}</div>`;
   }
-  return h;
+  return h + '</details>';
 }
 
 /** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
