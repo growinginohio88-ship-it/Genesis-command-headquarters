@@ -7,39 +7,42 @@ ROOT=Path(__file__).resolve().parent.parent / "www"
 ASSETS=ROOT/"src/assets"
 AUDIO=ROOT/"src/audio/music"
 REPORT=ROOT.parent/"compact-media-report.json"
-GROUPS={
- "ancient": {
-   "peace":["ancient_peace_ancient_rite","bronze_peace_desert_city","iron_peace_arcadia"],
-   "war":["ancient_war_rites","bronze_war_achaidh_cheide","iron_war_five_armies"]},
- "medieval":{
-   "peace":["medieval_peace_pippin_the_hunchback","renaissance_peace_suonatore_di_liuto","medieval_peace_folk_round"],
-   "war":["medieval_war_crusade","renaissance_war_prelude_and_action","renaissance_war_angevin_b"]},
- "industrial":{
-   "peace":["industrial_peace_frost_waltz","alternate_alt_at_rest","modern_peace_space_1990"],
-   "war":["industrial_war_industrial_revolution","modern_war_night_of_chaos","alternate_alt_black_vortex"]},
- "future":{
-   "peace":["futuristic_peace_mesmerizing_galaxy_loop","futuristic_peace_floating_cities","futuristic_peace_space_1990_b"],
-   "war":["futuristic_war_brain_dance","futuristic_war_future_gladiator","futuristic_war_oppressive_gloom"]},
-}
-ERA={"ancient":"ancient","bronze":"ancient","iron":"ancient","medieval":"medieval","renaissance":"medieval","industrial":"industrial","modern":"industrial","future":"future"}
 def total():
     return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
 before=total()
 music=ROOT/"src/ui/music.js"
 src=music.read_text(encoding="utf8")
-# Keep original track metadata, attribution and titles, changing only the runtime playlist.
-tracks={m.group(1):m.group(0) for m in re.finditer(r"T\('([^']+)',\s*'[^']+'(?:,\s*'[^']+')?\)",src)}
-selected={t for g in GROUPS.values() for ts in g.values() for t in ts}
-assert len(selected)==24 and all(t in tracks and (AUDIO/(t+".webm")).is_file() for t in selected)
-assert (AUDIO.parent/"menu_valkyries.webm").is_file()
-start=src.index("export const PLAYLISTS = {")
-end=src.index("\n};",start)+3
-group_js="const COMPACT_GROUPS = {\n"+",\n".join("  "+g+": {"+", ".join(mood+": ["+", ".join(tracks[t] for t in ts)+"]" for mood,ts in moods.items())+"}" for g,moods in GROUPS.items())+"\n};\n"
-group_js+="export const PLAYLISTS = {"+", ".join(era+": COMPACT_GROUPS."+group for era,group in ERA.items())+"};"
-music.write_text(src[:start]+group_js+src[end:],encoding="utf8")
-for p in AUDIO.glob("*.webm"):
-    if p.stem not in selected: p.unlink()
-assert len(list(AUDIO.glob("*.webm")))==24
+# prepare_www.mjs already selects the CEO-approved A08 playlist. Validate the
+# identical staged contract instead of replacing it with an older second list.
+start=src.index("const GROUP_ANCIENT_IRON")
+end=src.index("/** Historically compatible neighboring-era",start)
+selected={m.group(1)+".webm" for m in re.finditer(r"\bT\('([a-z0-9_]+)',",src[start:end])}
+menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
+packaged={p.name for p in AUDIO.glob("*.webm") if p.is_file()}
+if len(selected)!=24 or not menu or packaged!=selected:
+    raise ValueError(f"A08 staged playlist mismatch: missing={sorted(selected-packaged)}, extra={sorted(packaged-selected)}")
+if any((AUDIO/name).stat().st_size==0 for name in selected) or not (AUDIO.parent/menu.group(1)).is_file() or (AUDIO.parent/menu.group(1)).stat().st_size==0:
+    raise ValueError("A08 staged audio missing or empty")
+# Staged campaign audio only: keep all tracks, title theme, stereo channels,
+# metadata and duration. Originals remain in GitHub. Listening approval required.
+def probe(p):
+    return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)]))
+for name in sorted(selected):
+    p=AUDIO/name
+    old=probe(p)
+    duration=float(old["format"]["duration"])
+    old_audio=next(x for x in old["streams"] if x["codec_type"]=="audio")
+    if p.stat().st_size<=duration*4000: continue
+    tmp=p.with_suffix(".compact.webm")
+    try:
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-map_metadata","0","-c:a","libopus","-b:a","32k","-vbr","on","-compression_level","10","-application","audio",str(tmp)],check=True)
+        new=probe(tmp)
+        new_audio=next(x for x in new["streams"] if x["codec_type"]=="audio")
+        if abs(float(new["format"]["duration"])-duration)>.15 or new_audio["channels"]!=old_audio["channels"]:
+            raise ValueError("Audio duration or channel count changed: "+str(p))
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
 after_music=total()
 # Only independent sprites; never rescale coordinate-addressed atlases or terrain maps.
 for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
@@ -53,17 +56,28 @@ for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
         if tmp.stat().st_size<p.stat().st_size: tmp.replace(p)
         else: tmp.unlink()
 after_sprites=total()
+# Small phone UI illustrations: resize only individually addressable image files,
+# never coordinate-addressed atlases, packed phase8 bytes, or the combat backgrounds.
+for folder,cap,quality in [(ASSETS/"cards/units",320,76),(ASSETS/"cards/ships",320,76),(ASSETS/"tech/icons",192,76),(ASSETS/"emblems/ancient",192,82),(ASSETS/"flags/ancient",192,82)]:
+    for p in folder.rglob("*.webp"):
+        with Image.open(p) as im:
+            if max(im.size)<=cap and p.stat().st_size<12000: continue
+            im=im.convert("RGBA" if "A" in im.getbands() else "RGB")
+            im.thumbnail((cap,cap),Image.Resampling.LANCZOS)
+            tmp=p.with_suffix(".compact.webp")
+            im.save(tmp,"WEBP",quality=quality,method=6,alpha_quality=90)
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+        else:tmp.unlink()
+after_cards=total()
 # Retain every cinematic and its poster. Keep the original timing and dimensions.
-def probe(p):
-    return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)]))
 def compress_video(p):
     old=probe(p)
     v=next(s for s in old["streams"] if s["codec_type"]=="video")
     duration=float(old["format"]["duration"])
-    if p.stat().st_size<=duration*42000:return
+    if p.stat().st_size<=duration*27000:return
     tmp=p.with_suffix(".compact.mp4")
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","29","-maxrate","450k","-bufsize","900k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","32","-maxrate","300k","-bufsize","600k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
         new=probe(tmp)
         nv=next(s for s in new["streams"] if s["codec_type"]=="video")
         if (nv["width"],nv["height"])!=(v["width"],v["height"]) or abs(float(new["format"]["duration"])-duration)>.15:
@@ -87,6 +101,6 @@ if manifest.exists():
     m["profile"]+="; Android compact runtime, unchanged geometry and duration"
     manifest.write_text(json.dumps(m,indent=2)+"\n")
 after=total()
-report={"profile":"25 offline tracks, 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"staged_bytes_after":after,"saved_bytes":before-after}
+report={"profile":"25 offline tracks (campaign Opus 32k candidate), compact phone UI images and H264 cinematics; masters retained; visual/audio acceptance required","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_cards":after_cards,"staged_bytes_after":after,"saved_bytes":before-after}
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))

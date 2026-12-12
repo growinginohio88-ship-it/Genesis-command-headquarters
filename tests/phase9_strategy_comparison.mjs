@@ -12,6 +12,9 @@ import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
+import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
+import { hasOrbitalSupremacy } from '../honor-of-empires/web/src/sim/galactic_war.js';
+import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 
 const scenarios=[
  {path:'economy',era:'iron',seed:202612117,size:'Single',difficulty:'Classic',plans:['trade','production']},
@@ -56,11 +59,36 @@ async function campaign(cfg,plan){
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
   if(!R.current){
-   const priority=plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
+   const priority=plan==='defense'?['trench_warfare','machine_guns','telegraph']:plan==='field-force'?['mechanized_warfare','total_war']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','orbital_logistics','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','orbital_logistics','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
+   const reachablePriority=priority.map(id=>TECHS.find(t=>t.id===id&&!t.locked&&!R.known.includes(t.id))).filter(Boolean);
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
-   const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
+   const ordered=[...reachablePriority,...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
+  }
+  // Economic specialization is not military negligence. Both economic policies
+  // have the same paid defensive and diplomatic floor; no scripted allies or grants.
+  // Both strategies may negotiate to survive. Do not accept annexation of the
+  // last city or vassalization, and never manufacture offers or peace.
+  if(cfg.path==='economy'||cfg.path==='faith'){
+   for(const offer of c.offers||[]){
+    if(offer.kind==='peace'||(offer.kind==='peace_deal'&&!offer.deal?.vassalize&&!(offer.deal?.annex||[]).length)){
+     submit({type:'accept_offer',offerId:offer.id},'accept-survivable-peace');
+    }
+   }
+  }
+  if(['economy','faith'].includes(cfg.path)&&st.territories[cap]?.owner===id){
+   const known=Object.values(st.civilizations).filter(o=>o.alive&&o.id!==id&&st.diplomacy[[id,o.id].sort().join('|')]);
+   const enemies=known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='war');
+   const garrison=Object.values(st.cities[cap]?.garrison||{}).reduce((n,v)=>n+v,0);
+   if(turn%3===1&&garrison<(enemies.length?8:4)){
+    const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.levy&&!u.support&&u.role!=='support'&&(!u.requires||R.known.includes(u.requires))).sort((a,b)=>b.defense-a.defense||a.id.localeCompare(b.id));
+    for(const u of units)if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'baseline-defense'))break;
+   }
+   if(turn%5===1){
+    if(enemies.length){for(const o of enemies)if(submit({type:'diplomacy',action:'propose_peace',targetCivId:o.id},'baseline-peace'))break;}
+    else for(const o of known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='peace'))if(submit({type:'diplomacy',action:'propose_alliance',targetCivId:o.id},'baseline-alliance'))break;
+   }
   }
   if(plan==='trade'){
    build(['stock_exchange','market','harbor']);
@@ -90,7 +118,7 @@ async function campaign(cfg,plan){
    }
    build(plan==='orthodoxy'?['temple','shrine']:['library','market']);
   }else if(plan==='defense'||plan==='field-force'){
-   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3)submit({type:'build_field_work',territoryId:cap,workId:'trenches'},'trenches');
+   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3){const q=s.commitImmediate(d=>buildFieldWork(d,id,cap,'trenches'));mark('trenches',q?.ok===true,q?.reason);}
    build(plan==='defense'?['fortified_line','stone_walls','palisade','barracks','smithy']:['factory','barracks','workshop']);
    if(plan==='field-force'&&turn%4===2&&st.territories[cap]?.owner===id){
     const g=st.cities[cap]?.garrison||{};
@@ -123,7 +151,16 @@ async function campaign(cfg,plan){
    if(c.exile){
     const base=sp?.colonies?.find(col=>col.body===(c.exile.originBody||c.exile.capitalBody));
     if(base&&base.level<2)submit({type:'develop_colony',bodyId:base.body,expectedLevel:base.level},'exile-develop');
-    const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel');
+    // Paid, legal colony craft production can establish access to Earth.
+    // Keep enough reserves for ground troops and transport.
+    if((st.resources[id]?.gold||0)>350&&!hasOrbitalSupremacy(st,id,c.exile.targetOwner)){
+     for(const col of sp?.colonies||[]){
+      if(col.arriveTurn>st.turn||col.militaryProject)continue;
+      const craft=COLONY_UNITS.map(unitId=>UNITS.find(u=>u.id===unitId)).filter(Boolean).sort((a,b)=>b.attack-a.attack);
+      for(const u of craft)if(submit({type:'recruit_colony',bodyId:col.body,unitId:u.id},'return-orbital-recruit'))break;
+     }
+    }
+    const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel'&&(o.type!=='rte_withdraw'||!!st.armies?.[c.exile.armyId]?.lastWithdrawalTurn));
     const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
     const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
     options.sort((a,b)=>(priority[a.type]??9)-(priority[b.type]??9));
@@ -157,7 +194,10 @@ async function campaign(cfg,plan){
  assert.ok(Object.values(accepted).reduce((a,b)=>a+b,0)>0,'No legal player orders accepted');
  return {initial,final,accepted,cumulativeRP,exileTurns,trenchedTurns};
 }
-for(const cfg of scenarios){
+const seedOffset=Number(process.env.HOE_STRATEGY_SEED_OFFSET||0);
+assert.ok(Number.isInteger(seedOffset)&&seedOffset>=0&&seedOffset<=10000);
+for(const original of scenarios){
+ const cfg={...original,seed:original.seed+seedOffset};
  if(chosen&&chosen!==cfg.path)continue;
  test('G07 paired '+cfg.path+' strategies',async()=>{
   const [a,b]=[await campaign(cfg,cfg.plans[0]),await campaign(cfg,cfg.plans[1])];

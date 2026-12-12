@@ -1,0 +1,40 @@
+name: Honor of Empires — Beta Prime review export
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - 'honor-of-empires/docs/BETA-PRIME-GEMINI-REVIEW.md'
+      - '.github/workflows/hoe-beta-prime-review-export.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export exact review source and assets
+        run: |
+          mkdir -p /tmp/beta-prime
+          git archive HEAD honor-of-empires tests .github/workflows | tar -x -C /tmp/beta-prime
+          git rev-parse HEAD > /tmp/beta-prime/REVISION.txt
+          cp honor-of-empires/docs/BETA-PRIME-GEMINI-REVIEW.md /tmp/beta-prime/START-HERE.md
+          cd /tmp/beta-prime
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('honor-of-empires')
+          allowed={'.js','.mjs','.ts','.css','.html','.json','.md','.py','.gradle','.java','.kt','.xml'}
+          with open('Gemini-Source-Review.md','w',encoding='utf8') as out:
+              out.write('# Beta Prime source review\nRevision: '+Path('REVISION.txt').read_text()+'\n')
+              for p in sorted(root.rglob('*')):
+                  if p.is_file() and p.suffix.lower() in allowed and 'assets' not in p.parts and 'audio' not in p.parts:
+                      try: content=p.read_text(encoding='utf8')
+                      except UnicodeError: continue
+                      out.write('\n## '+str(p)+'\n\n'+content+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Beta-Prime
+          path: /tmp/beta-prime/
+          include-hidden-files: true
+          compression-level: 1

@@ -16,6 +16,7 @@ for (const [index,era] of ERAS.entries()) {
     const pv=previewWorld(settings);
     assert.ok(pv.eligible.length);
     let s=Session.newGame({settings,people:settings.people,playerName:'Phase 9 campaign '+era.id,homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+    const initialKnown=s.state.research[s.playerId]?.known?.length||0;
     let exileTurns=0,firstDefeat=null,firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0,eraTransitions=[],lastEra=s.state.civilizations[s.playerId].eraId,researchOrders=0;
     for(let turn=1;turn<=turns;turn++){
       // Idle mode measures passive survival. Active mode uses the same queued research orders a player can submit, never grants technology or resources.
@@ -55,6 +56,6 @@ for (const [index,era] of ERAS.entries()) {
         s=loaded.session;
       }
     }
-    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
+    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,initialKnown,seed,density:settings.aiDensity,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
   });
 }
