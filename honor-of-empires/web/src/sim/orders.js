@@ -16,7 +16,7 @@ import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecra
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield } from './effects.js';
 import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
-import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetTransportCapacity, isEscortFleet } from './sea.js';
+import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { hashString, pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
@@ -531,8 +531,8 @@ function validateBody(o, state, civ, dup) {
         if(civ.isPlayer&&!o.delegatedCommand&&o.stance!=='retreat'&&potential){
           const ready=f=>f.owner===o.civId&&activeNavalFleet(f)&&!f.order&&delegatedCommandActive(state,f)&&!f.lowSupply&&(f.morale??70)>=40&&!dup.any(p=>p.armyId===f.id||p.gpId===f.generalId);
           const fleet=Object.values(state.armies||{}).filter(ready);
-          const needed=unitCount(a.units);
-          const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetTransportCapacity(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
+          const needed=armyLiftPersonnel(a);
+          const lift=transportFleetForVoyage(state,o.civId,a,potential)||fleet.find(f=>fleetLiftPersonnel(f)>=needed&&findFleetPath(state,o.civId,f.territoryId,potential[0]));
           const contested=potential.filter(blocked);
           const escort=!contested.length||fleet.some(f=>f!==lift&&isEscortFleet(f)&&contested.every(z=>findFleetPath(state,o.civId,f.territoryId,z)));
           if(needed>0&&lift&&escort)continue;

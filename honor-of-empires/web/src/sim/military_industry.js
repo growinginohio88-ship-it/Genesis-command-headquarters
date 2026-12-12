@@ -15,7 +15,7 @@ export function productionFacility(city,unit){
 export function militaryProductionWork(unit,count=1){
  const years=Math.max(0,Number(unit?.years)||0),n=Math.max(1,Math.floor(Number(count)||1));
  // Parallel production batches have economies of scale, never zero additional work.
- return years*(1+(n-1)*(unit?.naval?.75:unit?.air?.5:.25));
+ return years*(1+(n-1)*(unit?.naval ? .75 : unit?.air ? .5 : .25));
 }
 export function militaryProductionSpeed(city,unit){
  const b=city?.buildings||[];

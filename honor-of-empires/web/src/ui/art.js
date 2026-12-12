@@ -366,6 +366,7 @@ export function shipCardArt(unit) {
 }
 
 export function unitCardArt(unit, civ, uniqueUnit) {
+  if(unit?.id==='troopship_convoy')return `${A}cards/ships/amphib_assault_ship.webp`;
   if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;
   if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
@@ -572,6 +573,7 @@ export function techSquareArtFallback(tech) {
 
 /* ── Province Building Cards ── */
 export function buildingCardArt(b) {
+  if(b?.id==='naval_dockyard')return `${A}buildings/shipyard.webp`;
   const direct = WO_RUNTIME_BUILDING_ART[b?.id];
   if (direct) return `${A}${direct}`;
   const s = ((b?.id || '') + ' ' + (b?.name || '')).toLowerCase();

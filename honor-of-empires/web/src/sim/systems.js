@@ -35,7 +35,7 @@ import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './worl
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
 import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
-import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet } from './sea.js';
+import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
 import { planAI } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand } from './transform.js';
@@ -1111,10 +1111,11 @@ function militaryUpdates(s) {
           if (s.civilizations[a.owner].isPlayer) news(s)({ kind: 'navy', text: `${a.name} cannot cross to ${terr(next).name}: no available transport fleet with enough lift capacity is stationed along the route.`, civIds: [a.owner], territoryId: cur, importance: 2 });
           break;
         }
-        const liftUsed = unitCount(a.units);
-        const priorLiftUsed = transport.transportUsedTurn === s.turn ? Math.max(0, Number(transport.transportUsed) || 0) : 0;
+        const liftUsed = armyLiftPersonnel(a);
+        const priorLiftUsed = usedLiftPersonnel(transport,s.turn);
         transport.transportUsedTurn = s.turn;
-        transport.transportUsed = priorLiftUsed + liftUsed;
+        transport.transportUsedPersonnel = priorLiftUsed + liftUsed;
+        transport.transportUsed = unitCount(a.units); // legacy telemetry only
         a.lastTransportFleetId = transport.id;
         a.lastTransportTurn = s.turn;
         moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station

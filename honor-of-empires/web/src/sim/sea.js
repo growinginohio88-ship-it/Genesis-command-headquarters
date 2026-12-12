@@ -1,3 +1,4 @@
+import { menPerUnit } from './command_structure.js';
 /**
  * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
  * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark aboard
@@ -36,6 +37,10 @@ export function fleetTransportCapacity(fleetOrUnits) {
   }, 0);
 }
 
+/** Actual lift capacity and demand in personnel; old stack-capacity helper remains for legacy callers/tests. */
+export function fleetLiftPersonnel(fleetOrUnits){const units=fleetOrUnits?.units||fleetOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(UNIT_BY_ID[id]?.transportPersonnel||0)*Math.max(0,Number(n)||0),0);}
+export function armyLiftPersonnel(armyOrUnits){const units=armyOrUnits?.units||armyOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(!UNIT_BY_ID[id]||UNIT_BY_ID[id].naval||UNIT_BY_ID[id].air?0:Math.ceil(menPerUnit(id)*Math.max(0,Number(n)||0))),0);}
+export function usedLiftPersonnel(fleet,turn){return fleet.transportUsedTurn===turn?Math.max(0,Number(fleet.transportUsedPersonnel??0)||0):0;}
 /** A fleet built around troop holds (rafts, cogs, galleons, assault ships) is kept for lift duty. */
 export function isLiftFleet(fleet){
   return Object.entries(fleet?.units||{}).some(([id,n])=>n>0&&UNIT_BY_ID[id]?.primaryTransport);
@@ -47,17 +52,17 @@ export function isEscortFleet(fleet){
 /** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
 export function transportFleetForVoyage(state, civId, army, route) {
   if (!army || !Array.isArray(route) || !route.length) return null;
-  const required = Object.values(army.units || {}).reduce((sum, count) => sum + Math.max(0, Number(count) || 0), 0);
+  const required = armyLiftPersonnel(army);
   if (!required) return null;
   return Object.values(state.armies || {})
     .filter(fleet => fleet.owner === civId && !fleet.order && (route.includes(fleet.territoryId) || zonesOf(fleet.territoryId).some(zoneId => route.includes(zoneId))))
     .filter(fleet => {
       const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
       if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
-      const used = fleet.transportUsedTurn === state.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
-      return fleetTransportCapacity(fleet) - used >= required;
+      const used = usedLiftPersonnel(fleet,state.turn);
+      return fleetLiftPersonnel(fleet) - used >= required;
     })
-    .sort((a, b) => fleetTransportCapacity(b) - fleetTransportCapacity(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
+    .sort((a, b) => fleetLiftPersonnel(b) - fleetLiftPersonnel(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
 }
 
 const knows = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
