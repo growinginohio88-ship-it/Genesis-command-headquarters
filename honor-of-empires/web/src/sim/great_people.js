@@ -18,6 +18,7 @@
  * starting tier) is derived from the campaign seed. Only legendary candidates store their name.
  */
 import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, CULTURE_NAMES, eraBand, historicalTraitFor } from '../data/great_people.js';
+import { generatedPersonIdentity } from '../data/person_identity.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -171,11 +172,7 @@ function generatedTrait(state, civId, h) {
 }
 
 /** Culture-correct generated name from curated lists (data/great_people.js). */
-export function generatedNameFor(cultureId, h) {
-  const L = CULTURE_NAMES[cultureId] || CULTURE_NAMES.oceanian;
-  const g = pickH(L.given, h), f = pickH(L.family, h32(`f:${h}`));
-  return L.order === 'fg' ? `${f} ${g}` : `${g} ${f}`;
-}
+export function generatedNameFor(cultureId, h) { return generatedPersonIdentity(cultureId,h).name; }
 
 /** A candidate as the player sees it. Ordinary candidates are derived from the seed; legends carry their stored name. */
 export function candidateOf(state, civId, serial, sources = null) {
@@ -188,7 +185,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
-  return { serial, name: generatedNameFor(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
+  return { serial, ...generatedPersonIdentity(culture.id, h32(`nm:${h}`)), trait, tier, historical: false, track: TRACK_OF_TRAIT[trait] };
 }
 
 export function listCandidates(state, civId) {
@@ -226,7 +223,7 @@ export function clergyPosts(state, civId) {
   return Math.min(12, Math.floor(shrines / 2) + (civ?.faith ? 1 : 0) + Math.round(councilEffects(state, civId).clergyPosts || 0) + (state.clergyExtraPosts?.[civId] || 0));
 }
 
-export function activePeopleCap(state, civId) { return Math.max(GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
+export function activePeopleCap(state, civId) { return Math.max(state.civilizations?.[civId]?.isPlayer?13:GP_BALANCE.startingPeople[0], postsOf(state, civId).total); }
 
 /** The single cap used by natural rise, Seek Great Person and battlefield promotion. */
 export function canGainGreatPerson(state, civId) {
@@ -278,7 +275,7 @@ export function careerTick(state, pushNews) {
     const serving = gp.role && gp.role !== 'none';
     gp.careerXp = (gp.careerXp || 0) + (serving ? GP_BALANCE.xpPerTurn + (postMatches(gp) ? GP_BALANCE.xpTraitMatch : 0) : GP_BALANCE.xpReserve);
     // battlefield experience counts toward a military career too
-    if ((gp.role === 'general' || gp.role === 'junior_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
+    if ((gp.role === 'general' || gp.role === 'junior_commander' || gp.role==='front_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
     const after = careerTier(gp);
     if (after > before) {
       gp.tier = after;
@@ -332,10 +329,10 @@ export function recruitCandidate(state, civId, serial = null) {
   const lifeH = h32(`life:${state.meta?.seed ?? 0}:${civId}:${c.serial}`);
   if (!c.historical) { // no two living people of one nation share a generated name
     const taken = new Set(aliveOf(state, civId).map(g => g.name));
-    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedNameFor(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`));
+    for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation).name;
   }
   const gp = {
-    id, civId, name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, portraitName:c.name, ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
@@ -346,6 +343,8 @@ export function recruitCandidate(state, civId, serial = null) {
 
 /* ---------- appointment and automation ---------- */
 function clearRole(state, gp) {
+  if(gp.role==='front_commander'&&state.fronts?.[gp.assignment]?.commanderId===gp.id)delete state.fronts[gp.assignment].commanderId;
+  if(gp.role==='junior_commander'){const a=state.armies?.[gp.assignment];if(a)a.juniorIds=(a.juniorIds||[]).filter(id=>id!==gp.id);}
   if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
   if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
   if (gp.role === 'leader' && state.civilizations?.[gp.civId]?.leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
@@ -373,10 +372,11 @@ export function autoAppoint(state, civId) {
   }
   // council seats
   const council = ensureCouncil(state, civId);
-  for (const seat of [...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat)), ...unlockedGovernmentSeats(state, civId)]) {
+  const governmentSeats = unlockedGovernmentSeats(state, civId);
+  for (const seat of [...governmentSeats, ...COUNCIL_SEATS.filter(seat => isSeatUnlocked(state, civId, seat))]) {
     if (!free.length) break;
     if (council[seat.id] && state.greatPeople?.[council[seat.id]]?.alive) continue;
-    const g = take(prefer(seat.preferredTraits || []));
+    const g = take(prefer(seat.preferredTraits || [])) || (governmentSeats.includes(seat) ? take(() => true) : null);
     if (g) { council[seat.id] = g.id; g.role = 'council'; g.assignment = seat.id; made++; }
   }
   // generals for the largest armies without one
@@ -413,8 +413,9 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
   T.seeded = true;
   state.greatPeople ??= {};
   const used = usedNames(state);
-  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
-  const [lo, hi] = GP_BALANCE.startingPeople;
+  const poolTarget=civ.isPlayer?20:GP_BALANCE.startingPool;
+  while (T.pool.length < poolTarget) addCandidate(state, civId, used);
+  const [lo, hi] = civ.isPlayer?[8,10]:GP_BALANCE.startingPeople;
   const want = lo + (h32(`start:${state.meta?.seed ?? 0}:${civId}`) % (hi - lo + 1));
   // a basic court: an administrator, a commander, a cleric, a scholar and a builder or merchant, then the best of the rest
   const roles = ['administrator', 'tactician', 'cleric', 'scholar', 'builder', 'merchant', 'defender', 'diplomat'];
@@ -430,7 +431,7 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
     gp.trait = role; gp.track = TRACK_OF_TRAIT[role]; gp.tier = 1; gp.careerXp = 0;
     made++;
   }
-  while (T.pool.length < GP_BALANCE.startingPool) addCandidate(state, civId, used);
+  while (T.pool.length < poolTarget) addCandidate(state, civId, used);
   if (assign) autoAppoint(state, civId);
   return made;
 }

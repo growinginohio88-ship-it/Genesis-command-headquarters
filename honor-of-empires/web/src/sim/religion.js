@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Living Religion System.
  * Adds Fervor (0–100%), Faith-Named Great Holy Wars (Crusade, Jihad, Sacred Dharmic War, Great Holy War),
@@ -330,11 +331,11 @@ export function religionPressure(state, say) {
   for (const t of Object.values(state.territories || {})) {
     if (t.mission) {
       if (t.mission.until <= now) { delete t.mission; }
-      else shiftFaith(t, t.mission.faith, SHARES.missionStep);
+      else shiftFaith(t, t.mission.faith, SHARES.missionStep*(1-corruptionEffects(state,t.mission.civId||t.owner).faith));
     }
     if (t.faithInstitution && (faithShares(t)[t.faithInstitution.faith] || 0) < 1) {
-      if (t.owner && state.civilizations[t.owner]?.faith !== t.faithInstitution.faith && t.faithInstitution.civId !== t.owner) { /* a foreign institution under hostile rule still teaches, more slowly */ shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep / 2); }
-      else shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep);
+      if (t.owner && state.civilizations[t.owner]?.faith !== t.faithInstitution.faith && t.faithInstitution.civId !== t.owner) { /* a foreign institution under hostile rule still teaches, more slowly */ shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep / 2*(1-corruptionEffects(state,t.faithInstitution.civId||t.owner).faith)); }
+      else shiftFaith(t, t.faithInstitution.faith, SHARES.institutionStep*(1-corruptionEffects(state,t.faithInstitution.civId||t.owner).faith));
     }
   }
   // clergy Great People preach where they are posted (R02 clergy posts; foreign provinces only for missionary faiths)
@@ -343,7 +344,7 @@ export function religionPressure(state, say) {
     const civ = state.civilizations[gp.civId]; const t = state.territories[gp.assignment];
     if (!civ?.faith || !t) continue;
     if (t.owner !== gp.civId && !isMissionaryFaith(civ.faith)) continue;
-    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * ((gp.tier || 1) - 1)));
+    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * ((gp.tier || 1) - 1))*(1-corruptionEffects(state,gp.civId).faith));
   }
 }
 
@@ -362,15 +363,27 @@ export function missionTargetOk(state, civId, tid) {
   return true;
 }
 
+/** Pure quote for the shared manual and delegated mission action. */
+export function quoteReligiousMission(state,civId,tid) {
+  const civ=state.civilizations?.[civId],res=state.resources?.[civId];
+  if(!civ?.alive||!civ.faith||!res)return {ok:false,reason:'Establish a State Faith first.'};
+  const wait=actionCooldownReason(state,civId,'send_mission');
+  if(wait)return {ok:false,reason:wait};
+  const legal=missionTargetOk(state,civId,tid);
+  if(legal!==true)return {ok:false,reason:legal};
+  const cost={influence:REL_ACTIONS.send_mission.influence,gold:REL_ACTIONS.send_mission.gold};
+  for(const [k,n] of Object.entries(cost))if((res[k]||0)<n)return {ok:false,reason:`Need ${n} ${k}.`,cost};
+  return {ok:true,cost};
+}
 /** R07 actions, called from religiousAction for ids it does not know. */
 export function religiousActionR07(state, civId, action, payload = {}, newsFn = null) {
   const civ = state.civilizations?.[civId]; const res = state.resources?.[civId]; const r = ensureReligionState(state, civId);
   const C = REL_ACTIONS[action]; if (!C) return null;
-  const pay = (cost) => { for (const k of ['influence', 'gold', 'stone']) if ((res[k] || 0) < (cost[k] || 0)) return `Need ${cost[k]} ${k[0].toUpperCase() + k.slice(1)}.`; for (const k of ['influence', 'gold', 'stone']) res[k] -= cost[k] || 0; return true; };
+  const pay = (cost) => { for (const k of ['influence', 'gold', 'stone']) if ((res[k] || 0) < (cost[k] || 0)) return `Need ${cost[k]} ${k[0].toUpperCase() + k.slice(1)}.`; for (const k of ['influence', 'gold', 'stone']) if(cost[k])res[k]=(res[k]||0)-cost[k]; return true; };
   const tname = (tid) => state.cities?.[tid]?.name ?? terr(tid)?.name ?? tid;
   if (action === 'send_mission') {
-    const tid = payload.targetId; const ok = missionTargetOk(state, civId, tid); if (ok !== true) return { ok: false, reason: ok };
-    const p = pay(C); if (p !== true) return { ok: false, reason: p };
+    const tid=payload.targetId,quote=quoteReligiousMission(state,civId,tid);if(!quote.ok)return quote;
+    const p=pay(quote.cost);if(p!==true)return {ok:false,reason:p};
     state.territories[tid].mission = { faith: civ.faith, civId, until: (state.turn || 0) + C.turns };
     const owner = state.territories[tid].owner;
     if (owner && owner !== civId) { const key = [civId, owner].sort().join('|'); if (state.civilizations[owner]?.faith && state.civilizations[owner].faith !== civ.faith) addOpinion(state, owner, civId, 'missionaries', -5, { create: false }); }

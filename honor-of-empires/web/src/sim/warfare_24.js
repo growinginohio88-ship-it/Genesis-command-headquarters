@@ -6,6 +6,7 @@
  *  - 1-Tap Strategic Resource Market (buy Iron, Coal, Oil, Uranium, Helium-3, etc. for Gold)
  */
 import { STRATEGIC_BY_ID } from '../data/resources.js';
+import { UNIT_BY_ID } from '../data/rules.js';
 
 export const AIR_MISSIONS = {
   superiority: {
@@ -63,9 +64,28 @@ export function contestedAirSupportMultiplier(ownPower, enemyPower) {
   const a=Math.max(0,Number(ownPower)||0), b=Math.max(0,Number(enemyPower)||0);
   return a>0 ? Math.min(1,2*a/Math.max(1,a+b)) : 0;
 }
+// One active national land doctrine, evolved through technology. Keep the legacy field/key for saves.
 export const INDUSTRIAL_DOCTRINES = {
+  bronze_mass: {id:'bronze_mass', era:1, requires:['bronze_casting','war_bands'], name:'Massed Warriors', icon:'⚔', desc:'Infantry +10% strength; upkeep −5%.', effects:{role_inf:10,upkeepPct:-5}, roleBias:{inf:1.4}},
+  bronze_formation: {id:'bronze_formation', era:1, requires:['phalanx','bronze_armour'], name:'Shield Formations', icon:'🛡', desc:'Spear units +12% strength; defense +5%.', effects:{role_spear:12,defensePct:5},roleBias:{spear:1.5}},
+  bronze_mobile: {id:'bronze_mobile',era:1,requires:['chariotry'],name:'Mobile Chariots',icon:'⚑',desc:'Mounted forces +12% strength.',effects:{role_cav:12,role_lightcav:12},roleBias:{cav:1.5,lightcav:1.4}},
+  iron_professional: {id:'iron_professional',era:2,requires:['legions','professional_soldiers'],name:'Professional Formations',icon:'🛡',desc:'Infantry +12%, spear units +8% strength.',effects:{role_inf:12,role_spear:8},roleBias:{inf:1.4,spear:1.2}},
+  iron_mounted: {id:'iron_mounted',era:2,requires:['mounted_shock'],name:'Mounted Maneuver',icon:'⚑',desc:'Mounted forces +15% strength.',effects:{role_cav:15,role_lightcav:15},roleBias:{cav:1.5,lightcav:1.5}},
+  iron_siege: {id:'iron_siege',era:2,requires:['siege_towers','military_logistics'],name:'Siege & Logistics',icon:'⛫',desc:'Siege +15%; upkeep −8%.',effects:{siegePct:15,upkeepPct:-8},roleBias:{art:1.3}},
+  medieval_levies: {id:'medieval_levies',era:3,requires:['manorialism'],name:'Feudal Host',icon:'⚔',desc:'Infantry and spear units +10% strength.',effects:{role_inf:10,role_spear:10},roleBias:{inf:1.3,spear:1.3}},
+  medieval_knights: {id:'medieval_knights',era:3,requires:['chivalry','stirrups'],name:'Knightly Shock',icon:'⚑',desc:'Cavalry +15% strength.',effects:{role_cav:15},roleBias:{cav:1.6}},
+  medieval_defense: {id:'medieval_defense',era:3,requires:['plate_armour','pike_drill'],name:'Defensive Formations',icon:'🛡',desc:'Spear units +12%; defense +6%.',effects:{role_spear:12,defensePct:6},roleBias:{spear:1.5}},
+  renaissance_line: {id:'renaissance_line',era:4,requires:['military_drill','bayonets'],name:'Line Warfare',icon:'⚔',desc:'Infantry and ranged forces +10% strength.',effects:{role_inf:10,role_ranged:10},roleBias:{inf:1.3,ranged:1.3}},
+  renaissance_guns: {id:'renaissance_guns',era:4,requires:['ballistics'],name:'Artillery Warfare',icon:'⛫',desc:'Artillery +12% strength; siege +12%.',effects:{role_art:12,siegePct:12},roleBias:{art:1.6}},
+  renaissance_regulars: {id:'renaissance_regulars',era:4,requires:['standing_armies'],name:'Standing Army',icon:'🛡',desc:'Infantry +8% strength; upkeep −10%.',effects:{role_inf:8,upkeepPct:-10},roleBias:{inf:1.4}},
+  industrial_mass: {id:'industrial_mass',era:5,requires:['conscription','total_war'],name:'Mass Mobilization',icon:'⚔',desc:'Infantry +12% strength; upkeep −8%.',effects:{role_inf:12,upkeepPct:-8},roleBias:{inf:1.5}},
+  modern_joint: {id:'modern_joint',era:6,requires:['combined_arms','modern_logistics'],name:'Joint Operations',icon:'⚑',desc:'Armor and infantry +22% strength; upkeep −8%.',effects:{role_armor:22,role_inf:22,upkeepPct:-8},roleBias:{armor:1.3,inf:1.3}},
+  modern_precision: {id:'modern_precision',era:6,requires:['precision_munitions'],name:'Precision Warfare',icon:'⌖',desc:'Artillery +23% strength; air power +22%.',effects:{role_art:23,airPct:22},roleBias:{art:1.5}},
+  future_networked: {id:'future_networked',era:7,requires:['neural_command'],name:'Networked Warfare',icon:'⚑',desc:'Infantry and armor +25% strength.',effects:{role_inf:25,role_armor:25},roleBias:{inf:1.3,armor:1.3}},
+  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +30%; battle casualties −15%.',effects:{defensePct:30},casualtyMult:0.85,roleBias:{inf:1.2}},
+
   trench_attrition: {
-    id: 'trench_attrition',
+    id: 'trench_attrition', era:5,
     requires: ['telegraph','trench_warfare'],
     name: 'Grand Battleplan',
     icon: '🪖',
@@ -75,7 +95,7 @@ export const INDUSTRIAL_DOCTRINES = {
     casualtyMult: 0.85,
   },
   blitzkrieg: {
-    id: 'blitzkrieg',
+    id: 'blitzkrieg', era:5,
     requires: ['total_war','mechanized_warfare'],
     name: 'Mobile Warfare (Blitzkrieg)',
     icon: '⚡',
@@ -86,7 +106,7 @@ export const INDUSTRIAL_DOCTRINES = {
     armorSpeedBonus: 1,
   },
   superior_firepower: {
-    id: 'superior_firepower',
+    id: 'superior_firepower', era:5,
     requires: ['telegraph','field_artillery'],
     name: 'Superior Firepower',
     icon: '💥',
@@ -141,11 +161,39 @@ export function setAirMission(state, civId, missionId) {
   if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };
   const known = state.research?.[civId]?.known || [];
   if (!known.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
-  if (missionId === 'bombing' && !known.includes('strategic_bombing')) return { ok: false, reason: 'Requires technology: Strategic Bombing' };
+  if (missionId === 'bombing' && !known.includes('strategic_bombing') && !known.includes('total_war')) return { ok: false, reason: 'Requires Total War or Strategic Bombing' };
   civ.airMission = missionId;
   return { ok: true, missionId };
 }
 
+export function availableLandDoctrines(state,civId) {
+  const known=new Set(state.research?.[civId]?.known||[]);
+  return Object.values(INDUSTRIAL_DOCTRINES).filter(d=>d.requires.every(id=>known.has(id)));
+}
+/** Compare doctrine benefits to fielded combat power, not only the era label. */
+export function landDoctrineScore(state,civId,d,preferredId) {
+  if(!d||!d.requires.every(id=>state.research?.[civId]?.known?.includes(id)))return -Infinity;
+  const e=d.effects||{};
+  let total=0,benefit=0;
+  for(const army of Object.values(state.armies||{})) {
+    if(army.owner!==civId)continue;
+    for(const [id,count] of Object.entries(army.units||{})) {
+      const u=UNIT_BY_ID[id];
+      if(!u||u.naval||!(count>0))continue;
+      const w=count*Math.max(1,(u.attack||0)+(u.defense||0));
+      const defenseShare=army.order?.stance==='defend'?0.75:0.5;
+      const role=e['role_'+u.role]||0;
+      const atk=(isArmorUnit(u,id)?d.armorAttackPct||0:0)+(isArtilleryOrAirUnit(u,id)?d.artAirAttackPct||0:0);
+      benefit+=w*(role+(u.air?e.airPct||0:0)+atk*(1-defenseShare)+(e.defensePct||0)*defenseShare+(e.siegePct||0)*(isArtilleryOrAirUnit(u,id)?0.25:0.05));
+      total+=w;
+    }
+  }
+  const base=total?benefit/total:((d.era||0)*2);
+  return base+Math.min(4,Math.max(0,-(e.upkeepPct||0))*0.3)+Math.max(0,1-(d.casualtyMult??1))*10+(d.era||0)*0.25+(d.id===preferredId?0.5:0);
+}
+export function preferredLandDoctrine(state,civId,preferredId) {
+  return availableLandDoctrines(state,civId).sort((a,b)=>landDoctrineScore(state,civId,b,preferredId)-landDoctrineScore(state,civId,a,preferredId)||a.id.localeCompare(b.id))[0]||null;
+}
 export function setIndustrialDoctrine(state, civId, doctrineId) {
   const civ = state.civilizations?.[civId];
   if (!civ || !INDUSTRIAL_DOCTRINES[doctrineId]) return { ok: false, reason: 'Invalid doctrine' };
@@ -155,18 +203,34 @@ export function setIndustrialDoctrine(state, civId, doctrineId) {
   return { ok: true, doctrineId };
 }
 
+/** Per-nation market pressure, recovering after five turns. Identical marginal prices
+ * regardless of whether purchases are made as one order or split into smaller orders. */
+const marketWindow = (state,civId,id) => (state.marketPurchases?.[civId]?.[id] || []).filter(r=>Number.isFinite(r.turn)&&r.turn>=(state.turn||0)-4&&r.turn<=(state.turn||0)&&Number.isSafeInteger(r.qty)&&r.qty>0);
+export function strategicPurchaseCost(state,civId,id,amount=5) {
+  if(!STRATEGIC_BY_ID[id]||!Number.isInteger(amount)||amount<1||amount>50)return Infinity;
+  const used=marketWindow(state,civId,id).reduce((sum,r)=>sum+r.qty,0);
+  const base=MARKET_PRICES[id]??20;
+  let cost=0;
+  for(let i=0;i<amount;i++)cost+=Math.ceil(base*Math.min(3,1+Math.floor((used+i)/5)*0.12));
+  return cost;
+}
 export function buyStrategicResource(state, civId, resId, amount = 5) {
   const civ = state.civilizations?.[civId];
   const st = state.resources?.[civId];
   const def = STRATEGIC_BY_ID[resId];
-  if (!civ || !st || !def) return { ok: false, reason: 'Unknown strategic resource' };
+  if (!civ?.alive || !st || !def) return { ok: false, reason: 'Unknown strategic resource or inactive civilization' };
   if (!state.research?.[civId]?.known?.includes('currency')) return { ok: false, reason: 'Requires technology: Currency' };
-  const qty = Math.max(1, Math.min(50, Math.round(amount)));
-  const unitPrice = MARKET_PRICES[resId] ?? 20;
-  const cost = unitPrice * qty;
+  if (!state.research?.[civId]?.known?.includes(def.reveal)) return {ok:false,reason:'Resource has not been discovered'};
+  if (!Number.isInteger(amount)||amount<1||amount>50)return {ok:false,reason:'Choose 1–50 units'};
+  const qty=amount;
+  const cost = strategicPurchaseCost(state,civId,resId,qty);
   if ((st.gold || 0) < cost) return { ok: false, reason: `Need ${cost} gold (have ${Math.floor(st.gold || 0)})` };
   st.gold = Math.round((st.gold - cost) * 10) / 10;
   st[resId] = (st[resId] || 0) + qty;
+  const history=marketWindow(state,civId,resId),turn=state.turn||0;
+  const today=history.find(r=>r.turn===turn);
+  if(today)today.qty+=qty;else history.push({turn,qty});
+  state.marketPurchases??={};state.marketPurchases[civId]??={};state.marketPurchases[civId][resId]=history;
   if (civ.shortages && civ.shortages[resId] && st[resId] > 0) delete civ.shortages[resId];
   return { ok: true, resId, bought: qty, cost, newStock: st[resId] };
 }

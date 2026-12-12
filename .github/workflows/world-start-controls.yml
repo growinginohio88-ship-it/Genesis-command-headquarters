@@ -3,6 +3,9 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'honor-of-empires/web/src/ui/game_ui.js'
+      - 'honor-of-empires/web/src/ui/game.css'
+      - 'tests/map/phase1_6_browser_acceptance.mjs'
       - 'honor-of-empires/web/src/sim/world.js'
       - 'honor-of-empires/web/src/sim/session.js'
       - 'honor-of-empires/web/src/data/roster_homelands.js'

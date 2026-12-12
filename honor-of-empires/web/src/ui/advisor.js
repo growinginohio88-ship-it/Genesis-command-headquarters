@@ -1,0 +1,158 @@
+/** Presentation-only national advisor. All gameplay uses ordinary UI/order validation. */
+export const ADVISOR_LEVELS=['full','milestones','off'];
+export const ADVISOR_LABELS={full:'FULL GUIDANCE',milestones:'ADVANCED ONLY',off:'OFF'};
+export const advisorLevel=v=>ADVISOR_LEVELS.includes(v)?v:'full';
+// Approved original v2 assets: 48 distinct culture/era characters, each with two views.
+export const ADVISOR_CULTURES=['woodland','mountain','plains','coastal','desert','arctic'];
+export const advisorCulture=civ=>{const people=String(civ?.people||'').toLowerCase().trim().replace(/ people$/,'');const culture=String(civ?.cultureId||'').toLowerCase();return ADVISOR_CULTURES.includes(people)?people:ADVISOR_CULTURES.includes(culture)?culture:'woodland';};
+export const ADVISOR_ART={
+ ancient:['woodland_02','#d4b277'],bronze:['desert_02','#c79a53'],iron:['coastal_09','#d2aa76'],
+ medieval:['woodland_04','#bfa16e'],renaissance:['coastal_11','#d0aa72'],industrial:['coastal_14','#c7ab77'],
+ modern:['arctic_13','#a6c4d4'],future:['woodland_14','#8bdce7']
+};
+export const DEDICATED_ADVISOR_ART=new Set(ADVISOR_CULTURES.flatMap(c=>Object.keys(ADVISOR_ART).map(e=>c+'_'+e)));
+export function advisorAsset(civ,view='face'){const era=Object.hasOwn(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}
+export const FOUNDING_LESSONS=[
+ {id:'government',title:'Establish government',panel:'realm',tab:'gov',message:'Choose the government that will guide our realm, or retain the one we have.',orders:['set_government']},
+ {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
+ {id:'cities',title:'Develop the capital',panel:'cities',message:'Open the capital and choose an affordable building. Food and income sustain our people.',orders:['build']},
+ {id:'council',title:'Appoint leadership',panel:'realm',tab:'council',message:'Appoint an available councillor. Their abilities strengthen the realm.',orders:['assign_council']},
+ {id:'governor',title:'Organize the cities',panel:'cities',message:'Choose a governor. You may delegate local management, or keep direct control.',orders:['assign_gp','set_automation']},
+ {id:'research',title:'Choose research',panel:'research',message:'Select a technology within our era and queue its research. Invest in what the realm needs.',orders:['research']},
+ {id:'military',title:'Organize our forces',panel:'military',message:'Review our army, appoint a commander or recruit what we can afford.',orders:['form_army','recruit','assign_gp']},
+ {id:'diplomacy',title:'Meet our neighbors',panel:'diplomacy',message:'Select a known nation. A peaceful agreement or envoy can strengthen our position.',orders:['diplomacy']},
+ {id:'turn',title:'Begin your reign',panel:null,message:'Review your orders, then advance the turn when you are ready.',orders:[]}
+];
+export const MILESTONE_LESSONS=[
+ {id:'war',title:'Our first war',panel:'military',message:'Select an army and choose a movement, attack or defense order. Check supply and fighting spirit first.',orders:['army_move','move']},
+ {id:'battle',title:'Command an engagement',panel:'military',message:'Open the active battle. Choose a tactic suited to the terrain and your forces.',orders:[]},
+ {id:'siege',title:'Siege warfare',panel:'military',message:'Select the besieging army. Inspect walls, supplies and readiness before assaulting.',orders:['assault']},
+ {id:'naval',title:'Command the seas',panel:'military',tab:'fleet',message:'Review the fleet and available ports. Naval routes support trade and military transport.',orders:['form_army','recruit']},
+ {id:'revolt',title:'Restore stability',panel:'realm',tab:'stability',message:'Review unrest and its causes before choosing a remedy.',orders:[]},
+ {id:'shortage',title:'Restore supplies',panel:'realm',tab:'overview',message:'Open the ledger. Check production, consumption and available trade before spending.',orders:[]},
+ {id:'front',title:'Organize a front',panel:'military',message:'Review the front and available forces. Prepare defenses and keep supply routes open.',orders:['set_front']},
+ {id:'air',title:'Air power',panel:'military',tab:'air',message:'Open an air group and choose a mission that supports your campaign.',orders:[]},
+ {id:'nuclear',title:'Strategic deterrence',panel:'realm',tab:'overview',message:'Review strategic resources and your era’s available weapons. Their use has global consequences.',orders:[]},
+ {id:'space',title:'Beyond Earth',panel:'realm',tab:'space',message:'Review available space infrastructure, resources and launch options.',orders:[]}
+];
+export function normalizeAdvisor(v){
+ const x=v&&typeof v==='object'?v:{};
+ return {step:Number.isInteger(x.step)?Math.max(0,Math.min(FOUNDING_LESSONS.length,x.step)):0,
+ finished:x.finished===true,seen:[...new Set(Array.isArray(x.seen)?x.seen.filter(id=>MILESTONE_LESSONS.some(l=>l.id===id)):[])]};
+}
+export function milestoneFor(st,pid,seen=[]){
+ const civ=st.civilizations?.[pid];if(!civ?.alive)return null;
+ const known=new Set(st.research?.[pid]?.known||[]);
+ const war=Object.entries(st.diplomacy||{}).some(([k,r])=>k.split('|').includes(pid)&&r.status==='war');
+ const flags={war,battle:Object.values(st.activeEngagements||{}).some(e=>e.attackerId===pid||e.defenderId===pid),siege:Object.values(st.cities||{}).some(c=>c.siege&&(c.siege.by===pid||st.territories?.[c.territoryId]?.owner===pid)),naval:known.has('sailing'),revolt:Object.values(st.territories||{}).some(t=>t.owner===pid&&t.revolt),shortage:Object.keys(civ.shortages||{}).length>0||st.resources?.[pid]?.food===0||st.resources?.[pid]?.gold===0,front:known.has('total_war')&&war,air:known.has('aviation'),nuclear:known.has('nuclear_fission'),space:known.has('orbital_mechanics')};
+ return MILESTONE_LESSONS.find(l=>flags[l.id]&&!seen.includes(l.id))||null;
+}
+export function matchesAdvisorOrder(lesson,o){
+ if(!lesson?.orders.includes(o?.type))return false;
+ if(o.type==='assign_council')return !!o.gpId;
+ if(o.type==='assign_gp')return lesson.id==='governor'?o.role==='governor':lesson.id==='military'&&o.role==='general';
+ if(o.type==='set_automation')return o.enabled===true;
+ if(o.type==='diplomacy'&&lesson.id==='diplomacy')return !['declare_war','denounce'].includes(o.action);
+ return true;
+}
+
+const CSS=`
+.hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
+.hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(340px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:9px;padding:9px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,#292824,#141b20);color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
+.hoe-advisor img{width:64px;height:86px;object-fit:contain;border:0;align-self:end;pointer-events:none}
+.hoe-advisor h3{font-size:13px;margin:2px 0 4px;color:var(--advisor-accent)}
+.hoe-advisor p{font-size:12px;line-height:1.3;margin:3px 0}
+.hoe-advisor small{font-size:10px;color:#e4d3b0}
+.hoe-advisor-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.hoe-advisor-actions button{min-height:30px;padding:4px 8px;font-size:11px}
+.hoe-advisor-choice{display:flow-root;min-height:145px}.hoe-advisor-choice img{width:112px;height:195px;max-height:42vh;object-fit:contain;object-position:bottom;float:left;margin:0 12px 0 0;border:0;pointer-events:none}
+@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(300px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
+`;
+export class NationalAdvisor {
+ constructor(ui){
+  this.ui=ui;this.root=ui.root;this.progress=normalizeAdvisor(ui.s.advisorProgress);ui.s.advisorProgress=this.progress;
+  this.lesson=null;this.done=false;this.kind=null;
+  this.style=document.createElement('style');this.style.textContent=CSS;this.root.append(this.style);
+  this.click=()=>this.refresh();this.root.addEventListener('click',this.click,true);
+ }
+ get level(){return advisorLevel(this.ui.prefs.advisorLevel);}
+ art(){const era=this.ui.player()?.eraId;const [fallback,accent]=ADVISOR_ART[era]||ADVISOR_ART.ancient;return {era:ADVISOR_ART[era]?era:'ancient',fallback,accent};}
+ portrait(view='face'){const {fallback}=this.art();const src=advisorAsset(this.ui.player(),view);return '<img src="'+src+'" alt="National advisor" data-advisor-fallback="./src/assets/portraits/'+fallback+'.webp">';}
+ bindPortrait(host){const img=host.querySelector('[data-advisor-fallback]');if(img){img.addEventListener('error',()=>{if(!img.dataset.failed){img.dataset.failed='1';img.src=img.dataset.advisorFallback;}else img.hidden=true;});if(img.complete&&!img.naturalWidth){if(img.getAttribute('src')===img.dataset.advisorFallback)img.hidden=true;else {img.dataset.failed='1';img.src=img.dataset.advisorFallback;}}}}
+ persist(){this.ui.s.advisorProgress=this.progress;}
+ setLevel(v){this.ui.prefs.advisorLevel=advisorLevel(v);this.ui.prefs.save?.();if(v==='off'||v==='milestones'&&this.kind==='founding')this.close();}
+ choose(){
+  this.close();this.ui.setPlay(0);
+  const m=this.ui.modal('YOUR NATIONAL ADVISOR','Choose your level of guidance','<div class="hoe-advisor-choice">'+this.portrait('body')+'<p>My ruler, I can guide our first steps and offer counsel as new opportunities arise.</p><p class="note">Full guidance walks you through setup. Advanced only offers advice when new mechanics arise. Off leaves every decision to you.</p></div>',[
+   ['OFF',()=>this.setLevel('off')],['ADVANCED ONLY',()=>{this.setLevel('milestones');this.onTurn();}],['FULL GUIDANCE',()=>{this.setLevel('full');this.start();}]
+  ]);this.bindPortrait(m);
+ }
+ resume(){if(this.level==='full'&&!this.progress.finished)this.start();else if(this.level!=='off')this.onTurn();}
+ start(reset=false){
+  if(this.level==='off')return;
+  if(reset)this.progress={...this.progress,step:0,finished:false};
+  if(this.progress.finished||this.progress.step>=FOUNDING_LESSONS.length){this.progress.step=0;this.progress.finished=false;}
+  this.persist();this.kind='founding';this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+ }
+ navigate(){
+  const l=this.lesson;if(!l)return;
+  this.ui.setPlay(0);
+  if(l.panel==='realm'){this.ui.tab.realm=l.tab||'overview';this.ui.openPanel('realm');}
+  else if(l.panel){if(l.tab)this.ui.tab[l.panel]=l.tab;if(l.panel==='diplomacy')this.ui.selCiv=null;this.ui.openPanel(l.panel);}
+  else this.ui.closeSheet();
+  this.render();this.refresh();
+ }
+ clearTarget(){this.root.querySelectorAll('.hoe-advisor-target').forEach(x=>x.classList.remove('hoe-advisor-target'));}
+ close(){this.clearTarget();this.card?.remove();this.card=null;this.lesson=null;this.kind=null;this.done=false;}
+ finishStep(){
+  if(this.kind==='milestone'){this.close();return;}
+  if(this.kind!=='founding')return;
+  this.progress.step++;if(this.progress.step>=FOUNDING_LESSONS.length){this.progress.finished=true;this.persist();this.close();return;}
+  this.persist();this.lesson=FOUNDING_LESSONS[this.progress.step];this.done=false;this.navigate();
+ }
+ skipAll(){if(this.kind==='founding'){this.progress.finished=true;this.persist();}this.close();}
+ onOrder(o,accepted){if(accepted&&matchesAdvisorOrder(this.lesson,o)){this.done=true;this.render();}}
+ onTurn(){
+  if(this.level==='off'||this.lesson||this.ui.st.campaignRetired)return;
+  if(this.level==='full'&&!this.progress.finished&&this.ui.st.turn===0)return;
+  const l=milestoneFor(this.ui.st,this.ui.s.playerId,this.progress.seen);if(!l)return;
+  this.progress.seen.push(l.id);this.persist();this.kind='milestone';this.lesson=l;this.done=false;
+  // Do not interrupt reports or change the player's current page automatically.
+  this.render();this.refresh();
+ }
+ target(){
+  const l=this.lesson;if(!l)return null;
+  if(!l.panel)return this.root.querySelector('#t-play');
+  const scope=this.root.querySelector('#sheet-b');
+  const visible=e=>e&&!e.disabled&&e.getClientRects().length>0;
+  const buttons=[...this.root.querySelectorAll('[data-o]')].filter(visible);
+  const matched=buttons.find(e=>{try{const o=JSON.parse(e.dataset.o);return matchesAdvisorOrder(l,o)&&this.ui.probe(o)===true;}catch{return false;}});
+  if(matched)return matched;
+  const selectors={cities:'[data-a="city-manage-quick"]',governor:'[data-a="choose-governor"]',military:'[data-a="choose-commander"],[data-a="form-menu"],[data-a="army"]',research:'[data-a="tech"],.tc.open',diplomacy:'[data-a="nation"]',war:'[data-a="army"],[data-a="target"]',battle:'[data-a="open-engagement"]',siege:'[data-a="army"],[data-a="target"]',naval:'[data-tab="fleet"]',air:'[data-tab="air"]',shortage:'[data-a="open-ledger"]',front:'[data-a="army"]'};
+  const specific=selectors[l.id]&&[...this.root.querySelectorAll(selectors[l.id])].find(visible);
+  return specific||[...this.root.querySelectorAll('[data-nav="'+l.panel+'"]')].find(visible)||scope;
+ }
+ refresh(){
+  if(!this.lesson||this.scheduled)return;
+  this.scheduled=true;requestAnimationFrame(()=>{this.scheduled=false;if(!this.lesson||!this.card)return;
+   this.clearTarget();if(this.done)return;const el=this.target();if(!el)return;
+   el.classList.add('hoe-advisor-target');
+   const r=this.root.getBoundingClientRect(),b=el.getBoundingClientRect(),h=this.card.offsetHeight;
+   this.card.style.top=b.top-r.top>r.height/2?Math.max(8,Math.min(75,r.height-h-8))+'px':'auto';
+   this.card.style.bottom=this.card.style.top==='auto'?'66px':'auto';
+   this.card.style.left=b.left-r.left<r.width/2?'auto':'8px';this.card.style.right=this.card.style.left==='auto'?'8px':'auto';
+  });
+ }
+ render(){
+  if(!this.lesson)return;
+  if(!this.card){this.card=document.createElement('aside');this.card.className='hoe-advisor';this.card.setAttribute('aria-label','National advisor');this.card.setAttribute('aria-live','polite');this.root.append(this.card);
+   this.card.addEventListener('click',e=>{const k=e.target.closest('[data-advisor]')?.dataset.advisor;if(k==='open')this.navigate();else if(k==='next'||k==='skip')this.finishStep();else if(k==='end')this.skipAll();});
+  }
+  const {accent}=this.art();this.card.style.setProperty('--advisor-accent',accent);
+  const l=this.lesson,progress=this.kind==='founding'?'STEP '+(this.progress.step+1)+' / '+FOUNDING_LESSONS.length:'NEW OPPORTUNITY';
+  this.card.innerHTML=this.portrait()+'<div><small>'+progress+' · NATIONAL ADVISOR</small><h3></h3><p></p><div class="hoe-advisor-actions"><button class="act" data-advisor="open">SHOW ME</button><button class="act primary" data-advisor="next">'+(this.done?'CONTINUE':'DONE')+'</button><button class="act" data-advisor="skip">SKIP</button><button class="act" data-advisor="end">END GUIDE</button></div></div>';
+  this.card.querySelector('h3').textContent=l.title;this.card.querySelector('p').textContent=this.done?'Order accepted. Continue when ready.':l.message;
+  this.bindPortrait(this.card);
+ }
+ destroy(){this.close();this.root.removeEventListener('click',this.click,true);this.style.remove();}
+}

@@ -14,7 +14,7 @@ export const SLOTS = ['auto', '1', '2', '3'];
 
 export function previewWorld(settings) {
   const seed = settings.seed ?? Math.floor(Math.random() * 1e9);
-  const world = generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix ?? 'Balanced Mix', nationSize: settings.nationSize, placement: settings.placement, people: settings.people });
+  const world = generateWorld({ seed, aiDensity: settings.aiDensity, difficulty: settings.difficulty, startEra: settings.startEra, selectedNationId: settings.selectedNationId, aiMix: settings.aiMix ?? 'Balanced Mix', nationSize: settings.nationSize, placement: settings.placement, people: settings.people, deferHomeland: settings.deferHomeland === true });
   return { seed, world, eligible: world.eligible ?? eligibleStarts(world.owners, settings.people, settings.selectedNationId) };
 }
 
@@ -71,7 +71,7 @@ export function migrateNationIdentity(envelope) {
   let touched = false;
   for (const c of Object.values(st.civilizations)) {
     if (!c || typeof c !== 'object') continue;
-    if (!('rosterId' in c) || !('nationId' in c) || !('flagDescription' in c) || !('uniqueUnit' in c) || (c.uniqueUnit && !c.uniqueUnit.replaces)) { touched = true; break; }
+    if (!('rosterId' in c) || !('nationId' in c) || !('flagDescription' in c) || !('uniqueUnit' in c) || (c.uniqueUnit && !c.uniqueUnit.replaces) || (!c.nodeId && st.nationTransformations?.[c.id]?.current && st.nationTransformations[c.id].current!=='ai_empire' && st.nationTransformations[c.id].history?.some(h=>h.from && h.from!==c.displayName))) { touched = true; break; }
   }
   if (!touched) return envelope;
   const out = JSON.parse(JSON.stringify(st));
@@ -80,6 +80,8 @@ export function migrateNationIdentity(envelope) {
     if (!('rosterId' in c)) c.rosterId = null;
     if (!('nationId' in c)) c.nationId = null;
     if (!('flagDescription' in c)) c.flagDescription = '';
+    const rec=out.nationTransformations?.[c.id];
+    if(!c.nodeId&&rec?.current&&rec.current!=='ai_empire'&&rec.history?.some(h=>h.from&&h.from!==c.displayName))c.nodeId=rec.current;
     if (!('uniqueUnit' in c)) c.uniqueUnit = null;
     else if (c.uniqueUnit && !c.uniqueUnit.replaces) c.uniqueUnit = resolveUniqueUnit(c.uniqueUnit);
   }
@@ -112,6 +114,7 @@ export class Session {
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
     const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
+    session.advisorProgress = envelope.advisorProgress && typeof envelope.advisorProgress === 'object' ? envelope.advisorProgress : { finished: r.state.turn > 0 };
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).
     const queued = Array.isArray(envelope.queuedOrders) ? envelope.queuedOrders : [];
     let restored = 0;
@@ -174,7 +177,7 @@ export class Session {
     else this.emit('error', r);
     return r;
   }
-  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); e.playtimeMs = this.playtimeMs + Math.max(0, Date.now() - this._playStartedAt); return e; }
+  envelope() { const e = createSaveEnvelope(this.state, { savedAt: new Date().toISOString() }); e.intelligence = this.saveIntelligence(); if(this.advisorProgress)e.advisorProgress=JSON.parse(JSON.stringify(this.advisorProgress)); e.queuedOrders = JSON.parse(JSON.stringify(this.pending)); e.playtimeMs = this.playtimeMs + Math.max(0, Date.now() - this._playStartedAt); return e; }
   /** Saved memory only: current sight is rebuilt on load. */
   saveIntelligence() { const out = {}; for (const [k, v] of Object.entries(this.intelligence || {})) { const { visible, ...rest } = v || {}; out[k] = rest; } return out; }
 }

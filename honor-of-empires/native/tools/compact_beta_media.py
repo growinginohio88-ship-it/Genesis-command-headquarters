@@ -1,0 +1,162 @@
+"""Compact Android staging assets only. Original repository assets are never modified."""
+import hashlib, json, os, re, subprocess, tempfile
+from pathlib import Path
+from PIL import Image, features
+
+# AVIF stills: ~40% smaller than WebP at the same look (CEO-approved size prototype, Dec 2026).
+# The bytes keep their .webp filenames: AVIF-capable Android WebView decodes images by content,
+# so no runtime path changes. Without AVIF support in this Pillow the build stays on WebP.
+AVIF=features.check("avif")
+if not AVIF: print("::warning::Pillow has no AVIF support; staged stills stay WebP")
+def smallest(im,webp_kw,avif_q):
+    """Encode a staged image as WebP and, where supported, AVIF; return the smaller bytes."""
+    import io
+    out=io.BytesIO(); im.save(out,"WEBP",**webp_kw); best=out.getvalue()
+    if AVIF:
+        a=io.BytesIO(); im.save(a,"AVIF",quality=avif_q,speed=4); a=a.getvalue()
+        if len(a)<len(best): best=a
+    return best
+
+ROOT=Path(__file__).resolve().parent.parent / "www"
+ASSETS=ROOT/"src/assets"
+AUDIO=ROOT/"src/audio/music"
+REPORT=ROOT.parent/"compact-media-report.json"
+def total():
+    return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
+before=total()
+music=ROOT/"src/ui/music.js"
+src=music.read_text(encoding="utf8")
+# prepare_www.mjs already stages the approved A08 playlist. Validate that exact
+# selection; do not introduce a second playlist or rewrite runtime music.
+music_start=src.index("const GROUP_ANCIENT_IRON")
+music_end=src.index("/** Historically compatible neighboring-era",music_start)
+selected=set(re.findall(r"\bT\('([a-z0-9_]+)',",src[music_start:music_end]))
+menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
+actual={p.stem for p in AUDIO.glob("*.webm") if p.is_file() and p.stat().st_size>0}
+if len(selected)!=24 or actual!=selected or not menu or not (AUDIO.parent/menu.group(1)).is_file():
+    raise ValueError("Staged music does not match the approved A08 playlist")
+# Preserve the full approved playlist, stereo and duration; only re-encode staged copies.
+def probe(p):
+    return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)]))
+def compress_music(p):
+    old=probe(p)
+    duration=float(old["format"]["duration"])
+    if p.stat().st_size<=duration*6000:return
+    tmp=p.with_name(p.stem+".compact.webm")
+    try:
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","48k","-vbr","on","-compression_level","10",str(tmp)],check=True)
+        new=probe(tmp)
+        old_audio=next(x for x in old["streams"] if x["codec_type"]=="audio")
+        new_audio=next(x for x in new["streams"] if x["codec_type"]=="audio")
+        if new_audio["channels"]!=old_audio["channels"] or abs(float(new["format"]["duration"])-duration)>.15:
+            raise ValueError("Music duration or channels changed: "+str(p))
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
+for p in sorted(AUDIO.glob("*.webm"))+[AUDIO.parent/menu.group(1)]:compress_music(p)
+after_music=total()
+# Only independent sprites; never rescale coordinate-addressed atlases or terrain maps.
+for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
+    for p in folder.rglob("*.webp"):
+        with Image.open(p) as im:
+            if max(im.size)<=320 and not AVIF: continue
+            im=im.convert("RGBA")
+            im.thumbnail((320,320),Image.Resampling.LANCZOS)
+            data=smallest(im,dict(quality=76,method=6,alpha_quality=90),55)
+        if len(data)<p.stat().st_size: p.write_bytes(data)
+after_sprites=total()
+# Individually addressed artwork only. Keep original pixel dimensions, alpha,
+# filenames, and all atlas/advisor/WO-026 manifest-verified assets untouched.
+def compact_still(p):
+    if p.stat().st_size<12000:return
+    tmp=p.with_name(p.stem+".compact.webp")
+    try:
+        with Image.open(p) as im:
+            if getattr(im,"n_frames",1)!=1:return
+            size=im.size
+            im=im.convert("RGBA") if "A" in im.getbands() else im.convert("RGB")
+            tmp.write_bytes(smallest(im,dict(quality=71,method=6,alpha_quality=90),50))
+        with Image.open(tmp) as check:
+            if check.size!=size:raise ValueError("Still geometry changed: "+str(p))
+            check.load()
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
+for folder in ("cards","tech","events","portraits","buildings","wonders","combat"):
+    for p in sorted((ASSETS/folder).rglob("*.webp")):compact_still(p)
+# Flags and emblems are small in-game. Lossless PNG optimization first,
+# followed by indexed PNG only for the staged copies if it actually saves bytes.
+for folder in ("flags","emblems"):
+    for p in sorted((ASSETS/folder).rglob("*.png")):
+        tmp=p.with_name(p.stem+".compact.png")
+        try:
+            with Image.open(p) as im:
+                size=im.size
+                im=im.convert("RGBA")
+                im.quantize(colors=256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE).save(tmp,"PNG",optimize=True)
+            with Image.open(tmp) as check:
+                if check.size!=size:raise ValueError("PNG geometry changed: "+str(p))
+                check.load()
+            if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+        finally:
+            tmp.unlink(missing_ok=True)
+after_stills=total()
+# Retain every cinematic and its poster and keep the original timing. Clips play in small panels,
+# so anything wider than 640 px is scaled to 640 px wide at the same aspect (CEO-approved prototype).
+def compress_video(p):
+    old=probe(p)
+    v=next(s for s in old["streams"] if s["codec_type"]=="video")
+    duration=float(old["format"]["duration"])
+    # Already compact, compatible H264 replacements must not be encoded a second time.
+    if v["width"]<=640 and v.get("codec_name")=="h264" and v.get("pix_fmt")=="yuv420p" and p.stat().st_size<=duration*40000:return
+    tmp=p.with_suffix(".compact.mp4")
+    scale=["-vf","scale=640:-2"] if v["width"]>640 else []
+    want=(640,round(v["height"]*640/v["width"]/2)*2) if scale else (v["width"],v["height"])
+    try:
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?",*scale,"-c:v","libx264","-preset","slow","-crf","32","-maxrate","240k","-bufsize","480k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
+        new=probe(tmp)
+        nv=next(s for s in new["streams"] if s["codec_type"]=="video")
+        if (nv["width"],nv["height"])!=want or abs(float(new["format"]["duration"])-duration)>.15:
+            raise ValueError("Video geometry or duration changed: "+str(p))
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
+manifest=ASSETS/"cinematics/wo026/manifest.json"
+# Validate the original asset hashes before any transformation.
+if manifest.exists():
+    m=json.loads(manifest.read_text())
+    for x in m["clips"]:
+        for filename,key in [(x["clip"],"clip_sha256"),(x["poster"],"poster_sha256")]:
+            assert hashlib.sha256((manifest.parent/filename).read_bytes()).hexdigest()==x[key],filename
+for p in (ASSETS/"cinematics").rglob("*.mp4"):compress_video(p)
+if manifest.exists():
+    for x in m["clips"]:
+        p=manifest.parent/x["clip"]
+        x["clip_sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
+        x["bytes"]=p.stat().st_size
+        nv=next(s for s in probe(p)["streams"] if s["codec_type"]=="video"); x["width"],x["height"]=nv["width"],nv["height"]
+        if (ASSETS/"cinematics/wo026"/x["poster"]).exists(): x["poster_sha256"]=hashlib.sha256((manifest.parent/x["poster"]).read_bytes()).hexdigest()
+    m["profile"]+="; Android compact runtime: clips at most 640 px wide, unchanged duration"
+    manifest.write_text(json.dumps(m,indent=2)+"\n")
+# Probe a real staged AVIF with the same filename extension and MIME path as game images.
+# Source builds and packages containing only WebP retain the null marker.
+def is_avif(p):
+    with p.open("rb") as f:
+        header=f.read(12)
+    return header[4:8]==b"ftyp" and header[8:12] in (b"avif",b"avis")
+avif_paths=[p for p in ASSETS.rglob("*.webp") if is_avif(p)]
+guard=ROOT/"src/ui/media_compatibility.js"
+guard_text=guard.read_text(encoding="utf8")
+marker="var probe = null; // HOE_AVIF_PROBE"
+if marker not in guard_text: raise ValueError("Missing media compatibility source marker")
+if avif_paths:
+    sample=min(avif_paths,key=lambda p:(p.stat().st_size,str(p)))
+    guard.write_text(guard_text.replace(marker,"var probe = "+json.dumps("./"+sample.relative_to(ROOT).as_posix())+"; // HOE_AVIF_PROBE"),encoding="utf8")
+after=total()
+report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px independent map sprites, AVIF or WebP stills (smaller wins), H264 cinematics at most 640 px wide; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
+# Per-folder byte inventory makes any remaining packaging bottleneck measurable.
+report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
+report["staged_avif_images"]=len(avif_paths)
+report["staged_audio_bytes"]=sum(p.stat().st_size for p in (ROOT/"src/audio").rglob("*") if p.is_file())
+REPORT.write_text(json.dumps(report,indent=2)+"\n")
+print(json.dumps(report,indent=2))

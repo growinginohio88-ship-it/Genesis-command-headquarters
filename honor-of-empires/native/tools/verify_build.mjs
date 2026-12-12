@@ -10,6 +10,7 @@ const required = [
   'index.html',
   'manifest.json',
   'src/ui/main.js',
+  'src/ui/media_compatibility.js',
   'src/ui/game.css',
   'src/sim/session.js',
   'src/sim/save_repository.js',
@@ -52,6 +53,18 @@ for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
   }
 }
 
+// A compact package must probe an actual packaged AVIF file (not a version string).
+const guard = await readFile(path.join(webRoot,'src/ui/media_compatibility.js'),'utf8');
+const probe = guard.match(/var probe = (null|"[^"]+"); \/\/ HOE_AVIF_PROBE/);
+if (!probe || !html.includes('./src/ui/media_compatibility.js')) failures.push('Missing media compatibility startup guard');
+else if(probe[1]!=='null'){
+  const target=localPath(webRoot,JSON.parse(probe[1]));
+  if(!target.startsWith(path.join(webRoot,'src','assets')+path.sep)||!existsSync(target)) failures.push('Missing packaged AVIF probe');
+  else {
+    const bytes=await readFile(target);
+    if(bytes.toString('ascii',4,8)!=='ftyp'||!['avif','avis'].includes(bytes.toString('ascii',8,12))) failures.push('Compatibility probe is not AVIF');
+  }
+}
 const visited = new Set();
 async function verifyImports(file) {
   const absolute = path.resolve(file);

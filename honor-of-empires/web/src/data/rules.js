@@ -1,3 +1,4 @@
+import { CORRUPTION_LAWS,CORRUPTION_DECISIONS } from './corruption.js';
 import { EXTRA_TECH_LAWS } from './tech_unlocks.js';
 import { LAWS_R04, DECISIONS_R04, EXISTING_LAW_META, EXISTING_DECISION_CATEGORY } from './laws_r04.js';
 import { DECISIONS_R06 } from './administration.js';
@@ -31,7 +32,7 @@ export const ERAS = [
     { name: 'Statecraft', text: 'Laws, influence, national decisions, Great People and your Nation Path.' },
   ] },
   { id: 'bronze', name: 'Bronze Age', yearsPerTurn: 5, calendarYears: 26, startYear: -3300, index: 1, systems: [
-    { name: 'Seafaring', tech: 'sailing', text: 'Harbors and galleys. Armies cross water only aboard transport-capable fleets; escorts clear routes, fleets fight at sea and blockade enemy ports. Open ocean waits for a later age.' },
+    { name: 'Seafaring', tech: 'sailing', text: 'Harbors and galleys. Every ship can carry troops (transports carry the most); escorts clear routes, fleets fight at sea and blockade enemy ports. Open ocean waits for a later age.' },
     { name: 'Trade', tech: 'currency', text: 'Trade agreements open routes over land or sea. Longer, safer routes earn more; war and blockades cut them.' },
     { name: 'Roads', tech: 'the_wheel', text: 'Build roads territory by territory. Armies march twice as fast on them and land trade earns more.' },
   ] },
@@ -95,7 +96,7 @@ export const TECHS = [
   { id: 'bronze_working', name: 'Bronze Working', era: 'ancient', branch: 'military', cost: 175, requires: ['mining', 'writing'], breakthrough: true, advancesTo: 'bronze', text: 'BREAKTHROUGH: enter the Bronze Age. Spearmen, Smithy. Opens Seafaring, Trade and Roads.' },
   // Bronze
   { id: 'the_wheel', name: 'The Wheel', era: 'bronze', branch: 'infrastructure', cost: 170, requires: ['bronze_working'], text: 'ROADS: build roads (armies march twice as fast, land trade +). Workshop.' },
-  { id: 'sailing', name: 'Sailing', era: 'bronze', branch: 'infrastructure', cost: 190, requires: ['bronze_working'], text: 'SEAFARING: Harbors and fleets; armies embark only aboard transport-capable ships.' },
+  { id: 'sailing', name: 'Sailing', era: 'bronze', branch: 'infrastructure', cost: 190, requires: ['bronze_working'], text: 'SEAFARING: Harbors and fleets; every ship can carry troops, and transports carry the most.' },
   { id: 'construction', name: 'Construction', era: 'bronze', branch: 'infrastructure', cost: 240, requires: ['bronze_working'], text: '+20% build speed.' },
   { id: 'chariotry', name: 'Chariotry', era: 'bronze', branch: 'military', cost: 210, requires: ['the_wheel', 'horseback_riding'], text: 'Chariots.' },
   { id: 'currency', name: 'Currency', era: 'bronze', branch: 'economic', cost: 190, requires: ['bronze_working', 'writing'], text: 'TRADE: trade agreements and routes; Market; adjustable tax rate.' },
@@ -213,15 +214,12 @@ applyCosts(TECHS);
 // Key (gate) technologies had no description: say what they give and why they matter (0.23)
 for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects) || 'A step forward').replace(/^./, c => c.toUpperCase())}. A key step: the era breakthrough needs it.`;
 
-// Build 3.7: Era pacing calibration (trim Medieval, Industrial, Modern research bottlenecks)
-const _ERA_COST_SCALE_37 = { medieval: 0.78, industrial: 0.82, modern: 0.74 };
-for (const _t of TECHS) {
-  const _sc = _ERA_COST_SCALE_37[_t.era];
-  if (_sc && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _sc) / 5) * 5);
+// Phase 9.5: one era cost table paired with the actual RP curve.
+// Avoid stacking old cost multipliers calibrated against a different research system.
+export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
+for (const t of TECHS) {
+  if (t.cost && !t.repeatable) t.cost = Math.max(5, Math.round(t.cost * (ERA_PACE_11[t.era] || 1) / 5) * 5);
 }
-// Build 1.1 (P1-2): era lengths toward 150-200 turns for the median nation on Standard, measured on 1,000-turn seeded runs
-export const ERA_PACE_11 = { ancient: 2.2, bronze: 1.6, iron: 1, medieval: 0.95, renaissance: 0.95, industrial: 1.3, modern: 1.15, future: 1.5 };
-for (const _t of TECHS) { const _m = ERA_PACE_11[_t.era]; if (_m && _m !== 1 && _t.cost) _t.cost = Math.max(25, Math.round((_t.cost * _m) / 5) * 5); }
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
@@ -263,31 +261,50 @@ export const BUILDINGS = [
   { id: 'guild_hall', name: 'Guild Hall', requires: 'guilds', cost: { wood: 40, stone: 40, gold: 80 }, years: 20, effects: { goldPct: 15, tradeRoutes: 1 }, text: '+15% gold; +1 trade route for the realm.' },
   { id: 'monastery', name: 'Monastery', requires: 'theology', cost: { stone: 60, gold: 50 }, years: 20, effects: { research: 0.3, stability: 4, faith: 1 }, text: '+0.3 research/yr, +4 stability; spreads your faith.' },
   { id: 'cathedral', name: 'Cathedral', requires: 'theology', cost: { stone: 160, gold: 120 }, years: 40, effects: { influence: 1, stability: 10, faith: 2 }, text: '+1 influence/yr, +10 stability; spreads your faith strongly.' },
-  { id: 'university', name: 'University', requires: 'scholasticism', cost: { stone: 100, gold: 150 }, years: 30, effects: { research: 0.8 }, text: '+0.8 research/yr.' },
+  { id: 'university', name: 'University', requires: 'scholasticism', replaces: 'library', standaloneUpgrade: true, cost: { stone: 100, gold: 150 }, years: 30, effects: { research: 0.8 }, text: '+0.8 research/yr.' },
   { id: 'star_fort', name: 'Star Fort', requires: 'gunpowder', replaces: 'castle', cost: { stone: 260, gold: 120 }, years: 20, effects: { walls: 5, stability: 3 }, text: 'Walls level 5, built to shrug off cannon. Needs a Castle.' },
   { id: 'observatory', name: 'Observatory', requires: 'astronomy', cost: { stone: 80, gold: 140 }, years: 20, effects: { research: 1 }, text: '+1 research/yr.' },
-  { id: 'factory', name: 'Factory', requires: 'industrialization', cost: { stone: 120, wood: 80, gold: 150 }, years: 10, effects: { gold: 1.2, research: 0.3, wood: 0.5, stone: 0.5, buildSpeed: 50 }, text: '+1.2 gold, +0.3 research, +0.5 wood and stone per year; +50% build speed.' },
+  { id: 'factory', name: 'Factory', requires: 'industrialization', replaces: 'workshop', standaloneUpgrade: true, cost: { stone: 120, wood: 80, gold: 150 }, years: 10, effects: { gold: 1.2, research: 0.3, wood: 0.5, stone: 0.5, buildSpeed: 50 }, text: '+1.2 gold, +0.3 research, +0.5 wood and stone per year; +50% build speed.' },
   { id: 'refinery', name: 'Oil Refinery', requires: 'combustion', cost: { stone: 150, gold: 200 }, years: 10, effects: { gold: 1.5, manpowerPct: 5 }, text: '+1.5 gold/yr; fuels the war machine.' },
   { id: 'fortified_line', name: 'Fortified Line', requires: 'artillery', replaces: 'star_fort', cost: { stone: 300, gold: 150 }, years: 10, effects: { walls: 6 }, text: 'Walls level 6: bunkers and trenches. Needs a Star Fort.' },
   { id: 'radar_station', name: 'Radar Station', requires: 'radar', cost: { stone: 100, gold: 200 }, years: 6, effects: { airDefence: 50 }, text: 'Fighters defending this city intercept 50% harder.' },
-  { id: 'research_lab', name: 'Research Lab', requires: 'computers', cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
+  { id: 'research_lab', name: 'Research Lab', requires: 'computers', replaces: 'university', standaloneUpgrade: true, cost: { stone: 120, gold: 300 }, years: 8, effects: { research: 2 }, text: '+2 research/yr.' },
   { id: 'power_grid', name: 'National Power Grid', requires: 'electronics', cost: { stone: 140, gold: 240 }, years: 8, effects: { gold: 2.5, buildSpeed: 25 }, text: '+2.5 gold/yr; +25% build speed.' },
-  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'mass_media', cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 30, tradeRoutes: 1 }, text: '+30% gold; +1 trade route for the realm.' },
+  { id: 'stock_exchange', name: 'Stock Exchange', requires: 'stock_exchanges', replaces: 'market', standaloneUpgrade: true, cost: { stone: 120, gold: 320 }, years: 8, effects: { goldPct: 55, tradeRoutes: 1 }, text: '+55% gold; +1 trade route for the realm.' },
   { id: 'media_network', name: 'Global Media Network', requires: 'mass_media', cost: { stone: 90, gold: 260 }, years: 8, effects: { influence: 1.2, stability: 8 }, text: '+1.2 influence/yr, +8 stability.' },
   { id: 'nuclear_plant', name: 'Nuclear Plant', requires: 'nuclear_fission', cost: { stone: 300, gold: 400 }, years: 10, effects: { gold: 3, buildSpeed: 25 }, text: '+3 gold/yr; +25% build speed.' },
   { id: 'launch_complex', name: 'Launch Complex', requires: 'orbital_mechanics', free: true, cost: { stone: 300, gold: 500 }, years: 8, effects: { research: 1 }, text: 'Launches to orbit and beyond. +1 research/yr. Takes no building slot.' },
   { id: 'fusion_reactor', name: 'Fusion Reactor', requires: 'fusion_power', replaces: 'nuclear_plant', cost: { stone: 300, gold: 600 }, years: 8, effects: { gold: 6, buildSpeed: 40 }, text: '+6 gold/yr; +40% build speed. Replaces a Nuclear Plant.' },
-  { id: 'quantum_vault', name: 'Quantum Server Vault', requires: 'neural_networks', cost: { stone: 200, gold: 500 }, years: 8, effects: { research: 4 }, text: '+4 research/yr.' },
+  { id: 'quantum_vault', name: 'Quantum Server Vault', requires: 'neural_networks', replaces: 'research_lab', standaloneUpgrade: true, cost: { stone: 200, gold: 500 }, years: 8, effects: { research: 4 }, text: '+4 research/yr.' },
   { id: 'gene_clinic', name: 'Gene Clinic', requires: 'genetic_engineering', cost: { stone: 150, gold: 400 }, years: 6, effects: { capacityPct: 20, stability: 3 }, text: '+20% population capacity; +3 stability.' },
   { id: 'arcology', name: 'Arcology', requires: 'arcologies', cost: { stone: 500, gold: 600 }, years: 12, effects: { capacityPct: 60, gold: 2 }, text: 'A city in one tower: +60% population capacity; +2 gold/yr.' },
   { id: 'shield_generator', name: 'Shield Generator', requires: 'planetary_shield', replaces: 'fortified_line', cost: { stone: 400, gold: 600 }, years: 8, effects: { walls: 8, airDefence: 100 }, text: 'Walls level 8 and an energy dome: fighters defending here intercept twice as hard. Needs a Fortified Line.' },
-  { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3 }, text: '+60% build speed; +3 stone and wood/yr.' },
+  { id: 'nanoforge', name: 'Nanoforge', requires: 'nanofabrication', replaces: 'factory', standaloneUpgrade: true, cost: { stone: 300, gold: 700 }, years: 8, effects: { buildSpeed: 60, stone: 3, wood: 3, gold: 1.2, research: 0.3 }, text: '+60% build speed; +3 stone and wood/yr; preserves industrial gold and research output.' },
   { id: 'antimatter_reactor', name: 'Antimatter Reactor', requires: 'antimatter_power', replaces: 'fusion_reactor', cost: { stone: 400, gold: 900 }, years: 10, effects: { gold: 12, buildSpeed: 50 }, text: '+12 gold/yr; +50% build speed. Needs a Fusion Reactor.' },
   { id: 'aqueduct', name: 'Aqueduct', requires: 'engineering', cost: { stone: 120, gold: 60 }, years: 30, effects: { capacityPct: 40 }, text: '+40% population capacity.' },
 ];
 BUILDINGS.push(...EXTRACTION_BUILDINGS, ...NEW_BUILDINGS, ...BUILDINGS_11);
+BUILDINGS.push(
+ {id:'naval_dockyard',name:'Naval Dockyard',requires:'industrialization',coastal:true,free:true,cost:{gold:180,stone:100,iron:3},years:6,effects:{},text:'Specialized warship construction; +80% naval production capacity. Requires a harbor for ships.'},
+ {id:'airfield',name:'Airfield',requires:'aviation',free:true,cost:{gold:130,stone:70},years:4,effects:{},text:'Aircraft production, basing and operations; +50% aircraft production capacity.'}
+);
 for (const b of BUILDINGS) { if (BUILDING_RES[b.id]) b.cost = { ...b.cost, ...BUILDING_RES[b.id] }; if (BUILDING_FUEL[b.id] && Object.keys(BUILDING_FUEL[b.id]).length) b.fuel = BUILDING_FUEL[b.id]; }
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map(b => [b.id, b]));
+/** Shared building-chain rules for queues, completed construction and historical presets. */
+export function buildingSupersedes(descendant, ancestor) {
+  let id=BUILDING_BY_ID[descendant]?.replaces;
+  const seen=new Set([descendant]);
+  while(id&&!seen.has(id)){if(id===ancestor)return true;seen.add(id);id=BUILDING_BY_ID[id]?.replaces;}
+  return false;
+}
+export function completedBuildingList(buildings, id) {
+  const list=[...new Set(buildings||[])];
+  if(!BUILDING_BY_ID[id]||list.some(b=>buildingSupersedes(b,id)))return list;
+  return [...list.filter(b=>b!==id&&!buildingSupersedes(id,b)),id];
+}
+export function buildingSlotCount(buildings) {
+  return [...new Set(buildings||[])].filter(id=>BUILDING_BY_ID[id]&&!BUILDING_BY_ID[id].free&&!BUILDING_BY_ID[id].effects?.walls).length;
+}
 
 /** Units. One regiment = 500 men (0.5k manpower). Upkeep per year. */
 export const UNITS = [
@@ -298,14 +315,14 @@ export const UNITS = [
   { id: 'spearmen', name: 'Spearmen', requires: 'bronze_working', cost: { gold: 30, wood: 10 }, manpower: 0.5, years: 10, attack: 4, defense: 5, speed: 1, antiMounted: true, upkeep: { gold: 0.3, food: 0.15 }, upgradesTo: 'swordsmen' },
   { id: 'chariots', name: 'Chariots', requires: 'chariotry', cost: { gold: 50, wood: 20 }, manpower: 0.5, years: 10, attack: 7, defense: 3, speed: 2, mounted: true, upkeep: { gold: 0.5, food: 0.25 }, upgradesTo: 'cavalry' },
   { id: 'swordsmen', name: 'Swordsmen', requires: 'iron_working', cost: { gold: 45, stone: 10 }, manpower: 0.5, years: 6, attack: 7, defense: 5, speed: 1, upkeep: { gold: 0.45, food: 0.15 }, upgradesTo: 'men_at_arms' },
-  { id: 'catapult', name: 'Catapult', requires: 'siege_craft', cost: { gold: 60, wood: 40 }, manpower: 0.5, years: 6, attack: 4, defense: 1, speed: 1, siege: 4, upkeep: { gold: 0.5, food: 0.1 }, upgradesTo: 'trebuchet', text: 'Four times as effective in sieges.' },
+  { id: 'catapult', name: 'Catapult', requires: 'siege_craft', cost: { gold: 60, wood: 40 }, manpower: 0.5, years: 6, attack: 5, defense: 2, speed: 1, siege: 4, upkeep: { gold: 0.5, food: 0.1 }, upgradesTo: 'trebuchet', text: 'Four times as effective in sieges.' },
   { id: 'galley', name: 'Galley', requires: 'sailing', naval: true, needsHarbor: true, cost: { gold: 35, wood: 40 }, manpower: 0.25, years: 10, attack: 3, defense: 3, speed: 3, upkeep: { gold: 0.3 }, upgradesTo: 'trireme', text: 'Warship. Raise a fleet from galleys to escort crossings, fight at sea and blockade ports. Needs a Harbor.' },
   { id: 'trireme', name: 'Trireme', requires: 'iron_working', naval: true, needsHarbor: true, cost: { gold: 55, wood: 50 }, manpower: 0.25, years: 8, attack: 5, defense: 4, speed: 3, upkeep: { gold: 0.45 }, upgradesTo: 'cog', text: 'Iron Age warship with a bronze ram. Needs a Harbor.' },
   { id: 'cavalry', name: 'Cavalry', requires: 'cavalry_tactics', cost: { gold: 70 }, manpower: 0.5, years: 6, attack: 9, defense: 4, speed: 2, mounted: true, upkeep: { gold: 0.6, food: 0.25 }, upgradesTo: 'knights' },
   { id: 'men_at_arms', name: 'Men-at-Arms', requires: 'feudalism', cost: { gold: 60, stone: 15 }, manpower: 0.5, years: 4, attack: 11, defense: 10, speed: 1, upkeep: { gold: 0.55, food: 0.15 }, upgradesTo: 'pike_and_shot', text: 'Armoured foot soldiers.' },
   { id: 'crossbowmen', name: 'Crossbowmen', requires: 'crossbows', ranged: true, cost: { gold: 50, wood: 25 }, manpower: 0.5, years: 4, attack: 7, defense: 9, speed: 1, upkeep: { gold: 0.45, food: 0.15 }, upgradesTo: 'musketeers', text: 'Deadly defenders; good skirmishers.' },
   { id: 'knights', name: 'Knights', requires: 'chivalry', cost: { gold: 100, stone: 10 }, manpower: 0.5, years: 4, attack: 14, defense: 7, speed: 2, mounted: true, upkeep: { gold: 0.8, food: 0.3 }, upgradesTo: 'cuirassiers', text: 'Heavy cavalry; devastating in a charge.' },
-  { id: 'trebuchet', name: 'Trebuchet', requires: 'siege_engines', cost: { gold: 90, wood: 60 }, manpower: 0.5, years: 4, attack: 5, defense: 1, speed: 1, siege: 7, upkeep: { gold: 0.6, food: 0.1 }, upgradesTo: 'cannon', text: 'Seven times as effective in sieges.' },
+  { id: 'trebuchet', name: 'Trebuchet', requires: 'siege_engines', cost: { gold: 90, wood: 60 }, manpower: 0.5, years: 4, attack: 6, defense: 2, speed: 1, siege: 7, upkeep: { gold: 0.6, food: 0.1 }, upgradesTo: 'cannon', text: 'Seven times as effective in sieges.' },
   { id: 'cog', name: 'Cog', requires: 'shipbuilding', naval: true, needsHarbor: true, transportCapacity: 4, cost: { gold: 70, wood: 60 }, manpower: 0.25, years: 4, attack: 7, defense: 7, speed: 3, upkeep: { gold: 0.5 }, upgradesTo: 'galleon', text: 'Medieval warship and transport. Carries up to 4 land unit stacks. Needs a Harbor.' },
   { id: 'pike_and_shot', name: 'Pike & Shot', requires: 'pike_and_shot', ranged: true, cost: { gold: 80, wood: 20 }, manpower: 0.5, years: 3, attack: 11, defense: 14, speed: 1, upkeep: { gold: 0.7, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Pikes and muskets in one formation.' },
   { id: 'musketeers', name: 'Musketeers', requires: 'gunpowder', ranged: true, cost: { gold: 70, wood: 15 }, manpower: 0.5, years: 3, attack: 12, defense: 11, speed: 1, upkeep: { gold: 0.65, food: 0.15 }, upgradesTo: 'rifle_division', text: 'Firearms infantry.' },
@@ -350,6 +367,7 @@ export const UNITS = [
   { id: 'levy', name: 'Tribal Levy', requires: '__levy', levy: true, cost: {}, manpower: 0.5, years: 0, attack: 3, defense: 4, speed: 1, upkeep: { food: 0.2 }, upgradesTo: null, text: 'Raised by Call the Banners; returns home after a few turns.' },
 ];
 UNITS.push(...NEW_UNITS, ...EXPANDED_UNITS);
+UNITS.push({id:'troopship_convoy',name:'Troop Transport Convoy',era:'industrial',requires:'industrialization',naval:true,needsHarbor:true,dedicatedTransport:true,transportCapacity:16,transportPersonnel:12000,men:800,manpower:.8,cost:{gold:240,stone:65,iron:3,coal:2},fuel:{coal:.12},years:3,attack:4,defense:12,speed:3,upkeep:{gold:1.2},specialty:true,upgradesTo:null,text:'A group of troopships and cargo vessels with capacity for 12,000 personnel and their equipment; requires a combat escort.'});
 export { UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES };
 // combat roles (Core Build 0.10): every land unit has one; families upgrade along their role
 for (const u of UNITS) { u.role ??= ROLE_OF[u.id] ?? (u.naval ? 'naval' : u.air ? 'air' : 'inf'); if (UPGRADES[u.id] !== undefined) u.upgradesTo = UPGRADES[u.id]; u.era ??= (u.requires && TECH_BY_ID[u.requires]?.era) || 'ancient'; u.branch = branchOfUnit(u); }
@@ -384,6 +402,61 @@ for (const u of UNITS) {
     // R10: never retrain into a weaker unit; look one era further instead.
     if (tgt && tgt.id !== u.id && tgt.attack + tgt.defense >= u.attack + u.defense) { u.upgradesTo = tgt.id; break; }
   }
+}
+// Beta 05: explicit foundational branches. Branches converge only as military technology changes roles.
+const CORE_LINES = [
+ ['clubmen','stone_axe_raiders','copper_axemen','bronze_axemen','swordsmen','legionaries','men_at_arms','grenadiers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['bone_spears','fire_hardened_spears','spearmen','hoplites','pikemen','pike_and_shot','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['slingers','archers','composite_archers','crossbowmen','musketeers','rifle_division','motorised_infantry','mech_infantry','powered_armour'],
+ ['horsemen','cavalry','knights','cuirassiers','cavalry_division','armored_division','main_battle_tank','hover_tank','assault_walker'],
+ ['log_ram_crew','battering_ram','catapult','trebuchet','cannon','field_artillery','artillery_corps','sp_artillery','plasma_artillery'],
+ ['dugout_raiders','galley','trireme','cog','galleon','battleship','missile_cruiser','railgun_cruiser','laser_frigate','void_dreadnought'],
+ ['fighter_wing','jet_fighter','drone_swarm','starfighter_wing'],
+ ['tribal_healers','field_surgeons','medical_corps','field_hospital','nanite_medics'],
+ ['ox_supply_train','supply_train','quartermaster_train','logistics_battalion'],
+ ['bronze_sapper','siege_engineers','sapper_corps','engineer_battalion'],
+ ['shaman_warband','bannermen','signals_corps','ew_battalion','ai_command_node']
+];
+const byUnit = Object.fromEntries(UNITS.map(u=>[u.id,u]));
+for(const line of CORE_LINES)for(let i=0;i<line.length-1;i++){const a=byUnit[line[i]],b=byUnit[line[i+1]];if(!a||!b||!!a.air!==!!b.air||!!a.naval!==!!b.naval||ERA_ORDER.indexOf(a.era)>ERA_ORDER.indexOf(b.era))continue;let cursor=b;const seen=new Set([a.id]);while(cursor&&!seen.has(cursor.id)){seen.add(cursor.id);cursor=byUnit[cursor.upgradesTo];}if(!cursor)a.upgradesTo=b.id;}
+if(byUnit.warriors)byUnit.warriors.upgradesTo='stone_axe_raiders';
+const supportMen={ancient:80,bronze:100,iron:150,medieval:200,renaissance:250,industrial:500,modern:600,future:400};
+const standardMen={ancient:500,bronze:600,iron:800,medieval:1000,renaissance:2000,industrial:10000,modern:12000,future:10000};
+for(const u of UNITS){
+  // A support detachment complements a formation; it is not a second infantry division.
+  if(u.role==='support')u.men=Math.min(u.men||supportMen[u.era]||200,supportMen[u.era]||200);
+  else if(!u.naval&&!u.air&&!u.levy)u.men=u.men||standardMen[u.era]||500;
+  if(!u.naval&&!u.air&&!u.levy)u.manpower=u.men/1000;
+  else if(u.naval&&u.men)u.manpower=u.men/1000;
+  // Distinct elite/cultural and tactical specialties are not compulsory replacements.
+  u.specialty=!!(u.specialty||u.dedicatedTransport||u.elite||u.rough||u.levy||u.id==='militia'||['scouts','war_hounds','camel_scouts','war_elephants','horse_archers','special_forces','attack_helicopter','longbowmen'].includes(u.id));
+}
+// Beta 9.75 review: every ship can lift troops. Warships carry a small detachment scaled by era
+// (submarines a commando team, carriers a little more); dedicated transports keep the largest holds.
+// Escort duty no longer depends on a zero-capacity fleet: any fleet with a combat ship can escort.
+const SHIP_LIFT = { ancient: 1, bronze: 1, iron: 2, medieval: 2, renaissance: 3, industrial: 3, modern: 4, future: 5 };
+for (const u of UNITS) {
+  if (!u.naval) continue;
+  if (u.transportCapacity > 0) u.primaryTransport = true; // purpose-built holds stay reserved for lift duty
+  else {
+    const sub = /sub|uboat/.test(u.id), carrier = !!u.carrierAir;
+    u.transportCapacity = sub ? 1 : (SHIP_LIFT[u.era] || 1) + (carrier ? 2 : 0);
+    if (u.text && !/carr(y|ies)|lift/i.test(u.text)) u.text += ` Lifts ${u.transportCapacity} land unit${u.transportCapacity === 1 ? '' : 's'}.`;
+  }
+}
+// Personnel capacity, not division-stack capacity. Transport units represent multiple hulls where named convoys/flotillas.
+const transportById={raft_transports:1000,cog:1200,galleon:2400,amphib_assault_ship:8000,troopship_convoy:12000};
+const basicShipLift={ancient:250,bronze:400,iron:500,medieval:350,renaissance:500,industrial:600,modern:600,future:1200};
+for(const u of UNITS){
+ if(u.naval){u.transportPersonnel=transportById[u.id]??(/submarine|uboat|nuclear_sub|cloaked_sub/.test(u.id)?50:u.carrierAir?800:basicShipLift[u.era]||300);u.text=(u.text||'').replace(/\s*Lifts \d+ land units?\./g,'').replace(/Carries up to \d+ land unit stacks\./g,'').replace(/carrying up to \d+ land units\./g,'').replace(/lift for up to \d+ land units\./g,'lift capacity.');u.text+=' Personnel lift: '+u.transportPersonnel.toLocaleString('en-US')+'.';}
+ // Complete missing fuel/material coverage without replacing curated costs.
+ if(!['industrial','modern','future'].includes(u.era))continue;
+ const machine=u.air||u.naval||u.role==='armor'||u.role==='gunship'||/motor|mechan|ifv|armored_car|armoured_car|tank_destroyer|sp_howitzer|sp_artillery/.test(u.id);
+ if(!machine)continue;
+ const future=u.era==='future',steam=u.era==='industrial'&&u.naval&&/ironclad|cruiser|battleship|destroyer|troopship/.test(u.id)&&!u.carrierAir;
+ const fuel=future?'helium3':steam?'coal':'oil';
+ if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval ? .12 : u.air ? .12 : .1};
+ if(!Object.keys(u.cost).some(k=>['iron','coal','oil','helium3','uranium'].includes(k)))u.cost={...u.cost,iron:u.naval?4:2,[fuel]:u.naval?2:1};
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));
 
@@ -436,7 +509,7 @@ export const LAWS = [
 LAWS.push(...EXTRA_TECH_LAWS);
 LAWS.push(...LAWS_11);
 for (const l of LAWS) Object.assign(l, { category: 'administration', ...EXISTING_LAW_META[l.id] }); // R04: categories and exclusive groups
-LAWS.push(...LAWS_R04);
+LAWS.push(...LAWS_R04,...CORRUPTION_LAWS);
 for (const l of LAWS) if (LAW_WE_11[l.id]) { l.effects = { ...l.effects, warExhaustionPct: LAW_WE_11[l.id] }; l.text = `${l.text} War exhaustion builds ${Math.abs(LAW_WE_11[l.id])}% slower.`; }
 export const LAW_BY_ID = Object.fromEntries(LAWS.map(l => [l.id, l]));
 
@@ -451,15 +524,15 @@ export const PEOPLES = {
   'Arctic People': { id:'arctic', bundle:'TERRAIN_ARCTIC', terrain:'arctic', effects:{ arcticFertility:0.5, tradePct:12, manpowerPct:12, goldPct:-8, defenseTerrain:{ arctic:12 }, attritionTerrain:{ arctic:0.30 } }, text:'Arctic fertility 0.5; +12% trade; +12% manpower; −8% gold; +12% snow defence; −30% cold attrition.' },
 };;
 
-/** Difficulty, one table read everywhere. Each step up is harder on every line:
- *  start = starting stocks; combat = battle strength; yield = research and gold per turn; army = how large an army
- *  the AI keeps; grace = turns before the AI may attack the player; aggression = added to AI warlike temperament;
- *  rivalry = how readily the AI turns on a player who is close to winning. */
+/** Difficulty is primarily behavioral; upper levels receive small CEO-approved combat modifiers only.
+ * aiArmy adjusts desired paid recruitment; grace, aggression and rivalry govern strategic willingness.
+ * Opening resources, research and economic yield remain equal across levels.
+ */
 export const DIFFICULTY = {
-  Story:       { aiBonusPct: -20, playerBonusPct: 15,  aiCombat: 0.9,  playerCombat: 1.15, aiYieldPct: -10, playerYieldPct: 10, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
-  Classic:     { aiBonusPct: 0,   playerBonusPct: 0,   aiCombat: 1,    playerCombat: 1,    aiYieldPct: 0,   playerYieldPct: 0,  aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
-  Legendary:   { aiBonusPct: 25,  playerBonusPct: 0,   aiCombat: 1.1,  playerCombat: 1,    aiYieldPct: 10,  playerYieldPct: 0,  aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
-  Grandmaster: { aiBonusPct: 40,  playerBonusPct: -10, aiCombat: 1.2,  playerCombat: 1,    aiYieldPct: 20,  playerYieldPct: 0,  aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
+  Story:       { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 0.8,  grace: 30, aggression: -0.12, rivalry: 0.4 },
+  Classic:     { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1,    grace: 20, aggression: 0,     rivalry: 1 },
+  Legendary:   { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.03, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.25, grace: 12, aggression: 0.06,  rivalry: 1.3 },
+  Grandmaster: { aiBonusPct: 0, playerBonusPct: 0, aiCombat: 1.06, playerCombat: 1, aiYieldPct: 0, playerYieldPct: 0, aiArmy: 1.45, grace: 8,  aggression: 0.12,  rivalry: 1.6 },
 };
 export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficulty ?? state?.settings?.difficulty] ?? DIFFICULTY.Classic;
 
@@ -467,8 +540,12 @@ export const difficultyOf = (state) => DIFFICULTY[state?.meta?.settings?.difficu
 export const AI_DENSITY = { Low: 0.18, Medium: 0.5, Full: 0.92 };
 
 export const SETTLE_COST = { influence: 8, gold: 30, manpower: 0.5 };
-/** Settling grows dearer as a realm grows (keeps empires from blobbing across empty land). */
-export const settleCost = (ownedCount) => ({ influence: Math.round(10 + 3 * ownedCount), gold: Math.round(30 + 6 * ownedCount), manpower: 0.5 });
+/** Settling grows dearer as a realm grows, but every point of governing capacity (government, laws, tech, governors,
+ *  faith, cities, councils) keeps new villages at the lighter rate. Only land beyond capacity costs the full rate. */
+export const settleCost = (ownedCount, capacity = 0) => {
+  const within = Math.min(ownedCount, Math.max(0, capacity)), beyond = Math.max(0, ownedCount - within);
+  return { influence: Math.round(10 + 2 * within + 3 * beyond), gold: Math.round(30 + 4 * within + 6 * beyond), manpower: 0.5 };
+};
 export const ASSIMILATION = { share: 0.5, turns: 15 };
 export const TACTICS = {
   charge: { name: 'Charge', beats: 'skirmish', text: 'Ride them down. Beats Skirmish; broken by Hold the Line. Stronger with cavalry.' },
@@ -511,6 +588,7 @@ export const BALANCE = {
   capacityPerArea: 0.22,        // thousand people per map-unit area at fertility 1 (~60M world cap at village level)
   conquestProductivity: 0.5,    // charter section 10
   integrationPerYear: 1.2,      // % per year toward full productivity
+  integrationYearsCap: 2.5,     // early eras run 5-10 years a turn; occupation still takes about a dozen turns there
   tribeEmergeYears: 150,        // unsettled years before a tribe may appear
   tribeChancePerTurn: 0.08,
   greatPersonEveryYears: 400,
@@ -557,5 +635,5 @@ export const DECISIONS = [
 ];
 DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
-DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B);
+DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));

@@ -16,6 +16,17 @@ import java.nio.charset.StandardCharsets;
 @CapacitorPlugin(name = "HoeExport")
 public class HoeExportPlugin extends Plugin {
     @PluginMethod
+    public void setOrientation(PluginCall call) {
+        String mode = call.getString("mode", "auto");
+        int requested = "portrait".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT :
+            "landscape".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE :
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR;
+        getActivity().runOnUiThread(() -> {
+            getActivity().setRequestedOrientation(requested);
+            call.resolve();
+        });
+    }
+    @PluginMethod
     public void saveText(PluginCall call) {
         String text = call.getString("text");
         String name = call.getString("name");

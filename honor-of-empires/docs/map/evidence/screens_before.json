@@ -1,0 +1,232 @@
+{
+ "label": "before",
+ "viewport": "915x412 (Android landscape)",
+ "scenes": [
+  {
+   "name": "world-far",
+   "x": 900,
+   "y": 330,
+   "z": 1,
+   "drawMsMedian": 38,
+   "nationBordersMsMedian": 7.4
+  },
+  {
+   "name": "europe-political",
+   "x": 930,
+   "y": 215,
+   "z": 3.2,
+   "drawMsMedian": 97.1,
+   "nationBordersMsMedian": 2.4
+  },
+  {
+   "name": "gibraltar-mid",
+   "x": 874,
+   "y": 266,
+   "z": 6,
+   "drawMsMedian": 165.9,
+   "nationBordersMsMedian": 1
+  },
+  {
+   "name": "gibraltar-close",
+   "x": 873,
+   "y": 268,
+   "z": 16,
+   "drawMsMedian": 168.6,
+   "nationBordersMsMedian": 0.6
+  },
+  {
+   "name": "sicily-mid",
+   "x": 970,
+   "y": 252,
+   "z": 6,
+   "drawMsMedian": 260.1,
+   "nationBordersMsMedian": 1.7
+  },
+  {
+   "name": "sicily-close",
+   "x": 975,
+   "y": 258,
+   "z": 16,
+   "drawMsMedian": 211.1,
+   "nationBordersMsMedian": 0.5
+  },
+  {
+   "name": "italy-mid",
+   "x": 958,
+   "y": 238,
+   "z": 4.5,
+   "drawMsMedian": 265.4,
+   "nationBordersMsMedian": 1.8
+  },
+  {
+   "name": "scotland-mid",
+   "x": 878,
+   "y": 168,
+   "z": 5,
+   "drawMsMedian": 87.4,
+   "nationBordersMsMedian": 1.7
+  },
+  {
+   "name": "corsica-sardinia",
+   "x": 945,
+   "y": 243,
+   "z": 9,
+   "drawMsMedian": 199.8,
+   "nationBordersMsMedian": 0.9
+  },
+  {
+   "name": "suez",
+   "x": 1062,
+   "y": 296,
+   "z": 9,
+   "drawMsMedian": 188.9,
+   "nationBordersMsMedian": 0.7
+  },
+  {
+   "name": "kerch",
+   "x": 1082.7,
+   "y": 223.5,
+   "z": 14,
+   "drawMsMedian": 132.9,
+   "nationBordersMsMedian": 0.6
+  },
+  {
+   "name": "sunda",
+   "x": 1429,
+   "y": 479.5,
+   "z": 9,
+   "drawMsMedian": 82.5,
+   "nationBordersMsMedian": 0.2
+  },
+  {
+   "name": "cook-strait",
+   "x": 1772,
+   "y": 656.5,
+   "z": 8,
+   "drawMsMedian": 81.2,
+   "nationBordersMsMedian": 0.1
+  },
+  {
+   "name": "aegean",
+   "x": 1025,
+   "y": 255,
+   "z": 5,
+   "drawMsMedian": 255.8,
+   "nationBordersMsMedian": 2.6
+  },
+  {
+   "name": "select-sicily",
+   "x": 975,
+   "y": 258,
+   "z": 12,
+   "drawMsMedian": 228.4,
+   "nationBordersMsMedian": 0.9
+  },
+  {
+   "name": "own-1-sicily-to-player",
+   "x": 972,
+   "y": 255,
+   "z": 7,
+   "drawMsMedian": 225.7,
+   "nationBordersMsMedian": 2
+  },
+  {
+   "name": "own-2-calabria-to-player",
+   "x": 972,
+   "y": 255,
+   "z": 7,
+   "drawMsMedian": 196.3,
+   "nationBordersMsMedian": 1.4
+  },
+  {
+   "name": "own-3-sicily-breaks-away",
+   "x": 972,
+   "y": 255,
+   "z": 7,
+   "drawMsMedian": 199.7,
+   "nationBordersMsMedian": 1.8
+  },
+  {
+   "name": "own-4-corsica-to-sardinia-owner",
+   "x": 945,
+   "y": 243,
+   "z": 9,
+   "drawMsMedian": 237.2,
+   "nationBordersMsMedian": 1.4
+  }
+ ],
+ "ownership": [
+  {
+   "step": "start",
+   "owners": {
+    "607": "civ-ai-005",
+    "723": "civ-ai-010",
+    "1245": "civ-ai-011",
+    "1446": "civ-ai-018",
+    "1455": "civ-ai-018",
+    "1458": "civ-ai-018"
+   }
+  },
+  {
+   "step": "1-sicily-to-player",
+   "moves": [
+    [
+     "1446",
+     "@player"
+    ]
+   ],
+   "owners": {
+    "723": "civ-ai-010",
+    "1446": "civ-player",
+    "1455": "civ-ai-018",
+    "1458": "civ-ai-018"
+   }
+  },
+  {
+   "step": "2-calabria-to-player",
+   "moves": [
+    [
+     "1455",
+     "@player"
+    ]
+   ],
+   "owners": {
+    "723": "civ-ai-010",
+    "1446": "civ-player",
+    "1455": "civ-player",
+    "1458": "civ-ai-018"
+   }
+  },
+  {
+   "step": "3-sicily-breaks-away",
+   "moves": [
+    [
+     "1446",
+     "@none"
+    ]
+   ],
+   "owners": {
+    "723": "civ-ai-010",
+    "1446": null,
+    "1455": "civ-player",
+    "1458": "civ-ai-018"
+   }
+  },
+  {
+   "step": "4-corsica-to-sardinia-owner",
+   "moves": [
+    [
+     "723",
+     "1458"
+    ]
+   ],
+   "owners": {
+    "723": "civ-ai-018",
+    "1446": null,
+    "1455": "civ-player",
+    "1458": "civ-ai-018"
+   }
+  }
+ ],
+ "errors": []
+}

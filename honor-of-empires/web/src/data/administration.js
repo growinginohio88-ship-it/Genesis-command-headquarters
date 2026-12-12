@@ -25,6 +25,7 @@ export const ADMIN = {
   governor: 1,           // each governor carries part of the load...
   governorTrait: { administrator: 1, unifier: 0.5 }, // ...and good administrators more
   governorCap: 12,
+  perInstitution: 0.75, perClergy: 0.5, faithCap: 6, // faith institutions and clergy carry part of the load
   cityLevel: 3, perCity: 0.5, cityCap: 10, // towns of level 3+ act as regional seats
   load: { base: 1, colony: 0.5, road: 0.9, rail: 0.75 },
   unintegratedCap: 12,   // the most unintegrated lands can cost in total
@@ -62,6 +63,7 @@ export const UNREST = {
 };
 export const REBELS = {
   threshold: 25,      // below this, provinces may rise
+  localThreshold: 45, // a restless province (unintegrated, foreign, ungoverned, ungarrisoned) may rise when stability minus its local pressure falls below this
   endAbove: 40,       // every revolt ends once stability is back here
   baseChance: 0.15, extraChance: 0.35, // per turn, rising as stability falls
   cooldown: 3,        // turns between new revolts in one nation
@@ -85,5 +87,5 @@ export const STABILITY_MODS = { floor: -25, ceiling: 15 };
 /** New decisions: put revolts down without an army. */
 export const DECISIONS_R06 = [
   { id: 'martial_law', name: 'Martial Law', category: 'administration', requires: 'code_of_laws', cost: { influence: 20, gold: 40 }, scaleByEra: true, turns: 6, cooldown: 14, special: 'martial_law', effects: { researchPct: -5, tradePct: -5 }, text: 'For 6 turns no new revolt can start, every revolt is suppressed a turn faster and unrest costs half as much; −5% research and trade.' },
-  { id: 'regional_autonomy', name: 'Grant Regional Autonomy', category: 'administration', requires: 'statecraft', cost: { influence: 35 }, scaleByEra: true, cooldown: 20, special: 'regional_autonomy', text: 'Every province in revolt lays down its arms in return for self-rule: revolts end, and those provinces weigh half as much on governing capacity for 20 turns.' },
+  { id: 'regional_autonomy', name: 'Grant Regional Autonomy', category: 'administration', requires: 'statecraft', cost: { influence: 35 }, scaleByEra: true, cooldown: 20, special: 'regional_autonomy', text: 'Provinces in revolt or with serious unrest accept self-rule: revolts end, new uprisings are prevented there and those provinces weigh half as much on governing capacity for 20 turns.' },
 ];

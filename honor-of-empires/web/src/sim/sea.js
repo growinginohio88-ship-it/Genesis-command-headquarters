@@ -1,3 +1,4 @@
+import { menPerUnit } from './command_structure.js';
 /**
  * Sea movement on Gemini's sea zones (Order 3 prototype, remapped to map v3).
  * CEO rules (SEA_MOVEMENT_RULES.md): fleets sit only in sea zones or in ports; troops embark aboard
@@ -17,6 +18,17 @@ export const zonesOf = (tid) => TERRITORY_ZONES[tid] || [];
 export const hasSeaAccess = (tid) => zonesOf(tid).length > 0;
 
 /** Total embarked land-unit capacity carried by a fleet's dedicated transport vessels. */
+/** Real operational fleet presence, shared by supply, voyage checks and blockades. */
+export function activeNavalFleet(fleet){
+  const active=Object.entries(fleet?.units||{}).filter(([,n])=>Number(n)>0);
+  return active.length>0&&active.every(([id])=>UNIT_BY_ID[id]?.naval);
+}
+export function navalZoneBlocker(state,civId,zone){
+  const relation=id=>id===civId?'own':state.diplomacy?.[[civId,id].sort().join('|')]?.status;
+  const here=Object.values(state.armies||{}).filter(f=>f.territoryId===zone&&activeNavalFleet(f));
+  if(here.some(f=>['own','alliance'].includes(relation(f.owner))))return null;
+  return here.find(f=>relation(f.owner)==='war')?.owner||null;
+}
 export function fleetTransportCapacity(fleetOrUnits) {
   const units = fleetOrUnits?.units || fleetOrUnits || {};
   return Object.entries(units).reduce((total, [unitId, count]) => {
@@ -25,24 +37,36 @@ export function fleetTransportCapacity(fleetOrUnits) {
   }, 0);
 }
 
+/** Actual lift capacity and demand in personnel; old stack-capacity helper remains for legacy callers/tests. */
+export function fleetLiftPersonnel(fleetOrUnits){const units=fleetOrUnits?.units||fleetOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(UNIT_BY_ID[id]?.transportPersonnel||0)*Math.max(0,Number(n)||0),0);}
+export function armyLiftPersonnel(armyOrUnits){const units=armyOrUnits?.units||armyOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(!UNIT_BY_ID[id]||UNIT_BY_ID[id].naval||UNIT_BY_ID[id].air?0:Math.ceil(menPerUnit(id)*Math.max(0,Number(n)||0))),0);}
+export function usedLiftPersonnel(fleet,turn){if(fleet.transportUsedTurn!==turn)return 0;if(fleet.transportUsedPersonnel!=null)return Math.max(0,Number(fleet.transportUsedPersonnel)||0);return Math.ceil(fleetLiftPersonnel(fleet)*Math.min(1,Math.max(0,Number(fleet.transportUsed)||0)/Math.max(1,fleetTransportCapacity(fleet))));}
+/** A fleet built around troop holds (rafts, cogs, galleons, assault ships) is kept for lift duty. */
+export function isLiftFleet(fleet){
+  return Object.entries(fleet?.units||{}).some(([id,n])=>n>0&&UNIT_BY_ID[id]?.primaryTransport);
+}
+/** A fleet can escort (contest blocked waters) when it holds at least one combat ship. */
+export function isEscortFleet(fleet){
+  return activeNavalFleet(fleet)&&Object.entries(fleet.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.dedicatedTransport);
+}
 /** Find a friendly transport fleet stationed on the actual voyage route with spare lift capacity. */
 export function transportFleetForVoyage(state, civId, army, route) {
   if (!army || !Array.isArray(route) || !route.length) return null;
-  const required = Object.values(army.units || {}).reduce((sum, count) => sum + Math.max(0, Number(count) || 0), 0);
+  const required = armyLiftPersonnel(army);
   if (!required) return null;
   return Object.values(state.armies || {})
     .filter(fleet => fleet.owner === civId && !fleet.order && (route.includes(fleet.territoryId) || zonesOf(fleet.territoryId).some(zoneId => route.includes(zoneId))))
     .filter(fleet => {
       const entries = Object.entries(fleet.units || {}).filter(([, count]) => count > 0);
       if (!entries.length || !entries.every(([unitId]) => UNIT_BY_ID[unitId]?.naval)) return false;
-      const used = fleet.transportUsedTurn === state.turn ? Math.max(0, Number(fleet.transportUsed) || 0) : 0;
-      return fleetTransportCapacity(fleet) - used >= required;
+      const used = usedLiftPersonnel(fleet,state.turn);
+      return fleetLiftPersonnel(fleet) - used >= required;
     })
-    .sort((a, b) => fleetTransportCapacity(b) - fleetTransportCapacity(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
+    .sort((a, b) => fleetLiftPersonnel(b) - fleetLiftPersonnel(a) || String(a.id).localeCompare(String(b.id)))[0] || null;
 }
 
-const knows = (state, civId, t) => !!state.research[civId]?.known.includes(t);
-const people = (state, civId) => PEOPLES[state.civilizations[civId]?.people]?.effects || {};
+const knows = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
+const people = (state, civId) => PEOPLES[state.civilizations?.[civId]?.people]?.effects || {};
 /** May this nation's troops take to the water at all? */
 export const canEmbark = (state, civId) => knows(state, civId, 'sailing') || knows(state, civId, 'sailing_coastal');
 /** May its ships enter deep (ocean) zones? */
@@ -130,3 +154,41 @@ export function zoneName(id) {
 }
 export const placeName = (state, id) => isZone(id) ? zoneName(id) : (state.cities[id]?.name ?? terr(id)?.name ?? id);
 export const pointOf = (id) => { if (isZone(id)) { const z = ZONES.get(id); return z ? { x: z.cx, y: z.cy } : null; } const t = terr(id); return t ? { x: t.lx, y: t.ly } : null; };
+
+
+/** Read-only, bounded sea supply route to an operational friendly harbor.
+ * Hostile-held zones interrupt supply, but friendly/allied fleets can contest them.
+ * Range is twice the ordinary researched voyage range (initial balance tuning).
+ */
+export function navalSupplyPath(state,civId,fromZone){
+  if(!ZONES.has(fromZone)||!canEmbark(state,civId))return null;
+  const deep=canSailDeep(state,civId),max=2*voyageRange(state,civId);
+  const relation=id=>id===civId?'own':state.diplomacy?.[[civId,id].sort().join('|')]?.status;
+  const friendly=id=>!!id&&(relation(id)==='own'||relation(id)==='alliance');
+  const control=new Map();
+  for(const f of Object.values(state.armies||{})){
+    if(!isZone(f.territoryId))continue;
+    if(!activeNavalFleet(f))continue;
+    const c=control.get(f.territoryId)||{friendly:false,hostile:false};
+    c.friendly||=friendly(f.owner);c.hostile||=relation(f.owner)==='war';
+    control.set(f.territoryId,c);
+  }
+  const open=z=>zoneOk(ZONES.get(z),deep)&&!(control.get(z)?.hostile&&!control.get(z)?.friendly);
+  if(!open(fromZone))return null;
+  const port=id=>{
+    const t=state.territories?.[id],c=state.cities?.[id];
+    return friendly(t?.owner)&&!t.blockadedBy&&!(t.orbitalBlockadeUntil>state.turn)&&!!c&&!c.ruins&&!c.siege&&c.buildings?.includes('harbor');
+  };
+  const parent=new Map([[fromZone,null]]);
+  let frontier=[fromZone];
+  for(let d=1;d<=max&&frontier.length;d++){
+    const next=[];
+    for(const z of frontier){
+      const source=ZONES.get(z).land.find(port);
+      if(source){const path=[source,z];let p=parent.get(z);while(p!==null){path.push(p);p=parent.get(p);}return path.reverse();}
+      for(const n of ZONES.get(z).nb)if(!parent.has(n)&&open(n)){parent.set(n,z);next.push(n);}
+    }
+    frontier=next;
+  }
+  return null;
+}

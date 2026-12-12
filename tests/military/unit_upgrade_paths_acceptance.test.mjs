@@ -57,14 +57,25 @@ test('ground attack helicopters do not auto-upgrade into true air-superiority un
   assert.equal(upgradeTarget(state, 'civ', 'attack_helicopter'), null);
 });
 
-test('air and naval upgrade families remain inside their own combat domains', () => {
+test('new ship and aircraft platforms require replacement rather than instant conversion', () => {
   const state = { research: { civ: { known: Object.keys(TECH_BY_ID) } } };
   for (const id of ['fighter_wing', 'jet_fighter', 'drone_swarm', 'starfighter_wing']) {
     const target = upgradeTarget(state, 'civ', id);
-    if (target) assert.equal(!!target.air, true, `${id} should only upgrade into air units`);
+    assert.equal(target,null,`${id} should require new aircraft production`);
   }
   for (const id of ['galley', 'trireme', 'cog', 'galleon', 'battleship', 'missile_cruiser']) {
     const target = upgradeTarget(state, 'civ', id);
-    if (target) assert.equal(!!target.naval, true, `${id} should only upgrade into naval units`);
+    assert.equal(target,null,`${id} should require new hull production`);
   }
+});
+
+
+test('Imperial Beta 05 support manpower, actual soldier counts, and skipped generations', async () => {
+ const {unitManpower,menPerUnit,supportOf}=await import('../../honor-of-empires/web/src/sim/effects.js');
+ assert.equal(unitManpower('rifle_division')*1000,menPerUnit('rifle_division'));
+ assert.ok(menPerUnit('tribal_healers')<menPerUnit('clubmen'));
+ assert.equal(supportOf({tribal_healers:1}).casualtyPct,0);
+ assert.ok(supportOf({clubmen:4,tribal_healers:1}).casualtyPct<0);
+ const state={research:{civ:{known:['pike_drill']}}};
+ assert.equal(upgradeTarget(state,'civ','spearmen')?.id,'pikemen');
 });

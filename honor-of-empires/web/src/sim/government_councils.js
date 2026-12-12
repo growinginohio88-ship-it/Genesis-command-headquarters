@@ -48,8 +48,8 @@ export function councilSeatTitle(state, civId, seatId) {
 export function isGovSeatUnlocked(state, civId, seat) {
   const civ = state.civilizations?.[civId];
   if (!seat || !civ) return false;
-  if ((ERA_BY_ID[civ.eraId]?.index ?? 0) >= (ERA_BY_ID[seat.unlockEra]?.index ?? 0)) return true;
-  return !!(seat.unlockTech && state.research?.[civId]?.known?.includes(seat.unlockTech));
+  if (seat.unlockTech) return !!state.research?.[civId]?.known?.includes(seat.unlockTech);
+  return (ERA_BY_ID[civ.eraId]?.index ?? 0) >= (ERA_BY_ID[seat.unlockEra]?.index ?? 0);
 }
 
 /** Unlocked unique seats for the nation's current government. */

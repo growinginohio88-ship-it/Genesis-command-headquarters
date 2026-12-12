@@ -43,6 +43,10 @@ export function futureSceneSvg(kind, motion=false) {
 import { wo026Scene } from './wo026_cinematics.js';
 export function futureSceneHtml(kind,prefs,reduced=false){
  if(prefs?.cinematics===false||!FUTURE_SCENE_IDS.includes(kind))return '';
+ if(kind==='turbolaser_barrage'){
+  const poster='src/assets/cinematics/orbital_strike.webp',video='src/assets/cinematics/orbital_strike.mp4';
+  return '<figure class="wo025-scene"><img class="wo025-still" src="'+poster+'" alt="" aria-hidden="true">'+(!prefs?.motion&&!reduced?'<video src="'+video+'" poster="'+poster+'" autoplay muted playsinline preload="metadata" onerror="this.remove()" aria-hidden="true"></video>':'')+'<figcaption>'+labels[kind]+' · representative scene</figcaption></figure>';
+ }
  const media=wo026Scene(kind,prefs,reduced,labels[kind]); if(media)return media;
  return '<figure class="wo025-scene future-theatre">'+futureSceneSvg(kind,!prefs?.motion&&!reduced)+'<figcaption>'+labels[kind]+' · schematic illustration, not a tactical replay</figcaption></figure>';
 }

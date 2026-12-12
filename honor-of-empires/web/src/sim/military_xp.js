@@ -10,7 +10,6 @@
 import { townEffects } from './towns.js';
 import { BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { ensureGoldCommanderSkill, isArmyInSupply } from './war_depth.js';
-import { zonesOf } from './sea.js';
 import { isArmorUnit } from './warfare_24.js';
 
 export const EQUIP_TIERS = [
@@ -180,10 +179,11 @@ export function applyArmyCasualties(army, share) {
 }
 
 /** Grant combat experience (Rome: Total War 0–9 chevrons) to surviving regiments in an army. */
-export function grantArmyExperience(army, won, intensity = 1) {
+export function grantArmyExperience(army, won, intensity = 1, maxGain = Infinity) {
   if (!army?.units) return;
   if (!army.xp) army.xp = {};
-  const gain = (won ? 1.0 : 0.45) * Math.max(0.5, Math.min(1.8, intensity));
+  const gain = Math.min(maxGain,(won ? 1.0 : 0.45) * Math.max(0.5, Math.min(1.8, intensity)));
+  if (!(gain > 0)) return;
   for (const [u, n] of Object.entries(army.units)) {
     if (n <= 0) continue;
     army.xp[u] = Math.min(9, Number(((army.xp[u] || 0) + gain).toFixed(2)));
@@ -195,25 +195,31 @@ export function grantArmyExperience(army, won, intensity = 1) {
  * (1.0 manpower unit = 1,000 recruits). Dilutes veteran XP slightly if massive rookie replacements arrive.
  */
 export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () => 0) {
-  for (const army of Object.values(state.armies || {})) {
+  const holders=Object.values(state.armies||{}).map(army=>({army,owner:army.owner,satellite:false}));
+  for(const [owner,space] of Object.entries(state.space||{})){
+    if(!state.civilizations?.[owner]?.alive||!state.research?.[owner]?.known?.includes('orbital_mechanics'))continue;
+    for(const col of space.colonies||[])if(col.arriveTurn<=state.turn&&col.level>=2)holders.push({army:col,owner,satellite:true});
+  }
+  for (const {army,owner,satellite} of holders) {
     if (!army?.hp || !army.units) continue;
     const t = state.territories?.[army.territoryId];
-    if (!t || t.owner !== army.owner) continue;
+    if (!satellite&&(!t || t.owner !== owner || !isArmyInSupply(state,army))) continue;
     const city = state.cities?.[army.territoryId];
     if (city?.siege) continue;
-    const res = state.resources?.[army.owner];
+    const res = state.resources?.[owner];
     if (!res || (res.manpower || 0) <= 0.01) continue;
 
     const hasBarracks = !!city?.buildings?.includes('barracks');
-    const bonus = Math.max(0,Math.min(0.12,Number(bonusRate(army))||0));
-    const healRate = (hasBarracks ? 0.35 : 0.22) + (bonus && isArmyInSupply(state,army) ? bonus : 0);
+    const bonus = satellite?0:Math.max(0,Math.min(0.12,Number(bonusRate(army))||0));
+    const healRate = (satellite ? 0.22 : hasBarracks ? 0.35 : 0.22) + (bonus && isArmyInSupply(state,army) ? bonus : 0);
 
     for (const [u, n] of Object.entries(army.units)) {
       if (n <= 0) continue;
       const curHp = army.hp[u] ?? 1;
       if (curHp >= 0.999) { army.hp[u] = 1; continue; }
       const d = UNIT_BY_ID[u];
-      if (!d) continue; if (d.naval && !city?.buildings?.includes('harbor')) continue;
+      if (!d) continue; if (d.naval && !satellite && !city?.buildings?.includes('harbor')) continue;
+      if(satellite&&d.requires&&!state.research?.[owner]?.known?.includes(d.requires))continue;
       const menPerUnit = Number(typeof menPerUnitFn === 'function' ? menPerUnitFn(u) : 0);
       if (!Number.isFinite(menPerUnit) || menPerUnit <= 0) continue;
 
@@ -243,50 +249,45 @@ export function reinforceArmiesFromManpower(state, menPerUnitFn, bonusRate = () 
 
 /**
  * Hearts of Iron III-style Encirclement / Out-of-Supply check.
- * A land army in hostile territory with no adjacent friendly/allied land (and no friendly coastal supply)
+ * A land army cut off under the shared logistics route rules
  * is encircled: -25% combat power and zero manpower reinforcement until relieved.
  */
 export function isEncircled(state, army, terrFn) {
-  if (!army || !army.territoryId || !terrFn) return false;
-  const units = army.units || {};
-  const activeUnits = Object.entries(units).filter(([, n]) => n > 0);
-  const isFleet = activeUnits.length > 0 && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval);
-  if (isFleet) return false;
-  const tid = army.territoryId;
-  const t = state.territories?.[tid];
-  if (!t) return false;
-  const friendlyOwner = (oid) => {
-    if (!oid) return false;
-    if (oid === army.owner) return true;
-    const key = [army.owner, oid].sort().join('|');
-    return state.diplomacy?.[key]?.status === 'alliance';
-  };
-  if ((t.orbitalBlockadeUntil || 0) > (state.turn || 0)) return true;
-  if (friendlyOwner(t.owner)) return false;
-  const geo = terrFn(tid);
-  if (!geo) return false;
-  // Adjacent friendly/allied territory maintains supply line
-  if ((geo.adj || []).some(nid => friendlyOwner(state.territories?.[nid]?.owner))) return false;
-  // Coastal territory stays supplied only by an actual friendly fleet in one of
-  // this territory's adjacent sea zones. A remote or empty army is not a supply line.
-  if (geo.coastal) {
-    const nearbyZones = new Set(zonesOf(tid));
-    const hasNearbyFleet = Object.values(state.armies || {}).some(x => {
-      if (x.owner !== army.owner || !nearbyZones.has(x.territoryId)) return false;
-      const active = Object.entries(x.units || {}).filter(([, n]) => n > 0);
-      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
-    });
-    if (hasNearbyFleet) return false;
-  }
-  return true;
+  if (!army?.territoryId || !terrFn) return false;
+  const activeUnits = Object.entries(army.units || {}).filter(([, n]) => n > 0);
+  if (activeUnits.length && activeUnits.every(([u]) => UNIT_BY_ID[u]?.naval)) return false;
+  if (!state.territories?.[army.territoryId] || !terrFn(army.territoryId)) return false;
+  return !isArmyInSupply(state,army);
 }
 
 /** Build 2.9: Advance attached Commander across 10 Ranks (1–5 Silver Stars -> 1–5 Gold Stars). */
-export function grantCommanderExperience(state, army, won = true) {
+export function grantCommanderExperience(state, army, won = true, fraction = 1) {
   if (!army?.generalId) return;
   const gp = state.greatPeople?.[army.generalId];
   if (!gp || !gp.alive) return;
-  gp.xp = (gp.xp || 0) + (won ? 1.5 : 0.5);
+  if (!(fraction > 0)) return;
+  gp.xp = (gp.xp || 0) + (won ? 1.5 : 0.5) * Math.min(1,fraction);
   gp.commanderRank = Math.max(1, Math.min(10, 1 + Math.floor(gp.xp / 2)));
   ensureGoldCommanderSkill(gp);
+}
+
+/** B975-07: one rank budget per side of a continuous field engagement. The key
+ * describes the front and opposing nations, so splitting/merging/replacing formations
+ * or briefly leaving the battlefield does not reset it. */
+export function engagementTrainingAward(state, engagement, civId, won, intensity=1) {
+  const now=state.turn||0,key=engagement.key;
+  state.engagementXpBudget??={};
+  let rec=state.engagementXpBudget[key];
+  if(!rec||now-rec.lastTurn>3){
+    const prior=Math.min(1,Math.max(0,engagement.rounds||0)*0.35);
+    rec=state.engagementXpBudget[key]={lastTurn:now,used:prior?{[engagement.attackerId]:prior,[engagement.defenderId]:prior}:{}};
+  }
+  rec.lastTurn=now;rec.used??={};
+  const proposed=Math.min(0.4,(won?1:0.45)*Math.max(0.5,Math.min(1.8,intensity))*0.4);
+  const amount=Math.max(0,Math.min(proposed,1-(rec.used[civId]||0)));
+  rec.used[civId]=Math.min(1,(rec.used[civId]||0)+amount);
+  return amount;
+}
+export function pruneEngagementTraining(state){
+  for(const [key,rec] of Object.entries(state.engagementXpBudget||{}))if((state.turn||0)-(rec.lastTurn||0)>3&&!state.activeEngagements?.[key])delete state.engagementXpBudget[key];
 }

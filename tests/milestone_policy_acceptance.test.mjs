@@ -7,11 +7,14 @@ const saves = readFileSync(new URL('../honor-of-empires/web/src/sim/save_reposit
 
 test('protected era milestones are never exposed in player-facing save UI', () => {
   assert.doesNotMatch(ui, /getMilestones|listMilestones|MILESTONE SAVES|ERA MILESTONES/i);
-  const start = ui.indexOf('async gameMenu()');
+  const start = ui.indexOf('async openSaveLoad()');
   assert.ok(start >= 0, 'campaign save menu must exist');
-  const end = ui.indexOf('\n  async ', start + 1);
+  const end = ui.indexOf('\n  openGameOptions()', start + 1);
+  assert.ok(end > start, 'save menu must be isolated from unrelated advisor options');
   const menu = ui.slice(start, end < 0 ? ui.length : end);
   assert.match(menu, /getManualSlots\(\)/);
+  assert.match(menu, /getAutosaves\(\)/);
+  assert.doesNotMatch(menu, /saveRepository\.list\(/);
   assert.match(menu, /10 MANUAL SLOTS/);
   assert.doesNotMatch(menu, /milestone/i);
 });

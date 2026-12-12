@@ -87,7 +87,8 @@ test('orbital blockade cuts supply even on friendly territory and overrides orbi
   const state = {
     turn: 20,
     territories: { '101': { owner: 'defender', orbitalBlockadeUntil: 23 } },
-    civilizations: {},
+    civilizations: {defender:{capitalId:'101'}},
+    cities:{'101':{buildings:[]}},
     diplomacy: {},
     armies: {},
   };
@@ -102,7 +103,7 @@ test('orbital blockade cuts supply even on friendly territory and overrides orbi
 });
 
 test('orbital blockade supply denial applies only while its three-turn window is active', () => {
-  const state = { turn: 8, territories: { '202': { owner: 'defender', orbitalBlockadeUntil: 11 } }, civilizations: {}, diplomacy: {} };
+  const state = { turn: 8, territories: { '202': { owner: 'defender', orbitalBlockadeUntil: 11 } }, civilizations: {defender:{capitalId:'202'}}, cities:{'202':{buildings:[]}}, diplomacy: {} };
   const army = { owner: 'defender', territoryId: '202', units: { rifle_division: 1 } };
   assert.equal(isArmyInSupply(state, army), false);
   state.turn = 11;

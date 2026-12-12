@@ -6,6 +6,8 @@
  */
 export const SAVE_MAGIC = 'HOE1Z';
 const RESET = 256, FIRST = 257, MAX = 32768, BASE = 0x100;
+export const MAX_SAVE_INPUT_CHARS=12*1024*1024;
+export const MAX_SAVE_OUTPUT_BYTES=48*1024*1024;
 
 export function compressSave(json) {
   const bytes = new TextEncoder().encode(json);
@@ -28,11 +30,12 @@ export function compressSave(json) {
 }
 
 export function decompressSave(text) {
+  if(typeof text!=='string'||text.length>MAX_SAVE_INPUT_CHARS)throw new Error('Save exceeds import size limit');
   if (!text.startsWith(SAVE_MAGIC)) throw new Error('Not a compressed save');
   const prefix = new Int32Array(MAX), suffix = new Uint8Array(MAX), first = new Uint8Array(MAX), len = new Int32Array(MAX);
   for (let i = 0; i < 256; i++) { prefix[i] = -1; suffix[i] = i; first[i] = i; len[i] = 1; }
-  let out = new Uint8Array(Math.max(1024, text.length * 4)), pos = 0;
-  const ensure = (n) => { if (pos + n > out.length) { const b = new Uint8Array(Math.max(out.length * 2, pos + n)); b.set(out); out = b; } };
+  let out = new Uint8Array(Math.max(1024,Math.min(MAX_SAVE_OUTPUT_BYTES,text.length*4))), pos = 0;
+  const ensure = (n) => { if(!Number.isSafeInteger(n)||n<0||pos+n>MAX_SAVE_OUTPUT_BYTES)throw new Error('Decompressed save exceeds size limit'); if (pos + n > out.length) { const b = new Uint8Array(Math.min(MAX_SAVE_OUTPUT_BYTES,Math.max(out.length * 2, pos + n))); b.set(out); out = b; } };
   const write = (code) => { const n = len[code]; ensure(n); let c = code; for (let i = n - 1; i >= 0; i--) { out[pos + i] = suffix[c]; c = prefix[c]; } pos += n; };
   let next = FIRST, prev = -1;
   for (let i = SAVE_MAGIC.length; i < text.length; i++) {
@@ -51,5 +54,6 @@ export function decompressSave(text) {
 
 /** Read whatever is stored in a slot: compressed (3.8+) or plain JSON (older builds). */
 export function decodeStoredSave(raw) {
+  if(typeof raw!=='string'||raw.length>MAX_SAVE_INPUT_CHARS)throw new Error('Save exceeds import size limit');
   return JSON.parse(raw.startsWith(SAVE_MAGIC) ? decompressSave(raw) : raw);
 }

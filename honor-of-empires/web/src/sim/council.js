@@ -6,7 +6,8 @@
 import { COUNCIL_SEATS, COUNCIL_SEAT_BY_ID, COUNCIL_NAMES, seatTitleForEra } from '../data/council.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { armyAvgRank } from './military_xp.js';
-import { activePeopleCap, tierMultiplier, generatedNameFor, cultureOfGpCiv } from './great_people.js';
+import { generatedPersonIdentity } from '../data/person_identity.js';
+import { activePeopleCap, tierMultiplier, cultureOfGpCiv } from './great_people.js';
 import { governmentCouncilEffects, seatDef, isGovSeatUnlocked } from './government_councils.js';
 
 export function councilOf(state, civId) {
@@ -19,7 +20,7 @@ export function ensureCouncil(state, civId) {
   return state.councils[civId];
 }
 
-/** Whether a council seat is unlocked for civId (by reaching the era OR researching the unlock tech). */
+/** A named unlock technology is required; era is the fallback for seats without an explicit tech. */
 export function isSeatUnlocked(state, civId, seat) {
   if (!seat) return false;
   if (seat.unique) return isGovSeatUnlocked(state, civId, seat);
@@ -27,9 +28,8 @@ export function isSeatUnlocked(state, civId, seat) {
   if (!civ) return false;
   const curIdx = ERA_BY_ID[civ.eraId]?.index ?? 0;
   const reqIdx = ERA_BY_ID[seat.unlockEra]?.index ?? 0;
-  if (curIdx >= reqIdx) return true;
-  if (seat.unlockTech && state.research?.[civId]?.known?.includes(seat.unlockTech)) return true;
-  return false;
+  if (seat.unlockTech) return !!state.research?.[civId]?.known?.includes(seat.unlockTech);
+  return curIdx >= reqIdx;
 }
 
 /**
@@ -98,8 +98,8 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
     state.greatPeople[c[seatId]].assignment = null;
   }
   // Clear prior field/governor role if reassigned to council
-  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
-  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
+  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
+  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer){old.auto=false;old.battleControl='command';if(old.order?.delegatedCommand&&old.order.stance!=='retreat')old.order=null;for(const f of Object.values(state.fronts||{}))if(f.delegated&&f.owner===old.owner&&f.armies.includes(old.id)){f.armies=f.armies.filter(id=>id!==old.id);if(old.order?.stance!=='retreat')old.order=null;}} }
   if (gp.role === 'leader' && state.civilizations?.[civId]?.leaderGpId === gp.id) state.civilizations[civId].leaderGpId = null;
   gp.role = 'council';
   gp.assignment = seatId;
@@ -120,12 +120,13 @@ export function promoteVeteranFromArmy(state, civId, armyId, addNews) {
   if (state.meta?.nextIds) state.meta.nextIds.gp = nextId + 1;
   const id = `gp-${String(nextId).padStart(4, '0')}`;
   const seed = (nextId * 2654435761 + state.turn * 40503 + (state.meta?.seed ?? 0)) >>> 0;
-  const name = generatedNameFor(cultureOfGpCiv(state, civId)?.id, seed);
+  const cultureId=cultureOfGpCiv(state,civId)?.id;
+  const identity=generatedPersonIdentity(cultureId,seed),name=identity.name;
   const level = rk >= 7 ? 3 : rk >= 4 ? 2 : 1;
   const gp = {
     id,
     civId,
-    name,
+    name, cultureId, portraitEra:civ.eraId, portraitName:name, portraitPresentation:identity.portraitPresentation,
     trait: rk >= 5 ? 'conqueror' : 'tactician',
     role: army.generalId ? 'none' : 'general',
     assignment: army.generalId ? null : army.id,

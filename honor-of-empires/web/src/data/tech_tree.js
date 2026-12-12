@@ -171,7 +171,7 @@ for (const t of BONUS_TECHS) t.text = (effectText(t.effects) + '.').replace(/^./
 /** Era base cost: what a tech in the era's first column costs. Calibrated (tools/tech_pacing.mjs) so a typical
  *  nation spends 3–5 turns on a first-column tech; each column deeper costs COLUMN_STEP more. */
 export const ERA_BASE_COST = { ancient: 22, bronze: 48, iron: 56, medieval: 92, renaissance: 135, industrial: 245, modern: 470, future: 1400 };
-export const COLUMN_STEP = 0.35;
+export const COLUMN_STEP = 0.50;
 export const BREAKTHROUGH_MULT = 1.35;
 /** Column of each tech inside its era: 0 if it needs nothing from its own era, else one more than its deepest same-era prerequisite. */
 export function techColumns(techs) {
@@ -190,7 +190,7 @@ export function applyCosts(techs) {
     t.column = col[t.id];
     if (t.id === 'pottery' || t.id === 'sailing_coastal') { t.cost = 0; continue; }
     if (t.repeatable) continue; // Future Tech keeps its own growing cost
-    const raw = (ERA_BASE_COST[t.era] ?? 1000) * (1 + COLUMN_STEP * (t.breakthrough ? Math.min(t.column, 2) : t.column)) * (t.breakthrough ? BREAKTHROUGH_MULT : 1);
+    const raw = (ERA_BASE_COST[t.era] ?? 1000) * (1 + Math.min(1.5, COLUMN_STEP * (t.breakthrough ? Math.min(t.column, 3) : t.column))) * (t.breakthrough ? BREAKTHROUGH_MULT : 1);
     t.cost = Math.max(5, Math.round(raw / 5) * 5);
   }
 }

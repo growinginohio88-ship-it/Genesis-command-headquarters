@@ -3,7 +3,7 @@ import { ERAS, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from 
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
 import { nationGovernment, eraStartConfig, datedScenarioNations } from '../sim/world.js';
-import { flagSvg, emblemSvg, eraBannerArt, unitCardArt } from './art.js';
+import { flagSvg, emblemSvg, eraBannerArt, unitCardArt, peoplePreviewImages } from './art.js';
 export const FOUNDING_PEOPLES = Object.freeze(['Woodland People','Mountain People','Plains People','Coastal People','Desert People','Arctic People']);
 const FEATURED = Object.freeze({
  bronze:['nat_bronze_046','nat_bronze_047','nat_bronze_036','nat_bronze_042','nat_bronze_052','nat_bronze_049'],
@@ -32,8 +32,22 @@ export function nationOptionsHtml(era,placement){
  return '<option value="">Choose a '+(era==='ancient'?'people or named realm':'nation')+'…</option>'+
  (era==='ancient'?'<optgroup label="Founding peoples">'+FOUNDING_PEOPLES.map(p=>'<option value="people:'+esc(p)+'">'+esc(p)+'</option>').join('')+'</optgroup><optgroup label="Optional named Ancient starts">'+named+'</optgroup>':named);
 }
+// Original founding-peoples flag sprites: full 3:2 cloth fields with culture-specific heraldry.
+const foundingHeraldry = {
+ 'Woodland People':['#204c39','#d6b569','<path d="M18 3 9 14h5l-4 4h6v4h4v-4h6l-4-4h5z"/><path d="M4 19h5m18 0h5" stroke="currentColor" fill="none"/>'],
+ 'Mountain People':['#354e68','#e9e1ce','<path d="m3 20 11-15 6 9 4-6 9 12z"/><path d="m10 10 4-5 5 7-5-2-2 3z" fill="#a7c1d3"/>'],
+ 'Plains People':['#936b27','#f4dc8f','<path d="M18 3c-4 4-4 8 0 10 4-2 4-6 0-10zm-1 11C9 9 7 11 9 15l8 5zm2 0c8-5 10-3 8 1l-8 5z"/><path d="M18 11v11" stroke="currentColor" stroke-width="1.4"/>'],
+ 'Coastal People':['#24557e','#e7ddbb','<path d="M5 16h26l-5 5H10zM18 3v13h-9l9-12zm2 1 9 11h-9z"/><path d="M3 22q3-2 6 0t6 0t6 0t6 0t6 0" stroke="currentColor" fill="none" stroke-width=".8"/>'],
+ 'Desert People':['#a06d35','#ffdf92','<circle cx="18" cy="8" r="4"/><path d="M3 21 14 13l6 5 5-4 8 7z"/><path d="M18 2v2m-6 4h-2m14 0h2m-3-4 2-2m-12 2-2-2" stroke="currentColor" fill="none"/>'],
+ 'Arctic People':['#496d86','#edf4ef','<path d="M18 3v18M10 7l16 10M10 17 26 7M18 7l-3-2m3 2 3-2M18 17l-3 2m3-2 3 2M14 10l-4 1m4-1V6M22 14l4-1m-4 1v4M14 14l-4-1m4 1v4M22 10l4 1m-4-1V6" stroke="currentColor" stroke-width="1.4" fill="none"/>']
+};
+export function foundingCardHtml(people){
+ const [field,ink,charge]=foundingHeraldry[people]||foundingHeraldry['Woodland People'];
+ const id='p7-'+people.toLowerCase().replace(/[^a-z]/g,'');
+ return '<button type="button" class="people nation-roster-card" data-people="'+esc(people)+'" aria-pressed="false" aria-label="'+esc(people)+'"><span class="nation-crest"><span class="hoe-flag lg"><svg viewBox="0 0 36 24" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#000" stop-opacity=".23"/><stop offset=".28" stop-color="#fff" stop-opacity=".14"/><stop offset=".57" stop-color="#000" stop-opacity=".13"/><stop offset=".85" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs><rect width="36" height="24" fill="'+field+'"/><rect x="1" y="1" width="34" height="22" fill="none" stroke="'+ink+'" stroke-width=".7"/><g color="'+ink+'" fill="'+ink+'">'+charge+'</g><rect width="36" height="24" fill="url(#'+id+')"/></svg></span></span><span class="pname">'+esc(people.replace(' People',''))+'</span></button>';
+}
 export function featuredCardHtml(n){
- return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+emblemSvg(n,'md')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
+ return '<button type="button" class="people nation-roster-card" data-nation-id="'+esc(n.id)+'" data-people="'+esc(n.people)+'" aria-pressed="false" aria-label="Choose '+esc(n.name)+'"><span class="nation-crest" style="--nation-color:'+esc(n.color||'#b99a54')+'">'+flagSvg(n,'lg')+'</span><span class="pname">'+esc(SHORT[n.id]||n.name)+'</span></button>';
 }
 export function eraStartBriefHtml(eraId){
  const cfg=eraStartConfig(eraId);
@@ -52,8 +66,10 @@ export function nationDossierHtml(n){
  const terrain=n.terrain?.replace('TERRAIN_','').replaceAll('_',' ').toLowerCase()||'Regional';
  const row=(k,v)=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
  const stat=unique?['Attack +'+unique.attackPct+'%','Defense +'+unique.defensePct+'%',...(unique.terrainBonusPct?[unique.terrain+' +'+unique.terrainBonusPct+'%']:[]),...(unique.siegeBonusPct?['Siege +'+unique.siegeBonusPct+'%']:[])].join(' · '):'';
+ const images=[['Era',eraBannerArt(n.era)],...peoplePreviewImages(n.people).map((src,i)=>[['Heritage','Homeland','Culture'][i]||'Culture',src])];
+ const choices='<div class="phase7-preview-choices" role="group" aria-label="Nation illustration">'+images.map(([label,src],i)=>'<button type="button" data-preview-image="'+esc(src)+'" aria-pressed="'+(i===0)+'">'+esc(label)+'</button>').join('')+'</div>';
  const note=n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Roster background':'Nation evolution requirement';
- return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(eraBannerArt(n.era))+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div><p class="nation-art-note">Era illustration · in-game heraldry</p><dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+'</dl>'+
+ return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(eraBannerArt(n.era))+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div>'+choices+'<dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+'</dl>'+
  (unique?'<section class="nation-unit"><div>'+(unit?'<img src="'+esc(unitCardArt(unit,{people:n.people,displayName:n.name},unique))+'" alt="">':'')+'</div><div><span class="nation-kicker">SIGNATURE UNIT</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p><small>'+esc(unit?'Base unit: '+unit.name:'Roster concept; no resolved base unit')+'</small></div></section>':'')+
  '<details class="nation-more"><summary>Culture &amp; campaign details</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p><p><b>Heraldry:</b> '+esc(n.flag)+'</p></details>'+eraStartBriefHtml(n.era)+'</article>';
 }

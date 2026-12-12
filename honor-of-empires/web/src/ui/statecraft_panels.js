@@ -1,3 +1,5 @@
+import { corruptionOf,corruptionEffects,corruptionScandal,corruptionPressure,corruptionRisk } from '../sim/corruption.js';
+import { civMods } from '../sim/effects.js';
 /**
  * Statecraft panels (Claude, R02–R07 refinement, 5 Dec 2026).
  *
@@ -41,23 +43,26 @@ const orderBtn = (o, label, probe, primary = false) => {
   return `<button class="act${primary ? ' primary' : ''}" data-a="order" data-o='${esc(JSON.stringify(o))}' ${v === true ? '' : `disabled title="${esc(v)}"`}>${label}</button>`;
 };
 
+/** Full court instructions moved from the scrolling roster to its header help. */
+export function greatPeopleHelpHtml(state,civId){
+  const posts=postsOf(state,civId),src=talentSources(state,civId);
+  return `<p>People in service are tied to real posts: ${posts.rows.filter(r=>r.value).map(r=>`${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p><p>Court automation fills empty posts with suitable people at the end of each turn. Turn it off to appoint every post personally.</p><p>Base candidate growth: ${src.total.toFixed(2)} (${src.rows.filter(r=>r.value>0).map(r=>`${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p><p>Careers: people gain experience each turn they serve, more in suitable posts, and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect*100)}% to their effects and lengthens service.</p>`;
+}
 /** R02 — talent pool, people in service, careers, posts and automation. */
-export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0 } = {}) {
+export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 0, poolOpen = false } = {}) {
   const civ = state.civilizations[civId];
   const people = Object.values(state.greatPeople || {}).filter(g => g.civId === civId && g.alive);
-  const posts = postsOf(state, civId), cap = activePeopleCap(state, civId);
-  const src = talentSources(state, civId);
+  const cap = activePeopleCap(state, civId);
   const cands = listCandidates(state, civId).sort((a, b) => (b.historical - a.historical) || (b.tier - a.tier) || a.serial - b.serial);
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(cands.length / pageSize));
   const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
   let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
-  h += `<p class="note">People in service are tied to real posts: ${posts.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Unlock council seats, raise armies, found cities and build temples to open more.</p>`;
-  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On: empty posts are filled with the best-suited person at the end of each turn.' : 'Off: you appoint every post yourself.'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
+  h += `<div class="row"><div class="main"><b>COURT AUTOMATION</b><span>${civ.gpAutomation ? 'On · delegated appointments' : 'Off · manual appointments'}</span></div>${orderBtn({ type: 'set_gp_automation', enabled: !civ.gpAutomation }, civ.gpAutomation ? 'TURN OFF' : 'TURN ON', probe)}</div>`;
   for (const g of people.sort((a, b) => (b.tier || 1) - (a.tier || 1))) {
     const p = careerProgress(g);
     const where = g.role === 'none' || !g.role ? 'in reserve' : g.role === 'governor' ? `governor of ${esc(state.cities[g.assignment]?.name ?? g.assignment)}` : g.role === 'general' ? `commands ${esc(state.armies[g.assignment]?.name ?? '')}` : g.role === 'council' ? `council: ${esc(g.assignment)}` : g.role === 'clergy' ? 'serves the faith' : g.role === 'leader' ? "ruler's chief adviser" : esc(g.role);
-    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
+    h += `<div class="row gp-row">${portraitArt ? `<div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, civ)}" alt="" loading="lazy"></div>` : ''}<div class="main"><b>${esc(g.name)} <button class="phase6-pencil" data-a="rename" data-kind="gp" data-id="${esc(g.id)}" aria-label="Rename great person">✎</button>${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(careerRankTitle(state, g))} · ${esc(TRAIT_BY_ID[g.trait]?.name || g.trait)} · ${where}</span><span class="cost">Career tier ${p.tier}/5${p.max ? '' : ` · ${p.xp}/${p.next} experience`} · serves ${Math.max(0, (g.lifespanTurns || 0) - (g.turnsServed || 0))} more turns</span></div></div>`;
     const trait = TRAIT_BY_ID[g.trait];
     h += `<details class="tbr"><summary>Manage ${esc(g.name)}</summary>
       <p class="note">Governor: ${fx(trait?.governor)} · General: ${fx(trait?.general)} · Adviser: ${fx(trait?.leader)}</p>
@@ -66,11 +71,10 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
         ${g.role === 'clergy' ? '' : orderBtn({ type: 'assign_gp', gpId: g.id, role: 'clergy' }, 'APPOINT TO CLERGY', probe)}
         <button class="act" data-a="gov-pick" data-gp="${esc(g.id)}">GOVERNOR…</button>
         ${orderBtn({ type: 'assign_gp', gpId: g.id, role: 'none' }, 'RELIEVE', probe)}
-        <button class="act" data-a="rename" data-kind="gp" data-id="${esc(g.id)}">RENAME</button>
       </div></details>`;
   }
-  h += `<div class="sec" id="talent-pool">TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES</div>`;
-  h += `<p class="note">Base candidate growth: ${src.total.toFixed(2)} (${src.rows.filter(r => r.value > 0).map(r => `${esc(r.label)} ${r.value.toFixed(2)}`).join(' · ')}). Real historical figures are rare and arrive with their true specialty.</p>`;
+  // Review: the pool folds into one line (with its count) so the panel fits a phone screen; paging keeps it open.
+  h += `<details class="tactic-group" id="talent-pool" ${poolOpen || currentPage > 0 ? 'open' : ''}><summary>TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES${people.length >= cap ? ' · COURT FULL' : ''}</summary>`;
   if (pages > 1) {
     h += `<div class="acts"><button class="act" data-a="talent-page" data-page="${currentPage - 1}" ${currentPage === 0 ? 'disabled' : ''}>PREVIOUS</button>
       <span>Page ${currentPage + 1} of ${pages}</span>
@@ -81,8 +85,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
     const t = TRAIT_BY_ID[c.trait];
     h += `<div class="row"><div class="main"><b>${esc(c.name)}${c.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${esc(t?.name || c.trait)} · starts at career tier ${c.tier}</span><span class="cost">Governor: ${fx(t?.governor)} · General: ${fx(t?.general)} · Adviser: ${fx(t?.leader)}</span></div>${orderBtn({ type: 'seek_great_person', candidate: c.serial }, `RECRUIT ✶${recruitCost(state, civId, c.serial)}`, probe)}</div>`;
   }
-  h += `<p class="note">Careers: people gain experience every turn they serve (more in a post that suits them) and rise through five tiers at ${GP_BALANCE.tierXp.slice(1).join(', ')} experience. Each tier adds ${Math.round(GP_BALANCE.tierEffect * 100)}% to their effects and lengthens their service.</p>`;
-  return h;
+  return h + '</details>';
 }
 
 /** R03 — the government's own council: function seats under their government titles, plus the unique seats. */
@@ -111,7 +114,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
   const cap = lawCapacity(state, civId);
   const active = state.lawsAndDecisions?.[civId]?.laws || [];
   let h = `<div class="sec">LAWS · ${active.length}/${cap.total} IN FORCE</div><p class="note">Capacity: ${cap.rows.filter(r => r.value).map(r => `${esc(r.label)} ${r.value}`).join(' · ')}. Laws in one group (for example military service or trade policy) replace each other.</p>`;
-  const cats = lawsByCategory();
+  const cats = lawsByCategory(state, civId);
   for (const [cat, list] of Object.entries(cats)) {
     if (category && cat !== category) continue;
     if (!list.length) continue;
@@ -131,7 +134,7 @@ export function lawsPanelHtml(state, civId, { probe, category = null } = {}) {
 export function decisionsPanelHtml(state, civId, { probe, category = null } = {}) {
   const LD = state.lawsAndDecisions?.[civId] || {};
   let h = '';
-  for (const [cat, list] of Object.entries(decisionsByCategory())) {
+  for (const [cat, list] of Object.entries(decisionsByCategory(state, civId))) {
     if (category && cat !== category) continue;
     if (!list.length) continue;
     h += `<div class="sec">${esc(cat.toUpperCase())} DECISIONS</div>`;
@@ -157,23 +160,32 @@ export function stabilityPanelHtml(state, civId, { probe } = {}) {
   h += `<div class="sec">GOVERNING CAPACITY · ${a.load} OF ${a.capacity}</div><p class="note">Only provinces beyond your capacity cost stability (${a.penalty ? `now −${a.penalty}` : 'none now'}, never more than 15).</p>`;
   h += `<p class="note">Capacity: ${a.rows.map(r => `${esc(r.label)} ${sign(r.value)}`).join(' · ')}.<br>Load: ${a.loadRows.map(r => `${esc(r.label)} ${r.value}`).join(' · ')}.</p>`;
   h += `<p class="note">Ways to raise it: ${COUNTERS.admin.map(esc).join('; ')}.</p>`;
+  const integrity=corruptionOf(state,civId),fx=corruptionEffects(state,civId),sc=corruptionScandal(state,civId);
+  const pressure=corruptionPressure(state,civId,b.admin,civMods(state,civId));
+  h+='<div class="sec">CORRUPTION · '+integrity+'%</div><p class="note">Projected pressure '+pressure.target+'%. Scandal chance '+(corruptionRisk(state.civilizations[civId].stability,integrity,state.settings?.eventsMode??state.meta?.settings?.eventsMode??'Standard')*100).toFixed(1)+'% per eligible turn. Low stability raises scandal risk; institutions and oversight bring it down over time.</p>';
+  h+='<p class="note">Gold leakage '+Math.round(fx.gold*100)+'% · Research '+Math.round(fx.research*100)+'% · Influence '+Math.round(fx.influence*100)+'% · Construction '+Math.round(fx.construction*100)+'% · Military upkeep +'+Math.round(fx.military*100)+'% · Occupation recovery '+Math.round(fx.occupation*100)+'% slower · Institutional outreach '+Math.round(fx.faith*100)+'% weaker.</p>';
+  if(sc)h+='<div class="row"><div class="main"><b>'+esc(sc.title)+'</b><span>'+Math.max(0,sc.until-state.turn)+' turns remaining; investigate or reform.</span></div></div>';
+  h+='<details><summary>Causes and countermeasures</summary>'+pressure.rows.map(r=>'<div class="row"><div class="main"><span>'+esc(r.label)+'</span></div><b>'+sign(r.value)+'</b></div>').join('')+'</details>';
+  if(integrity>=8||sc)for(const [id,label] of [['integrity_inquiry','INVESTIGATE'],['integrity_reform','REFORM'],['integrity_pay','FUND SALARIES'],['integrity_purge','DISMISS OFFICIALS'],['integrity_faith','ACCOUNTABILITY']])h+=orderBtn({type:'decision',decisionId:id},label,probe);
   const t = b.tax;
   h += `<div class="sec">TAXES · ${t.rate}%</div><p class="note">${t.rate > TAX.neutral ? `Taxes above 50% cost stability and growth. Your tolerance lets ${t.tolerance} points pass free; now ${sign(t.stability)} stability, ${sign(t.growthPct)}% growth.` : t.rate < TAX.neutral ? `Light taxes buy calm: ${sign(t.stability)} stability.` : 'Taxes at 50% are neutral.'} Counters: ${COUNTERS.tax.map(esc).join('; ')}.</p>`;
   const loss = unrestLoss(state, civId);
   h += `<div class="sec">CONSEQUENCES</div>`;
   h += `<div class="row ${civ.stability < UNREST.threshold ? '' : 'locked'}"><div class="main"><b>UNREST (BELOW ${UNREST.threshold})</b><span>${loss ? `Gold, research and influence are ${Math.round(loss * 100)}% lower.` : 'Up to 20% less gold, research and influence.'}</span><span class="cost">${COUNTERS.unrest.map(esc).join('; ')}</span></div></div>`;
-  h += `<div class="row ${civ.stability < REBELS.threshold ? '' : 'locked'}"><div class="main"><b>REBELS (BELOW ${REBELS.threshold})</b><span>A restless province may rise and keep only 30% of its output until the revolt ends.</span><span class="cost">${COUNTERS.rebels.map(esc).join('; ')}</span></div></div>`;
+  h += `<div class="row ${civ.stability < REBELS.threshold || Object.values(state.territories).some(t=>t.owner===civId&&(t.revolt||t.revoltRisk)) ? '' : 'locked'}"><div class="main"><b>REBELS &amp; LOCAL UNREST</b><span>National stability below ${REBELS.threshold}, or severe local occupation and devastation, may cause a warned revolt. A province in revolt keeps only 30% of its output.</span><span class="cost">${COUNTERS.rebels.map(esc).join('; ')}</span></div></div>`;
   h += `<div class="row ${civ.stability < SEPARATISTS.threshold ? '' : 'locked'}"><div class="main"><b>SEPARATISTS (BELOW ${SEPARATISTS.threshold})</b><span>A revolt left alone for ${SEPARATISTS.revoltTurns} turns in a province of another culture, or not yet integrated, breaks away as a new nation. Core lands never do.</span><span class="cost">${COUNTERS.separatists.map(esc).join('; ')}</span></div></div>`;
   const owned = Object.values(state.territories).filter(x => x.owner === civId);
   const revolts = owned.filter(x => x.revolt);
+  const risks=owned.filter(x=>x.revoltRisk?.owner===civId&&x.revoltRisk.turns>=2&&!x.revolt).sort((a,b)=>b.revoltRisk.turns-a.revoltRisk.turns||a.id.localeCompare(b.id));
+  if(risks.length){h+='<div class="sec">RISING UNREST · '+risks.length+'</div>';for(const x of risks.slice(0,5))h+='<div class="row"><div class="main"><b>'+esc(state.cities[x.id]?.name??terr(x.id)?.name??x.id)+'</b><span class="why">'+x.revoltRisk.turns+' consecutive turns of severe unrest</span><span>Restore stability, assign a governor or station defensive forces.</span></div></div>';}
   if (revolts.length) {
     h += `<div class="sec">PROVINCES IN REVOLT · ${revolts.length}</div>`;
     for (const x of revolts) {
       const left = SEPARATISTS.revoltTurns - (x.revolt.idle || 0);
       h += `<div class="row"><div class="main"><b>${esc((state.cities[x.id]?.name ?? terr(x.id)?.name ?? x.id).toUpperCase())}</b><span>${rebelStrength(x)} units of rebels · suppression ${x.revolt.progress || 0}/${REBELS.suppressTurns}</span><span class="cost">Causes: ${esc((x.revolt.causes || []).join(', ') || 'unknown')}</span>${civ.stability < SEPARATISTS.threshold && canSecede(state, x, civ) ? `<span class="why">Breaks away in ${Math.max(0, left)} turn${left === 1 ? '' : 's'} if left alone</span>` : ''}</div></div>`;
     }
-    for (const id of ['amnesty', 'martial_law', 'regional_autonomy']) h += orderBtn({ type: 'decision', decisionId: id }, id === 'amnesty' ? 'AMNESTY' : id === 'martial_law' ? 'MARTIAL LAW' : 'AUTONOMY', probe);
   }
+  if(revolts.length||risks.length)for (const id of ['amnesty', 'martial_law', 'regional_autonomy']) h += orderBtn({ type: 'decision', decisionId: id }, id === 'amnesty' ? 'AMNESTY' : id === 'martial_law' ? 'MARTIAL LAW' : 'AUTONOMY', probe);
   const restless = owned.map(x => ({ x, c: restlessnessCauses(state, x, civ) })).map(o => ({ ...o, s: o.c.reduce((n, r) => n + r.value, 0) })).filter(o => o.s >= REBELS.minScore && !o.x.revolt).sort((p, q) => q.s - p.s).slice(0, 5);
   if (restless.length) {
     h += `<div class="sec">MOST RESTLESS PROVINCES</div>`;

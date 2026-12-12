@@ -1,11 +1,11 @@
-import { culturalUniqueFor } from '../data/cultural_uniques.js';
+import { culturalUniqueFor, nationalEquipmentFor, NATIONAL_EQUIPMENT } from '../data/cultural_uniques.js';
 /** Nation Transformations: availability and application. */
 import { TRANSFORMATIONS, TRANSFORMATION_BY_ID, AI_EMPIRE, resolveUniqueUnit } from '../data/transformations.js';
 import { ROSTER } from '../data/roster.js';
 import { TECH_BY_ID, GOVERNMENT_BY_ID, LAW_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
 import { terr } from './world.js';
 
-export const currentNode = (state, civId) => state.nationTransformations[civId]?.current ?? null;
+export const currentNode = (state, civId) => state.nationTransformations?.[civId]?.current ?? null;
 
 /** All tree nodes for a civ's people, with availability and the reasons any are blocked. */
 export function transformOptions(state, civId) {
@@ -72,7 +72,9 @@ export function applyTransformation(state, civId, nodeId) {
     state.resources[civId].influence -= n.cost.influence;
     // A custom name the player typed is kept as a prefix-free rename only if they never renamed; simplest rule: take the new form's name.
     civ.displayName = n.name;
-    if (n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
+    civ.nodeId = n.id; // display identity tracks the actual evolved nation, not its founding roster
+    if (!civ.customBanner && n.flag) civ.flagDescription = n.flag;
+    if (!civ.customBanner && n.color) civ.color = hexToHsl(n.color); // roster colours (master bundle map_color_hex)
     // master bundle evolution state: the nation's government becomes available, and (once a state faith exists) its faith
     const gov = n.bundleGov && Object.values(GOVERNMENT_BY_ID).find(g => g.bundle === n.bundleGov);
     if (gov && !(civ.unlockedGovs || []).includes(gov.id)) civ.unlockedGovs = [...(civ.unlockedGovs || []), gov.id];
@@ -100,8 +102,10 @@ export function nationUniqueUnit(state, civId) {
 
 /** A nation's unique unit for a role (master bundle unique_unit: { name, replaces, attackPct, defensePct, terrain, terrainBonusPct, siegeBonusPct }). */
 export function uniqueUnitFor(state, civId, unitId) {
+  const model=nationalEquipmentFor(state,civId,unitId);if(model)return model;
+  const civ=state.civilizations?.[civId],national=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];
   const u = nationUniqueUnit(state, civId);
-  if (u && u.replaces === unitId) return u;
+  if (u && u.replaces === unitId && !national.some(n=>n.replaces===unitId)) return u;
   return culturalUniqueFor(state, civId, unitId);
 }
 function hexToHsl(hex) {

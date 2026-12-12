@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat, writeFile, readdir, rename } from 'node:fs/promises';
+import { cp, mkdir, rm, stat, writeFile, readdir, rename, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -14,14 +14,44 @@ for (const required of ['index.html', 'manifest.json', 'src/ui/main.js', 'src/ui
   }
 }
 
+// A08: copy only the CEO-approved active music set into the Android web bundle.
+// Never remove or alter the source audio library or credits. Fail before copying if
+// the playlist contract or a selected source file is missing.
+const musicSource = await readFile(path.join(source, 'src/ui/music.js'), 'utf8');
+const musicStart = musicSource.indexOf('const GROUP_ANCIENT_IRON');
+const musicEnd = musicSource.indexOf('/** Historically compatible neighboring-era');
+if (musicStart < 0 || musicEnd <= musicStart) throw new Error('A08 playlist structure changed; review music packaging');
+const selectedMusic = new Set([...musicSource.slice(musicStart, musicEnd).matchAll(/\bT\('([a-z0-9_]+)',/g)].map(m => m[1] + '.webm'));
+const menuMatch = musicSource.match(/export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'/);
+if (selectedMusic.size !== 24 || !menuMatch) throw new Error('A08 requires 24 distinct campaign tracks plus the title theme');
+const sourceMusic = path.join(source, 'src/audio/music');
+const musicFiles = (await readdir(sourceMusic, { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+for (const name of selectedMusic) {
+  if (!musicFiles.includes(name) || (await stat(path.join(sourceMusic, name))).size === 0) throw new Error('Missing/empty selected music: ' + name);
+}
+const titlePath = path.join(source, 'src/audio', menuMatch[1]);
+if (!existsSync(titlePath) || (await stat(titlePath)).size === 0) throw new Error('Missing/empty title theme');
+const excludedMusic = musicFiles.filter(name => !selectedMusic.has(name));
+const excludedBytes = (await Promise.all(excludedMusic.map(name => stat(path.join(sourceMusic, name))))).reduce((sum, info) => sum + info.size, 0);
+
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 await cp(source, destination, {
   recursive: true,
   dereference: false,
   preserveTimestamps: true,
-  filter: (entry) => !['.DS_Store', 'Thumbs.db'].includes(path.basename(entry)),
+  filter: (entry) => {
+    if (['.DS_Store', 'Thumbs.db'].includes(path.basename(entry))) return false;
+    if (path.dirname(entry) === sourceMusic && /\.webm$/i.test(entry)) return selectedMusic.has(path.basename(entry));
+    return true;
+  },
 });
+
+const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+if (packagedMusic.length !== 24 || packagedMusic.some(name => !selectedMusic.has(name)) || !existsSync(path.join(destination, 'src/audio', menuMatch[1]))) {
+  throw new Error('Packaged audio does not match the approved 25-track set');
+}
+console.log('A08 music: 25 tracks packaged; excluded ' + excludedMusic.length + ' unused recordings (' + excludedBytes + ' source bytes). Masters retained.');
 
 const [sourceIndex, copiedIndex] = await Promise.all([
   stat(path.join(source, 'index.html')),

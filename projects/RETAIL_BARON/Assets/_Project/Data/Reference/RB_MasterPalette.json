@@ -1,0 +1,47 @@
+{
+  "version": "2.0.0-aaa-master",
+  "style_standard": "Gilded Toybox",
+  "ink_navy": "#0B1120",
+  "baron_red": "#7F1D1D",
+  "baron_red_bright": "#DC2626",
+  "gold": "#FACC15",
+  "gold_deep": "#D9A406",
+  "accent_cyan": "#38BDF8",
+  "voltage_cyan": "#22D3EE",
+  "voltage_magenta": "#D946EF",
+  "pagequill_orange": "#B45309",
+  "bloom_pink": "#F472B6",
+  "bloom_leaf": "#166534",
+  "cream_stage": "#F3EAD8",
+  "walnut_stage": "#6B4632",
+  "dept_fresh": "#22C55E",
+  "dept_pantry": "#2563EB",
+  "dept_bakery": "#B45309",
+  "dept_reserve": "#7C3AED",
+  "skin_tones": [
+    "#FFE0BD",
+    "#F1C27D",
+    "#E0AC69",
+    "#C68642",
+    "#8D5524",
+    "#5C3836"
+  ],
+  "hair_colours": [
+    "#2B2118",
+    "#6B4423",
+    "#B07D4F",
+    "#E8C87A",
+    "#B03A2E",
+    "#9CA3AF",
+    "#3B82F6",
+    "#EC4899"
+  ],
+  "typography": {
+    "display_and_numbers": "Baloo2.ttf",
+    "body_and_labels": "Nunito.ttf",
+    "retired_fonts": [
+      "Fredoka"
+    ]
+  },
+  "colour_law": "gold=progress/reward, baron_red=player brand/urgency, cyan=tech/info, green=go, magenta=Voltage only"
+}

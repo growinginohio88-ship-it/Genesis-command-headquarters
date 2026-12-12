@@ -77,9 +77,10 @@ test('unique seats add their effects and statecraft hooks have consumers', () =>
 });
 
 test('function bonuses differ by government for the same appointee', () => {
-  const a = state('republic', 'iron'); assignCouncilSeat(a, 'c', 'treasury', 'a');
-  const b = state('despotic_empire', 'iron'); assignCouncilSeat(b, 'c', 'treasury', 'a');
-  a.research.c.known = b.research.c.known = ['currency'];
+  const a = state('republic', 'iron'), b = state('despotic_empire', 'iron');
+  a.research.c.known = ['currency']; b.research.c.known = ['currency'];
+  assert.ok(assignCouncilSeat(a, 'c', 'treasury', 'a'));
+  assert.ok(assignCouncilSeat(b, 'c', 'treasury', 'a'));
   assert.notDeepEqual(councilEffects(a, 'c'), councilEffects(b, 'c'));
 });
 

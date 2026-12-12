@@ -1,3 +1,4 @@
+import { corruptionEffects } from './corruption.js';
 import { learnTech, canLearn } from './tech.js';
 /**
  * Honor of Empires — espionage. Build 1.7 covert operations, refined:
@@ -10,7 +11,7 @@ import { learnTech, canLearn } from './tech.js';
  * Stored as state.spyNetworks[civId][targetId] = { strength, since, updatedTurn }.
  * Design rule (Mark): every penalty has several counters; ESPIONAGE_COUNTERS (data/espionage.js) lists them.
  */
-import { TECH_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
 import { hashString, pairKey } from './util.js';
 import { sponsorPrivateersOn } from './piracy.js';
 import { addStabilityModifier, restlessness, restlessnessCauses } from './administration.js';
@@ -215,7 +216,7 @@ export function covertOdds(state, civId, targetId, opId) {
   const bonus = spyBonus(state, civId);
   const net = networkLevel(state, civId, targetId), ci = op.defensive ? 0 : counterIntel(state, targetId);
   return {
-    success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess)),
+    success: op.baseSuccess >= 1 ? 1 : Math.max(0.05, Math.min(0.95, op.baseSuccess + bonus + net * NETWORK.successPerLevel - ci * NETWORK.counterSuccess + (op.defensive?0:corruptionEffects(state,targetId).espionage))),
     detect: op.detectRisk <= 0 ? 0 : Math.max(0.03, op.detectRisk - bonus * 0.5 - net * NETWORK.detectCutPerLevel + ci * NETWORK.counterDetect),
   };
 }
@@ -225,7 +226,7 @@ export function covertOpCost(state, civId, opId) {
   if (!op) return { gold: 999, influence: 999 };
   const disc = spyBonus(state, civId) > 0 ? 0.78 : 1;
   return {
-    gold: Math.round((op.cost.gold || 0) * disc),
+    gold: Math.round((op.cost.gold || 0) * disc * (1 + (ERA_BY_ID[state.civilizations[civId]?.eraId]?.index ?? 0) * (opId === 'steal_tech' ? 0.45 : 0.30))),
     influence: Math.round((op.cost.influence || 0) * disc),
   };
 }
@@ -248,7 +249,7 @@ export function executeCovertOp(state, civId, targetId, opId, newsFn, costAlread
   // Cooldown: max 1 op per target per turn
   state.espionageCooldown ??= {};
   const cdKey = `${civId}>${targetId}`;
-  if ((state.espionageCooldown[cdKey] || -1) >= state.turn) {
+  if ((state.espionageCooldown[cdKey] ?? -1) >= state.turn) {
     return { ok: false, reason: 'Already ran a covert operation against this nation this turn.' };
   }
   // One technology theft per turn in total, so thefts cannot be stacked across every rival at once.

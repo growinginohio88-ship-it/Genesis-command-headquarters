@@ -6,6 +6,10 @@ import { getMapEmblemImage } from './map_emblems.js';
 import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
+import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
+import { CITY_ATLAS_PATH, cutCitySprite } from './city_visuals.js';
+import { phase8SpritePath } from './phase8_sprite_manifest.js';
+import { isPhase8PackPath, phase8SpriteURL } from './phase8_sprite_pack.js';
 import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
@@ -130,7 +134,9 @@ function fileSprite(path) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
     img.onload = () => { rec.ready = true; notifySpriteLoad(); };
     img.onerror = () => { rec.failed = true; notifySpriteLoad(); };
-    img.src = path; FILES.set(path, rec);
+    FILES.set(path, rec);
+    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;notifySpriteLoad();}});
+    else img.src = path;
   }
   return rec.ready ? rec.img : null;
 }
@@ -156,15 +162,32 @@ export function foundationalWonderSpritePath(culture, wonderId) {
   return file ? `${DIR}cultures/${culture}/${file}.webp` : null;
 }
 
+/** Approved 51-art closeout routes. New files supersede old-era placeholders only for their intended subject/era. */
+export function closeoutSpritePath(culture,type,eraId) {
+  const e=ERA_INDEX[eraId]??0;
+  let file=null;
+  if (FOUNDATION_OLD_LOOK[culture]) {
+    if(type==='naval_modern_future'&&e>=6)file=e>=7?'era_08_future_ship_late':'era_07_modern_ship_late';
+    else if(type==='research_future'&&e>=7)file='era_08_future_research_hub';
+    else if(type==='lumber_late'&&e>=5)file='era_06_industrial_ww2_lumber_mill';
+  } else if(NEW_CULTURES.has(culture)) {
+    if(type==='naval_ww2')file='exp_04_naval_units_ship_ww2';
+    else if(type==='naval_modern_future'&&e>=7)file='exp_04_naval_units_ship_future';
+    else if(type==='lumber_late'&&e>=5)file='exp_02_improvements_late_lumber_mill';
+  }
+  return file?DIR+'cultures/'+culture+'/'+file+'.webp':null;
+}
 /** WO-019/D14: six-people direct art routing; D14 army stacks remain culture-specific fallbacks beneath era/size-specific RTK13 formations. */
 function foundationalSprite(sheet, culture, type, opts = {}) {
   const sheetEra = Object.keys(ERA_SHEET).find(id => ERA_SHEET[id] === sheet);
   const e = ERA_INDEX[opts.eraId] ?? ERA_INDEX[sheetEra] ?? 0;
   const late = e >= 5, future = e >= 7;
+  const replacement=closeoutSpritePath(culture,type,opts.eraId||sheetEra);
+  if(replacement)return trimmedSprite(fileSprite(replacement));
   let file = null;
   switch (type) {
     case 'city': return fileSprite(foundationalCitySpritePath(culture, opts?.eraId || sheet, opts?.level));
-    case 'army_small': case 'army_medium': case 'army_large': return fileSprite(foundationalArmyStackSpritePath(culture));
+    case 'army_small': case 'army_medium': case 'army_large': return trimmedSprite(fileSprite(foundationalArmyStackSpritePath(culture)));
     case 'mine': file = late ? 'era_06_industrial_ww2_deep_mine' : `era_01_ancient_mine_${opts.terrain === 'mountains' ? 'mountain' : 'lowland'}`; break;
     case 'quarry_early': file = 'era_01_ancient_quarry'; break;
     case 'quarry_late': case 'quarry': file = late ? 'era_06_industrial_ww2_quarry' : 'era_01_ancient_quarry'; break;
@@ -199,12 +222,38 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
     case 'battle_clash': file = 'improvement_battle_clash'; break;
     default: return null;
   }
-  return fileSprite(`${DIR}cultures/${culture}/${file}.webp`);
+  return trimmedSprite(fileSprite(`${DIR}cultures/${culture}/${file}.webp`));
+}
+/** The six peoples' per-people files leave about half of each 512 px canvas empty, where the eight expansion
+ *  cultures and the legacy atlas are cut tight. Every draw sizes a sprite by its image width, so untrimmed files
+ *  drew fleets, stacks and works at about half the size of a neighbouring culture's. Crop the empty margin once. */
+const TRIMMED = new WeakMap();
+export function trimmedSprite(img) {
+  if (!img || !(img.width > 0) || typeof document === 'undefined') return img;
+  const hit = TRIMMED.get(img); if (hit !== undefined) return hit || img;
+  let out = null;
+  try {
+    const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0 && (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h) {
+      const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+      out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+      out.getContext('2d').drawImage(img, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      out.spriteKey = `${img.spriteKey || 'sprite'}|trim`;
+    }
+  } catch { out = null; }
+  TRIMMED.set(img, out);
+  return out || img;
 }
 /** One of the eight new cultures' sprites; opts.level picks the city tier (1–2 village, 3 town, 4–5 great city). */
 /** Pure direct-file resolver for the eight expansion culture sprite families. */
 export function expansionSpritePath(sheet, culture, type, opts = {}) {
   if (!NEW_CULTURES.has(culture)) return null;
+  const replacement=closeoutSpritePath(culture,type,opts.eraId||Object.keys(ERA_SHEET).find(id=>ERA_SHEET[id]===sheet));
+  if(replacement)return replacement;
   const m = NEW_TYPE[type]; if (!m) return null;
   let [file, subject] = m;
   const eraFile = /^era_/.test(sheet) ? sheet : null;
@@ -278,6 +327,9 @@ function rtk13ArmySprite(civ, tier, relation) {
 
 /** Army formation: small (1–3), medium (4–7), large (8+). RTK13 art takes priority when staged. */
 export function armySprite(civ, territoryId, tier, relation = 'friendly') {
+  const atlas = fileSprite(ARMY_ATLAS_PATH);
+  const massed = composeArmyFormation(atlas, civ?.eraId, townArtCulture(civ, territoryId), tier, relation);
+  if (massed) return massed;
   const rtk13 = rtk13ArmySprite(civ, tier, relation);
   if (rtk13) return rtk13;
   const cul = artCulture(civ, territoryId);
@@ -293,14 +345,20 @@ export function fleetSprite(civ, territoryId, army) {
   if (e >= 6 || /carrier|nuclear|missile|stealth|orbital/.test(keys)) type = 'naval_modern_future';
   else if (e >= 5 || /ironclad|destroyer|battleship|cruiser|dreadnought|submarine/.test(keys)) type = 'naval_ww2';
   else if (e >= 4 || /caravel|carrack|frigate|galleon|man_of_war|ship_of_the_line/.test(keys)) type = 'naval_sail';
-  return sprite('exp_04_naval', cul, type);
+  return sprite('exp_04_naval', cul, type, {eraId:civ?.eraId});
 }
 /** A city: the owner's era and culture; burning while besieged, rubble when razed. */
 export function citySprite(civ, territoryId, city) {
   const cul = artCulture(civ, territoryId);
   if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
   if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  return sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
+  const culture = townArtCulture(civ, territoryId);
+  const capital = civ?.capitalId === territoryId && phase8SpritePath('city', civ?.eraId, culture, 'capital');
+  const approved = phase8SpritePath('city', civ?.eraId, culture, city?.level);
+  const upgraded = (capital && fileSprite(capital)) || (approved && fileSprite(approved));
+  if (upgraded) return upgraded;
+  const miniature = cutCitySprite(fileSprite(CITY_ATLAS_PATH), civ?.eraId, townArtCulture(civ, territoryId));
+  return miniature || sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
 }
 export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp', { eraId: civ?.eraId, territoryId }); }
 
@@ -310,7 +368,14 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   const cul = artCulture(civ, territoryId), e = eraIdx(civ?.eraId), b = new Set(city?.buildings || []);
   const late = e >= 5, out = [], walls = city?.walls || 0;
   const has = (...ids) => ids.filter(id => b.has(id));
-  const add = (sheet, type, ids = [], extra = {}) => { if (out.length < max) out.push({ sheet, type, ids, img: sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra }) }); };
+  const add = (sheet, type, ids = [], extra = {}) => {
+    if (out.length >= max) return;
+    const approved = phase8SpritePath('improvement', civ?.eraId, townArtCulture(civ, territoryId), type);
+    const replacement=closeoutSpritePath(cul,type,civ?.eraId);
+    const replacementImage=replacement&&fileSprite(replacement);
+    const img = (replacementImage && (FOUNDATION_OLD_LOOK[cul]?trimmedSprite(replacementImage):replacementImage)) || (approved && fileSprite(approved)) || sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra });
+    out.push({ sheet, type, ids, img });
+  };
   const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
   // defences: palisade → watchtower; stone walls to castle → border fort; star fort and beyond → heavy defences
   if (walls >= 5) add('exp_07_strategic_hubs', 'heavy_defense', has(...WALLS, 'radar_station'));
@@ -327,7 +392,7 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
   if (b.has('market') || b.has('guild_hall')) add('exp_03_forts_infra', 'trade_post', has('market', 'guild_hall'));
   if (ctx.hasDeposit) add(eraSheet(civ?.eraId), 'mine');
   if (b.has('irrigation_works') || b.has('granary') || b.has('mill')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'farm_late' : 'farm_early', has('irrigation_works', 'granary', 'mill'));
-  if (b.has('lumber_camp')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'lumber_late' : 'lumber_early', ['lumber_camp']);
+  if (b.has('lumber_camp') || b.has('lumber_mill')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'lumber_late' : 'lumber_early', has('lumber_camp','lumber_mill'));
   if (b.has('quarry')) add(late ? 'exp_02_improvements_late' : 'exp_01_improvements_early', late ? 'quarry_late' : 'quarry_early', ['quarry']);
   if (b.has('cathedral') || b.has('monastery') || b.has('university')) add('exp_08_era_civic_econ', 'civic_medieval', has('cathedral', 'monastery', 'university', 'library'));
   else if (b.has('temple') || b.has('library') || b.has('shrine')) add('exp_08_era_civic_econ', 'civic_ancient', has('temple', 'shrine', 'library'));
@@ -345,6 +410,16 @@ export function aircraftSprite(civ, territoryId, units, UNIT_BY_ID) {
   const type = rank === 3 ? 'air_future_orbital' : rank === 2 ? 'air_modern_jet' : rank === 1 ? 'air_ww2_bomber' : 'air_ww2_fighter';
   return sprite('exp_05_air_orbital', artCulture(civ, territoryId), type);
 }
+/** Legacy art cultures fly the planes of the people whose old look they share. */
+const FLIGHT_CULTURE = { european: 'woodland', greco_roman: 'mountain', east_asian: 'coastal', middle_eastern: 'desert', nordic: 'arctic', mesoamerican: 'plains' };
+/** Path of a nation's flying aircraft (nose to the right, no ground), from tools/build_flight_sprites.py. */
+export function flightSpritePath(civ, territoryId) {
+  const e = eraIdx(civ?.eraId), cul = artCulture(civ, territoryId);
+  const kind = e >= 7 ? 'orbital' : e >= 6 ? 'jet' : 'prop';
+  return `${DIR}flight/${FLIGHT_CULTURE[cul] || cul}_${kind}.webp`;
+}
+/** A nation's aircraft in flight, for the animated air cover over fronts (null while loading). */
+export function flightSprite(civ, territoryId) { return fileSprite(flightSpritePath(civ, territoryId)); }
 /** Supply train behind an army that carries support companies (engineers, surgeons, machine-guns…). */
 export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers', { eraId: civ?.eraId, territoryId }); }
 /** Battle fought here this turn. */
@@ -484,11 +559,17 @@ export function townArtCulture(civ, tid) {
   return townCulture(art, inferred);
 }
 export function townArtPaths(civ, tid, town, status = null, distant = false) {
-  return { base: townSpritePath(civ?.eraId, townArtCulture(civ, tid), town?.level),
+  const culture = townArtCulture(civ, tid);
+  const approved = phase8SpritePath('town', civ?.eraId, culture, town?.level);
+  const packed = approved && fileSprite(approved);
+  return { base: packed?.src || townSpritePath(civ?.eraId, culture, town?.level),
     badge: townBadgePath(town?.focus), overlay: status ? townOverlayPath(status, town?.level, distant) : null };
 }
 export function townArtImages(civ, tid, town, status = null, distant = false) {
-  const p = townArtPaths(civ, tid, town, status, distant);
-  return Object.fromEntries(Object.entries(p).map(([k,v]) => [k,v ? fileSprite(v) : null]));
+  const culture=townArtCulture(civ,tid);
+  const approved=phase8SpritePath('town',civ?.eraId,culture,town?.level);
+  const badge=townBadgePath(town?.focus),overlay=status?townOverlayPath(status,town?.level,distant):null;
+  return { base:(approved&&fileSprite(approved))||fileSprite(townSpritePath(civ?.eraId,culture,town?.level)),
+    badge:badge?fileSprite(badge):null,overlay:overlay?fileSprite(overlay):null };
 }
 export function townFocusBadgePath(focus) { return townBadgePath(focus); }

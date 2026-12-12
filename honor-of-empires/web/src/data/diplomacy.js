@@ -12,7 +12,7 @@ export const OPINION = {
   decayPerYear: 0.98,
   min: -100, max: 100,
   prune: 0.05,          // reasons smaller than this are forgotten
-  giftCap: 35,          // gifts raise opinion by at most this much at once; as the goodwill fades, gifts work again
+  giftCap: 15,          // gifts raise opinion by at most this much at once; as the goodwill fades, gifts work again
   leaderFloor: -60,     // fear of a runaway leader never pushes opinion below this
 };
 
@@ -35,6 +35,7 @@ export const STANDING = {
 
 /** One-off reasons (memories). Each fades by 2% a year like everything else. */
 export const MEMORIES = {
+  contract_scandal: 'Trade contract scandal',
   past: 'Past dealings',
   other: 'Other dealings',
   denounced: 'Denounced us',
@@ -145,5 +146,5 @@ export const DIPLOMACY_COUNTERS = {
   conquest: ['Forge a claim first (4 turns), then press it', 'Wait for a grievance and retaliate', 'Choose a lesser goal: humiliate or vassalage', 'Militarist governments feel no unrest from it', 'It fades; gifts, trade and treaties win neighbours back'],
   claims_against_you: ['Ask nothing: claims expire', 'Hand the province back in a peace or let it go', 'Trade, alliances and gifts outweigh it', 'The claimant may renounce its claims'],
   war_of_independence: ['Everything that ends a revolt stops a breakaway before it happens', 'Make peace: the rebels accept at once and you keep claims to retake the land later', 'Retake the provinces: the war is justified and costs little stability'],
-  low_opinion: ['Gifts (up to +35 at a time)', 'Trade agreements, alliances, royal marriages and a shared trade bloc build opinion every year', 'Renounce claims on them', 'Release captives with honour', 'Your council envoys improve relations each turn', 'Every grievance fades'],
+  low_opinion: ['Gifts (up to +15 at a time)', 'Trade agreements, alliances, royal marriages and a shared trade bloc build opinion every year', 'Renounce claims on them', 'Release captives with honour', 'Your council envoys improve relations each turn', 'Every grievance fades'],
 };
