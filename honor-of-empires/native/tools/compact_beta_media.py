@@ -21,6 +21,25 @@ menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
 actual={p.stem for p in AUDIO.glob("*.webm") if p.is_file() and p.stat().st_size>0}
 if len(selected)!=24 or actual!=selected or not menu or not (AUDIO.parent/menu.group(1)).is_file():
     raise ValueError("Staged music does not match the approved A08 playlist")
+# Preserve the full approved playlist, stereo and duration; only re-encode staged copies.
+def probe(p):
+    return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)]))
+def compress_music(p):
+    old=probe(p)
+    duration=float(old["format"]["duration"])
+    if p.stat().st_size<=duration*8000:return
+    tmp=p.with_name(p.stem+".compact.webm")
+    try:
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","64k","-vbr","on","-compression_level","10",str(tmp)],check=True)
+        new=probe(tmp)
+        old_audio=next(x for x in old["streams"] if x["codec_type"]=="audio")
+        new_audio=next(x for x in new["streams"] if x["codec_type"]=="audio")
+        if new_audio["channels"]!=old_audio["channels"] or abs(float(new["format"]["duration"])-duration)>.15:
+            raise ValueError("Music duration or channels changed: "+str(p))
+        if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
+    finally:
+        tmp.unlink(missing_ok=True)
+for p in sorted(AUDIO.glob("*.webm"))+[AUDIO.parent/menu.group(1)]:compress_music(p)
 after_music=total()
 # Only independent sprites; never rescale coordinate-addressed atlases or terrain maps.
 for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
@@ -35,16 +54,14 @@ for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
         else: tmp.unlink()
 after_sprites=total()
 # Retain every cinematic and its poster. Keep the original timing and dimensions.
-def probe(p):
-    return json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)]))
 def compress_video(p):
     old=probe(p)
     v=next(s for s in old["streams"] if s["codec_type"]=="video")
     duration=float(old["format"]["duration"])
-    if p.stat().st_size<=duration*42000:return
+    if p.stat().st_size<=duration*32000:return
     tmp=p.with_suffix(".compact.mp4")
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","29","-maxrate","450k","-bufsize","900k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","medium","-crf","31","-maxrate","350k","-bufsize","700k","-pix_fmt","yuv420p","-c:a","aac","-b:a","48k","-movflags","+faststart",str(tmp)],check=True)
         new=probe(tmp)
         nv=next(s for s in new["streams"] if s["codec_type"]=="video")
         if (nv["width"],nv["height"])!=(v["width"],v["height"]) or abs(float(new["format"]["duration"])-duration)>.15:
@@ -68,6 +85,6 @@ if manifest.exists():
     m["profile"]+="; Android compact runtime, unchanged geometry and duration"
     manifest.write_text(json.dumps(m,indent=2)+"\n")
 after=total()
-report={"profile":"25 offline tracks, 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"staged_bytes_after":after,"saved_bytes":before-after}
+report={"profile":"25 offline tracks (staged Opus 64k when smaller), 320px independent map sprites, compact H264 cinematics; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"staged_bytes_after":after,"saved_bytes":before-after}
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))

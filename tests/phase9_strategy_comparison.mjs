@@ -11,6 +11,7 @@ import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/fut
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
+import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
 
 const scenarios=[
@@ -90,7 +91,11 @@ async function campaign(cfg,plan){
    }
    build(plan==='orthodoxy'?['temple','shrine']:['library','market']);
   }else if(plan==='defense'||plan==='field-force'){
-   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3)submit({type:'build_field_work',territoryId:cap,workId:'trenches'},'trenches');
+   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3){
+     // Exactly the paid immediate action used by the actual territory UI.
+     const result=s.commitImmediate(d=>buildFieldWork(d,id,cap,'trenches'));
+     mark('trenches',result?.ok===true,result?.reason);
+    }
    build(plan==='defense'?['fortified_line','stone_walls','palisade','barracks','smithy']:['factory','barracks','workshop']);
    if(plan==='field-force'&&turn%4===2&&st.territories[cap]?.owner===id){
     const g=st.cities[cap]?.garrison||{};
@@ -162,6 +167,7 @@ for(const cfg of scenarios){
  test('G07 paired '+cfg.path+' strategies',async()=>{
   const [a,b]=[await campaign(cfg,cfg.plans[0]),await campaign(cfg,cfg.plans[1])];
   assert.deepEqual(a.initial,b.initial,'Paired scenarios must start from identical state');
+  if(cfg.path==='military'){assert.ok(a.accepted.trenches>0,'Defensive strategy did not construct any trenches');assert.ok(a.trenchedTurns>0,'Trench construction never persisted');}
   // The comparison is evidence, not a rule that both strategies must win or yield the same outcome.
   // Review category-specific acceptance counts, survival, yields, technology, stability and space progress.
   console.log('STRATEGY_COMPARISON '+JSON.stringify({path:cfg.path,plans:cfg.plans,rpRatio:b.cumulativeRP?a.cumulativeRP/b.cumulativeRP:null,educationOrders:Object.entries(a.accepted).filter(([key])=>/build:(library|university|research_lab)|science-investment/.test(key)),trenchTurns:[a.trenchedTurns,b.trenchedTurns],exileTurns:[a.exileTurns,b.exileTurns],returns:[a.final.returnHistory,b.final.returnHistory]}));
