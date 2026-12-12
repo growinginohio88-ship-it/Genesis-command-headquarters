@@ -2375,6 +2375,7 @@ export class GameUI {
     if(a==='tech-zoom'){const step=Number(b.dataset.step);this.techZoom=step?Math.max(.65,Math.min(1.25,Math.round(((this.techZoom||1)+step*.15)*100)/100)):1;this.renderSheet();return;}
     if (a === 'tech') { this.selTech = b.dataset.id; const t = TECH_BY_ID[this.selTech]; if (t && t.era !== this.tab.research) this.tab.research = t.era; this.renderSheet(); this.showTechPop(this.selTech); return; }
     if (a === 'cancel') { this.s.cancel(b.dataset.id); return; }
+    if(a==='claim-mission'){const id=b.dataset.id,pid=this.s.playerId;const result=this.s.commitImmediate(d=>{const mission=ambitionState(d,pid).find(x=>x.id===id);if(!mission?.done||mission.claimed)return {ok:false,reason:'Mission not available or already claimed.'};const civ=d.civilizations[pid];civ.missionClaims??={};civ.missionClaims[id]=true;for(const [k,n] of Object.entries(mission.reward))d.resources[pid][k]=(d.resources[pid][k]||0)+n;return {ok:true};});this.toast(result?.ok?'Mission reward claimed.':result?.reason||'Unable to claim.',!result?.ok);this.rerender();return;}
     if (a === 'good-sites') { this.closeSheet(); this.showGoodSites(); return; }
     if (a === 'settle') { const r = this.order({ type: 'settle', territoryId: b.dataset.t }); if (r.accepted) this.toast(`Settlers will found a village in ${terr(b.dataset.t).name} at End Turn.`); return; }
     if(a==='city-manage-quick'){this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:b.dataset.t}})}});return;}
@@ -2481,6 +2482,7 @@ export class GameUI {
       this.root.querySelector('#talent-pool')?.scrollIntoView({ block: 'nearest' });
       return;
     }
+    if(a==='council-seat'){const pid=this.s.playerId,seat=b.dataset.seat;const people=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===pid&&g.role==='none');const cur=councilOf(st,pid)[seat];const choices=people.map(g=>{const o={type:'assign_council',seatId:seat,gpId:g.id};return '<div class="row gp-row"><div class="gp-frame"><img src="'+portraitArt(g,this.player())+'" alt=""></div><div class="main"><b>'+esc(g.name)+'</b><span>'+esc(TRAIT_BY_ID[g.trait]?.name||g.trait)+'</span></div><button class="act" data-seat-pick="'+esc(g.id)+'" '+(this.probe(o)===true?'':'disabled')+'>APPOINT</button></div>';}).join('');const dlg=this.modal(councilSeatTitle(st,pid,seat),'Choose a councillor',choices||'<p class="note">No eligible Great People in reserve.</p>',[['CLOSE',null],...(cur?[['RELIEVE',()=>this.order({type:'assign_council',seatId:seat,gpId:null})]]:[])]);dlg.addEventListener('click',e=>{const gp=e.target.closest('[data-seat-pick]')?.dataset.seatPick;if(gp){dlg.remove();this.order({type:'assign_council',seatId:seat,gpId:gp});}});return;}
     if (a === 'realm-sub') { const page={victory:'victory',chronicle:'history',ages:'era-map'}[b.dataset.sub];if(page){this.openPanel(page);return;}this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
     if (a === 'army-details') { this.onArmyTap(b.dataset.id); return; }
@@ -2727,8 +2729,10 @@ export class GameUI {
     document.body.classList.toggle('no-motion', !!this.prefs.motion); if (this.map) { this.map.accessibleColors = !!this.prefs.accessibleColors; this.map.dirty = true; } this.map?.setFxMode?.(this.prefs.mapFx === false || this.prefs.motion ? 'minimal' : 'full'); this.prefs.save?.();
   }
   vAmbitions() {
-    const list = ambitionState(this.st, this.s.playerId), done = list.filter(a => a.done).length;
-    return `<p class="note">Missions are optional. They give no reward and nothing is lost by ignoring them: they are only a thread to follow when you are unsure what to do. ${done} of ${list.length} fulfilled.</p>` + list.map(a => `<div class="row"><div class="main"><b>${a.done ? '✓ ' : ''}${esc(a.name.toUpperCase())}</b><span>${esc(a.hint)}</span><div class="bar" role="progressbar" aria-valuenow="${a.have}" aria-valuemax="${a.need}"><i style="width:${Math.round(100 * a.have / a.need)}%"></i></div><span class="cost">${fmt(a.have)} / ${fmt(a.need)}</span></div>${a.id === 'roots' && !a.done ? '<button class="act" data-a="good-sites">SHOW SITES</button>' : ''}</div>`).join('');
+    const list=ambitionState(this.st,this.s.playerId), founding=list.filter(a=>a.id.startsWith('found_')), development=list.filter(a=>!a.id.startsWith('found_'));
+    const render=a=>'<article class="phase102-mission"><div class="main"><b>'+esc(a.name)+'</b><span>'+esc(a.hint)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.round(100*a.have/a.need))+'%"></i></div><small>'+fmt(a.have)+' / '+fmt(a.need)+' · Reward: '+esc(plainCostText(a.reward))+'</small></div>'+(a.claimed?'<span class="pill">CLAIMED</span>':a.done?'<button class="act primary" data-a="claim-mission" data-id="'+esc(a.id)+'">CLAIM</button>':a.id==='roots'?'<button class="act" data-a="good-sites">SHOW SITES</button>':'')+'</article>';
+    const established=founding.every(a=>a.done||a.claimed)||this.st.turn>=15;
+    return this.campaignPageHtml('missions','<p class="note">Optional objectives. Complete them and collect rewards once.</p><div class="sec">FOUNDING THE NATION</div>'+founding.map(render).join('')+'<div class="sec">DEVELOPMENT MISSIONS</div>'+(established?development.map(render).join(''):'<p class="note">Complete your founding objectives to open development missions.</p>'));
   }
   historyRows(events) {
     return events.slice().reverse().map(n => `<div class="item"><span class="t">TURN ${n.turn}</span><p>${esc(n.text)}</p></div>`).join('');
@@ -2997,41 +3001,10 @@ export class GameUI {
     this.modal(title+' · HELP','',html,[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
   }
   vCouncil() {
-    const st = this.st, pid = this.s.playerId, civ = this.player();
-    const seats = councilOf(st, pid);
-    const gps = Object.values(st.greatPeople || {}).filter(g => g.civId === pid && g.alive);
-    const cap = maxGreatPeopleCap(st, pid);
-    const title = councilNameFor(st, pid);
-    const gov = councilDefFor(civ.government);
-    let h = `<div class="sec">${esc(title.toUpperCase())} <button class="act" data-a="automation-management">AUTO${automationRequests(st,pid).length ? ' · '+automationRequests(st,pid).length : ''}</button>${optionHelp('Council','A matching trait increases an office’s bonus by 30%. When government changes, officers keep shared posts. Other appointees move to a suitable new post or return to the reserve. Appointed eligible officials can manage their responsibilities automatically; use Auto to adjust permissions.')}</div><p class="note">${gps.length} / ${cap} Great People in service.</p>`;
-    for (const seat of [...COUNCIL_SEATS, ...governmentSeats(civ.government)]) {
-      const open = isSeatUnlocked(st, pid, seat);
-      const seatName = councilSeatTitle(st, pid, seat.id);
-      const curId = seats[seat.id];
-      const curGp = curId && st.greatPeople?.[curId]?.alive ? st.greatPeople[curId] : null;
-      const lv = curGp ? gpLevel(curGp, st, pid) : 1;
-      const match = curGp && seat.preferredTraits?.includes(curGp.trait);
-      if (!open) {
-        continue;
-      }
-      const candidates = gps.filter(g => g.id !== curId)
-        .sort((a, b) => Number(seat.preferredTraits?.includes(b.trait)) - Number(seat.preferredTraits?.includes(a.trait)) || a.name.localeCompare(b.name));
-      const bonus = gov?.functionBonus?.[seat.id];
-      const autoAvailable = curGp && !seat.unique && COUNCIL_AUTO_DESC[seat.id];
-      h += `<div class="row gp-row">${curGp ? `<div class="gp-frame sm${curGp.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(curGp, civ)}" alt="" loading="lazy"></div>` : ''}
-        <div class="main"><b>${esc(seatName.toUpperCase())} · ${curGp ? esc(curGp.name) : 'VACANT'}</b>
-        <span class="cost">Base bonus: ${fx(seat.baseEffects)}${bonus ? ' · Government bonus: ' + fx(bonus) : ''}</span>
-        ${curGp ? `<span>Office level ${lv}${match ? ' · Trait match (+30%)' : ''}</span>` : ''}</div>
-        ${autoAvailable ? `<button class="act" data-a="council-auto" data-seat="${seat.id}">${isCouncilAuto(st, pid, seat.id) ? 'AUTO ✓' : 'AUTO OFF'}</button>` : ''}
-        ${curGp ? `<button class="act" data-a="order" data-o='${JSON.stringify({ type: 'assign_council', seatId: seat.id, gpId: null })}'>RELIEVE</button>` : ''}</div>`;
-      if (candidates.length) {
-        h += `<details class="tbr"><summary>Appoint to ${esc(seatName)}</summary><div class="acts">${candidates.map(g => {
-          const order = { type: 'assign_council', seatId: seat.id, gpId: g.id };
-          return `<button class="act" data-a="order" data-o='${esc(JSON.stringify(order))}'>${esc(g.name)}${seat.preferredTraits?.includes(g.trait) ? ' ★' : ''}</button>`;
-        }).join('')}</div></details>`;
-      }
-    }
-    return h;
+    const st=this.st,pid=this.s.playerId,civ=this.player(),seats=councilOf(st,pid),gov=councilDefFor(civ.government),title=councilNameFor(st,pid);
+    const available=[...COUNCIL_SEATS,...governmentSeats(civ.government)].filter(s=>isSeatUnlocked(st,pid,s));
+    const cards=available.map(seat=>{const gp=st.greatPeople?.[seats[seat.id]],name=councilSeatTitle(st,pid,seat.id),bonus=gov?.functionBonus?.[seat.id];return '<article class="phase102-seat"><button class="commander-select" data-a="council-seat" data-seat="'+esc(seat.id)+'" aria-label="Appoint '+esc(name)+'">'+(gp?.alive?'<img src="'+portraitArt(gp,civ)+'" alt="">':'<span class="vacant">+</span>')+'</button><b>'+esc(name)+'</b><small>'+esc(gp?.alive?gp.name:'Vacant seat')+'</small><small>'+esc(fx(seat.baseEffects))+(bonus?' · '+esc(fx(bonus)):'')+'</small>'+(gp?.alive&&!seat.unique&&COUNCIL_AUTO_DESC[seat.id]?'<button class="act sm" data-a="council-auto" data-seat="'+esc(seat.id)+'">'+(isCouncilAuto(st,pid,seat.id)?'AUTO ✓':'MANUAL')+'</button>':'')+'</article>';}).join('');
+    return this.campaignPageHtml('council','<div class="sec">'+esc(title)+' <button class="act" data-a="automation-management">AUTO</button></div><p class="note">Tap a seat to appoint or replace its official.</p><div class="phase102-council" data-government="'+esc(civ.government)+'">'+cards+'</div>');
   }
   vWonders() {
     const st = this.st, W = wondersOf(st);
