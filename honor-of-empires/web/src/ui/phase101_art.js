@@ -1,5 +1,14 @@
 // Original Phase 10.1 vector art; scalable and fully offline.
 const motifs=[
+ [/bear paw|polar bear paw/,'<path d="M12 17q0-6 6-7 6 1 6 7-2 3-6 1-4 2-6-1z"/><ellipse cx="10" cy="9" rx="2.2" ry="3"/><ellipse cx="15" cy="5.5" rx="2" ry="3"/><ellipse cx="21" cy="5.5" rx="2" ry="3"/><ellipse cx="26" cy="9" rx="2.2" ry="3"/>'],
+ [/snowflake|ice crystal/,'<path d="M18 3v18M10 7l16 10M10 17 26 7M18 7l-3-2m3 2 3-2M18 17l-3 2m3-2 3 2M14 10l-4 1m4-1V6M22 14l4-1m-4 1v4M14 14l-4-1m4 1v4M22 10l4 1m-4-1V6" stroke="currentColor" fill="none" stroke-width="1.3"/>'],
+ [/fleur.de.lis|fleur/,'<path d="M18 3q6 8 1 12h-2q-5-4 1-12zM15 14q-8 0-7-5 3-4 7 2zm6 0q8 0 7-5-3-4-7 2zM12 16h12v2H12zm4 3h4l2 3h-8z"/>'],
+ [/scarab/,'<ellipse cx="18" cy="12" rx="5" ry="8"/><path d="M14 6 8 3 4 8 10 12 4 16 9 21 14 18m8-12 6-3 4 5-6 4 6 4-5 5-5-3M18 7v12" stroke="currentColor" stroke-width="1.4" fill="none"/>'],
+ [/lion|tiger|jaguar|leopard/,'<path d="M9 20l3-9 6-3 3 1 3-4 4 2 1 5-5 3-1 5h-4l1-6-5 2-2 5z"/><path d="M13 12Q4 12 7 4Q11 1 12 6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 8l-1 5m4-4-1 5" stroke="#302519" stroke-width=".8"/><circle cx="26" cy="8.5" r=".7" fill="#302519"/>'],
+ [/stag|reindeer|elk/,'<path d="M7 15l4-5 9 1 3-5 5 2-1 5-5 2-1 6h-2v-6l-6 1-2 5H8l2-6z"/><path d="M23 7l-3-5m3 5 2-6m1 6 5-5m-5 5 1-5" fill="none" stroke="currentColor" stroke-width="1.1"/>'],
+ [/horse|stallion/,'<path d="M8 21l5-8 1-7 5-3 3 4 6 3-2 5-7-2-2 4 5 4z"/><path d="M16 6 11 8 8 15" stroke="currentColor" fill="none" stroke-width="2"/><circle cx="22" cy="8" r=".7" fill="#302519"/>'],
+ [/bull|zebu|ram/,'<path d="M11 8q-7-1-7-6 6 1 9 4h10q3-3 9-4 0 5-7 6l-1 7-6 5-6-5z"/><path d="M14 11h2m4 0h2" stroke="#302519" stroke-width="1.2"/>'],
+
  [/double.headed|double.eagle|twin eagles/,'<path d="M18 7l-3-4-4 1 2 3-5-1-5-3 2 8 6 4 3-1-3 6 7-3 7 3-3-6 3 1 6-4 2-8-5 3-5 1 2-3-4-1z"/><path d="M8 7l4 5m16-5-4 5M16 12h4v4h-4z" fill="none" stroke="#231c16" stroke-width=".6"/>'],
  [/eagle|aquila|falcon|condor|hawk|raven|quetzal|hummingbird/,'<path d="M18 4l3 3 10-4-2 7-5 4-3 1 2 5-5-2-5 2 2-5-3-1-5-4-2-7 10 4z"/><path d="M7 7l6 4m-3-6 5 4m14-2-6 4m3-6-5 4" stroke="#35281c" stroke-width=".65" fill="none"/>'],
  [/lion|tiger|jaguar|leopard|wolf|stag|gazelle|bull|boar|horse|mammoth|bear|reindeer|elk/,'<path d="M7 15l3-5 6-2 6 1 3-5 5 2-1 5-5 2-2 7h-3l1-5-6 1-2 4H9l2-5z"/><path d="M10 11 5 7m20-2 1-3 3 3" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="27" cy="7.5" r=".7" fill="#332719"/>'],
