@@ -7,39 +7,22 @@ ROOT=Path(__file__).resolve().parent.parent / "www"
 ASSETS=ROOT/"src/assets"
 AUDIO=ROOT/"src/audio/music"
 REPORT=ROOT.parent/"compact-media-report.json"
-GROUPS={
- "ancient": {
-   "peace":["ancient_peace_ancient_rite","bronze_peace_desert_city","iron_peace_arcadia"],
-   "war":["ancient_war_rites","bronze_war_achaidh_cheide","iron_war_five_armies"]},
- "medieval":{
-   "peace":["medieval_peace_pippin_the_hunchback","renaissance_peace_suonatore_di_liuto","medieval_peace_folk_round"],
-   "war":["medieval_war_crusade","renaissance_war_prelude_and_action","renaissance_war_angevin_b"]},
- "industrial":{
-   "peace":["industrial_peace_frost_waltz","alternate_alt_at_rest","modern_peace_space_1990"],
-   "war":["industrial_war_industrial_revolution","modern_war_night_of_chaos","alternate_alt_black_vortex"]},
- "future":{
-   "peace":["futuristic_peace_mesmerizing_galaxy_loop","futuristic_peace_floating_cities","futuristic_peace_space_1990_b"],
-   "war":["futuristic_war_brain_dance","futuristic_war_future_gladiator","futuristic_war_oppressive_gloom"]},
-}
-ERA={"ancient":"ancient","bronze":"ancient","iron":"ancient","medieval":"medieval","renaissance":"medieval","industrial":"industrial","modern":"industrial","future":"future"}
 def total():
     return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
 before=total()
 music=ROOT/"src/ui/music.js"
 src=music.read_text(encoding="utf8")
-# Keep original track metadata, attribution and titles, changing only the runtime playlist.
-tracks={m.group(1):m.group(0) for m in re.finditer(r"T\('([^']+)',\s*'[^']+'(?:,\s*'[^']+')?\)",src)}
-selected={t for g in GROUPS.values() for ts in g.values() for t in ts}
-assert len(selected)==24 and all(t in tracks and (AUDIO/(t+".webm")).is_file() for t in selected)
-assert (AUDIO.parent/"menu_valkyries.webm").is_file()
-start=src.index("export const PLAYLISTS = {")
-end=src.index("\n};",start)+3
-group_js="const COMPACT_GROUPS = {\n"+",\n".join("  "+g+": {"+", ".join(mood+": ["+", ".join(tracks[t] for t in ts)+"]" for mood,ts in moods.items())+"}" for g,moods in GROUPS.items())+"\n};\n"
-group_js+="export const PLAYLISTS = {"+", ".join(era+": COMPACT_GROUPS."+group for era,group in ERA.items())+"};"
-music.write_text(src[:start]+group_js+src[end:],encoding="utf8")
-for p in AUDIO.glob("*.webm"):
-    if p.stem not in selected: p.unlink()
-assert len(list(AUDIO.glob("*.webm")))==24
+# prepare_www.mjs already selects the CEO-approved A08 playlist. Validate the
+# identical staged contract instead of replacing it with an older second list.
+start=src.index("const GROUP_ANCIENT_IRON")
+end=src.index("/** Historically compatible neighboring-era",start)
+selected={m.group(1)+".webm" for m in re.finditer(r"\bT\('([a-z0-9_]+)',",src[start:end])}
+menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
+packaged={p.name for p in AUDIO.glob("*.webm") if p.is_file()}
+if len(selected)!=24 or not menu or packaged!=selected:
+    raise ValueError(f"A08 staged playlist mismatch: missing={sorted(selected-packaged)}, extra={sorted(packaged-selected)}")
+if any((AUDIO/name).stat().st_size==0 for name in selected) or not (AUDIO.parent/menu.group(1)).is_file() or (AUDIO.parent/menu.group(1)).stat().st_size==0:
+    raise ValueError("A08 staged audio missing or empty")
 after_music=total()
 # Only independent sprites; never rescale coordinate-addressed atlases or terrain maps.
 for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):

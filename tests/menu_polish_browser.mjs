@@ -15,10 +15,14 @@ try{
   await page.evaluate(()=>document.fonts.ready);
   await page.locator('#stage [data-open="panel-new"]').click();
   await page.locator('#stage-setup').waitFor({state:'visible'});
-  await page.locator('#difficulty-seg [data-diff="Grandmaster"]').click();
-  assert.equal(await page.locator('#difficulty-seg [data-diff="Grandmaster"]').getAttribute('aria-pressed'),'true');
-  await page.locator('#era-seg [data-era="renaissance"]').click();
-  assert.equal(await page.locator('#era-seg [data-era="renaissance"]').getAttribute('aria-pressed'),'true');
+  const selectRange=async(id,value,label,expected)=>{
+    const input=page.locator('#'+id);assert.equal(await input.getAttribute('type'),'range');
+    await input.fill(String(value));assert.equal(await input.inputValue(),String(value));
+    assert.match(await page.locator('#'+label).textContent(),expected);
+  };
+  await selectRange('difficulty-slider',3,'difficulty-choice-label',/^GRANDMASTER$/);
+  await selectRange('era-slider',4,'era-choice-label',/^RENAISSANCE/);
+  await page.locator('#stage-setup details').filter({has:page.locator('summary', {hasText:'ADVANCED OPTIONS'})}).first().locator('summary').first().click();
   await page.locator('.setup-custom summary').click();
   const overflow=await page.locator('#stage-setup button, #stage-setup input, #stage-setup .setup-block').evaluateAll(els=>els.filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2&&e.tagName!=='INPUT').map(e=>({text:e.textContent.trim().slice(0,90),scroll:e.scrollWidth,client:e.clientWidth})));
   assert.deepEqual(overflow,[],width+'x'+height+' horizontal overflow');
@@ -54,7 +58,7 @@ try{
   assert.equal(await page.locator('#era-nation-select').inputValue(),alternate);
   assert.equal(await page.locator('#chosen-name').textContent(),title);
   await page.locator('#stage-people [data-back="1"]').click();
-  await page.locator('#era-seg [data-era="ancient"]').click();
+  await selectRange('era-slider',0,'era-choice-label',/^ANCIENT/);
   await page.locator('#setup-next').click();
   assert.equal(await page.locator('#people-grid .people').count(),6);
   assert.equal(await page.locator('#era-nation-select option').count(),37);
