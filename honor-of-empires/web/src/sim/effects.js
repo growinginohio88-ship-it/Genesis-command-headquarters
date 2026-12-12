@@ -376,21 +376,23 @@ function computeRealmYield(state, civId) {
   }
   // R06: unrest below 40 stability costs up to 20% of gold, research and influence (martial law halves it)
   tot.tithe = titheGold(_civ, tot.pop); tot.gold += tot.tithe; // R06b: the church tax
-  const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; } // R06b: inflation eats gold income
+  const infl = inflationLoss(_civ); if (infl) { tot.inflationLoss = infl; tot.gold *= 1 - infl; tot.trade *= 1-infl; } // R06b: inflation eats gold income
   tot.lawUpkeep = lawUpkeep(state, civId); if (tot.lawUpkeep) tot.influence = Math.max(0, tot.influence - tot.lawUpkeep); // R06b: laws cost influence
   const unrest = unrestLoss(state, civId);
-  if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
+  if (unrest) { tot.unrestLoss = unrest; tot.gold *= 1 - unrest; tot.trade *= 1-unrest; tot.research *= 1 - unrest; tot.influence *= 1 - unrest; }
   const integrity=corruptionEffects(state,civId);
-  const leakedTrade=tot.trade*integrity.trade;
-  const leakedGold=Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade;
+  const leakedTrade=Math.max(0,Math.min(tot.trade,tot.gold))*integrity.trade;
+  const leakedGold=Math.min(Math.max(0,tot.gold),Math.max(0,tot.gold-tot.trade)*integrity.gold+leakedTrade);
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;tot.influence*=1-integrity.influence;
-  const upkeepMult = (1 + (cm.upkeepPct || 0) / 100)*(1+integrity.military);
+  const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
   for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
   for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}
   if(_civ?.exile?.units)addUpkeep(tot,_civ.exile.units,upkeepMult);
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
+  // Procurement leakage is a financial cost, not additional biological food consumption.
+  tot.upkeepGold *= 1+integrity.military;
   return tot;
 }
 function addUpkeep(tot, units, mult) {
