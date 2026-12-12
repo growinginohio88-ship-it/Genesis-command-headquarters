@@ -416,7 +416,7 @@ export class GameUI {
     const urgency=Math.max(0,...levels.map(x=>x[2])),button=this.$('hq-toggle'), labels=['Ready','Needs attention','Emergency'];
     this.hqUrgency=urgency; button.classList.toggle('attention',urgency===1);button.classList.toggle('emergency',urgency===2);
     button.setAttribute('aria-label','Notification HQ: '+labels[urgency]);button.title='Notification HQ: '+labels[urgency];
-    this.$('hq-list').innerHTML=levels.map(([key,label,level])=>'<button data-hq="'+key+'"><span class="hq-light'+(level===2?' emergency':level===1?' attention':'')+'" aria-label="'+labels[level]+'"></span>'+label+'</button>').join('');
+    this.$('hq-list').dataset.era=civ.eraId;this.$('hq-list').innerHTML='<header class="phase102-hq-head"><img src="'+eraBannerArt(civ.eraId)+'" alt=""><b>Nation briefing</b><small>'+esc(labels[urgency])+'</small></header>'+levels.map(([key,label,level])=>'<button data-hq="'+key+'"><span class="hq-light'+(level===2?' emergency':level===1?' attention':'')+'" aria-label="'+labels[level]+'"></span>'+label+'</button>').join('');
   }
   turnReview() {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
@@ -2052,7 +2052,7 @@ export class GameUI {
   }
   vAges() {
     const st = this.st, pid = this.s.playerId, cur = ERA_BY_ID[this.player().eraId].index;
-    let h = '<p class="note">Each age opens new systems through technology. The Ancient Era is the heart of the game; later ages add seafaring, trade and roads, then walls and sieges, and onward to fronts of millions.</p>';
+    const now=ERAS[cur], next=ERAS[cur+1], breakthrough=TECHS.find(t=>t.era===now.id&&t.breakthrough);let h='<div class="phase102-era-goal"><b>'+esc(next?'NEXT ERA · '+next.name:'FINAL ERA · '+now.name)+'</b>'+(breakthrough?'<p>Research '+esc(breakthrough.name)+' · '+Math.min(knownInEra(st,pid,now.id),breakthroughNeed(now.id))+'/'+breakthroughNeed(now.id)+' era technologies</p><div class="bar"><i style="width:'+Math.min(100,100*knownInEra(st,pid,now.id)/Math.max(1,breakthroughNeed(now.id)))+'%"></i></div><p>'+breakthrough.requires.map(k=>(knows(st,pid,k)?'✓ ':'○ ')+esc(TECH_BY_ID[k]?.name||k)).join(' · ')+'</p>':'<p>Continue developing your nation.</p>')+'</div>';
     for (const e of ERAS.filter(x => x.systems)) {
       const state = e.index < cur ? 'PASSED' : e.index === cur ? 'NOW' : 'AHEAD';
       h += `<div class="tier">${esc(e.name.toUpperCase())}${e.startYear != null ? ` · FROM ${esc(yearLabel(fromSigned(e.startYear)))}` : ' · FROM 4500 BC'} <span class="pill ${state === 'NOW' ? '' : 'queued'}">${state}</span></div><div class="age-banner ${state === 'AHEAD' ? 'dim' : ''}"><img onerror="this.style.display='none'" src="${eraBannerArt(e.id)}" alt="" loading="lazy"></div>` + e.systems.map(x => { const open = x.tech ? knows(st, pid, x.tech) : e.index <= cur; return `<div class="row ${open ? '' : 'locked'}"><div class="main"><b>${esc(x.name.toUpperCase())}${open ? ' <span class="pill queued">OPEN</span>' : ''}</b><span>${esc(x.text)}</span>${x.tech && !open ? `<span class="cost">Opens with ${esc(TECH_BY_ID[x.tech].name)}</span>` : ''}</div></div>`; }).join('');
@@ -2367,6 +2367,7 @@ export class GameUI {
     if (a === 'pick-leader') {
       const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : 'general';
       if (!(gp.role === role && String(gp.assignment) === String(P.id))) { const r = this.order({ type: 'assign_gp', gpId: gp.id, role, targetId: P.id }); if (!r.accepted) { this.toast(r.reason || 'Cannot appoint.', true); return; } }
+      if(P.appointmentOnly){this.toast(`${gp.name} appointed at End Turn.`);this.endPick();return;}
       const r2 = this.order(P.kind === 'terr' ? { type: 'set_automation', territoryId: P.id, enabled: true } : { type: 'set_army_auto', armyId: P.id, enabled: true });
       if (!r2.accepted) { this.toast(r2.reason || 'Cannot automate.', true); return; }
       this.toast(`${gp.name} will run ${this.pickName()} from End Turn.`); this.endPick(); return;
@@ -2716,9 +2717,9 @@ export class GameUI {
   /** Great People page in "choose a leader" mode. */
   vPickLeader(gps) {
     const P = this.pickLeader, st = this.st, role = P.kind === 'terr' ? 'governor' : 'general';
-    let h = `<div class="pick"><b>CHOOSE ${role === 'governor' ? 'A GOVERNOR' : 'A GENERAL'} FOR ${esc(this.pickName().toUpperCase())}</b><span>${role === 'governor' ? 'The governor will choose its projects by your priorities.' : 'The general will command the army by itself in wars you have declared.'}</span><button class="act" data-a="pick-cancel">CANCEL</button></div>`;
+    let h = `<div class="pick"><b>CHOOSE ${role === 'governor' ? 'A GOVERNOR' : 'A GENERAL'} FOR ${esc(this.pickName().toUpperCase())}</b><span>${role === 'governor' ? 'The governor will choose its projects by your priorities.' : 'The general leads this formation. Automatic command is a separate setting.'}</span><button class="act" data-a="pick-cancel">CANCEL</button></div>`;
     if (!gps.length) return h + `<p class="note">You have no Great People yet. They rise over time, and you can seek one out with influence.</p><div class="acts"><button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'seek_great_person' })}'>SEEK A GREAT PERSON</button></div>`;
-    return h + gps.map(g => { const T = TRAIT_BY_ID[g.trait], busy = g.role !== 'none' && !(g.role === role && String(g.assignment) === String(P.id));
+    return h + gps.filter(g=>!P.appointmentOnly||g.role==='none'||g.id===st.armies[P.id]?.generalId).map(g => { const T = TRAIT_BY_ID[g.trait], busy = g.role !== 'none' && !(g.role === role && String(g.assignment) === String(P.id));
       return `<div class="row gp-row"><div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, this.player())}" alt="" loading="lazy"></div><div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${T.name} · ${role === 'governor' ? fx(T.governor) : fx(T.general)}${busy ? ` · now ${g.role === 'governor' ? 'governor of ' + esc(st.cities[g.assignment]?.name ?? terr(g.assignment).name) : g.role === 'general' ? 'general of ' + esc(st.armies[g.assignment]?.name) : 'national leader'} (moves here)` : ''}</span></div><button class="act primary" data-a="pick-leader" data-gp="${g.id}">PUT IN CHARGE</button></div>`; }).join('');
   }
   applyAccess() {
@@ -2745,8 +2746,8 @@ export class GameUI {
   /** Empire Handbook: every topic, searchable; opens at the topic for the screen you were on. */
   handbook(topic) {
     document.querySelector('.modal.hb')?.remove();
-    const m = document.createElement('div'); m.className = 'modal hb';
-    m.innerHTML = `<div class="card"><h2>EMPIRE HANDBOOK</h2><input type="search" class="hb-q" placeholder="Search: influence, roads, war…" aria-label="Search the handbook"><div class="hb-list">${HANDBOOK.map(h => `<details data-id="${h.id}" ${h.id === topic ? 'open' : ''}><summary>${esc(h.title)}</summary><p>${esc(h.text)}</p></details>`).join('')}</div><div class="acts" style="justify-content:center"><button class="act primary" data-x="close">CLOSE</button></div></div>`;
+    const m = document.createElement('div'); m.className = 'modal hb phase102-full-modal';
+    m.innerHTML = `<div class="card"><h2>HOW TO PLAY</h2><div class="phase102-hero"><img src="${eraBannerArt(this.player().eraId)}" alt=""><span>Build · Govern · Command · Advance</span></div><input type="search" class="hb-q" placeholder="Search: influence, roads, war…" aria-label="Search the handbook"><div class="hb-list">${HANDBOOK.map(h => `<details data-id="${h.id}" ${h.id === topic ? 'open' : ''}><summary>${esc(h.title)}</summary><p>${esc(h.text)}</p></details>`).join('')}</div><div class="acts" style="justify-content:center"><button class="act primary" data-x="close">CLOSE</button></div></div>`;
     m.addEventListener('click', e => { if (e.target.closest('[data-x]')) m.remove(); });
     m.querySelector('.hb-q').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); for (const d of m.querySelectorAll('details')) { const h = HANDBOOK_BY_ID[d.dataset.id]; d.hidden = !!q && !(`${h.title} ${h.text}`.toLowerCase().includes(q)); } });
     this.root.append(m); m.querySelector('details[open]')?.scrollIntoView({ block: 'center' });
@@ -2905,7 +2906,7 @@ export class GameUI {
   }
   openArmory() {
     const st=this.st,pid=this.s.playerId;
-    const list=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!isFleet(a)&&!isAirGroup(a));
+    const list=Object.values(st.armies||{}).filter(a=>a.owner===pid);
     const actions=[];
     const button=(orders,label)=>{
       const eligible=orders.filter(o=>this.probe(o)===true);
@@ -2913,11 +2914,11 @@ export class GameUI {
       const i=actions.push(eligible)-1;
       return '<button class="act" data-armory-action="'+i+'">'+esc(label)+'</button>';
     };
-    let html='<p class="note">Manage equipment, unit upgrades and trained replacements. Orders use normal costs and resolve at End Turn.</p>';
+    let html='<div class="phase102-hero"><img src="'+eraBannerArt(this.player().eraId)+'" alt=""><span>National arsenal</span></div><p class="note">Manage equipment, unit upgrades and trained replacements. Orders use normal costs and resolve at End Turn.</p>';
     const upgrades=list.flatMap(a=>Object.keys(a.units||{}).filter(u=>upgradeTarget(st,pid,u)).map(unitId=>({type:'upgrade_units',armyId:a.id,unitId})));
     const rearms=list.map(a=>({type:'rearm_army',armyId:a.id}));
     html+='<div class="acts">'+button(upgrades,'UPGRADE ALL ELIGIBLE')+button(rearms,'REARM ELIGIBLE ARMIES')+'</div>';
-    for(const army of list){
+    let previousDomain=null;for(const army of list.sort((a,b)=>Number(isFleet(a))*2+Number(isAirGroup(a))-Number(isFleet(b))*2-Number(isAirGroup(b)))){const domain=isFleet(army)?'Navy':isAirGroup(army)?'Air force':'Land forces';if(domain!==previousDomain){html+='<div class="sec">'+domain+'</div>';previousDomain=domain;}
       const city=st.cities?.[army.territoryId];
       const rows=[];
       for(const o of upgrades.filter(o=>o.armyId===army.id)){
@@ -2937,8 +2938,8 @@ export class GameUI {
       }
       html+='<details class="auto"><summary>'+esc(army.name)+' · '+esc(placeName(st,army.territoryId))+' · '+rows.length+' available actions</summary>'+button(upgrades.filter(o=>o.armyId===army.id),'UPGRADE ARMY')+(rows.join('')||'<p class="note">No available changes. Move to a friendly city or research better equipment.</p>')+'</details>';
     }
-    if(!list.length)html+='<p class="note">No land armies.</p>';
-    const dialog=this.modal('ARMORY','',html,[['CLOSE',null]]);
+    if(!list.length)html+='<p class="note">No deployed formations.</p>';
+    const dialog=this.modal('ARMORY','',html,[['CLOSE',null]]);dialog.classList.add('phase102-full-modal');
     dialog.addEventListener('click',e=>{
       const b=e.target.closest('[data-armory-action]');if(!b)return;
       const selected=actions[Number(b.dataset.armoryAction)]||[];
@@ -2960,7 +2961,7 @@ export class GameUI {
     html+='<div class="sec">CITIES</div>'+ (cities.length?cities.map(t=>row(st.cities?.[t.id]?.name||t.id,'city',t.id,autoState(this,'terr',t.id).on)+'<details class="auto"><summary>PRIORITIES</summary>'+['growth','food','industry','wealth','construction','military'].map(k=>'<label class="slider">'+esc(k)+'<input type="range" min="0" max="5" value="'+(t.priorities?.[k]??this.player().automationDefaults?.[k]??3)+'" data-am-pr="'+k+'" data-t="'+esc(t.id)+'"></label>').join('')+'</details>').join(''):'<p class="note">No appointed governors.</p>');
     html+='<div class="sec">ARMIES & FLEETS</div>'+ (armies.length?armies.map(a=>row(a.name,'army',a.id,autoState(this,'army',a.id).on)).join(''):'<p class="note">No appointed military commanders.</p>');
     html+='<div class="sec">APPROVAL PERMISSIONS</div>'+ (Object.keys(permissions).length?Object.keys(permissions).sort().map((key,i)=>'<div class="row"><div class="main"><b>'+esc(key.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="reset" data-id="'+i+'">ASK AGAIN</button></div>').join('')+'<button class="act" data-am="reset-all">RESET ALL</button>':'<p class="note">All major council proposals require approval.</p>');
-    const dialog=this.modal('AUTOMATION MANAGEMENT','',html,[['CLOSE',null]]);
+    const dialog=this.modal('AUTOMATION MANAGEMENT','',html,[['CLOSE',null]]);dialog.classList.add('phase102-full-modal');
     dialog.addEventListener('change',e=>{const input=e.target.closest('[data-am-pr]');if(!input)return;const tid=input.dataset.t, t=this.st.territories[tid];if(!t||t.owner!==pid)return;const result=this.s.commitImmediate(d=>{const current=d.territories[tid];current.priorities={...(current.priorities||d.civilizations[pid].automationDefaults||{}),[input.dataset.amPr]:Number(input.value)};return {ok:true};});if(!result.ok)this.toast(result.reason||'Cannot change priorities.',true);});
     dialog.addEventListener('click',e=>{
       const b=e.target.closest('[data-am]'); if(!b)return;
