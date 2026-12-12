@@ -20,6 +20,7 @@ jobs:
       HOE_CAMPAIGN_ERA: ${{ matrix.era }}
       HOE_CAMPAIGN_TURNS: ${{ matrix.era == 'future' && '400' || '200' }}
       HOE_CAMPAIGN_SEED: '202612110'
+      HOE_CAMPAIGN_RESEARCH: active
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
