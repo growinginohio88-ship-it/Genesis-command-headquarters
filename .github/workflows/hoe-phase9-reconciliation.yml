@@ -1,0 +1,38 @@
+name: Honor of Empires — Phase 9 regression reconciliation
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - '.github/workflows/hoe-phase9-reconciliation.yml'
+      - 'honor-of-empires/web/**'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-phase9-reconciliation
+  cancel-in-progress: true
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Beta 9.75 focused regressions
+        run: node --experimental-default-type=module --test tests/beta975_*.test.mjs tests/military/military_supply_acceptance.test.mjs tests/military/air_combat_progression.test.mjs tests/people_traits_titles.test.mjs tests/economy/economy_governance_acceptance.test.mjs
+      - name: Banner, portrait and music lifecycle checks
+        run: node --experimental-default-type=module --test tests/phase9_banner_identity.test.mjs tests/great_person_portrait_presentation.test.mjs tests/phase9_music.test.mjs
+      - name: Naval and satellite operations acceptance
+        run: node --experimental-default-type=module --test tests/phase9_naval_coordination.test.mjs tests/phase9_satellite_operations.test.mjs
+      - name: Final balance acceptance
+        if: always()
+        run: node --experimental-default-type=module --test tests/calendar_continuity.test.mjs tests/phase9_research_pace.test.mjs tests/era_pacing_and_statecraft.test.mjs tests/administration_stability_r06.test.mjs tests/phase9_construction_approval.test.mjs tests/victory_pacing_11.test.mjs tests/victory_watch_11.test.mjs tests/endgame/endgame_victory_acceptance.test.mjs
+      - name: AI project diagnostic
+        if: always()
+        run: node --experimental-default-type=module --test tests/national_projects_r04b.test.mjs
+      - name: Re-run all previously failing regressions
+        if: always()
+        run: node --experimental-default-type=module --test --test-concurrency=2 tests/era_start_distinction.test.mjs tests/government_councils_r03.test.mjs tests/historical_start_acceptance.test.mjs tests/map/city_visuals.test.mjs tests/master_refinement_economy_automation.test.mjs tests/menu_polish.test.mjs tests/national_projects_r04b.test.mjs tests/town_art_wo027.test.mjs tests/victory_watch_11.test.mjs tests/world_start_controls.test.mjs

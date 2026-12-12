@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ERAS, CITY_LEVELS, BUILDING_BY_ID, UNIT_BY_ID, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
+import { ERAS, CITY_LEVELS, BUILDING_BY_ID, buildingSlotCount, UNIT_BY_ID, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { STRATEGIC } from '../honor-of-empires/web/src/data/resources.js';
 import { ERA_START_PROFILES } from '../honor-of-empires/web/src/data/era_start_profiles.js';
 import { ROSTER } from '../honor-of-empires/web/src/data/roster.js';
@@ -44,7 +44,7 @@ for (const era of ERAS) test(era.id+' has consistent era-specific campaign infra
    for(const c of Object.values(state.cities).filter(c=>state.territories[c.territoryId].owner===civ.id)){
      const level=CITY_LEVELS.find(l=>l.level===c.level);
      assert.ok(state.territories[c.territoryId].pop>=level.minPop);
-     assert.ok(c.buildings.filter(id=>!BUILDING_BY_ID[id].free).length<=level.slots);
+     assert.ok(buildingSlotCount(c.buildings)<=level.slots,'ordinary buildings fit; defenses occupy their separate slots');
      assert.equal(new Set(c.buildings).size,c.buildings.length);
      assert.equal(c.walls,Math.max(0,...c.buildings.map(id=>BUILDING_BY_ID[id].effects?.walls||0)));
      assert.ok(c.garrison[profile.garrison]>0);

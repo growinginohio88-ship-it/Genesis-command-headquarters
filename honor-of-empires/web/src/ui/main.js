@@ -1,9 +1,10 @@
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
-import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES } from './nation_selection.js';
+import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
-import { terr, datedScenarioNations } from '../sim/world.js';
-import { PEOPLES, ERAS } from '../data/rules.js';
+import { terr, datedScenarioNations, eraStartConfig } from '../sim/world.js';
+import { startingTechOptions, validateStartingTechs } from '../sim/starting_research.js';
+import { PEOPLES, ERAS, TECH_BY_ID } from '../data/rules.js';
 import { ROSTER } from '../data/roster.js';
 import { yearLabel, fromSigned, WORLD_PACES } from '../sim/util.js';
 import { openingProfile, openingIntro } from './opening_presentation.js';
@@ -85,10 +86,10 @@ if (typeof window !== 'undefined') {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') handleAppBack(); });
 
 /* ---------- new campaign ---------- */
-const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'ancient', selectedNationId: null, selectedNationName: null };
+const setup = { difficulty: 'Classic', aiDensity: 'Medium', nationSize: 'Single', placement: 'Historical', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], customStartingTechs: null, startEra: 'ancient', selectedNationId: null, selectedNationName: null };
 let people = null;
 const peopleGrid = $('people-grid');
-const ancientPeopleMarkup = peopleGrid.innerHTML;
+const ancientPeopleMarkup = FOUNDING_PEOPLES.map(foundingCardHtml).join('');
 const DENSITY_NOTE = { Low: 'About 18% of all land starts under AI control.', Medium: 'About half the land starts under AI control.', Full: 'All land outside your reserved homeland begins occupied.' };
 const SIZE_NOTE={Single:'Everyone starts with exactly one territory. Dense maps may create hundreds of local AI realms.',Multiple:'Several connected territories per nation; remote islands may form smaller realms.',Historical:'Era-inspired regional sizes and flagship nation weights; not exact historical borders.'};
 const PLACEMENT_NOTE={Random:'Seeded randomized locations; the founding homeland respects coastal needs.',Historical:'Named nations begin near geographic homeland anchors when possible.',Dated:'Source-derived polity territories at the starting year; coverage and nation size are fixed by available historical data.'};
@@ -121,10 +122,14 @@ const ERA_NOTE = {
   modern: 'Begin in AD 1945. Earlier technologies and core Modern systems are established; the Modern breakthrough remains to pursue. Nations and capital regions use historical homeland anchors; borders remain a playable procedural setup, not exact period borders.',
   future: 'Begin in AD 2050. Choose a Future-era nation; its capital region follows its approximate geographic homeland anchor.'
 };
-document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#era-seg button').forEach(x => x.setAttribute('aria-pressed', 'false'));
-  b.setAttribute('aria-pressed', 'true');
-  setup.startEra = b.dataset.era;
+$('era-slider').addEventListener('input', () => {
+  const era = ERAS[Number($('era-slider').value)] || ERAS[0];
+  if(setup.startEra===era.id)return;
+  setup.startEra = era.id;
+  $('era-choice-label').textContent=era.name.toUpperCase()+' · '+eraLabel(era.id);
+  setup.customStartingTechs=null;
+  renderStartingResearch();
+  $('panel-new').dataset.era=setup.startEra;
   if (!setup.sizeExplicit) setup.nationSize = setup.startEra === 'ancient' ? 'Single' : 'Historical';
   setup.selectedNationId = null; setup.selectedNationName = null; people = null;
   if ($('nation-name').dataset.auto === '1') { $('nation-name').value = ''; $('nation-name').dataset.auto = ''; }
@@ -133,14 +138,47 @@ document.querySelectorAll('#era-seg button[data-era]').forEach(b => b.addEventLi
   renderNationChoices();
   $('people-next').disabled = true; $('chosen').classList.remove('has');
   chime(700);
-}));
+});
 const DIFF_NOTE = {
-  Story: 'A head start for you; rivals are weaker, slower to anger and slow to gang up on a leader.',
-  Classic: 'An even contest: rivals start, fight and research as you do.',
-  Legendary: 'Rivals start richer, research and earn 10% faster, field larger, stronger armies and turn on a leader sooner.',
-  Grandmaster: 'Rivals start far richer, earn 20% faster, fight 20% harder, attack early and unite quickly against a leader.',
+  Story: 'More cautious rivals, slower to escalate wars and coordinate against a leader.',
+  Classic: 'Balanced strategic behavior. All difficulties use the same resource, combat and research rules.',
+  Legendary: 'Bolder rivals invest more of their earned resources in armies and respond sooner to threats.',
+  Grandmaster: 'Highly assertive rivals prioritize readiness and coordinate earlier against strong contenders. No free resources or strength bonuses.',
 };
-seg('difficulty-seg', 'data-diff', v => { setup.difficulty = v; const n = $('diff-note'); if (n) n.textContent = DIFF_NOTE[v] || ''; });
+$('difficulty-slider').addEventListener('input',()=>{const v=Object.keys(DIFF_NOTE)[Number($('difficulty-slider').value)]||'Classic';setup.difficulty=v;$('difficulty-choice-label').textContent=v.toUpperCase();$('diff-note').textContent=DIFF_NOTE[v];chime(700);});
+
+function renderStartingResearch(){
+  const block=$('starting-research-block'), toggle=$('custom-starting-tech'), host=$('starting-tech-choices');
+  block.hidden=setup.startEra==='ancient';
+  toggle.checked=Array.isArray(setup.customStartingTechs);
+  host.replaceChildren();
+  if(block.hidden||!toggle.checked)return;
+  const start=eraStartConfig(setup.startEra);
+  const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);
+  const selected=new Set(setup.customStartingTechs);
+  const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,[...selected]);
+  const remaining=options.budget-[...selected].reduce((sum,id)=>sum+(TECH_BY_ID[id]?.cost||0),0);
+  const status=document.createElement('p');status.className='idline';status.setAttribute('role','status');status.textContent=remaining+' / '+options.budget+' RP remaining. Unspent points do not carry over.'+(result.ok?'':' '+result.reason);host.append(status);
+  const reset=document.createElement('button');reset.type='button';reset.className='act';reset.textContent='CLEAR SELECTION';reset.onclick=()=>{setup.customStartingTechs=[];renderStartingResearch();};host.append(reset);
+  const byBranch=new Map();
+  for(const tech of options.choices){const branch=tech.branch||'general';if(!byBranch.has(branch))byBranch.set(branch,[]);byBranch.get(branch).push(tech);}
+  for(const [branch,techs] of byBranch){
+    const group=document.createElement('details');group.open=techs.some(t=>selected.has(t.id));const summary=document.createElement('summary');summary.textContent=branch.replaceAll('_',' ').toUpperCase();group.append(summary);
+    for(const tech of techs){
+      const candidate=new Set(selected);
+      if(selected.has(tech.id))candidate.delete(tech.id);else candidate.add(tech.id);
+      const validation=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,[...candidate]);
+      const label=document.createElement('label');label.className='setrow';
+      const input=document.createElement('input');input.type='checkbox';input.checked=selected.has(tech.id);input.disabled=!validation.ok&&!selected.has(tech.id);
+      const desc=document.createElement('span');desc.textContent=tech.name+' · '+tech.cost+' RP'+(!validation.ok&&!selected.has(tech.id)?' · '+(tech.requires||[]).filter(id=>!options.base.includes(id)&&!selected.has(id)).map(id=>TECH_BY_ID[id]?.name||id).join(', '):'');
+      input.onchange=()=>{if(!input.checked){candidate.delete(tech.id);let changed=true;while(changed){changed=false;for(const id of [...candidate])if((TECH_BY_ID[id].requires||[]).some(req=>!candidate.has(req)&&!options.base.includes(req))){candidate.delete(id);changed=true;}}}setup.customStartingTechs=[...candidate];renderStartingResearch();};label.append(input,desc);group.append(label);
+    }
+    host.append(group);
+  }
+}
+$('custom-starting-tech').addEventListener('change',()=>{const start=eraStartConfig(setup.startEra);const options=startingTechOptions(setup.startEra,start.known,TECH_BY_ID);const historical=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,options.historical);setup.customStartingTechs=$('custom-starting-tech').checked?(historical.ok?options.historical:[]):null;renderStartingResearch();});
+renderStartingResearch();
+
 seg('density-seg', 'data-density', v => { setup.aiDensity = v; $('density-note').textContent = DENSITY_NOTE[v]; refreshWorldNote(); });
 seg('nation-size-seg','data-size',v=>{setup.sizeExplicit=true;setup.nationSize=v;$('nation-size-note').textContent=SIZE_NOTE[v];refreshWorldNote();});
 seg('placement-seg','data-placement',v=>{setup.placement=v;setup.selectedNationId=null;setup.selectedNationName=null;people=null;if($('nation-name').dataset.auto==='1'){$('nation-name').value='';$('nation-name').dataset.auto='';}refreshWorldNote();renderNationChoices();});
@@ -152,7 +190,7 @@ seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
 if (traitGrid) {
-  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer">${t.icon} ${esc(t.name)}</button>`).join('');
+  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="trait-bullet">•</span> ${t.icon} ${esc(t.name)}</button>`).join('');
   traitGrid.addEventListener('click', e => {
     const b = e.target.closest('[data-tr]'); if (!b) return;
     const id = b.dataset.tr;
@@ -182,6 +220,7 @@ function resetNationDossier() {
 }
 function renderNationChoices() {
   const era = setup.startEra;
+  $('panel-new').dataset.era=era;
   const select = nationSelect();
   select.innerHTML = nationOptionsHtml(era,setup.placement);
   if (era === 'ancient') {
@@ -215,12 +254,13 @@ function chooseNation(value, sound=true) {
   if (!nn.value.trim() || nn.dataset.auto === '1') { nn.value = nation?.name ?? ''; nn.dataset.auto = nation ? '1' : ''; }
   $('chosen-name').textContent = (nation?.name ?? people).toUpperCase();
   $('chosen').classList.add('has');
-  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : (PEOPLES[people]?.text ?? '');
-  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people);
+  $('chosen-cap').textContent = nation ? 'Campaign identity · '+nation.cultureGroup : 'Founding culture';
+  $('chosen-collage').innerHTML = nation ? nationDossierHtml(nation) : peopleCollageHtml(people)+'<details class="nation-more"><summary>National traits</summary><p>'+esc(PEOPLES[people]?.text||'')+'</p></details>';
   $('people-next').disabled = false;
   if(sound)chime(720);
 }
 nationSelect().addEventListener('change', e=>chooseNation(e.target.value));
+$('chosen-collage').addEventListener('click',e=>{const b=e.target.closest('[data-preview-image]');if(!b)return;const box=$('chosen-collage');const img=box.querySelector('.nation-era-art');if(img){img.src=b.dataset.previewImage;box.querySelectorAll('[data-preview-image]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}});
 peopleGrid.addEventListener('click', event => {
   const card = event.target.closest('.people');
   if (!card || !peopleGrid.contains(card)) return;
@@ -252,7 +292,8 @@ function beginSettlement() {
       const [{MapView},{previewWorld}]=await Promise.all([import('./map_view.js'),import('../sim/session.js')]);
       setup.customCapitalName=$('capital-name')?.value.trim()||'';
       setup.customFlagMotif=$('banner-motif-setup')?.value.trim()||'';
-      const settings={...setup,people,seed:Math.floor(Math.random()*1e9)};
+      if(setup.customStartingTechs!==null){const start=eraStartConfig(setup.startEra);const result=validateStartingTechs(setup.startEra,start.known,TECH_BY_ID,setup.customStartingTechs);if(!result.ok)throw Error(result.reason);}
+      const settings={...setup,customStartingTechs:setup.customStartingTechs===null?null:[...setup.customStartingTechs],people,seed:Math.floor(Math.random()*1e9)};
       const pv=previewWorld({...settings,deferHomeland:true});
       if(!pv.eligible.length)throw Error('No starting territory is available for this setup.');
       const root=$('game');root.hidden=false;root.classList.add('opening-map');root.innerHTML='<div class="map-host" id="settle-host"></div><div class="toasts" id="settle-toasts"></div>';
@@ -319,7 +360,7 @@ async function launch(session, fresh) {
   settleMap?.destroy(); settleMap = null; // stop the homeland map's render loop and observers
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
-  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu });
+  game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadSlot: loadSlot });
   applyOrientation();
   root.classList.remove('opening-map');
   if (fresh) {

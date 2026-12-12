@@ -7,7 +7,7 @@
  *  5. 1-Tap Army Battle Plans (Standard, Flank & Encircle, Hold the Line, Shock Assault)
  */
 import { terr } from './world.js';
-import { zonesOf, isZone } from './sea.js';
+import { zonesOf, isZone, navalSupplyPath, activeNavalFleet } from './sea.js';
 import { UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { civMods } from './effects.js';
 /** How fast war exhaustion builds for this nation (governments, laws, leaders, techs: warExhaustionPct). */
@@ -23,7 +23,7 @@ export const BATTLE_PLANS = {
   flank_encircle: {
     id: 'flank_encircle', name: 'Flank & Encircle', icon: '↻', requires: 'chivalry',
     atkPct: 16, cavArmorBonus: 8, defPct: -5, siegePct: 0, casMult: 1.15,
-    desc: '+16% attack (+24% with Cavalry/Armor), −5% defence, +15% casualties.',
+    desc: '+16% attack (up to +24% with Cavalry/Armor share), −5% defence, +15% casualties.',
   },
   hold_line: {
     id: 'hold_line', name: 'Hold the Line', icon: '🛡', requires: 'chivalry',
@@ -46,60 +46,77 @@ export const GOLD_SKILLS = {
 const LOGISTICS_IDS = new Set(['supply_train', 'ox_supply_train', 'quartermaster_train', 'logistics_battalion']);
 const HEAVY_BOMBARD_RE = /dreadnought|battleship|aegis_cruiser|carrier|bomb_ketch|man_of_war|void_cruiser|aegis_orbital/;
 
-/** Check if a land army is within supply lines (2 tiles base, 4 with Logistics, coastal fleet, or Orbital Tether). */
-export function isArmyInSupply(state, army) {
-  if (!army || !army.territoryId) return false;
-  // An active orbital blockade overrides friendly territory, fleets, logistics and orbital tethers.
-  const territory = state.territories?.[army.territoryId];
-  if (!isZone(army.territoryId) && (territory?.orbitalBlockadeUntil || 0) > (state.turn || 0)) return false;
-  if (isZone(army.territoryId)) return true;
-  const units = army.units || {};
-  if ((units.orbital_logistics_u || 0) > 0) return true; // Global orbital supply tether
-  const cid = army.owner;
-  const isFriendly = (tid) => {
-    const o = state.territories?.[tid]?.owner;
-    if (!o) return false;
-    if (o === cid) return true;
-    const k = [cid, o].sort().join('|');
-    return state.diplomacy?.[k]?.status === 'alliance';
+/** Real land sources and a bounded corridor. Frozen UI snapshots may safely cache paths;
+ * mutable combat state is always queried fresh after ownership or army movement changes. */
+const supplyCache=new WeakMap();
+const DEPOTS=new Set(['storehouse','barracks','harbor']);
+function calculateArmySupply(state,army) {
+  const tid=army?.territoryId,cid=army?.owner;
+  const result=(supplied,kind,path=[])=>({supplied,kind,path});
+  if(!tid||!cid)return result(false,'unknown');
+  if(isZone(tid)){const path=navalSupplyPath(state,cid,tid);return path?result(true,'sea',path):result(false,'cut',[tid]);}
+  const territory=state.territories?.[tid];
+  if(!territory)return result(false,'unknown');
+  if((territory.orbitalBlockadeUntil||0)>(state.turn||0))return result(false,'orbital_blockade',[tid]);
+  const relation=id=>id===cid?'own':state.diplomacy?.[[cid,id].sort().join('|')]?.status;
+  const friendly=id=>['own','alliance'].includes(relation(state.territories?.[id]?.owner));
+  const hostile=new Set();
+  for(const a of Object.values(state.armies||{}))if(a.owner!==cid&&relation(a.owner)==='war'&&Object.entries(a.units||{}).some(([u,n])=>n>0&&!UNIT_BY_ID[u]?.naval&&!UNIT_BY_ID[u]?.air))hostile.add(a.territoryId);
+  const blocked=id=>hostile.has(id)||(state.territories?.[id]?.orbitalBlockadeUntil||0)>(state.turn||0);
+  const source=id=>{
+    if(!friendly(id)||blocked(id))return false;
+    const t=state.territories[id],city=state.cities?.[id];
+    if(city?.ruins||city?.siege)return false;
+    if(state.civilizations?.[t.owner]?.capitalId===id&&city)return true;
+    return !!city?.buildings?.some(b=>DEPOTS.has(b)&&(b!=='harbor'||!t.blockadedBy));
   };
-  if (isFriendly(army.territoryId)) return true;
-
-  // Coastal fleet supply check
-  const zs = zonesOf(army.territoryId) || [];
-  if (zs.length) {
-    const hasFleet = Object.values(state.armies || {}).some(f => {
-      if (f.owner !== cid || !zs.includes(f.territoryId)) return false;
-      const active = Object.entries(f.units || {}).filter(([, n]) => n > 0);
-      return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval);
-    });
-    if (hasFleet) return true;
+  if(source(tid))return result(true,'local',[tid]);
+  if(army.returnSupplyUntil>state.turn&&state.civilizations?.[cid]?.exile?.armyId===army.id)return result(true,'orbital',[tid]);
+  const units=army.units||{};
+  if((units.orbital_logistics_u||0)>0&&state.research?.[cid]?.known?.includes('orbital_logistics')&&(state.space?.[cid]?.colonies||[]).some(col=>col.arriveTurn<=state.turn)&&(state.resources?.[cid]?.helium3||0)>0)return result(true,'orbital',[tid]);
+  const hasLog=Object.keys(units).some(u=>units[u]>0&&LOGISTICS_IDS.has(u));
+  const yam=CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach||0;
+  const woodland=territory.terrain==='woodland'&&PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
+  const exposed=Math.max(1,Math.floor(((hasLog?4:2)+(territory.roads>=1?1:0)+yam)*(woodland&&territory.owner!==cid?0.8:1)));
+  // Coastal expeditions retain the existing real sea-lane and operational harbor rules.
+  const zones=zonesOf(tid)||[];
+  if(zones.length)for(const fleet of Object.values(state.armies||{})){
+    if(!['own','alliance'].includes(relation(fleet.owner))||!zones.includes(fleet.territoryId)||!activeNavalFleet(fleet))continue;
+    const path=navalSupplyPath(state,cid,fleet.territoryId);if(path)return result(true,'sea',[tid,...path]);
   }
-
-  const hasLog = Object.keys(units).some(u => units[u] > 0 && LOGISTICS_IDS.has(u));
-  const roadBonus = (state.territories?.[army.territoryId]?.roads || 0) >= 1 ? 1 : 0;
-  const yamBonus = CULTURAL_PILLARS[state.civilizations?.[cid]?.people]?.extraSupplyReach || 0;
-  const enemyWoodland = territory?.terrain === 'woodland' && PEOPLES[state.civilizations?.[territory.owner]?.people]?.effects?.enemySupplyPct;
-  const maxSteps = ((hasLog ? 4 : 2) + roadBonus + yamBonus) * (enemyWoodland && territory.owner !== cid ? 0.8 : 1);
-  const visited = new Set([army.territoryId]);
-  let frontier = [army.territoryId];
-  for (let step = 0; step < maxSteps && frontier.length; step++) {
-    const next = [];
-    for (const cur of frontier) {
-      for (const nb of terr(cur)?.adj || []) {
-        if (visited.has(nb)) continue;
-        visited.add(nb);
-        if (isFriendly(nb)) return true;
-        // Neutral land may be crossed within logistics reach; hostile/foreign land
-        // cannot be used as a supply corridor.
-        const owner = state.territories?.[nb]?.owner;
-        if (owner) continue;
-        next.push(nb);
-      }
+  // An expedition can cross a limited number of neutral tiles; connected friendly corridors
+  // may stretch across the homeland. Hostile control/armies and orbital blockades cut them.
+  const queue=[{id:tid,open:friendly(tid)?0:1,depth:0}],visited=new Map([[tid,friendly(tid)?0:1]]),parent=new Map();
+  let found=null;
+  for(let i=0;i<queue.length&&i<1600;i++){
+    const {id,open,depth}=queue[i];if(depth>=64)continue;
+    for(const n of terr(id)?.adj||[]){
+      const t=state.territories?.[n];
+      if(!t||blocked(n)||(!friendly(n)&&t.owner))continue;
+      const nextOpen=open+(friendly(n)?0:1);
+      if(nextOpen>exposed||(visited.get(n)??Infinity)<=nextOpen)continue;
+      visited.set(n,nextOpen);parent.set(n,id);
+      if(source(n)){found=n;break;}
+      queue.push({id:n,open:nextOpen,depth:depth+1});
     }
-    frontier = next;
+    if(found)break;
   }
-  return false;
+  if(found){const path=[found],seen=new Set(path);while(path[0]!==tid){const n=parent.get(path[0]);if(!n||seen.has(n))break;seen.add(n);path.unshift(n);}if(path[0]===tid)return result(true,'land',path);}
+  return result(false,territory.blockadedBy?'port_blockade':'cut',[tid]);
+}
+export function armySupplyStatus(state,army){
+  if(!Object.isFrozen(state))return calculateArmySupply(state,army);
+  let cache=supplyCache.get(state);if(!cache){cache=new WeakMap();supplyCache.set(state,cache);}
+  if(!army||typeof army!=='object')return calculateArmySupply(state,army);
+  if(!cache.has(army))cache.set(army,calculateArmySupply(state,army));return cache.get(army);
+}
+export function isArmyInSupply(state, army) {return armySupplyStatus(state,army).supplied;}
+/** Stored supply reserve drains across two turns, resets on relief, never double ticks. */
+export function refreshArmySupply(state,army){
+  const supplied=isArmyInSupply(state,army),turn=state.turn||0;
+  if(supplied){army.supplyCutTurns=0;army.lowSupply=false;}
+  else {if(army.lastSupplyTurn!==turn)army.supplyCutTurns=Math.min(3,(army.supplyCutTurns||0)+1);army.lowSupply=true;}
+  army.lastSupplyTurn=turn;return supplied;
 }
 
 /** Check if friendly/allied heavy warships offshore provide Shore Bombardment (+15% coastal attack). */
@@ -124,6 +141,7 @@ export function setArmyBattlePlan(state, civId, armyId, planId) {
   if (!a || a.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!BATTLE_PLANS[planId]) return { ok: false, reason: 'Unknown battle plan.' };
   const plan = BATTLE_PLANS[planId];
+  if(planId!=='standard' && Object.entries(a.units||{}).some(([u,n])=>n>0&&(UNIT_BY_ID[u]?.naval||UNIT_BY_ID[u]?.air)))return {ok:false,reason:'Land battle plans do not apply to fleets or air groups.'};
   if (plan.requires && !state.research?.[civId]?.known?.includes(plan.requires)) return { ok: false, reason: `Requires ${plan.requires.replaceAll('_', ' ')}.` };
   a.battlePlan = planId;
   return { ok: true, summary: `${a.name} battle plan set to ${plan.name}.` };
@@ -166,7 +184,7 @@ export function archiveFallenHero(state, gp, yearStr = '') {
 export function updateWarDepthTurn(state) {
   // 1. Update army supply flags
   for (const a of Object.values(state.armies || {})) {
-    a.lowSupply = !isArmyInSupply(state, a);
+    refreshArmySupply(state,a);
   }
   // 2. Update War Exhaustion (0..100)
   for (const civ of Object.values(state.civilizations || {})) {

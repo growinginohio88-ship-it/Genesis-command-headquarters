@@ -16,7 +16,7 @@ function state() {
     territories: { t: { id: 't', owner: 'e', devastation: 0 } },
     cities: { t: { territoryId: 't', name: 'Enemy City', wallHp: 100, damage: 0, buildings: [], garrison: {}, ruins: false } },
     diplomacy: { 'c|e': { status: 'war' } },
-    resources: { c: { gold: 1000, influence: 100 } },
+    resources: { c: { gold: 10000, influence: 1000, stone: 10000, oil: 10000, manpower: 10000, food: 10000, wood: 10000, iron: 10000, coal: 10000, uranium: 10000, helium3: 10000, rareEarth: 10000 } },
     armies: { orbit: { id: 'orbit', owner: 'c', territoryId: 'home', units: { starfighter_wing: 1 } } },
     space: {},
     galacticOpCd: {},
@@ -27,13 +27,13 @@ test('all four Galactic Operations execute, charge exact cost and publish a news
   assert.equal(GALACTIC_OPS.length, 4);
   for (const op of GALACTIC_OPS) {
     const s = state();
+    const before = {...s.resources.c};
     const cost = galacticOpCost(s, 'c', op.id);
     assert.equal(galacticOpEligibility(s, 'c', 't', op.id), true, op.id);
     const news = [];
     const result = executeGalacticOp(s, 'c', 't', op.id, item => news.push(item));
     assert.equal(result.ok, true, op.id);
-    assert.equal(s.resources.c.gold, 1000 - cost.gold, op.id);
-    assert.equal(s.resources.c.influence, 100 - cost.influence, op.id);
+    for (const [key,amount] of Object.entries(cost)) assert.equal(s.resources.c[key], before[key]-amount, op.id+': '+key);
     assert.equal(s.galacticOpCd[`c|${op.id}`], 10, op.id);
     assert.equal(news.length, 1, op.id);
     if (op.id === 'orbital_drop') assert.ok(Object.values(s.armies).some(a => a.owner === 'c' && a.territoryId === 't'));
@@ -63,4 +63,16 @@ test('Galactic Operations eligibility explains era, technology, target, war, cos
   s = state(); s.cities.t.buildings = ['shield_generator'];
   assert.match(galacticOpEligibility(s, 'c', 't', 'orbital_drop'), /Planetary Shield/);
   assert.equal(galacticOpEligibility(s, 'c', 't', 'ion_cannon'), true, 'Ion Cannon is the shield-breaking counter');
+});
+
+test('B975-04: replacement costs, manpower, saved cooldown and turn-zero repeat protection',()=>{
+  let s=state();s.turn=0;const cost=galacticOpCost(s,'c','orbital_drop');
+  assert.ok(cost.gold>=2*UNIT_BY_ID.powered_armour.cost.gold);
+  assert.ok(cost.manpower>0 && cost.oil>0);
+  s.resources.c.manpower=0;assert.match(galacticOpEligibility(s,'c','t','orbital_drop'),/manpower/);
+  s=state();s.turn=0;assert.equal(executeGalacticOp(s,'c','t','orbital_drop').ok,true);
+  const saved=JSON.parse(JSON.stringify(s));const balance={...saved.resources.c};
+  assert.equal(executeGalacticOp(saved,'c','t','orbital_drop').ok,false);assert.deepEqual(saved.resources.c,balance);
+  saved.turn=4;assert.match(galacticOpEligibility(saved,'c','t','orbital_drop'),/available on turn 5/);
+  saved.turn=5;assert.equal(galacticOpEligibility(saved,'c','t','orbital_drop'),true);
 });

@@ -1,0 +1,28 @@
+name: Honor of Empires — Phase 9 source and artwork QA
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - '.github/workflows/hoe-phase9-visual-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make local QA checkout (source and approved web assets only; no APK)
+        run: |
+          git archive HEAD honor-of-empires/web tests > phase9-qa-source.tar
+          printf '%s\n' "$(git rev-parse HEAD)" > phase9-qa-revision.txt
+          du -sh phase9-qa-source.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase9-qa-source
+          path: |
+            phase9-qa-source.tar
+            phase9-qa-revision.txt
+          compression-level: 1
+          retention-days: 1

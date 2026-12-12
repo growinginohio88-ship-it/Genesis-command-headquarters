@@ -1,0 +1,28 @@
+name: Honor of Empires Phase 1-6 Live Acceptance
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [honor-of-empires/phase1-6-reconciled]
+jobs:
+  phase-acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare native web assets
+        run: node honor-of-empires/native/tools/prepare_www.mjs
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Live phone-sized campaign acceptance
+        run: node tests/map/phase1_6_browser_acceptance.mjs
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-acceptance-screens
+          path: phase-acceptance-evidence/

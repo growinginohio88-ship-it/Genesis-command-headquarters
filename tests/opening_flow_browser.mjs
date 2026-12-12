@@ -10,15 +10,16 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 await mkdir('opening-screens',{recursive:true});
 try{
- for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'iron',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
+ for(const [w,h,era,dated] of [[320,568,'ancient',false],[360,780,'bronze',false],[360,780,'iron',false],[780,360,'medieval',false],[430,932,'future',false],[780,360,'modern',true],[1024,600,'industrial',false],[1440,900,'renaissance',true]]){
   const tag=w+'x'+h+'-'+era;
   const page=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce'});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('failed to render'))errors.push(m.text());});
   await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'opening-screens/'+tag+'-1-title.png'});
   await page.locator('#stage [data-open="panel-new"]').click();
-  await page.locator('#era-seg [data-era="'+era+'"]').click();
+  await page.locator('#era-slider').fill(String(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(era)));
+  await page.locator('summary').filter({hasText:/^ADVANCED OPTIONS$/}).click();
   await page.locator('#density-seg [data-density="Low"]').click();
   if(dated)await page.locator('#placement-seg [data-placement="Dated"]').click();
   await page.screenshot({path:'opening-screens/'+tag+'-2-options.png'});
@@ -55,9 +56,91 @@ try{
   assert.equal(await page.locator('.opening-intro').count(),0);
   assert.equal(await page.locator('.coach').count(),0);
   assert.equal(await page.evaluate(()=>window.__ui.st.turn),0);
-  assert.equal(await page.locator('#t-end').isVisible(),true);
+  assert.equal(await page.locator('#t-play').isVisible(),true);
   await page.screenshot({path:'opening-screens/'+tag+'-6-turn-zero.png'});
-
+  // Actual gameplay panels, not just the title and starting flow.
+  assert.equal(await page.locator('.time .tbtn').count(),4);
+  const buttons=await page.locator('.time .tbtn').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {w:b.width,h:b.height,y:b.top}}));
+  assert.ok(buttons.every(b=>Math.abs(b.w-buttons[0].w)<=2&&Math.abs(b.h-buttons[0].h)<=2&&Math.abs(b.y-buttons[0].y)<=2),tag+' turn controls misaligned: '+JSON.stringify(buttons));
+  const cap=await page.evaluate(()=>window.__ui.player().capitalId);
+  await page.locator('[data-nav="cities"]').click();
+  await page.locator('#sheet-b [data-a="city-manage-quick"][data-t="'+cap+'"]').click();
+  const tabs=page.locator('#sheet-b .ctabs button');
+  assert.deepEqual(await tabs.allTextContents(),['BUILD','GARRISON','EXPAND']);
+  const tabBoxes=await tabs.evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}}));
+  assert.ok(tabBoxes.every(b=>Math.abs(b.y-tabBoxes[0].y)<=2&&Math.abs(b.w-tabBoxes[0].w)<=2),tag+' city tabs: '+JSON.stringify(tabBoxes));
+  assert.equal(await tabs.first().getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-build.png'});
+  await tabs.filter({hasText:/^GARRISON$/}).click();
+  assert.equal(await tabs.nth(1).getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-garrison.png'});
+  await tabs.filter({hasText:/^EXPAND$/}).click();
+  assert.equal(await tabs.nth(2).getAttribute('class'),'on');
+  await page.screenshot({path:'opening-screens/'+tag+'-city-expand.png'});
+  await tabs.filter({hasText:/^BUILD$/}).click();
+  await page.locator('#sheet-b [data-a="automation-management"]').click();
+  const automation=page.locator('.modal').filter({has:page.locator('[data-am="bulk-on"]')});
+  assert.ok(await automation.isVisible());assert.ok(await automation.locator('[data-am="bulk-off"]').isVisible());
+  await automation.getByRole('button',{name:'CLOSE',exact:true}).click();
+  await page.locator('#sheet-x').click();
+  await page.locator('[data-nav="military"]').click();
+  assert.equal(await page.locator('#sheet-b [data-a="open-armory"]').count(),1);
+  assert.ok(await page.locator('.phase6-army-row').first().isVisible());
+  const armyCells=await page.locator('.phase6-army-row').first().evaluate(e=>Array.from(e.children).filter(c=>c.getBoundingClientRect().width>0).map(c=>{const b=c.getBoundingClientRect();return {x:b.x,right:b.right,center:b.y+b.height/2}}));
+  assert.ok(armyCells.every((b,i)=>i===0||b.x>=armyCells[i-1].right-2),tag+' army columns overlap: '+JSON.stringify(armyCells));
+  assert.ok(armyCells.every(b=>Math.abs(b.center-armyCells[0].center)<=3),tag+' army columns misaligned: '+JSON.stringify(armyCells));
+  assert.equal(await page.locator('#sheet-tabs [data-tab="fleet"]').count(),era==='ancient'?0:1);
+  // Industrial may begin before Aviation; verify the actual researched capability, not era alone.
+  const canShowAir=await page.evaluate(async()=>{
+    const {UNIT_BY_ID}=await import('./src/data/rules.js'),{st,s}=window.__ui;
+    return st.research[s.playerId].known.includes('aviation')||Object.values(st.armies).some(a=>a.owner===s.playerId&&Object.keys(a.units||{}).some(id=>UNIT_BY_ID[id]?.air));
+  });
+  assert.equal(await page.locator('#sheet-tabs [data-tab="air"]').count(),Number(canShowAir));
+  if(era==='ancient')assert.equal(canShowAir,false);
+  await page.screenshot({path:'opening-screens/'+tag+'-military.png'});
+  await page.locator('#sheet-b [data-a="open-armory"]').click();
+  const armory=page.locator('.modal').filter({has:page.getByRole('heading',{name:'ARMORY',exact:true})});
+  assert.ok(await armory.isVisible());
+  assert.ok(!(await armory.innerText()).includes('<svg'));
+  await armory.getByRole('button',{name:'CLOSE',exact:true}).click();
+  await page.locator('#sheet-x').click();
+  for(const nav of ['research','diplomacy']){
+    await page.locator('[data-nav="'+nav+'"]').click();
+    assert.ok(!(await page.locator('#sheet-b').innerText()).includes('This panel could not be shown'));
+    await page.screenshot({path:'opening-screens/'+tag+'-'+nav+'.png'});
+    await page.locator('#sheet-x').click();
+  }
+  if (era==='future') {
+    // Explicit UI fixture only: construct the already-tested orbital edge state.
+    // The separate G07 campaigns never inject stock, technology, colonies or war.
+    const fixture=await page.evaluate(()=>{
+      const s=window.__ui.s,id=s.playerId;
+      const enemy=Object.values(s.state.civilizations).find(c=>c.alive&&!c.isPlayer&&!c.isTribe).id;
+      s.commitImmediate(d=>{
+        d.resources[id].gold=20000;d.resources[id].stone=10000;
+        d.research[id].known=[...new Set([...d.research[id].known,'orbital_mechanics','lunar_industry','fusion_drive','void_dreadnoughts','terraforming'])];
+        d.diplomacy[[id,enemy].sort().join('|')]={status:'war'};
+        const col=(body,units={})=>({body,level:3,arriveTurn:0,units});
+        d.space={...d.space,[id]:{colonies:[col('moon',{void_dreadnought:2}),col('mars')],done:[]},[enemy]:{colonies:[col('venus')],done:[]}};
+      });
+      return {id,enemy};
+    });
+    await page.locator('#hud-flag').click();
+    await page.locator('#sheet-tabs [data-tab="space"]').click();
+    const ops=page.locator('#sheet-b details').filter({has:page.locator('summary').filter({hasText:/^ORBITAL OPERATIONS$/})});
+    assert.ok(await ops.first().isVisible(), 'Orbital operations must appear for legal stationed craft');
+    await ops.first().locator('summary').click();
+    const transfer=ops.first().getByRole('button',{name:'TRANSFER',exact:true});
+    const assault=ops.first().getByRole('button',{name:'ASSAULT',exact:true});
+    assert.ok(await transfer.isVisible());assert.ok(await assault.isVisible());
+    await page.screenshot({path:'opening-screens/'+tag+'-orbital-operations.png'});
+    await transfer.click();
+    const queued=await page.evaluate(()=>window.__ui.s.pending.find(o=>o.type==='transfer_colony_force'));
+    assert.ok(queued);assert.equal(queued.bodyId,'moon');assert.equal(queued.targetBodyId,'mars');assert.equal(queued.targetCivId,fixture.id);
+    await page.evaluate(orderId=>window.__ui.s.cancel(orderId),queued.orderId);
+    assert.equal(await page.evaluate(()=>window.__ui.s.pending.some(o=>o.type==='transfer_colony_force')),false);
+    await page.locator('#sheet-x').click();
+  }
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
       const {growTalent} = await import('./src/sim/great_people.js');
@@ -68,11 +151,11 @@ try{
       });
     });
     await page.locator('#hud-flag').click();
-    await page.locator('#sheet-tabs [data-tab="society"]').click();
+    await page.locator('#sheet-tabs [data-tab="people"]').click();
     await page.locator('#talent-pool').waitFor();
     const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
     await manage.locator('summary').click();
-    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await page.locator('.gp-row [data-a="rename"]').first().isVisible());
     assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
     await manage.locator('[data-a="gov-pick"]').click();
     const picker = page.locator('.centered-chooser');
@@ -91,8 +174,15 @@ try{
     const sheet = await page.locator('#sheet-b').evaluate(e => ({scroll:e.scrollWidth, width:e.clientWidth}));
     assert.ok(sheet.scroll <= sheet.width + 2, 'court overflows mobile sheet: '+JSON.stringify(sheet));
     await page.screenshot({path:'opening-screens/'+tag+'-7-great-people.png'});
-    await page.locator('#sheet-tabs [data-tab="state"]').click();
-    await page.locator('#sheet-b [data-sub="council"]').click();
+    await page.locator('#sheet-help').click();
+    const peopleHelp=page.locator('.modal[role="presentation"],.modal').filter({has:page.getByRole('heading',{name:'GREAT PEOPLE · HELP',exact:true})});
+    assert.match(await peopleHelp.innerText(),/Base candidate growth/);
+    await peopleHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
+    await page.locator('#sheet-tabs [data-tab="council"]').click();
+    await page.locator('#sheet-help').click();
+    const councilHelp=page.locator('.modal').filter({has:page.locator('h2').filter({hasText:/ · HELP$/})});
+    assert.match(await councilHelp.innerText(),/matching trait/);
+    await councilHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     const council = await page.evaluate(async () => {
       const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
       const {st, s} = window.__ui;
@@ -101,25 +191,41 @@ try{
     const councilText = await page.locator('#sheet-b').innerText();
     assert.ok(councilText.includes(council.name.toUpperCase()));
     assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    await page.locator('#sheet-tabs [data-tab="overview"]').click();
+    const lawsButton=page.locator('#sheet-b [data-a="realm-sub"][data-sub="laws"]');
+    assert.ok(await lawsButton.isVisible(), 'Phase 8 Laws & Decrees shortcut must be in Realm Overview');
+    assert.equal(await page.locator('#sheet-tabs [data-tab="laws"]').count(),0);
+    await lawsButton.click();
+    assert.match(await page.locator('#sheet-b').innerText(),/LAWS/);
+    assert.match(await page.locator('#sheet-b').innerText(),/DECREES/);
     for (const sub of ['laws', 'decisions']) {
-      await page.locator(`[data-sub="${sub}"]`).click();
-      const categories = page.locator('[data-policy-category]');
+      const categories = page.locator(`[data-policy-category="${sub}"]`);
       await categories.selectOption({index:1});
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
+    }
+    await page.locator('#sheet-b [data-a="realm-sub"][data-sub="overview"]').click();
+    assert.ok(await page.locator('#sheet-b .phase8-economy-head [data-a="open-ledger"]').isVisible());
+    for (const res of ['manpower','influence']) {
+      const btn=page.locator('#sheet-b .kv [data-a="resource-details"][data-res="'+res+'"]');
+      assert.ok(await btn.isVisible());
+      assert.equal(await page.locator('#sheet-b .phase7-economy [data-res="'+res+'"]').count(),0);
     }
     await page.locator('[data-sub="stability"]').click();
     assert.match(await page.locator('#sheet-b').innerText(), /GOVERNING CAPACITY/);
     await page.locator('[data-sub="overview"]').click();
-    await page.locator('[data-treasury-rate="land"]').selectOption('90');
-    assert.match(await page.locator('#sheet-b').innerText(), /50% → 90%/);
-    await page.locator('#sheet-b [data-a="cancel"]').click();
-    await page.locator('[data-sub="council"]').click();
+    await page.locator('[data-a="open-ledger"]').click();
+    await page.locator('.modal [data-treasury-rate="land"]').selectOption('90');
+    assert.match(await page.locator('.modal .card').innerText(), /50% → 90%/);
+    await page.locator('.modal [data-a="cancel"]').click();
+    await page.locator('.modal [data-x="close"]').click();
+    await page.locator('#sheet-tabs [data-tab="council"]').click();
     await page.screenshot({path:'opening-screens/'+tag+'-8-council.png'});
     await page.evaluate(() => window.__ui.s.commitImmediate(st => {
       for (const turn of [25, 50, 75]) st.newsLog.push({turn, kind:'era', importance:3, text:'Court archive '+turn, civIds:[st.playerCivilizationId]});
     }));
-    await page.locator('#sheet-tabs [data-tab="era"]').click();
-    await page.locator('#sheet-b [data-sub="chronicle"]').click();
+    await page.evaluate(()=>window.__ui.closeSheet());
+    await page.locator('#campaign-menu').click();
+    await page.locator('[data-menu-action="history"]').click();
     const older = page.locator('[data-history-group="1"]');
     assert.equal(await older.locator('.item').count(), 0);
     await older.locator('summary').click();

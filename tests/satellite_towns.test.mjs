@@ -42,11 +42,11 @@ test('town sites: up to four per territory, each inside its own territory', () =
   assert.ok(named / total >= 0.8, 'most sites carry the name of a real town');
 });
 
-test('a town is founded on a road, within the city\'s means, and raises yields', () => {
+test('a town can be founded before a road, within the city\'s means, and raises yields', () => {
   const { st, pid, tid } = workingState(newGame());
   const before = territoryYield(st, tid);
   st.territories[tid].roads = 0;
-  if (T.townSites(tid)[0].r != null) assert.match(validateOrder(order(st, pid, { type: 'found_town', territoryId: tid, site: 0, focus: 'farming' }), st), /road/i);
+  assert.equal(validateOrder(order(st, pid, { type: 'found_town', territoryId: tid, site: 0, focus: 'farming' }), st), true);
   st.territories[tid].roads = 1;
   assert.equal(validateOrder(order(st, pid, { type: 'found_town', territoryId: tid, site: 0, focus: 'farming' }), st), true);
   T.applyTownOrder(st, { type: 'found_town', civId: pid, territoryId: tid, site: 0, focus: 'farming' }, {});

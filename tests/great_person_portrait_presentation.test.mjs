@@ -39,3 +39,59 @@ test('sixteen named historical portraits are distinct valid runtime assets and n
   }
   assert.equal(hashes.size,16);
 });
+
+
+test('Roman portraits are era-appropriate, reference real assets, and do not change on appointment',async()=>{
+ const {forgedPortraitFor}=await import('../honor-of-empires/web/src/ui/portrait_forge.js');
+ const civ={cultureId:'italic',people:'Mountain People',eraId:'iron'};
+ const allowed=new Set(['mountain_01','mountain_10','coastal_01','wo002_coastal','wo002_mountain']);
+ for(let i=0;i<50;i++){
+  const gp={id:'gp-'+i,name:'Marcus Fabius',cultureId:'italic',portraitEra:'iron',role:'none'};
+  const a=forgedPortraitFor(gp,civ).src;
+  assert.ok(allowed.has(a.split('/').pop().replace('.webp','')));
+  assert.equal(a,forgedPortraitFor({...gp,role:'general'},{...civ,eraId:'modern'}).src);
+  assert.ok(readFileSync('honor-of-empires/web/'+a.slice(2)).length>0);
+ }
+});
+
+
+test('fictional identity generation is deterministic and meets the requested male share', async()=>{
+ const {CULTURE_NAMES}=await import('../honor-of-empires/web/src/data/great_people.js');
+ const {generatedPersonIdentity,presentationForName}=await import('../honor-of-empires/web/src/data/person_identity.js');
+ for(const culture of Object.keys(CULTURE_NAMES)){
+  let male=0;
+  for(let seed=0;seed<1000;seed++){
+   const person=generatedPersonIdentity(culture,seed);
+   assert.ok(person.name&&!person.name.includes('undefined'),culture);
+   assert.equal(presentationForName(culture,person.name),person.portraitPresentation,culture+': '+person.name);
+   male+=person.portraitPresentation==='male'?1:0;
+   if(seed===0)assert.deepEqual(person,generatedPersonIdentity(culture,seed));
+  }
+  assert.ok(male>=850&&male<970,culture+': '+male);
+ }
+});
+
+test('new fictional portraits match authored presentation and persist across rename and appointment',async()=>{
+ const {CULTURE_NAMES}=await import('../honor-of-empires/web/src/data/great_people.js');
+ const {generatedPersonIdentity}=await import('../honor-of-empires/web/src/data/person_identity.js');
+ const {forgedPortraitFor,paintingPresentation}=await import('../honor-of-empires/web/src/ui/portrait_forge.js');
+ for(const cultureId of Object.keys(CULTURE_NAMES)){
+  for(const era of ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future']){
+   for(const presentation of ['male','female']){
+    for(let i=0;i<6;i++){
+     const identity=generatedPersonIdentity(cultureId,i,presentation);
+     assert.equal(identity.portraitPresentation,presentation,cultureId);
+     const gp={...identity,id:'test-'+i,cultureId,portraitEra:era,portraitName:identity.name,historical:false};
+     const civ={cultureId,eraId:era};
+     const art=forgedPortraitFor(gp,civ);
+     assert.equal(paintingPresentation(art.src.split('/').pop().replace('.webp','')),presentation,cultureId+' '+era);
+     const data=readFileSync('honor-of-empires/web/'+art.src.slice(2));
+     assert.equal(data.toString('ascii',8,12),'WEBP');
+     assert.deepEqual(forgedPortraitFor({...gp,name:'Renamed',role:'general'},{...civ,eraId:'future'}),art);
+    }
+   }
+  }
+ }
+ const historical={name:'Renamed',portraitName:'Marie Curie',historical:true};
+ assert.equal(forgedPortraitFor(historical,{}).src,'./src/assets/portraits/gp14_marie_curie_512x683.webp');
+});

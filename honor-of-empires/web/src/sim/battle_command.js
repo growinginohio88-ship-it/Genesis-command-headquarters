@@ -75,6 +75,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
     if (phase.tactics.includes(id)) score += 0.06;
     if (score > best + 1e-9) { tactic = id; best = score; }
   }
+  if (isFleet(army)) return { plan: 'standard', tactic }; // battle plans are land orders
   return { plan: delegatedBattlePlan(state, army, phaseId, { defending, pressure }), tactic };
 }
 
@@ -107,9 +108,13 @@ export function phaseArmyMultiplier(state, army, phaseId, { plan = null, tactic 
   const stage = phaseStage(phaseId);
   const phase = BATTLE_PHASES[stage];
   if (!phase || stage === 'engagement') return 1;
-  let mult = phaseRoleFactor(army.units, phaseId, rough);
-  mult *= 1 + (phase.plans[plan] || 0) / 100;
-  if (tactic && phase.tactics.includes(tactic)) mult *= 1.06;
+  // Fleets fight by ships and admirals: troop roles, land plans and land tactics do not apply at sea.
+  const naval = isFleet(army);
+  let mult = naval ? 1 : phaseRoleFactor(army.units, phaseId, rough);
+  if (!naval) {
+    mult *= 1 + (phase.plans[plan] || 0) / 100;
+    if (tactic && phase.tactics.includes(tactic)) mult *= 1.06;
+  }
   if (phase.commander) mult *= 1 + commanderSkill(state, army) * phase.commander / 100;
   if (army.lowSupply && stage !== 'opening') mult *= 0.93;
   return mult;

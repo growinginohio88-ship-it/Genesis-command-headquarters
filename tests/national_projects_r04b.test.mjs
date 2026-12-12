@@ -83,10 +83,25 @@ test('live campaign: projects appear in the decisions panel and AI builds some',
   const opts = { difficulty: 'Classic', aiDensity: 'Low', aiMix: 'Balanced Mix', naturalDisasters: true, wondersEnabled: true, pace: 'Standard', eventsMode: 'Standard', startingResources: 'Standard', customCapitalName: '', customColorHex: '', customFlagMotif: '', customTraits: [], startEra: 'renaissance', selectedNationId: null, people: 'Woodland People', seed: 909 };
   const pv = previewWorld(opts);
   const s = Session.newGame({ settings: opts, people: opts.people, playerName: 'R04b', homelandId: pv.eligible[0], seed: pv.seed, world: pv.world });
-  for (let i = 0; i < 15; i++) await s.endTurn();
+  const diagnostics=[];
+  for (let i = 0; i < 15; i++) {
+    const st=s.state;
+    if(i%5===0){
+      const {createSystems}=await import('../honor-of-empires/web/src/sim/systems.js');
+      const planned=createSystems().planAI(st,{expectedTurn:st.turn});
+      const summaries=Object.values(st.civilizations).filter(c=>c.alive&&!c.isPlayer&&!c.isTribe).map(c=>{
+        const res=st.resources[c.id];
+        const orders=planned.filter(o=>o.civId===c.id);
+        const available=PROJECTS_R04B.filter(d=>d.project&&validateOrder({...order(st,d.id),civId:c.id},st,[])===true).map(d=>d.id);
+        return {id:c.id,wood:Math.floor(res.wood),stone:Math.floor(res.stone),gold:Math.floor(res.gold),available,decision:orders.find(o=>o.type==='decision')?.decisionId,builds:orders.filter(o=>o.type==='build'||o.type==='found_town').length};
+      });
+      diagnostics.push({turn:i,summary:summaries.slice(0,12)});
+    }
+    const r=await s.endTurn();assert.ok(r.advanced,r.reason);
+  }
   const st = s.state;
   const built = Object.values(st.lawsAndDecisions).reduce((n, LD) => n + (LD.projects?.length || 0), 0);
-  assert.ok(built > 0, 'some AI nation built a great work');
+  assert.ok(built > 0, 'some AI nation built a great work: '+JSON.stringify(diagnostics));
   const html = decisionsPanelHtml(st, s.playerId, { probe: () => true });
   assert.match(html, /GREAT GRANARIES/); assert.match(html, /great work/);
 });

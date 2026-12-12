@@ -1,0 +1,35 @@
+name: Honor of Empires — G07 paired strategy campaigns (no APK)
+on:
+  push:
+    branches: ['honor-of-empires/phase9']
+    paths:
+      - 'tests/phase9_strategy_comparison.mjs'
+      - '.github/workflows/hoe-phase9-strategy-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        path: [economy, faith, research, military, space]
+    env:
+      HOE_STRATEGY_PATH: ${{ matrix.path }}
+      HOE_STRATEGY_TURNS: ${{ matrix.path == 'space' && '160' || '100' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare paired strategies with normal player orders
+        run: |
+          set -o pipefail
+          node --experimental-default-type=module --test tests/phase9_strategy_comparison.mjs | tee strategy-results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strategy-${{ matrix.path }}
+          path: strategy-results.log

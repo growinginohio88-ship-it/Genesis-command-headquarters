@@ -224,10 +224,11 @@ export function advanceGovernance(state, newsFn) {
     if (g.ruler) g.ruler.age += ageStep;
     for (const h of g.heirs || []) h.age += ageStep;
 
-    // meters drift toward a level set by stability (stability 70 -> 68), two points a turn
+    // Severe sustained instability can actually reach the low-meter threshold;
+    // a stable realm recovers gradually, never by more than two points per turn.
     const meter = METER_OF[g.system];
     if (meter) {
-      const target = 40 + (civ.stability ?? 60) * 0.4; const v = g[meter] ?? 70;
+      const target = 30 + clamp100(civ.stability ?? 60) * 0.6; const v = g[meter] ?? 70;
       g[meter] = clamp100(v + Math.max(-2, Math.min(2, target - v)));
     }
     g.mods = (g.mods || []).filter(m => m.until > (state.turn || 0));
@@ -246,9 +247,22 @@ export function advanceGovernance(state, newsFn) {
         if (before < 40) { addMod(state, g, 'succession_crisis', 6, { stability: -10 }); note = ' A succession crisis shakes the realm (−10 stability for 6 turns).'; }
         else if (before >= 80) { addMod(state, g, 'smooth_succession', 4, { stability: 4 }); note = ' The succession is smooth (+4 stability for 4 turns).'; }
         bump(g, meter, before < 40 ? 10 : 2);
-        if (civ.id === pid && newsFn) {
-          newsFn({ kind: 'politics', text: `${oldName} has passed. ${g.ruler.name} (${LEADER_TRAIT_BY_ID[g.ruler.traitId]?.name || ''}) ascends as the new ruler of ${civ.displayName}.${note}`, civIds: [pid], importance: 3 });
-        }
+        newsFn?.({ kind: 'politics', text: `${oldName} has passed. ${g.ruler.name} (${LEADER_TRAIT_BY_ID[g.ruler.traitId]?.name || ''}) ascends as the new ruler of ${civ.displayName}.${note}`, civIds: [civ.id], importance: civ.id === pid ? 3 : 1, public: true });
+      }
+    } else if (g.system === 'regime' || (g.system === 'galactic' && civ.government !== 'synth_collective')) {
+      // Directorate leadership changes use the existing loyalty meter and timed modifiers.
+      // A contested handover is avoidable through stable government and available loyalty actions.
+      if (g.ruler && g.ruler.age >= 68 && ((state.turn + civ.id.length) % 4 === 0 || g.ruler.age >= 76)) {
+        const oldName = g.ruler.name;
+        const before = g.blocLoyalty ?? 70;
+        const seed = Math.floor(roll(state.meta?.seed ?? '', civ.id, state.turn, 'directorate_succession') * 1000000000);
+        g.ruler = makePerson(civ, seed, 38 + seed % 15, 'ruler');
+        const contested = before < 40;
+        if (contested) addMod(state, g, 'directorate_contest', 6, { stability: -8 });
+        else if (before >= 80) addMod(state, g, 'directorate_mandate', 4, { stability: 4 });
+        bump(g, 'blocLoyalty', contested ? 8 : 2);
+        const note = contested ? ' Rival blocs contest the handover (−8 stability for 6 turns).' : before >= 80 ? ' The blocs support an orderly handover (+4 stability for 4 turns).' : '';
+        newsFn?.({ kind: 'politics', text: `${oldName} leaves office. ${g.ruler.name} takes leadership of ${civ.displayName}.${note}`, civIds: [civ.id], importance: civ.id === pid ? 3 : 1, public: true });
       }
     } else if (g.system === 'democracy') {
       if (g.electionDue && civ.id === pid && (state.turn || 0) >= (g.nextElectionTurn || 0) + 3) {
@@ -262,12 +276,9 @@ export function advanceGovernance(state, newsFn) {
           g.electionDue = true;
           if (newsFn) newsFn({ kind: 'politics', text: `National Elections are underway in ${civ.displayName}! Open Realm → Leadership to endorse a candidate.`, civIds: [pid], importance: 3 });
         } else {
-          // AI auto-elects
-          const pick = g.candidates[seed % g.candidates.length];
-          g.ruler = { id: pick.id, name: pick.name, age: pick.age, traitId: pick.traitId, role: 'ruler' };
-          g.partyId = pick.partyId;
-          g.nextElectionTurn = (state.turn || 0) + 8;
-          g.electionDue = false;
+          // Same approval, incumbency, outcome effects and cooldown as an unattended player election.
+          const result=resolveElection(state,civ,g,null);
+          newsFn?.({kind:'politics',text:result.summary,civIds:[civ.id],importance:1,public:true});
         }
       }
     }
@@ -439,4 +450,31 @@ function runAction(state, civ, g, res, action, payload) {
     return { ok: true, summary: `Five-Year Plan launched: ${names[g.fiveYearPlan] || g.fiveYearPlan} for 5 turns.` };
   }
   return { ok: false, reason: 'Unknown governance action.' };
+}
+
+
+/** Only these existing political actions may be proposed by an appointed steward.
+ * Quote on isolated government, civilization and resource records so previews cannot spend or mutate.
+ */
+export function quoteGovernanceAutomation(state,civId,action,expectedSystem){
+  const civ=state.civilizations?.[civId],res=state.resources?.[civId];
+  const system=govSystemOf(civ);
+  const allowed={dynasty:'royal_tournament',clan:'clan_assembly',democracy:'public_rally',regime:'party_purge',galactic:'party_purge'};
+  if(!civ?.alive||!res||system!==expectedSystem||allowed[system]!==action)return {ok:false,reason:'Government or action changed.'};
+  const proposal=governanceAutomationProposal(state,civId);
+  if(!proposal||proposal.action!==action)return {ok:false,reason:'Political support is no longer needed.'};
+  const draft={...state,civilizations:{...state.civilizations,[civId]:structuredClone(civ)},resources:{...state.resources,[civId]:{...res}},governance:{...state.governance}};
+  if(state.governance?.[civId])draft.governance[civId]=structuredClone(state.governance[civId]);
+  const result=runGovernanceAction(draft,civId,action);
+  if(!result.ok)return result;
+  const cost={};for(const [k,v] of Object.entries(res))if(Number.isFinite(v)&&v>(draft.resources[civId][k]??0))cost[k]=v-draft.resources[civId][k];
+  return {ok:true,cost,summary:result.summary};
+}
+export function governanceAutomationProposal(state,civId){
+  const civ=state.civilizations?.[civId],g=state.governance?.[civId];
+  if(!civ?.alive||!g||g.system!==govSystemOf(civ))return null;
+  const meter=METER_OF[g.system];
+  if((g[meter]??70)>=55&&(civ.stability??70)>=50)return null;
+  const action={dynasty:'royal_tournament',clan:'clan_assembly',democracy:'public_rally',regime:'party_purge',galactic:'party_purge'}[g.system];
+  return action?{type:'governance_action',action,system:g.system}:null;
 }

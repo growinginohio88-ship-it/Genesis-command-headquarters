@@ -129,6 +129,7 @@ for (const era of ERAS) {
     }
     for (const system of era.systems || []) {
       if (system.tech && TECH_BY_ID[system.tech]) {
+        if(TECH_BY_ID[system.tech].repeatable){assert.ok(!state.research[player.id].known.includes(system.tech),'repeatable research starts uncompleted');continue;}
         assert.ok(state.research[player.id].known.includes(system.tech),
           `the established ${era.id} system ${system.name} must be available at start`);
       }

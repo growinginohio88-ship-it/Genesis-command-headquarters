@@ -1,8 +1,8 @@
 /** Era calendar (amended decision 15). Technology moves the era; the date follows research toward the era's
  *  core (breakthrough) tech, so a nation reaches the next era on its historical date, however long that takes. */
-import { ERAS, TECHS, TECH_BY_ID, START_YEAR } from '../data/rules.js';
+import { ERAS, TECHS, START_YEAR } from '../data/rules.js';
 import { techCost } from './future.js';
-import { researchPath } from './research.js';
+import { breakthroughNeed } from './research.js';
 import { toSigned, clamp } from './util.js';
 
 export const FUTURE_END_YEAR = 2300;
@@ -15,17 +15,14 @@ export function coreTechProgress(s, civId) {
   const core = TECHS.find(t => t.era === era && t.breakthrough && t.advancesTo);
   if (!core) return null;
   const R = s.research?.[civId] ?? { known: [] };
-  let done = 0, total = 0;
-  // the whole path inside this era, whether or not it is already known
-  for (const id of researchPath({ research: { x: { known: [] } } }, 'x', core.id)) {
-    const tech = TECH_BY_ID[id];
-    if (tech.era !== era) continue;
-    const cost = techCost(s, civId, tech);
-    total += cost;
-    if (R.known?.includes(id)) done += cost;
-    else done += clamp(R.current === id ? R.progress || 0 : R.partial?.[id] || 0, 0, cost);
-  }
-  return total ? clamp(done / total, 0, 1) : 0;
+  // Count actual completed breadth, regardless of which branches the nation chooses.
+  // Old calendar only counted the shortest prerequisite path and reached a plateau
+  // before the other mandatory technologies were researched.
+  const known=new Set(R.known||[]);
+  const fraction=t=>known.has(t.id)?1:clamp((R.current===t.id?R.progress||0:R.partial?.[t.id]||0)/Math.max(1,techCost(s,civId,t)),0,1);
+  const need=Math.max(1,breakthroughNeed(era));
+  const breadth=TECHS.filter(t=>t.era===era&&!t.repeatable&&!t.breakthrough).map(fraction).sort((a,b)=>b-a).slice(0,need).reduce((sum,n)=>sum+n,0)/need;
+  return clamp(.85*breadth+.15*fraction(core),0,1);
 }
 
 /** Years the shared calendar moves this turn. The date never goes backward. */

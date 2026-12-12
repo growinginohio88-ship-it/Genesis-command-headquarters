@@ -95,8 +95,8 @@ export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   return pct;
 }
 
-/** Build or upgrade a Field Fortification directly on an owned territory (via commitImmediate). */
-export function buildFieldWork(state, civId, tid, workId) {
+/** Quote the same fortification cost used by manual, AI and delegated construction. No mutation. */
+export function quoteFieldWork(state, civId, tid, workId) {
   const w = FIELD_WORK_BY_ID[workId];
   if (!w) return { ok: false, reason: 'Unknown fortification.' };
   const t = state.territories?.[tid];
@@ -104,23 +104,25 @@ export function buildFieldWork(state, civId, tid, workId) {
   if (w.requires && !state.research?.[civId]?.known?.includes(w.requires)) {
     return { ok: false, reason: `Requires technology: ${TECH_BY_ID[w.requires]?.name || w.requires}.` };
   }
+  const level = t.fieldWorks?.[workId] || 0;
+  const maxLevel = w.maxLevel || 1;
+  if (level >= maxLevel) return { ok: false, reason: `${w.name} already at maximum level (${maxLevel}).` };
+  const cost = Object.fromEntries(Object.entries(w.cost || {}).map(([k,v]) => [k,Math.round(v*(1+level*0.45))]));
+  const res=state.resources?.[civId];
+  for(const [k,n] of Object.entries(cost)) if((res?.[k]||0)<n) return {ok:false,reason:`Need ${n} ${k}.`,cost,level};
+  return {ok:true,cost,level,maxLevel};
+}
 
+/** Build or upgrade directly, using the shared quote and charging once. */
+export function buildFieldWork(state, civId, tid, workId) {
+  const q=quoteFieldWork(state,civId,tid,workId);
+  if(!q.ok)return q;
+  const t=state.territories[tid],res=state.resources[civId],w=FIELD_WORK_BY_ID[workId];
+  for(const [k,n] of Object.entries(q.cost))res[k]-=n;
   t.fieldWorks ??= {};
-  const curLv = t.fieldWorks[workId] || 0;
-  const maxLv = w.maxLevel || 1;
-  if (curLv >= maxLv) return { ok: false, reason: `${w.name} already at maximum level (${maxLv}).` };
-
-  const res = state.resources?.[civId];
-  for (const [k, v] of Object.entries(w.cost || {})) {
-    const need = Math.round(v * (1 + curLv * 0.45));
-    if ((res?.[k] || 0) < need) return { ok: false, reason: `Need ${need} ${k}.` };
-  }
-  for (const [k, v] of Object.entries(w.cost || {})) {
-    res[k] -= Math.round(v * (1 + curLv * 0.45));
-  }
-  t.fieldWorks[workId] = curLv + 1;
-  const place = state.cities?.[tid]?.name || tid;
-  return { ok: true, summary: `${w.name}${maxLv > 1 ? ` Lv.${curLv + 1}` : ''} constructed in ${place}!` };
+  t.fieldWorks[workId]=q.level+1;
+  const place=state.cities?.[tid]?.name||tid;
+  return {ok:true,summary:`${w.name}${q.maxLevel>1?' Lv.'+(q.level+1):''} constructed in ${place}!`};
 }
 
 /** True if an army contains long-range Artillery or Siege guns capable of 1-tile distant bombardment. */
@@ -130,7 +132,7 @@ export function armyArtilleryPower(army) {
   for (const [u, n] of Object.entries(army.units)) {
     if (n <= 0) continue;
     const d = UNIT_BY_ID[u];
-    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n;
+    if (d && (d.role === 'art' || d.role === 'siege')) p += (d.attack + (d.siege || 0)) * n * Math.max(0, Math.min(1, army.hp?.[u] ?? 1));
   }
   return Math.round(p);
 }
@@ -151,7 +153,20 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   const rel = state.diplomacy?.[[civId, t.owner].sort().join('|')];
   if (rel?.status !== 'war') return { ok: false, reason: 'You must be at war with this nation.' };
 
-  if ((a.lastBarrageTurn || -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
+  if ((a.lastBarrageTurn ?? -1) >= state.turn) return { ok: false, reason: 'This army already fired an artillery barrage this turn.' };
+  // B975-05: shared territorial barrage budget, not a fresh allowance per firing army.
+  const spent = t.barrageTurn === state.turn ? Math.max(0, Number(t.barrageShare) || 0) : 0;
+  const remaining = Math.max(0, 0.26 - spent);
+  const ready = Math.max(0, Math.min(1, (a.combatResolve ?? a.morale ?? 70) / 70));
+  const fatigue = Math.max(0, Math.min(1, 1 - (a.fatigue ?? 0) / 100));
+  const effective = artP * ready * fatigue * (a.lowSupply ? 0.5 : 1);
+  const protection = 1 + Math.max(0, fieldWorkDefensePct(state, targetTid, { attackerUnits: a.units })) / 100;
+  const counter = Object.values(state.armies || {}).filter(e => e.owner === t.owner && e.territoryId === targetTid)
+    .reduce((sum, e) => sum + armyArtilleryPower(e), 0);
+  const counterMultiplier = effective / Math.max(1, effective + counter);
+  const dmgFrac = Math.min(remaining, 0.26, effective / 450 / protection * counterMultiplier);
+  // The casualty helper has a 2% minimum; reject sub-minimum fire rather than exceed the budget.
+  if (dmgFrac < 0.02) return { ok: false, reason: remaining < 0.02 ? 'This territory has reached its barrage limit this turn.' : 'Insufficient effective artillery power against this target.' };
   const res = state.resources?.[civId];
   const shellCost = Math.max(15, Math.min(75, Math.round(artP * 0.35)));
   if ((res?.gold || 0) < shellCost) return { ok: false, reason: `Need ${shellCost} Gold for munitions.` };
@@ -159,7 +174,9 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   res.gold -= shellCost;
   a.lastBarrageTurn = state.turn;
 
-  const dmgFrac = Math.min(0.26, Math.max(0.10, 0.08 + artP / 450));
+  t.barrageTurn = state.turn;
+  t.barrageShare = spent + dmgFrac;
+  const damageScale = dmgFrac / 0.26;
   let hitCount = 0;
   for (const ea of Object.values(state.armies || {})) {
     if (ea.territoryId === targetTid && ea.owner === t.owner) {
@@ -169,13 +186,13 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   }
   const city = state.cities?.[targetTid];
   if (city && !city.ruins) {
-    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(18 + artP / 20));
-    city.damage = Math.min(85, (city.damage || 0) + 10);
+    if (city.walls) city.wallHp = Math.max(0, (city.wallHp ?? 100) - Math.round(Math.min(35, 18 + effective / 20) * damageScale));
+    city.damage = Math.min(85, (city.damage || 0) + Math.round(10 * damageScale));
   }
-  if (t.fieldWorks?.trenches && artP >= 40) {
+  if (t.fieldWorks?.trenches && effective >= 40 && dmgFrac >= 0.13) {
     t.fieldWorks.trenches = Math.max(0, t.fieldWorks.trenches - 1);
   }
-  t.devastation = Math.min(80, (t.devastation || 0) + 12);
+  t.devastation = Math.min(80, (t.devastation || 0) + Math.round(12 * damageScale));
 
   const place = city?.name || targetTid;
   const summary = `Artillery Barrage from ${a.name} shelled ${place} (−${Math.round(dmgFrac * 100)}% to ${hitCount || 'garrison'}, fortifications battered).`;
