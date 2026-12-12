@@ -951,8 +951,8 @@ export function applyOrder(state, o, ctx) {
     case 'army_stop': { const a = state.armies[o.armyId]; if (civ.isPlayer) reclaimArmyCommand(state,a); a.order = null; break; }
     case 'army_move': { const a=state.armies[o.armyId]; if(civ.isPlayer&&!o.delegatedCommand) reclaimArmyCommand(state,a); a.order = { stance: o.stance, targetId: o.targetId, fate: o.fate || 'occupy', ...(o.delegatedCommand?{delegatedCommand:true}:{}) }; break; }
     case 'assign_gp': assignGreatPerson(state, o); break;
-    case 'set_army_auto': { const a=state.armies[o.armyId]; if(o.enabled){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
-    case 'set_automation': { const t = state.territories[o.territoryId]; t.automation = !!o.enabled; if (o.priorities) t.priorities = { ...o.priorities }; break; }
+    case 'set_army_auto': { const a=state.armies[o.armyId]; if(civ.isPlayer){a.automationOverride=o.inherit?null:!!o.enabled;} if(o.enabled){ a.auto=true; a.battleControl='delegate'; } else { reclaimArmyCommand(state,a); } break; }
+    case 'set_automation': { const t = state.territories[o.territoryId]; if(civ.isPlayer)t.automationOverride=o.inherit?null:!!o.enabled; t.automation = !!o.enabled; if (o.priorities) t.priorities = { ...o.priorities }; break; }
     case 'rename': {
       if (o.kind === 'civ' && o.id === o.civId) civ.displayName = o.name.trim();
       if (o.kind === 'city' && ownsT(state, o.civId, o.id)) state.cities[o.id].name = o.name.trim();
