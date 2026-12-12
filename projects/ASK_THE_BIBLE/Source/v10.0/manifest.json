@@ -1,0 +1,53 @@
+{
+  "source": "Ask_the_Bible_v10.0_Search_Integrity_Patch.html",
+  "sha256": "0b927455c3a427f38595493b25d8b9a24b523edc6ea9d9bd4b62f59d5510a4cd",
+  "bytes": 21632908,
+  "blocks": [
+    {
+      "label": "FULL_KJV_DATA",
+      "marker": "@@GENESIS_EMBED_FULL_KJV_DATA@@\n",
+      "paths": [
+        "data/FULL_KJV_DATA.gz.part01",
+        "data/FULL_KJV_DATA.gz.part02",
+        "data/FULL_KJV_DATA.gz.part03"
+      ],
+      "sha256": "7bbdc9495edfe3fa828960d27b03fb5eec106eaeed4c6163aa536434e39ad1a9",
+      "bytes": 4359340
+    },
+    {
+      "label": "STRONGS_VERSES",
+      "marker": "@@GENESIS_EMBED_STRONGS_VERSES@@\n",
+      "paths": [
+        "data/STRONGS_VERSES.gz.part01",
+        "data/STRONGS_VERSES.gz.part02",
+        "data/STRONGS_VERSES.gz.part03",
+        "data/STRONGS_VERSES.gz.part04",
+        "data/STRONGS_VERSES.gz.part05"
+      ],
+      "sha256": "268cefcbbd5f711886180f44e2a9772c6f3932451469b15eec3929d9ab2e82f0",
+      "bytes": 7032307
+    },
+    {
+      "label": "STRONGS_LEXICON",
+      "marker": "@@GENESIS_EMBED_STRONGS_LEXICON@@\n",
+      "paths": [
+        "data/STRONGS_LEXICON.gz.part01",
+        "data/STRONGS_LEXICON.gz.part02",
+        "data/STRONGS_LEXICON.gz.part03",
+        "data/STRONGS_LEXICON.gz.part04"
+      ],
+      "sha256": "62b4afcd0a8f82766cffbdcb4b96242ab0bf9dc4ad9290a34f0d75cd10714423",
+      "bytes": 9262214
+    },
+    {
+      "label": "atlas",
+      "marker": "@@GENESIS_EMBED_atlas@@\n",
+      "paths": [
+        "data/atlas.gz.part01",
+        "data/atlas.gz.part02"
+      ],
+      "sha256": "a0f4564f93aa1e03c0fcbc678c80c2dcbda155f7cb0ecbd7589605933cdca3de",
+      "bytes": 660702
+    }
+  ]
+}

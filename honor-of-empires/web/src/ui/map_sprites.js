@@ -365,6 +365,16 @@ export function aircraftSprite(civ, territoryId, units, UNIT_BY_ID) {
   const type = rank === 3 ? 'air_future_orbital' : rank === 2 ? 'air_modern_jet' : rank === 1 ? 'air_ww2_bomber' : 'air_ww2_fighter';
   return sprite('exp_05_air_orbital', artCulture(civ, territoryId), type);
 }
+/** Legacy art cultures fly the planes of the people whose old look they share. */
+const FLIGHT_CULTURE = { european: 'woodland', greco_roman: 'mountain', east_asian: 'coastal', middle_eastern: 'desert', nordic: 'arctic', mesoamerican: 'plains' };
+/** Path of a nation's flying aircraft (nose to the right, no ground), from tools/build_flight_sprites.py. */
+export function flightSpritePath(civ, territoryId) {
+  const e = eraIdx(civ?.eraId), cul = artCulture(civ, territoryId);
+  const kind = e >= 7 ? 'orbital' : e >= 6 ? 'jet' : 'prop';
+  return `${DIR}flight/${FLIGHT_CULTURE[cul] || cul}_${kind}.webp`;
+}
+/** A nation's aircraft in flight, for the animated air cover over fronts (null while loading). */
+export function flightSprite(civ, territoryId) { return fileSprite(flightSpritePath(civ, territoryId)); }
 /** Supply train behind an army that carries support companies (engineers, surgeons, machine-guns…). */
 export function supplySprite(civ, territoryId) { return sprite('exp_09_nodes_support', artCulture(civ, territoryId), 'supply_engineers', { eraId: civ?.eraId, territoryId }); }
 /** Battle fought here this turn. */

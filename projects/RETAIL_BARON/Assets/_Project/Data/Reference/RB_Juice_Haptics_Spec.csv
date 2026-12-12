@@ -1,0 +1,13 @@
+trigger,animation,squash_anticipation,fixture_idle,vfx,sfx_music,haptic_pattern,ui
+Sale complete,PayAndLeaveHappy,"0.10s crouch (Y=0.92, XZ=1.06) -> 0.14s pop (Y=1.09, XZ=0.94) -> settle",Register drawer spring + green POS pulse,VFX-01 CoinBurst,RegisterDrawer + CoinDrop A/B/C,"LIGHT_IMPACT (15ms, amp 0.45)",HUD cash counter
+Combo scan,Scan,Wrist snap + 4deg torso lean per beat,Scanner arch cyan/green pulse + belt UV scroll,VFX-02 ComboFlare,ScanBeep Step1-6,SELECTION_TICK escalated +10% per combo step (10ms),Combo meter
+Restock,Restock,0.12s box lift dip -> shelf pop-in scale 0.6->1.08->1.0,Gondola price-strip shimmer (0.4s gold sweep),VFX-03 RestockSparkle,RestockThud,"MEDIUM_IMPACT (22ms, amp 0.65)",Shelf stock pips
+Sold out,Idle,Head tilt + shoulder droop,Low-stock diamond bob (0.12m @ 1.5Hz) + price strip grey-out,VFX-04 SoldOut,UI_Error,"DOUBLE_TAP_WARN (18ms-40ms-18ms, amp 0.70)",Price strip grey-out
+Walkout,Walkout,0.15s stomp wind-up -> brisk 1.25x stride,Patience bubble red pulse (1.0->1.15 scale),VFX-05 WalkoutStorm,ShopperWalkout_Grumble,"HEAVY_THUD (35ms, amp 0.85)",Patience bubble red
+Goal complete,BaronCelebrate,0.15s knee bend -> 0.25m hop + cane twirl,All gold trim specular glint sweep,VFX-06 GoalConfetti,Sting_Goal + Baron_Chuckle,SUCCESS_CHORD (20ms-30ms-45ms ascending),GoalComplete banner
+Tier up,BaronCelebrate,0.18s deep anticipation -> 0.35m leap + hat tip,New gold inlay/trim scale-in cascade,VFX-07 TierUpFireworks,Sting_TierUp,FANFARE_BURST (30ms-25ms-30ms-60ms),Tier badge upgrade
+Rush hour,Hurry,Forward 12deg lean + 1.4x step cadence,Rush balloons sway (6deg @ 1.2Hz) + drinks fridge hum glow,VFX-08 RushHour,RushHour_Loop crossfade,RHYTHMIC_PULSE (2x 25ms),RushHour banner
+Buyout,BaronCelebrate,Cane slam anticipation -> triumphant spin,Rival storefront banner swap to Baron crest,VFX-09 BuyoutStamp,Sting_Buyout,"STAMP_SLAM (55ms, amp 1.0)",Town map card crown flag
+Franchise opened,BaronCelebrate,Ribbon-cut arm sweep + hop,Entrance doors slide open + awning bounce,VFX-06+VFX-07,Sting_Franchise,SUCCESS_CHORD + STAMP_SLAM,FranchiseOpened banner
+Shopper enters,Walk,Door threshold step-in,Sliding glass doors open (0.85m X-travel) + plants subtle sway (2deg @ 0.7Hz),Door marker,DoorChime,NONE (ambient),—
+Department unlock,BrowseAndPick,Padlock pop-off + shelf reveal,Dept sign unlock flash + floor decal glow,VFX-03,UI_Purchase,MEDIUM_IMPACT + LIGHT_SPARKLE (25ms-20ms-15ms),DepartmentUnlocked banner
