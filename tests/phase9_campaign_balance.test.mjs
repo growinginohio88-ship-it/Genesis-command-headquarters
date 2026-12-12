@@ -17,6 +17,7 @@ for (const [index,era] of ERAS.entries()) {
     const pv=previewWorld(settings);
     assert.ok(pv.eligible.length);
     let s=Session.newGame({settings,people:settings.people,playerName:'Phase 9 campaign '+era.id,homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+    let corruptionSamples=0,corruptionSum=0,peakCorruption=0,scandals=0,reformOrders=0,stableRisk=0,unstableRisk=0;
     let resourceDeficits=0, peakMobilizationShare=0, minPopulation=Infinity, maxPopulation=0;
     let exileTurns=0,firstDefeat=null,firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0,eraTransitions=[],lastEra=s.state.civilizations[s.playerId].eraId,researchOrders=0;
     for(let turn=1;turn<=turns;turn++){
@@ -44,6 +45,16 @@ for (const [index,era] of ERAS.entries()) {
           }
         }
       }
+      for(const c of Object.values(st.civilizations)){
+        if(c.corruption){
+          const lv=c.corruption.level;assert.ok(Number.isFinite(lv)&&lv>=0&&lv<=100,c.id+' corruption out of bounds');
+          if(c.alive&&!c.isTribe){corruptionSamples++;corruptionSum+=lv;peakCorruption=Math.max(peakCorruption,lv);}
+          if(c.corruption.lastScandal===st.turn-1||c.corruption.lastScandal===st.turn)scandals++;
+          if(c.alive&&c.stability>=75)stableRisk+=lv;
+          if(c.alive&&c.stability<40)unstableRisk+=lv;
+        }
+        for(const [k,v] of Object.entries(st.lawsAndDecisions?.[c.id]?.lastUsed||{}))if(k.startsWith('integrity_')&&v===st.turn-1)reformOrders++;
+      }
       const player=st.civilizations[s.playerId], stock=st.resources[s.playerId];
       if(player?.alive && stock){
         const population=peopleOf(st,s.playerId);
@@ -68,10 +79,11 @@ for (const [index,era] of ERAS.entries()) {
         assert.ok(loaded.session,loaded.error);
         assert.equal(loaded.session.state.turn,turn);
         assert.deepEqual(loaded.session.state.resources,st.resources);
+        assert.deepEqual(Object.fromEntries(Object.entries(loaded.session.state.civilizations).map(([id,c])=>[id,c.corruption||null])),Object.fromEntries(Object.entries(st.civilizations).map(([id,c])=>[id,c.corruption||null])));
         assert.deepEqual(Object.fromEntries(Object.entries(loaded.session.state.territories).map(([id,t])=>[id,t.owner])),Object.fromEntries(Object.entries(st.territories).map(([id,t])=>[id,t.owner])));
         s=loaded.session;
       }
     }
-    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,resourceDeficits,peakMobilizationShare,minPopulation:Number.isFinite(minPopulation)?minPopulation:null,maxPopulation,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
+    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,resourceDeficits,corruption:{mean:corruptionSamples?corruptionSum/corruptionSamples:0,peak:peakCorruption,scandals,reformOrders,stableRisk,unstableRisk},peakMobilizationShare,minPopulation:Number.isFinite(minPopulation)?minPopulation:null,maxPopulation,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
   });
 }

@@ -32,7 +32,7 @@ function metrics(s){
  const owned=Object.values(st.territories).filter(t=>t.owner===id);
  const cities=Object.entries(st.cities).filter(([tid])=>st.territories[tid]?.owner===id).map(([,x])=>x);
  return {turn:st.turn,alive:c.alive,era:c.eraId,territories:owned.length,population:owned.reduce((n,t)=>n+(t.pop||0),0),
-  stability:c.stability,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:structuredClone(r),
+  stability:c.stability,corruption:c.corruption?.level??0,corruptionScandal:c.corruption?.scandal||null,faith:c.faith,unity:c.faith?religiousUnity(st,id):null,resources:structuredClone(r),
   budget:c.alive?(()=>{const y=realmYield(st,id);return {income:y.gold,upkeep:y.upkeepGold,net:y.gold-y.upkeepGold,trade:y.trade};})():null,
   techs:st.research[id]?.known?.length||0,rpPerTurn:c.alive?researchPointsPerTurn(st,id,realmYield(st,id)):0,exile:c.exile?structuredClone(c.exile):null,returnHistory:c.lastReturnToEarth||null,buildings:cities.flatMap(x=>x.buildings||[]),
   armyUnits:Object.values(st.armies).filter(a=>a.owner===id).reduce((n,a)=>n+Object.values(a.units||{}).reduce((a,b)=>a+b,0),0),
