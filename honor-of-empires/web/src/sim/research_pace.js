@@ -8,9 +8,9 @@ export function medianResearchEra(state) {
 /** Preserve soft catch-up, but never punish a nation for earning a technological lead. */
 export function researchPaceMultiplier(state, civId, median = medianResearchEra(state)) {
   const civ = state.civilizations?.[civId];
-  if (!civ || civ.isTribe) return 1;
+  if (!civ) return 1;
   const gap = Math.max(0, median - (ERA_BY_ID[civ.eraId]?.index ?? 0));
-  return 1 + Math.min(0.6, gap * 0.2);
+  return 1 + Math.min(civ.isTribe ? 0.4 : 0.6, gap * 0.2);
 }
 
 /** Phase 6: era-scaled RP production; diminishing returns reward science,

@@ -82,7 +82,7 @@ export const INDUSTRIAL_DOCTRINES = {
   modern_joint: {id:'modern_joint',era:6,requires:['combined_arms','modern_logistics'],name:'Joint Operations',icon:'⚑',desc:'Armor and infantry +22% strength; upkeep −8%.',effects:{role_armor:22,role_inf:22,upkeepPct:-8},roleBias:{armor:1.3,inf:1.3}},
   modern_precision: {id:'modern_precision',era:6,requires:['precision_munitions'],name:'Precision Warfare',icon:'⌖',desc:'Artillery +23% strength; air power +22%.',effects:{role_art:23,airPct:22},roleBias:{art:1.5}},
   future_networked: {id:'future_networked',era:7,requires:['neural_command'],name:'Networked Warfare',icon:'⚑',desc:'Infantry and armor +25% strength.',effects:{role_inf:25,role_armor:25},roleBias:{inf:1.3,armor:1.3}},
-  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +25%.',effects:{defensePct:25},roleBias:{inf:1.2}},
+  future_defense: {id:'future_defense',era:7,requires:['energy_shields'],name:'Shielded Defense',icon:'🛡',desc:'Defense +30%; battle casualties −15%.',effects:{defensePct:30},casualtyMult:0.85,roleBias:{inf:1.2}},
 
   trench_attrition: {
     id: 'trench_attrition', era:5,

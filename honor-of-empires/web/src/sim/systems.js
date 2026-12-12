@@ -101,6 +101,20 @@ function resolveOrders(s, orders) {
   }
 }
 
+/** Cultural identity lags political/economic integration. Only occupied land is eligible;
+ * settled diverse core land and old fully integrated saves are not silently converted.
+ * Optional progress is keyed to the current owner and capital culture, resetting after transfer. */
+export function advanceCulturalIntegration(state,t,integrationRate) {
+  const civ=state.civilizations?.[t.owner], culture=state.territories?.[civ?.capitalId]?.cultureId;
+  if(!culture||!t.cultureId||t.cultureId===culture||t.id===civ.capitalId){delete t.culturalIntegration;return false;}
+  let record=t.culturalIntegration;
+  if(record?.owner!==t.owner||record?.culture!==culture){delete t.culturalIntegration;return false;}
+  if((t.integration??100)<100||t.revolt||state.cities?.[t.id]?.siege)return false;
+  const step=Math.max(0,Math.min(12,4*Math.max(0,integrationRate)/BALANCE.integrationPerYear*paceMult(state)*occupationRecoveryMultiplier(state,t)));
+  record.progress=Math.min(100,(Number(record.progress)||0)+step);
+  if(record.progress<100)return false;
+  t.cultureId=culture;delete t.culturalIntegration;return true;
+}
 /* ---------- 5. civilization and city updates: population, integration, stability, tribes, Great People ---------- */
 function civilizationAndCityUpdates(s) {
   const y = years(s); const r = rngOf(s);
@@ -119,15 +133,21 @@ function civilizationAndCityUpdates(s) {
       if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
       const siegePenalty = city?.siege && rate > 0 ? 0.5 : 1;
       t.pop = logistic(t.pop, cap, rate * siegePenalty, y);
-      if ((t.integration ?? 100) < 100) {
+      if ((t.integration ?? 100) < 100 || t.culturalIntegration) {
         const garrisonPower = unitCount(s.cities[t.id]?.garrison) + (armyMen.get(`${t.id}|${t.owner}`) || 0);
         const per = BALANCE.integrationPerYear + (cm.integration || 0) + (tm.integration || 0) + Math.min(2, garrisonPower * 0.15) + (t.roads >= 2 ? RAIL.integration : t.roads > 0 ? ROAD.integration : 0);
         // Review: integration is a rate per simulated year (BALANCE.integrationPerYear), so it uses years, not the economy pace;
         // otherwise a later-era conquest settled in two or three monthly turns and occupation never mattered.
         // Ancient and Bronze turns span 5-10 years; capping the occupation clock keeps a conquest restless for about a dozen turns.
         const occupationYears = Math.min(y, BALANCE.integrationYearsCap * paceMult(s));
-        t.integration = Math.min(100, t.integration + Math.max(0,per) * occupationYears * occupationRecoveryMultiplier(s,t));
-        if (t.integration >= 100) { t.cultureId = s.territories[s.civilizations[t.owner].capitalId]?.cultureId ?? t.cultureId; news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 }); }
+        const culture=s.territories[s.civilizations[t.owner].capitalId]?.cultureId;
+        if((t.integration??100)<100){
+          if(culture&&t.cultureId&&culture!==t.cultureId&&!t.culturalIntegration)t.culturalIntegration={owner:t.owner,culture,progress:0};
+          t.integration = Math.min(100, t.integration + Math.max(0,per) * occupationYears * occupationRecoveryMultiplier(s,t));
+          if (t.integration >= 100) news(s)({ kind: 'integration', text: `${terr(t.id).name} is fully integrated into ${s.civilizations[t.owner].displayName}.`, civIds: [t.owner], territoryId: t.id, importance: s.civilizations[t.owner].isPlayer ? 1 : 0 });
+        }else if(advanceCulturalIntegration(s,t,per)){
+          news(s)({kind:'integration',text:`${terr(t.id).name} gradually adopts the culture of ${s.civilizations[t.owner].displayName}.`,civIds:[t.owner],territoryId:t.id,importance:s.civilizations[t.owner].isPlayer?1:0});
+        }
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
       const c = s.cities[t.id];
@@ -1787,6 +1807,9 @@ export function capture(s, t, newOwner, fate = 'occupy', r) {
   if (t.priorities) t.priorities = null;
   if (t.colony) t.colony = newOwner; // a captured colony stays a colony, of its new master
   t.integration = startingIntegration;
+  delete t.culturalIntegration;
+  const targetCulture=s.territories[newCiv?.capitalId]?.cultureId;
+  if(targetCulture&&t.cultureId&&targetCulture!==t.cultureId)t.culturalIntegration={owner:newOwner,culture:targetCulture,progress:0};
   delete t.revoltRisk;
   delete t.autonomyUntil;
   if (claimed) t.integration = Math.min(100, t.integration + CLAIM_RULES.integrationBonus); // land we had a claim on settles faster
