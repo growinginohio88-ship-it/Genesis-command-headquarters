@@ -396,3 +396,15 @@ html #game.imperial-prototype .map-ctl #f-home:active{filter:brightness(1.2)}
 #game .phase102-gp-stats span{font-size:11px;display:block;color:#493525}
 #game .phase102-gp-stats meter{width:100%;height:8px;display:block}
 #game .phase102-law-categories{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+
+/* Phase 10.2 functional cards and compact mobile command controls. */
+#game .phase102-mission,#game .phase102-law-card{display:flex;align-items:center;gap:8px;background:#f4e5c9;color:#39291e;border:1px solid #b89a68;border-radius:5px;padding:8px;margin:5px 0}
+#game .phase102-mission .main{flex:1;min-width:0;display:grid;gap:5px}
+#game .phase102-mission small{color:#503b28;font-size:11px}
+#game .phase102-person{background:#f4e5c9;color:#36271a;border:1px solid #b89a68;border-radius:4px;padding:4px;margin:4px 0}
+#game .phase102-person summary{cursor:pointer;display:flex;align-items:center;gap:7px;min-width:0}
+#game .phase102-person .main{min-width:0;flex:1}
+#game .phase102-orders-panel .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px}
+#game .phase102-orders-panel .acts .act{min-height:35px;white-space:normal}
+#game .phase102-vic-emblem{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(140deg,#654b30,#32241b);color:#ffebbf;border:1px solid #b39455;box-shadow:inset 0 1px 1px #fff3;font-size:18px}
+#game.imperial-prototype .sheet #sheet-b :is(.phase102-hero,.phase102-hq-head) span{color:#fff5dc}
