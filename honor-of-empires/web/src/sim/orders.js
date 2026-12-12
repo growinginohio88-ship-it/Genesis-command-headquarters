@@ -235,9 +235,10 @@ function validateBody(o, state, civ, dup) {
     case 'transform': return canTransform(state, o.civId, o.nodeId);
     case 'set_faith': {
       const f = FAITH_BY_ID[o.faithId]; if (!f) return 'Unknown faith';
-      if (!knows(state, o.civId, 'polytheism') && !(f.requires && knows(state, o.civId, f.requires))) return 'A state faith requires Polytheism or the faith\'s own teaching'; // R07: technology decides
+      const foundingFaith=civ.isPlayer&&civ.eraId==='ancient'&&!civ.faith&&f.eraIndex===0&&f.folk;
+      if (!foundingFaith && !knows(state, o.civId, 'polytheism') && !(f.requires && knows(state, o.civId, f.requires))) return 'A state faith requires Polytheism or the faith\'s own teaching'; // R07: technology decides
       if (civ.faith === o.faithId) return 'Already your faith';
-      { const ok = faithAvailable(state, o.civId, o.faithId); if (ok !== true) return ok; }
+      if (!foundingFaith) { const ok = faithAvailable(state, o.civId, o.faithId); if (ok !== true) return ok; }
       if (civ.faith && civ.faithChangedTurn != null && state.turn - civ.faithChangedTurn < FAITH_RULES.changeCooldown) return `The faith may change again on turn ${civ.faithChangedTurn + FAITH_RULES.changeCooldown}`;
       return dup(() => true) ? 'Already ordered' : true;
     }
