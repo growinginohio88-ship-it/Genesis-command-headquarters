@@ -160,6 +160,7 @@ export class GameUI {
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     this.bind();
+    this.initMapCommand();
     // keep the map buttons clear of the HUD, which wraps to several rows in portrait
     const hud = root.querySelector('.hud-top');
     const place = () => { const r = hud.getBoundingClientRect(); const b = Math.round(r.bottom - root.getBoundingClientRect().top); root.style.setProperty('--hud-b', `${b}px`); for (const el of root.querySelectorAll('.map-ctl, .modes, .campaign-shortcuts')) el.style.top = `${b + 8}px`; };
@@ -202,6 +203,7 @@ export class GameUI {
     if (this.root.querySelector('.campaign-menu-flyout')) { this.closeCampaignMenu(); return true; }
     if (this.root.querySelector('.tpop-bg')) { this.closeTechPop(); return true; }
     if (this.targeting) { this.cancelTargeting(); return true; }
+    if(this.mapCommand&&!this.panel){this.clearMapCommand();this.map.selectedArmy=null;this.map.selected=null;this.map.invalidate();return true;}
     if (this.panel) { this.closeSheet(); return true; }
     this.gameMenu();
     return true;
@@ -318,6 +320,7 @@ export class GameUI {
     const snap = this.s.snapshot;
     this.map.setState(snap.state, snap.pendingOrders);
     this.map.setIntelligence(this.s.updateIntelligence());
+    this.renderMapCommand?.();
     this.syncMusic();
     this.renderHud();
     this.checkAmbitions();
@@ -651,13 +654,14 @@ export class GameUI {
     this.$('modes').hidden = true;
     if (this.targeting?.fleet && tid && !this.targeting.valid.has(tid) && !isZone(tid)) tid = zonesOf(tid).find(z => this.targeting.valid.has(z)) ?? tid;
     if (this.targeting) { if (tid && this.targeting.valid.has(tid)) this.issueMove(tid); else if (tid) this.toast('Not a valid destination for this command.', true); return; }
-    if (!tid) { this.map.selected = null; this.map.dirty = true; return; }
+    if (!tid) { this.clearMapCommand(); this.map.selected = null; this.map.selectedArmy = null; this.map.dirty = true; this.map.invalidate(); return; }
     if (cands && cands.length > 1) { cands = cands.filter(id => this.map.isVisible(id)); if (cands.length > 1) { this.chooser(cands); return; } if (cands.length === 1) tid = cands[0]; }
     if (!this.map.isVisible(tid)) { this.fogNote(tid); return; }
     this.selectTerritory(tid);
   }
   /** A tap on land out of sight: what the player remembers of it, or that it is unknown. */
   fogNote(tid) {
+    this.clearMapCommand();
     this.map.selected = null; this.map.dirty = true;
     if (!this.map.isExplored(tid)) { this.toast('Unexplored land. Send an army, horsemen or scouts, or exchange maps with a neighbour.'); return; }
     const k = this.map.knownTerritory(tid) || {}, owner = k.owner ? this.st.civilizations[k.owner]?.displayName : null;
@@ -671,14 +675,17 @@ export class GameUI {
     c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); this.selectTerritory(b.dataset.id); });
     this.root.append(c); setTimeout(() => { const off = (e) => { if (!c.contains(e.target)) { c.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
   }
-  selectTerritory(tid) { this.map.selected = tid; this.map.selectedArmy = null; this.map.dirty = true; this.selTerr = tid; this.openPanel('territory'); }
+  selectTerritory(tid) { this.clearMapCommand(); this.map.selected = tid; this.map.selectedArmy = null; this.map.dirty = true; this.selTerr = tid; this.openPanel('territory'); }
   onArmyTap(armyId) {
     const a = this.st.armies[armyId]; if (!a) return;
     if (this.targeting) { this.onMapTap(a.territoryId); return; }
     this.map.selectedArmy = armyId; this.map.selected = a.territoryId; this.map.dirty = true;
-    this.selArmy = armyId; this.tab.army='roster'; this.openPanel('army');
+    this.selArmy = armyId; this.tab.army='roster';
+    if(a.owner===this.s.playerId){this.showMapCommand('army',armyId);return;}
+    this.clearMapCommand();this.openPanel('army');
   }
   startTargeting(armyId, stance, fate = 'occupy') {
+    this.clearMapCommand();
     const st = this.st, a = st.armies[armyId], pid = this.s.playerId;
     const valid = new Set();
     if (isFleet(a)) {
@@ -726,8 +733,134 @@ export class GameUI {
   showBanner(text, onCancel) { this.hideBanner(); const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = `${esc(text)} <button class="act">CANCEL</button>`; b.querySelector('button').onclick = onCancel; this.root.append(b); this.bannerEl = b; }
   hideBanner() { this.bannerEl?.remove(); this.bannerEl = null; }
 
+  /* ---------- contextual campaign command: map selection, not a modal ---------- */
+  initMapCommand() {
+    const style=document.createElement('style');
+    style.textContent='.mc-overlay{position:absolute;inset:0;pointer-events:none;z-index:17;--mc-edge:#bf9b5b;--mc-ink:#f6e8c8;--mc-a:#493b2b;--mc-b:#191a1b}.mc-overlay[hidden],.mc-arch[hidden]{display:none!important}.mc-bar,.mc-arch button{pointer-events:auto}.mc-bar{position:absolute;left:6px;right:6px;display:flex;flex-direction:column-reverse;max-height:min(42%,174px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--mc-edge);border-radius:7px;background:linear-gradient(160deg,var(--mc-a),var(--mc-b));box-shadow:0 3px 12px #000a;padding:3px;gap:3px;color:var(--mc-ink)}.mc-row{display:grid;grid-template-columns:minmax(34px,1.3fr) minmax(28px,.75fr) repeat(10,minmax(0,1fr)) minmax(28px,.75fr);gap:3px;min-height:42px;flex:none}.mc-row button,.mc-row .mc-slot{position:relative;min-width:0;min-height:42px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--mc-edge);border-radius:4px;background:linear-gradient(135deg,var(--mc-a),var(--mc-b));color:var(--mc-ink);padding:0;box-shadow:inset 0 0 0 1px #0005}.mc-row button:active,.mc-arch button:active{filter:brightness(1.4)}.mc-row .mc-empty{opacity:.35;border-style:dashed}.mc-row .mc-image{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}.mc-row .mc-caption{position:absolute;left:0;right:0;bottom:0;background:#101518df;padding:2px 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:8px;color:#fff}.mc-row .mc-health{position:absolute;bottom:0;left:0;height:3px;background:#79bf82;box-shadow:0 1px 1px #000}.mc-row .mc-caption:has(+.mc-health){bottom:3px}.mc-row .mc-arrow{flex-direction:column;font:bold 12px Georgia,serif;line-height:1;gap:2px}.mc-row .mc-plus{color:#83d399}.mc-arch{position:absolute;width:0;height:0;pointer-events:none}.mc-arch button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--mc-edge);background:radial-gradient(circle at 30% 18%,var(--mc-a),var(--mc-b));box-shadow:0 3px 8px #000b,inset 0 0 0 2px #0005;color:var(--mc-ink);padding:5px;touch-action:manipulation}.mc-arch button:disabled{opacity:.45}.mc-arch svg,.mc-row svg{width:100%;height:100%;max-width:32px;max-height:32px}.mc-arch small{position:absolute;top:100%;left:50%;transform:translateX(-50%);font:bold 9px system-ui,sans-serif;color:#fff;background:#12171ce8;border-radius:3px;white-space:nowrap;padding:1px 4px;text-shadow:0 1px #000}.mc-overlay[data-era=bronze]{--mc-edge:#c4925e;--mc-a:#67472d;--mc-b:#241a16}.mc-overlay[data-era=iron]{--mc-edge:#c3ab79;--mc-a:#4b5156;--mc-b:#24262b}.mc-overlay[data-era=medieval]{--mc-edge:#d0ad66;--mc-a:#5d2626;--mc-b:#211b1b}.mc-overlay[data-era=renaissance]{--mc-edge:#e2c586;--mc-a:#344052;--mc-b:#161f29}.mc-overlay[data-era=industrial],.mc-overlay[data-era=world_wars]{--mc-edge:#a5ad9b;--mc-a:#444f42;--mc-b:#1b2220}.mc-overlay[data-era=modern]{--mc-edge:#92b6c6;--mc-a:#304658;--mc-b:#16212d}.mc-overlay[data-era=future]{--mc-edge:#74d9e1;--mc-a:#1f4c60;--mc-b:#101f32}@media(max-width:480px){.mc-bar{left:2px;right:2px;padding:2px}.mc-row{gap:1px;grid-template-columns:32px 24px repeat(10,minmax(0,1fr)) 24px;min-height:38px}.mc-row button,.mc-row .mc-slot{min-height:38px}.mc-arch button{width:40px;height:40px}.mc-row .mc-caption{font-size:7px}}';
+    this.root.append(style);
+    const overlay=document.createElement('div');overlay.className='mc-overlay';overlay.hidden=true;overlay.innerHTML='<div class="mc-arch"></div><section class="mc-bar" aria-label="Selected formation or city"></section>';
+    this.root.append(overlay);this.mcOverlay=overlay;this.mcBar=overlay.querySelector('.mc-bar');this.mcArch=overlay.querySelector('.mc-arch');
+    overlay.addEventListener('click',e=>{const b=e.target.closest('[data-mc]');if(!b||b.disabled)return;e.stopPropagation();this.mapCommandAction(b.dataset.mc,b.dataset.id);});
+    const tap=this.map.handleTap.bind(this.map);
+    this.map.handleTap=(x,y)=>{
+      const p=this.map.pickAt(x,y),hit=p?.sprite;
+      if(!this.targeting&&hit&&['city','city_open'].includes(hit.kind)&&this.st.territories?.[hit.tid]?.owner===this.s.playerId&&this.st.cities?.[hit.tid]){
+        this.map.clearCityFocus();this.map.hideInfo();this.map.selected=hit.tid;this.map.selectedArmy=null;this.map.invalidate();this.showMapCommand('city',hit.tid);return;
+      }
+      if(!this.targeting&&!p?.armyId)this.clearMapCommand();
+      tap(x,y);
+    };
+    const draw=this.map.draw.bind(this.map);
+    this.map.draw=(...args)=>{const out=draw(...args);this.positionMapCommand();return out;};
+  }
+  mapCommandIcon(action) {
+    // Dedicated engraved command emblems; distinct geometry for each action, with era materials from CSS.
+    const shapes={
+      move:'<path d="M5 23L26 8 23 17 31 17 31 22 15 22 15 28Z"/><path d="M5 30H26M8 27H16" fill="none"/>',
+      attack:'<path d="M5 4L15 10 26 26 22 30 8 16Z M31 4L21 10 10 26 14 30 28 16Z"/><path d="M5 24L13 32M23 32L31 24" fill="none"/>',
+      defend:'<path d="M18 3L31 8 29 21Q27 28 18 33 9 28 7 21L5 8Z"/><path d="M18 7V28M10 12H26" fill="none"/>',
+      raid:'<path d="M19 3Q31 12 25 20 34 17 30 26 25 34 15 32 3 30 6 19 8 15 13 11 11 22 17 21 22 14 19 3Z"/><path d="M17 29Q12 23 19 20 25 26 17 29" fill="#30241e"/>',
+      manage:'<circle cx="15" cy="14" r="10" fill="none" stroke-width="3"/><circle cx="15" cy="14" r="6" fill="#9bb6be" fill-opacity=".4"/><path d="M23 22L32 31 28 35 19 26Z"/>',
+      patrol:'<path d="M4 17L18 6 32 17 18 29Z"/><circle cx="18" cy="17" r="5" fill="#26363b"/><path d="M4 32H32" fill="none"/>',
+      blockade:'<path d="M3 25L7 31H29L33 25Z M10 20H26L24 24H12Z M17 4H20V19H17Z"/><path d="M4 10H32M8 7V13M28 7V13" fill="none"/>',
+      rebase:'<path d="M18 3L21 12 31 20 31 23 21 20 21 29 26 33 18 31 10 33 15 29 15 20 5 23 5 20 15 12Z"/>',
+      superiority:'<path d="M18 3L21 12 33 21 21 19 18 32 15 19 3 21 15 12Z"/><path d="M6 7L11 12M30 7L25 12" fill="none"/>',
+      cas:'<path d="M18 4L21 12 33 21 21 18 18 28 15 18 3 21 15 12Z"/><circle cx="18" cy="29" r="5" fill="none"/>',
+      bombing:'<path d="M17 5L20 12 25 14 22 20 24 26 18 33 12 26 14 20 11 14 16 12Z"/><path d="M5 28H10M26 28H31" fill="none"/>',
+      build:'<path d="M5 28V17L18 6 31 17V28Z"/><path d="M3 28H33M12 28V18H24V28M18 6V2" fill="none"/>',
+      recruit:'<path d="M5 30V24Q18 14 31 24V30Z"/><path d="M11 17V11Q18 3 25 11V17Z"/><path d="M8 17H28M18 8V17" fill="none"/>',
+      expand:'<path d="M5 28H31V33H5Z M8 19H28V24H8Z M12 10H24V15H12Z M18 2L24 8H12Z"/>',
+      govern:'<path d="M4 12L18 4 32 12Z M6 28H30V32H6Z M9 15H13V26H9Z M16 15H20V26H16Z M23 15H27V26H23Z"/>',
+      vacant:'<path d="M8 32V27Q18 17 28 27V32Z"/><circle cx="18" cy="12" r="7"/>'
+    };
+    return '<svg viewBox="0 0 36 36" aria-hidden="true"><g fill="var(--mc-edge)" stroke="var(--mc-ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">'+(shapes[action]||shapes.manage)+'</g></svg>';
+  }
+  clearMapCommand(){this.mapCommand=null;if(this.mcOverlay)this.mcOverlay.hidden=true;}
+  showMapCommand(kind,id){
+    if(this.panel)this.closeSheet(true);
+    this.mapCommand={kind,id,expanded:false,support:false};this.renderMapCommand();this.map.invalidate();
+  }
+  renderMapCommand(){
+    const ctx=this.mapCommand;if(!ctx||!this.mcOverlay)return;
+    const st=this.st,pid=this.s.playerId,civ=this.player(),army=ctx.kind==='army'?st.armies[ctx.id]:null,city=ctx.kind==='city'?st.cities[ctx.id]:null;
+    if(army?army.owner!==pid:!city||st.territories[ctx.id]?.owner!==pid){this.clearMapCommand();return;}
+    this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
+    const war=Object.values(st.civilizations).some(c=>c.id!==pid&&atWar(st,pid,c.id));
+    const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
+    let actions=army?(air?[['rebase','Rebase'],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing']]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),['govern','Govern'],['manage','Manage']];
+    this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
+    const roman=n=>{let v=n,out='';for(const [k,l] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(v>=k){out+=l;v-=k;}return out;};
+    const slot=(image,label,action,id,health)=>'<button class="mc-slot" data-mc="'+action+'" data-id="'+esc(id||'')+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><img class="mc-image" src="'+esc(image)+'" alt=""><span class="mc-caption">'+esc(label)+'</span>'+(health===undefined?'':'<i class="mc-health" style="width:'+Math.max(0,Math.min(100,health))+'%"></i>')+'</button>';
+    const empty='<span class="mc-slot mc-empty" aria-hidden="true"></span>';
+    const officer=(gp,action,label)=>'<button data-mc="'+action+'" title="'+esc(gp?.name||label)+'" aria-label="'+esc(gp?.name||label)+'">'+(gp?'<img class="mc-image" src="'+esc(portraitArt(gp,civ))+'" alt="">':this.mapCommandIcon('vacant'))+'<span class="mc-caption">'+esc(gp?.name||label)+'</span></button>';
+    const row=(head,num,items,expand,plus)=>'<div class="mc-row">'+head+(expand?'<button class="mc-arrow" data-mc="expandRows" aria-expanded="'+ctx.expanded+'" aria-label="Expand command rows">'+(ctx.expanded?'⌄':'⌃')+'<b>'+num+'</b></button>':'<span class="mc-slot">'+num+'</span>')+items.concat(Array(Math.max(0,10-items.length)).fill(empty)).join('')+(plus?'<button class="mc-arrow mc-plus" data-mc="supportRows" aria-expanded="'+ctx.support+'" aria-label="Support units">'+(ctx.support?'⌄':'⌃')+'<b>+</b></button>':'<span></span>')+'</div>';
+    const chunks=items=>{const r=[];for(let i=0;i<items.length;i+=10)r.push(items.slice(i,i+10));return r;};
+    let rows=[];
+    if(army){
+      const unitSlots=(units,support)=>Object.entries(units||{}).flatMap(([u,n])=>{const d=UNIT_BY_ID[u];if(!d||isSupportUnit(u)!==support)return [];const unique=uniqueUnitFor(st,pid,u);return Array.from({length:Math.max(0,Math.floor(n))},()=>slot(unitCardArt(d,civ,unique),unique?.name||d.name,'unit',u,Math.round((army.hp?.[u]??1)*100)));});
+      const groups=commandGroups(st,army),all=unitSlots(army.units,false),support=unitSlots(army.units,true),main=st.greatPeople[army.generalId],canExpand=groups.length>1||all.length>10;
+      const lead=officer(main,'officer',fleet?'Admiral':air?'Commander':'General');
+      rows.push(row(lead,'I',ctx.expanded?unitSlots(groups[0]?.units||army.units,false).slice(0,10):all.slice(0,10),canExpand,support.length>0));
+      if(ctx.expanded){
+        const gList=groups.length?groups:[{officerId:army.generalId,units:army.units}];
+        gList.forEach((g,i)=>{const parts=chunks(unitSlots(g.units,false));if(i===0)parts.shift();else if(!parts.length)parts.push([]);parts.forEach((items,j)=>rows.push(row(officer(st.greatPeople[g.officerId],'organization',i?'Unassigned':'Command'),roman(i+1)+(j||i===0?'·'+(i===0?j+2:j+1):''),items,false,false)));});
+      }
+      if(ctx.support)for(const items of chunks(support))rows.push(row(officer(null,'organization','Support'),'+',items,false,false));
+    }else{
+      const gov=st.greatPeople[st.territories[ctx.id]?.governorId],buildings=(city.buildings||[]).filter(u=>BUILDING_BY_ID[u]).map(u=>slot(buildingCardArt(BUILDING_BY_ID[u]),BUILDING_BY_ID[u].name,'build',u));
+      const queue=(city.queue||[]).filter(q=>q.kind==='building'&&BUILDING_BY_ID[q.id]).map(q=>slot(buildingCardArt(BUILDING_BY_ID[q.id]),BUILDING_BY_ID[q.id].name+' · building','build',q.id,q.totalYears?100*(1-(q.yearsLeft||0)/q.totalYears):0));
+      const items=buildings.concat(queue),parts=chunks(items);
+      rows.push(row(officer(gov,'govern','Governor'),'I',parts[0]||[],parts.length>1,false));
+      if(ctx.expanded)parts.slice(1).forEach((part,i)=>rows.push(row(officer(gov,'govern','Governor'),roman(i+2),part,false,false)));
+    }
+    this.mcBar.innerHTML=rows.join('');this.positionMapCommand();
+  }
+  positionMapCommand(){
+    if(!this.mapCommand||!this.mcOverlay||this.mcOverlay.hidden)return;
+    const ctx=this.mapCommand,m=this.map,root=this.root.getBoundingClientRect(),host=m.host.getBoundingClientRect(),nav=this.$('nav').getBoundingClientRect();
+    this.mcBar.style.bottom=Math.max(0,root.bottom-nav.top+3)+'px';
+    let p=ctx.kind==='army'?m.badges.find(b=>b.armyId===ctx.id):null;
+    if(!p){const tid=ctx.kind==='army'?this.st.armies[ctx.id]?.territoryId:ctx.id,g=geometry.byId.get(tid);if(g)p=m.toScreenFlat(g.lx,g.ly);}
+    if(!p){this.mcArch.hidden=true;return;}
+    const angle=m.tilt()*Math.PI/180,originY=m.H*.9,originX=m.W/2,v=p.y-m.oy-originY,k=1400/(1400-v*Math.sin(angle));
+    const x=originX+(p.x-m.ox-originX)*k+host.left-root.left,y=originY+v*Math.cos(angle)*k+host.top-root.top;
+    const hud=this.root.querySelector('.hud-top')?.getBoundingClientRect(),top=Math.max(0,(hud?.bottom||root.top)-root.top),bottom=this.mcBar.getBoundingClientRect().top-root.top;
+    if(x<0||x>root.width||y<top||y>bottom){this.mcArch.hidden=true;return;}
+    this.mcArch.hidden=false;const buttons=[...this.mcArch.children],radius=Math.min(111,Math.max(74,root.width*.25)),cx=Math.min(root.width-radius-25,Math.max(radius+25,x)),flip=y-top<radius*.72&&bottom-y>radius*.72,cy=flip?Math.min(bottom-radius*.72-28,y+10):Math.max(top+radius*.72+23,Math.min(bottom-28,y-10));
+    this.mcArch.style.left=cx+'px';this.mcArch.style.top=cy+'px';
+    buttons.forEach((b,i)=>{const a=buttons.length===1?0:-1.14+2.28*i/(buttons.length-1);b.style.left=Math.sin(a)*radius+'px';b.style.top=(flip?1:-1)*Math.cos(a)*radius*.72+'px';});
+  }
+  mapCommandAction(action,id){
+    const ctx=this.mapCommand;if(!ctx)return;
+    if(action==='expandRows'||action==='supportRows'){const k=action==='expandRows'?'expanded':'support';ctx[k]=!ctx[k];this.renderMapCommand();return;}
+    if(ctx.kind==='city'){
+      const tid=ctx.id;this.clearMapCommand();
+      const a=({build:'city',recruit:'recruit-menu',expand:'city-expansion',govern:'choose-governor',manage:'city'})[action];
+      if(a)this.onSheetClick({target:{closest:()=>({dataset:{a,t:tid}})}});return;
+    }
+    const a=this.st.armies[ctx.id];if(!a||a.owner!==this.s.playerId){this.clearMapCommand();return;}
+    this.selArmy=a.id;this.selTerr=a.territoryId;
+    if(['manage','officer','organization','unit'].includes(action)){
+      this.clearMapCommand();this.tab.army=action==='organization'?'cmd':'roster';this.openPanel('army');
+      if(action==='unit'&&id){const name=uniqueUnitFor(this.st,a.owner,id)?.name||UNIT_BY_ID[id]?.name;const cards=[...this.$('sheet-b').querySelectorAll('.roster-unit')];cards.find(c=>c.textContent.includes(name))?.scrollIntoView({block:'nearest'});}
+      return;
+    }
+    if(action==='rebase'){
+      const bases=Object.values(this.st.cities||{}).filter(c=>c.territoryId!==a.territoryId&&canRebaseAirGroup(this.st,a,c.territoryId));
+      if(!bases.length){this.toast('No operational base within range.',true);return;}
+      this.clearMapCommand();this.chooserList('Rebase air group',bases.map(c=>[c.territoryId,c.name]),tid=>this.order({type:'army_move',armyId:a.id,targetId:tid,stance:'move'}),true);return;
+    }
+    if(['superiority','cas','bombing'].includes(action)){
+      // Existing air doctrine is national, not a fictitious independent squadron order.
+      this.clearMapCommand();this.tab.military='air';this.openPanel('military');
+      const b=this.$('sheet-b').querySelector('[data-a="set-air-mission"][data-mission="'+action+'"]');if(b&&!b.disabled)b.click();return;
+    }
+    this.startTargeting(a.id,action==='blockade'?'attack':action,this.fate||'occupy');
+  }
+
   /* ---------- sheets ---------- */
   openPanel(k) {
+    this.clearMapCommand();
     if (k === 'menu') { this.gameMenu(); return; }
     this.closeCampaignMenu();
     if (k !== 'research') this.closeTechPop();
@@ -2621,7 +2754,7 @@ export class GameUI {
     }
     if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;this.map.animateTo(ar.territoryId,Math.max(3,Math.min(60,this.map.cam.z*1.2)));return; }
     if (a === 'goto') { this.map.animateTo(b.dataset.t, 6); if (document.documentElement.classList.contains('force-portrait') || (!document.documentElement.classList.contains('force-landscape') && matchMedia('(orientation: portrait)').matches)) this.closeSheet(true); return; }
-    if (a === 'army') { this.onArmyTap(b.dataset.id); return; }
+    if (a === 'army') { const ar=st.armies[b.dataset.id];if(!ar)return;this.clearMapCommand();this.selArmy=ar.id;this.selTerr=ar.territoryId;this.tab.army='roster';this.openPanel('army');return; }
     if (a === 'target') { this.startTargeting(this.selArmy, b.dataset.stance, this.fate || 'occupy'); return; }
     if (a === 'nation') { this.selCiv = b.dataset.c; this.openPanel('diplomacy'); return; }
     if (a === 'back-dip') { this.selCiv = null; this.renderSheet(); return; }
