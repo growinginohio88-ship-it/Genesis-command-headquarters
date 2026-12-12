@@ -108,3 +108,5 @@ Legend: FIX = current source confirms gap; PARTIAL = some implementation exists,
 
 ## 7. Acceptance record
 Use a table by B975-ID + original P9/M/G IDs, source baseline, implementation SHA, actual test name/result, screenshots/device evidence where relevant, disposition (VERIFIED/PARTIAL/BLOCKED), residual risk. Review file: Honor of Empires Beta 9 to 9.5 master review (3).md, Dec 11 2026. Existing authoritative ledger: [PHASE9_ACCEPTANCE_LEDGER.md](./PHASE9_ACCEPTANCE_LEDGER.md). Supporting gameplay/art work orders remain subordinate references. This work order is the single consolidated outstanding-work queue.
+
+**B975-29 | Final combat quality gate (CEO approved 11 Dec 2026).** Combat is a defining game feature: deep, simple, unique, immersive and phone-first. See [dedicated combat presentation and acceptance work order](WO-B975-29-COMBAT-PRESENTATION.md). Release remains blocked until real land, naval, air, front, trench and orbital visuals, underlying mechanics, and Android usability are verified. Preserve existing layout, controls and simulation; no expansion or mandatory tactical minigame.
