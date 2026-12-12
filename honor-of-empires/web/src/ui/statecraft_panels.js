@@ -57,7 +57,7 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(cands.length / pageSize));
   const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
-  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
+  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE <button class="act sm" data-a="automation-management" aria-label="COURT AUTOMATION" title="Court automation">AUTO</button></div>`;
   for (const g of people.sort((a,b)=>(b.tier||1)-(a.tier||1)||a.name.localeCompare(b.name))) {
     const p=careerProgress(g),trait=TRAIT_BY_ID[g.trait]||{},where=g.role==='none'||!g.role?'Reserve':g.role==='governor'?(state.cities[g.assignment]?.name||g.assignment):g.role==='general'?(state.armies[g.assignment]?.name||'Commander'):g.role==='council'?'Council: '+g.assignment:g.role;
     const stats=[['Govern',trait.governor],['Command',trait.general],['Statecraft',trait.leader]].map(([label,effects])=>{const entries=Object.entries(effects||{}).filter(([,v])=>typeof v==='number');const count=entries.length;return '<span title="'+esc(fx(effects))+'">'+label+'<meter min="0" max="5" value="'+Math.min(5,count)+'" aria-label="'+esc(label+' trait modifier count')+'"></meter><small>'+esc(fx(effects))+'</small></span>';}).join('');
