@@ -11,14 +11,14 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         path: [economy, faith, research, military, space]
     env:
       HOE_STRATEGY_PATH: ${{ matrix.path }}
-      HOE_STRATEGY_TURNS: ${{ matrix.path == 'space' && '100' || '60' }}
+      HOE_STRATEGY_TURNS: ${{ matrix.path == 'space' && '160' || '100' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
