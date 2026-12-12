@@ -785,7 +785,7 @@ export class GameUI {
     const st=this.st,pid=this.s.playerId,civ=this.player(),army=ctx.kind==='army'?st.armies[ctx.id]:null,city=ctx.kind==='city'?st.cities[ctx.id]:null;
     if(army?army.owner!==pid:!city||st.territories[ctx.id]?.owner!==pid){this.clearMapCommand();return;}
     this.mcOverlay.hidden=false;this.mcOverlay.dataset.era=civ.eraId;
-    const war=Object.values(st.civilizations).some(c=>c.id!==pid&&atWar(st,pid,c.id));
+    const war=Object.keys(st.civilizations).some(id=>id!==pid&&atWar(st,pid,id));
     const air=army&&isAirGroup(army),fleet=army&&isFleet(army);
     let actions=army?(air?[['rebase','Rebase'],['superiority','Air superiority'],['cas','Close support'],...(knows(st,pid,'strategic_bombing')||knows(st,pid,'total_war')?[['bombing','Bombing']]:[]),['manage','Manage']]:fleet?[['move','Sail'],['blockade','Blockade',!war],['manage','Manage']]:[['move','Move'],['attack','Attack',!war],['defend','Defend'],['raid','Raid',!war],['manage','Manage']]):[['build','Build',city.ruins],['recruit','Recruit',city.ruins||!!city.siege],...(nextCityLevel(st,ctx.id)?[['expand','Expand',this.probe({type:'upgrade_city',territoryId:ctx.id})!==true]]:[]),['govern','Govern'],['manage','Manage']];
     this.mcArch.innerHTML=actions.map(([key,label,disabled],i)=>'<button data-mc="'+key+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" '+(disabled?'disabled':'')+'>'+this.mapCommandIcon(key)+'<small>'+esc(label)+'</small></button>').join('');
@@ -797,7 +797,7 @@ export class GameUI {
     const chunks=items=>{const r=[];for(let i=0;i<items.length;i+=10)r.push(items.slice(i,i+10));return r;};
     let rows=[];
     if(army){
-      const unitSlots=(units,support)=>Object.entries(units||{}).flatMap(([u,n])=>{const d=UNIT_BY_ID[u];if(!d||isSupportUnit(u)!==support)return [];const unique=uniqueUnitFor(st,pid,u);return Array.from({length:Math.max(0,Math.floor(n))},()=>slot(unitCardArt(d,civ,unique),unique?.name||d.name,'unit',u,Math.round((army.hp?.[u]??1)*100)));});
+      const unitSlots=(units,support)=>Object.entries(units||{}).flatMap(([u,n])=>{const d=UNIT_BY_ID[u];if(!d||Boolean(isSupportUnit(u))!==support)return [];const unique=uniqueUnitFor(st,pid,u);return Array.from({length:Math.max(0,Math.floor(n))},()=>slot(unitCardArt(d,civ,unique),unique?.name||d.name,'unit',u,Math.round((army.hp?.[u]??1)*100)));});
       const groups=commandGroups(st,army),all=unitSlots(army.units,false),support=unitSlots(army.units,true),main=st.greatPeople[army.generalId],canExpand=groups.length>1||all.length>10;
       const lead=officer(main,'officer',fleet?'Admiral':air?'Commander':'General');
       rows.push(row(lead,'I',ctx.expanded?unitSlots(groups[0]?.units||army.units,false).slice(0,10):all.slice(0,10),canExpand,support.length>0));
@@ -808,8 +808,9 @@ export class GameUI {
       if(ctx.support)for(const items of chunks(support))rows.push(row(officer(null,'organization','Support'),'+',items,false,false));
     }else{
       const gov=st.greatPeople[st.territories[ctx.id]?.governorId],buildings=(city.buildings||[]).filter(u=>BUILDING_BY_ID[u]).map(u=>slot(buildingCardArt(BUILDING_BY_ID[u]),BUILDING_BY_ID[u].name,'build',u));
-      const queue=(city.queue||[]).filter(q=>q.kind==='building'&&BUILDING_BY_ID[q.id]).map(q=>slot(buildingCardArt(BUILDING_BY_ID[q.id]),BUILDING_BY_ID[q.id].name+' · building','build',q.id,q.totalYears?100*(1-(q.yearsLeft||0)/q.totalYears):0));
-      const items=buildings.concat(queue),parts=chunks(items);
+      const queue=(st.production?.[ctx.id]?.queue||[]).filter(q=>q.kind==='building'&&BUILDING_BY_ID[q.id]).map(q=>slot(buildingCardArt(BUILDING_BY_ID[q.id]),BUILDING_BY_ID[q.id].name+' · building','build',q.id,q.totalYears?100*(1-(q.yearsLeft||0)/q.totalYears):0));
+      const pending=this.s.pending.filter(o=>o.type==='build'&&o.territoryId===ctx.id&&BUILDING_BY_ID[o.buildingId]).map(o=>slot(buildingCardArt(BUILDING_BY_ID[o.buildingId]),BUILDING_BY_ID[o.buildingId].name+' · queued','build',o.buildingId,0));
+      const items=buildings.concat(queue,pending),parts=chunks(items);
       rows.push(row(officer(gov,'govern','Governor'),'I',parts[0]||[],parts.length>1,false));
       if(ctx.expanded)parts.slice(1).forEach((part,i)=>rows.push(row(officer(gov,'govern','Governor'),roman(i+2),part,false,false)));
     }
@@ -852,8 +853,8 @@ export class GameUI {
     }
     if(['superiority','cas','bombing'].includes(action)){
       // Existing air doctrine is national, not a fictitious independent squadron order.
-      this.clearMapCommand();this.tab.military='air';this.openPanel('military');
-      const b=this.$('sheet-b').querySelector('[data-a="set-air-mission"][data-mission="'+action+'"]');if(b&&!b.disabled)b.click();return;
+      const result=this.s.commitImmediate(draft=>setAirMission(draft,this.s.playerId,action));
+      this.toast(result?.ok?'National air mission: '+AIR_MISSIONS[action].name:result?.reason||'Mission unavailable.',!result?.ok);if(result?.ok)this.refresh();return;
     }
     this.startTargeting(a.id,action==='blockade'?'attack':action,this.fate||'occupy');
   }
@@ -2752,7 +2753,7 @@ export class GameUI {
       this.order({ type: 'form_army', territoryId: b.dataset.t, units }, `A new army will muster in ${st.cities[b.dataset.t].name} at End Turn.`);
       return;
     }
-    if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;this.map.animateTo(ar.territoryId,Math.max(3,Math.min(60,this.map.cam.z*1.2)));return; }
+    if (a === 'army-view') { const ar=st.armies[b.dataset.id]; if(!ar)return; this.closeSheet(true); this.map.selectedArmy=ar.id;this.map.selected=ar.territoryId;this.map.animateTo(ar.territoryId,Math.max(3,Math.min(60,this.map.cam.z*1.2)));if(ar.owner===this.s.playerId)this.showMapCommand('army',ar.id);return; }
     if (a === 'goto') { this.map.animateTo(b.dataset.t, 6); if (document.documentElement.classList.contains('force-portrait') || (!document.documentElement.classList.contains('force-landscape') && matchMedia('(orientation: portrait)').matches)) this.closeSheet(true); return; }
     if (a === 'army') { const ar=st.armies[b.dataset.id];if(!ar)return;this.clearMapCommand();this.selArmy=ar.id;this.selTerr=ar.territoryId;this.tab.army='roster';this.openPanel('army');return; }
     if (a === 'target') { this.startTargeting(this.selArmy, b.dataset.stance, this.fate || 'occupy'); return; }
