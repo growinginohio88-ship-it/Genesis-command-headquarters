@@ -29,10 +29,12 @@ export const COUNCIL_AUTO_DESC = {
   space:          'Coordinates arrivals and proposes satellite development, launches and wartime defense using normal costs and separate approval permissions.',
 };
 
+// B975-25: the two founding offices can execute routine duties before Code of Laws.
+export const councilAutomationUnlocked=(state,civId,seatId)=>['steward','war'].includes(seatId)||!!state.research?.[civId]?.known?.includes('code_of_laws');
 export function isCouncilAuto(state, civId, seatId) {
   const seat = COUNCIL_SEAT_BY_ID[seatId];
   const gp = state.greatPeople?.[councilOf(state,civId)[seatId]];
-  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || !state.research?.[civId]?.known?.includes('code_of_laws')) return false;
+  if (!seat || !gp?.alive || gp.civId !== civId || !isSeatUnlocked(state,civId,seat) || !councilAutomationUnlocked(state,civId,seatId)) return false;
   return state.councilAuto?.[civId]?.[seatId] !== false;
 }
 
@@ -40,7 +42,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
   if (!state?.civilizations?.[civId]?.alive) return { ok: false, reason: 'Your civilization is no longer active.' };
   const seat = COUNCIL_SEAT_BY_ID[seatId];
   if (!seat || !isSeatUnlocked(state, civId, seat)) return { ok: false, reason: 'This Council seat is not unlocked yet.' };
-  if (!state?.research?.[civId]?.known?.includes('code_of_laws')) return { ok: false, reason: 'Requires technology: Code of Laws.' };
+  if (!councilAutomationUnlocked(state,civId,seatId)) return { ok: false, reason: 'Requires technology: Code of Laws.' };
   state.councilAuto ??= {};
   state.councilAuto[civId] ??= {};
   const seats = councilOf(state, civId);
@@ -92,7 +94,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
     }
   }
   if (skillOf('steward')>0) {
-    const political=governanceAutomationProposal(state,pid);
+    const political=state.research?.[pid]?.known?.includes('code_of_laws')?governanceAutomationProposal(state,pid):null;
     if(political){
       const q=quoteGovernanceAutomation(state,pid,political.action,political.system);
       if(q.ok&&spare(q.cost)&&authorizeAutomationOrder(state,pid,political,q.cost,'steward')){
@@ -107,7 +109,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
       const targets=owned.filter(t=>missionTargetOk(state,pid,t.id)===true).sort((a,b)=>(faithShares(a)[civ.faith]||0)-(faithShares(b)[civ.faith]||0)||a.id.localeCompare(b.id));
       // Domestic unity takes priority. Only consider foreign missions to known peaceful
       // nations, and let the same mission quote enforce border/community and faith rules.
-      const foreignTargets=targets.length?[]:Object.values(state.territories||{}).filter(t=>{
+      const foreignTargets=targets.length||!state.research?.[pid]?.known?.includes('code_of_laws')?[]:Object.values(state.territories||{}).filter(t=>{
         if(!t.owner||t.owner===pid||!state.civilizations?.[t.owner]?.alive)return false;
         const relation=state.diplomacy?.[[pid,t.owner].sort().join('|')];
         return !!relation&&relation.status!=='war'&&relation.status!=='unknown'&&
@@ -155,7 +157,7 @@ export function runCouncilAutomation(state, newsFn, ctx = {}) {
 
 /** Skill improves lawful execution, not permission to evade costs. */
 export function councilAutomationSkill(state,civId,seatId) {
-  if (!isCouncilAuto(state,civId,seatId)||!state.research?.[civId]?.known?.includes('code_of_laws')) return 0;
+  if (!isCouncilAuto(state,civId,seatId)) return 0;
   const gp=state.greatPeople?.[councilOf(state,civId)[seatId]],seat=COUNCIL_SEAT_BY_ID[seatId];
   if (!gp?.alive||gp.civId!==civId||!seat||!isSeatUnlocked(state,civId,seat)) return 0;
   return Math.max(1,gpLevel(gp,state,civId)||1)*(seat.preferredTraits?.includes(gp.trait)?1.3:1);

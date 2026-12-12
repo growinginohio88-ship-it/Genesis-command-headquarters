@@ -2914,7 +2914,7 @@ export class GameUI {
   openAutomationManagement() {
     const pid=this.s.playerId, st=this.st;
     const requests=automationRequests(st,pid), permissions=automationPermissions(st,pid);
-    const active=COUNCIL_SEATS.filter(seat=>councilOf(st,pid)[seat.id]&&isSeatUnlocked(st,pid,seat)&&knows(st,pid,'code_of_laws'));
+    const active=COUNCIL_SEATS.filter(seat=>councilOf(st,pid)[seat.id]&&isSeatUnlocked(st,pid,seat)&&(['steward','war'].includes(seat.id)||knows(st,pid,'code_of_laws')));
     const cities=Object.values(st.territories||{}).filter(t=>t.owner===pid&&t.governorId&&st.greatPeople?.[t.governorId]?.alive);
     const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid&&a.generalId&&st.greatPeople?.[a.generalId]?.alive);
     const row=(name,kind,id,on)=>'<div class="row"><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';

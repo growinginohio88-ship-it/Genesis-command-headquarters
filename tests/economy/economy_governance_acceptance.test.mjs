@@ -153,8 +153,11 @@ test('council assignments respect era unlocks and veteran promotions allocate st
   assert.equal(assignCouncilSeat(state, 'c', 'science', 'gp1'), false,
     'the Science seat must remain locked until its era/technology unlock');
   assert.equal(assignCouncilSeat(state, 'c', 'war', 'gp1'), true);
-  assert.equal(toggleCouncilAuto(state, 'c', 'war').ok, false,
-    'Council automation still requires Code of Laws');
+  assert.equal(toggleCouncilAuto(state, 'c', 'war').ok, true,
+    'B975-25 explicitly permits routine delegation in founding offices before Code of Laws');
+  state.research.c.known.push('writing');
+  assert.equal(assignCouncilSeat(state,'c','science','gp1'),true);
+  assert.equal(toggleCouncilAuto(state,'c','science').ok,false,'later council offices retain the Code of Laws gate');
 
   const promoted = promoteVeteranFromArmy(state, 'c', 'army1');
   assert.ok(promoted);
