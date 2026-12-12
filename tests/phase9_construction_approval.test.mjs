@@ -673,3 +673,14 @@ test('piracy emergence does not repeat each peaceful turn after suppression',asy
  for(let n=0;n<10;n++){state.turn++;advancePiracy(state,x=>events.push(x));}
  assert.equal(state.piracy.active,false);assert.equal(events.length,0);
 });
+
+// MC-11: real validated orders, not just geometric sector partitioning.
+test('independent same-enemy fronts can be queued but a formation cannot serve twice',()=>{
+ const {state,army}=commandFixture();state.research.player.known=['telegraph'];
+ const other={...army,id:'mc11-second',units:{...army.units}};state.armies[other.id]=other;
+ const first={type:'create_front',civId:'player',enemyCivId:'other',armyIds:[army.id],stance:'hold',orderId:'mc11-first'};
+ const second={...first,armyIds:[other.id],orderId:'mc11-second-order'};
+ assert.equal(validateOrder(first,state,[]),true);assert.equal(validateOrder(second,state,[first]),true);
+ assert.notEqual(validateOrder({...second,armyIds:[army.id]},state,[first]),true);
+ assert.notEqual(validateOrder({...second,armyIds:[other.id,other.id]},state,[first]),true);
+});

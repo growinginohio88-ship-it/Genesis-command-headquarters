@@ -1,0 +1,4 @@
+# MC-11 final source refinement
+- Industrial and later field army/corps labels now reflect full paid headcount; recruitment and roster display reconcile inconsistent later-era formation words to current paid manpower (no cost/strength changes). Cultural names remain intact.
+- Naval and atmospheric air formations use the same subordinate command partition and existing reserve staffing. Senior army group officers receive actual battle credit once per battle. Empty groups release staff; stale sector orders cleared.
+- Existing numbers are preserved to prevent silent army inflation or invalidated saves. Full manpower/equipment/transport balance and historical scenario verification are still test gates, not proven. Orbital fleet grouping uses existing space mechanics and is not independently expanded. Independent non-front army groups remain a limitation; current groups are front records. No main promotion until exact revision and live acceptance.

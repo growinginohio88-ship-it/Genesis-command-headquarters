@@ -31,7 +31,7 @@ import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js'
 import { seatDef, remapCouncilOnGovernmentChange, councilSeatTitle } from './government_councils.js';
 import { canEnactLaw, applyLawToggle, lawsReplacedBy, lawCapacity, lapseInvalidLaws } from './laws.js';
 import { armyAvgRank } from './military_xp.js';
-import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders } from './command_structure.js';
+import { maxArmyUnits, maxSupportUnits, maxJuniorCommanders, releaseFrontCommander } from './command_structure.js';
 import { COVERT_OP_BY_ID, covertOpCost, covertOpReady } from './espionage.js';
 import { evaluatePeaceDeal } from './peace.js';
 import { addStabilityModifier } from './administration.js';
@@ -340,15 +340,15 @@ function validateBody(o, state, civ, dup) {
       if (!knows(state, o.civId, 'telegraph')) return 'Fronts require the Telegraph';
       const e = state.civilizations[o.enemyCivId]; if (!e?.alive || e.id === o.civId) return 'Choose a nation';
       if (Object.values(state.fronts || {}).filter(f => f.owner === o.civId).length >= FRONT.maxFronts) return `At most ${FRONT.maxFronts} fronts`;
-      if (Object.values(state.fronts || {}).some(f => f.owner === o.civId && f.enemy === o.enemyCivId)) return 'You already have a front against them';
-      if (!(o.armyIds || []).length) return 'Assign at least one army';
+      if (Object.values(state.fronts || {}).filter(f=>f.owner===o.civId).length+dup.count(()=>true)>=FRONT.maxFronts) return 'Front limit including queued groups';
+      if (!Array.isArray(o.armyIds)||!o.armyIds.length||new Set(o.armyIds).size!==o.armyIds.length) return 'Assign distinct ground formations';
       if (o.delegated && civ.isPlayer && o.armyIds.some(id=>!state.armies[id]?.auto || !state.greatPeople?.[state.armies[id]?.generalId]?.alive)) return 'Delegated fronts require authorized armies with living generals';
       for (const id of o.armyIds) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; if (frontOf(state, id)) return `${a.name} already serves on a front`; }
       if (!['hold', 'advance', 'spearhead'].includes(o.stance)) return 'Choose hold, advance or spearhead';
       if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
 
-      return dup(p => p.type === 'create_front' && p.enemyCivId === o.enemyCivId) ? 'Already ordered' : true;
+      return dup.any(p => (p.type==='create_front'?p.armyIds:p.type==='set_front'?p.addArmyIds:[])?.some(id=>o.armyIds.includes(id))) ? 'Formation already assigned in queued orders' : true;
     }
     case 'set_front': {
       const f = state.fronts?.[o.frontId]; if (!f || f.owner !== o.civId) return 'Unknown front';
@@ -356,7 +356,7 @@ function validateBody(o, state, civ, dup) {
       if (o.stance && o.stance !== 'hold' && !knows(state,o.civId,'total_war')) return 'Offensive fronts require Total War';
       if (o.stance === 'spearhead' && !knows(state,o.civId,'mechanized_warfare')) return 'Spearheads require Mechanised Warfare';
 
-      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; }
+      for (const id of o.addArmyIds || []) { const a = state.armies[id]; if (!a || a.owner !== o.civId || isFleet(a) || isAirGroup(a)) return 'Choose a ground army'; const g = frontOf(state, id); if (g && g.id !== f.id) return `${a.name} already serves on a front`; if(dup.any(p=>(p.type==='create_front'?p.armyIds:p.type==='set_front'&&p.frontId!==f.id?p.addArmyIds:[])?.includes(id)))return 'Formation already assigned in queued orders'; }
       return true;
     }
     case 'disband_front': { const f = state.fronts?.[o.frontId]; return f && f.owner === o.civId ? true : 'Unknown front'; }
@@ -547,6 +547,7 @@ function validateBody(o, state, civ, dup) {
       const gp = state.greatPeople[o.gpId]; if (!gp || gp.civId !== o.civId || !gp.alive) return 'Unknown Great Person';
       if (o.role === 'governor') return ownsT(state, o.civId, o.targetId) ? true : 'Not your territory';
       if (o.role === 'general') return state.armies[o.targetId]?.owner === o.civId ? true : 'Unknown army';
+      if (o.role === 'front_commander') return state.fronts?.[o.targetId]?.owner===o.civId&&(!gp.role||gp.role==='none'||gp.role==='front_commander')?true:'Choose a reserve officer and your army group';
       if (o.role === 'leader' || o.role === 'none') return true;
       if (o.role === 'clergy' && o.targetId && !ownsT(state, o.civId, o.targetId)) { const ok = missionTargetOk(state, o.civId, o.targetId); if (ok !== true && !/already/.test(ok)) return ok; } // R07: abroad only for missionary faiths
       if (o.role === 'clergy') return clergyPosts(state, o.civId) > Object.values(state.greatPeople).filter(g => g.civId === o.civId && g.alive && g.role === 'clergy' && g.id !== gp.id).length ? true : 'No free clergy post (build temples or adopt a state faith)';
@@ -824,12 +825,12 @@ export function applyOrder(state, o, ctx) {
     case 'create_front': {
       state.fronts ??= {}; state.meta.nextIds.front = (state.meta.nextIds.front || 0) + 1;
       const id = `front-${state.meta.nextIds.front}`; const n = Object.values(state.fronts).filter(f => f.owner === o.civId).length;
-      state.fronts[id] = { id, owner: o.civId, enemy: o.enemyCivId, armies: [...o.armyIds], stance: o.stance, delegated: !!o.delegated, name: o.name || `Army Group ${['North', 'South', 'East', 'West', 'Centre', 'Reserve'][n] ?? n + 1}` };
+      state.fronts[id] = { id, owner: o.civId, enemy: o.enemyCivId, armies: [...o.armyIds], sectorAnchor: state.armies[o.armyIds[0]]?.territoryId, stance: o.stance, delegated: !!o.delegated, name: o.name || `Army Group ${['North', 'South', 'East', 'West', 'Centre', 'Reserve'][n] ?? n + 1}` };
       break;
     }
     case 'attach_air_group': { const a=state.armies[o.armyId]; if(o.frontId==null)delete a.supportFrontId;else a.supportFrontId=o.frontId;break; }
     case 'set_front': { const f = state.fronts[o.frontId]; if (state.civilizations[o.civId]?.isPlayer && o.stance) f.delegated = false; if (o.stance) f.stance = o.stance; for (const id of o.addArmyIds || []) if (!f.armies.includes(id)) f.armies.push(id); if (o.removeArmyIds) { f.armies = f.armies.filter(x => !o.removeArmyIds.includes(x)); for (const x of o.removeArmyIds) if (state.armies[x]) state.armies[x].order = null; } break; }
-    case 'disband_front': { for (const x of state.fronts[o.frontId].armies) if (state.armies[x]) state.armies[x].order = null; delete state.fronts[o.frontId]; for(const a of Object.values(state.armies))if(a.supportFrontId===o.frontId)delete a.supportFrontId; break; }
+    case 'disband_front': { releaseFrontCommander(state,state.fronts[o.frontId]); for (const x of state.fronts[o.frontId].armies) if (state.armies[x]) state.armies[x].order = null; delete state.fronts[o.frontId]; for(const a of Object.values(state.armies))if(a.supportFrontId===o.frontId)delete a.supportFrontId; break; }
     case 'build_road': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years }); break;
     case 'assault': state.armies[o.armyId].order = { ...state.armies[o.armyId].order, assault: true }; break;
     case 'build': state.production[o.territoryId].queue.push({ qid: nextQid(state), kind: 'building', id: o.buildingId, yearsLeft: BUILDING_BY_ID[o.buildingId].years, totalYears: BUILDING_BY_ID[o.buildingId].years }); break;
@@ -963,7 +964,7 @@ export function applyOrder(state, o, ctx) {
 }
 
 export function releaseGeneral(state, army) {
-  if (army.generalId && state.greatPeople[army.generalId]) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
+  if (army.generalId && state.greatPeople[army.generalId]?.assignment===army.id) { state.greatPeople[army.generalId].role = 'none'; state.greatPeople[army.generalId].assignment = null; }
   for (const jid of (army.juniorIds || [])) { const jgp = state.greatPeople?.[jid]; if (jgp && jgp.assignment === army.id) { jgp.role = 'none'; jgp.assignment = null; } }
 }
 /** Only a living, assigned commander may continue delegated operations. */
@@ -981,11 +982,14 @@ export function reclaimArmyCommand(state, army) {
 export function assignGreatPerson(state, o) {
   const gp = state.greatPeople[o.gpId];
   // clear previous role
+  if(gp.role==='front_commander'&&state.fronts?.[gp.assignment]?.commanderId===gp.id)delete state.fronts[gp.assignment].commanderId;
+  if(gp.role==='junior_commander'){const old=state.armies?.[gp.assignment];if(old)old.juniorIds=(old.juniorIds||[]).filter(id=>id!==gp.id);}
   if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
   if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer) reclaimArmyCommand(state,old); }
   if (gp.role === 'leader' && state.civilizations[gp.civId].leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
   if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; } // R02: a seat no longer points at someone who left it
   gp.role = o.role; gp.assignment = null;
+  if(o.role==='front_commander'){const front=state.fronts[o.targetId];releaseFrontCommander(state,front);front.commanderId=gp.id;gp.role='front_commander';gp.assignment=front.id;}
   if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
   if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
   if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; a.auto=true; a.battleControl='delegate'; gp.assignment = o.targetId; }

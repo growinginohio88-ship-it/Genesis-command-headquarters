@@ -568,13 +568,22 @@ export function planAI(s, expectedTurn) {
     }
 
     // war and peace
-    // Industrial: one front (army group) per enemy; advance when stronger, hold when not
+    // Industrial: ordinary single front; additional sectors only for large wars with reserves
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
-        const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
+        const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
         const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
-        if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
+        for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
+        // Preserve the calibrated ordinary AI policy. A second sector is a genuinely large-war choice,
+        // not a way to force all reserves into early offensives.
+        if(groups.length){
+          if(!knows(s,id,'total_war')||groups.length>=3||groups.reduce((n,f)=>n+f.armies.length,0)<8||free.length<6)continue;
+          const reserve=Math.max(2,Math.ceil(free.length/3));
+          const share=free.slice(0,Math.min(4,free.length-reserve));
+          if(share.length)emit({type:'create_front',enemyCivId:e,armyIds:share.map(a=>a.id),stance:want});
+          continue;
+        }
         const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
       }

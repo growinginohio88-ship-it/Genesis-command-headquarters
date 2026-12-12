@@ -5,7 +5,7 @@ import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, isDroneUnit, airMissionCombatMultipliers, setAirMission, setIndustrialDoctrine, preferredLandDoctrine, landDoctrineScore } from './warfare_24.js';
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
-import { recordBattleStats, promoteJuniorIfGeneralLost } from './command_structure.js';
+import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFrontCommands, releaseFrontCommander, frontSectorAssignment, frontCommandMultiplier } from './command_structure.js';
 import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, tacticalPhaseDepth, withdrawalCapabilityForArmy, engagementPhaseForRound, engagementShouldCollapse, airCombatLossShare, BATTLE_PHASES, battleTempo, engagementFinalRound, battleDurationLabel, sharedCombatProfile, domainPhase, domainForceProfile, domainPhaseModifier } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagedArmies, applyDisengagementLosses, logBattleRound } from './battle_command.js';
@@ -421,27 +421,31 @@ function strategicBombing(s, r) {
 /** End-of-turn tidy: fronts never point at lost armies or fallen nations (the UI reads them between turns). */
 function pruneFronts(s) {
   for (const f of Object.values(s.fronts || {})) {
-    if (!s.civilizations[f.owner]?.alive || !s.civilizations[f.enemy]?.alive) { delete s.fronts[f.id]; continue; }
+    if (!s.civilizations[f.owner]?.alive || !s.civilizations[f.enemy]?.alive) { releaseFrontCommander(s,f); delete s.fronts[f.id]; continue; }
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner);
   }
 }
 export function planFronts(s) {
   const pinned = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s,e.attackerId,e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id => s.armies[id]?.territoryId === e.territoryId)));
-  for (const f of Object.values(s.fronts || {})) {
+  const sectors=Object.values(s.fronts||{});for(const f of sectors)if(!f.sectorAnchor)f.sectorAnchor=s.armies[f.armies?.[0]]?.territoryId;
+  for (const f of sectors) {
     const owner = s.civilizations[f.owner], enemy = s.civilizations[f.enemy];
-    if (!owner?.alive || !enemy?.alive) { delete s.fronts[f.id]; if (owner?.isPlayer) news(s)({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
+    if (!owner?.alive || !enemy?.alive) { releaseFrontCommander(s,f); delete s.fronts[f.id]; if (owner?.isPlayer) news(s)({ kind: 'front', text: `${f.name} stands down: the enemy is no more.`, civIds: [f.owner], importance: 2 }); continue; }
     f.armies = f.armies.filter(id => s.armies[id]?.owner === f.owner && !isFleet(s.armies[id]) && !isAirGroup(s.armies[id]));
     if (f.delegated && owner.isPlayer) {
       const released=f.armies.filter(id=>!s.armies[id]?.auto || !s.greatPeople?.[s.armies[id]?.generalId]?.alive);
       for(const id of released) if(s.armies[id]?.order?.stance!=='retreat') s.armies[id].order=null;
       f.armies=f.armies.filter(id=>!released.includes(id));
-      if(!f.armies.length){delete s.fronts[f.id];continue;}
+      if(!f.armies.length){releaseFrontCommander(s,f); delete s.fronts[f.id];continue;}
     }
     if (!f.armies.length) continue;
     const own = ownedBy(s, f.owner); const mineSet = new Set(own.map(t => t.id));
     const enemyLine = [], frontLine = [];
     for (const t of own) { let touches = false; for (const n of terr(t.id).adj) if (s.territories[n].owner === f.enemy) { touches = true; if (!enemyLine.includes(n)) enemyLine.push(n); } if (touches) frontLine.push(t.id); }
+    const peers=sectors.filter(x=>x.owner===f.owner&&x.enemy===f.enemy&&x.armies?.some(id=>s.armies[id]?.owner===x.owner));
+    if(peers.length>1){const ownSector=frontSectorAssignment(peers,frontLine,terr)[f.id]||[],enemySector=frontSectorAssignment(peers,enemyLine,terr)[f.id]||[];frontLine.splice(0,frontLine.length,...ownSector);enemyLine.splice(0,enemyLine.length,...enemySector);}
     f.line = frontLine; f.enemyLine = enemyLine;
+    if(peers.length>1&&!frontLine.length&&!enemyLine.length&&own.some(t=>terr(t.id).adj.some(n=>s.territories[n]?.owner===f.enemy))){for(const id of f.armies)if(!pinned.has(id)&&s.armies[id]?.order?.stance!=='retreat')s.armies[id].order=null;continue;}
     const war = atWar(s, f.owner, f.enemy);
     const armies = f.armies.map(id => s.armies[id]).filter(a => !pinned.has(a.id) && a.order?.stance !== 'retreat').sort((a, b) => unitsStrength(s, b.owner, b.units, { attacking: true }) - unitsStrength(s, a.owner, a.units, { attacking: true }));
     const at = (id) => terr(id);
@@ -1051,6 +1055,8 @@ function militaryUpdates(s) {
   pruneEngagementTraining(s);
   const r = rngOf(s);
   dismissLevies(s);
+  staffAiCommands(s);
+  staffFrontCommands(s);
   planFronts(s);
   buildDelegatedTrenches(s);
   buildAiFieldWorks(s);
@@ -1226,7 +1232,7 @@ export function armyGroupStrength(s, civId, armies, options = {}) {
     const plan = battlePlanOf(s, army);
     // R10: each battle phase weighs troop roles, suited plans and tactics, command skill and supply.
     const phaseMultiplier = phase ? phaseArmyMultiplier(s, army, phase, { plan: plan.id, tactic: tacticOf(s, army, army.units), rough: strengthOptions.naval ? 0 : (ROUGH[terr(strengthOptions.battleTerrain || strengthOptions.terrainId)?.terrain] || 0) }) : 1;
-    total += strength * phaseMultiplier * (strengthOptions.air
+    total += strength * phaseMultiplier * (strengthOptions.air||strengthOptions.naval?1:frontCommandMultiplier(s,army)) * (strengthOptions.air
       ? 1
       : armyTacticMultiplier(s, army, opposingArmies, defending));
   }
