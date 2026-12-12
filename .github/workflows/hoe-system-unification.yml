@@ -1,0 +1,53 @@
+name: Honor of Empires system unification balance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/web/src/sim/**'
+      - 'tests/system_unification_balance.test.mjs'
+      - 'tests/phase9_campaign_balance.test.mjs'
+      - '.github/workflows/hoe-system-unification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Focused cross-system checks
+        run: node --experimental-default-type=module --test tests/system_unification_balance.test.mjs tests/master_refinement_economy_automation.test.mjs tests/economy/economy_governance_acceptance.test.mjs
+      - name: Complete module regression inventory
+        if: always()
+        run: node --experimental-default-type=module --test --test-concurrency=2 $(find tests -name '*.test.mjs' -type f ! -name 'phase9_campaign_balance.test.mjs' | sort)
+  campaign:
+    strategy:
+      fail-fast: false
+      matrix:
+        era: [ancient, bronze, iron, medieval, renaissance, industrial, modern, future]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HOE_CAMPAIGN_ERA: ${{ matrix.era }}
+      HOE_CAMPAIGN_TURNS: ${{ matrix.era == 'future' && '350' || '300' }}
+      HOE_CAMPAIGN_DENSITY: Medium
+      HOE_CAMPAIGN_SEED: '202612210'
+      HOE_CAMPAIGN_RESEARCH: active
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Campaign balance and save-load metrics
+        run: |
+          set -o pipefail
+          node --experimental-default-type=module --test tests/phase9_campaign_balance.test.mjs | tee balance-results.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balance-${{ matrix.era }}
+          path: balance-results.log
