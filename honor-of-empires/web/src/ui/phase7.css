@@ -408,3 +408,22 @@ html #game.imperial-prototype .map-ctl #f-home:active{filter:brightness(1.2)}
 #game .phase102-orders-panel .acts .act{min-height:35px;white-space:normal}
 #game .phase102-vic-emblem{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(140deg,#654b30,#32241b);color:#ffebbf;border:1px solid #b39455;box-shadow:inset 0 1px 1px #fff3;font-size:18px}
 #game.imperial-prototype .sheet #sheet-b :is(.phase102-hero,.phase102-hq-head) span{color:#fff5dc}
+
+/* Phase 10.2 original illustrated page art — preserve sharp engravings and legible labels. */
+#game .phase102-hero{min-height:0;height:clamp(84px,19vh,132px);position:relative;background:#211b17;isolation:isolate;border:1px solid #a78c57;box-shadow:inset 0 1px #f5dfab55,0 2px 6px #2c201a30;margin:0 0 9px}
+#game .phase102-hero img{object-fit:contain;object-position:center center;opacity:1;z-index:-2}
+#game .phase102-hero:after{background:linear-gradient(0deg,#15110fe6 0%,transparent 36%);z-index:-1}
+#game .phase102-hero span{display:block;width:100%;text-align:center;font-size:11px;line-height:1.15;letter-spacing:.06em;padding:4px 6px;color:#fff4d7!important;background:transparent;text-shadow:0 1px 3px #000}
+#game .phase102-vic-emblem{object-fit:contain;display:inline-block;width:38px;height:38px;vertical-align:middle;border:0;background:transparent;box-shadow:none}
+#game .phase102-mini-emblem{width:24px;height:24px;flex:none;object-fit:contain}
+#game .phase102-mission-emblem{width:38px;height:38px;object-fit:contain;flex:none}
+#game .phase102-seat .vacant{position:relative;background:#ead7b3;border:1px dashed #876a45}
+#game .phase102-seat .vacant img{width:39px;height:39px;object-fit:contain;border:0}
+#game .phase102-seat .vacant b{position:absolute;bottom:0;right:0;line-height:15px;color:#f4e7ca;background:#544023;border-radius:50%;width:15px;height:15px;text-align:center;font-size:14px}
+#game .phase102-hq-head{min-height:63px;isolation:isolate;text-align:center}
+#game .phase102-hq-head img{object-fit:contain;opacity:.75}
+#game .phase102-hq-head:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#211810e8,transparent 65%);z-index:-1}
+#game #hq-list button[data-hq]{display:flex;align-items:center;gap:7px}
+#game .age-banner img[src^="data:image/svg+xml"]{object-fit:contain;background:#241c16;width:100%;max-height:125px}
+#game .phase102-command-icon{width:23px;height:23px;object-fit:contain;vertical-align:middle;margin-right:3px}
+@media(max-height:410px){#game .phase102-hero{height:84px}#game .phase102-mission-emblem{width:32px;height:32px}}
