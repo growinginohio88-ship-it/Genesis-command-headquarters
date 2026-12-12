@@ -27,5 +27,5 @@ test('eligible ancient infantry uses actual approved atlas, not unrelated equipm
  const s={civilizations:{a:{eraId:'ancient',cultureId:'woodland'}},research:{a:{known:['archery','bronze_working','spear_making','hunting']}},territories:{}};
  const u=[{owner:'a',units:{militia:3}}];
  const html=renderTacticalVisual(s,{attackerId:'a'},u,[],false);
- assert.match(html,/bg_land_ancient/);
+ assert.match(html,/bg_land_ancient/);assert.match(html,/hoe-army-culture-atlas\.webp/);
 });
