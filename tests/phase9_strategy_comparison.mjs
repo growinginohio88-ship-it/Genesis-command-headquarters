@@ -12,6 +12,8 @@ import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
+import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
+import { hasOrbitalSupremacy } from '../honor-of-empires/web/src/sim/galactic_war.js';
 import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
 
 const scenarios=[
@@ -75,7 +77,7 @@ async function campaign(cfg,plan){
     }
    }
   }
-  if(cfg.path==='economy'&&st.territories[cap]?.owner===id){
+  if(['economy','faith'].includes(cfg.path)&&st.territories[cap]?.owner===id){
    const known=Object.values(st.civilizations).filter(o=>o.alive&&o.id!==id&&st.diplomacy[[id,o.id].sort().join('|')]);
    const enemies=known.filter(o=>st.diplomacy[[id,o.id].sort().join('|')]?.status==='war');
    const garrison=Object.values(st.cities[cap]?.garrison||{}).reduce((n,v)=>n+v,0);
@@ -149,7 +151,16 @@ async function campaign(cfg,plan){
    if(c.exile){
     const base=sp?.colonies?.find(col=>col.body===(c.exile.originBody||c.exile.capitalBody));
     if(base&&base.level<2)submit({type:'develop_colony',bodyId:base.body,expectedLevel:base.level},'exile-develop');
-    const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel');
+    // Paid, legal colony craft production can establish access to Earth.
+    // Keep enough reserves for ground troops and transport.
+    if((st.resources[id]?.gold||0)>350&&!hasOrbitalSupremacy(st,id,c.exile.targetOwner)){
+     for(const col of sp?.colonies||[]){
+      if(col.arriveTurn>st.turn||col.militaryProject)continue;
+      const craft=COLONY_UNITS.map(unitId=>UNITS.find(u=>u.id===unitId)).filter(Boolean).sort((a,b)=>b.attack-a.attack);
+      for(const u of craft)if(submit({type:'recruit_colony',bodyId:col.body,unitId:u.id},'return-orbital-recruit'))break;
+     }
+    }
+    const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel'&&(o.type!=='rte_withdraw'||!!st.armies?.[c.exile.armyId]?.lastWithdrawalTurn));
     const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
     const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
     options.sort((a,b)=>(priority[a.type]??9)-(priority[b.type]??9));
