@@ -121,6 +121,18 @@ export function battleAudioEra(report, fallback = 'ancient') {
 export function playBattleSfx(eraId = 'ancient', report = null) {
   const ac = getCtx(); if (!ac) return;
   eraId = battleAudioEra(report, eraId);
+  if(report?.domain==='air'){
+    const prop=eraId==='industrial';
+    noiseBurst(ac,{t:0,dur:.56,gain:.065,filter:'bandpass',freq:prop?620:1900,freqEnd:prop?300:500,q:2});
+    tone(ac,{type:prop?'triangle':'sawtooth',f0:prop?120:390,f1:prop?75:150,t:.03,dur:.48,gain:.035,attack:.04});
+    if(report.attackerPower>0&&report.defenderPower>0){[.21,.31,.41].forEach(t=>noiseBurst(ac,{t,dur:.04,gain:.055,filter:'bandpass',freq:1900,freqEnd:650}));}
+    return;
+  }
+  if(report?.domain==='orbital'){
+    tone(ac,{type:'sine',f0:240,f1:110,t:0,dur:.65,gain:.06,attack:.08});
+    if(report.attackerPower>0&&report.defenderPower>0)[.16,.4].forEach(t=>tone(ac,{type:'triangle',f0:1800,f1:160,t,dur:.17,gain:.07}));
+    return;
+  }
   const early = ['ancient','bronze','iron','medieval'].includes(eraId);
   if (report?.naval) {
     noiseBurst(ac, {t:0,dur:0.75,gain:0.07,filter:'lowpass',freq:420,freqEnd:180,q:0.7});

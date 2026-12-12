@@ -1198,7 +1198,7 @@ export class MapView {
     const pid = st.playerCivilizationId;
     const enemies = new Set(Object.entries(st.diplomacy).filter(([k, r]) => r.status === 'war' && k.split('|').includes(pid)).map(([k]) => k.split('|').find(x => x !== pid)));
     if (!enemies.size) return;
-    const assigned = new Map(); for (const f of Object.values(st.fronts || {})) if (f.owner === pid) for (const id of f.line || []) assigned.set(id, f.stance);
+    const assigned = new Map(); for (const f of Object.values(st.fronts || {})) if (f.owner === pid) for (const id of f.line || []) assigned.set(id+'|'+f.enemy, f.stance);
     const segs = [];
     for (const t of Object.values(st.territories)) {
       if (t.owner !== pid) continue; const g = GEO.byId.get(t.id); if (!g) continue;
@@ -1206,16 +1206,17 @@ export class MapView {
         const o = other && st.territories[other]?.owner; if (!o || !enemies.has(o)) continue;
         const A = this.toScreenFlat(ax, ay), B = this.toScreenFlat(bx, by);
         if (Math.max(A.x, B.x) < -10 || Math.min(A.x, B.x) > this.CW + 10 || Math.max(A.y, B.y) < -10 || Math.min(A.y, B.y) > this.CH + 10) continue;
-        const og = GEO.byId.get(other); segs.push({ A, B, stance: assigned.get(t.id) ?? null, to: og ? this.toScreenFlat(og.lx, og.ly) : null });
+        const og = GEO.byId.get(other); segs.push({ A, B, stance: assigned.get(t.id+'|'+o) ?? null, to: og ? this.toScreenFlat(og.lx, og.ly) : null });
       }
     }
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(15,10,8,.75)'; ctx.lineWidth = 6; ctx.beginPath(); for (const q of segs) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); } ctx.stroke();
     for (const [stance, col] of [[null, '#b8342b'], ['hold', '#f0c75a'], ['advance', '#ff5a45'], ['spearhead','#ff9b55']]) {
-      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash(stance===null?[5,4]:[]); ctx.beginPath();
       for (const q of segs) if (q.stance === stance) { ctx.moveTo(q.A.x, q.A.y); ctx.lineTo(q.B.x, q.B.y); }
       ctx.stroke();
     }
+    ctx.setLineDash([]);
     // teeth toward the enemy on advancing fronts
     ctx.fillStyle = '#ff5a45';
     for (const q of segs) {
@@ -1669,20 +1670,7 @@ export class MapView {
   drawFrontlines(ctx) {
     const st = this.state; if (!st) return;
     ctx.save();
-    for (const f of Object.values(st.fronts || {})) {
-      if (!f.line?.length) continue;
-      const col = f.stance === 'spearhead' ? '#ff3b30' : f.stance === 'advance' ? '#e05344' : '#4d9bff';
-      ctx.strokeStyle = col;
-      ctx.lineWidth = f.stance === 'spearhead' ? 3.2 : 2.2;
-      ctx.setLineDash(f.stance === 'hold' ? [6, 4] : []);
-      const pts = f.line.map(id => pointOf(id)).filter(Boolean).map(g => this.toScreenFlat(g.x, g.y));
-      if (pts.length >= 2) {
-        ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
-      }
-    }
+    // Shared hostile-border renderer owns front geometry. Never join arbitrary territory centres.
     ctx.setLineDash([]);
     // Highlight Encircled Pockets on the map!
     for (const a of Object.values(st.armies || {})) {
