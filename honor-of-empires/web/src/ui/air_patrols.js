@@ -15,7 +15,7 @@ import { depthSprite, silhouetteSprite } from './sprite_depth.js';
 
 export const MAX_PLANES = 12;
 /** Seconds a flight takes to cross its track, by aircraft kind. */
-export const TRANSIT = { prop: 14, jet: 10, orbital: 9 };
+export const TRANSIT = { prop: 11, jet: 8, orbital: 7 };
 
 /** Planes in a flight for the sector's air power: 1, 2 or 3. */
 export function planesFor(power) { return power >= 14 ? 3 : power >= 6 ? 2 : 1; }
@@ -28,7 +28,7 @@ const smooth = x => x * x * (3 - 2 * x);
 /** The timing of a sector's sorties: one flight crosses (transit), then the sky is clear for a while (gap). */
 export function sortieTiming(site) {
   const seed = seedOf(site.id), transit = TRANSIT[site.kind] || TRANSIT.prop;
-  return { seed, transit, period: transit + 4 + seed * 4 };
+  return { seed, transit, period: transit + 3 + seed * 3 };
 }
 
 /** Track of flight `cycle` over the sector: centre line through the sector, heading, bow and side offset. */
