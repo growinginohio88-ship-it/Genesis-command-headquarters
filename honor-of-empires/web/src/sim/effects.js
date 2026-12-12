@@ -1,4 +1,4 @@
-import { productionFacility, canRefitPlatform } from './military_industry.js';
+import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
@@ -102,7 +102,8 @@ export function airGroupRange(state,army){
 export function canRebaseAirGroup(state,army,tid){
   if(!isAirGroup(army)||!knows(state,army.owner,'aviation'))return false;
   const city=state.cities?.[tid],to=terr(tid),from=terr(army.territoryId);
-  return !!(city&&!city.ruins&&!city.siege&&state.territories?.[tid]?.owner===army.owner&&from&&to&&Math.hypot(to.lx-from.lx,to.ly-from.ly)<=airGroupRange(state,army));
+  const orbital=Object.keys(army.units||{}).some(id=>orbitalPlatform(UNIT_BY_ID[id]));
+  return !!(city&&!city.ruins&&!city.siege&&state.territories?.[tid]?.owner===army.owner&&from&&to&&(!orbital||tid===army.territoryId||city.buildings?.includes('launch_complex'))&&Math.hypot(to.lx-from.lx,to.ly-from.ly)<=airGroupRange(state,army));
 }
 export const isFleet = (army) => !!army && Object.keys(army.units || {}).length > 0 && Object.keys(army.units).every(u => UNIT_BY_ID[u]?.naval);
 export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;
@@ -712,5 +713,6 @@ export function unitCost(state, civId, unitId) {
   const cm = civMods(state, civId);
   const f = u.mounted && cm.mountedCostPct ? 1 + cm.mountedCostPct / 100 : 1;
   const g = !u.naval && !u.air && cm.recruitCostPct ? Math.max(0.4, 1 + cm.recruitCostPct / 100) : 1;
-  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * (k === 'gold' || k === 'stone' ? g : 1))]));
+  const variant=uniqueUnitFor(state,civId,unitId),premium=1+Math.max(0,variant?.costPct||0)/100;
+  return Object.fromEntries(Object.entries(u.cost).map(([k, v]) => [k, Math.round(v * f * premium * (k === 'gold' || k === 'stone' ? g : 1))]));
 }

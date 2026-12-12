@@ -116,9 +116,7 @@ export const CULTURAL_UNIQUES = {
     CU('celtic_berserkers', 'Gallic Oathsworn Warriors', 20, 12),
     CU('longbowmen', 'Welsh & English Longbowmen', 20, 14),
     CU('flintlock_line', 'Royal Redcoat Line Infantry', 18, 18),
-    CU('fighter_wing', 'Spitfire Interceptor Wing', 22, 16),
-    CU('heavy_bomber_i','Lancaster Bomber Wing',16,8),
-    CU('heavy_tank_bn','Churchill Heavy Tank Formation',8,18),
+    CU('fighter_wing', 'Atlantic Interceptor Wing', 18, 14),
     CU('sas_tier1', 'SAS Special Air Service', 22, 16),
     CU('odst_troopers', 'Albion Orbital Drop Guard', 18, 18),
   ],
@@ -128,11 +126,7 @@ export const CULTURAL_UNIQUES = {
     CU('swordsmen', 'Teutonic Iron-Blades', 16, 14),
     CU('teutonic_knights', 'Teutonic Order Knights', 20, 16),
     CU('zweihanders', 'Imperial Landsknechts', 20, 14),
-    CU('heavy_tank_bn', 'Tiger Heavy Tank Formation', 18, 15),
-    CU('armored_division','Panzer IV Armoured Division',14,10),
-    CU('fighter_wing','Bf 109 Fighter Wing',14,12),
-    CU('tactical_dive_bomber','Ju 87 Stuka Wing',18,4),
-    CU('battleship','Bismarck-class Battleship',12,14),
+    CU('heavy_tank_bn', 'Central European Heavy Tank Formation', 18, 15),
     CU('stealth_tank', 'Leopard Composite MBT', 20, 18),
     CU('titan_walker', 'Valkyrie Heavy Titan Walker', 22, 18),
   ],
@@ -152,10 +146,7 @@ export const CULTURAL_UNIQUES = {
     CU('horse_archers', 'Sarmatian & Hun Horse Archers', 20, 12),
     CU('steppe_heavy_ha', 'Mongol Keshig Imperial Guard', 22, 16),
     CU('light_hussars', 'Cossack Steppe Cavalry', 18, 14),
-    CU('rocket_artillery_i', 'Katyusha Guard Rocket Corps', 22, 10),
-    CU('armored_division','T-34 Armoured Division',12,14),
-    CU('heavy_tank_bn','IS-2 Heavy Tank Formation',14,16),
-    CU('fighter_wing','Yak Fighter Wing',12,10),
+    CU('rocket_artillery_i', 'Steppe Guards Rocket Corps', 22, 10),
     CU('mech_infantry', 'Steppe Guards Mechanised', 16, 16),
     CU('grav_lancers', 'Khanate Grav-Horde Lancers', 22, 14),
   ],
@@ -195,9 +186,7 @@ export const CULTURAL_UNIQUES = {
     CU('swordsmen', 'Kofun Lamellar Swordsmen', 16, 14),
     CU('dismounted_knights', 'Samurai Bushido Retainers', 22, 16),
     CU('turtle_ship', 'Geobukseon Iron Turtle Ship', 18, 22),
-    CU('fighter_wing', 'A6M Zero Fighter Wing', 18, 6),
-    CU('battleship','Yamato-class Battleship',16,12),
-    CU('fleet_carrier_i','Akagi Carrier Group',12,14),
+    CU('fighter_wing', 'East Asian Carrier Fighter Wing', 10, 8),
     CU('aegis_destroyer', 'Kongo Aegis Destroyer', 18, 18),
     CU('siege_mech', 'Ronin Assault Mech', 22, 16),
   ],
@@ -247,11 +236,7 @@ export const CULTURAL_UNIQUES = {
     CU('horse_archers', 'Comanche & Plains Raiders', 20, 12),
     CU('forest_rangers_m', 'Mohawk Woodland Ambushers', 18, 16),
     CU('colonial_militia', 'Continental Minuteman Rifles', 16, 18),
-    CU('fleet_carrier_i', 'Essex Fleet Carrier Group', 20, 18),
-    CU('armored_division','M4 Sherman Armoured Division',10,14),
-    CU('fighter_wing','P-51 Mustang Fighter Wing',14,12),
-    CU('heavy_bomber_i','B-17 Flying Fortress Wing',16,10),
-    CU('battleship','Iowa-class Battleship',14,12),
+    CU('fleet_carrier_i', 'Continental Fleet Carrier Group', 20, 18),
     CU('supercarrier', 'Nimitz Nuclear Supercarrier', 22, 20),
     CU('stealth_starfighter', 'Aegis Stealth Starfighter Wing', 22, 18),
   ],
@@ -314,4 +299,29 @@ export function culturalUniquesForTech(state, civId, techId, unitById) {
   if (!state || !civId || !techId || !unitById) return [];
   const list = CULTURAL_UNIQUES[resolveCultureId(state, civId)] || [];
   return list.filter(cu => unitById[cu.replaces]?.requires === techId);
+}
+
+/** Historical model identities use actual roster nation IDs, not ethnicity or broad geography.
+ * Late-war models require their own base technology and the additional listed historical gate.
+ * Cost premiums preserve a reason to use ordinary equipment from earlier generations. */
+const N=(id,name,a,d,costPct=0,gate=null)=>CU(id,name,a,d,{costPct,gate,national:true});
+export const NATIONAL_EQUIPMENT={
+ nat_industrial_162:[N('armored_division','Panzer IV Armoured Division',14,10,8,'mechanized_warfare'),N('heavy_tank_bn','Tiger Heavy Tank Formation',18,15,18,'total_war'),N('fighter_wing','Bf 109 Fighter Wing',14,12,7,'mechanized_warfare'),N('tactical_dive_bomber','Ju 87 Stuka Wing',18,4,6,'mechanized_warfare'),N('battleship','Bismarck-class Battleship',12,14,15,'total_war')],
+ nat_industrial_151:[N('armored_division','T-34 Armoured Division',12,14,6,'mechanized_warfare'),N('heavy_tank_bn','IS-2 Heavy Tank Formation',14,16,14,'total_war'),N('fighter_wing','Yak Fighter Wing',12,10,5,'mechanized_warfare'),N('rocket_artillery_i','Katyusha Guards Rocket Formation',20,8,10,'total_war')],
+ nat_industrial_171:[N('fighter_wing','A6M Zero Fighter Wing',18,6,6,'mechanized_warfare'),N('battleship','Yamato-class Battleship',16,12,18,'total_war'),N('fleet_carrier_i','Akagi Carrier Group',12,14,12,'mechanized_warfare')],
+ nat_industrial_161:[N('armored_division','M4 Sherman Armoured Division',10,14,6,'mechanized_warfare'),N('fighter_wing','P-51 Mustang Fighter Wing',14,12,8,'total_war'),N('heavy_bomber_i','B-17 Flying Fortress Wing',16,10,12,'total_war'),N('battleship','Iowa-class Battleship',14,12,16,'total_war'),N('fleet_carrier_i','Essex Fleet Carrier Group',16,14,12,'total_war')],
+ nat_industrial_152:[N('fighter_wing','Spitfire Interceptor Wing',18,14,9,'mechanized_warfare'),N('heavy_bomber_i','Lancaster Bomber Wing',16,8,12,'total_war'),N('heavy_tank_bn','Churchill Heavy Tank Formation',8,18,12,'total_war')],
+ nat_industrial_176:[N('heavy_tank_bn','Char B1 Heavy Tank Formation',10,16,12,'total_war'),N('fighter_wing','Dewoitine Fighter Wing',12,10,6,'mechanized_warfare')],
+ nat_industrial_156:[N('fighter_wing','Macchi Fighter Wing',12,10,5,'mechanized_warfare'),N('battleship','Littorio-class Battleship',12,12,12,'total_war')],
+ nat_modern_181:[N('main_battle_tank','T-90 Armoured Division',12,16,10),N('interceptor_jet','MiG Interceptor Wing',16,10,8),N('multirole_jet','Sukhoi Multirole Wing',14,12,10)],
+ nat_modern_191:[N('main_battle_tank','M1 Abrams Armoured Division',15,14,14),N('stealth_fighter','F-35 Multirole Wing',14,14,16),N('stealth_bomber','B-2 Strategic Bomber Wing',18,8,20),N('supercarrier','Nimitz Carrier Group',16,16,16)],
+ nat_modern_192:[N('main_battle_tank','Leopard 2 Armoured Division',14,16,14),N('multirole_jet','Eurofighter Typhoon Wing',14,12,10)],
+ nat_modern_182:[N('main_battle_tank','Challenger Armoured Division',10,18,12),N('aegis_destroyer','Type 45 Air-Defence Destroyer',8,18,12)],
+ nat_modern_201:[N('aegis_destroyer','Kongo-class Guided Destroyer',12,16,12),N('main_battle_tank','Type 10 Armoured Division',12,12,10)],
+ nat_modern_193:[N('main_battle_tank','Type 99 Armoured Division',12,14,9),N('stealth_fighter','J-20 Fighter Wing',14,12,12)],
+ nat_modern_206:[N('main_battle_tank','Leclerc Armoured Division',14,12,12),N('multirole_jet','Rafale Multirole Wing',14,14,10)]
+};
+export function nationalEquipmentFor(state,civId,unitId){
+ const civ=state?.civilizations?.[civId],list=NATIONAL_EQUIPMENT[civ?.nationId]||NATIONAL_EQUIPMENT[String(civ?.rosterId||'').toLowerCase()]||[];
+ return list.find(u=>u.replaces===unitId&&(!u.gate||state.research?.[civId]?.known?.includes(u.gate)))||null;
 }

@@ -1,4 +1,4 @@
-import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier } from './military_industry.js';
+import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
@@ -38,7 +38,7 @@ import { colonyCluster, validateOrder, applyOrder, delegatedCommandActive, recla
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
 import { planAI } from './ai.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
-import { peopleOfLand } from './transform.js';
+import { peopleOfLand, uniqueUnitFor } from './transform.js';
 import { TRANSFORMATION_BY_ID, COLONIAL_NAMES } from '../data/transformations.js';
 import { futureUpdates, techCost, onTechLearned } from './future.js';
 import { enterExile, restoreFromExile } from './exile.js';
@@ -227,15 +227,19 @@ function dismissLevies(s) {
 let AIRMAP = new Map();
 /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
 export function airBases(s) {
-  const map = new Map();
+  const map = new Map(),atBase=new Map();
+  const countWings=units=>Object.entries(units||{}).reduce((n,[id,c])=>n+(UNIT_BY_ID[id]?.air?Math.max(0,c):0),0);
+  for(const c of Object.values(s.cities||{}))atBase.set(c.territoryId,countWings(c.garrison));
+  for(const a of Object.values(s.armies||{}))if(isAirGroup(a))atBase.set(a.territoryId,(atBase.get(a.territoryId)||0)+countWings(a.units));
   const add = (civ, id, units, carrierFleet = null, sourceArmyId = null) => {
     let fight = 0, bomb = 0, radius = 0, bradius = 0;
     const fighterBands=[],strikeBands=[],bomberBands=[];
     for (const [u,n] of Object.entries(units||{})){
       const d=UNIT_BY_ID[u];if(!d?.air||n<=0||(d.requires&&!knows(s,civ,d.requires)))continue;
       const role=airRoleProfile(d),hp=sourceArmyId?(s.armies[sourceArmyId]?.hp?.[u]??1):1;
-      const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k])?.65:1;
-      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel;
+      const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k]) ? .65 : 1;
+      const variant=uniqueUnitFor(s,civ,u),baseFactor=airBaseReadiness(s.cities?.[id],atBase.get(id)||0);
+      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+(variant?.attackPct||0)/100);
       if(role.fighter){fight+=power*role.fighter;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter,radius:d.radius,unmanned:isDroneUnit(u)});}
       if(role.bomb){bomb+=power*role.bomb;bradius=Math.max(bradius,d.radius);bomberBands.push({power:power*role.bomb,radius:d.radius});}
       if(role.land||role.sea)strikeBands.push({land:power*role.land,sea:power*role.sea,radius:d.radius});
@@ -259,7 +263,7 @@ export function airBases(s) {
     }
     map.get(civ).push(base);   // Radar Station ×1.5, Shield Generator ×2 (0.32 review)
   };
-  for (const c of Object.values(s.cities)) { const o = s.territories[c.territoryId]?.owner; if (o && !c.ruins) add(o, c.territoryId, c.garrison); }
+  for (const c of Object.values(s.cities)) { const o = s.territories[c.territoryId]?.owner; if (o && !c.ruins && !c.siege) add(o, c.territoryId, c.garrison); }
   for (const a of Object.values(s.armies)) {
     if(isAirGroup(a)&&!canRebaseAirGroup(s,a,a.territoryId))continue;
     add(a.owner, a.territoryId, a.units, null, a.id);
