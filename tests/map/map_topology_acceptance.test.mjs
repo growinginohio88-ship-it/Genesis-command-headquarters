@@ -133,6 +133,7 @@ test('land and sea routes: Suez opens, strait crossings and island rules unchang
   assert.equal(steps(land, '640', '1275'), null, 'Ireland to England still needs ships');
   assert.equal(steps(sail, '640', '1275'), 1, 'and ships still make it');
   assert.equal(steps(land, '1459', '1275'), 3, 'Scotland reaches southern England over land');
+  for(const target of ['1453','1401','1446']){const p=findPath(sail,'X','1411',target);assert.ok(p,'Rome reaches mainland and approved Messina land crossing');assert.ok(p.slice(1).every((id,i)=>MAP.byId.get(p[i]).adj.includes(id)),'Sailing never replaces a legal land route with a sea shortcut');}
 });
 
 // ---- sea zones (Mark: "you shouldn't be able to invade Scotland from the English Channel") ----

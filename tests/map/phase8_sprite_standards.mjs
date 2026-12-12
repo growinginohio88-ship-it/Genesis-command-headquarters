@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { SPRITE_STANDARDS, PHASE8_SPRITES, phase8SpritePath, cityFootprint, townFootprint, improvementFootprint } from '../../honor-of-empires/web/src/ui/phase8_sprite_manifest.js';
-import { citySpriteBounds, layoutCityMarkers } from '../../honor-of-empires/web/src/ui/city_visuals.js';
+import { citySpriteBounds, layoutCityMarkers, CITY_MODEL_ZOOM, CITY_DOT_ZOOM } from '../../honor-of-empires/web/src/ui/city_visuals.js';
 assert.equal(SPRITE_STANDARDS.anchorY,.90);
 assert.equal(SPRITE_STANDARDS.anchorX,.50);
 assert.deepEqual([1,2,3,4,5].map(n=>cityFootprint(n)),[1,1,1.15,1.30,1.50]);
@@ -11,9 +11,11 @@ assert.equal(improvementFootprint('farm_early'),.45);
 assert.equal(improvementFootprint('great_wonder'),1.625);
 assert.equal(phase8SpritePath('city','ancient','woodland','missing'),null);
 assert.deepEqual(citySpriteBounds(100,100,20,30,.90),{left:90,right:110,top:73,bottom:103});
-const markers=layoutCityMarkers([{id:'a',x:100,y:100,width:20,height:30,hasArt:true,anchorY:.9,cap:true}],4);
+const markers=layoutCityMarkers([{id:'a',x:100,y:100,width:20,height:30,hasArt:true,anchorY:.9,cap:true}],CITY_MODEL_ZOOM);
 assert.equal(markers.get('a').mode,'sprite');
 assert.equal(markers.get('a').bounds.top,73);
+assert.equal(layoutCityMarkers([{id:'a',x:100,y:100,width:20,height:30,hasArt:true}],CITY_MODEL_ZOOM-.1).get('a').mode,'dot');
+assert.equal(layoutCityMarkers([{id:'a',x:100,y:100,width:20,height:30,hasArt:true}],CITY_DOT_ZOOM-.1).get('a').mode,'hidden');
 assert.equal(layoutCityMarkers([{id:'a',x:100,y:100,width:20,height:30,hasArt:true}],1).get('a').mode,'hidden');
 console.log('Phase 8 sprite standards passed; registered assets:',Object.keys(PHASE8_SPRITES).length);
 
