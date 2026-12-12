@@ -32,6 +32,7 @@ import { returnOptions, RETURN_UNITS, returnLandingScore } from './exile.js';
 import { hasOrbitalSupremacy } from './galactic_war.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
+import { adminCapacity } from './administration.js';
 import { techEraAvailable } from './research.js';
 import { maxArmyUnits, maxSupportUnits } from './command_structure.js';
 import { peaceBudget, annexableTerritories, evaluatePeaceDeal } from './peace.js';
@@ -479,7 +480,7 @@ export function planAI(s, expectedTurn) {
     }
     // expansion into empty land
     const settles = 1;
-    const sc = settleCost(mine.length);
+    const sc = settleCost(mine.length, adminCapacity(s, id).capacity);
     if (st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < 0.35 + civ.ai.expansion * 0.4) {
       const cands = new Map();
       for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
