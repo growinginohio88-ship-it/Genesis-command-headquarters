@@ -370,9 +370,9 @@ async function launch(session, fresh) {
     game.setPlay(0);
     root.classList.add('opening-enter');
     const intro=openingIntro(st,st.cities[cap]?.name||terr(cap).name);
-    const show=()=>{if(game!==active||root.hidden)return;active.modal(intro.title,yearLabel(st.calendar)+' · TURN 0',intro.html,[['QUICK GUIDE',()=>active.maybeCoach(true)],['BEGIN',null]]);};
+    const show=()=>{if(game!==active||root.hidden)return;active.modal(intro.title,yearLabel(st.calendar)+' · TURN 0',intro.html,[['BEGIN',()=>active.advisor.choose()]]);};
     if(prefs.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)show();else requestAnimationFrame(show);
-  }
+  } else game.advisor.resume();
 }
 function exitToMenu() { $('sw-music')?.setAttribute('aria-pressed', String(!!prefs.music)); if ($('music-vol')) { $('music-vol').value = String(prefs.musicVol ?? 25); $('music-vol').dispatchEvent(new Event('input')); } menuMusic(); game?.destroy(); game = null; const root = $('game'); root.innerHTML = ''; root.classList.remove('opening-map','opening-enter'); root.hidden = true; refreshMenu(); }
 
