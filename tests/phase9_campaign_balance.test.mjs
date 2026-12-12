@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ERAS, TECHS } from '../honor-of-empires/web/src/data/rules.js';
 import { Session, previewWorld, encodeSession } from '../honor-of-empires/web/src/sim/session.js';
 import { decodeStoredSave } from '../honor-of-empires/web/src/sim/save_codec.js';
+import { peopleOf, unitManpower, realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 
 const turns=Number(process.env.HOE_CAMPAIGN_TURNS||20);
 assert.ok(Number.isInteger(turns)&&turns>=20&&turns<=400);
@@ -16,6 +17,7 @@ for (const [index,era] of ERAS.entries()) {
     const pv=previewWorld(settings);
     assert.ok(pv.eligible.length);
     let s=Session.newGame({settings,people:settings.people,playerName:'Phase 9 campaign '+era.id,homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+    let resourceDeficits=0, peakMobilizationShare=0, minPopulation=Infinity, maxPopulation=0;
     let exileTurns=0,firstDefeat=null,firstVictory=null,erasSeen=new Set(),maxRevolts=0,maxArmies=0,eraTransitions=[],lastEra=s.state.civilizations[s.playerId].eraId,researchOrders=0;
     for(let turn=1;turn<=turns;turn++){
       // Idle mode measures passive survival. Active mode uses the same queued research orders a player can submit, never grants technology or resources.
@@ -36,10 +38,25 @@ for (const [index,era] of ERAS.entries()) {
       }
       for(const [id,res] of Object.entries(st.resources||{})){
         for(const [key,v] of Object.entries(res||{})){
-          if(typeof v==='number')assert.ok(Number.isFinite(v),id+' nonfinite '+key);
+          if(typeof v==='number'){
+            assert.ok(Number.isFinite(v),id+' nonfinite '+key);
+            if(['food','wood','stone','gold','influence','manpower'].includes(key)) assert.ok(v>=-1e-8,id+' negative '+key+' at '+turn+': '+v);
+          }
         }
       }
-      if(st.civilizations[s.playerId]?.exile)exileTurns++;
+      const player=st.civilizations[s.playerId], stock=st.resources[s.playerId];
+      if(player?.alive && stock){
+        const population=peopleOf(st,s.playerId);
+        assert.ok(Number.isFinite(population)&&population>=0);
+        minPopulation=Math.min(minPopulation,population);maxPopulation=Math.max(maxPopulation,population);
+        const men=(units,hp={})=>Object.entries(units||{}).reduce((n,[u,count])=>n+count*unitManpower(u)*Math.max(0,Math.min(1,hp[u]??1)),0);
+        const deployed=Object.values(st.armies).filter(a=>a.owner===s.playerId).reduce((n,a)=>n+men(a.units,a.hp),0)
+          +Object.values(st.cities).filter(city=>st.territories[city.territoryId]?.owner===s.playerId).reduce((n,city)=>n+men(city.garrison),0);
+        if(population>0)peakMobilizationShare=Math.max(peakMobilizationShare,(deployed+stock.manpower)/population);
+        const yields=realmYield(st,s.playerId);
+        if(stock.food===0||stock.gold===0||yields.gold<yields.upkeepGold||yields.food<yields.foodUse+yields.upkeepFood)resourceDeficits++;
+      }
+      if(player?.exile)exileTurns++;
       if(!st.civilizations[s.playerId]?.alive&&firstDefeat===null)firstDefeat=turn;
       erasSeen.add(st.calendar.eraId);
       const nowEra=st.civilizations[s.playerId]?.eraId;if(nowEra!==lastEra){eraTransitions.push({turn,from:lastEra,to:nowEra,calendar:st.calendar});lastEra=nowEra;}
@@ -55,6 +72,6 @@ for (const [index,era] of ERAS.entries()) {
         s=loaded.session;
       }
     }
-    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
+    console.log('CAMPAIGN '+JSON.stringify({startEra:era.id,seed,density:settings.aiDensity,resourceDeficits,peakMobilizationShare,minPopulation:Number.isFinite(minPopulation)?minPopulation:null,maxPopulation,exileTurns,firstDefeat,mode:activeResearch?'active-research':'idle',researchOrders,eraTransitions,turns:s.state.turn,erasSeen:[...erasSeen],maxRevolts,maxArmies,firstVictory,finalYear:s.state.calendar,remainingNations:Object.values(s.state.civilizations).filter(c=>c.alive&&!c.isTribe).length,playerAlive:s.state.civilizations[s.playerId]?.alive}));
   });
 }
