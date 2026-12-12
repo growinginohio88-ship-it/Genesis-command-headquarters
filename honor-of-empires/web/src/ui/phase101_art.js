@@ -1,0 +1,76 @@
+// Original Phase 10.1 vector art; scalable and fully offline.
+const motifs=[
+ [/double.headed|double.eagle|twin eagles/,'<path d="M18 7l-3-4-4 1 2 3-5-1-5-3 2 8 6 4 3-1-3 6 7-3 7 3-3-6 3 1 6-4 2-8-5 3-5 1 2-3-4-1z"/><path d="M8 7l4 5m16-5-4 5M16 12h4v4h-4z" fill="none" stroke="#231c16" stroke-width=".6"/>'],
+ [/eagle|aquila|falcon|condor|hawk|raven|quetzal|hummingbird/,'<path d="M18 4l3 3 10-4-2 7-5 4-3 1 2 5-5-2-5 2 2-5-3-1-5-4-2-7 10 4z"/><path d="M7 7l6 4m-3-6 5 4m14-2-6 4m3-6-5 4" stroke="#35281c" stroke-width=".65" fill="none"/>'],
+ [/lion|tiger|jaguar|leopard|wolf|stag|gazelle|bull|boar|horse|mammoth|bear|reindeer|elk/,'<path d="M7 15l3-5 6-2 6 1 3-5 5 2-1 5-5 2-2 7h-3l1-5-6 1-2 4H9l2-5z"/><path d="M10 11 5 7m20-2 1-3 3 3" stroke="currentColor" stroke-width="1.1" fill="none"/><circle cx="27" cy="7.5" r=".7" fill="#332719"/>'],
+ [/dragon|serpent/,'<path d="M9 17Q7 8 15 8Q20 8 18 13Q16 18 23 17Q28 16 26 9L23 7 25 4 28 7 31 6 29 10 30 13Q30 22 20 21Q12 21 14 14Q16 10 12 12z"/><path d="M10 11L7 7m13 10 1-4" stroke="currentColor" fill="none" stroke-width="1.1"/>'],
+ [/antler|horn|tusk/,'<path d="M18 20q-8-1-8-8L5 4q8 0 10 8l3 2 3-2q2-8 10-8l-5 8q0 7-8 8z"/><path d="M10 8 8 3m18 5 2-5" stroke="currentColor" fill="none" stroke-width="1.2"/>'],
+ [/paw/,'<path d="M12 17q0-6 6-7 6 1 6 7-2 3-6 1-4 2-6-1z"/><ellipse cx="10" cy="9" rx="2.2" ry="3"/><ellipse cx="15" cy="5.5" rx="2" ry="3"/><ellipse cx="21" cy="5.5" rx="2" ry="3"/><ellipse cx="26" cy="9" rx="2.2" ry="3"/>'],
+ [/wheel|chakra|compass|sky.disc/,'<circle cx="18" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="12" r="1.8"/><path d="M18 5v14M11 12h14m-12-5 10 10m0-10-10 10" stroke="currentColor" fill="none" stroke-width=".9"/>'],
+ [/harpoon|spear|lance|sword|dagger|halberd|axe|scimitar|katana/,'<path d="M18 3l4 8-3 2v8h-2v-8l-3-2z"/><path d="M13 19L7 8m16 11 6-11" stroke="currentColor" stroke-width="1.3" fill="none"/>'],
+ [/bow|archer/,'<path d="M12 4Q27 12 12 20L15 12Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 12h20l-4-3v6l4-3" stroke="currentColor" stroke-width="1.1" fill="none"/>'],
+ [/crescent|moon/,'<path d="M21 4a8 8 0 1 0 0 16 6.3 6.3 0 1 1 0-16z"/><path d="m25 7 1.2 3.2 3.3.2-2.5 2.1.8 3.3-2.8-1.8-2.8 1.8.8-3.3-2.5-2.1 3.3-.2z"/>'],
+ [/sun|solar|chrysanthemum|sunburst/,'<circle cx="18" cy="12" r="4.8"/><path d="M18 3v3m0 12v3M9 12h3m12 0h3M11.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" fill="none" stroke="currentColor" stroke-width="1.5"/>'],
+ [/canoe|ship|boat|galley|anchor|outrigger|longboat/,'<path d="M5 15h26l-5 5H10zM17 4v10H8zm2 0 9 10h-9z"/><path d="M4 22q4-2 8 0t8 0t8 0" fill="none" stroke="currentColor" stroke-width=".9"/>'],
+ [/fish|whale/,'<path d="M5 12l7-5q9-5 16 5-7 10-16 5zM5 12l-3-5v10z"/><circle cx="24" cy="11" r="1" fill="#30271d"/><path d="M17 8q-4 4 0 8" stroke="#30271d" fill="none" stroke-width=".7"/>'],
+ [/tree|cedar|pine|fir|palm|forest/,'<path d="M18 3l-7 9h4l-6 6h8v3h2v-3h8l-6-6h4z"/><path d="M18 7v10m-5-2 5-2 5 2" stroke="#34291e" stroke-width=".65" fill="none"/>'],
+ [/leaf|wheat|millet|hollyhock/,'<path d="M10 17Q7 4 27 5Q27 19 14 19L9 22l3-6z"/><path d="M13 17 23 8m-6 5-1-5m4 2 5 1" stroke="#31261c" fill="none" stroke-width=".8"/>'],
+ [/mountain|peak|volcano/,'<path d="M4 20 13 5l6 10 4-7 9 12z"/><path d="M10 10l3-5 3 5-3-1zM21 12l2-4 3 5-3-1z" fill="#f6efe0" opacity=".8"/>'],
+ [/temple|pyramid|mound|gate|fortress|obelisk|longhouse|facade/,'<path d="M5 20h26v2H5zm3-4h20v3H8zm3-4h14v3H11zm3-4h8v3h-8zm2-4h4v3h-4z"/><path d="M16 16h4v5h-4z" fill="#34291e"/>'],
+ [/lotus|fleur/,'<path d="M18 18Q7 16 6 8q7 0 10 6Q12 6 18 3q6 3 2 11 3-6 10-6-1 8-12 10zM10 20h16v2H10z"/>'],
+ [/spiral|triskele|orbit|ring/,'<path d="M29 12a11 9 0 1 1-22 0 8 6 0 1 1 16 0 4 3 0 1 1-8 0 1.4 1.4 0 1 1 2 1" stroke="currentColor" stroke-width="1.9" fill="none"/>'],
+ [/mask|stone head|idol|taotie/,'<path d="M7 5l11 2 11-2-2 13-9 4-9-4z"/><path d="M11 10h5m4 0h5m-7 1-2 5h4m-6 2h8" stroke="#31261c" stroke-width="1.2" fill="none"/>'],
+ [/eye|horus/,'<path d="M5 12q13-14 26 0-13 14-26 0z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="12" r="4"/><path d="M18 16l-2 6m5-6 5 5" stroke="currentColor" fill="none" stroke-width="1.5"/>'],
+ [/crown|royal|throne/,'<path d="M7 7l6 5 5-8 5 8 6-5-3 12H10zM10 20h16v2H10z"/><circle cx="18" cy="15" r="1.4" fill="#392b1a"/>'],
+ [/star|pentagram|snowflake/,'<path d="m18 3 2.5 6.1 6.5.5-5 4.2 1.6 6.3-5.6-3.4-5.6 3.4 1.6-6.3-5-4.2 6.5-.5z"/>'],
+ [/trident|tamga|rune|seal|glyph|script|calligraphy/,'<path d="M18 3v18m-8-15v7l8 4 8-4V6M10 6l-3 3m19-3 3 3M12 21h12" stroke="currentColor" stroke-width="1.8" fill="none"/>']
+];
+export function detailedCharge(description,fg,accent){
+ const motif=String(description||'').toLowerCase().split(/\s+on\s+/)[0];
+ const parts=motif.split(/\s*(?:&| and | with )\s*/);
+ const chosen=parts.map(t=>motifs.find(([re])=>re.test(t))?.[1]).filter(Boolean);
+ if(!chosen.length)return '';
+ const group=(body,color,transform='')=>'<g color="'+color+'" fill="'+color+'"'+(transform?' transform="'+transform+'"':'')+'>'+body+'</g>';
+ return chosen.length>1&&chosen[0]!==chosen[1]?group(chosen[0],fg,'translate(1.5 3) scale(.7)')+group(chosen[1],fg,'translate(15 7) scale(.50)'):group(chosen[0],fg);
+}
+export function clothFinish(seed){
+ const id='hoe-cloth-'+(seed>>>0).toString(36);
+ return '<defs><linearGradient id="'+id+'" x1="0%" y1="18%" x2="100%" y2="82%"><stop stop-color="#000" stop-opacity=".31"/><stop offset=".12" stop-color="#fff" stop-opacity=".15"/><stop offset=".26" stop-color="#000" stop-opacity=".12"/><stop offset=".40" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#000" stop-opacity=".20"/><stop offset=".72" stop-color="#fff" stop-opacity=".16"/><stop offset=".85" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs><rect width="36" height="24" fill="url(#'+id+')"/><path d="M.7 .7h34.6v22.6H.7z" fill="none" stroke="#edddae" stroke-opacity=".55" stroke-width=".55"/><path d="M1.2 1.2h33.6v21.6H1.2z" fill="none" stroke="#211a14" stroke-opacity=".45" stroke-width=".35" stroke-dasharray=".8 .6"/>';
+}
+const traitPaths={
+ tacticians:'<path d="M7 25 23 7m-4-3 10 1-1 10-5-6zM9 8l14 17M5 6l7 1" />',
+ iron_will:'<path d="M16 4 26 8v10q0 6-10 11Q6 24 6 18V8zM11 16l4 5 7-10"/>',
+ builders:'<path d="M3 27h26M5 23h22M5 12l11-7 11 7zM8 14v9m5-9v9m6-9v9m5-9v9"/>',
+ merchants:'<ellipse cx="12" cy="10" rx="7" ry="4"/><path d="M5 10v10q7 7 14 0V10M5 15q7 6 14 0"/><ellipse cx="23" cy="19" rx="5" ry="7"/>',
+ scholars:'<path d="M6 5h20v23l-10-4-10 4zM10 10h12m-12 5h12m-12 5h8"/>',
+ diplomats:'<path d="M4 13l6-6 6 4 6-4 6 6-7 10-5 3-5-3zM10 7l-3 10m15-10 3 10m-13-4 4 4 4-2"/>',
+ expansionists:'<path d="M9 28V4m1 1h16l-4 7 4 7H10M5 28h10"/>',
+ spymasters:'<path d="M3 16q13-17 26 0-13 17-26 0z"/><circle cx="16" cy="16" r="5"/><path d="M16 11v10"/>'
+};
+export function traitSeal(id){return '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 1 33 7v17l-15 11L3 24V7z" fill="#38291b" stroke="#e5c589" stroke-width="1.4"/><path d="M18 4 30 9v14L18 31 6 23V9z" fill="#59422b" stroke="#ad8551"/><g transform="translate(2 2)" stroke="#f5d894" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none">'+(traitPaths[id]||traitPaths.iron_will)+'</g></svg>';}
+const eraCaps={
+ ancient:'<path d="M10 7 12 2 15 6 18 1 20 7 22 3 23 10H10z" fill="#c5a77b"/>',
+ bronze:'<path d="M10 9q0-9 7-9t7 9v3H10z" fill="#b88042"/><path d="M17 1v10" stroke="#e4c08a"/>',
+ iron:'<path d="M9 9q0-7 8-7t8 7v3H9z" fill="#b9aaa0"/><path d="M12 3Q17-3 22 3" stroke="#8d2929" stroke-width="3" fill="none"/>',
+ medieval:'<path d="M10 8 17 1 24 8v5H10z" fill="#b9c4c8"/><path d="M12 10h10" stroke="#292b2d"/>',
+ renaissance:'<path d="M6 9h22l-5-3-4-5-8 2z" fill="#a48b67"/><path d="M20 5 25 0" stroke="#d1b06e" stroke-width="2"/>',
+ industrial:'<path d="M8 9h19l-4-4H11z" fill="#62735a"/><path d="M13 5h9V2h-9z" fill="#86937b"/>',
+ modern:'<path d="M9 8q0-8 8-8t8 8v4H9z" fill="#7b8c68"/><path d="M10 9h14" stroke="#c9c7a0"/>',
+ future:'<path d="M9 3 17 0 25 3v10l-8 4-8-4z" fill="#92b5c9"/><path d="M11 8h12" stroke="#59e4f5" stroke-width="2"/>'
+};
+const cultureCloth={woodland:'#4b6b40',mountain:'#797a8c',plains:'#af874b',coastal:'#3f7596',desert:'#b18a57',arctic:'#b3c8c8'};
+export function commanderSvg(era,people){
+ const c=String(people||'').toLowerCase().split(' ')[0],cloth=cultureCloth[c]||cultureCloth.plains;
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 44" width="68" height="88"><ellipse cx="17" cy="41" rx="10" ry="2" fill="#131a1d" opacity=".4"/><g stroke="#26231f" stroke-width=".9" stroke-linejoin="round"><path d="M12 23 22 23 25 36 20 40 17 31 14 40 9 36z" fill="#49453d"/><path d="M12 38 15 38 15 42 8 42zM19 38 22 38 26 42H19z" fill="#292623"/><path d="M10 14 24 14 28 33 20 28 13 31 6 33z" fill="'+cloth+'"/><path d="M11 15 17 12 23 15 22 27 12 27z" fill="#8a8476"/><path d="M12 16l10 8M13 27h9" stroke="#e6c681" stroke-width="2"/><path d="M10 16 5 26 8 28 14 20M23 16 29 24 26 27 21 20" fill="'+cloth+'"/><ellipse cx="17" cy="11" rx="5" ry="6" fill="#c99972"/>'+(eraCaps[era]||eraCaps.ancient)+'<path d="M13 11h2m4 0h2" stroke="#37291e"/><path d="M28 10v29" stroke="#d7bc80" stroke-width="1.5"/><path d="M28 9l3 5-3 3-3-3z" fill="#d9d8c9"/></g></svg>';
+}
+export function defringeAdvisor(data,w,h){
+ const original=new Uint8ClampedArray(data);let changed=false;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,a=original[i+3];if(!a)continue;
+ const lo=Math.min(original[i],original[i+1],original[i+2]),hi=Math.max(original[i],original[i+1],original[i+2]);
+ if(lo<190||hi-lo>38)continue;
+ let open=false,inner=null,best=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h){open=true;continue;}const j=(yy*w+xx)*4;if(original[j+3]<20)open=true;const darkness=255-Math.min(original[j],original[j+1],original[j+2]);if(original[j+3]>220&&darkness>best){best=darkness;inner=j;}}
+ if(!open&&a>=245)continue;if(!open&&a>180)continue;
+ if(inner!==null&&best>85){for(let k=0;k<3;k++)data[i+k]=original[inner+k];data[i+3]=Math.round(a*.68);}else data[i+3]=Math.round(a*.25);changed=true;
+ }
+ return changed;
+}

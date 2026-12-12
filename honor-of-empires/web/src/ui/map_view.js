@@ -51,6 +51,8 @@ import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { getFactionBrandedSprite, nationHeraldry } from './faction_identity.js';
 import { flagSvg } from './art.js';
+import { commanderSvg } from './phase101_art.js';
+const commanderCache=new Map();
 const phase101FlagCache=new Map();
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
 import { LANDMARKS } from '../data/landmarks.js';
@@ -1380,16 +1382,17 @@ export class MapView {
   armyExtras(ctx, a, st) {
     const b = this.badges[this.badges.length - 1]; if (!b || b.armyId !== a.id) return;
     if (a.id === this.selectedArmy) this.selPos = { x: b.x, y: b.y, r: b.r + 5 };
-    const civ=st.civilizations[a.owner];if(civ)this.drawPhase101Flag(ctx,civ,b.x+b.r*.45,b.y-b.r*.85);
+    const civ=st.civilizations[a.owner];if(civ){this.drawPhase101Flag(ctx,civ,b.x+b.r*.45,b.y-b.r*.85);if(a.generalId&&this.cam.z>=CITY_MODEL_ZOOM&&!isFleetA(a))this.drawCommander(ctx,civ,b.x-b.r*.85,b.y+b.r*.55,Math.max(13,Math.min(25,b.r*1.55)));}
     if (a.owner !== st.playerCivilizationId) return;
     const list = armyStatuses(st, a), bs = 15;
     list.forEach((q, i) => this.drawStatus(ctx, q, b.x - b.r - bs * 0.8, b.y - b.r * 0.4 + i * (bs + 2), bs, a.territoryId));
   }
+  drawCommander(ctx,civ,x,y,h){const key=civ.eraId+'|'+civ.people;let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(commanderSvg(civ.eraId,civ.people));commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
   drawPhase101Flag(ctx,civ,x,y){
     const markup=flagSvg(civ,'sm'); if(!markup)return;
     let img=phase101FlagCache.get(markup);
-    if(!img){img=new Image();const svg=markup.match(/<svg[\s\S]*?<\/svg>/)?.[0];if(!svg)return;const external=svg.match(/<image[^>]*href="([^"]+)"/);img.onload=()=>{this.dirty=true;};img.src=external?external[1]:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));phase101FlagCache.set(markup,img);}
-    if(img.complete&&img.naturalWidth){ctx.save();ctx.fillStyle='#1d1811';ctx.fillRect(x-1,y-1,15,11);ctx.drawImage(img,x,y,13,9);ctx.restore();}
+    if(!img){img=new Image();const svg=markup.match(/<svg[\s\S]*?<\/svg>/)?.[0];if(!svg)return;const external=svg.match(/<image[^>]*href="([^"]+)"/);img.onload=()=>this.invalidate();img.src=external?external[1]:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));phase101FlagCache.set(markup,img);}
+    if(img.complete&&img.naturalWidth){ctx.save();ctx.fillStyle='#1d1811';const w=Math.max(15,Math.min(25,14+this.cam.z*.45)),h=w*2/3;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.drawImage(img,x,y,w,h);ctx.strokeStyle='#d5b77f';ctx.lineWidth=.65;ctx.strokeRect(x,y,w,h);ctx.restore();}
   }
   drawCompactArmy(ctx,a,civ,rel,x,y,label,fleet){
     const color={player:'#fff7e6',ally:'#5f9dff',enemy:'#f05b55',neutral:'#c6c0af'}[rel]||'#c6c0af';

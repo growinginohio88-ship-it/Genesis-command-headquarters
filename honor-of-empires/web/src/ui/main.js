@@ -1,5 +1,6 @@
 import { BUILD_INFO, installErrorCapture, openProblemReport, exportTextFile } from './beta_support.js';
 import { featuredNations, eraNations, nationOptionsHtml, featuredCardHtml, nationDossierHtml, FOUNDING_PEOPLES, foundingCardHtml } from './nation_selection.js';
+import { traitSeal } from './phase101_art.js';
 import { SANDBOX_TRAITS } from '../data/sandbox_traits.js';
 /** Entry point: Muse's main menu wired to the real campaign, the settlement sequence, saves and settings. */
 import { terr, datedScenarioNations, eraStartConfig } from '../sim/world.js';
@@ -190,7 +191,7 @@ seg('events-seg', 'data-events', v => { setup.eventsMode = v; });
 seg('res-seg', 'data-res', v => { setup.startingResources = v; });
 const traitGrid = $('trait-grid');
 if (traitGrid) {
-  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="phase101-trait-icon">${t.icon}</span><span>${esc(t.name)}</span></button>`).join('');
+  traitGrid.innerHTML = SANDBOX_TRAITS.map(t => `<button type="button" class="mini trait-pick" data-tr="${t.id}" aria-pressed="false" title="${esc(t.text)}" style="padding:5px 8px;border-radius:6px;border:1px solid rgba(232,197,116,.3);background:rgba(255,255,255,.05);color:#f3ead7;font-size:11px;cursor:pointer"><span class="phase101-trait-icon">${traitSeal(t.id)}</span><span>${esc(t.name)}</span></button>`).join('');
   traitGrid.addEventListener('click', e => {
     const b = e.target.closest('[data-tr]'); if (!b) return;
     const id = b.dataset.tr;

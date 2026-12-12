@@ -352,3 +352,11 @@ html #game.imperial-prototype .map-ctl #f-home:active{filter:brightness(1.2)}
 #game[data-era=modern]{--p101-nav-bg:linear-gradient(#425a70,#243644);--p101-nav-rim:#9db2c1}
 #game[data-era=future]{--p101-nav-bg:linear-gradient(#264f66,#102737);--p101-nav-rim:#64b9d5;--p101-nav-ink:#b1efff}
 @media(max-width:450px){html #game.imperial-prototype .hud-top #res .phase7-res-chip .phase101-res-mark svg{width:16px;height:16px}html #game.imperial-prototype .hud-top #res .phase7-res-chip small{font-size:8px}html #game.imperial-prototype .hud-top .date>span{font-size:9px}}
+
+/* Phase 10.1 final vector artwork: large flags in setup, compact crisp map/UI versions. */
+#panel-new .nation-roster-card .nation-crest{height:56px;min-height:48px;background:linear-gradient(135deg,#251c15,#5e4730);padding:3px}
+#panel-new .nation-roster-card .hoe-flag.lg{width:min(100%,76px);height:auto;aspect-ratio:3/2;max-height:50px;border-color:#d5b77f;box-shadow:0 2px 5px #0009}
+#panel-new #stage-people .nation-hero-overlay .hoe-flag{width:66px;max-width:66px;height:44px}
+.phase101-trait-icon{display:inline-flex;flex:none;width:25px;height:25px}.phase101-trait-icon svg{width:100%;height:100%}
+.hoe-flag::after{background:none!important}.hoe-flag svg{filter:none!important;shape-rendering:geometricPrecision}
+#panel-new .nation-roster-card .pname{font-size:clamp(10px,1.8vw,13px);overflow-wrap:anywhere}
