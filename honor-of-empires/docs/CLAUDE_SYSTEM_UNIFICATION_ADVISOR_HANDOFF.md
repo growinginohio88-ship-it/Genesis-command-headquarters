@@ -1,38 +1,27 @@
-# Claude master review — systems unification and National Advisor
-CEO-approved refinement, 11 December 2026. Review PR #146 against Beta 9.75 main (4807eb2e).
-Do not treat this handoff as market approval, test results, or authority to rearrange the UI.
+# Claude master review — Beta 9.75 closeout: system unification + Advisor V2
+CEO-approved closeout, 11 December 2026. Review [PR #146](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/146) against Main (4807eb2e). No new scope or UI rearrangement. This is a source review candidate, not a packaged release or production approval.
 
-## Implemented in candidate
-- Economy: nonnegative ordinary stocks, consistent town upkeep through devastation, simultaneous vassal tribute before default/upkeep.
+## Integrated
+- Economy: nonnegative ordinary stocks, consistent town upkeep through devastation, simultaneous vassal tribute before treasury default.
 - Population: fractional calendar growth, starvation sign handling, siege food dependency, blockade recovery restrictions and recorded siege KIA.
 - Manpower: return half of surviving personnel on disband across land/naval/air.
-- Expanded eight-era campaign diagnostics, 2,450 planned turns, regression workflow.
-- National Advisor: full / advanced-only / off selection after the existing opening welcome for all eight eras; adjust in Options, reopen Tutorial via existing campaign menu.
-- Nine founding steps, direct navigation to actual pages, valid order highlight, accepted-order recognition, optional Done / Skip / End guide; never spends or changes gameplay state on its own.
-- Ten contextual milestones: war, battle, siege, fleet, revolt, shortage, front, aircraft, nuclear, space. Save envelope tracks step, completion and seen milestones.
-- Current visuals use existing distinct feminine period-classified portrait assets, with era accents. Dedicated artwork is not delivered or visually approved. No new paid features, navigation tabs, geography, or map geometry.
+- National Advisor: full / advanced-only / off at opening and in Options; nine founding steps; ten contextual lessons; actual page navigation, legal-action highlighting, order recognition, skip/end and saved progress. No autonomous order spending.
+- CEO-approved Advisor V2: all 48 distinct culture × era characters, 96 transparent WebP runtime images, integrated in commit 26eeb1b9a3a9a41bab97f2e471e509104353c426. Body 512×896, face 256×344. Total 2,953,704 bytes; corrected Plains Future crop from the supplied master. Actual Git blob SHAs verified; runtime SHA-256 manifest and resolver test included. Body shown in welcome, face in nonblocking dialogue. Old portraits retained only as error fallback. No new images generated; optional stylistic changes do not block review.
+- Canonical Android compact staging now preserves the CEO-approved A08 25-track set. Browser acceptance selectors adjusted to actual era/difficulty sliders, advisor choice and direct city sheet; save policy assertion scoped to the save menu. These are not UI redesigns.
 
-## Art closeout — eight original advisor portraits
-All are fictional adult women; naturally attractive, feminine and poised, with engaging expressions and flattering believable era attire. Appeal to the mostly male target audience while remaining tasteful and credible. No generic AI faces, exaggerated anatomy, plastic skin, excessive blur, identical faces, modern cosmetics in early eras or distracting sexualization. Hand-painted historical realism consistent with approved HoE artwork, individual faces and believable skin and fabric. Avoid asserting one real historical identity or using real historical-person likeness. One portrait per file, not a collage.
+## Observed CI evidence (prior to the final artwork/test commits)
+Exact tested commit 12e6d19a61d5fae0e6671f73a0b030ca43da5b21:
+- [System-unification workflow](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/48921719732): focused 21/21; regression 663/664. Only regression failure was milestone_policy_acceptance test including unrelated advisor options in its save-menu source slice. Fixed in 27c8d9dc10acd16580650618423736ee8fe9a143; exact revised SHA still requires validation.
+- All eight era campaign jobs completed (2,450 turns requested) and five paired-strategy jobs completed (1,120 requested turns). Successful test execution is not proof of perfect calibration.
+- [Canonical Beta](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/48921719794): APK build and Android emulator test succeeded; live visual acceptance failed at outdated BUILDINGS modal selector (current city control opens build sheet directly). Selector fixed in 27c8d9dc. No claim about the new integrated APK size or device launch.
+- Starting era, world start controls, and art web build checks passed; opening and menu layout checks failed due to advisor choice and obsolete slider selectors; updated tests now exercise real advisor welcome images across all eight eras and founding guide skip/end. Review latest runs before approval.
+- Campaign outcomes: six of eight player nations survived, Ancient defeated turn 268, Iron turn 155; no revolts reported across this run; Bronze and Industrial transitions at 79, Modern at 81; AI Exodus victory Modern start turn 233. Research proxy is not active full gameplay.
+- Paired research: education produced 5,531.53 RP vs 4,478.92 RP (+23.5%). Faith tolerance and orthodoxy both lost their realm; orthodoxy ended at higher stability. Trade and production both lost, too few legal actions for a meaningful economy comparison. Defense and field-force both survived but no trench turns observed. Space expansion and infrastructure both survived in exile, with 84/121 exile turns respectively; neither completed a return to Earth. Test assertions passed, but these are meaningful limitations for calibration.
 
-| Era / asset | Direction |
-|---|---|
-| ancient.webp | Sandstone and linen, early settlement or temple court, warm amber light, approachable, dignified. |
-| bronze.webp | Bronze Age palace court, bronze jewelry, rich woven fabrics, lapis and copper, distinctive appearance. |
-| iron.webp | Classical court adviser, draped fabric, restrained gold, imperial stonework, confident expression. |
-| medieval.webp | Refined medieval noblewoman, historically plausible velvet and embroidery, heraldic background. |
-| renaissance.webp | Elegant scholar or court diplomat, brocade, natural light, old-master composition. |
-| industrial.webp | Poised stateswoman, period tailoring, brass and navy, restrained industrial-period study. |
-| modern.webp | Contemporary professional national adviser, tailored formal wear, warm expression, understated cool palette. |
-| future.webp | Refined future strategist, realistic face, sophisticated advanced uniform, subtle luminous accents, not a robot. |
-
-Delivery: eight individual 512×683 WebP portraits, framed head/upper torso, clear at 47×65 and 64×86 mobile thumbnail sizes; target ≤80 KB each, ≤640 KB total if achievable without visible loss. Keep full-quality masters in Drive. Runtime paths `honor-of-empires/web/src/assets/advisors/{era}.webp`. Enable corresponding IDs in DEDICATED_ADVISOR_ART only after the files are present and verified. No missing-image requests. Retain existing fallback art. Review era-specific panel frames and welcome presentation on physical phone; no extra cinematic splash required unless approved.
-
-## Required master review (not yet verified)
-1. Run focused system_unification_balance and national_advisor tests; full module regression. Read CI results for exact candidate SHA, not an earlier revision. Verify current main has not diverged.
-2. Eight eras × 300–350 turns; inspect economy deficits, population trends, deployed/reserve share, research pace, and save/load. Existing campaign proxy is not active full military/economy play. Compare small and large nations, cultures, strategy pairs and multiple seeds; avoid arbitrary caps without evidence.
-3. Audit complete manpower budget including queues, garrisons, surviving crew, levies, space expeditions, migration/conquest and population-scale changes; prevent replenishment exploits. Siege stockpile conservation, unpaid garrison desertion, strategic resource shortages, ledger accuracy and AI sustainability remain review gates.
-4. Guided setup with real starting states in all eight eras, including already-completed, locked, unaffordable or absent controls (no known diplomatic partner; no available commander). Check user can retain a choice or skip. Verify guidance remains nonblocking, focus targets accessible, no overlay occludes controls, order rejection does not mark completion, and all existing controls still work.
-5. Test Full/Advanced/Off at opening, changing in Options, opening Tutorial again, save/load, Android Back, portrait/landscape, reduced motion, large text, existing reports and modal stacking. Check triggers fire once, never expose unresearched systems, and do not disrupt war/event decisions. Confirm advanced lessons demonstrate real controls, not only informational copy. Add remaining context-specific lessons as needed without expanding gameplay. Test art with exact runtime assets and CEO visual approval.
-6. Review guidance text and recommendation scoring against actual nation needs; current advice is generic with legal-action highlighting, not a fully adaptive strategy planner.
-7. No APK or release claim until exact integrated candidate passes source, Android launch, physical phone and CEO review. Keep existing Main and current Beta/Drive backups until accepted. 
+## Master review gates
+1. Verify current candidate SHA and latest CI: full regression, all eight live opening flows, advisor body and face decode, UI clicks, Android build, emulator, actual Android phone and APK size. Confirm mergeability against current Main; only promote after acceptance.
+2. Assess actual campaign performance, not merely test execution: review zero revolt coverage, fast later-era pacing, economy/faith strategy survival, military front/trench activation and actual Return to Earth completion; do not change broad balance blindly or arbitrarily force rebels/victories.
+3. Review total manpower budget including queues, garrisons, surviving crew, levies, space expeditions, migration/conquest and population-scale changes; siege stockpile conservation, unpaid garrison desertion, strategic resource shortages, ledger accuracy and AI sustainability.
+4. Verify all guidance levels and all nine lessons with real starting states, locked or unaffordable actions, save/load, Back, reports/modal stacking, portrait/landscape, large text and reduced motion. Verify contextual triggers only when unlocked, do not interrupt reports or block controls. Advice is generic legal-action guidance, not a fully adaptive strategy planner.
+5. No additional broad redesign, expansion, art commission or UI rearrangement. Optional art polish only: plains_iron, coastal_medieval, arctic_industrial, plains_modern, plains_future, desert_future. Keep high-quality masters outside runtime. Original ZIP remains source backup; Drive upload not verified in this pass.
+6. Review readiness against CEO's actual vision and release requirements. Keep existing Main and current Beta intact until release gates are accepted; package only from verified candidate. 
