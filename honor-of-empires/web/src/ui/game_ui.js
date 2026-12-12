@@ -524,6 +524,7 @@ export class GameUI {
     const afterWonder = () => {
       if (doneW && WONDER_BY_ID[doneW.id] && !auto) {
         const w = WONDER_BY_ID[doneW.id];
+        this.playCue('triumph');
         this.showCinematic({ video: 'src/assets/cinematics/wonder_built.mp4', art: wonderArt(w), kicker: 'WORLD WONDER COMPLETED', title: w.name, quote: w.quote, body: `${w.text} (+${w.legacy} Legacy)`, onDone: afterVictory });
       } else { if (doneW && WONDER_BY_ID[doneW.id]) this.toast(`World Wonder completed: ${WONDER_BY_ID[doneW.id].name}`); afterVictory(); }
     };
@@ -544,6 +545,7 @@ export class GameUI {
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
     this.setPlay(0);
+    this.playCue('era', eraId);
     const useVid = videoAllowed(this.prefs, reducedMotion());
     const media = useVid
       ? `<div class="modal-banner cine-stage has-vid"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="${eraBannerArt(eraId)}" autoplay muted loop playsinline></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
@@ -597,12 +599,15 @@ export class GameUI {
     const r = this.s.order(o);
     if (r.accepted) {
       const curEra = this.player?.()?.eraId || 'ancient';
+      // One cue per accepted order. The button press has already clicked, so no extra 'tap' is layered on a specific cue.
+      let cued = true;
       if (o.type === 'recruit') this.playCue('recruit', curEra, UNIT_BY_ID[o.unitId]);
-      else if (o.type === 'build' || o.type === 'build_walls' || o.type === 'build_road' || o.type === 'upgrade_city') this.playCue('build', curEra);
+      else if (o.type === 'build' || o.type === 'build_road' || o.type === 'build_rail' || o.type === 'build_wonder' || o.type === 'upgrade_city' || o.type === 'settle' || o.type === 'rebuild_ruins') this.playCue('build', curEra);
       else if (o.type === 'research') this.playCue('research', curEra);
-      else if (o.type === 'army_move' || o.type === 'move' || o.type === 'form_army' || o.type === 'form_fleet') this.playCue('march', curEra);
-      else if (o.type === 'toggle_law' || o.type === 'pass_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'enact_decision') this.playCue('decree', curEra);
-      else if (o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade')) this.playCue('coin', curEra);
+      else if (o.type === 'army_move' || o.type === 'form_army' || o.type === 'merge_armies' || o.type === 'split_army') this.playCue('march', curEra);
+      else if (o.type === 'toggle_law' || o.type === 'set_government' || o.type === 'decision' || o.type === 'set_ideology' || o.type === 'set_faith') this.playCue('decree', curEra);
+      else if ((o.type === 'diplomacy' && (o.action === 'gift_gold' || o.action === 'propose_trade')) || o.type === 'take_loan' || o.type === 'repay_loan' || o.type === 'set_tax') this.playCue('coin', curEra);
+      else cued = false;
       if (o.type === 'diplomacy' && o.action === 'declare_war') {
         const tgt = this.st.civilizations?.[o.targetCivId];
         this.playCue('war'); this.shakeMap();
@@ -616,7 +621,6 @@ export class GameUI {
           body: 'Your armies are mobilized. Strike decisively on the front.',
         });
       } else if (o.type === 'build' || o.type === 'upgrade_city' || o.type === 'settle' || o.type === 'build_wonder') {
-        this.playCue('tap');
         if (o.territoryId) this.map.triggerEffect('build', o.territoryId);
         if (o.type === 'settle') this.showMiniVignette({ icon: '🏛', art: eraBannerArt(curEra), kicker: 'NEW SETTLEMENT', title: terr(o.territoryId)?.name || 'New City', sub: 'Foundations laid — rises at End Turn', tone: 'gold' });
         else if (o.type === 'upgrade_city') this.showMiniVignette({ icon: '⬆', art: eraBannerArt(curEra), kicker: 'CITY EXPANSION', title: this.st.cities?.[o.territoryId]?.name || 'City', sub: 'Expanding walls & urban district', tone: 'gold' });
@@ -626,7 +630,7 @@ export class GameUI {
       } else if (o.type === 'diplomacy' && (o.action === 'denounce' || o.action === 'propose_alliance')) {
         const tgt = this.st.civilizations?.[o.targetCivId];
         this.showMiniVignette({ icon: o.action === 'denounce' ? '⚡' : '🤝', kicker: o.action === 'denounce' ? 'DIPLOMATIC WARNING' : 'ALLIANCE ENVOY', title: tgt?.displayName || 'Nation', sub: o.action === 'denounce' ? 'Formal denouncement dispatched (−25 opinion)' : 'Alliance proposal dispatched', tone: o.action === 'denounce' ? 'war' : 'ally' });
-      } else {
+      } else if (!cued) {
         this.playCue('tap');
       }
       if (okMsg) this.toast(okMsg);

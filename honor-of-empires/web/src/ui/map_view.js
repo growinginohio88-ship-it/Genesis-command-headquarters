@@ -336,7 +336,8 @@ export class MapView {
       if(this.fxWarT>.7 && t<this.battleUntil){
         this.fxWarT=0;
         for(const q of selectWarfareEffects(this.fxWarfare,vp,lod,6)){
-          if(q.kind==='air') this.vfx.spawnAirPass(q.x,q.y,vp,lod,q);
+          // the plain vector pass is only a stand-in: never fly it under painted aircraft already over that territory
+          if(q.kind==='air'){ if(!q.tid||!this.fxAirPatrols?.some(a=>a.tid===q.tid)) this.vfx.spawnAirPass(q.x,q.y,vp,lod,q); }
           else if(q.kind==='shield') this.vfx.spawnHexShieldPulse(q.x,q.y,vp,lod);
           else this.vfx.spawnCombatCue(q.x,q.y,vp,lod,q.kind);
         }
@@ -1580,7 +1581,7 @@ export class MapView {
           if(!e.naval && !this.fxBattles.some(b=>b.tid===tid) && (cue.ranged||cue.artillery||cue.energy)){
             this.fxBattles.push({tid,id:e.key,x:p.x,y:p.y,era:cue.energy?'future':cue.artillery?'industrial':'ancient',priority});
           }
-          const add=(kind,extra={})=>this.fxWarfare.push({id:e.key+kind+String(extra.direction||''),x:p.x,y:p.y,priority,kind,...extra});
+          const add=(kind,extra={})=>this.fxWarfare.push({id:e.key+kind+String(extra.direction||''),tid,x:p.x,y:p.y,priority,kind,...extra});
           if(e.naval)add('naval');
           if(cue.artillery)add('artillery');
           if(cue.electronic)add('electronic');

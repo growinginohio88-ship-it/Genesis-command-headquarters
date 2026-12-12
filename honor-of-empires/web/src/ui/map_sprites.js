@@ -170,7 +170,7 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
   let file = null;
   switch (type) {
     case 'city': return fileSprite(foundationalCitySpritePath(culture, opts?.eraId || sheet, opts?.level));
-    case 'army_small': case 'army_medium': case 'army_large': return fileSprite(foundationalArmyStackSpritePath(culture));
+    case 'army_small': case 'army_medium': case 'army_large': return trimmedSprite(fileSprite(foundationalArmyStackSpritePath(culture)));
     case 'mine': file = late ? 'era_06_industrial_ww2_deep_mine' : `era_01_ancient_mine_${opts.terrain === 'mountains' ? 'mountain' : 'lowland'}`; break;
     case 'quarry_early': file = 'era_01_ancient_quarry'; break;
     case 'quarry_late': case 'quarry': file = late ? 'era_06_industrial_ww2_quarry' : 'era_01_ancient_quarry'; break;
@@ -205,7 +205,31 @@ function foundationalSprite(sheet, culture, type, opts = {}) {
     case 'battle_clash': file = 'improvement_battle_clash'; break;
     default: return null;
   }
-  return fileSprite(`${DIR}cultures/${culture}/${file}.webp`);
+  return trimmedSprite(fileSprite(`${DIR}cultures/${culture}/${file}.webp`));
+}
+/** The six peoples' per-people files leave about half of each 512 px canvas empty, where the eight expansion
+ *  cultures and the legacy atlas are cut tight. Every draw sizes a sprite by its image width, so untrimmed files
+ *  drew fleets, stacks and works at about half the size of a neighbouring culture's. Crop the empty margin once. */
+const TRIMMED = new WeakMap();
+export function trimmedSprite(img) {
+  if (!img || !(img.width > 0) || typeof document === 'undefined') return img;
+  const hit = TRIMMED.get(img); if (hit !== undefined) return hit || img;
+  let out = null;
+  try {
+    const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 >= 0 && (x1 - x0 + 1) * (y1 - y0 + 1) < 0.8 * w * h) {
+      const pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+      out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+      out.getContext('2d').drawImage(img, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      out.spriteKey = `${img.spriteKey || 'sprite'}|trim`;
+    }
+  } catch { out = null; }
+  TRIMMED.set(img, out);
+  return out || img;
 }
 /** One of the eight new cultures' sprites; opts.level picks the city tier (1–2 village, 3 town, 4–5 great city). */
 /** Pure direct-file resolver for the eight expansion culture sprite families. */
