@@ -258,8 +258,7 @@ export function beginDemographicTransition(state, civId, nextEra) {
 }
 /** Real people (thousands) in a nation. */
 export function peopleOf(state, civId) {
-  let pop = 0; for (const t of Object.values(state.territories)) if (t.owner === civId) pop += t.pop;
-  return pop * populationScaleForCiv(state, civId);
+  return popOf(state,civId) * populationScaleForCiv(state, civId);
 }
 /** Manpower (thousands of men) one regiment or division costs: its men for land units, its crew for ships and aircraft. */
 export function unitManpower(unitId) {

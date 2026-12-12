@@ -6,6 +6,11 @@ import {UNIT_BY_ID} from '../honor-of-empires/web/src/data/rules.js';
 import {eventStillSrc} from '../honor-of-empires/web/src/ui/event_art.js';
 import {applyOrder,validateOrder} from '../honor-of-empires/web/src/sim/orders.js';
 import {MAP} from '../honor-of-empires/web/src/sim/world.js';
+import {Session,previewWorld,encodeSession} from '../honor-of-empires/web/src/sim/session.js';
+import {decodeStoredSave} from '../honor-of-empires/web/src/sim/save_codec.js';
+import {capture} from '../honor-of-empires/web/src/sim/systems.js';
+import {realmYield,manpowerFactorForCiv} from '../honor-of-empires/web/src/sim/effects.js';
+import {BALANCE} from '../honor-of-empires/web/src/data/rules.js';
 const tid=MAP.ids[0],pid='c';
 function fixture(){
  return {turn:10,playerCivilizationId:pid,civilizations:{c:{id:'c',displayName:'Exile',eraId:'future',alive:true,isPlayer:true},e:{id:'e',displayName:'Enemy',eraId:'future',alive:true}},territories:{[tid]:{id:tid,owner:'e',pop:5}},cities:{[tid]:{territoryId:tid,buildings:[],garrison:{}}},armies:{},greatPeople:{},research:{c:{known:['orbital_mechanics','orbital_logistics','lunar_industry','starfighters',UNIT_BY_ID.odst_troopers.requires]},e:{known:[]}},resources:{c:{gold:10000,stone:10000,food:10000,wood:10000,manpower:100,helium3:100,oil:100,iron:100,coal:100,uranium:100,influence:100}},diplomacy:{'c|e':{status:'war'}},lawsAndDecisions:{c:{laws:[],active:[]}},space:{c:{colonies:[{body:'moon',level:3,arriveTurn:1,units:{starfighter_wing:1}},{body:'orbit',level:1,arriveTurn:1}],done:[]}},production:{},meta:{nextIds:{army:1}},victoryStatus:{outcome:'undetermined'}};
@@ -29,4 +34,32 @@ test('paid ground training, transport, transit save and capture restoration',()=
 });
 test('Return to Earth art resolves to approved WebP files without adding random historical events',()=>{
  for(const id of Object.keys(RETURN_EVENT_TITLES)){const path=eventStillSrc(id,'future');assert.equal(path,'./src/assets/events/'+id+'.webp');const b=readFileSync('honor-of-empires/web/'+path);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');}
+});
+
+test('real campaign final territorial capture preserves the exiled player, save/load and turn progression',async()=>{
+ const settings={difficulty:'Classic',aiDensity:'Low',aiMix:'Balanced Mix',naturalDisasters:false,wondersEnabled:true,pace:'Standard',eventsMode:'Off',startingResources:'Standard',startEra:'future',people:'Woodland People',seed:97528};
+ const pv=previewWorld(settings);let session=Session.newGame({settings,people:settings.people,playerName:'Return acceptance',homelandId:pv.eligible[0],seed:pv.seed,world:pv.world});
+ const id=session.playerId;
+ // Controlled fixture: create the lost-Earth state through the production capture handler,
+ // not an artificial grant of terrestrial ownership or a claim of a played campaign.
+ const result=session.commitImmediate(s=>{
+   const rival=Object.values(s.civilizations).find(c=>c.alive&&!c.isPlayer&&!c.isTribe);
+   assert.ok(rival);
+   s.space??={};s.space[id]={colonies:[{body:'moon',level:3,arriveTurn:0,launchTurn:0,units:{}}],done:[]};
+   s.diplomacy[[id,rival.id].sort().join('|')]={status:'war',opinion:-70,since:s.turn};
+   for(const t of Object.values(s.territories).filter(t=>t.owner===id))capture(s,t,rival.id,'occupy');
+   return {ok:true};
+ });
+ assert.equal(result.ok,true);
+ assert.equal(session.state.civilizations[id].alive,true);
+ assert.equal(session.state.civilizations[id].capitalId,null);
+ assert.equal(session.state.civilizations[id].exile.capitalBody,'moon');
+ assert.equal(Object.values(session.state.territories).filter(t=>t.owner===id).length,0);
+ const y=realmYield(session.state,id);assert.ok(y.pop>0&&y.manpower>0);
+ assert.ok(y.manpowerPop*BALANCE.manpowerCapShare*manpowerFactorForCiv(session.state,id)>=3,'colony can accumulate manpower for real ODST unit');
+ const loaded=Session.fromEnvelope(decodeStoredSave(encodeSession(session).text));assert.ok(loaded.session,loaded.error);session=loaded.session;
+ assert.equal(session.state.civilizations[id].exile.capitalBody,'moon');
+ const advanced=await session.endTurn();assert.equal(advanced.advanced,true,advanced.reason);
+ assert.equal(session.state.civilizations[id].alive,true);
+ assert.equal(session.state.civilizations[id].exile.capitalBody,'moon');
 });
