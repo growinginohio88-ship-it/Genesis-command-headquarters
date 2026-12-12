@@ -1,3 +1,4 @@
+import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
 import { unitRankBadgeSvg, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
@@ -366,7 +367,13 @@ export function shipCardArt(unit) {
 }
 
 export function unitCardArt(unit, civ, uniqueUnit) {
-  if(unit?.id==='troopship_convoy')return `${A}cards/ships/amphib_assault_ship.webp`;
+  if (unit && uniqueUnit?.national === true) {
+    for (const nationId of [civ?.nationId, String(civ?.rosterId || '').toLowerCase()]) {
+      const path = `cards/national/${nationId}/${unit.id}.webp`;
+      if (NATIONAL_CARD_PATHS.has(path)) return `${A}${path}`;
+    }
+  }
+  if(unit?.id==='troopship_convoy')return `${A}cards/ships/troopship_convoy.webp`;
   if (unit && WO_RUNTIME_UNIT_ART[unit.id]) return `${A}${WO_RUNTIME_UNIT_ART[unit.id]}`;
   if (!unit) return `${A}units/legionary.webp`;
   if (WO020_UNIT_CARD_IDS.has(unit.id) || UNIT_CARDS.has(unit.id)) return `${A}cards/units/${unit.id}.webp`;
