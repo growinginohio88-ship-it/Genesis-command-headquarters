@@ -116,7 +116,7 @@ function power(s, civId, idx = null) {
   let p = 0;
   const armies = idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies).filter(a => a.owner === civId);
   const cities = idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities).filter(c => s.territories[c.territoryId]?.owner === civId);
-  for (const a of armies) if (!isFleet(a)) p += unitsStrength(s, civId, a.units, { attacking: true });
+  for (const a of armies) if (!isFleet(a) && !isAirGroup(a)) p += unitsStrength(s, civId, a.units, { attacking: true, army:a });
   for (const c of cities) p += unitsStrength(s, civId, c.garrison, { attacking: false }) * 0.5;
   return p;
 }
@@ -125,7 +125,7 @@ function power(s, civId, idx = null) {
 export function knownPower(s, civId, observerId, idx = null) {
   if (civId === observerId) return power(s, civId, idx);
   let p = 0;
-  for (const a of (idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies))) if (a.owner === civId && !isFleet(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true });
+  for (const a of (idx ? (idx.armiesByOwner.get(civId) || []) : Object.values(s.armies))) if (a.owner === civId && !isFleet(a) && !isAirGroup(a) && isVisibleToCiv(s, observerId, a.territoryId)) p += unitsStrength(s, civId, a.units, { attacking: true, army:a });
   for (const c of (idx ? (idx.citiesByOwner.get(civId) || []) : Object.values(s.cities))) if (s.territories[c.territoryId]?.owner === civId) p += unitsStrength(s, civId, isVisibleToCiv(s, observerId, c.territoryId) ? c.garrison : guessGarrison(s, c.territoryId), { attacking: false }) * 0.5;
   return p;
 }
@@ -633,7 +633,7 @@ export function planAI(s, expectedTurn) {
           deal.vassalize = true; remaining -= 45;
         } else {
           if (remaining >= 15 && (!spyTargets.has(e) || (s.resources[e]?.gold || 0) >= 100)) { deal.reparations = true; remaining -= 15; }
-          if (remaining >= 12 && (armiesByOwner.get(e) || []).length > 0) { deal.humiliate = true; remaining -= 12; }
+          if (remaining >= 12 && (armiesByOwner.get(e) || []).some(a=>isVisibleToCiv(s,id,a.territoryId))) { deal.humiliate = true; remaining -= 12; }
           const candidates = annexableTerritories(s, id, e, terr).filter(t => t.border && !t.isCapital);
           deal.annex = [];
           for (const territory of candidates) {
