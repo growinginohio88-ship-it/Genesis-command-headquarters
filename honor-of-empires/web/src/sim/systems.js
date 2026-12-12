@@ -110,7 +110,7 @@ function civilizationAndCityUpdates(s) {
       const y = years(s, t.owner);
       const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
       const city = s.cities[t.id];
-      const fed = city?.siege ? (city.foodStore ?? 0) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
+      const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
       if (!taxGrowth.has(t.owner)) taxGrowth.set(t.owner, taxGrowthPct(s, t.owner)); // R06: high taxes slow growth
       if (rate > 0) rate *= Math.max(0, 1 + ((cm.growthPct || 0) + taxGrowth.get(t.owner)) / 100);
@@ -124,7 +124,7 @@ function civilizationAndCityUpdates(s) {
       }
       t.devastation = Math.max(0, (t.devastation || 0) - 2 * y);
       const c = s.cities[t.id];
-      if (c && !c.siege && !c.ruins) { // walls are repaired and stores refilled in peacetime
+      if (c && !c.siege && !c.ruins && !t.blockadedBy && !((t.orbitalBlockadeUntil || 0) > s.turn) && fed) { // supplied, peaceful cities may recover
         if (c.walls) c.wallHp = Math.min(100, (c.wallHp ?? 100) + SIEGE.wallRepairPerTurn);
         c.foodStore = Math.min(foodStoreCap(c), (c.foodStore ?? 0) + SIEGE.refillPerTurn);
       }
