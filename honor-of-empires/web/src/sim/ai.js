@@ -27,7 +27,8 @@ import { COUNTER } from '../data/combat.js';
 import { STRATEGIC, depositsOf } from '../data/resources.js';
 import { techCost, hasLaunchComplex, strikeWeapon, futureCost, COLONY_UNITS, colonyExpeditionCandidates, colonyDefensePower } from './future.js';
 import { isVisibleToCiv, visibleSetForCiv } from './intelligence.js';
-import { returnOptions } from './exile.js';
+import { returnOptions, RETURN_UNITS } from './exile.js';
+import { hasOrbitalSupremacy } from './galactic_war.js';
 import { activeSpyTargets } from './espionage.js';
 import { victoryRace } from './victory.js';
 import { techEraAvailable } from './research.js';
@@ -242,6 +243,46 @@ export function planNationalAirOrders(s,id,ownTerritories,ownArmies,emit){
   }
 }
 
+/** Exiled nations must still research, recruit and pay for a legal return. */
+export function planExileOrders(s,id,expectedTurn,orders=[]){
+  const civ=s.civilizations[id],ex=civ?.exile;
+  if(!ex||!civ.alive)return orders;
+  const colonies=(s.space?.[id]?.colonies||[]).filter(c=>c.arriveTurn<=s.turn);
+  const base=colonies.find(c=>c.body===(ex.originBody||ex.capitalBody));
+  const emit=(o,key)=>{
+    const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+key+'-'+expectedTurn+'-'+id};
+    if(validateOrder(order,s,orders)!==true)return false;
+    orders.push(order);return true;
+  };
+  const R=s.research?.[id];
+  if(R){
+    const required=['orbital_mechanics','orbital_logistics',SPACE_BODIES.find(b=>b.id===base?.body)?.requires, ...RETURN_UNITS.map(u=>UNIT_BY_ID[u]?.requires),...COLONY_UNITS.slice().reverse().map(u=>UNIT_BY_ID[u]?.requires)].filter(Boolean);
+    const tech=required.find(t=>!R.known.includes(t));
+    if(tech&&R.current!==tech&&!(R.queue||[]).includes(tech))emit({type:'research',techId:tech,path:true},'research');
+  }
+  const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
+  const desired=Math.min(3,(base?.level||1)*2);
+  const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&&(o.type!=='rte_withdraw'||!!s.armies?.[ex.armyId]?.lastWithdrawalTurn));
+  if(ex.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
+  if(ex.stage==='preparing'){
+    for(const col of colonies){
+      if(col.level<2||col.militaryProject||Object.values(col.units||{}).reduce((a,b)=>a+b,0)>=col.level*2)continue;
+      for(const unitId of COLONY_UNITS.slice().reverse())opts.push({type:'recruit_colony',bodyId:col.body,unitId});
+    }
+  }
+  const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:4,develop_colony:1,rte_authorize:4,rte_withdraw:0};
+  opts.sort((a,b)=>priority[a.type]-priority[b.type]);
+  for(const o of opts){
+    if(o.type==='rte_target'){
+      const owner=s.territories[o.territoryId]?.owner;
+      if(!hasOrbitalSupremacy(s,id,owner)||(ex.targetId===o.territoryId&&ex.targetOwner===owner))continue;
+    }
+    if(o.type==='rte_train'&&ground>=desired)continue;
+    if(emit(o,'recovery'))break;
+  }
+  return orders;
+}
+
 export function planAI(s, expectedTurn) {
   const orders = [];
   let seq = 0;
@@ -312,25 +353,7 @@ export function planAI(s, expectedTurn) {
     const id = civ.id;
     const mine = owned.get(id) || [];
     if (!mine.length) {
-      if(civ.exile){
-        const base=s.space?.[id]?.colonies?.find(col=>col.body===(civ.exile.originBody||civ.exile.capitalBody));
-        const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
-        const desired=Math.min(3,(base?.level||1)*2);
-        const opts=returnOptions(s,id).filter(o=>o.type!=='rte_cancel'&&(!(o.type==='rte_launch'||o.type==='rte_target')||ground>=desired)&& (o.type!=='rte_withdraw'||!!s.armies?.[civ.exile.armyId]?.lastWithdrawalTurn));
-        if(civ.exile.stage==='rebuilding'&&base&&base.level<2)opts.push({type:'develop_colony',bodyId:base.body,expectedLevel:base.level});
-        if(civ.exile.stage==='preparing'&&base){
-          const defense=[...COLONY_UNITS].reverse().map(unitId=>({type:'recruit_colony',bodyId:base.body,unitId}));
-          if(!base.militaryProject&&Object.values(base.units||{}).reduce((a,b)=>a+b,0)<Math.min(3,base.level))opts.push(...defense);
-        }
-        const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,recruit_colony:2.5,develop_colony:1,rte_authorize:4,rte_withdraw:0};
-        opts.sort((a,b)=>priority[a.type]-priority[b.type]);
-        for(const o of opts){
-          if(o.type==='rte_target'&&civ.exile.targetId===o.territoryId&&civ.exile.targetOwner===s.territories[o.territoryId]?.owner)continue;
-          if(o.type==='rte_train'&&ground>=desired)continue;
-          const order={...o,civId:id,expectedTurn,orderId:'ai-exile-'+expectedTurn+'-'+id};
-          if(validateOrder(order,s,orders)===true){orders.push(order);break;}
-        }
-      }
+      if(civ.exile) planExileOrders(s,id,expectedTurn,orders);
       continue;
     }
     const st = s.resources[id];

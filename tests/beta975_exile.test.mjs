@@ -82,3 +82,15 @@ test('return list retains homeland and surfaces accessible landings beyond the o
  assert.equal(targets[1].id,ids.at(-1));
  assert.equal(targets.length,12);
 });
+
+test('exile AI continues legal research after losing its final Earth territory',async()=>{
+ const {planExileOrders}=await import('../honor-of-empires/web/src/sim/ai.js');
+ const s=fixture();s.research.c.known=s.research.c.known.filter(t=>t!=='orbital_logistics');
+ s.research.c.current=null;
+ assert.equal(enterExile(s,pid,tid),true);
+ const orders=planExileOrders(s,pid,s.turn,[]);
+ const research=orders.find(o=>o.type==='research');
+ assert.equal(research?.techId,'orbital_logistics');
+ assert.equal(validateOrder(research,s,[]),true);
+ assert.ok(!orders.some(o=>o.type==='rte_authorize'));
+});
