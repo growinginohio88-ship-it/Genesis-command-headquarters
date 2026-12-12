@@ -4,6 +4,7 @@
  * reported/deployed capabilities, not a fictional unit count or simulated footage.
  */
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
+import { TERRITORIES } from '../data/map_data.js';
 // Keep tactical diagrams independent from cinematic files and their asset routing.
 function legalFieldUnits(state, armies, naval = false) {
   const result = [];
@@ -57,13 +58,40 @@ function terrain(domain,trench=0){
  if(domain==='air')return '<rect width="640" height="210" fill="#293e51"/><path d="M0 160Q100 120 210 160T440 155T640 160V210H0Z" fill="#53666b" opacity=".8"/><path d="M0 189Q155 141 315 190T640 184V210H0Z" fill="#384845"/>';
  return '<rect width="640" height="210" fill="#39474c"/><path d="M0 75L65 45 140 72 210 42 260 80 375 40 455 64 550 31 640 68V210H0Z" fill="#475249"/><path d="M0 106Q170 81 320 102T640 98V210H0Z" fill="#65614c"/><path d="M0 168Q220 125 640 154V210H0Z" fill="#827556"/>'+Array.from({length:Math.min(3,trench)},(_,i)=>'<path d="M'+(430+i*15)+' 94l-8 14 8 14-8 14 8 14-8 14 8 14-8 14" stroke="#342a21" stroke-width="12" stroke-linejoin="round" fill="none"/><path d="M'+(430+i*15)+' 94l-8 14 8 14-8 14 8 14-8 14 8 14-8 14" stroke="#c1a777" stroke-width="2" fill="none"/>').join('');
 }
+const ERAS=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
+const TERRAIN_BY_ID=new Map(TERRITORIES.map(t=>[t.id,t]));
+const TERRAIN_ART={mountains:'mountain',woodland:'woodland',jungle:'woodland',desert:'desert',arctic:'snow'};
+const latestEra=(...ids)=>ids.filter(id=>ERAS.includes(id)).sort((a,b)=>ERAS.indexOf(b)-ERAS.indexOf(a))[0];
+// Only local, approved background files. Legacy reports without era metadata retain a neutral schematic.
+export function battleBackground(domain,{era,territory,harbor=false,trenches=0}={}){
+ if(domain==='orbital')return 'bg_orbital_earth';
+ if(domain==='air')return era==='industrial'?'bg_air_industrial':(['modern','future'].includes(era)?'bg_air_modern':null);
+ if(domain==='naval')return harbor?'bg_naval_harbor':territory?.coastal?'bg_naval_coastal':'bg_naval_open_sea';
+ if(domain!=='land')return null;
+ if(territory&&TERRAIN_ART[territory.terrain])return 'bg_terrain_'+TERRAIN_ART[territory.terrain];
+ if(territory?.coastal&&!trenches)return 'bg_terrain_coastal';
+ return ERAS.includes(era)?'bg_land_'+era:(territory?.terrain==='plains'?'bg_terrain_plains':null);
+}
+function battlefield(domain,context={}){
+ const file=battleBackground(domain,context),trench=domain==='land'?Math.max(0,Math.min(3,Math.floor(Number(context.trenches)||0))):0;
+ let content=terrain(domain,0);
+ if(file)content+='<image href="./src/assets/combat/backgrounds/'+file+'.webp" x="0" y="0" width="640" height="210" preserveAspectRatio="xMidYMid slice"/><rect width="640" height="210" fill="#10191e" opacity=".19"/>';
+ // Actual defender fieldwork count, on top of the scenic art; not part of the background.
+ if(trench)content+=Array.from({length:trench},(_,i)=>'<path d="M'+(430+i*15)+' 94l-8 14 8 14-8 14 8 14-8 14 8 14-8 14" stroke="#342a21" stroke-width="12" stroke-linejoin="round" fill="none"/><path d="M'+(430+i*15)+' 94l-8 14 8 14-8 14 8 14-8 14 8 14-8 14" stroke="#c1a777" stroke-width="2" fill="none"/>').join('');
+ return content;
+}
 function wrap(content,domain){
  return '<div class="hoe-tactical-visual" style="overflow:hidden;border:1px solid #8e7953;border-radius:8px;margin:10px 0;background:#222a2e"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" style="display:block;width:100%;height:auto;max-height:220px" role="img" aria-label="'+safe(domain)+' combat schematic">'+content+'<path d="M319 88V198" stroke="#dbc896" stroke-dasharray="4 7" opacity=".35"/><rect x="0" y="0" width="640" height="30" fill="#1b252c" opacity=".87"/><text x="18" y="20" fill="#dbcba6" font-size="12" font-family="system-ui" font-weight="bold">ATTACKER</text><text x="622" y="20" text-anchor="end" fill="#dbcba6" font-size="12" font-family="system-ui" font-weight="bold">DEFENDER</text></svg></div>';
 }
 export function renderTacticalVisual(state,engagement,attackers,defenders,motion=true){
  const naval=!!engagement.naval,domain=naval?'naval':'land',cue=engagement.visualCues||{},r=engagement.lastRound||{};
  const a=formation(legalFieldUnits(state,attackers,naval),naval),d=formation(legalFieldUnits(state,defenders,naval),naval);
- const colors=['#c5a66d','#b2c0c3'];let content=terrain(domain,cue.trenches||0);
+ const colors=['#c5a66d','#b2c0c3'];
+ const territory=TERRAIN_BY_ID.get(engagement.territoryId),tile=state.territories?.[engagement.territoryId];
+ const trenches=naval?0:(cue.trenches??(tile?.owner===engagement.defenderId?tile.fieldWorks?.trenches||0:0));
+ const era=latestEra(state.civilizations?.[engagement.attackerId]?.eraId,state.civilizations?.[engagement.defenderId]?.eraId,...legalFieldUnits(state,[...(attackers||[]),...(defenders||[])],naval).map(u=>u.era));
+ const harbor=!!territory&&!!state.cities?.[engagement.territoryId]?.buildings?.includes('harbor');
+ let content=battlefield(domain,{era,territory,harbor,trenches});
  for(const [types,dir,color] of [[a,1,colors[0]],[d,-1,colors[1]]])types.forEach((type,i)=>{const x=dir===1?145+(i%2)*64:495-(i%2)*64,y=113+Math.floor(i/2)*49;content+=shape(type,x,y,dir,color,naval?1.3:1.5);if(naval)content+='<path d="M'+(x-dir*28)+' '+(y+20)+'h'+(-dir*36)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';});
  if(a.length&&d.length){
    const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);
@@ -83,7 +111,7 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
 }
 export function renderDomainReportVisual(report,domain,motion=true){
  if(!['air','orbital'].includes(domain))return '';
- let content=terrain(domain),a=domain==='orbital'?'orbital':(report.attackerUnmannedPower>0||report.attackerUnmannedLost>0)?'drone':'aircraft',d=domain==='orbital'?'orbital':(report.defenderUnmannedPower>0||report.defenderUnmannedLost>0)?'drone':'aircraft';
+ let content=battlefield(domain,{era:latestEra(report.attackerEra,report.defenderEra)}),a=domain==='orbital'?'orbital':(report.attackerUnmannedPower>0||report.attackerUnmannedLost>0)?'drone':'aircraft',d=domain==='orbital'?'orbital':(report.defenderUnmannedPower>0||report.defenderUnmannedLost>0)?'drone':'aircraft';
  if(report.attackerPower>0)content+=shape(a,175,95,1,'#c5a66d',1.7);
  if(report.defenderPower>0)content+=shape(d,465,125,-1,'#b2c0c3',1.7);
  if(report.attackerPower>0&&report.defenderPower>0){content+=shot(210,95,430,125,domain==='orbital'?'#83e8ff':'#edc17a',motion,0);content+=shot(430,125,210,95,'#a6d2ef',motion,.6);}
