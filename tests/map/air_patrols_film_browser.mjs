@@ -56,7 +56,13 @@ try {
   log.scene = scene;
   await page.waitForTimeout(1500);
   log.patrols = await page.evaluate(() => { const m = window.__mapView; m.draw(); return m.fxAirPatrols.length; });
-  for (let i = 0; i < 70; i++) { await page.screenshot({ path: `${out}/frame-${String(i).padStart(2, '0')}.png` }); await page.waitForTimeout(170); log.frames++; }
+  // film on a fixed clock: the live loop is paused and each frame is drawn at an exact time, so the clip plays smoothly
+  const fps = +(process.env.FPS || 15), seconds = +(process.env.SECONDS || 12);
+  await page.evaluate(() => { const m = window.__mapView; m.scheduleFrame = () => {}; m.draw(); });
+  for (let i = 0; i < fps * seconds; i++) {
+    await page.evaluate(([i, fps]) => { const m = window.__mapView; m.drawFx(1 / fps, 20000 + i * 1000 / fps); }, [i, fps]);
+    await page.screenshot({ path: `${out}/frame-${String(i).padStart(3, '0')}.png` }); log.frames++;
+  }
   log.fxFrameMs = await page.evaluate(() => { const m = window.__mapView, t = []; for (let i = 0; i < 30; i++) { const a = performance.now(); m.drawFx(0.033, performance.now()); t.push(performance.now() - a); } t.sort((x, y) => x - y); return +t[15].toFixed(2); });
 } finally {
   await writeFile(`${out}/film.json`, JSON.stringify(log, null, 1));

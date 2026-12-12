@@ -52,27 +52,36 @@ export function planePose(site, j, n, t, scale = 1) {
   if (u < 0 || u > 1) return null;
   const tr = track(site, cycle, seed, scale);
   const cos = Math.cos(tr.ang), sin = Math.sin(tr.ang);
-  const at = s => {                                     // point along the track at s (0..1)
-    const along = (s - 0.5) * 2 * tr.half * tr.dir, side = tr.off + tr.bow * Math.sin(Math.PI * s);
-    return { x: site.x + along * cos - side * sin, y: site.y + along * sin * 0.5 + side * cos * 0.5 };   // ground plane seen at a tilt
-  };
-  const p = at(u), q = at(Math.min(1, u + 0.01)), pr = at(Math.max(0, u - 0.01));
   const wing = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 13 * scale;
+  const cas = site.mission === 'cas' && j === 0;
+  // altitude along the pass: come in high, ride a long swell of gentle dives and climbs, climb away at the end;
+  // close air support turns the lead's middle into a deeper dive onto the sector
+  const r4 = frac(seed * 9.41 + cycle * 0.287), r5 = frac(seed * 2.93 + cycle * 0.531);
+  const amp = (7 + 7 * r4) * scale, waves = 1 + r5 * 0.9, phase = r4 * 6.283;
+  const altAt = s => {
+    let a = 32 * scale + amp * Math.sin(6.283 * waves * s + phase) * Math.sin(Math.PI * s)
+      + 12 * scale * (1 - smooth(Math.min(1, s / 0.2))) + 14 * scale * smooth(Math.max(0, (s - 0.8) / 0.2));
+    if (cas) { const d = Math.min(1, Math.max(0, (s - 0.18) / 0.5)); a *= 1 - 0.7 * Math.sin(Math.PI * d) ** 1.5; }
+    return Math.max(5 * scale, a);
+  };
+  const at = s => {                                     // ground point and screen point along the track at s (0..1)
+    const along = (s - 0.5) * 2 * tr.half * tr.dir, side = tr.off + tr.bow * Math.sin(Math.PI * s);
+    const x = site.x + along * cos - side * sin, y = site.y + along * sin * 0.5 + side * cos * 0.5;   // ground plane seen at a tilt
+    return { x, y, sy: y - altAt(s) };
+  };
+  const e = 0.006, p = at(u), q = at(Math.min(1, u + e)), pr = at(Math.max(0, u - e));
   const dx = q.x - pr.x, dy = q.y - pr.y, len = Math.hypot(dx, dy) || 1;
-  const gx = p.x - dy / len * wing, gy = p.y + dx / len * wing * 0.5;
-  let alt = (30 + 2.5 * Math.sin(u * 3 + j * 1.7)) * scale, strike = false;
-  if (site.mission === 'cas' && j === 0) {             // shallow dive onto the sector, strike, climb away
-    const d = Math.min(1, Math.max(0, (u - 0.18) / 0.5));
-    alt *= 1 - 0.72 * Math.sin(Math.PI * d) ** 1.5;
-    strike = u >= 0.43;
-  }
+  const gx = p.x - dy / len * wing, gy = p.y + dx / len * wing * 0.5, alt = altAt(u);
   const facing = dx >= 0 ? 1 : -1;
+  // the nose follows the flight path on screen: pitches down into a dive, up into a climb
+  const pitch = Math.max(-0.5, Math.min(0.5, Math.atan2(q.sy - pr.sy, Math.abs(dx) || 1e-6)));
   return {
     gx, gy, alt, facing,
-    heading: Math.atan2(dy, Math.abs(dx)) * facing,    // nose up or down along the track
-    bank: tr.bow / (22 * scale) * 0.3 * tr.dir,         // lean into the curve
-    alpha: smooth(Math.min(1, u * 6, (1 - u) * 6)),   // ease in and out at the ends of the track
-    strike, cycle,
+    heading: pitch * facing,
+    bank: tr.bow / (22 * scale) * 0.3 * tr.dir,          // lean into the curve
+    size: 0.88 + 0.22 * Math.min(1, alt / (46 * scale)), // a touch larger when high and nearer the eye
+    alpha: smooth(Math.min(1, u * 6, (1 - u) * 6)),      // ease in and out at the ends of the track
+    strike: cas && u >= 0.43, cycle,
   };
 }
 
@@ -110,7 +119,7 @@ export function drawAirPatrols(ctx, sites, t, w, onStrike) {
         ctx.save(); ctx.globalAlpha = p.alpha; ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, w * 0.05); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x + tx * w * 0.42, y + ty * w * 0.42); ctx.lineTo(x + tx * w * 2.2, y + ty * w * 2.2); ctx.stroke(); ctx.restore();
       }
-      ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(x, y); ctx.rotate(p.heading + p.bank * 0.25); ctx.scale(p.facing, 1);
+      ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(x, y); ctx.rotate(p.heading + p.bank * 0.25); ctx.scale(p.facing * p.size, p.size);
       ctx.drawImage(lit, -w / 2, -h / 2, w, h); ctx.restore();
       if (p.strike && struck.get(site.id) !== p.cycle) { struck.set(site.id, p.cycle); if (struck.size > 64) struck.delete(struck.keys().next().value); onStrike?.(p.gx, p.gy); }
       poses.push({ site, x, y, facing: p.facing, alpha: p.alpha });
