@@ -223,7 +223,7 @@ export function localRevoltPressure(state, t, civ) {
   const score = restlessness(state, t, civ);
   // Only genuinely severe local damage/occupation can endanger an otherwise stable realm.
   // Cultural or religious difference alone must never impose a large instability penalty.
-  const severe=(t.integration??100)<65||(t.devastation||0)>=35;
+  const severe=(t.integration??100)<70||(t.devastation||0)>=35;
   return score >= 5 ? Math.min(severe?50:35, score * (severe?5.5:5)) : 0;
 }
 /** Rebel forces in a province (in units): troops at least this strong crush the revolt twice as fast. */
@@ -296,7 +296,7 @@ export function unrestTurn(state, { say, relation, declareWar, spawnArmy } = {})
     for (const t of owned) {
       if (!t.revolt) continue;
       const name = state.cities[t.id]?.name ?? terr(t.id)?.name ?? t.id;
-      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= REBELS.endAbove) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
+      if (stab - (t.revolt.local ? localRevoltPressure(state, t, civ) : 0) >= (t.revolt.local ? REBELS.localThreshold+5 : REBELS.endAbove)) { endRevolt(state, t); if (mine) say?.({ kind: 'stability', text: `With order restored at home, the rebels of ${name} lay down their arms.`, civIds: [id], territoryId: t.id, importance: 1 }); continue; }
       const troops = troopsIn(state, t);
       if (t.revolt.armyId && (!state.armies[t.revolt.armyId]||!unitCount(state.armies[t.revolt.armyId].units))) { endRevolt(state,t); if(mine)say?.({kind:'stability',text:`The rebel force in ${name} has been defeated.`,civIds:[id],territoryId:t.id,importance:1}); continue; }
       t.revolt.strength = rebelStrength(t);

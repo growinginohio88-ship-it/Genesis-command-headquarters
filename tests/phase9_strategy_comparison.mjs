@@ -11,6 +11,9 @@ import { SPACE_BODIES, MEGAPROJECTS } from '../honor-of-empires/web/src/data/fut
 import { runReligiousAction, religiousUnity } from '../honor-of-empires/web/src/sim/religion.js';
 import { realmYield } from '../honor-of-empires/web/src/sim/effects.js';
 import { researchPointsPerTurn } from '../honor-of-empires/web/src/sim/research_pace.js';
+import { buildFieldWork } from '../honor-of-empires/web/src/sim/field_works.js';
+import { COLONY_UNITS } from '../honor-of-empires/web/src/sim/future.js';
+import { orbitalPower } from '../honor-of-empires/web/src/sim/galactic_war.js';
 import { returnOptions } from '../honor-of-empires/web/src/sim/exile.js';
 
 const scenarios=[
@@ -55,12 +58,18 @@ async function campaign(cfg,plan){
   const owned=Object.values(st.territories).filter(t=>t.owner===id);
   const cap=c.capitalId;
   // Research policy uses only normal queued research and prerequisites.
-  if(!R.current){
-   const priority=plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
+  if(!R.current || (c.exile && !R.known.includes('orbital_logistics') && R.current!=='orbital_logistics' && !(R.queue||[]).includes('orbital_logistics'))){
+   const priority=c.exile?['orbital_logistics','starfighters','powered_armour','fusion_drive']:plan==='education'?['writing','scholasticism','printing_press','computers']:plan==='expansion'?['orbital_mechanics','lunar_industry','fusion_drive','hyperspace_navigation']:plan==='infrastructure'?['orbital_mechanics','lunar_industry','nanofabrication','mind_uploading']:[];
    const options=TECHS.filter(t=>t.era===c.eraId&&!t.locked&&!R.known.includes(t.id));
    const special=plan==='education'?options.filter(t=>t.branch==='cultural'&&!t.breakthrough):[];
    const ordered=[...priority.map(id=>options.find(t=>t.id===id)).filter(Boolean),...special,...options.filter(t=>t.breakthrough&&t.advancesTo),...options];
    for(const t of ordered)if(submit({type:'research',techId:t.id,path:true},'research'))break;
+  }
+  // Both economic strategies use the same affordable, paid home defense policy.
+  // This measures economic specialization rather than undefended elimination.
+  if((plan==='trade'||plan==='production')&&turn%4===1&&st.territories[cap]?.owner===id){
+    const units=UNITS.filter(u=>!u.naval&&!u.air&&!u.support&&!u.levy&&(!u.requires||R.known.includes(u.requires))).sort((a,b)=>(b.defense||0)-(a.defense||0));
+    for(const u of units)if(submit({type:'recruit',territoryId:cap,unitId:u.id,count:1},'home-defense'))break;
   }
   if(plan==='trade'){
    build(['stock_exchange','market','harbor']);
@@ -90,7 +99,11 @@ async function campaign(cfg,plan){
    }
    build(plan==='orthodoxy'?['temple','shrine']:['library','market']);
   }else if(plan==='defense'||plan==='field-force'){
-   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3)submit({type:'build_field_work',territoryId:cap,workId:'trenches'},'trenches');
+   if(plan==='defense'&&turn%3===1&&st.territories[cap]?.owner===id&&(st.territories[cap]?.fieldWorks?.trenches||0)<3){
+     // Exactly the paid immediate action used by the actual territory UI.
+     const result=s.commitImmediate(d=>buildFieldWork(d,id,cap,'trenches'));
+     mark('trenches',result?.ok===true,result?.reason);
+    }
    build(plan==='defense'?['fortified_line','stone_walls','palisade','barracks','smithy']:['factory','barracks','workshop']);
    if(plan==='field-force'&&turn%4===2&&st.territories[cap]?.owner===id){
     const g=st.cities[cap]?.garrison||{};
@@ -123,6 +136,13 @@ async function campaign(cfg,plan){
    if(c.exile){
     const base=sp?.colonies?.find(col=>col.body===(c.exile.originBody||c.exile.capitalBody));
     if(base&&base.level<2)submit({type:'develop_colony',bodyId:base.body,expectedLevel:base.level},'exile-develop');
+    // Orbital supremacy is required; build actual researched craft at a surviving colony.
+    if(base&&base.arriveTurn<=st.turn&&turn%3===1){
+      const rival=st.territories[c.exile.targetId||c.exile.homeTerritory]?.owner;
+      if(!rival||orbitalPower(st,id)<=orbitalPower(st,rival)*1.1){
+        for(const unitId of COLONY_UNITS.slice().reverse())if(submit({type:'recruit_colony',bodyId:base.body,unitId},'exile-orbital-defense'))break;
+      }
+    }
     const options=returnOptions(st,id).filter(o=>o.type!=='rte_cancel');
     const ground=Object.values(base?.returnGround||{}).reduce((n,v)=>n+v,0);
     const priority={rte_launch:0,rte_target:1,rte_transport:2,rte_train:3,rte_authorize:4};
@@ -162,6 +182,7 @@ for(const cfg of scenarios){
  test('G07 paired '+cfg.path+' strategies',async()=>{
   const [a,b]=[await campaign(cfg,cfg.plans[0]),await campaign(cfg,cfg.plans[1])];
   assert.deepEqual(a.initial,b.initial,'Paired scenarios must start from identical state');
+  if(cfg.path==='military'){assert.ok(a.accepted.trenches>0,'Defensive strategy did not construct any trenches');assert.ok(a.trenchedTurns>0,'Trench construction never persisted');}
   // The comparison is evidence, not a rule that both strategies must win or yield the same outcome.
   // Review category-specific acceptance counts, survival, yields, technology, stability and space progress.
   console.log('STRATEGY_COMPARISON '+JSON.stringify({path:cfg.path,plans:cfg.plans,rpRatio:b.cumulativeRP?a.cumulativeRP/b.cumulativeRP:null,educationOrders:Object.entries(a.accepted).filter(([key])=>/build:(library|university|research_lab)|science-investment/.test(key)),trenchTurns:[a.trenchedTurns,b.trenchedTurns],exileTurns:[a.exileTurns,b.exileTurns],returns:[a.final.returnHistory,b.final.returnHistory]}));

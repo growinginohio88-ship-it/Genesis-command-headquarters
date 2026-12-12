@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { TECHS, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { ERA_BASE_COST } from '../honor-of-empires/web/src/data/tech_tree.js';
 import { canLearn } from '../honor-of-empires/web/src/sim/tech.js';
-import { breakthroughNeed, breakthroughShortfall, eraTechCount, BREAKTHROUGH_SHARE } from '../honor-of-empires/web/src/sim/research.js';
+import { breakthroughNeed, breakthroughShortfall, eraTechCount, BREAKTHROUGH_SHARE, BREAKTHROUGH_SHARE_BY_ERA, researchPath, validateResearchPlan } from '../honor-of-empires/web/src/sim/research.js';
 import { validateOrder } from '../honor-of-empires/web/src/sim/orders.js';
 import { runReligiousAction } from '../honor-of-empires/web/src/sim/religion.js';
 import { declareWar, aiAcceptsPeace } from '../honor-of-empires/web/src/sim/systems.js';
@@ -32,7 +32,7 @@ test('a breakthrough needs most of its era known, not just its prerequisites', (
   const bt = ancient.find(t => t.breakthrough);
   const prereqs = [...closure(bt.id)].filter(id => id !== bt.id);
   const state = civState(prereqs);
-  assert.ok(breakthroughNeed('ancient') === Math.ceil(BREAKTHROUGH_SHARE * (eraTechCount('ancient') - 1)));
+  assert.equal(breakthroughNeed('ancient'), Math.ceil(BREAKTHROUGH_SHARE_BY_ERA.ancient * (eraTechCount('ancient') - 1)));
   if (prereqs.length < breakthroughNeed('ancient')) {
     assert.ok(breakthroughShortfall(state, 'c', bt.id) > 0);
     assert.equal(canLearn(state, 'c', bt.id), false);
@@ -108,4 +108,17 @@ test('master refinement: demographic transition is gradual, save-compatible and 
   assert.equal(manpowerFactorForCiv(state, 'n'), manpowerFactor('industrial'));
   const historical = { turn: 1, civilizations: { n: { eraId: 'modern' } } };
   assert.equal(populationScaleForCiv(historical, 'n'), popScale('modern'));
+});
+
+test('calibrated breakthrough requirements are reachable through a legal research path in every era', () => {
+  for(const bt of TECHS.filter(t=>t.breakthrough&&t.advancesTo&&!t.locked)){
+    const idx=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'].indexOf(bt.era);
+    const eras=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
+    const known=TECHS.filter(t=>eras.indexOf(t.era)<idx&&!t.repeatable&&!t.locked).map(t=>t.id);
+    const s=civState(known);
+    s.civilizations.c.eraId=bt.era;
+    assert.equal(breakthroughNeed(bt.era), Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[bt.era]??BREAKTHROUGH_SHARE)*(eraTechCount(bt.era)-1)));
+    const plan=researchPath(s,'c',bt.id);
+    assert.ok(validateResearchPlan(s,'c',bt.id,plan),bt.era+' breakthrough is unreachable');
+  }
 });

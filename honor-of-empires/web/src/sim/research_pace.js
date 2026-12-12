@@ -25,5 +25,9 @@ export function researchPointsPerTurn(state, civId, realm, median = medianResear
   // instead of approaching a practically flat 2.3x ceiling. Calibrate in paired campaigns.
   const quality = ratio <= 1 ? Math.max(0.35,ratio) : 1 + 0.85 * Math.log(ratio);
   const population = 1 + Math.min(0.12,Math.log1p(Math.max(0,realm.pop || 0)) * 0.012);
-  return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state));
+  // Paired campaign measurements showed Bronze, Industrial and Modern advancing in ~80 turns.
+  // Combine greater breakthrough breadth with modest RP normalization, preserving education returns
+  // and the same world pace multiplier for player and AI.
+  const calibration = {bronze:0.82,industrial:0.82,modern:0.82,renaissance:0.95}[era] ?? 1;
+  return Math.max(0.1,(ERA_BASE_COST[era] || ERA_BASE_COST.ancient) / 5 * calibration * quality * population * researchPaceMultiplier(state,civId,median) * paceMult(state));
 }
