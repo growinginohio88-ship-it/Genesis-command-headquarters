@@ -1,4 +1,4 @@
-import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness } from './military_industry.js';
+import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
@@ -247,9 +247,11 @@ export function airBases(s) {
     let carrierWing = null;
     if (carrierFleet) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
-      fight += carrierWing.fight;
-      if(carrierWing.fight>0) fighterBands.push({power:carrierWing.fight,radius:carrierWing.radius,unmanned:false});
-      if(carrierWing.bomb>0)strikeBands.push({land:carrierWing.bomb*.7,sea:carrierWing.bomb,radius:carrierWing.bradius});
+      const hulls=Object.entries(carrierFleet.units||{}).filter(([id,n])=>n>0&&UNIT_BY_ID[id]?.carrierAir),sum=hulls.reduce((n,[,c])=>n+c,0);
+      const readiness=sum?hulls.reduce((n,[id,c])=>n+c*Math.max(0,Math.min(1,carrierFleet.hp?.[id]??1))*(Object.keys(UNIT_BY_ID[id].fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k])?.65:1),0)/sum:0;
+      fight += carrierWing.fight*readiness;
+      if(carrierWing.fight>0) fighterBands.push({power:carrierWing.fight*readiness,radius:carrierWing.radius,unmanned:false});
+      if(carrierWing.bomb>0)strikeBands.push({land:carrierWing.bomb*.7*readiness,sea:carrierWing.bomb*readiness,radius:carrierWing.bradius});
       radius = Math.max(radius, carrierWing.radius);
       bradius = Math.max(bradius, carrierWing.bradius);
     }
@@ -290,7 +292,7 @@ function recoverCarrierAirWings(s) {
 }
 function effectiveAirMission(s, civId) {
   const requested = s.civilizations?.[civId]?.airMission || 'superiority';
-  return requested === 'bombing' && !knows(s, civId, 'strategic_bombing') ? 'superiority' : requested;
+  return requested === 'bombing' && !knows(s, civId, 'strategic_bombing') && !knows(s,civId,'total_war') ? 'superiority' : requested;
 }
 /** Fighter power a nation (and its allies) can put over a place. */
 export function airAt(s, civId, tid, bases = AIRMAP, detail = false) {
@@ -317,11 +319,11 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
-  if (lossShare <= 0) return {lost:0,unmanned:0};
+  if (lossShare <= 0) return {lost:0,unmanned:0,wings:0};
   const holders = [];
   if (s.cities?.[base.id] && s.territories?.[base.id]?.owner === civId) holders.push(s.cities[base.id].garrison);
   for (const army of Object.values(s.armies || {})) if (army.owner === civId && army.territoryId === base.id) holders.push(army.units);
-  let lost = 0, unmanned = 0;
+  let lost = 0, unmanned = 0, wings=0;
   for (const units of holders) for (const [unitId, count] of Object.entries(units || {})) {
     const def = UNIT_BY_ID[unitId];
     if (!def?.air || !airRoleProfile(def).fighter || count <= 0 || (def.requires && !knows(s,civId,def.requires))) continue;
@@ -331,12 +333,12 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
     if (casualties) {
       units[unitId] = Math.max(0, count - casualties);
       if (!units[unitId]) delete units[unitId];
-      lost += casualties;
-      if (isDroneUnit(unitId)) unmanned += casualties;
+      const aircraft=casualties*aircraftPerWing(def);lost+=aircraft;wings+=casualties;
+      if (isDroneUnit(unitId)) unmanned += aircraft;
     }
   }
   for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
-  return {lost,unmanned};
+  return {lost,unmanned,wings};
 }
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
 function airCombatUpdates(s, r) {
@@ -380,7 +382,7 @@ function airCombatUpdates(s, r) {
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
       if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
-        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
         if(s.airBattleReports.length>50) s.airBattleReports.shift();
       }
       if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
@@ -397,7 +399,7 @@ function airCombatUpdates(s, r) {
 }
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
-    const civ = s.civilizations[civId]; if (!civ?.alive || !knows(s, civId, 'strategic_bombing')) continue;
+    const civ = s.civilizations[civId]; if (!civ?.alive || (!knows(s,civId,'strategic_bombing')&&!knows(s,civId,'total_war'))) continue;
     for (const b of list) {
       if (!b.bomb) continue;
       const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
@@ -1117,9 +1119,10 @@ function militaryUpdates(s) {
         }
         const liftUsed = armyLiftPersonnel(a);
         const priorLiftUsed = usedLiftPersonnel(transport,s.turn);
+        const legacyUsed=transport.transportUsedTurn===s.turn?Math.max(0,Number(transport.transportUsed)||0):0;
         transport.transportUsedTurn = s.turn;
         transport.transportUsedPersonnel = priorLiftUsed + liftUsed;
-        transport.transportUsed = unitCount(a.units); // legacy telemetry only
+        transport.transportUsed = legacyUsed+unitCount(a.units); // legacy telemetry only
         a.lastTransportFleetId = transport.id;
         a.lastTransportTurn = s.turn;
         moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station

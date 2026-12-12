@@ -1,4 +1,4 @@
-import { productionFacility, airRoleProfile, industrialEra } from './military_industry.js';
+import { productionFacility, airRoleProfile, navalRole } from './military_industry.js';
 /**
  * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
  * returns ORDERS only — it never mutates CampaignState. Every order is pre-checked with the same
@@ -535,7 +535,7 @@ export function planAI(s, expectedTurn) {
     const ports = knows(s, id, 'sailing') ? mine.filter(t => hasHarbor(s, t.id) && !s.cities[t.id]?.siege) : [];
     if(enemies.length&&knows(s,id,'industrialization')&&!financialStress&&ports.length&&!ports.some(t=>s.cities[t.id]?.buildings?.some(b=>['factory','nanoforge','naval_dockyard'].includes(b))||(s.production[t.id]?.queue||[]).some(q=>q.id==='naval_dockyard')))emit({type:'build',territoryId:ports[0].id,buildingId:'naval_dockyard'});
     const navalAvail = knows(s, id, 'sailing') ? availableUnits(s, id).filter(u => u.naval && !u.levy && fuelReady(u)).sort((a, b) => (b.attack + b.defense) - (a.attack + a.defense)) : [];
-    const bestShip = navalAvail[0];
+    const bestShip = navalAvail.find(u=>!u.dedicatedTransport);
     const fleets = (armiesByOwner.get(id) || []).filter(isFleet);
     const transportDemandByPort = new Map();
     const reservedTransportFleetIds = new Set();
@@ -757,7 +757,7 @@ export function planAI(s, expectedTurn) {
       const shipCountIn = (gar) => Object.entries(gar || {}).reduce((n, [u, c]) => n + (UNIT_BY_ID[u]?.naval ? c : 0), 0);
       const shipsTotal = fleets.reduce((n, a) => n + unitCount(a.units), 0) + ports.reduce((n, t) => n + shipCountIn(s.cities[t.id]?.garrison), 0);
       const want = Math.min(8, Math.ceil(coastal / 4) * (enemies.length ? 2 : 1));
-      const transportShip = navalAvail.filter(u => (u.transportPersonnel || 0) > 0).sort((a, b) => b.transportPersonnel - a.transportPersonnel || a.id.localeCompare(b.id))[0];
+      const fleetRoles={screen:0,carrier:0,capital:0,submarine:0};for(const a of fleets)for(const [id,n] of Object.entries(a.units||{})){const role=navalRole(UNIT_BY_ID[id]);if(role in fleetRoles)fleetRoles[role]+=n;}
 
       // Reposition an idle lift fleet if one exists; otherwise recruit enough lift
       // at the matching port. Reserve the fleet so the blockade planner cannot divert it.
@@ -791,7 +791,9 @@ export function planAI(s, expectedTurn) {
         }
       }
       if (!transportDemandByPort.size && !transportRecruitIssued && ports.length && bestShip && shipsTotal < want && st.gold > (bestShip.cost?.gold || 40) * 1.4 && jitter('navy') < 0.55) {
-        emit({ type: 'recruit', territoryId: ports[0].id, unitId: bestShip.id, count: 1 });
+        const preferScreen=knows(s,id,'industrialization')&&fleetRoles.screen<Math.max(1,fleetRoles.capital+fleetRoles.carrier);
+        const options=navalAvail.filter(u=>!u.dedicatedTransport).sort((a,b)=>Number(preferScreen&&navalRole(b)==='screen')-Number(preferScreen&&navalRole(a)==='screen')||(b.attack+b.defense)-(a.attack+a.defense));
+        outer:for(const ship of options)for(const port of ports){if(!productionFacility(s.cities[port.id],ship)&&emit({type:'recruit',territoryId:port.id,unitId:ship.id,count:1}))break outer;}
       }
 
       for (const t of ports) {

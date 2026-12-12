@@ -455,7 +455,7 @@ for(const u of UNITS){
  if(!machine)continue;
  const future=u.era==='future',steam=u.era==='industrial'&&u.naval&&/ironclad|cruiser|battleship|destroyer|troopship/.test(u.id)&&!u.carrierAir;
  const fuel=future?'helium3':steam?'coal':'oil';
- if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval?.12:u.air?.12:.1};
+ if(!Object.keys(u.fuel||{}).length)u.fuel={[fuel]:u.naval ? .12 : u.air ? .12 : .1};
  if(!Object.keys(u.cost).some(k=>['iron','coal','oil','helium3','uranium'].includes(k)))u.cost={...u.cost,iron:u.naval?4:2,[fuel]:u.naval?2:1};
 }
 export const UNIT_BY_ID = Object.fromEntries(UNITS.map(u => [u.id, u]));

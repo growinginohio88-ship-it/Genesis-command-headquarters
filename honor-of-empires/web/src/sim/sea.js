@@ -40,7 +40,7 @@ export function fleetTransportCapacity(fleetOrUnits) {
 /** Actual lift capacity and demand in personnel; old stack-capacity helper remains for legacy callers/tests. */
 export function fleetLiftPersonnel(fleetOrUnits){const units=fleetOrUnits?.units||fleetOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(UNIT_BY_ID[id]?.transportPersonnel||0)*Math.max(0,Number(n)||0),0);}
 export function armyLiftPersonnel(armyOrUnits){const units=armyOrUnits?.units||armyOrUnits||{};return Object.entries(units).reduce((sum,[id,n])=>sum+(!UNIT_BY_ID[id]||UNIT_BY_ID[id].naval||UNIT_BY_ID[id].air?0:Math.ceil(menPerUnit(id)*Math.max(0,Number(n)||0))),0);}
-export function usedLiftPersonnel(fleet,turn){return fleet.transportUsedTurn===turn?Math.max(0,Number(fleet.transportUsedPersonnel??0)||0):0;}
+export function usedLiftPersonnel(fleet,turn){if(fleet.transportUsedTurn!==turn)return 0;if(fleet.transportUsedPersonnel!=null)return Math.max(0,Number(fleet.transportUsedPersonnel)||0);return Math.ceil(fleetLiftPersonnel(fleet)*Math.min(1,Math.max(0,Number(fleet.transportUsed)||0)/Math.max(1,fleetTransportCapacity(fleet))));}
 /** A fleet built around troop holds (rafts, cogs, galleons, assault ships) is kept for lift duty. */
 export function isLiftFleet(fleet){
   return Object.entries(fleet?.units||{}).some(([id,n])=>n>0&&UNIT_BY_ID[id]?.primaryTransport);
