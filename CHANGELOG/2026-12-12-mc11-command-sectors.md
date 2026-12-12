@@ -1,0 +1,4 @@
+# MC-11 follow-up: sector and command integration
+- Persistent army groups (existing front records) now admit multiple groups against one opponent; disjoint sector assignment based on initial formation anchors, deterministic ties. Player chooses first formation, then adds through searchable selector; AI uses existing paid formations and officers.
+- Senior group commanders occupy exclusive roles with rank-based bounded command capacity/effect, cleaned up on reassignment, retirement and front disband. Existing Great People automation controls player staff filling. No new military resources or free troops.
+- Existing equipment and manpower figures intentionally preserved; not all legacy named battalions and regiments have historically representative strength. Naval/air/orbital subordinate command parity and independent non-front higher groups remain outstanding. Validate multiple-front operations, UI, campaign balance, save/load and Android before promotion.

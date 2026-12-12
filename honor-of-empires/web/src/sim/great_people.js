@@ -275,7 +275,7 @@ export function careerTick(state, pushNews) {
     const serving = gp.role && gp.role !== 'none';
     gp.careerXp = (gp.careerXp || 0) + (serving ? GP_BALANCE.xpPerTurn + (postMatches(gp) ? GP_BALANCE.xpTraitMatch : 0) : GP_BALANCE.xpReserve);
     // battlefield experience counts toward a military career too
-    if ((gp.role === 'general' || gp.role === 'junior_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
+    if ((gp.role === 'general' || gp.role === 'junior_commander' || gp.role==='front_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
     const after = careerTier(gp);
     if (after > before) {
       gp.tier = after;
@@ -343,6 +343,8 @@ export function recruitCandidate(state, civId, serial = null) {
 
 /* ---------- appointment and automation ---------- */
 function clearRole(state, gp) {
+  if(gp.role==='front_commander'&&state.fronts?.[gp.assignment]?.commanderId===gp.id)delete state.fronts[gp.assignment].commanderId;
+  if(gp.role==='junior_commander'){const a=state.armies?.[gp.assignment];if(a)a.juniorIds=(a.juniorIds||[]).filter(id=>id!==gp.id);}
   if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) state.territories[gp.assignment].governorId = null;
   if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) state.armies[gp.assignment].generalId = null;
   if (gp.role === 'leader' && state.civilizations?.[gp.civId]?.leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;

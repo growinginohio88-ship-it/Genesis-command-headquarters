@@ -84,8 +84,9 @@ export function assignJuniorCommander(state, civId, armyId, gpId) {
   const gp = state.greatPeople?.[gpId];
   if (!army || army.owner !== civId) return { ok: false, reason: 'Army not found.' };
   if (!gp || gp.civId !== civId || !gp.alive) return { ok: false, reason: 'Commander not available.' };
+  if (gp.role && gp.role!=='none' && gp.role!=='junior_commander') return {ok:false,reason:'Return this officer to reserve before reassignment.'};
   if (army.generalId === gpId) return { ok: false, reason: 'Already commanding this army as Main General.' };
-  army.juniorIds = (army.juniorIds || []).filter(id => state.greatPeople?.[id]?.alive);
+  army.juniorIds = (army.juniorIds || []).filter(id => validOfficer(state,army,id));
   if (army.juniorIds.includes(gpId)) return { ok: false, reason: 'Already assigned as a Junior Commander here.' };
   if (army.juniorIds.length >= cap) return { ok: false, reason: `Maximum ${cap} Junior Commanders reached (${cap === 2 ? 'research Telegraph for 4' : 'cap reached'}).` };
 
@@ -264,9 +265,50 @@ export function staffAiCommands(state){
   }
   for(const list of reserve.values())list.sort((a,b)=>(b.commanderRank||1)-(a.commanderRank||1)||(b.xp||0)-(a.xp||0)||a.id.localeCompare(b.id));
   for(const army of Object.values(state.armies||{})){
-    if(state.civilizations?.[army.owner]?.isPlayer||!army.generalId||!['Warband','Warhost','Legion','Army','Army Corps','Field Army'].includes(formationLabel(state,army)))continue;
+    if((state.civilizations?.[army.owner]?.isPlayer&&!state.civilizations[army.owner].gpAutomation)||!army.generalId||!['Warband','Warhost','Legion','Army','Army Corps','Field Army'].includes(formationLabel(state,army)))continue;
     const list=reserve.get(army.owner);if(!list?.length)continue;
     const vacancies=commandGroups(state,army).slice(1).filter(g=>!g.officerId).length;
     for(let i=0;i<vacancies&&list.length;i++)assignJuniorCommander(state,army.owner,army.id,list.shift().id);
+  }
+}
+
+/** Army groups are persistent front records. Multiple groups divide one enemy border into disjoint sectors. */
+export function frontSectorAssignment(fronts,territoryIds,point){
+  const active=fronts.filter(f=>f.armies?.length).slice().sort((a,b)=>a.id.localeCompare(b.id));
+  const result=Object.fromEntries(active.map(f=>[f.id,[]]));if(!active.length)return result;
+  const anchors=active.map(f=>point(f.sectorAnchor));
+  for(const [i,id] of [...new Set(territoryIds)].sort().entries()){
+    const p=point(id);let best=Infinity,choices=[];
+    for(let j=0;j<active.length;j++){
+      const a=anchors[j],dist=p&&a?Math.hypot(p.lx-a.lx,p.ly-a.ly):Infinity;
+      if(dist<best){best=dist;choices=[j];}else if(dist===best)choices.push(j);
+    }
+    const selected=choices[i%choices.length]??i%active.length;
+    result[active[selected].id].push(id);
+  }
+  return result;
+}
+export function frontCommander(state,front){
+  const gp=state.greatPeople?.[front?.commanderId];return gp?.alive&&gp.civId===front.owner&&gp.role==='front_commander'&&gp.assignment===front.id?gp:null;
+}
+export function frontCommandCapacity(state,front){
+  const gp=frontCommander(state,front),known=state.research?.[front.owner]?.known||[];
+  return 3+(known.includes('combined_arms')?2:0)+(known.includes('neural_command')?2:0)+Math.floor((gp?.commanderRank||1)/3);
+}
+export function frontCommandMultiplier(state,army){
+  const f=Object.values(state.fronts||{}).find(x=>x.owner===army.owner&&x.armies?.includes(army.id));if(!f)return 1;
+  const count=f.armies.filter(id=>state.armies[id]?.owner===f.owner).length,gp=frontCommander(state,f);
+  const over=Math.max(0,count-frontCommandCapacity(state,f));
+  return 1-Math.min(.08,over*.015)-(!gp&&count>2?.03:0)+(gp?Math.min(.04,Math.max(0,(gp.commanderRank||1)-1)*.004):0);
+}
+export function releaseFrontCommander(state,front){
+  const gp=state.greatPeople?.[front?.commanderId];if(gp?.assignment===front.id&&gp.role==='front_commander'){gp.role='none';gp.assignment=null;}if(front)delete front.commanderId;
+}
+export function staffFrontCommands(state){
+  for(const front of Object.values(state.fronts||{})){
+    if(frontCommander(state,front))continue;delete front.commanderId;
+    const civ=state.civilizations?.[front.owner];if(!civ||!civ.alive||(civ.isPlayer&&!civ.gpAutomation)||front.armies.length<2)continue;
+    const gp=Object.values(state.greatPeople||{}).filter(p=>p.alive&&p.civId===front.owner&&(!p.role||p.role==='none')&&!p.assignment).sort((a,b)=>(b.commanderRank||1)-(a.commanderRank||1)||a.id.localeCompare(b.id))[0];
+    if(gp){gp.role='front_commander';gp.assignment=front.id;front.commanderId=gp.id;}
   }
 }

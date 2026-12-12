@@ -571,11 +571,12 @@ export function planAI(s, expectedTurn) {
     // Industrial: one front (army group) per enemy; advance when stronger, hold when not
     if (knows(s, id, 'telegraph')) {
       for (const e of enemies) {
-        const f = Object.values(s.fronts || {}).find(x => x.owner === id && x.enemy === e);
+        const groups = Object.values(s.fronts || {}).filter(x => x.owner === id && x.enemy === e);
         const want = knows(s,id,'total_war') && P(id) > KP(e, id) * 1.2 ? 'advance' : 'hold';
-        if (f) { if (f.stance !== want) emit({ type: 'set_front', frontId: f.id, stance: want }); continue; }
+        for(const f of groups)if(f.stance!==want)emit({type:'set_front',frontId:f.id,stance:want});
         const free = (armiesByOwner.get(id) || []).filter(a => !isFleet(a) && !isAirGroup(a) && !frontOf(s, a.id) && !a.levyUntil);
-        const share = free.slice(0, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length))));
+        const share = free.slice(0, Math.min(4, Math.max(1, Math.ceil(free.length / Math.max(1, enemies.length)))));
+        const room=groups.find(f=>f.armies.length<4);if(room&&share.length){emit({type:'set_front',frontId:room.id,addArmyIds:share.slice(0,4-room.armies.length).map(a=>a.id)});continue;}
         if (share.length) emit({ type: 'create_front', enemyCivId: e, armyIds: share.map(a => a.id), stance: want });
       }
       for (const f of Object.values(s.fronts || {})) if (f.owner === id && !enemies.includes(f.enemy)) emit({ type: 'disband_front', frontId: f.id });
