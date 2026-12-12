@@ -166,7 +166,7 @@ test('Realm pages the whole candidate pool and dispatches the chosen recruit', a
   let recruit;
   for (let page = 0; page < 17; page++) {
     click({ a: 'talent-page', page: String(page) });
-    assert.match(ui.html, /data-a="gov-pick"/);
+    assert.match(ui.html, /data-a="gp-position" data-role="governor" data-gp="/);
     assert.match(ui.html, /data-a="rename"/);
     for (const [, json] of ui.html.matchAll(/data-o='([^']+)'/g)) {
       const order = JSON.parse(json.replaceAll('&quot;', '"'));
