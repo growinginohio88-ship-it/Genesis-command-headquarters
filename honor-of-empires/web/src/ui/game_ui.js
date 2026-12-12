@@ -328,6 +328,7 @@ export class GameUI {
     const y = realmYield(st, pid), pace = civPace(st, this.s.playerId);
     const d = { food: (y.food - y.foodUse - y.upkeepFood) * pace, wood: y.wood * pace, stone: y.stone * pace, gold: (y.gold - y.upkeepGold) * pace, influence: y.influence * pace, manpower: y.manpower * pace };
     this.root.dataset.era = this.player().eraId;
+    if(this.phase101NavEra!==this.player().eraId){this.phase101NavEra=this.player().eraId;this.root.querySelectorAll('[data-nav]').forEach(b=>{const icon=b.querySelector('.ic');if(icon)icon.innerHTML=navIcon(b.dataset.nav,this.phase101NavEra);});}
     const sheetHeader=this.$('sheet-title')?.parentElement;
     if(sheetHeader)sheetHeader.style.setProperty('--phase9-era-header', `url("${new URL(eraBannerArt(this.player().eraId), document.baseURI).href}")`);
     const hf = this.$('hud-flag'); if (hf) hf.innerHTML = flagSvg(this.player(), 'md');

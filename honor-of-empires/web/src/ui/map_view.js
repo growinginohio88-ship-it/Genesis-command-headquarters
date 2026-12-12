@@ -745,14 +745,14 @@ export class MapView {
     const politicalOverview=this.mode==='political'&&this.cam.z<CITY_DOT_ZOOM&&!this.isTargeting?.();
     if(!politicalOverview){
     this.drawRoads(ctx, vis);
-    this.drawTowns(ctx, vis, s);
+    if(this.cam.z>=CITY_MODEL_ZOOM)this.drawTowns(ctx, vis, s);
     this.drawFronts(ctx);
     this.drawWarfareInfrastructure(ctx,vis);
     this.drawTrade(ctx);
     this.drawSupply(ctx);
     this.drawArrows(ctx);
-    if (this.cam.z >= LOD.WORK_ICONS) this.drawImprovements(ctx, vis, s);
-    this.drawLandmarks(ctx, vis, s);
+    if (this.cam.z >= Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)) this.drawImprovements(ctx, vis, s);
+    if(this.cam.z>=CITY_MODEL_ZOOM)this.drawLandmarks(ctx, vis, s);
     }
     this.drawLabels(ctx, vis, s);
     if(!politicalOverview){
@@ -1043,7 +1043,7 @@ export class MapView {
       } else {
         ctx.save();ctx.beginPath();ctx.arc(x,y,m.r,0,7);ctx.fillStyle=city.ruins?'#807769':CITY_DOT_COLORS[relation]||CITY_DOT_COLORS.neutral;ctx.fill();
         ctx.strokeStyle=selected?'#f6d56a':'rgba(15,12,9,.92)';ctx.lineWidth=selected?2:1.2;ctx.stroke();
-        if(cap){ctx.beginPath();ctx.arc(x,y,m.r+1.7,0,7);ctx.strokeStyle=selected?'#f6d56a':'rgba(246,227,161,.88)';ctx.lineWidth=1;ctx.stroke();}
+        if(cap){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?m.r*.62:m.r*1.65;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();ctx.fillStyle=CITY_DOT_COLORS[relation]||'#f6e3a1';ctx.fill();ctx.strokeStyle='#302419';ctx.lineWidth=1;ctx.stroke();}
         ctx.restore();this.hit(x,y,m.r,info);
       }
       // At close zoom, names and statuses accompany models; crowded dots stay uncluttered.
@@ -1171,6 +1171,7 @@ export class MapView {
         if (this.cam.z >= 5) for (const b of bridgesOf(`${g.id}|${n}`, L.pts)) bridges.push({ ...b, tid: g.id });
       }
     }
+    if(this.cam.z<CITY_MODEL_ZOOM){ctx.save();ctx.strokeStyle='rgba(235,219,177,.75)';ctx.lineWidth=1;ctx.lineCap='round';ctx.beginPath();for(const pts of [...tiers[1],...tiers[3],...stone,...pavedPaths,...ferries])pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore();return;}
     const k = Math.min(1.15, Math.max(0.8, 0.62 + this.cam.z * 0.07));
     drawRoadPaths(ctx, tiers[1], 1, k);
     drawRoadPaths(ctx, stone, 2, k, 'stone');
@@ -1412,7 +1413,7 @@ export class MapView {
       list.forEach((a, i) => {
         const civ = st.civilizations[a.owner]; if (!civ) return;
         const rel = this.armyRelation(st, civ);
-        if (z < 2.2 && rel !== 'player' && rel !== 'enemy') return;
+        // All visible nations use their own formation identity at every military zoom.
         const p = this.toScreenFlat(g.x, g.y);
         const fleet = isFleetA(a);
         const x = p.x + (atSea ? (i - (list.length - 1) / 2) * 28 : kc ? cityHalf + aw * 0.42 + i * aw * 0.72 : 10 + i * 17);

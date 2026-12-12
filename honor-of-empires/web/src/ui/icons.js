@@ -145,10 +145,10 @@ const bGlyphFor = (b) => BUILD_GLYPH[b.id] || `<path class="ink" d="M5 36V16L20 
 
 const RES_GLYPH = { // 0..20 box
   food: [`<path class="line" d="M10 19V4"/>` + [[6, 7, -35], [14, 7, 35], [6, 11, -35], [14, 11, 35], [6, 15, -35], [14, 15, 35]].map(([x, y, a]) => `<ellipse class="ink" cx="${x}" cy="${y}" rx="1.8" ry="3.2" transform="rotate(${a} ${x} ${y})"/>`).join('') + `<ellipse class="ink" cx="10" cy="3" rx="1.6" ry="3"/>`, '#f2d77a'],
-  wood: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="line thin" cx="10" cy="10" r="5"/><circle class="cut" cx="10" cy="10" r="1.8"/>`, '#d9a066'],
+  wood: [`<path class="ink" d="M2 5L13 2Q19 3 19 8L8 17Q2 18 2 12Z"/><ellipse class="cut" cx="6" cy="12" rx="3.8" ry="5"/><ellipse class="line thin" cx="6" cy="12" rx="2" ry="3"/><path class="cut" d="M10 7l7-3M11 10l7-4"/>`, '#d9a066'],
   stone: [`<path class="ink" d="M1 16L4 6L11 2L18 8L17 17z"/><path class="cut" d="M4 6L11 9L18 8M11 9L9 17"/>`, '#c6ccd4'],
   gold: [`<circle class="ink" cx="10" cy="10" r="8"/><circle class="cut" cx="10" cy="10" r="5.2"/><path class="ink" d="M10 6.4L11.2 9L14 9.2L11.9 11L12.6 13.8L10 12.3L7.4 13.8L8.1 11L6 9.2L8.8 9z"/>`, '#f5cf5a'],
-  influence: [`<path class="ink" d="M10 0.5L12.6 7.4L19.8 7.8L14.2 12.4L16 19.4L10 15.4L4 19.4L5.8 12.4L0.2 7.8L7.4 7.4z"/>`, '#cfe0ff'],
+  influence: [`<path class="ink" d="M2 5l5 4 3-7 3 7 5-4-2 10H4zM4 16h12v3H4z"/><circle class="cut" cx="10" cy="12" r="1.5"/>`, '#c9b6ff'],
   manpower: [`<path class="ink" d="M2 12Q2 2 10 2Q18 2 18 12V15H2z"/><path class="cut" d="M2 12H18M10 12V15"/><path class="acc" d="M10 2Q14 -1 17 1"/>`, '#e8e2d2'],
   bronze: [`<path class="ink" d="M1 16L4 7H16L19 16z"/><path class="cut" d="M4 7L6 11H14L16 7"/>`, '#d38a4a'],
   iron: [`<ellipse class="line" cx="7" cy="10" rx="6" ry="3.4" transform="rotate(-35 7 10)"/><ellipse class="line" cx="13" cy="10" rx="6" ry="3.4" transform="rotate(35 13 10)"/>`, '#b7c2cf'],
@@ -184,7 +184,7 @@ export function buildingIcon(bOrId) {
 export function resIcon(id) {
   defs();
   const r = RES_GLYPH[id]; if (!r) return '';
-  return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="12.4" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.4" fill="none" stroke="rgba(0,0,0,.5)"/><g style="--ink:${r[1]}">${glyphBox(r[0], 6, 6, 1)}</g>`, id);
+  return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="13.2" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.7" fill="none" stroke="${r[1]}" stroke-opacity=".55"/><path d="M5 13A12 12 0 0 1 25 7" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="1.2"/><g style="--ink:${r[1]}">${glyphBox(r[0], 4.8, 4.8, 1.12)}</g>`, id);
 }
 export const ROLE_PROBE = { inf: 'militia', spear: 'spearmen', ranged: 'archers', cav: 'horsemen', lightcav: 'horse_archers', elephant: 'war_elephants', siege: 'catapult', art: 'artillery_corps', armor: 'armored_division', gunship: 'attack_helicopter', support: 'medical_corps', at: 'anti_tank_battalion', aa: 'aa_battery', air: 'fighter_wing', naval: 'battleship' };
 export const roleIcon = (role) => { const id = ROLE_PROBE[role]; const u = UNIT_BY_ID[id] || (role === 'art' ? UNIT_BY_ID.field_artillery : null); return u ? unitIcon(u) : ''; };
@@ -273,4 +273,6 @@ const NAV_GLYPH = {
   news: '<path d="M5 6H25V26H8Q5 26 5 23z"/><path d="M25 11H28V23Q28 26 25 26"/><path d="M9 11H21M9 15H21M9 19H16"/>',
   menu: '<path d="M5 9H27M5 16H27M5 23H27"/>',
 };
-export const navIcon = (k) => `<svg class="navi" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${NAV_GLYPH[k] || ''}</svg>`;
+const ANCIENT_NAV={realm:'<path d="M5 26h22M7 22h18M9 18h14M12 14h8M14 10h4M16 4v6"/>',cities:'<path d="M4 26h24M6 26V16h7v10M15 26V10h11v16M18 14h5m-5 4h5"/>',military:'<path d="M5 26 23 8m-4-5 10 1-1 10-5-6zM8 8l8 18M5 7l6-2"/>',research:'<path d="M5 3h22v26H5zM9 8l7 3-7 3m10-6 4 3-4 3M9 19l7 3-7 3m10-6 4 3-4 3"/>',diplomacy:'<path d="M4 9l7 5-7 5zM28 9l-7 5 7 5zM12 14h8M12 22h8"/>'};
+const IRON_NAV={realm:'<path d="M16 8v18M5 13l11 6 11-6M5 13l2-7 9 8 9-8 2 7M12 26h8"/>',military:'<path d="M7 4h18v15L16 25 7 19zM16 4v24M10 10h12M10 15h12"/>'};
+export const navIcon = (k,era) => `<svg class="navi" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(era==='ancient'?ANCIENT_NAV[k]:era==='iron'?IRON_NAV[k]:null)||NAV_GLYPH[k] || ''}</svg>`;

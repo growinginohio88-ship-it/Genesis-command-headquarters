@@ -19,6 +19,7 @@ import { scaledTraitEffects } from './great_people.js';
 import { POP_SCALE, MOBILISABLE } from '../data/expansion_11.js';
 import { FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
+import { MAP_WIDTH } from '../data/map_data.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
@@ -103,7 +104,7 @@ export function canRebaseAirGroup(state,army,tid){
   if(!isAirGroup(army)||!knows(state,army.owner,'aviation'))return false;
   const city=state.cities?.[tid],to=terr(tid),from=terr(army.territoryId);
   const orbital=Object.keys(army.units||{}).some(id=>orbitalPlatform(UNIT_BY_ID[id]));
-  return !!(city&&!city.ruins&&!city.siege&&state.territories?.[tid]?.owner===army.owner&&from&&to&&(!orbital||tid===army.territoryId||city.buildings?.includes('launch_complex'))&&Math.hypot(to.lx-from.lx,to.ly-from.ly)<=airGroupRange(state,army));
+  return !!(city&&!city.ruins&&!city.siege&&state.territories?.[tid]?.owner===army.owner&&from&&to&&(!orbital||tid===army.territoryId||city.buildings?.includes('launch_complex'))&&Math.hypot(Math.min(Math.abs(to.lx-from.lx),MAP_WIDTH-Math.abs(to.lx-from.lx)),to.ly-from.ly)<=airGroupRange(state,army));
 }
 export const isFleet = (army) => !!army && Object.keys(army.units || {}).length > 0 && Object.keys(army.units).every(u => UNIT_BY_ID[u]?.naval);
 export const hasHarbor = (state, tid) => !!state.cities[tid]?.buildings?.includes('harbor') && !state.cities[tid].ruins;

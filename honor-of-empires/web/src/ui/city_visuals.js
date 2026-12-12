@@ -2,7 +2,7 @@
 export const CITY_ATLAS_PATH = './src/assets/map_sprites/hoe-city-culture-atlas.webp';
 export const CITY_ERAS = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 export const CITY_CULTURES = ['woodland','mountain','plains','coastal','desert','arctic'];
-export const CITY_CELL=128, CITY_DOT_ZOOM=1.9, CITY_MODEL_ZOOM=3.2, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
+export const CITY_CELL=128, CITY_DOT_ZOOM=3.2, CITY_MODEL_ZOOM=7, CITY_MIN_WIDTH=17, CITY_MAX_WIDTH=44;
 export const CITY_ANCHOR_Y=.84;
 /** Ground line for legacy miniature cast shadows. Phase 8 uses its own sprite anchor. */
 export const CITY_SHADOW_GROUND=.80;

@@ -172,7 +172,7 @@ function pickPalette(flagText, baseCss, seed) {
  * Generates an inline historical cloth-textured SVG flag for a civ, roster entry, or transformation node.
  */
 // Original scalable textile finish; preserve the exact heraldic field and charges.
-const p7FlagFinish = '<path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
+const p7FlagFinish = '<path d="M0 0H4L8 24H0ZM12 0H15L20 24H17ZM28 0H32L36 24H33Z" fill="#000" opacity=".12"/><path d="M5 0H8L12 24H9ZM19 0H21L26 24H23Z" fill="#fff" opacity=".10"/><path d="M0 0H36V24H0Z M1 1V23H35V1Z" fill="#21180e" fill-rule="evenodd" opacity=".25"/><path d="M1 1h34M1 1v22" stroke="#fff5c8" stroke-width=".65" opacity=".55"/><path d="M1 23h34M35 1v22" stroke="#382b1c" stroke-width=".7" opacity=".55"/><path d="M4 1v22M12 1v22M22 1v22M32 1v22" stroke="#fff" stroke-width=".6" opacity=".08"/><path d="M5 1v22M13 1v22M23 1v22M33 1v22" stroke="#000" stroke-width=".65" opacity=".09"/>';
 export function flagSvg(entity, size = 'sm') {
   if (!entity) return '';
   const node = entity.nodeId ? TRANSFORMATION_BY_ID[entity.nodeId] : null;

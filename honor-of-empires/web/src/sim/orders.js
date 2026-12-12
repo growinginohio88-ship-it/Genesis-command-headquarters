@@ -746,19 +746,22 @@ export function neighbors(state, civId, tid) {
  *  and passing through enemy land is allowed only when at war. Returns [from, ..., to] or null. */
 export function findPath(state, civId, from, to, stance = 'move') {
   if (from === to) return [from];
-  const prev = new Map([[from, null]]); const q = [from];
-  while (q.length) {
-    const x = q.shift();
-    for (const n of neighbors(state, civId, x)) {
-      if (prev.has(n)) continue;
-      if (!canEnter(state, civId, n)) continue;
-      prev.set(n, x);
-      if (n === to) { const path = [n]; let c = x; while (c) { path.unshift(c); c = prev.get(c); } return path; }
-      q.push(n);
+  // Never choose a shorter sea crossing over a valid overland route.
+  // Naval lift is only needed if no accessible land path exists.
+  const search=(allowSea)=>{
+    const prev = new Map([[from, null]]), q = [from];
+    for(let i=0;i<q.length;i++){
+      const x=q[i], adjacent=allowSea?neighbors(state,civId,x):(terr(x)?.adj||[]);
+      for(const n of adjacent){
+        if(prev.has(n)||!canEnter(state,civId,n))continue;
+        prev.set(n,x);
+        if(n===to){const path=[n];let c=x;while(c){path.unshift(c);c=prev.get(c);}return path;}
+        q.push(n);
+      }
     }
-    if (prev.size > 900) break;
-  }
-  return null;
+    return null;
+  };
+  return search(false)||(canEmbark(state,civId)?search(true):null);
 }
 
 /* ---------- application ---------- */
