@@ -11,6 +11,7 @@
 
 import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { terr } from './world.js';
+import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
@@ -333,7 +334,7 @@ export function advanceFrontOperations(state) {
     op.phaseDepth = tacticalPhaseDepth(state, front.owner);
     const friendlyMass = armies.reduce((sum, army) => sum + Object.values(army.units || {}).reduce((n, count) => n + Math.max(0, Number(count) || 0), 0), 0);
     const enemyTerritories = new Set(front.enemyLine || []);
-    const enemyArmies = Object.values(state.armies || {}).filter(army => army.owner === front.enemy && enemyTerritories.has(army.territoryId));
+    const enemyArmies = Object.values(state.armies || {}).filter(army => army.owner === front.enemy && enemyTerritories.has(army.territoryId) && isVisibleToCiv(state,front.owner,army.territoryId));
     const enemyMass = enemyArmies.reduce((sum, army) => sum + Object.values(army.units || {}).reduce((n, count) => n + Math.max(0, Number(count) || 0), 0), 0);
     op.friendlyMass = friendlyMass;
     op.enemyMassKnown = enemyMass;
