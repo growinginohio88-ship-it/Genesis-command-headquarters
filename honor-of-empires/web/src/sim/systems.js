@@ -1055,7 +1055,7 @@ export function governorChoose(s, t) {
   }
 }
 function keepsReserve(s, civId, cost) {
-  const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? 0.35 : 0.25;
+  const civ = s.civilizations[civId]; const st = s.resources[civId]; const reserve = civ.isPlayer ? ([.75,.60,.45,.35,.2,.1][civ.automationPolicy?.spending??3]??.35) : .25;
   // Build 1.1: an AI nation at war keeps materials and gold back for its armies before it builds
   const war = !civ.isPlayer && Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId));
   const floor = war ? { stone: 150, gold: 200 } : {};
