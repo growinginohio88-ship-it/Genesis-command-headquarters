@@ -44,3 +44,23 @@ test('every institutional penalty stays bounded, scandals expire and stable stat
  for(const v of Object.values(corruptionEffects(s,'c')))assert.ok(Number.isFinite(v)&&v>=0);
  assert.ok(corruptionRisk(90,10)<corruptionRisk(30,10));
 });
+
+test('real paid decision pipeline deducts once and enforces cooldown',async()=>{
+ const {validateOrder,applyOrder,orderCost}=await import('../honor-of-empires/web/src/sim/orders.js');
+ const s=fixture(70);s.research.c.known=['elders_council'];s.civilizations.c.eraId='ancient';s.civilizations.c.corruption={level:30};s.lawsAndDecisions.c={laws:[],active:[],lastUsed:{}};
+ const o={type:'decision',decisionId:'integrity_inquiry',civId:'c',orderId:'integrity',expectedTurn:s.turn};
+ const cost=orderCost(s,o);
+ assert.equal(validateOrder(o,s,[]),true);
+ applyOrder(s,o,{news:()=>{}});
+ assert.equal(s.resources.c.gold,100-cost.gold);assert.equal(s.resources.c.influence,100-cost.influence);
+ assert.equal(corruptionOf(s,'c'),22);
+ assert.match(validateOrder(o,s,[]),/Available again/);
+});
+test('government confidence follows its own meter and corruption penalties refresh after reform',()=>{
+ const s=fixture(80);s.governance={c:{system:'dynasty',legitimacy:15,approval:95}};
+ const a=corruptionPressure(s,'c').target;s.governance.c.legitimacy=95;
+ assert.ok(a>corruptionPressure(s,'c').target);
+ s.civilizations.c.corruption={level:70};
+ const x=corruptionEffects(s,'c').gold;s.civilizations.c.corruption.level=30;
+ assert.ok(corruptionEffects(s,'c').gold<x);
+});

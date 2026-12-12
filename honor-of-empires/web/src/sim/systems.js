@@ -1,5 +1,5 @@
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
-import { adminCapacity } from './administration.js';
+import { stabilityBreakdown } from './administration.js';
 import { applyVictoryCheck, victoryRace } from './victory.js';
 import { townsOnCapture, townsOnRaid, governTowns } from './towns.js';
 import { advanceReligion, runReligiousAction, religiousUnity, ensureReligionState, religionPressure, updateFaithHeads, aiReligionR07 } from './religion.js';
@@ -156,7 +156,8 @@ function civilizationAndCityUpdates(s) {
   // Great People (R02): every nation keeps a talent pool to choose from; people in service are tied to real posts
   withGreatPeopleIndex(s, () => greatPeopleTurn(s));
   // stability
-  for (const id of civIds(s)) s.civilizations[id].stability = nationStability(s, id);
+  const integrityCapacity=new Map();
+  for (const id of civIds(s)) {const b=stabilityBreakdown(s,id);s.civilizations[id].stability=b.total;integrityCapacity.set(id,b.admin);}
   // Integrity is updated once per nation/turn, following the current stability calculation.
   const integrityLands=new Map();
   for(const t of Object.values(s.territories))if(t.owner){if(!integrityLands.has(t.owner))integrityLands.set(t.owner,[]);integrityLands.get(t.owner).push(t);}
@@ -164,13 +165,13 @@ function civilizationAndCityUpdates(s) {
   // private corruption never grants foreign nations omniscient intelligence.
   for(const id of civIds(s))if(!s.civilizations[id].isTribe){
     const previous=s.civilizations[id].corruption?.lastScandal;
-    advanceCorruption(s,id,adminCapacity(s,id),civMods(s,id),integrityLands.get(id)||[],news(s));
+    advanceCorruption(s,id,integrityCapacity.get(id),civMods(s,id),integrityLands.get(id)||[],news(s));
     const sc=corruptionScandal(s,id);
     if(sc?.id==='trade'&&s.civilizations[id].corruption.lastScandal!==previous){
       for(const [key,rel] of Object.entries(s.diplomacy||{})){
         const [a,b]=key.split('|');if(!rel.trade||(a!==id&&b!==id))continue;
         const partner=a===id?b:a;
-        if(s.civilizations[partner]?.alive)addOpinion(s,partner,id,'contract_scandal',-3);
+        if(s.civilizations[partner]?.alive)addOpinion(s,partner,id,'contract_scandal',-3,{cap:-12,create:false});
       }
     }
   }

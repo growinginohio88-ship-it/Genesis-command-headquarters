@@ -30,7 +30,8 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  push('War exhaustion',Math.min(12,(c.warExhaustion||0)*.12));
  push('Inflation and debt',Math.min(8,(c.inflation||0)*.15+((c.debt?.owed||0)>0?2:0)));
  const g=s.governance?.[id];
- const loyalty=g?.approval??g?.legitimacy??g?.unity??g?.blocLoyalty;
+ const meter={dynasty:'legitimacy',clan:'unity',democracy:'approval',regime:'blocLoyalty',galactic:'blocLoyalty'}[g?.system];
+ const loyalty=g?.[meter];
  if(Number.isFinite(loyalty))push('Institutional confidence',Math.max(0,55-loyalty)*.15);
  push('Administrative technology',-Math.min(28,Object.entries(CORRUPTION_TECHS).reduce((v,[k,x])=>v+(known.has(k)?x:0),0)));
  push('Laws and active reforms',-(mods.corruptionResistance||0)-laws.reduce((v,k)=>v+(CORRUPTION_LAW_MODS[k]||0),0));
@@ -52,10 +53,18 @@ export function corruptionPressure(s,id,admin={over:0,capacity:8},mods={},owned=
  if(c.exile)push('Exile administration',-3);
  return {target:round(clamp(rows.reduce((a,r)=>a+r.value,0))),rows,domains:[gov[1],culture?.[0],faith?.[1]].filter(Boolean)};
 }
+const effectCache=new WeakMap();
 export function corruptionEffects(s,id){
- const lv=corruptionOf(s,id),excess=Math.max(0,lv-10)/90,sc=corruptionScandal(s,id);
+ const c=s.civilizations?.[id]?.corruption;
+ // Mutable turn state is cached against the actual level and active scandal,
+ // never just against the state object; decisions and expiry take effect immediately.
+ const sc=corruptionScandal(s,id),lv=corruptionOf(s,id);
+ const cache=c&&effectCache.get(c);
+ if(cache&&cache.level===lv&&cache.scandal===sc)return cache.effects;
+ const excess=Math.max(0,lv-10)/90;
  const loss=(base,kind,extra)=>Math.min(base+extra,base*excess+(sc?.sector===kind?extra:0));
- return {gold:loss(.16,'gold',.035),trade:loss(.09,'gold',.02),research:loss(.08,'research',.025),influence:loss(.09,'influence',.025),construction:loss(.10,'gold',.02),military:loss(.08,'military',.025),occupation:loss(.10,'occupation',.025),faith:loss(.05,'faith',.02),espionage:Math.min(.12,excess*.12),stability:round(Math.min(5,excess*4+(sc?1:0)))};
+ const effects=Object.freeze({gold:loss(.16,'gold',.035),trade:loss(.09,'gold',.02),research:loss(.08,'research',.025),influence:loss(.09,'influence',.025),construction:loss(.10,'gold',.02),military:loss(.08,'military',.025),occupation:loss(.10,'occupation',.025),faith:loss(.05,'faith',.02),espionage:Math.min(.12,excess*.12),stability:round(Math.min(5,excess*4+(sc?1:0)))});
+ if(c)effectCache.set(c,{level:lv,scandal:sc,effects});return effects;
 }
 export function advanceCorruption(s,id,admin,mods,owned,news){
  const c=s.civilizations?.[id];if(!c?.alive||c.isTribe)return;
