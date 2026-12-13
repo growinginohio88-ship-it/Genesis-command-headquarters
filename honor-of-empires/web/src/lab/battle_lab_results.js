@@ -22,8 +22,8 @@ export function forceSnapshot(lab,side){
  const entries=Object.entries(holder?.units||{}).filter(([,n])=>n>0);
  const stacks=entries.reduce((n,[,v])=>n+v,0);
  const effective=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1)),0);
- const aircraft=entries.reduce((n,[u,v])=>n+v*aircraftPerWing(UNIT_BY_ID[u]),0);
- const fighters=entries.reduce((n,[u,v])=>n+v*(airRoleProfile(UNIT_BY_ID[u]).fighter||0),0);
+ const aircraft=entries.reduce((n,[u,v])=>n+Math.min(v*aircraftPerWing(UNIT_BY_ID[u]),holder?.labAircraft?.[u]??v*aircraftPerWing(UNIT_BY_ID[u])),0);
+ const fighters=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1))*(airRoleProfile(UNIT_BY_ID[u]).fighter||0),0);
  let power=0;
  if(lab.domain==='orbital')power=orbitalFleetPower(s,id);
  if(lab.domain==='air'){const bases=airBases(s).get(id)||[];const m=AIR_MISSIONS[s.civilizations[id]?.airMission||'superiority']||AIR_MISSIONS.superiority;power=bases.reduce((n,b)=>n+(b.fight||0)*(b.radar||1)*(m.airAtMult||1),0);}
@@ -70,7 +70,7 @@ export function recordLabRound(lab,before){
   losses[side]={round:Math.max(0,b[kind]-a[kind]),total:Math.max(0,i[kind]-a[kind]),effectiveDamage:Math.max(0,b.effective-a.effective),remaining:a[kind],readiness:i.effective?100*a.effective/i.effective:0};
  }
  const power=isSortieDomain(d)?{blue:after.blue.power,red:after.red.power}:e?.lastRound?{blue:e.lastRound.attackerStrength,red:e.lastRound.defenderStrength}:null;
- const round={turn:s.turn,losses,power,report:report?.turn===s.turn?report:null};
+ const round={turn:s.turn,losses,power,report:report?.turn===s.turn?report:null,metrics:{before,after}};
  lab.roundHistory.push(round);
  if(isSortieDomain(d))lab.outcome=sortieOutcome(lab,after,report);
  return round;

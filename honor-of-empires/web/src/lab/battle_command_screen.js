@@ -20,7 +20,7 @@ const pct=v=>Math.min(100,Math.max(0,Number(v)||0));
 const labels={land:'LAND BATTLE',naval:'NAVAL ENGAGEMENT',air:'AIR COMBAT',orbital:'ORBITAL COMBAT',siege:'SIEGE',trench:'TRENCH WARFARE'};
 const phaseName=id=>BATTLE_PHASES[id]?.name||String(id||'Ready').replaceAll('_',' ');
 export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
- let drawer='',detail='',modeView='regiments',showResolved=false,notice='',noticeTimer=0,shownTurn=-1,priorShare=50,animationFrom=50,animateRound=false,playing=false,frame=0;const duration=4400;
+ let drawer='',detail='',soundOn=true,audio=null,soundNodes=[],modeView='regiments',showResolved=false,notice='',noticeTimer=0,shownTurn=lab.state.turn,priorShare=50,animationFrom=50,animateRound=false,playing=false,frame=0;const duration=4400;
  const panel=document.createElement('section');panel.id='lab-command';panel.dataset.domain=lab.domain;panel.setAttribute('aria-label','Battle command center');root.append(panel);
  const S=()=>lab.state, A=()=>S().armies['lab-blue'], D=()=>S().armies['lab-red'];
  const E=()=>lab.key?S().activeEngagements?.[lab.key]:null;
@@ -48,14 +48,14 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   return '<aside class="bl-side '+side+'"><div class="bl-side-head">'+(gp?'<img src="'+esc(portraitArt(gp,c))+'" alt="">':'')+'<div><b>'+title+'</b><small>'+esc(gp?.name||(isSiege?'City garrison':'No commander'))+'</small></div></div>'+
    '<div class="bl-stat"><span>'+esc(lab.domain==='air'?'Aircraft':lab.domain==='orbital'?'Formations':lab.domain==='naval'?'Crew':'Personnel')+'</span>'+countHtml(remaining+(loss?.round||0),remaining)+'</div>'+meter(strength)+ '<div class="bl-loss"><span>LOSSES</span><b data-prefix="−" data-from="'+Math.max(0,(loss?.total||0)-(loss?.round||0))+'" data-to="'+(loss?.total||0)+'">−'+fmt(loss?.total||0)+'</b><small>'+(loss?.round?'−'+fmt(loss.round)+' last round':'No new losses')+'</small></div>'+
    (isSiege?stat('Walls',fmt(S().cities[lab.target]?.wallHp??100)+'%')+meter(S().cities[lab.target]?.wallHp??100)+stat('Food stores',fmt(S().cities[lab.target]?.foodStore)):field()||ground()?stat('Fighting spirit',fmt(f?.combatResolve??(f?85:0)))+meter(f?.combatResolve??(f?85:0))+
-    stat('Morale / fatigue',fmt(f?.morale??0)+' / '+fmt(f?.fatigue??0))+stat(lab.domain==='trench'&&side==='red'?'Trenches':'Supply',lab.domain==='trench'&&side==='red'?'LV '+fmt(S().territories[lab.target]?.fieldWorks?.trenches||0):f?.lowSupply?'LOW':f?'READY':'—'):stat(lab.domain==='orbital'?'Hull readiness':'Fighter power',lab.domain==='orbital'?fmt(strength)+'%':fmt(snap.power)))+
-   '<div class="bl-roster">'+(entries.map(([id,n])=>'<div class="bl-unit"><img src="'+esc(art(id,f))+'" alt=""><span title="'+esc(UNIT_BY_ID[id]?.name||id)+'">'+esc(UNIT_BY_ID[id]?.name||id)+'</span><b>'+fmt(n)+'</b></div>').join('')||'<span class="bl-detail">No units remaining</span>')+'</div></aside>';
+    stat('Morale / fatigue',fmt(f?.morale??0)+' / '+fmt(f?.fatigue??0))+stat(lab.domain==='trench'&&side==='red'?'Trenches':'Supply',lab.domain==='trench'&&side==='red'?'LV '+fmt(S().territories[lab.target]?.fieldWorks?.trenches||0):f?.lowSupply?'LOW':f?'READY':'—'):(stat(lab.domain==='orbital'?'Hull readiness':'Fighter power',lab.domain==='orbital'?fmt(strength)+'%':fmt(snap.power))+stat(lab.domain==='orbital'?'Fleet stacks':'Active wings',fmt(snap.stacks))))+
+   '<div class="bl-roster">'+(entries.map(([id,n])=>{const cap=lab.initialFormations?.[side]?.units?.[id]||n,ready=Math.max(0,Math.min(1,f?.hp?.[id]??1));return '<div class="bl-unit" data-unit="'+esc(id)+'"><img src="'+esc(art(id,f))+'" alt=""><span title="'+esc(UNIT_BY_ID[id]?.name||id)+'">'+esc(UNIT_BY_ID[id]?.name||id)+'<i class="bl-unit-strength" style="--unit-strength:'+pct(100*n*ready/cap)+'%"></i></span><b>'+fmt(n)+'</b></div>';}).join('')||'<span class="bl-detail">No units remaining</span>')+'</div></aside>';
  }
  function phases(){
   const e=E(),r=R(),domain=lab.domain;
   const ids=domain==='siege'?['Invest','Breach / Assault','Outcome']:combatPhases(e?.combatProfile||sharedCombatProfile(S(),lab.playerId,lab.enemyId,domain==='trench'?'land':domain));
   // Air is a single production sortie resolution with a recorded four-stage sequence, not four independently stepped phases.
-  const next=domain==='siege'?(finished()?ids[2]:A()?.order?.assault?ids[1]:ids[0]):domain==='air'?(S().turn?ids.at(-1):ids[0]):e?.nextPhase||r?.nextPhase||r?.phase||ids[0];
+  const next=domain==='siege'?(finished()?ids[2]:A()?.order?.assault?ids[1]:ids[0]):domain==='air'?ids[0]:e?.nextPhase||r?.nextPhase||r?.phase||ids[0];
   const at=finished()?ids.length:ids.indexOf(next);
   return '<div class="bl-phases" aria-label="Combat phase sequence">'+ids.map((id,i)=>'<div class="bl-phase '+(i===at?'current':i<at?'past':'')+'" '+(i===at?'aria-current="step"':'')+'><small>'+String(i+1).padStart(2,'0')+'</small><b>'+esc(domain==='siege'?id:phaseName(id))+'</b></div>').join('')+'</div>';
  }
@@ -127,26 +127,43 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   if(!panel.isConnected)return;
   const s=S(),e=E(),over=finished(),r=R(),name=ERA_BY_ID[lab.era]?.name||lab.era;animateRound=s.turn>shownTurn&&s.turn>0;if(animateRound){animationFrom=priorShare;showResolved=true;playing=true;}shownTurn=s.turn;
   const round=lab.domain==='air'?s.turn:e?.rounds??r?.round??s.turn;
-  panel.classList.toggle('bl-resolving',animateRound);panel.innerHTML='<header class="bl-top"><div class="bl-title"><strong>'+labels[lab.domain]+'</strong><small>'+esc(name)+' · '+(over?'RESULT':'Round '+fmt(round)+(isSortieDomain(lab.domain)?' / '+(lab.domain==='air'?6:8):'')+(e?' · Cycle '+fmt(e.cycle||1):''))+'</small></div><div class="bl-top-actions"><button data-cmd="skip" '+(playing?'':'hidden')+'>SKIP</button><button data-cmd="log">LOG</button><button data-cmd="reset">RESET</button><button data-cmd="close">SETUP</button></div></header>'+phases()+
-  '<div class="bl-main">'+side('blue')+theater()+side('red')+'</div><div class="bl-order-summary"><span><b>STANDING ORDERS:</b> '+esc(currentOrder())+'</span><span>'+(over?esc(lab.outcome?.reason||'COMPLETE'):lab.domain==='air'?'One sortie per round':e?'Next: '+esc(phaseName(e.nextPhase||e.phase)):'Ready')+'</span></div>'+footer()+drawerHtml()+(notice?'<div class="bl-notice" role="status">'+esc(notice)+'</div>':'');
+  panel.classList.toggle('bl-resolving',animateRound);panel.innerHTML='<header class="bl-top"><div class="bl-title"><strong>'+labels[lab.domain]+'</strong><small>'+esc(name)+' · '+(over?'RESULT':'Round '+fmt(round)+(isSortieDomain(lab.domain)?' / '+(lab.domain==='air'?6:8):'')+(e?' · Cycle '+fmt(e.cycle||1):''))+'</small></div><div class="bl-top-actions"><button data-cmd="skip" '+(playing?'':'hidden')+'>SKIP</button><button data-cmd="sound" aria-pressed="'+soundOn+'" aria-label="Toggle combat sounds">'+(soundOn?'SOUND ON':'MUTED')+'</button><button data-cmd="log">LOG</button><button data-cmd="reset">RESET</button><button data-cmd="close">SETUP</button></div></header>'+phases()+
+  '<div class="bl-main">'+side('blue')+theater()+side('red')+'</div><div class="bl-order-summary"><span><b>STANDING ORDERS:</b> '+esc(currentOrder())+'</span><span>'+(over?esc(lab.outcome?.reason||'COMPLETE'):lab.domain==='air'?'New sortie each advance':e?'Next: '+esc(phaseName(e.nextPhase||e.phase)):'Ready')+'</span></div>'+footer()+drawerHtml()+(notice?'<div class="bl-notice" role="status">'+esc(notice)+'</div>':'');
  }
- function finishPlayback(){cancelAnimationFrame(frame);playing=false;animateRound=false;render();}
+ function stopSounds(){for(const n of soundNodes){try{n.stop()}catch{}}soundNodes=[];}
+ function initAudio(){if(!soundOn)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});}catch{}}
+ function playSounds(){
+  if(!soundOn||!audio||audio.state==='closed')return;stopSounds();
+  const domain=lab.domain,early=['ancient','bronze','iron','medieval'].includes(lab.era),row=latest();
+  if(!row||(!row.report&&isSortieDomain(domain)))return;
+  const t=audio.currentTime+.08;
+  const noise=(delay,length,frequency,volume,type='bandpass')=>{const n=audio.createBuffer(1,Math.ceil(audio.sampleRate*length),audio.sampleRate),data=n.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();src.buffer=n;filter.type=type;filter.frequency.value=frequency;gain.gain.setValueAtTime(.001,t+delay);gain.gain.exponentialRampToValueAtTime(volume,t+delay+.04);gain.gain.exponentialRampToValueAtTime(.001,t+delay+length);src.connect(filter).connect(gain).connect(audio.destination);src.start(t+delay);src.stop(t+delay+length);soundNodes.push(src);};
+  const tone=(delay,length,from,to,volume)=>{const n=audio.createOscillator(),g=audio.createGain();n.type='sine';n.frequency.setValueAtTime(from,t+delay);n.frequency.exponentialRampToValueAtTime(to,t+delay+length);g.gain.setValueAtTime(.001,t+delay);g.gain.exponentialRampToValueAtTime(volume,t+delay+.05);g.gain.exponentialRampToValueAtTime(.001,t+delay+length);n.connect(g).connect(audio.destination);n.start(t+delay);n.stop(t+delay+length);soundNodes.push(n);};
+  const hit=Object.values(row.losses||{}).some(x=>x.round>0||x.effectiveDamage>0);
+  if(domain==='air'){noise(.1,1.15,680,.045);tone(.1,1.15,270,125,.035);noise(1.25,.35,2100,.04);if(hit)noise(2.1,.55,420,.06);}
+  else if(domain==='naval'){noise(.05,1.2,420,.035);for(const delay of [1.1,1.85,2.65]){noise(delay,.48,early?950:180,.065);if(hit)noise(delay+.2,.45,380,.03);}}
+  else if(domain==='orbital'){tone(.15,1.3,105,185,.035);for(const delay of [1,1.6,2.2])tone(delay,.35,860,125,.05);if(hit)noise(2.6,.6,300,.05);}
+  else if(early){noise(.1,1.0,230,.035);for(const delay of [1,1.45,1.9,2.45]){tone(delay,.16,1700,750,.025);if(hit)noise(delay,.2,1100,.035);}}
+  else{noise(.1,.8,260,.035);for(const delay of [1.1,1.4,1.75,2.3])noise(delay,.28,domain==='trench'?180:480,.06);if(hit)noise(2.65,.7,130,.07);}
+ }
+ function finishPlayback(){cancelAnimationFrame(frame);stopSounds();playing=false;animateRound=false;render();}
  function playback(){
-  if(!playing)return;const t0=performance.now(),nodes=[...panel.querySelectorAll('[data-from][data-to]')];
+  if(!playing)return;playSounds();const t0=performance.now(),phases=[...panel.querySelectorAll('.bl-phase')],nodes=[...panel.querySelectorAll('[data-from][data-to]')];
   const tick=now=>{if(!panel.isConnected){playing=false;return;}const p=Math.min(1,(now-t0)/duration),q=Math.max(0,Math.min(1,(p-.22)/.65));for(const n of nodes)n.textContent=(n.dataset.prefix||'')+fmt(Number(n.dataset.from)+(Number(n.dataset.to)-Number(n.dataset.from))*q);
-   panel.style.setProperty('--play-progress',p*100+'%');if(p<1)frame=requestAnimationFrame(tick);else finishPlayback();};
+   if(lab.domain==='air'){const at=Math.min(phases.length-1,Math.floor(p*phases.length));phases.forEach((n,i)=>{n.classList.toggle('current',i===at);n.classList.toggle('past',i<at);if(i===at)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');});}panel.style.setProperty('--play-progress',p*100+'%');if(p<1)frame=requestAnimationFrame(tick);else finishPlayback();};
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){finishPlayback();return;}tick(t0);
  }
  function tell(message){notice=message;clearTimeout(noticeTimer);render();noticeTimer=setTimeout(()=>{notice='';render()},2200);}
  panel.addEventListener('click',ev=>{
-  const b=ev.target.closest('button');if(!b||b.disabled)return;
+  const formation=ev.target.closest('.ov-formation');if(formation&&!playing){tell(formation.dataset.name+' · '+formation.dataset.after+' stacks · '+formation.dataset.readiness+'% readiness');return;}const b=ev.target.closest('button');if(!b||b.disabled)return;
   const cmd=b.dataset.cmd,action=b.dataset.action,id=b.dataset.value,s=S(),a=A();let res;
+  if(cmd==='sound'){soundOn=!soundOn;if(!soundOn)stopSounds();else initAudio();b.textContent=soundOn?'SOUND ON':'MUTED';b.setAttribute('aria-pressed',soundOn);return;}
   if(cmd==='skip'){finishPlayback();return;}
   if(playing&&!['close','reset'].includes(cmd))return;
-  if(cmd==='advance'){drawer='';clearTimeout(noticeTimer);notice='';if(finished()){reset();return;}try{advance();render();playback();}catch(err){playing=false;tell(err.message||'Combat resolution failed');}return;}
+  if(cmd==='advance'){drawer='';clearTimeout(noticeTimer);notice='';if(finished()){reset();return;}try{initAudio();advance();render();playback();}catch(err){playing=false;tell(err.message||'Combat resolution failed');}return;}
   if(cmd==='disengage'){drawer='disengage';render();return;}
-  if(cmd==='close'){clearTimeout(noticeTimer);cancelAnimationFrame(frame);panel.remove();close();return;}
-  if(cmd==='reset'){clearTimeout(noticeTimer);cancelAnimationFrame(frame);panel.remove();reset();return;}
+  if(cmd==='close'){clearTimeout(noticeTimer);cancelAnimationFrame(frame);stopSounds();audio?.close().catch(()=>{});panel.remove();close();return;}
+  if(cmd==='reset'){clearTimeout(noticeTimer);cancelAnimationFrame(frame);stopSounds();audio?.close().catch(()=>{});panel.remove();reset();return;}
   if(cmd==='view'||cmd==='symbols'){modeView=cmd==='view'?'regiments':'symbols';render();return;}
   if(cmd==='history'){showResolved=!showResolved;render();return;}
   if(cmd==='dismiss'){drawer='';render();return;}

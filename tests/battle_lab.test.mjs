@@ -83,3 +83,12 @@ test('V5 display detachments preserve engine counts before and after',()=>{
  assert.match(renderOverheadField(lab,{mode:'regiments',resolved:true,animate:true}),/data-mode="regiments"/);
  assert.match(renderOverheadField(lab,{mode:'symbols',resolved:true}),/data-mode="symbols"/);
 });
+
+test('precision air sorties reduce actual aircraft and power without deleting entire healthy wings',()=>{
+ const lab=createBattleLab({era:'industrial',domain:'air',seed:104});
+ const start=lab.initialMetrics.blue.aircraft+lab.initialMetrics.red.aircraft;
+ stepBattleLab(lab);const first=lab.roundHistory[0];assert.ok(first.losses.blue.round+first.losses.red.round>0);
+ let last=start;for(let i=0;i<6&&!lab.outcome;i++){stepBattleLab(lab);const row=lab.roundHistory.at(-1),next=row.losses.blue.remaining+row.losses.red.remaining;assert.ok(next<=last);last=next;}
+ assert.ok(lab.outcome);assert.ok(last<start);
+ for(const h of lab.roundHistory){assert.equal(h.report.attackerLost,h.losses.blue.round);assert.equal(h.report.defenderLost,h.losses.red.round);}
+});

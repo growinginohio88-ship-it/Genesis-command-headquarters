@@ -345,6 +345,26 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0,wings:0};
+  if(s.battleLabPrecisionAir){
+    let lost=0,unmanned=0,wings=0;
+    for(const a of Object.values(s.armies||{})){
+      if(a.owner!==civId||a.territoryId!==base.id)continue;
+      a.hp??={};a.labAircraft??={};a.labAirCarry??={};
+      for(const [id,n] of Object.entries(a.units||{})){
+        const u=UNIT_BY_ID[id],per=aircraftPerWing(u);
+        if(!u?.air||!per||!airRoleProfile(u).fighter||n<=0||(u.requires&&!knows(s,civId,u.requires)))continue;
+        const available=Math.min(n*per,a.labAircraft[id]??Math.round(n*per*(a.hp[id]??1)));
+        const expected=available*lossShare+(a.labAirCarry[id]||0);
+        const removed=Math.min(available,Math.floor(expected));
+        const left=available-removed,newWings=Math.ceil(left/per);
+        a.labAirCarry[id]=expected-removed;a.labAircraft[id]=left;
+        lost+=removed;wings+=n-newWings;if(isDroneUnit(id))unmanned+=removed;
+        if(newWings){a.units[id]=newWings;a.hp[id]=left/(newWings*per);}
+        else{delete a.units[id];delete a.hp[id];}
+      }
+    }
+    return {lost,unmanned,wings};
+  }
   const holders = [];
   if (s.cities?.[base.id] && s.territories?.[base.id]?.owner === civId) holders.push(s.cities[base.id].garrison);
   for (const army of Object.values(s.armies || {})) if (army.owner === civId && army.territoryId === base.id) holders.push(army.units);

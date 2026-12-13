@@ -46,6 +46,8 @@ jobs:
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
             await cmd.locator('[data-cmd="symbols"]').click();
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'symbols');
+            await cmd.locator('[data-cmd="sound"]').click();
+            assert.equal(await cmd.locator('[data-cmd="sound"]').getAttribute('aria-pressed'),'false');
             await cmd.locator('[data-cmd="view"]').click();
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'regiments');
             await cmd.locator('[data-cmd="orders"]').click();

@@ -42,6 +42,7 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  }
  const settings={startEra:era,difficulty:'Classic',aiDensity:'Low',startingResources:'Sandbox'};
  const s=createInitialState({seed,settings,playerName:'Blue Force',people:'Coastal People',homelandId:home,world:{civs:{},owners:new Map(),playerTerritories:[home]}});
+ if(domain==='air')s.battleLabPrecisionAir=true;
  const p=s.civilizations[PID], enemy=structuredClone(p);
  enemy.id=EID;enemy.displayName='Red Force';enemy.isPlayer=false;enemy.capitalId=target;enemy.color={h:5,s:75,l:48};enemy.leaderGpId=null;enemy.automationPolicy={military:false,cities:false};
  s.civilizations[EID]=enemy;
@@ -71,7 +72,7 @@ export function formationSnapshot(lab){
  const s=lab.state,out={};
  for(const side of ['blue','red']){
   const a=side==='red'&&lab.domain==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?s.cities[lab.target]?.garrison||{}:{}}:s.armies['lab-'+side];
-  out[side]={units:{...(a?.units||{})},hp:{...(a?.hp||{})}};
+  out[side]={units:{...(a?.units||{})},hp:{...(a?.hp||{})},aircraft:{...(a?.labAircraft||{})}};
  }return out;
 }
 export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab),beforeFormations=formationSnapshot(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.formations={before:beforeFormations,after:formationSnapshot(lab)};row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}

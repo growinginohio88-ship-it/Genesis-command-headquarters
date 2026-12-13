@@ -74,3 +74,21 @@
 .bl-resolving .bl-theater-heading:after{content:"";height:2px;position:absolute;left:0;bottom:0;width:var(--play-progress,0%);background:#e0bd6e;pointer-events:none}
 @media(max-width:550px) and (orientation:portrait){#lab-command .bl-footer{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){#lab-command *{animation:none!important;transition:none!important}}
+
+/* V6: tactile imperial deck, readable counters, domain-specific silhouettes and motion. */
+#lab-command .bl-footer button{position:relative;border-radius:4px;box-shadow:inset 0 1px 0 #e1c77e44,0 2px 4px #0007;letter-spacing:.025em}
+#lab-command .bl-footer button:active:not(:disabled){transform:translateY(1px);filter:brightness(1.2)}
+#lab-command .bl-side-head{border-bottom:1px solid #8d7950;padding-bottom:3px}
+#lab-command .bl-unit-strength{display:block;height:3px;background:linear-gradient(90deg,#a5c1a0 var(--unit-strength),#1b2632 var(--unit-strength));border-radius:2px;margin-top:2px}
+#lab-command .bl-unit span{white-space:normal;line-height:1.12}
+#lab-command .bl-unit{border-bottom:1px solid #7f70452f}
+#lab-command .bl-theater{border-color:#aa925e;box-shadow:inset 0 0 16px #0008}
+.ov-formation{cursor:pointer}.ov-formation:hover,.ov-formation:focus{filter:drop-shadow(0 0 3px #f4dc98);outline:none}
+#lab-command[data-domain=naval] .ov-marching{animation-name:ov-fleet}
+#lab-command[data-domain=air] .ov-marching{animation-name:ov-dogfight}
+#lab-command[data-domain=orbital] .ov-marching{animation-name:ov-orbit}
+@keyframes ov-fleet{0%{transform:translate(calc(var(--dx)*-.7),0)}38%{transform:translate(var(--dx),var(--dy)) rotate(12deg)}65%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(-7deg)}100%{transform:translate(0,0)}}
+@keyframes ov-dogfight{0%{transform:translate(calc(var(--dx)*-.8),var(--dy))}32%{transform:translate(var(--dx),calc(var(--dy)*-1)) rotate(-15deg)}56%{transform:translate(calc(var(--dx)*.35),var(--dy)) rotate(15deg)}100%{transform:translate(0,0)}}
+@keyframes ov-orbit{0%{transform:translate(calc(var(--dx)*-.45),calc(var(--dy)*-.6))}45%{transform:translate(var(--dx),var(--dy)) rotate(12deg)}80%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.5))}100%{transform:translate(0,0)}}
+#lab-command .bl-top-actions button{padding:3px 5px!important;font-size:10px!important}
+@media(prefers-reduced-motion:reduce){#lab-command *{animation:none!important;transition:none!important}}
