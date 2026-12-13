@@ -97,17 +97,17 @@ export function orbitalPower(state, civId) {
   let c = ORBITAL_CACHE.get(state);
   if (!Object.isFrozen(state) || !c || c.turn !== state.turn) {
     const byCiv = {};
-    const addUnits = (owner, units) => {
+    const addUnits = (owner, units, hp={}) => {
       if (!owner || !units) return;
       let sum = 0;
       for (const [u, n] of Object.entries(units)) {
         if (n <= 0 || !orbitalUnitLegal(state,owner,u)) continue;
         const d = UNIT_BY_ID[u];
-        if (d) sum += (d.attack + d.defense) * n;
+        if (d) sum += (d.attack + d.defense) * n * Math.max(0,Math.min(1,hp[u]??1));
       }
       if (sum) byCiv[owner] = (byCiv[owner] || 0) + sum;
     };
-    for (const a of Object.values(state.armies || {})) addUnits(a.owner, a.units);
+    for (const a of Object.values(state.armies || {})) addUnits(a.owner, a.units,a.hp);
     for (const city of Object.values(state.cities || {})) {
       const ow = state.territories?.[city.territoryId]?.owner;
       if (ow) addUnits(ow, city.garrison);
@@ -115,7 +115,7 @@ export function orbitalPower(state, civId) {
     for (const [id, sp] of Object.entries(state.space || {})) {
       if (!hasTech(state,id,'orbital_mechanics')) continue;
       const arrived=(sp?.colonies||[]).filter(col=>col.arriveTurn<=state.turn);
-      for(const col of arrived)addUnits(id,col.units);
+      for(const col of arrived)addUnits(id,col.units,col.hp);
       let b = arrived.length * 40 + (sp?.done?.includes('orbital_ring') ? 180 : 0);
       if (b) byCiv[id] = (byCiv[id] || 0) + b;
     }
@@ -161,6 +161,14 @@ function applyOrbitalUnitLoss(state,civId,holder, unitsKey, share) {
   if (!units) return;
   const orbital = Object.fromEntries(Object.entries(units).filter(([id, count]) => count > 0 && orbitalUnitLegal(state,civId,id)));
   if (!Object.keys(orbital).length) return;
+  if(unitsKey==='garrison'){
+    holder.orbitalLossCarry??={};
+    for(const [id,n] of Object.entries(orbital)){
+      const expected=n*Math.min(1,share)+(holder.orbitalLossCarry[id]||0),lost=Math.min(n,Math.floor(expected));
+      if(n>lost){units[id]=n-lost;holder.orbitalLossCarry[id]=expected-lost;}else{delete units[id];delete holder.orbitalLossCarry[id];}
+    }
+    return;
+  }
   const temporary = { units: orbital, hp: { ...(holder.hp || {}) }, xp: { ...(holder.xp || {}) } };
   applyArmyCasualties(temporary, share);
   for (const id of Object.keys(orbital)) {
