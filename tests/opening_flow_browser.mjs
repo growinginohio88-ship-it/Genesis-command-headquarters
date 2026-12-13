@@ -59,7 +59,11 @@ try{
   const body=advisor.locator('img');
   await body.evaluate(img=>img.decode());
   const expected=await page.evaluate(async()=>{const {advisorAsset}=await import('./src/ui/advisor.js');return advisorAsset(window.__ui.player(),'body');});
-  assert.equal(await body.getAttribute('src'),expected);
+  assert.equal(await body.getAttribute('data-advisor-source'),expected);
+  assert.equal(await body.getAttribute('data-failed'),null,'dedicated advisor image must not fall back');
+  const actualSrc=await body.getAttribute('src');
+  assert.ok(actualSrc===expected||actualSrc.startsWith('data:image/png;base64,'),'portrait must be original or cleaned PNG');
+  if(actualSrc!==expected)assert.equal(await body.getAttribute('data-cleaned'),'1');
   assert.equal(await body.evaluate(img=>img.naturalWidth),512);
   await page.screenshot({path:'opening-screens/'+tag+'-advisor-welcome.png'});
   if(era==='ancient'){
