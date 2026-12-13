@@ -15,7 +15,7 @@ import { TECHS, UNIT_BY_ID, GOVERNMENT_BY_ID, ERA_BY_ID, FEUDAL, settleCost, DIF
 import { AI_ARCHETYPES } from '../data/ai_profiles.js';
 import { FAITHS, FAITH_BY_ID, BRANCH_REGIONS, IDEOLOGY_BY_ID } from '../data/faiths.js';
 import { terr } from './world.js';
-import { validateOrder, findPath, atWar, orderCost, delegatedCommandActive } from './orders.js';
+import { validateOrder, findPath, atWar, orderCost, committed, delegatedCommandActive } from './orders.js';
 import { homeRegion, faithAvailable, knows, unitsStrength, unitCount, combatUnitCount, supportUnitCount, isSupportUnit, availableUnits, industrialProductionReady, hasIndustrialProduction, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, effectiveWalls, nationStability } from './effects.js';
 import { unitManpower, menOf } from './effects.js';
 import { findFleetPath, frontOf } from './orders.js';
@@ -542,7 +542,9 @@ export function planAI(s, expectedTurn) {
       for(const a of armiesByOwner.get(id)||[])mark(a.units);
       for(const t of mine)mark(s.cities[t.id]?.garrison);
       fielded.space=knows(s,id,'satellite_recon');
-      const refit=aiModernizationPick(s,id,fielded);
+      const reserved=committed(s,id,orders);
+      const available=Object.fromEntries(Object.entries(st).map(([k,v])=>[k,Math.max(0,v-(reserved[k]||0))]));
+      const refit=aiModernizationPick(s,id,fielded,available);
       if(refit)emit({type:'modernize',refitId:refit.id});
     }
     // recruitment: keep an army proportional to population, threat and temperament
