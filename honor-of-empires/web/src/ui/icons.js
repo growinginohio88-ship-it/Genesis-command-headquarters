@@ -1,3 +1,4 @@
+import { phase102Resource } from './phase102_art.js';
 /**
  * Icon system (Core Build 0.14): every unit, building and resource gets a drawn emblem instead of an emoji.
  *  - Units: a heater-shield badge. The silhouette follows the unit's role (and kind: oared ship, tank, jet...). The enamel colour
@@ -182,6 +183,8 @@ export function buildingIcon(bOrId) {
   return NS('gi-bld', '0 0 64 72', `<path d="${ARCH}" fill="url(#gi-gold)"/><path d="${ARCH_IN}" fill="url(#gi-en-${era})"/><clipPath id="gib-${b.id}"><path d="${ARCH_IN}"/></clipPath><g clip-path="url(#gib-${b.id})"><path d="M10 56H54V66H10z" fill="${band}" opacity=".92"/><path d="M10 56H54" stroke="url(#gi-gold)" stroke-width="1.2"/>${pips(ei + 1, 32, 61, '#1b1303')}</g><path d="${ARCH_IN}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>${glyphBox(bGlyphFor(b), 9, 11, 1.1)}`, esc(b.name));
 }
 export function resIcon(id) {
+  const art=phase102Resource(id);
+  if(art)return '<img class="gi gi-res phase104-resource" src="'+art+'" alt="" style="display:inline-block;width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle">';
   defs();
   const r = RES_GLYPH[id]; if (!r) return '';
   return NS('gi-res', '0 0 32 32', `<circle cx="16" cy="16" r="15" fill="url(#gi-gold)"/><circle cx="16" cy="16" r="13.2" fill="url(#gi-navy)"/><circle cx="16" cy="16" r="12.7" fill="none" stroke="${r[1]}" stroke-opacity=".55"/><path d="M5 13A12 12 0 0 1 25 7" fill="none" stroke="#fff" stroke-opacity=".24" stroke-width="1.2"/><g style="--ink:${r[1]}">${glyphBox(r[0], 4.8, 4.8, 1.12)}</g>`, id);
@@ -224,6 +227,7 @@ const assetGlyph = (file, label, className, size) => {
 };
 export const dipIcon = (key) => {
   const label = DIPLOMACY_LABEL[key] || 'Diplomacy';
+  if(['gift','war','peace','maps','intel','denounce','fabricate_claim','renounce_claims'].includes(key))return '<img class="gi gi-dip phase104-dip-art" src="./src/assets/phase104/diplomacy_action_'+key+'.webp" alt="" style="width:1.65em;height:1.65em;object-fit:contain;vertical-align:middle">';
   if (DIPLOMACY_ASSET[key]) return assetGlyph(DIPLOMACY_ASSET[key], label, 'gi-dip', 16);
   const glyph = DIPLOMACY_GLYPH[key];
   if (!glyph) return '';

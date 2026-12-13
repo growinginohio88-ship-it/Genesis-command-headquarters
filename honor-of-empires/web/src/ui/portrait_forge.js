@@ -147,6 +147,11 @@ export function forgedPortraitFor(gp, civ) {
     pool=female?['coastal_09']:pool.filter(x=>x!=='coastal_09');
   }
   const presentation=gp?.portraitPresentation||(!gp?.historical?presentationForName(cid,gp?.portraitName??gp?.name):null);
+  const coverage={iranian:['modern'],berber:['industrial'],indic:['industrial','modern'],sinitic:['ancient','bronze','iron','modern'],east_asian:['ancient','bronze','iron','modern'],bantu:['industrial'],andean:['industrial','modern','future'],oceanian:['industrial','modern','future'],austronesian:['industrial','modern','future']};
+  if(coverage[family]?.includes(era)){
+    const sex=presentation==='female'?'f':presentation==='male'?'m':(h%2?'f':'m');
+    return {src:'./src/assets/phase104/commander_'+family+'_'+era+'_'+sex+'.webp',group,faceIdx,variant,uniqueIndex:(faceIdx-1)*8+variant+1,style:'',artGap:false};
+  }
   let artGap=false;
   if(presentation){
     const same=pool.filter(id=>paintingPresentation(id)===presentation);
