@@ -1,3 +1,5 @@
+import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
+import { orbitalPresence } from '../sim/systems.js';
 import { militaryBranch } from '../data/military_ranks.js';
 import { personAttributes, seatAttribute } from '../sim/person_attributes.js';
 import { councilSeatScale } from '../sim/council.js';
@@ -1246,6 +1248,9 @@ export class GameUI {
     const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
     const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
     const phaseLog = (rep.phases || []).filter(r => r && r.phase && r.phase !== 'withdrawal');
+    const orbitRound=rep.combatRounds?.at(-1)||phaseLog.at(-1);
+    const signedPct=v=>{const n=Math.round((v-1)*100);return (n>0?'+':'')+n+'%';};
+    const orbitLine=Number.isFinite(orbitRound?.attackerOrbit)&&((orbitRound.attackerOrbitalPower||0)+(orbitRound.defenderOrbitalPower||0)>0)?'<div class="note">ORBIT · Attacker '+signedPct(orbitRound.attackerOrbit)+' · Defender '+signedPct(orbitRound.defenderOrbit)+' · Presence '+fmtN(orbitRound.attackerOrbitalPower)+' / '+fmtN(orbitRound.defenderOrbitalPower)+'</div>':'';
     const resolutionLabel = { collapse: 'Army collapse', morale: 'Morale failure', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
     const pressure = phaseLog.at(-1)?.pressure ?? rep.combatRounds?.at(-1)?.attackerPressure;
     const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
@@ -1279,7 +1284,7 @@ export class GameUI {
       (rep.highlight ? ' · ' + esc(rep.highlight) : '') + (rep.tacticText ? ' · ' + esc(rep.tacticText) : '') + '</div>' +
       (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div>' : '') +
       '</div>' +
-      scene + fallbackScene +
+      scene + fallbackScene + orbitLine +
       '<div class="battle-theater" id="bt-theater">' +
         '<div class="bt-strength">' +
           '<div><div class="bt-side-label">' + esc((rep.attackerName || 'Attacker').toUpperCase()) + '</div>' +
@@ -2233,7 +2238,7 @@ export class GameUI {
       const civ = this.player();
       const drones = wings.filter(([u]) => isDroneUnit(u)).reduce((n, [, k]) => n + k, 0);
       const curAirMission = civ.airMission || 'superiority';
-      h += `<div class="sec">AIR FORCE &amp; DRONE COMMAND</div><dl class="kv"><dt>WINGS</dt><dd>${fighters} fighter · ${bombers} bomber${drones ? ` · <b>${drones} unmanned drone</b> (0 manpower loss · +1 ring recon)` : ''}</dd>${knows(st, pid, 'strategic_bombing') ? `<dt>BOMBING</dt><dd>${civ.bombTarget ? `${esc(placeName(st, civ.bombTarget))} <button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_bomb_target', territoryId: null })}'>CLEAR</button>` : 'Bombers choose the richest enemy city in range'}</dd>` : ''}</dl>`
+      h += `<div class="sec">AIR FORCE &amp; DRONE COMMAND</div><dl class="kv"><dt>AIR SUPERIORITY CEILING</dt><dd>${airSuperiorityCap(st,pid)}% · base 25%, radar interception, AWACS and airfield network</dd><dt>WINGS</dt><dd>${fighters} fighter · ${bombers} bomber${drones ? ` · <b>${drones} unmanned drone</b> (0 manpower loss · +1 ring recon)` : ''}</dd>${knows(st, pid, 'strategic_bombing') ? `<dt>BOMBING</dt><dd>${civ.bombTarget ? `${esc(placeName(st, civ.bombTarget))} <button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_bomb_target', territoryId: null })}'>CLEAR</button>` : 'Bombers choose the richest enemy city in range'}</dd>` : ''}</dl>`
         + `<div class="acts">${Object.values(AIR_MISSIONS).map(am => { const locked = am.id === 'bombing' && !knows(st, pid, 'strategic_bombing') && !knows(st,pid,'total_war'); return `<button class="act ${curAirMission === am.id ? 'primary' : ''}" ${locked ? 'disabled' : ''} data-a="set-air-mission" data-mission="${am.id}" title="${locked ? 'Requires Total War or Strategic Bombing' : esc(am.desc)}">${am.icon} ${esc(am.name.toUpperCase())}${locked ? ' 🔒' : curAirMission === am.id ? ' ✓' : ''}</button>`; }).join('')}</div>`
         + `<p class="note">${esc(AIR_MISSIONS[curAirMission]?.desc || '')} Unmanned drone wings suffer zero human manpower loss and expand recon sight by +1 ring.</p>`;
     }
@@ -2258,7 +2263,7 @@ export class GameUI {
     if (knows(st,pid,'orbital_mechanics')) {
       const orbP = orbitalPower(st, pid);
       const curDoc = myCiv.galacticDoctrine;
-      h += `<div class="sec">GALACTIC COMMAND · ORBITAL POWER ${orbP} ${hasOrbitalSupremacy(st, pid) ? '<span class="pill ally">ORBITAL SUPREMACY (+15%)</span>' : ''}</div>`
+      h += `<div class="sec">GALACTIC COMMAND · ORBITAL PRESENCE ${Math.round(orbitalPresence(st,pid))} · CEILING ${orbitalSupremacyCap(st,pid)}%</div>`
         + `<div class="acts">${Object.values(GALACTIC_DOCTRINES).map(gd => `<button class="act ${curDoc === gd.id ? 'primary' : ''}" data-a="set-galactic-doc" data-doc="${gd.id}" title="${esc(gd.text)}">${gd.icon} ${esc(gd.name.toUpperCase())}${curDoc === gd.id ? ' ✓' : ` · ✶${gd.cost}`}</button>`).join('')}</div>`
         + `<p class="note">${curDoc ? esc(GALACTIC_DOCTRINES[curDoc].text) : 'Choose a Galactic Military Doctrine. Tap any enemy territory at war to launch Orbital Drops, Orbital Plasma Barrages, Ion Cannon Shield-Breakers, or Sector Blockades.'}</p>`;
     }
@@ -3029,6 +3034,18 @@ export class GameUI {
       return '<button class="act" data-a="armory-action" data-armory-action="'+i+'">'+esc(label)+'</button>';
     };
     let html='<div class="phase102-hero"><img src="'+phase102Banner('armory',this.player().eraId)+'" alt=""><span>National arsenal</span></div><div class="sec">EQUIPMENT &amp; MODERNIZATION</div>';
+    const tracks=modernizationTracks(st,pid).filter(t=>t.branch===branch);
+    if((ERA_BY_ID[this.player().eraId]?.index??0)>=5){
+      html+='<div class="sec">NATIONAL PLATFORM REFITS</div><p class="note">Fit once for the entire nation. Existing and newly built machines receive the improvement.</p>';
+      for(const t of tracks){
+        html+='<details class="auto phase104-armory"><summary><b>'+esc(t.name.toUpperCase())+'</b><small>'+t.items.filter(m=>m.owned).length+' / '+t.items.length+' fitted</small></summary>';
+        for(const m of t.items){
+          const o={type:'modernize',refitId:m.id},why=m.owned?'Fitted':this.probe(o);
+          html+='<div class="row"><div class="main"><b>'+esc(m.name)+'</b><span>'+esc(m.text)+'</span><span class="cost">'+costText(m.cost)+'</span>'+(why===true?'':'<small class="why">'+esc(String(why))+'</small>')+'</div>'+button([o],'FIT')+'</div>';
+        }
+        html+='</details>';
+      }
+    }
     const upgrades=list.flatMap(a=>Object.keys(a.units||{}).filter(u=>upgradeTarget(st,pid,u)).map(unitId=>({type:'upgrade_units',armyId:a.id,unitId})));
     const rearms=list.map(a=>({type:'rearm_army',armyId:a.id}));
     html+='<div class="acts">'+button(upgrades,'UPGRADE ALL ELIGIBLE')+button(rearms,'REARM ELIGIBLE ARMIES')+'</div>';
