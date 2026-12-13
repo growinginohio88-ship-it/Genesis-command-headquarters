@@ -1,11 +1,13 @@
+import { researchDoctrineEffects } from '../data/tech_tiers.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
 import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
-import { religionEffects } from './religion.js';
+import { religionEffects, holyOrderUnitFor } from './religion.js';
 import { governanceEffects } from './governance.js';
-import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
+import { GALACTIC_DOCTRINES } from './galactic_war.js';
+import { unitModernization, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
 import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
@@ -24,7 +26,7 @@ import { MAP_WIDTH } from '../data/map_data.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
-import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT } from '../data/combat.js';
+import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
@@ -63,7 +65,7 @@ export function futureMods(state, civId) {
   if (cached && cached.sig === sig) return cached.m;
   const m = {};
   const knownSet = new Set(R.known);
-  for (const t of EFFECT_TECHS) if (knownSet.has(t.id)) add(m, t.effects);
+  for (const t of EFFECT_TECHS) if (!t.doctrine && knownSet.has(t.id)) add(m, t.effects);
   const lv = Math.min(FUTURE_TECH.cap, R.futureLevel || 0);
   if (lv) add(m, { researchPct: FUTURE_TECH.perLevel.researchPct * lv, goldPct: FUTURE_TECH.perLevel.goldPct * lv, stability: Math.floor(lv / FUTURE_TECH.stabilityEvery) });
   for (const id of done) add(m, MEGAPROJECT_BY_ID[id]?.effects);
@@ -163,8 +165,11 @@ function computeCivMods(state, civId) {
   if (civ.people && CULTURAL_PILLARS[civ.people]) add(m, CULTURAL_PILLARS[civ.people].effects);
   if ((civ.postWarBoomUntil || 0) > (state.turn || 0)) m.growthPct = (m.growthPct || 0) + 15;
   for (const tid of civ.customTraits || []) add(m, SANDBOX_TRAIT_BY_ID[tid]?.effects);
-  if (civ.galacticDoctrine) add(m, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
-  if (civ.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) add(m, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  const operationalDoctrine = {};
+  if (civ.galacticDoctrine) add(operationalDoctrine, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
+  if (civ.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) add(operationalDoctrine, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  add(m, operationalDoctrine);
+  add(m, researchDoctrineEffects(state.research?.[civId]?.known, operationalDoctrine));
   if (civ.faith) add(m, FAITH_BY_ID[civ.faith]?.effects);
   if (civ.ideology) add(m, IDEOLOGY_BY_ID[civ.ideology]?.effects);
   if (civ.nuclear) add(m, { stability: 5 });
@@ -517,6 +522,31 @@ export function counterMult(role, vsShares) {
   let m = 1; for (const [r, sh] of Object.entries(vsShares)) m += (row[r] || 0) * sh;
   return Math.max(0.35, m);
 }
+/** The make-up of an enemy force by age (and armour), by unit count, for technology overmatch.
+ *  Support troops are left out; ships only count at sea and soldiers only on land. */
+export function overmatchProfile(vs, { naval = false } = {}) {
+  const groups = new Map(); let n = 0;
+  for (const [u, c] of Object.entries(vs || {})) {
+    const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.air || !!d.naval !== naval || d.role === 'support') continue;
+    const key = (ERA_INDEX[d.era] ?? 0) + (d.role === 'armor' ? 'a' : '');
+    groups.set(key, (groups.get(key) || 0) + c); n += c;
+  }
+  return n ? [...groups].map(([k, c]) => ({ era: parseInt(k, 10), armor: k.endsWith('a'), share: c / n })) : null;
+}
+/** How well a unit fights a force from later ages: 1 against its own age or older, less for every age
+ *  behind, weighted by the enemy's make-up. */
+export function overmatchMult(unit, profile) {
+  if (!unit || !profile) return 1;
+  const own = ERA_INDEX[unit.era] ?? 0;
+  let m = 0;
+  for (const g of profile) {
+    const gap = Math.max(0, g.era - own);
+    let f = OVERMATCH.byGap[Math.min(gap, OVERMATCH.byGap.length - 1)];
+    if (g.armor && own < OVERMATCH.prefirearmEraIndex && !unit.naval) f *= OVERMATCH.prefirearmVsArmor;
+    m += f * g.share;
+  }
+  return m;
+}
 /** B975-03: the active, legal land battle plan is shared by previews, combat and casualties. */
 export function battlePlanOf(state, army) {
   if (!army || isFleet(army) || isAirGroup(army)) return BATTLE_PLANS.standard;
@@ -532,10 +562,12 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
   const pct = (attacking ? (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mounted / Math.max(1,total) : (plan.defPct || 0)) + (siege ? plan.siegePct || 0 : 0);
   return Math.max(0.5, 1 + pct / 100);
 }
-export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null } = {}) {
+export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
+  const vsAges = vs && !air ? overmatchProfile(vs, { naval }) : null;
+  const vsFleet = vs && naval ? fleetRoleShares(vs, UNIT_BY_ID) : null;
   const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
   let s = 0;
   for (const [u, n] of Object.entries(units || {})) {
@@ -557,11 +589,19 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       v *= 1 + uPct / 100;
     }
     if (siege && d.siege) v *= d.siege;
+    if (vsAges) v *= overmatchMult(d, vsAges); // older troops against a later age's weapons
+    const refit = unitModernization(state, civId, d); // national machine refits (tanks, guns, ships…)
+    if (refit) {
+      let rPct = (attacking ? refit.atkPct : refit.defPct) || 0;
+      if (refit.vsPct && vsShares) for (const [role, pctVs] of Object.entries(refit.vsPct)) rPct += pctVs * (vsShares[role] || 0);
+      if (naval) rPct += navalRoleModernizationPct(refit, d, vsFleet);
+      if (rPct) v *= 1 + rPct / 100;
+    }
     if (d.fuel && civ?.shortages && Object.keys(d.fuel).some(k => civ.shortages[k])) v *= RES.shortageMult; // out of fuel
     if (!naval && !air) {
       if (d.role === 'support') v *= SUPPORT.combatShare;
       else if (vsShares && !siege) v *= counterMult(d.role, vsShares);
-      if (rough && ROUGH_PENALTY[d.role]) v *= 1 - ROUGH_PENALTY[d.role] * rough;
+      if (rough && ROUGH_PENALTY[d.role] && !refit?.roughIgnore) v *= 1 - ROUGH_PENALTY[d.role] * rough;
       if (rough && d.rough) v *= 1 + 0.25 * rough;
       if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
     }
@@ -591,7 +631,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (doc.pct) pct += doc.pct;
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
   if (army && !naval && !air && army.lowSupply) pct -= 20 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
-  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
+  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15 + (modernizationEffectsOf(state, civId).naval?.shoreBombardPct || 0);
   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
   }
@@ -612,7 +652,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
       if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
     }
-    if (hasOrbitalSupremacy(state, civId)) pct += 15;
+    // Orbital supremacy is fought out as its own layer above the air war (sim/modernization.js).
   }
   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
@@ -702,13 +742,25 @@ export function industrialProductionReady(state,civId,unit,industry) {
 }
 /** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
  * Unique replacements, elite/specialty and levy units remain independent options. Existing troops are untouched. */
+/** Holy-order units belong to one faith family each (see holyOrderUnitFor); other realms cannot raise them. */
+export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_riders','warrior_monks','sacred_zealots']);
+export function holyOrderLockReason(state,civId,id) {
+  if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
+  const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
+  return own?.id===id?null:`${UNIT_BY_ID[id]?.name||id} serves another faith; your holy order is the ${own?.name||'temple guard'}`;
+}
+// Elite and specialist regiments stay recruitable through their own era, then age out once the realm has moved on
+// to a later era and their upgrade is available (a realm's own unique unit is exempt). Without this, industrial
+// armies were filled with medieval holy orders bought for their low manpower cost.
+const ERA_INDEX_OF=Object.fromEntries(ERAS.map((e,i)=>[e.id,i]));
 export function obsoleteRecruitmentTarget(state,civId,id,industry) {
-  const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.specialty||uniqueUnitFor(state,civId,id))return null;
+  const u=UNIT_BY_ID[id];if(!u||u.levy||u.special||uniqueUnitFor(state,civId,id))return null;
+  if((u.elite||u.specialty)&&!((ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX_OF[u.era]??99)))return null;
   let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best;
 }
 export function availableUnits(state, civId) {
   const industry=hasIndustrialProduction(state,civId);
-  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry));
+  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry)&&!holyOrderLockReason(state,civId,u.id));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];

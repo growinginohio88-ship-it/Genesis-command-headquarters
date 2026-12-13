@@ -1,3 +1,5 @@
+import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
+import { orbitalPresence } from '../sim/systems.js';
 import { militaryBranch } from '../data/military_ranks.js';
 import { personAttributes, seatAttribute } from '../sim/person_attributes.js';
 import { councilSeatScale } from '../sim/council.js';
@@ -78,12 +80,12 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWa
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
-import { researchPath, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
+import { researchPath, validateResearchPlan, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
 import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResource, purchaseStrategic } from '../sim/resource_market.js';
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
-import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, populationScaleForCiv, unitManpower } from '../sim/effects.js';
+import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, overmatchProfile, overmatchMult, populationScaleForCiv, unitManpower } from '../sim/effects.js';
 import { returnOptions, RETURN_EVENT_TITLES } from '../sim/exile.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
 const pplN = (k) => k >= 1e6 ? `${(k / 1e6).toFixed(2)}B` : k >= 1000 ? `${(k / 1000).toFixed(1)}M` : `${Math.round(k)}k`;
@@ -929,6 +931,20 @@ export class GameUI {
     const p=this.panel,t=this.tab,rt=t.realm||'overview',a=this.st.armies?.[this.selArmy];
     const kind=p==='realm'?({overview:'realm',ambitions:'missions',decisions:'laws'}[rt]||rt):p==='military'?(t.military==='fleet'?'navy':t.military==='air'?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?(a&&isFleet(a)?'navy':a&&isAirGroup(a)?'air':'army-orders'):'army-roster'):p||'realm';
     el.style.setProperty('--phase9-era-header','url("'+phase102Header(kind,this.player().eraId)+'")');
+    const era=this.player().eraId;
+    const fonts={ancient:'Georgia,serif',bronze:'Georgia,serif',iron:'Palatino,Georgia,serif',medieval:'Palatino,Georgia,serif',renaissance:'Baskerville,Georgia,serif',industrial:'Georgia,serif',modern:'Arial,sans-serif',future:'Arial,sans-serif'};
+    el.dataset.era=era;
+    el.style.backgroundImage='linear-gradient(90deg,rgba(12,15,18,.88),rgba(12,15,18,.30),rgba(12,15,18,.78)),var(--phase9-era-header)';
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='center';
+    el.style.minHeight='54px';
+    const title=this.$('sheet-title');
+    title.style.fontFamily=fonts[era]||fonts.ancient;
+    title.style.fontSize='clamp(17px,2.7vw,23px)';
+    title.style.fontWeight='700';
+    title.style.letterSpacing=era==='future'?'0.10em':'0.035em';
+    title.style.textShadow='0 2px 4px #000';
+    title.style.color='#fff4d7';
   }
   renderSheet() {
     if (this.panel === 'cityview') { this.rerenderCity?.(); return; }
@@ -1232,6 +1248,9 @@ export class GameUI {
     const attRemPct = Math.max(0, Math.min(100, Math.round(((att.remaining ?? attDep) / attDep) * 100)));
     const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
     const phaseLog = (rep.phases || []).filter(r => r && r.phase && r.phase !== 'withdrawal');
+    const orbitRound=rep.combatRounds?.at(-1)||phaseLog.at(-1);
+    const signedPct=v=>{const n=Math.round((v-1)*100);return (n>0?'+':'')+n+'%';};
+    const orbitLine=Number.isFinite(orbitRound?.attackerOrbit)&&((orbitRound.attackerOrbitalPower||0)+(orbitRound.defenderOrbitalPower||0)>0)?'<div class="note">ORBIT · Attacker '+signedPct(orbitRound.attackerOrbit)+' · Defender '+signedPct(orbitRound.defenderOrbit)+' · Presence '+fmtN(orbitRound.attackerOrbitalPower)+' / '+fmtN(orbitRound.defenderOrbitalPower)+'</div>':'';
     const resolutionLabel = { collapse: 'Army collapse', morale: 'Morale failure', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
     const pressure = phaseLog.at(-1)?.pressure ?? rep.combatRounds?.at(-1)?.attackerPressure;
     const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
@@ -1265,7 +1284,7 @@ export class GameUI {
       (rep.highlight ? ' · ' + esc(rep.highlight) : '') + (rep.tacticText ? ' · ' + esc(rep.tacticText) : '') + '</div>' +
       (rep.isLegendary ? '<div class="bb-mon">⚔ LEGENDARY BATTLE MONUMENT MARKED ON THE MAP</div>' : '') +
       '</div>' +
-      scene + fallbackScene +
+      scene + fallbackScene + orbitLine +
       '<div class="battle-theater" id="bt-theater">' +
         '<div class="bt-strength">' +
           '<div><div class="bt-side-label">' + esc((rep.attackerName || 'Attacker').toUpperCase()) + '</div>' +
@@ -1523,12 +1542,15 @@ export class GameUI {
     let advice = '';
     if (foe) {
       const mult = (units, vs) => { const s1 = roleShares(units); let m = 0, n = 0; for (const [r, v] of Object.entries(s1)) { m += counterMult(r, roleShares(vs)) * v; n += v; } return n ? m / n : 1; };
-      const ours = mult(a.units, foe.units), theirs = mult(foe.units, a.units);
+      // Technology overmatch: the share of each force's strength left against the other's age of weapons.
+      const ageMult = (units, vs) => { const prof = overmatchProfile(vs); let m = 0, n = 0; for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.naval || d.air || d.role === 'support') continue; m += overmatchMult(d, prof) * c; n += c; } return n ? m / n : 1; };
+      const ourAge = ageMult(a.units, foe.units), theirAge = ageMult(foe.units, a.units);
+      const ours = mult(a.units, foe.units) * ourAge, theirs = mult(foe.units, a.units) * theirAge;
       const fs = roleShares(foe.units); const top = Object.entries(fs).sort((x, y) => y[1] - x[1])[0]?.[0];
       const all = availableUnits(st, a.owner); const ids = new Set(all.map(u => u.id));
       const can = new Set(all.filter(u => !(u.upgradesTo && ids.has(u.upgradesTo))).map(u => u.role));
       const answer = top && Object.entries(COUNTER).filter(([r, row]) => (row[top] || 0) >= 0.4 && can.has(r)).map(([r]) => ROLES[r]?.name).filter(Boolean);
-      advice = `<dt>MATCHUP</dt><dd>vs ${esc(st.civilizations[foe.owner].displayName)}: <span class="${ours >= theirs ? 'good' : 'bad'}">your mix ×${ours.toFixed(2)}, theirs ×${theirs.toFixed(2)}</span>${answer?.length && ours < theirs ? ` · they field mostly ${ROLES[top]?.name}; bring ${answer.join(' or ')}` : ''}</dd>`;
+      advice = `<dt>MATCHUP</dt><dd>vs ${esc(st.civilizations[foe.owner].displayName)}: <span class="${ours >= theirs ? 'good' : 'bad'}">your mix ×${ours.toFixed(2)}, theirs ×${theirs.toFixed(2)}</span>${answer?.length && ours < theirs ? ` · they field mostly ${ROLES[top]?.name}; bring ${answer.join(' or ')}` : ''}${ourAge < 0.95 ? ` · <span class="bad">outgunned by newer weapons (×${ourAge.toFixed(2)}); upgrade, recruit newer troops or fight from walls and rough ground</span>` : theirAge < 0.95 ? ` · <span class="good">your newer weapons outclass theirs (×${theirAge.toFixed(2)})</span>` : ''}</dd>`;
     }
     return `<dl class="kv"><dt>MAKE-UP</dt><dd>${roles || '—'}</dd>${buffs ? `<dt>SUPPORT</dt><dd>${buffs}</dd>` : ''}${advice}</dl>`;
   }
@@ -2216,7 +2238,7 @@ export class GameUI {
       const civ = this.player();
       const drones = wings.filter(([u]) => isDroneUnit(u)).reduce((n, [, k]) => n + k, 0);
       const curAirMission = civ.airMission || 'superiority';
-      h += `<div class="sec">AIR FORCE &amp; DRONE COMMAND</div><dl class="kv"><dt>WINGS</dt><dd>${fighters} fighter · ${bombers} bomber${drones ? ` · <b>${drones} unmanned drone</b> (0 manpower loss · +1 ring recon)` : ''}</dd>${knows(st, pid, 'strategic_bombing') ? `<dt>BOMBING</dt><dd>${civ.bombTarget ? `${esc(placeName(st, civ.bombTarget))} <button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_bomb_target', territoryId: null })}'>CLEAR</button>` : 'Bombers choose the richest enemy city in range'}</dd>` : ''}</dl>`
+      h += `<div class="sec">AIR FORCE &amp; DRONE COMMAND</div><dl class="kv"><dt>AIR SUPERIORITY CEILING</dt><dd>${airSuperiorityCap(st,pid)}% · base 25%, radar interception, AWACS and airfield network</dd><dt>WINGS</dt><dd>${fighters} fighter · ${bombers} bomber${drones ? ` · <b>${drones} unmanned drone</b> (0 manpower loss · +1 ring recon)` : ''}</dd>${knows(st, pid, 'strategic_bombing') ? `<dt>BOMBING</dt><dd>${civ.bombTarget ? `${esc(placeName(st, civ.bombTarget))} <button class="act" data-a="order" data-o='${JSON.stringify({ type: 'set_bomb_target', territoryId: null })}'>CLEAR</button>` : 'Bombers choose the richest enemy city in range'}</dd>` : ''}</dl>`
         + `<div class="acts">${Object.values(AIR_MISSIONS).map(am => { const locked = am.id === 'bombing' && !knows(st, pid, 'strategic_bombing') && !knows(st,pid,'total_war'); return `<button class="act ${curAirMission === am.id ? 'primary' : ''}" ${locked ? 'disabled' : ''} data-a="set-air-mission" data-mission="${am.id}" title="${locked ? 'Requires Total War or Strategic Bombing' : esc(am.desc)}">${am.icon} ${esc(am.name.toUpperCase())}${locked ? ' 🔒' : curAirMission === am.id ? ' ✓' : ''}</button>`; }).join('')}</div>`
         + `<p class="note">${esc(AIR_MISSIONS[curAirMission]?.desc || '')} Unmanned drone wings suffer zero human manpower loss and expand recon sight by +1 ring.</p>`;
     }
@@ -2241,7 +2263,7 @@ export class GameUI {
     if (knows(st,pid,'orbital_mechanics')) {
       const orbP = orbitalPower(st, pid);
       const curDoc = myCiv.galacticDoctrine;
-      h += `<div class="sec">GALACTIC COMMAND · ORBITAL POWER ${orbP} ${hasOrbitalSupremacy(st, pid) ? '<span class="pill ally">ORBITAL SUPREMACY (+15%)</span>' : ''}</div>`
+      h += `<div class="sec">GALACTIC COMMAND · ORBITAL PRESENCE ${Math.round(orbitalPresence(st,pid))} · CEILING ${orbitalSupremacyCap(st,pid)}%</div>`
         + `<div class="acts">${Object.values(GALACTIC_DOCTRINES).map(gd => `<button class="act ${curDoc === gd.id ? 'primary' : ''}" data-a="set-galactic-doc" data-doc="${gd.id}" title="${esc(gd.text)}">${gd.icon} ${esc(gd.name.toUpperCase())}${curDoc === gd.id ? ' ✓' : ` · ✶${gd.cost}`}</button>`).join('')}</div>`
         + `<p class="note">${curDoc ? esc(GALACTIC_DOCTRINES[curDoc].text) : 'Choose a Galactic Military Doctrine. Tap any enemy territory at war to launch Orbital Drops, Orbital Plasma Barrages, Ion Cannon Shield-Breakers, or Sector Blockades.'}</p>`;
     }
@@ -2358,14 +2380,14 @@ export class GameUI {
         <div class="tp-s">${esc(lane?.name ?? '')} · ${esc(ERA_BY_ID[sel.era].name)}${sel.breakthrough ? ` · BREAKTHROUGH → ${esc(ERA_BY_ID[sel.advancesTo].name)}` : sel.gate ? ' · KEY: the era breakthrough needs it' : ''}</div>
         ${sel.text ? `<p class="tp-t">${esc(sel.text)}</p>` : `<p class="tp-t">${sel.gate ? 'A key step toward the next age.' : 'Advances your civilization with new capabilities.'}</p>`}
         ${unlockRows}
-        ${sel.doctrine ? `<div class="tp-k">⚔ DOCTRINE</div><p class="tp-u">Your first doctrine of this age sets your way of war. The others stay open but cost more once you hold one.</p>` : ''}
-        ${sel.needsBuilding ? `<div class="tp-k">🏗 NEEDS IN YOUR REALM</div><p class="tp-u">${infrastructureShortfall(st, pid, sel.id) ? '○ ' : '✓ '}${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || sel.needsBuilding)} · mastering it makes ${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || '')} 25% cheaper to build</p>` : ''}
+        ${sel.doctrine ? `<div class="tp-k">⚔ DOCTRINE</div><p class="tp-u">First doctrine: full benefit. Later choices: +50% research cost, 25% secondary benefit. Overlapping operational doctrine bonuses do not stack.</p>` : ''}
+        ${sel.needsBuilding ? `<div class="tp-k">🏗 NEEDS IN YOUR REALM</div><p class="tp-u">${infrastructureShortfall(st, pid, sel.id) ? '○ ' : '✓ '}${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || sel.needsBuilding)} (or an upgraded replacement) · mastering it makes ${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || '')} 25% cheaper to build</p>` : ''}
         ${sel.infraBuilding || sel.infraLaw ? `<div class="tp-k">🏗 INFRASTRUCTURE DISCOUNT</div><p class="tp-u">25% cheaper with ${[sel.infraBuilding && esc(BUILDING_BY_ID[sel.infraBuilding]?.name || ''), sel.infraLaw && esc(LAW_BY_ID[sel.infraLaw]?.name || '')].filter(Boolean).join(' or the law ')} in place.</p>` : ''}
-        ${fx(sel.effects) !== '—' ? `<div class="tp-k">PASSIVE MODIFIER</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
+        ${fx(sel.effects) !== '—' ? `<div class="tp-k">${sel.doctrine ? 'FULL PRIMARY MODIFIER' : 'PASSIVE MODIFIER'}</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
         ${sel.requires.length ? `<div class="tp-k">NEEDS</div><div class="tp-l">${sel.requires.map(link).join('')}</div>` : ''}
         ${led.length ? `<div class="tp-k">LEADS TO</div><div class="tp-l">${led.slice(0, 8).map(t => `<button class="tl" data-a="tech" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
         <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn`}</p>
-        <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
+        <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
     };
     return ['Research', h];
   }
@@ -3012,6 +3034,18 @@ export class GameUI {
       return '<button class="act" data-a="armory-action" data-armory-action="'+i+'">'+esc(label)+'</button>';
     };
     let html='<div class="phase102-hero"><img src="'+phase102Banner('armory',this.player().eraId)+'" alt=""><span>National arsenal</span></div><div class="sec">EQUIPMENT &amp; MODERNIZATION</div>';
+    const tracks=modernizationTracks(st,pid).filter(t=>t.branch===branch);
+    if((ERA_BY_ID[this.player().eraId]?.index??0)>=5){
+      html+='<div class="sec">NATIONAL PLATFORM REFITS</div><p class="note">Fit once for the entire nation. Existing and newly built machines receive the improvement.</p>';
+      for(const t of tracks){
+        html+='<details class="auto phase104-armory"><summary><b>'+esc(t.name.toUpperCase())+'</b><small>'+t.items.filter(m=>m.owned).length+' / '+t.items.length+' fitted</small></summary>';
+        for(const m of t.items){
+          const o={type:'modernize',refitId:m.id},why=m.owned?'Fitted':this.probe(o);
+          html+='<div class="row"><div class="main"><b>'+esc(m.name)+'</b><span>'+esc(m.text)+'</span><span class="cost">'+costText(m.cost)+'</span>'+(why===true?'':'<small class="why">'+esc(String(why))+'</small>')+'</div>'+button([o],'FIT')+'</div>';
+        }
+        html+='</details>';
+      }
+    }
     const upgrades=list.flatMap(a=>Object.keys(a.units||{}).filter(u=>upgradeTarget(st,pid,u)).map(unitId=>({type:'upgrade_units',armyId:a.id,unitId})));
     const rearms=list.map(a=>({type:'rearm_army',armyId:a.id}));
     html+='<div class="acts">'+button(upgrades,'UPGRADE ALL ELIGIBLE')+button(rearms,'REARM ELIGIBLE ARMIES')+'</div>';
@@ -3239,7 +3273,7 @@ export class GameUI {
     const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b class="flag-inline">${data.civ?flagSvg(data.civ,'sm'):''}${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} ${engagement.naval?'crew':'soldiers'} <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Fighting spirit <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<style>
-      .engagement-modal{max-width:920px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
+      .engagement-modal{width:min(96vw,1100px);max-width:1100px;max-height:94vh;overflow:auto;border:1px solid #a68a55;background:linear-gradient(145deg,#26343b,#11191f);box-shadow:0 12px 40px #0009}.engagement-modal h2{font-family:Georgia,serif;font-size:clamp(17px,2.6vw,24px);letter-spacing:.05em;color:#f3d8a0}.engagement-modal .hoe-tactical-visual svg{max-height:36vh!important}.engagement-modal .eng-phase-rail{display:flex;gap:5px}.engagement-modal .eng-phase-step{flex:1;min-width:0;padding:6px;border:1px solid #53616a;border-radius:4px}.engagement-modal .eng-phase-step.current{border-color:#d5b478;background:#5c482d}.engagement-modal .eng-phase-step small,.engagement-modal .eng-phase-step b{display:block}.engagement-modal .eng-phase-step b{font-size:12px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
       .eng-stage .eng-sprite{width:38%;min-width:0;overflow:hidden}.eng-stage .eng-sprite .army-strip{display:flex;overflow:hidden;max-width:100%;gap:4px}.eng-stage .eng-sprite.left{animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .eng-sprite.right{animation:engAdvanceR 1.8s ease-in-out infinite alternate}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}.eng-plan-row{border-top:1px solid #334155;padding:8px 0}.eng-plan-row>b{display:block;margin-bottom:3px}.eng-plan-row .acts{gap:5px;flex-wrap:wrap}
       @keyframes engAdvance{from{transform:translateX(-8px)}to{transform:translateX(10px)}}@keyframes engAdvanceR{from{transform:translateX(8px)}to{transform:translateX(-10px)}}@keyframes engFlash{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
@@ -3249,6 +3283,7 @@ export class GameUI {
       ${phaseRail}
       <div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>
       ${renderTacticalVisual(st, engagement, attacker.armies, defender.armies, !this.prefs.motion && !document.body.classList.contains("no-motion") && !(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches))}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:13px;color:#f3d8a0"><div>Attacker losses · ${Math.max(0,attacker.deployed-attacker.remaining).toLocaleString()}</div><div>Defender losses · ${Math.max(0,defender.deployed-defender.remaining).toLocaleString()}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
       ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
       ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}

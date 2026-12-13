@@ -109,7 +109,18 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  const aUnits=legalFieldUnits(state,attackers,naval),dUnits=legalFieldUnits(state,defenders,naval);
  const a=formation(aUnits,naval),d=formation(dUnits,naval);
  const colors=['#c5a66d','#b2c0c3'];const civs=state.civilizations||{};const eras=[civs[engagement.attackerId]?.eraId,civs[engagement.defenderId]?.eraId,...[...(attackers||[]),...(defenders||[])].map(a=>civs[a.owner]?.eraId)].filter(Boolean).map(canonEra);const era=eras.sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'ancient';const meta=engagement.territoryId?MAP.byId.get(engagement.territoryId):null;let content=terrain(domain,cue.trenches||0)+backdrop(domain,era,meta?.coastal?'coastal':meta?.terrain,!!(naval&&state.cities?.[engagement.territoryId]?.buildings?.some(b=>/harbor|shipyard|dockyard/.test(b))))+(!naval?fortifications(cue):'');
- for(const [types,dir,color] of [[a,1,colors[0]],[d,-1,colors[1]]])types.forEach((type,i)=>{const x=dir===1?145+(i%2)*64:495-(i%2)*64,y=113+Math.floor(i/2)*49;content+=fieldPiece(type,dir===1?aUnits:dUnits,state,x,y,dir,color,naval);if(naval)content+='<path d="M'+(x-dir*28)+' '+(y+20)+'h'+(-dir*36)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';});
+ // Render actual unit stacks rather than one symbol per unique weapon class.
+ for(const [units,dir,color] of [[aUnits,1,colors[0]],[dUnits,-1,colors[1]]]){
+   const total=units.reduce((sum,u)=>sum+u.count,0),limit=12;
+   const stacks=[];for(const u of units)for(let j=0;j<Math.min(u.count,limit)&&stacks.length<limit;j++)stacks.push(u);
+   stacks.forEach((u,i)=>{
+     const col=Math.floor(i/4),row=i%4,x=dir===1?64+col*76:576-col*76,y=57+row*39;
+     const type=unitStyle(u,naval);
+     const movement=motion&&r.phase?'<animateTransform attributeName="transform" type="translate" values="0 0;'+(dir*8)+' 0;0 0" keyTimes="0;.65;1" dur="2.8s" begin="'+(i*.09)+'s" repeatCount="1"/>':'';
+     content+='<g>'+movement+'<title>'+safe(UNIT_BY_ID[u.id]?.name||u.id)+'</title><rect x="'+(x-31)+'" y="'+(y-17)+'" width="62" height="34" rx="4" fill="#142129" fill-opacity=".72" stroke="'+color+'" stroke-opacity=".7"/><g transform="translate('+x+' '+y+') scale(.65) translate('+(-x)+' '+(-y)+')">'+fieldPiece(type,[u],state,x,y,dir,color,naval)+'</g></g>';
+   });
+   if(total>limit)content+='<text x="'+(dir===1?18:622)+'" y="207" text-anchor="'+(dir===1?'start':'end')+'" fill="#fff" font-size="11">+'+(total-limit)+' reserve / additional stacks</text>';
+ }
  if(a.length&&d.length){
    if(naval)content+=effectsFrame('fx_ship_wake',170,150,58,3)+effectsFrame('fx_ship_wake',468,150,58,3)+(r.phase?effectsFrame('fx_naval_fire',308,98,56,1):'');
    else if(r.phase){if(cue.energy)content+=effectsFrame('fx_energy_beam',285,94,70,2);else if(cue.artillery)content+=effectsFrame('fx_cannon_smoke',200,107,76,3)+effectsFrame('fx_ground_explosion',365,122,66,2);else if(a.includes('bow')||d.includes('bow'))content+=effectsFrame('fx_arrow_volley',287,92,70,2);else if(a.includes('rifle')||d.includes('rifle'))content+=effectsFrame('fx_muzzle_flash',213,116,56,1)+effectsFrame('fx_gun_smoke',354,112,65,3);else content+=effectsFrame('fx_melee_impact',289,130,54,1);}
@@ -123,6 +134,10 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
    };
    content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
    content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+ }
+ if(r.phase){
+   const losses=[Number(r.attackerLost)||0,Number(r.defenderLost)||0];
+   for(const [i,x] of [[0,105],[1,535]])if(losses[i]>0)content+='<g><rect x="'+(x-45)+'" y="32" width="90" height="22" rx="4" fill="#361d20" opacity=".92"/><text x="'+x+'" y="47" text-anchor="middle" fill="#ffd2c5" font-size="13" font-weight="bold">−'+losses[i].toLocaleString()+'</text>'+(motion?'<animate attributeName="opacity" values="0;1;1" dur="2.8s" fill="freeze"/>':'')+'</g>';
  }
  if(r.attackerAirPower>0)content+=flight(r.attackerUnmanned>0?'drone':'aircraft',1,48,colors[0],motion);
  if(r.defenderAirPower>0)content+=flight(r.defenderUnmanned>0?'drone':'aircraft',-1,70,colors[1],motion);

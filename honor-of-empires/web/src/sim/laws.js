@@ -1,4 +1,5 @@
 import { corruptionOf,corruptionDecisionValue } from './corruption.js';
+import { hashString } from './util.js';
 import { CORRUPTION_LAW_MODS } from '../data/corruption.js';
 /**
  * R04 — Laws and decisions: capacity, gating, exclusive groups, lapsing, decision specials and AI hooks (Claude).
@@ -157,20 +158,54 @@ export function applyR04DecisionSpecial(state, civId, d, say) {
 }
 
 /* ---------- AI hooks ---------- */
+/** A stable national taste for a law or decision (no RNG, nothing saved). Each nation leans towards some
+ *  categories and away from others, so AI realms with the same archetype no longer converge on one law set. */
+export function aiNationalTaste(state, civId, item, spread = 1) {
+  const civ = state.civilizations?.[civId];
+  const key = civ?.rosterId || civ?.nationId || civ?.displayName || civId;
+  const cat = (hashString(`${key}|cat|${item?.category || 'misc'}`) % 1000) / 1000;
+  const own = (hashString(`${key}|item|${item?.id}`) % 1000) / 1000;
+  return 1 + spread * ((cat - 0.5) * 0.5 + (own - 0.5) * 0.3);
+}
+/** Which nations are at war, computed once per turn and diplomacy table: aiValueOfEffects runs for every law and
+ *  decision of every AI nation, and rescanning the whole diplomacy table each time was a large share of a turn. */
+const WAR_CACHE = new WeakMap();
+function atWarCached(state, civId) {
+  const dip = state.diplomacy || {};
+  let c = WAR_CACHE.get(dip);
+  if (!c || c.turn !== state.turn) {
+    const set = new Set();
+    for (const [k, r] of Object.entries(dip)) if (r?.status === 'war') for (const x of k.split('|')) set.add(x);
+    c = { turn: state.turn, set }; WAR_CACHE.set(dip, c);
+  }
+  return c.set.has(civId);
+}
 /** How much a nation of this archetype and situation values an effect bundle. Positive = wanted. */
-export function aiValueOfEffects(state, civId, effects = {}) {
+function aiWeights(state, civId) {
   const civ = state.civilizations[civId];
   const arch = civ?.aiArchetype || 'balanced';
   const stab = civ?.stability ?? 60;
-  const atWar = Object.entries(state.diplomacy || {}).some(([k, r]) => k.split('|').includes(civId) && r?.status === 'war');
+  const atWar = atWarCached(state, civId);
+  const corr = corruptionOf(state, civId);
   const W = {
-    corruptionResistance: corruptionOf(state,civId)>=25?1.3:corruptionOf(state,civId)>=12?.65:.15,
+    corruptionResistance: corr>=25?1.3:corr>=12?.65:.15,
     stability: stab < 45 ? 2.2 : stab < 65 ? 1.2 : 0.5, goldPct: arch === 'economic' ? 1.3 : 0.9, tradePct: arch === 'economic' ? 0.8 : 0.5,
     researchPct: arch === 'scientific' || arch === 'expansionist' ? 1.2 : 0.8, attackPct: arch === 'militaristic' || atWar ? 1.3 : 0.5, defensePct: atWar ? 1.1 : 0.5,
     manpowerPct: arch === 'militaristic' || atWar ? 0.7 : 0.3, foodPct: 0.6, growthPct: 0.7, influence: 8, integration: 3, adminCapacity: 1.5, taxTolerance: 0.4,
     buildSpeed: 0.6, conversion: arch === 'religious' ? 60 : 20, gpTalent: 6, clergyPosts: arch === 'religious' ? 4 : 2, upkeepPct: -0.6, warExhaustionPct: atWar ? -0.6 : -0.15,
     stonePct: 0.4, woodPct: 0.3, navalPct: 0.4, airPct: 0.4, siegePct: 0.3, leviesPct: 0.2, spacePct: 0.4, colonialPct: 0.4, disasterPct: -0.3, mountedCostPct: -0.3, coastalFoodPct: 0.4, piracyPct: -0.2, fuelPct: -0.4,
   };
+  return W;
+}
+// The weights depend only on the nation's situation, so they are built once per nation and turn rather than for
+// each of the ~220 laws and decisions the AI scores.
+let WEIGHT_CACHE = null;
+export function aiValueOfEffects(state, civId, effects = {}) {
+  const civ = state.civilizations[civId];
+  const c = WEIGHT_CACHE;
+  let W;
+  if (c && c.state === state && c.civId === civId && c.turn === state.turn && c.stab === civ?.stability && c.arch === civ?.aiArchetype) W = c.W;
+  else { W = aiWeights(state, civId); WEIGHT_CACHE = { state, civId, turn: state.turn, stab: civ?.stability, arch: civ?.aiArchetype, W }; }
   let v = 0;
   for (const [k, x] of Object.entries(effects || {})) if (typeof x === 'number') v += x * (W[k] ?? 0.3);
   return v;
@@ -191,7 +226,8 @@ export function aiLawChoice(state, civId) {
     if (active.includes(l.id)) continue;
     if (canEnactLaw(state, civId, l.id) !== true) continue;
     const v = aiValueOfEffects(state, civId, {...l.effects,corruptionResistance:(l.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[l.id]||0)}) - lawsReplacedBy(state, civId, l.id).reduce((a, x) => a + aiValueOfEffects(state, civId, {...LAW_BY_ID[x]?.effects,corruptionResistance:(LAW_BY_ID[x]?.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[x]||0)}), 0);
-    if (v > 4 && (!best || v > best.v)) best = { lawId: l.id, on: true, v };
+    const tv = v > 0 ? v * aiNationalTaste(state, civId, l) : v;
+    if (tv > 4 && (!best || tv > best.v)) best = { lawId: l.id, on: true, v: tv };
   }
   return best ? { lawId: best.lawId, on: true } : null;
 }
@@ -206,13 +242,12 @@ export function aiDecisionChoice(state, civId, affordable) {
   if (!civ || civ.isPlayer || civ.isTribe) return null;
   const st = state.resources?.[civId] || {};
   const LD = state.lawsAndDecisions?.[civId] || {};
-  let best = null;
+  const candidates = [];
   for (const d of DECISIONS) {
     if (d.hidden || d.adoptWays || d.deterrent || d.levies || !d.category) continue;
     if (d.requires && !knows(state, civId, d.requires)) continue;
     const last = LD.lastUsed?.[d.id]; if (last != null && state.turn - last < d.cooldown) continue;
     if ((LD.active || []).some(a => a.id === d.id && a.until > state.turn)) continue;
-    if (affordable && affordable(d) !== true) continue;
     let v = aiValueOfEffects(state, civId, d.effects) * (d.turns ? Math.min(1.5, d.turns / 8) : 1);
     if (d.special === 'sell_surplus') v = (st.wood || 0) + (st.stone || 0) > 600 ? 25 : 0;
     if (d.special === 'rebuild_lands') v = Object.values(state.territories).filter(t => t.owner === civId && (t.devastation || 0) > 20).length * 6;
@@ -230,7 +265,12 @@ export function aiDecisionChoice(state, civId, affordable) {
     // spend what is piling up: decisions paid in plentiful resources are cheaper in the AI's eyes
     const strain = Object.entries(d.cost || {}).reduce((a, [r, c]) => a + c / Math.max(1, st[r] || 0), 0);
     v -= strain * 10;
-    if (v > 8 && (!best || v > best.v)) best = { decisionId: d.id, v };
+    if (v > 0) v *= aiNationalTaste(state, civId, d, 0.6);
+    if (v > 8) candidates.push({ d, v });
   }
-  return best ? { decisionId: best.decisionId } : null;
+  // Value first, full order validation only for the best candidates: same pick as validating every decision,
+  // at a fraction of the cost (the probe was about a fifth of a whole AI turn).
+  candidates.sort((a, b) => b.v - a.v);
+  for (const c of candidates) if (!affordable || affordable(c.d) === true) return { decisionId: c.d.id };
+  return null;
 }
