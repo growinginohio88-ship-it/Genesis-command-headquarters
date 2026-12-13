@@ -52,14 +52,18 @@ export function airMissionCombatMultipliers(attackerPower, defenderPower, attack
   // The side that holds the sky uses its own ceiling (raised by radar interception, AWACS and airfields).
   const { attackerCap = superiorityMax, defenderCap = superiorityMax, attackerCasPct = 0, defenderCasPct = 0 } = options || {};
   const ceiling = Math.max(0, Number(a >= d ? attackerCap : defenderCap) || 0) / 100;
-  const attackerSky = total > 0 ? 1 + ceiling * (a - d) / total : 1;
-  const defenderSky = attackerSky > 0 ? 1 / attackerSky : 1;
+  // The original five-argument API stays compatible. Live combat supplies explicit caps;
+  // its leading side gets its own bounded bonus regardless of attacking or defending.
+  const explicitCaps=options?.attackerCap!=null||options?.defenderCap!=null;
+  const leadSky=total>0?1+Math.min(.40,ceiling)*Math.abs(a-d)/total:1;
+  const attackerSky=explicitCaps?(a>=d?leadSky:1/leadSky):(total>0?1+ceiling*(a-d)/total:1);
+  const defenderSky=attackerSky>0?1/attackerSky:1;
   const attackerMission = AIR_MISSIONS[attackerMissionId] || AIR_MISSIONS.superiority;
   const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
   const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) * contestedAirSupportMultiplier(a,d) : 0;
   const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) * contestedAirSupportMultiplier(d,a) : 0;
   // Refitted close air support (forward air controllers, carrier wings) adds only while that side holds the sky.
-  const lead = (own, enemy) => own > enemy ? Math.min(1, 2 * (own - enemy) / Math.max(1, own + enemy)) : 0;
+  const lead = (own, enemy) => own > enemy ? Math.min(1, 2 * (own - enemy) / (own + enemy)) : 0;
   const attackerExtra = attackerMission.casBonus ? Math.max(0, Number(attackerCasPct) || 0) / 100 * lead(a, d) : 0;
   const defenderExtra = defenderMission.casBonus ? Math.max(0, Number(defenderCasPct) || 0) / 100 * lead(d, a) : 0;
   return { attacker: attackerSky + attackerCAS + attackerExtra, defender: defenderSky + defenderCAS + defenderExtra };
