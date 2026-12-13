@@ -22,6 +22,14 @@ export function tacticsFor(state, army) {
 export function tacticEligibility(state, army, id) {
   const tactic = tacticsFor(state, army).find(([key]) => key === id)?.[1];
   if (!tactic) return 'That tactic is unavailable for this force or era.';
+  // A doctrine is not a constructed defensive position. Recheck on every combat round.
+  if (id === 'trench_defense') {
+    if (!knows(state, army.owner, 'trench_warfare')) return 'Requires Trench Warfare.';
+    const tile = state.territories?.[army.territoryId];
+    if (tile?.owner !== army.owner || !(tile.fieldWorks?.trenches > 0)) {
+      return 'Requires a constructed trench line in this army’s territory.';
+    }
+  }
   if (tactic.requires && !knows(state, army.owner, tactic.requires)) {
     return `Requires ${TECH_BY_ID[tactic.requires]?.name || tactic.requires}.`;
   }
