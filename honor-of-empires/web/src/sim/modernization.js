@@ -130,3 +130,11 @@ export function aiModernizationPick(state, civId, fielded, stock=state.resources
   const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space) && (stock.gold||0)>=3*m.cost.gold && Object.entries(m.cost).every(([k,v])=>(stock[k]||0)>=v));
   return options.sort((x, y) => (x.cost.gold || 0) - (y.cost.gold || 0))[0] || null;
 }
+
+/** Matchup-specific air defence: land AA always applies; naval flak only at sea. Stealth mitigates
+ * the combined defence but cannot generate air power or bypass the need for operational wings. */
+export function airDefenseAdjustedPower(power,landDefense,navalDefense,stealthPct,naval=false) {
+  const aa=Math.max(0,Number(landDefense)||0)+(naval?Math.max(0,Number(navalDefense)||0):0);
+  const stealth=Math.min(100,Math.max(0,Number(stealthPct)||0));
+  return Math.max(0,Number(power)||0)/(1+aa*(1-stealth/100)/100);
+}
