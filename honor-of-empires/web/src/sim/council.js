@@ -1,3 +1,4 @@
+import { attributeFactor, seatAttribute } from './person_attributes.js';
 /**
  * State Council & Growing Great People Pool Simulation (Build 1.4).
  * Handles era-gated council seat unlocks, minister bonuses scaled by Great Person level & trait match,
@@ -49,6 +50,9 @@ export function gpLevel(gp, state, civId) {
   return idx >= 5 ? 3 : idx >= 2 ? 2 : 1;
 }
 
+export function councilSeatScale(gp,state,civId,seat){
+  return (1+(gpLevel(gp,state,civId)-1)*0.25)*(seat?.preferredTraits?.includes(gp.trait)?1.3:1)*tierMultiplier(gp)*attributeFactor(gp,seatAttribute(seat));
+}
 /** Aggregate all empire-wide modifiers from appointed State Council ministers. */
 export function councilEffects(state, civId) {
   const seats = councilOf(state, civId);
@@ -61,13 +65,13 @@ export function councilEffects(state, civId) {
     if (!seat || !isSeatUnlocked(state, civId, seat)) continue; // unique government seats are counted below
     const lv = gpLevel(gp, state, civId);
     const traitMatch = seat.preferredTraits?.includes(gp.trait) ? 1.3 : 1.0;
-    const mult = (1 + (lv - 1) * 0.25) * traitMatch * tierMultiplier(gp);
+    const mult = councilSeatScale(gp,state,civId,seat);
     for (const [k, v] of Object.entries(seat.baseEffects || {})) {
       if (typeof v === 'number') out[k] = (out[k] || 0) + Math.round(v * mult);
     }
   }
   // R03: what each office does under this government, and the government's own seats
-  const scale = (gp, seat) => (1 + (gpLevel(gp, state, civId) - 1) * 0.25) * (seat?.preferredTraits?.includes(gp.trait) ? 1.3 : 1) * tierMultiplier(gp);
+  const scale = (gp, seat) => councilSeatScale(gp,state,civId,seat);
   for (const [k, v] of Object.entries(governmentCouncilEffects(state, civId, scale))) out[k] = (out[k] || 0) + v;
   return out;
 }

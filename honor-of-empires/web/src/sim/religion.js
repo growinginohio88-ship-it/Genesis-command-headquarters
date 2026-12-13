@@ -1,3 +1,4 @@
+import { attributeFactor } from './person_attributes.js';
 import { corruptionEffects } from './corruption.js';
 /**
  * Honor of Empires — Build 2.1 Living Religion System.
@@ -347,7 +348,7 @@ export function religionPressure(state, say) {
       if (!isMissionaryFaith(civ.faith)) continue;
       if (t.owner && state.diplomacy?.[[gp.civId,t.owner].sort().join('|')]?.status === 'war') continue;
     }
-    shiftFaith(t, civ.faith, SHARES.clergyStep * (1 + 0.25 * (Math.max(1,Math.min(5,Number(gp.tier)||1)) - 1))*(1-corruptionEffects(state,gp.civId).faith));
+    shiftFaith(t, civ.faith, SHARES.clergyStep * attributeFactor(gp,'faith') * (1 + 0.25 * (Math.max(1,Math.min(5,Number(gp.tier)||1)) - 1))*(1-corruptionEffects(state,gp.civId).faith));
   }
 }
 

@@ -142,7 +142,8 @@ test('the statecraft panel renders people, the pool and recruit orders', () => {
   const html = greatPeoplePanelHtml(s.state, s.playerId, { probe: () => true });
   assert.match(html, /TALENT POOL/);
   assert.match(html, /seek_great_person/);
-  assert.match(html, /COURT AUTOMATION/);
+  assert.doesNotMatch(html, /COURT AUTOMATION/);
+  for(const label of ['Statecraft','Military','Education','Faith']) assert.ok(html.includes(label));
 });
 
 test('Realm pages the whole candidate pool and dispatches the chosen recruit', async () => {

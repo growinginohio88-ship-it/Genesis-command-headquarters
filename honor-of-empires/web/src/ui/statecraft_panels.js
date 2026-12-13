@@ -1,3 +1,8 @@
+import { UNIT_BY_ID } from '../data/rules.js';
+import { personRankDisplay } from './rank_badges.js';
+import { militaryBranch } from '../data/military_ranks.js';
+import { attributeCards } from './phase104_art.js';
+import { dipIcon } from './icons.js';
 import { corruptionOf,corruptionEffects,corruptionScandal,corruptionPressure,corruptionRisk } from '../sim/corruption.js';
 import { civMods } from '../sim/effects.js';
 /**
@@ -57,11 +62,11 @@ export function greatPeoplePanelHtml(state, civId, { probe, portraitArt, page = 
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(cands.length / pageSize));
   const currentPage = Math.min(pages - 1, Math.max(0, Math.floor(page) || 0));
-  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE <button class="act sm" data-a="automation-management" aria-label="COURT AUTOMATION" title="Court automation">AUTO</button></div>`;
+  let h = `<div class="sec">GREAT PEOPLE · ${people.length}/${cap} IN SERVICE</div>`;
   for (const g of people.sort((a,b)=>(b.tier||1)-(a.tier||1)||a.name.localeCompare(b.name))) {
     const p=careerProgress(g),trait=TRAIT_BY_ID[g.trait]||{},where=g.role==='none'||!g.role?'Reserve':g.role==='governor'?(state.cities[g.assignment]?.name||g.assignment):g.role==='general'?(state.armies[g.assignment]?.name||'Commander'):g.role==='council'?'Council: '+g.assignment:g.role;
-    const stats=[['Govern',trait.governor],['Command',trait.general],['Statecraft',trait.leader]].map(([label,effects])=>{const entries=Object.entries(effects||{}).filter(([,v])=>typeof v==='number');const count=entries.length;return '<span title="'+esc(fx(effects))+'">'+label+'<meter min="0" max="5" value="'+Math.min(5,count)+'" aria-label="'+esc(label+' trait modifier count')+'"></meter><small>'+esc(fx(effects))+'</small></span>';}).join('');
-    h+='<details class="phase102-person"><summary><div class="gp-frame sm">'+(portraitArt?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'')+'</div><div class="main"><b>'+esc(g.name)+(g.historical?' ★':'')+'</b><small>'+esc(trait.name||g.trait)+' · '+esc(where)+' · Tier '+p.tier+'/5</small><div class="phase102-gp-stats">'+stats+'</div></div></summary><div class="acts"><button class="act" data-a="gp-position" data-role="council" data-gp="'+esc(g.id)+'">COUNCILLOR</button><button class="act" data-a="gp-position" data-role="clergy" data-gp="'+esc(g.id)+'">HOLYMAN</button><button class="act" data-a="gp-position" data-role="general" data-gp="'+esc(g.id)+'">COMMANDER</button><button class="act" data-a="gp-position" data-role="governor" data-gp="'+esc(g.id)+'">GOVERNOR</button>'+orderBtn({type:'assign_gp',gpId:g.id,role:'none'},'RELIEVE',probe)+'<button class="act" data-a="rename" data-kind="gp" data-id="'+esc(g.id)+'">RENAME</button></div></details>';
+    const stats=attributeCards(g);
+    h+='<details class="phase102-person"><summary><div class="gp-frame sm">'+(portraitArt?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'')+'</div><div class="main"><b>'+esc(g.name)+(g.historical?' ★':'')+'</b><small>'+esc(trait.name||g.trait)+' · '+esc(where)+' · Tier '+p.tier+'/5</small>'+(['general','junior_commander','front_commander'].includes(g.role)?personRankDisplay(g,civ,militaryBranch(state.armies?.[g.assignment],UNIT_BY_ID)):'')+'<div class="phase102-gp-stats">'+stats+'</div></div></summary><div class="acts"><button class="act" data-a="gp-position" data-role="council" data-gp="'+esc(g.id)+'">COUNCILLOR</button><button class="act" data-a="gp-position" data-role="clergy" data-gp="'+esc(g.id)+'">HOLYMAN</button><button class="act" data-a="gp-position" data-role="general" data-gp="'+esc(g.id)+'">COMMANDER</button><button class="act" data-a="gp-position" data-role="governor" data-gp="'+esc(g.id)+'">GOVERNOR</button>'+orderBtn({type:'assign_gp',gpId:g.id,role:'none'},'RELIEVE',probe)+'<button class="act" data-a="rename" data-kind="gp" data-id="'+esc(g.id)+'">RENAME</button></div></details>';
   }
   // Review: the pool folds into one line (with its count) so the panel fits a phone screen; paging keeps it open.
   h += `<details class="tactic-group" id="talent-pool" ${poolOpen || currentPage > 0 ? 'open' : ''}><summary>TALENT POOL · ${cands.length}/${poolTarget(state, civId)} CANDIDATES${people.length >= cap ? ' · COURT FULL' : ''}</summary>`;
@@ -285,7 +290,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
   if (!mine.length && !theirs.length && !forging) h += '<p class="note">Neither side claims the other\'s land.</p>';
   h += `<p class="note">A claim gives a just cause for war, costs ${Math.round((1 - CLAIMS.peaceDiscount) * 100)}% less at the peace table and settles ${CLAIMS.integrationBonus}% faster once taken. Claims come from land you lose, provinces that break away, your own people across the border and holy sites of your faith; you can also forge one (${CLAIMS.forgeTurns} turns; they will know).</p>`;
   const acts = [];
-  if (mine.length || forging?.target === otherId) acts.push(orderBtn({ type: 'diplomacy', action: 'renounce_claims', targetCivId: otherId }, `RENOUNCE CLAIMS · +${Math.min(CLAIMS.renounceCap, Math.max(1, mine.length) * CLAIMS.renounceOpinion)} THEIR OPINION`, probe));
+  if (mine.length || forging?.target === otherId) acts.push(orderBtn({ type: 'diplomacy', action: 'renounce_claims', targetCivId: otherId }, `${dipIcon('renounce_claims')} RENOUNCE CLAIMS · +${Math.min(CLAIMS.renounceCap, Math.max(1, mine.length) * CLAIMS.renounceOpinion)} THEIR OPINION`, probe));
   if (rel.status !== 'war') {
     const seen = new Set(); const cand = [];
     for (const t of Object.values(state.territories)) if (t.owner === viewerId) for (const n of [...(terr(t.id)?.adj || []), ...(terr(t.id)?.sea || [])]) {
@@ -294,7 +299,7 @@ export function diplomacyPanelHtml(state, viewerId, otherId, { probe, compact = 
     }
     cand.sort((a, b) => (state.territories[b].pop || 0) - (state.territories[a].pop || 0) || (a < b ? -1 : 1));
     const cost = forgeCost(state, viewerId).influence;
-    for (const tid of cand.slice(0, 4)) acts.push(orderBtn({ type: 'diplomacy', action: 'fabricate_claim', targetCivId: otherId, territoryId: tid }, `FORGE CLAIM · ${esc(name(tid).toUpperCase())} · ✶${cost}`, probe));
+    for (const tid of cand.slice(0, 4)) acts.push(orderBtn({ type: 'diplomacy', action: 'fabricate_claim', targetCivId: otherId, territoryId: tid }, `${dipIcon('fabricate_claim')} FORGE CLAIM · ${esc(name(tid).toUpperCase())} · ✶${cost}`, probe));
   }
   if (acts.length) h += `<div class="acts">${acts.join('')}</div>`;
 

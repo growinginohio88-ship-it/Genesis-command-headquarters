@@ -1,3 +1,4 @@
+import { personAttributes, attributeFactor } from './person_attributes.js';
 import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
@@ -565,7 +566,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
     }
     if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
-    if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct / 100;
+    if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct * attributeFactor(general,'military') / 100;
     if (civ?.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) {
       const idoc = INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
       if (attacking && idoc?.armorAttackPct && isArmorUnit(d, u)) v *= 1 + idoc.armorAttackPct / 100;
@@ -576,7 +577,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   let pct = attacking ? (cm.attackPct || 0) : (cm.defensePct || 0);
   if (naval) pct += cm.navalPct || 0; if (air) pct += cm.airPct || 0; if (siege) pct += cm.siegePct || 0;
   if (!naval && !air) { const sp = supportOf(units); pct += attacking ? sp.attackPct : sp.defensePct; if (siege) pct += sp.siegePct; }
-  if (general) { const g = TRAIT_BY_ID[general.trait]?.general || {}; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
+  if (general) { const g = scaledTraitEffects(general,'general') || {}; pct += (personAttributes(general).military-50)*0.5; const cRank = Math.max(1, Math.min(10, general.commanderRank || (1 + Math.floor((general.xp || 0) / 2)))); pct += (cRank - 1) * 3 + (attacking ? (g.attackPct || 0) : (g.defensePct || 0)); if (siege) pct += g.siege || 0; }
   if (army?.juniorIds?.length) pct += juniorCommandersBonusPct(state, army, { attacking, siege });
   if (army) pct -= commandCoordinationPenalty(state,army);
   if (!attacking && terrainId && !naval && !air && terr(terrainId)) {

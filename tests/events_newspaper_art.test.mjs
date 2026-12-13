@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { advanceHistoricalEvents, applyEventChoice } from '../honor-of-empires/web/src/sim/events.js';
 import { GOVERNMENTS } from '../honor-of-empires/web/src/data/rules.js';
 import { dipIcon, govIcon } from '../honor-of-empires/web/src/ui/icons.js';
@@ -52,6 +53,11 @@ test('government and diplomacy glyph registries cover every live government and 
     assert.match(icon, /aria-label=/);
   }
   for (const action of ['peace', 'war', 'denounce', 'trade', 'maps', 'intel', 'alliance', 'gift', 'marriage']) {
-    assert.match(dipIcon(action), /<svg class="gi gi-dip"/, `Missing diplomacy glyph for ${action}`);
+    const html=dipIcon(action);
+    assert.match(html, /<(svg|img) class="gi gi-dip/, `Missing diplomacy glyph for ${action}`);
+    if(html.startsWith('<img')) {
+      const src=html.match(/src="([^"]+)"/)?.[1];
+      assert.ok(src && existsSync(new URL('../honor-of-empires/web/'+src.replace(/^\.\//,''),import.meta.url)), 'Commissioned icon exists: '+action);
+    }
   }
 });

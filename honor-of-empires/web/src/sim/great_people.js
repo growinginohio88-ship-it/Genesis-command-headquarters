@@ -1,3 +1,4 @@
+import { personAttributes, attributeFactor } from './person_attributes.js';
 /**
  * R02 — Great People: talent pool, unified cap, careers, culture names and automation (Claude, 5 Dec 2026).
  *
@@ -273,7 +274,7 @@ export function careerTick(state, pushNews) {
     if (!gp.alive) continue;
     const before = careerTier(gp);
     const serving = gp.role && gp.role !== 'none';
-    gp.careerXp = (gp.careerXp || 0) + (serving ? GP_BALANCE.xpPerTurn + (postMatches(gp) ? GP_BALANCE.xpTraitMatch : 0) : GP_BALANCE.xpReserve);
+    gp.careerXp = (gp.careerXp || 0) + (serving ? (GP_BALANCE.xpPerTurn + (postMatches(gp) ? GP_BALANCE.xpTraitMatch : 0))*(0.7+personAttributes(gp).education*0.006) : GP_BALANCE.xpReserve);
     // battlefield experience counts toward a military career too
     if ((gp.role === 'general' || gp.role === 'junior_commander' || gp.role==='front_commander') && gp.xp) gp.careerXp = Math.max(gp.careerXp, gp.xp * 6);
     const after = careerTier(gp);
@@ -452,7 +453,7 @@ export function releaseFromPost(state, gp) { clearRole(state, gp); }
 export function scaledTraitEffects(gp, slot) {
   const base = TRAIT_BY_ID[gp?.trait]?.[slot];
   if (!base) return null;
-  const k = tierMultiplier(gp);
+  const k = tierMultiplier(gp)*attributeFactor(gp,slot==='general'?'military':'statecraft');
   if (k === 1) return base;
   const out = {};
   for (const [key, v] of Object.entries(base)) out[key] = typeof v === 'number' ? Math.round(v * k * 100) / 100 : v;

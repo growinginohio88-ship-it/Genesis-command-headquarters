@@ -122,25 +122,47 @@ test('Realm displays government offices, real appointment orders and automation 
   const st = state('republic', 'future');
   const seat = unlockedGovernmentSeats(st, 'c')[0];
   assert.ok(seat);
-  let appointmentHtml, appointmentClick, dispatched;
+  let dispatched;
   const ui = Object.assign(Object.create(GameUI.prototype), {
     s: { state: st, playerId: 'c' },
     campaignPageHtml: (_kind, body) => body,
     probe: () => true,
-    order: order => { dispatched = order; },
-    modal: (_title, _subtitle, html) => {
-      appointmentHtml = html;
-      return { addEventListener: (_event, fn) => { appointmentClick = fn; }, remove() {} };
-    }
+    tab: {realm:'council'}, openPanel(panel) { this.panel=panel; },
+    order: order => { dispatched = order; return {accepted:true}; },
+    endPick() { this.pickLeader=null; this.tab.realm='council'; }
   });
   const html = ui.vCouncil();
   assert.ok(html.toUpperCase().includes(councilNameFor(st, 'c').toUpperCase()));
   assert.ok(html.toUpperCase().includes(councilSeatTitle(st, 'c', seat.id).toUpperCase()));
   assert.ok(html.includes(`data-a="council-seat" data-seat="${seat.id}"`));
   ui.onSheetClick({ target: { closest: () => ({ dataset: { a: 'council-seat', seat: seat.id } }) } });
-  assert.match(appointmentHtml, /data-seat-pick="b"/);
-  appointmentClick({ target: { closest: () => ({ dataset: { seatPick: 'b' } }) } });
+  assert.equal(ui.tab.realm,'people');
+  assert.equal(ui.pickLeader.kind,'council');
+  const appointmentHtml=ui.vPickLeader(Object.values(st.greatPeople));
+  assert.match(appointmentHtml, /data-a="pick-leader" data-gp="b"/);
+  assert.match(appointmentHtml, /Statecraft/);
+  ui.onSheetClick({ target: { closest: () => ({ dataset: { a: 'pick-leader', gp: 'b' } }) } });
   assert.deepEqual(dispatched, { type: 'assign_council', seatId: seat.id, gpId: 'b' });
   assert.ok(assignCouncilSeat(st, 'c', seat.id, 'b'));
   assert.ok(!ui.vCouncil().includes(`data-a="council-auto" data-seat="${seat.id}"`));
+});
+
+
+test('four leadership attributes are stable across rename and grow with career progression', async()=>{
+  const {personAttributes,attributeFactor}=await import('../honor-of-empires/web/src/sim/person_attributes.js');
+  const gp={id:'stable',name:'One',trait:'scholar',tier:1,careerXp:0};
+  const a=personAttributes(gp);assert.deepEqual(Object.keys(a),['statecraft','military','education','faith']);
+  assert.ok(a.education>a.military);assert.deepEqual(personAttributes({...gp,name:'Two'}),a);
+  const b=personAttributes({...gp,tier:5,careerXp:800});for(const k of Object.keys(a)){assert.ok(b[k]>=a[k]);assert.ok(b[k]<=100);}
+  assert.ok(attributeFactor(gp,'education')>attributeFactor(gp,'military'));
+});
+
+test('army automation intent is independent of appointments, but commanderless armies remain manual',async()=>{
+  const {applyOrder,delegatedCommandActive,assignGreatPerson}=await import('../honor-of-empires/web/src/sim/orders.js');
+  const s=state();s.civilizations.c.isPlayer=true;s.civilizations.c.automationPolicy={military:false};
+  s.armies.army={id:'army',owner:'c',units:{warriors:1},generalId:null,auto:false};
+  const ctx={news:()=>{}};const auto={type:'set_army_auto',civId:'c',armyId:'army',enabled:true};
+  applyOrder(s,auto,ctx);assert.equal(s.armies.army.automationOverride,true);assert.equal(delegatedCommandActive(s,s.armies.army),false);
+  assignGreatPerson(s,{gpId:'b',role:'general',targetId:'army'});assert.equal(delegatedCommandActive(s,s.armies.army),true);
+  applyOrder(s,{...auto,enabled:false},ctx);assert.equal(s.armies.army.generalId,'b');assert.equal(delegatedCommandActive(s,s.armies.army),false);
 });
