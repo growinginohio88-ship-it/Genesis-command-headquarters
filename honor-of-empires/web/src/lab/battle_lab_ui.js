@@ -21,7 +21,7 @@ function addRow(side,id,count=1){
 }
 function setup(){
  const old=domain();$('domain').innerHTML=DOMAINS.map(d=>'<option value="'+d+'" '+(domainAvailable(era(),d)?'':'disabled')+'>'+labels[d]+(domainAvailable(era(),d)?'':' • locked')+'</option>').join('');
- $('domain').value=domainAvailable(era(),old)?old:'land';
+ $('domain').value=DOMAINS.includes(old)&&domainAvailable(era(),old)?old:'land';
  for(const side of ['blue','red']){$(side).innerHTML='';for(const [id,n] of Object.entries(defaultForce(era(),domain())))addRow(side,id,n);}
  $('unlocks').textContent=fullTech(era()).length+' technologies unlocked through this era. No later-era tech.';
  lab=null;done=false;root.querySelectorAll('.modal').forEach(m=>m.remove());$('run').hidden=true;status('Choose forces, then start.');
@@ -50,7 +50,7 @@ function render(){
  const name=id=>esc(s.civilizations[id]?.displayName||id);
  const units=x=>x?Object.entries(x.units).map(([id,n])=>esc(UNIT_BY_ID[id]?.name||id)+': '+n).join(' · '):'None';
  let h='<h3>'+labels[lab.domain]+' • round '+s.turn+(done?' • complete':'')+'</h3>';
- if(e)h+='<p class="phase">'+esc(BATTLE_PHASES[e.phase]?.name||e.phase)+' → '+esc(BATTLE_PHASES[e.nextPhase]?.name||e.nextPhase)+'</p><p>Personnel: '+e.attackerRemaining+' / '+e.defenderRemaining+' · fighting spirit '+(e.attackerResolve??85)+' / '+(e.defenderResolve??85)+'</p>';
+ if(e)h+='<p class="phase">'+esc(BATTLE_PHASES[e.phase]?.name||e.phase)+' → '+esc(BATTLE_PHASES[e.nextPhase]?.name||e.nextPhase)+'</p><p>Personnel: '+(e.attackerRemaining??e.deployedAttacker)+' / '+(e.defenderRemaining??e.deployedDefender)+' · fighting spirit '+(e.attackerResolve??85)+' / '+(e.defenderResolve??85)+'</p>';
  if(lab.domain==='siege'){const c=s.cities[lab.target];h+='<p>Walls: '+(c.wallHp??100)+'% · stores: '+Math.round(c.foodStore||0)+' · siege turns: '+(c.siege?.turns||0)+'</p><div class="controls"><button id="assault" '+(done?'disabled':'')+'>ORDER ASSAULT</button></div>';}
  if(r&&['air','orbital'].includes(lab.domain))h+=renderDomainReportVisual(r,lab.domain,false)+'<p>'+name(r.attackerId)+' vs '+name(r.defenderId)+' • power '+r.attackerPower+' / '+r.defenderPower+'</p><p>'+ (lab.domain==='air'?'Aircraft lost: '+r.attackerLost+' / '+r.defenderLost:'Phase: '+esc(BATTLE_PHASES[r.phase]?.name||r.phase)+' • losses '+Math.round(r.attackerLossShare*100)+'% / '+Math.round(r.defenderLossShare*100)+'%')+'</p>';
  if(r&&!['air','orbital'].includes(lab.domain))h+='<p>Result: '+esc(r.winnerId?name(r.winnerId)+' wins':r.status||'report recorded')+'</p>';
