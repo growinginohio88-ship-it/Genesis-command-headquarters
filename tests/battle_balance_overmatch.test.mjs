@@ -6,7 +6,7 @@ import { Session, previewWorld } from '../honor-of-empires/web/src/sim/session.j
 import { createSystems } from '../honor-of-empires/web/src/sim/systems.js';
 import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { overmatchProfile, overmatchMult } from '../honor-of-empires/web/src/sim/effects.js';
-import { tacticsFor } from '../honor-of-empires/web/src/sim/tactics.js';
+import { tacticsFor, tacticEligibility } from '../honor-of-empires/web/src/sim/tactics.js';
 import { domainForceProfile } from '../honor-of-empires/web/src/sim/combat_operations.js';
 
 const U = id => UNIT_BY_ID[id];
@@ -85,4 +85,20 @@ test('every submarine and carrier counts in the naval phases', () => {
   for (const id of ['submarine', 'uboat_wolfpack', 'nuclear_sub', 'cloaked_sub_cruiser']) assert.ok(domainForceProfile(state, 'c', { [id]: 2 }).subsurface > 0.99, id);
   for (const id of ['fleet_carrier_i', 'supercarrier', 'carrier_dreadnought']) assert.ok(domainForceProfile(state, 'c', { [id]: 2 }).carrier > 0.99, id);
   assert.equal(domainForceProfile(state, 'c', { tank_destroyer: 2 }).screen, 0, 'a tank destroyer is not a naval escort');
+});
+
+test('trench defense requires technology, constructed works and ownership', () => {
+  const army = { id: 'A', owner: 'c', territoryId: 't', units: { rifle_division: 1 } };
+  const state = { civilizations: { c: { eraId: 'industrial' } }, research: { c: { known: [] } }, territories: { t: { owner: 'c', fieldWorks: { trenches: 1 } } } };
+  assert.notEqual(tacticEligibility(state, army, 'trench_defense'), true);
+  state.research.c.known.push('trench_warfare');
+  state.territories.t.fieldWorks.trenches = 0;
+  assert.notEqual(tacticEligibility(state, army, 'trench_defense'), true);
+  state.territories.t.fieldWorks.trenches = 1;
+  assert.equal(tacticEligibility(state, army, 'trench_defense'), true);
+  state.territories.t.owner = 'enemy';
+  assert.notEqual(tacticEligibility(state, army, 'trench_defense'), true);
+  state.territories.t.owner = 'c';
+  state.territories.t.fieldWorks = {};
+  assert.notEqual(tacticEligibility(state, army, 'trench_defense'), true);
 });
