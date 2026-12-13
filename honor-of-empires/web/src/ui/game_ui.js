@@ -604,6 +604,7 @@ export class GameUI {
         applyOrder(draft,full,{news:ev=>{draft.newsLog??=[];draft.newsLog.push({turn:draft.turn,...ev});}});return {ok:true};});
       this.toast(res?.ok?'Updated immediately.':res?.reason||'Cannot apply change.',!res?.ok);
       this.advisor?.onOrder(o,!!res?.ok);
+      if(res?.ok){this.renderHud();this.rerender();}
       return {accepted:!!res?.ok,reason:res?.reason};
     }
     const r = this.s.order(o);
@@ -1041,7 +1042,7 @@ export class GameUI {
     const st=this.st, pace=civPace(st,this.s.playerId);
     const queued=(st.production[tid]?.queue||[]).filter(it=>it.kind==='unit'&&UNIT_BY_ID[it.id]);
     const pending=this.pendingFor(o=>o.territoryId===tid&&o.type==='recruit'&&UNIT_BY_ID[o.unitId]);
-    const card=(id,count,extra)=>'<div class="qi" style="min-width:104px;text-align:center"><img src="'+unitCardArt(UNIT_BY_ID[id])+'" alt="" loading="lazy" style="width:90px;height:58px;object-fit:contain">'+extra+'<b style="display:block;white-space:normal">'+esc(count+'× '+UNIT_BY_ID[id].name)+'</b></div>';
+    const card=(id,count,extra)=>'<div class="qi" style="min-width:104px;text-align:center"><img src="'+unitCardArt(UNIT_BY_ID[id],this.player(),uniqueUnitFor(st,this.s.playerId,id))+'" alt="" loading="lazy" style="width:90px;height:58px;object-fit:contain">'+extra+'<b style="display:block;white-space:normal">'+esc(count+'× '+UNIT_BY_ID[id].name)+'</b></div>';
     return '<div class="sec">IN TRAINING</div><div class="qstrip">'+(queued.map(it=>card(it.id,it.count,'<small>'+Math.max(1,Math.ceil((it.yearsLeft||0)/pace))+' turns</small><div class="bar"><i style="width:'+Math.max(0,Math.min(100,it.totalYears?100*(1-(it.yearsLeft||0)/it.totalYears):0))+'%"></i></div>')).join('')+pending.map(o=>card(o.unitId,o.count,'<button class="mini" data-a="cancel" data-id="'+esc(o.orderId)+'">UNDO</button>')).join('')||'<p class="note">No regiments in training.</p>')+'</div>';
   }
   vCity(tid) {
@@ -2514,8 +2515,11 @@ export class GameUI {
     if (a === 'choose-governor') { this.chooseGovernor(b.dataset.t); return; }
     if (a === 'auto-toggle') { this.toggleAuto(b.dataset.kind, b.dataset.id); return; }
     if (a === 'pick-cancel') { this.endPick(); return; }
+    if(a==='pick-relieve'){const P=this.pickLeader;if(!P)return;const id=P.kind==='terr'?st.territories[P.id]?.governorId:st.armies[P.id]?.generalId;const o=P.kind==='council'?{type:'assign_council',seatId:P.id,gpId:null}:{type:'assign_gp',gpId:id,role:'none'};if(P.kind==='council'||id)this.modal('REMOVE APPOINTEE?','','<p class="note">Return the official to the reserve?</p>',[['CANCEL',null],['CONFIRM',()=>{if(this.order(o).accepted)this.endPick();}]]);return;}
     if (a === 'pick-leader') {
       const P = this.pickLeader; if (!P) return; const gp = st.greatPeople[b.dataset.gp], role = P.kind === 'terr' ? 'governor' : 'general';
+      if(!gp?.alive)return;
+      if(P.kind==='council'){const r=this.order({type:'assign_council',seatId:P.id,gpId:gp.id});if(r.accepted)this.endPick();return;}
       if (!(gp.role === role && String(gp.assignment) === String(P.id))) { const r = this.order({ type: 'assign_gp', gpId: gp.id, role, targetId: P.id }); if (!r.accepted) { this.toast(r.reason || 'Cannot appoint.', true); return; } }
       if(P.appointmentOnly){this.toast(`${gp.name} appointed.`);this.endPick();return;}
       const r2 = this.order(P.kind === 'terr' ? { type: 'set_automation', territoryId: P.id, enabled: true } : { type: 'set_army_auto', armyId: P.id, enabled: true });
@@ -2633,7 +2637,7 @@ export class GameUI {
       return;
     }
     if(a==='gp-position'){const pid=this.s.playerId,gpId=b.dataset.gp,role=b.dataset.role,g=st.greatPeople[gpId];if(!g?.alive||g.civId!==pid)return;let entries=[];if(role==='council'){entries=[...COUNCIL_SEATS,...governmentSeats(this.player().government)].filter(s=>isSeatUnlocked(st,pid,s)&&!councilOf(st,pid)[s.id]).map(s=>[s.id,councilSeatTitle(st,pid,s.id),{type:'assign_council',seatId:s.id,gpId}]);}else if(role==='general'){entries=Object.values(st.armies||{}).filter(a=>a.owner===pid&&!a.generalId).map(a=>[a.id,a.name,{type:'assign_gp',gpId,role,targetId:a.id}]);}else if(role==='governor'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}else if(role==='clergy'){entries=Object.values(st.territories||{}).filter(t=>t.owner===pid&&st.cities[t.id]&&!st.cities[t.id].ruins&&(t.id===this.player().capitalId||!Object.values(st.greatPeople).some(x=>x.alive&&x.role==='clergy'&&x.assignment===t.id))).map(t=>[t.id,st.cities[t.id].name,{type:'assign_gp',gpId,role,targetId:t.id}]);}entries=entries.filter(x=>this.probe(x[2])===true);if(!entries.length){this.toast('No open eligible positions.',true);return;}this.chooserList('Appoint '+g.name,entries.map(([id,label])=>[id,label]),id=>{const entry=entries.find(x=>x[0]===id);if(entry)this.order(entry[2]);},true,'Search positions');return;}
-    if(a==='council-seat'){const pid=this.s.playerId,seat=b.dataset.seat;const people=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===pid&&g.role==='none');const cur=councilOf(st,pid)[seat];const choices=people.map(g=>{const o={type:'assign_council',seatId:seat,gpId:g.id};return '<div class="row gp-row"><div class="gp-frame"><img src="'+portraitArt(g,this.player())+'" alt=""></div><div class="main"><b>'+esc(g.name)+'</b><span>'+esc(TRAIT_BY_ID[g.trait]?.name||g.trait)+'</span></div><button class="act" data-seat-pick="'+esc(g.id)+'" '+(this.probe(o)===true?'':'disabled')+'>APPOINT</button></div>';}).join('');const dlg=this.modal(councilSeatTitle(st,pid,seat),'Choose a councillor',choices||'<p class="note">No eligible Great People in reserve.</p>',[['CLOSE',null],...(cur?[['RELIEVE',()=>this.order({type:'assign_council',seatId:seat,gpId:null})]]:[])]);dlg.addEventListener('click',e=>{const gp=e.target.closest('[data-seat-pick]')?.dataset.seatPick;if(gp){dlg.remove();this.order({type:'assign_council',seatId:seat,gpId:gp});}});return;}
+    if(a==='council-seat'){this.pickLeader={kind:'council',id:b.dataset.seat,from:'realm',returnRealm:'council',appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
     if (a === 'realm-sub') { const page={victory:'victory',chronicle:'history',ages:'era-map'}[b.dataset.sub];if(page){this.openPanel(page);return;}this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
     if (a === 'army-details') { this.onArmyTap(b.dataset.id); return; }
@@ -2865,16 +2869,19 @@ export class GameUI {
     if(kind==='army'){this.order({type,[key]:id,enabled:true});this.rerender();return;}
     this.pickLeader = { kind, id, from: this.panel }; this.tab.realm = 'people'; this.openPanel('realm');
   }
-  endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.selTerr = P.id; this.openPanel('territory'); } else if (from && from !== 'realm') this.openPanel(from); else this.renderSheet(); }
+  endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') this.openPanel(from); else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
   rerender() { if (this.panel === 'cityview') this.rerenderCity?.(); else if (this.panel) this.renderSheet(); }
-  pickName() { const P = this.pickLeader, st = this.st; return P.kind === 'terr' ? (st.cities[P.id]?.name ?? terr(P.id).name) : st.armies[P.id]?.name; }
+  pickName() { const P = this.pickLeader, st = this.st; return P.kind==='council'?councilSeatTitle(st,this.s.playerId,P.id):P.kind === 'terr' ? (st.cities[P.id]?.name ?? terr(P.id).name) : st.armies[P.id]?.name; }
   /** Great People page in "choose a leader" mode. */
   vPickLeader(gps) {
-    const P = this.pickLeader, st = this.st, role = P.kind === 'terr' ? 'governor' : 'general';
-    let h = `<div class="pick"><b>CHOOSE ${role === 'governor' ? 'A GOVERNOR' : 'A GENERAL'} FOR ${esc(this.pickName().toUpperCase())}</b><span>${role === 'governor' ? 'The governor will choose its projects by your priorities.' : 'The general leads this formation. Automatic command is a separate setting.'}</span><button class="act" data-a="pick-cancel">CANCEL</button></div>`;
-    if (!gps.length) return h + `<p class="note">You have no Great People yet. They rise over time, and you can seek one out with influence.</p><div class="acts"><button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'seek_great_person' })}'>SEEK A GREAT PERSON</button></div>`;
-    return h + gps.filter(g=>!P.appointmentOnly||g.role==='none'||g.id===st.armies[P.id]?.generalId).map(g => { const T = TRAIT_BY_ID[g.trait], busy = g.role !== 'none' && !(g.role === role && String(g.assignment) === String(P.id));
-      return `<div class="row gp-row phase102-picker"><div class="gp-frame${g.historical ? ' leg' : ''}"><img onerror="this.style.display='none'" src="${portraitArt(g, this.player())}" alt="" loading="lazy"></div><div class="main"><b>${esc(g.name)}${g.historical ? ' <span class="pill">LEGENDARY</span>' : ''}</b><span>${T.name} · ${role === 'governor' ? fx(T.governor) : fx(T.general)}${busy ? ` · now ${g.role === 'governor' ? 'governor of ' + esc(st.cities[g.assignment]?.name ?? terr(g.assignment).name) : g.role === 'general' ? 'general of ' + esc(st.armies[g.assignment]?.name) : 'national leader'} (moves here)` : ''}</span></div><button class="act primary" data-a="pick-leader" data-gp="${g.id}">APPOINT</button></div>`; }).join('');
+    const P=this.pickLeader,st=this.st,pid=this.s.playerId;
+    const role=P.kind==='terr'?'governor':P.kind==='council'?'council':'general';
+    const current=role==='governor'?st.territories[P.id]?.governorId:role==='council'?councilOf(st,pid)[P.id]:st.armies[P.id]?.generalId;
+    const orderFor=g=>role==='council'?{type:'assign_council',seatId:P.id,gpId:g.id}:{type:'assign_gp',gpId:g.id,role,targetId:P.id};
+    let h='<div class="pick"><b>APPOINT '+esc(this.pickName()||role)+'</b><button class="act" data-a="pick-cancel">CANCEL</button>'+(current?'<button class="act" data-a="pick-relieve">RELIEVE</button>':'')+'</div>';
+    const eligible=gps.filter(g=>g.role==='none'||g.id===current);
+    if(!eligible.length)return h+'<p class="note">No eligible Great People in reserve.</p><div class="acts"><button class="act primary" data-a="order" data-o=\''+JSON.stringify({type:'seek_great_person'})+'\'>SEEK A GREAT PERSON</button></div>';
+    return h+eligible.map(g=>{const T=TRAIT_BY_ID[g.trait]||{},v=this.probe(orderFor(g));return '<div class="row gp-row phase102-picker"><div class="gp-frame"><img src="'+portraitArt(g,this.player())+'" alt="" loading="lazy"></div><div class="main"><b>'+esc(g.name)+'</b><span>'+esc(T.name||g.trait||'')+'</span><small>Administration: '+esc(fx(T.governor||{}))+' · Military: '+esc(fx(T.general||{}))+' · Leadership: '+esc(fx(T.leader||{}))+'</small></div>'+(g.id===current?'<span class="pill">CURRENT</span>':'<button class="act primary" data-a="pick-leader" data-gp="'+esc(g.id)+'" '+(v===true?'':'disabled')+'>APPOINT</button>')+'</div>';}).join('');
   }
   applyAccess() {
     const sz = this.prefs.textSize || 0; document.documentElement.classList.toggle('text-lg', sz === 1); document.documentElement.classList.toggle('text-xl', sz === 2);
@@ -3053,12 +3060,9 @@ export class GameUI {
 
 
   chooseGovernor(tid) {
-    const st=this.st,pid=this.s.playerId,t=st.territories?.[tid];
-    if(!t||t.owner!==pid)return;
-    const people=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===pid&&g.role==='none');
-    const choices=people.map(g=>[g.name,()=>this.order({type:'assign_gp',gpId:g.id,role:'governor',targetId:tid})]);
-    if(t.governorId&&st.greatPeople?.[t.governorId]?.alive)choices.unshift(['REMOVE GOVERNOR',()=>this.modal('REMOVE GOVERNOR?','','<p class="note">Return the governor to the reserve and take manual control.</p>',[['CANCEL',null],['CONFIRM',()=>this.order({type:'assign_gp',gpId:t.governorId,role:'none'})]])]);
-    this.modal('SELECT GOVERNOR',st.cities?.[tid]?.name||'', '<p class="note">An appointed governor manages the territory automatically. You may pause or change priorities in Automation Management.</p>',[...choices,['CANCEL',null]]);
+    const t=this.st.territories?.[tid];if(!t||t.owner!==this.s.playerId)return;
+    this.pickLeader={kind:'terr',id:tid,from:this.panel,appointmentOnly:true,returnTitle:this.$('sheet-title').textContent,returnRealm:this.tab.realm};
+    this.tab.realm='people';this.openPanel('realm');
   }
   openArmory() { this.openPanel('armory'); }
   vArmory() {
