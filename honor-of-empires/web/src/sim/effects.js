@@ -3,7 +3,7 @@ import { personAttributes, attributeFactor } from './person_attributes.js';
 import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
-import { fieldWorkDefensePct } from './field_works.js';
+import { fieldWorkDefensePct, trenchProtectionFactor } from './field_works.js';
 import { religionEffects, holyOrderUnitFor } from './religion.js';
 import { governanceEffects } from './governance.js';
 import { GALACTIC_DOCTRINES } from './galactic_war.js';
@@ -623,7 +623,9 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (!attacking && terrainId && !naval && !air && terr(terrainId)) {
     const mt = terr(terrainId);
     const terrDef = { mountains: 30, woodland: 15, jungle: 20, plains: 0, desert: 5, arctic: 10 }[mt.terrain] || 0;
-    pct += siteDefenseBonus(terrDef + (PEOPLES[civ?.people]?.effects?.defenseTerrain?.[mt.terrain] || 0) +
+    const actualTrenches=state.territories?.[terrainId]?.owner===civId&&state.territories[terrainId].fieldWorks?.trenches>0;
+    const trenchDoctrine=actualTrenches&&civ?.industrialDoctrine==='trench_attrition'&&INDUSTRIAL_DOCTRINES.trench_attrition.requires.every(id=>knows(state,civId,id))?10*trenchProtectionFactor(vs):0;
+    pct += siteDefenseBonus(trenchDoctrine + terrDef + (PEOPLES[civ?.people]?.effects?.defenseTerrain?.[mt.terrain] || 0) +
       (state.territories?.[terrainId]?.owner===civId ? fieldWorkDefensePct(state,terrainId,{attackerUnits:vs}) + (territoryMods(state,terrainId).unitStrength||0) : 0) +
       (walls||0)*SIEGE.wallBonusPct);
   } else if (!attacking && !naval && !air && walls) pct += siteDefenseBonus(walls*SIEGE.wallBonusPct);
@@ -650,7 +652,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (civ?.eraId === 'future' && !naval && !air) {
     if (civ.galacticDoctrine) {
       const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
-      if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
+      if(gdoc){let all=0,matched=0;for(const [uid,n] of Object.entries(units||{})){const u=UNIT_BY_ID[uid];if(!u||u.naval||u.air||n<=0)continue;const weight=n*Math.max(1,u.attack+u.defense);all+=weight;if(gdoc.unitMatch(u))matched+=weight;}pct+=(gdoc.unitBonusPct||0)*matched/Math.max(1,all);}
     }
     // Orbital supremacy is fought out as its own layer above the air war (sim/modernization.js).
   }
