@@ -808,7 +808,7 @@ export function applyOrder(state, o, ctx) {
       ctx.news({ kind: 'ideology', text: `${civ.displayName} embrace${civ.isPlayer ? '' : 's'} ${IDEOLOGY_BY_ID[o.ideologyId].name}.`, civIds: [civ.id], importance: civ.isPlayer ? 3 : 1 });
       break;
     }
-    case 'set_bomb_target': civ.bombTarget = o.territoryId ?? null; break;
+    case 'set_bomb_target': civ.bombTarget = o.territoryId ?? null; if(o.territoryId)civ.airMission='bombing'; break;
     case 'found_org': {
       state.organisations ??= {}; state.meta.nextIds.org = (state.meta.nextIds.org || 0) + 1;
       const id = `org-${state.meta.nextIds.org}`;
