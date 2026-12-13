@@ -25,7 +25,7 @@ import { MAP_WIDTH } from '../data/map_data.js';
 import { SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID, FUTURE_TECH, DOOM } from '../data/future.js';
 import { TECHS, ERAS } from '../data/rules.js';
 const ERA_INDEX = Object.fromEntries(ERAS.map(e => [e.id, e.index]));
-import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT } from '../data/combat.js';
+import { COUNTER, ROUGH, ROUGH_PENALTY, SUPPORT, OVERMATCH } from '../data/combat.js';
 import { STRATEGIC, STRATEGIC_BY_ID, RES, depositsOf } from '../data/resources.js';
 import { transformationEffects, uniqueUnitFor } from './transform.js';
 import { wonderEffects } from './wonders.js';
@@ -521,6 +521,31 @@ export function counterMult(role, vsShares) {
   let m = 1; for (const [r, sh] of Object.entries(vsShares)) m += (row[r] || 0) * sh;
   return Math.max(0.35, m);
 }
+/** The make-up of an enemy force by age (and armour), by unit count, for technology overmatch.
+ *  Support troops are left out; ships only count at sea and soldiers only on land. */
+export function overmatchProfile(vs, { naval = false } = {}) {
+  const groups = new Map(); let n = 0;
+  for (const [u, c] of Object.entries(vs || {})) {
+    const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.air || !!d.naval !== naval || d.role === 'support') continue;
+    const key = (ERA_INDEX[d.era] ?? 0) + (d.role === 'armor' ? 'a' : '');
+    groups.set(key, (groups.get(key) || 0) + c); n += c;
+  }
+  return n ? [...groups].map(([k, c]) => ({ era: parseInt(k, 10), armor: k.endsWith('a'), share: c / n })) : null;
+}
+/** How well a unit fights a force from later ages: 1 against its own age or older, less for every age
+ *  behind, weighted by the enemy's make-up. */
+export function overmatchMult(unit, profile) {
+  if (!unit || !profile) return 1;
+  const own = ERA_INDEX[unit.era] ?? 0;
+  let m = 0;
+  for (const g of profile) {
+    const gap = Math.max(0, g.era - own);
+    let f = OVERMATCH.byGap[Math.min(gap, OVERMATCH.byGap.length - 1)];
+    if (g.armor && own < OVERMATCH.prefirearmEraIndex && !unit.naval) f *= OVERMATCH.prefirearmVsArmor;
+    m += f * g.share;
+  }
+  return m;
+}
 /** B975-03: the active, legal land battle plan is shared by previews, combat and casualties. */
 export function battlePlanOf(state, army) {
   if (!army || isFleet(army) || isAirGroup(army)) return BATTLE_PLANS.standard;
@@ -536,10 +561,11 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
   const pct = (attacking ? (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mounted / Math.max(1,total) : (plan.defPct || 0)) + (siege ? plan.siegePct || 0 : 0);
   return Math.max(0.5, 1 + pct / 100);
 }
-export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null } = {}) {
+export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
+  const vsAges = vs && !air ? overmatchProfile(vs, { naval }) : null;
   const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
   let s = 0;
   for (const [u, n] of Object.entries(units || {})) {
@@ -561,6 +587,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       v *= 1 + uPct / 100;
     }
     if (siege && d.siege) v *= d.siege;
+    if (vsAges) v *= overmatchMult(d, vsAges); // older troops against a later age's weapons
     if (d.fuel && civ?.shortages && Object.keys(d.fuel).some(k => civ.shortages[k])) v *= RES.shortageMult; // out of fuel
     if (!naval && !air) {
       if (d.role === 'support') v *= SUPPORT.combatShare;
@@ -616,7 +643,8 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
       if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
     }
-    if (hasOrbitalSupremacy(state, civId)) pct += 15;
+    // Orbital supremacy is held over the enemy in this battle, so two space powers cannot both claim it.
+    if (hasOrbitalSupremacy(state, civId, vsCivId)) pct += 15;
   }
   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
