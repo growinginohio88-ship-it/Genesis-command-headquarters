@@ -154,7 +154,7 @@ $("btnMyChecks2").addEventListener("click",function(){journalReturn="screen-resu
 $("btnJournalBack").addEventListener("click",function(){show(journalReturn)});
 $("btnRefOpen").addEventListener("click",function(){show("screen-ref")});
 $("btnRefBack").addEventListener("click",function(){show("screen-home")});
-$("btnRefStart").addEventListener("click",function(){resetState();showPhotoStep(0)});
+$("btnRefStart").addEventListener("click",function(){startCheck()});
 $("btnDiscardDraft").addEventListener("click",function(){storeDel(DRAFT_KEY);refreshResume();toast("Draft discarded")});
 $("btnResume").addEventListener("click",function(){
   var d=loadDraft();if(!d){refreshResume();return}

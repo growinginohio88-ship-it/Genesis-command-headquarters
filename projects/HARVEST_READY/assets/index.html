@@ -381,7 +381,19 @@ details.why summary{min-height:40px}
 .brand-line{margin-top:10px}
 .brand-line img{width:26px;height:26px}
 
-.result-hero img{height:88px}
+.result-hero img{height:44px}
+.verdict-badge{padding:36px 14px 12px}
+.v-sub{font-size:.9rem}
+.advice{font-size:.94rem;padding:10px 12px}
+details.why summary{min-height:34px}
+.conf{font-size:.84rem}
+.save-row{display:flex;gap:8px;align-items:stretch}
+.save-row .name-input{flex:1;min-width:0;margin:7px 0 0}
+.save-row #btnSave{width:auto;flex:0 0 auto;padding-left:18px;padding-right:18px}
+#screen-results .btn{min-height:48px;margin-top:7px}
+.advice{margin:10px 0 8px}
+.brand-line-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}
+.brand-line-row .brand-line{margin-top:0}
 .v-title{font-size:1.7rem}
 .saved-note{display:none!important}
 .genesis-banner img{height:64px}
@@ -544,7 +556,7 @@ details.why summary{min-height:40px}
   <div class="card">
     <div class="result-hero" id="resultHero"><img id="resultHeroImg" alt="Your bud photo" /></div>
     <div class="verdict-seal"><img src="brand/genesis-emblem.webp" alt="" /></div>
-    <h2 class="verdict-badge v-check" id="verdictBadge" tabindex="-1">Check trichomes now</h2>
+    <h2 class="verdict-badge v-check" id="verdictBadge" tabindex="-1">Ripeness verdict</h2>
     <p id="verdictText"></p>
     <p class="advice" id="adviceText"></p>
     <div class="meter-wrap" aria-hidden="true">
@@ -556,8 +568,8 @@ details.why summary{min-height:40px}
     <details class="why"><summary>Why this verdict?</summary><ul class="reasons" id="reasons"></ul></details>
     <div style="margin-top:10px">
       <label class="sr-only" for="plantName">Plant name (optional)</label>
-      <input class="name-input" id="plantName" type="text" maxlength="40" placeholder="Name this plant (optional) — e.g. Blue Dream #2" autocomplete="off" />
-      <button type="button" class="btn" id="btnSave">Save to My checks</button>
+      <div class="save-row"><input class="name-input" id="plantName" type="text" maxlength="40" placeholder="Plant name (optional)" autocomplete="off" />
+      <button type="button" class="btn" id="btnSave">Save</button></div>
       <p class="saved-note" id="savedNote">Saved to My checks.</p>
       <div class="action-row">
         <button type="button" class="btn ghost" id="btnShare"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/></svg>Share result</button>
@@ -565,8 +577,8 @@ details.why summary{min-height:40px}
       </div>
       <button type="button" class="btn quiet" id="btnAnother"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Check another plant</button>
       <button type="button" class="btn quiet" id="btnMyChecks2" hidden>My checks</button>
-      <div class="brand-line"><img src="brand/genesis-emblem.webp" alt="" /><span>by <b>The Genesis Cultivator</b></span></div>
-      <div class="center"><button type="button" class="text-btn" id="btnDisclaimerResults">View disclaimer</button></div>
+      <div class="brand-line-row"><div class="brand-line"><img src="brand/genesis-emblem.webp" alt="" /><span>by <b>The Genesis Cultivator</b></span></div>
+      <button type="button" class="text-btn" id="btnDisclaimerResults">Disclaimer</button></div>
     </div>
   </div>
 </section>
@@ -730,8 +742,13 @@ function loadJournal(){
 function saveJournal(){
   var entries=journal.slice(0,JOURNAL_CAP);
   if(storeSet(JOURNAL_KEY,JSON.stringify(entries)))return true;
-  entries.forEach(function(en){en.thumbs=[]});
-  return storeSet(JOURNAL_KEY,JSON.stringify(entries));
+  storeDel(DRAFT_KEY);
+  for(var i=entries.length-1;i>=0;i--){
+    if(!entries[i].thumbs||!entries[i].thumbs.length)continue;
+    entries[i].thumbs=[];
+    if(storeSet(JOURNAL_KEY,JSON.stringify(entries)))return true;
+  }
+  return false;
 }
 loadJournal();
 
@@ -831,7 +848,7 @@ $("btnMyChecks2").addEventListener("click",function(){journalReturn="screen-resu
 $("btnJournalBack").addEventListener("click",function(){show(journalReturn)});
 $("btnRefOpen").addEventListener("click",function(){show("screen-ref")});
 $("btnRefBack").addEventListener("click",function(){show("screen-home")});
-$("btnRefStart").addEventListener("click",function(){resetState();showPhotoStep(0)});
+$("btnRefStart").addEventListener("click",startCheck);
 $("btnDiscardDraft").addEventListener("click",function(){storeDel(DRAFT_KEY);refreshResume();toast("Draft discarded")});
 $("btnResume").addEventListener("click",function(){
   var d=loadDraft();if(!d){refreshResume();return}
@@ -994,7 +1011,10 @@ $("btnCapture").addEventListener("click",function(){
 $("btnCamX").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex)});
 $("btnCamGallery").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex);$("fileGallery").click()});
 $("btnCamNative").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex);$("fileCamera").click()});
-document.addEventListener("visibilitychange",function(){if(document.hidden)stopCamera()});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){stopCamera();return}
+  if($("screen-camera").classList.contains("active")&&!camStream)openCamera();
+});
 
 $("btnTakePhoto").addEventListener("click",function(){
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)openCamera();
@@ -1196,7 +1216,8 @@ function updateResultsBtn(){
    - Cloudy+amber / amber loupe = window (or past), unless wildly discordant
      with week+pistils, which surfaces a conflict instead of an average.
    - No trichome evidence (loupe or readable trichome photo) = verdict caps
-     at "Check trichomes now". Never "in window", never "past peak".
+     at "May be ready — recheck trichomes". Never "in window", never "past peak".
+   - A trichome photo that reads pale/cloudy can't produce "in window" either.
    - "Past peak" requires a mostly-amber loupe read.
    - Photo colour can support, never overrule, the loupe or the grower. */
 function bandOf(score){return score<35?"early":score<58?"turning":score<86?"ripe":"late"}
@@ -1229,14 +1250,14 @@ function computeFrom(inp){
   var tw=0,sum=0;parts.forEach(function(p){tw+=p.w;sum+=p.s*p.w});
   var index=Math.round(sum/tw);
 
-  var discordantEarly=week<=5&&pistil<=50;
-  var key,text,advice;
+  var discordantEarly=week<=6&&pistil<=50;
+  var key,text,advice,conflict=false;
   if(loupe==="clear"){
     key="not";index=Math.min(index,32);
     text="Mostly clear trichomes. Still building.";
     advice="Wait, then recheck trichomes on the buds in 3–4 days. Cloudy is what you're waiting for.";
   }else if((loupe==="mix"||loupe==="amber")&&discordantEarly){
-    key="check";
+    key="check";conflict=true;
     text="Your loupe says ripe, but the week count and pistils say early — that conflict matters more than any average. A common cause is sampling sugar leaves, which ripen before the buds.";
     advice="Recheck trichomes on several buds (top and lower), not leaves. If buds really are cloudy+amber, you're in the window.";
   }else if(loupe==="amber"&&(pistil>=70||week>=10)){
@@ -1253,6 +1274,10 @@ function computeFrom(inp){
     key="window";index=clamp(Math.max(index,70),70,84);
     text="Mostly cloudy trichomes with well-turned pistils and the week count in range: the early end of the harvest window. A little amber appearing means peak for most growers.";
     advice="You can harvest now for a brighter effect, or check daily for the first amber.";
+  }else if(loupe==="cloudy"&&discordantEarly){
+    key="close";
+    text="Mostly cloudy under the loupe, but the week count and pistils say early. Sugar leaves often cloud up before the buds do.";
+    advice="Recheck trichomes on the buds themselves in 2–3 days.";
   }else if(loupe==="cloudy"){
     key="check";
     text="Mostly cloudy is close — the window opens as the first amber appears and pistils finish turning.";
@@ -1263,16 +1288,24 @@ function computeFrom(inp){
     else if(index<50){key="close";text="The finish line is in sight: pistils turning, plant finishing its swell — but the deciding evidence is trichomes, and we don't have it yet.";advice="Recheck in 2–3 days, and start checking trichomes with a loupe."}
     else{key="check";index=Math.min(index,68);text="Everything a phone can see says the window may be opening — but with no loupe check and no readable trichome photo, Harvest Ready keeps this provisional. Trichomes are the deciding vote.";advice="Check trichomes with a loupe today: mostly cloudy with some amber means you're ready."}
   }else{
-    /* trichome photo only — can reach a provisional window, never past peak */
-    if(index<30){key="not";text="Photo colour, pistils, and calendar all lean early. Still building.";advice="Wait and recheck in 4–5 days."}
+    /* trichome photo only — can reach a provisional window, never past peak.
+       The window needs the photo itself to lean amber; pale frost caps at "may be ready". */
+    var trichLeansRipe=trich.amberRatio!==null&&trich.amberRatio>=0.18;
+    if(trichLeansRipe&&discordantEarly){
+      key="check";conflict=true;index=Math.min(index,68);
+      text="The trichome photo reads amber-leaning, but the week count and pistils say early. Phone colour is easy to fool (stalks, sugar leaves, warm light), so this stays provisional.";
+      advice="Recheck trichomes on several buds with a loupe before deciding anything.";
+    }else if(index<30){key="not";text="Photo colour, pistils, and calendar all lean early. Still building.";advice="Wait and recheck in 4–5 days."}
     else if(index<52){key="close";text="Signals are turning but not ripe yet. Photo colour is a rough estimate — a loupe read would sharpen this a lot.";advice="Recheck in 2–3 days; check trichomes with a loupe if you can."}
-    else if(index>=70&&pistil>=50&&trich.quality==="good"){
+    else if(index>=70&&pistil>=50&&trich.quality==="good"&&trichLeansRipe){
       key="window";index=clamp(index,70,86);
       text="Photos and answers suggest ripeness — provisional, because phone colour can't resolve trichome heads. Confirm with a loupe before you cut.";
       advice="Likely in the window. Loupe-confirm today, then harvest when you're ready.";
     }else{
       key="check";index=Math.min(index,68);
-      text="Ripe-leaning signals, but the trichome evidence is a phone-colour estimate, so this stays provisional.";
+      text=trichLeansRipe
+        ?"Ripe-leaning signals, but the trichome evidence is a phone-colour estimate, so this stays provisional."
+        :"Pistils and calendar lean ripe, but your trichome photo still reads mostly pale/cloudy rather than amber. It may be ready — the trichomes decide.";
       advice="Check trichomes with a loupe today: mostly cloudy with some amber means you're ready.";
     }
   }
@@ -1302,7 +1335,7 @@ function computeFrom(inp){
   if(skipped.length)reasons.push({t:"<strong>Skipped:</strong> "+skipped.length+" photo"+(skipped.length>1?"s":"")+" — fewer signals, wider uncertainty.",warn:true});
   warnings.forEach(function(w){reasons.push({t:"<strong>Heads-up:</strong> "+esc(w),warn:true})});
 
-  return{key:key,index:index,text:text,advice:advice,conf:conf,confWhy:confWhy,signals:signals,reasons:reasons,
+  return{key:key,conflict:conflict,index:index,text:text,advice:advice,conf:conf,confWhy:confWhy,signals:signals,reasons:reasons,
     week:week,pistilLabel:inp.pistilLabel,loupe:loupe,photoCount:["bud","plant","trich"].filter(function(k){return !!photos[k]}).length,
     thumbs:["bud","plant","trich"].map(function(k){return photos[k]?photos[k].thumb:null}).filter(Boolean),
     hero:bud?bud.thumb:(trich?trich.thumb:(plant?plant.thumb:null))};
@@ -1310,18 +1343,23 @@ function computeFrom(inp){
 var VERDICTS={
   not:{label:"Not yet",cls:"v-not",icon:"◐",title:"Not ready yet",sub:"Still building — give it more time"},
   close:{label:"Getting close",cls:"v-close",icon:"◑",title:"Getting close",sub:"Almost there — start loupe checks"},
-  check:{label:"Check trichomes now",cls:"v-check",icon:"◎",title:"Check trichomes",sub:"One loupe look settles this"},
+  check:{label:"May be ready — recheck trichomes",cls:"v-check",icon:"◎",title:"May be ready",sub:"Recheck trichomes to confirm"},
   window:{label:"In the harvest window",cls:"v-window",icon:"✂",title:"Ready to harvest",sub:"Peak ripeness"},
   past:{label:"Likely past peak",cls:"v-past",icon:"▲",title:"Past peak — harvest now",sub:"Mostly amber · heavier effect"}
 };
 function verdictSub(r){
   if(r.key==="window"){
-    if(state.loupe==="mix")return "Peak ripeness · cloudy with some amber";
-    if(state.loupe==="cloudy")return "Peak ripeness · mostly cloudy trichomes";
+    if(r.loupe==="mix")return "Peak ripeness · cloudy with some amber";
+    if(r.loupe==="amber")return "Late end of the window · mostly amber";
+    if(r.loupe==="cloudy")return "Early window · mostly cloudy trichomes";
     return "Photo read says ripe · loupe-confirm before cutting";
   }
-  if(r.key==="not"&&state.loupe==="clear")return "Trichomes mostly clear · still building potency";
-  if(r.key==="check")return "Signals look ripe · trichomes not confirmed yet";
+  if(r.key==="not"&&r.loupe==="clear")return "Trichomes mostly clear · still building potency";
+  if(r.key==="check"){
+    if(r.conflict)return "Loupe and calendar disagree · recheck buds";
+    if(r.loupe==="cloudy")return "Mostly cloudy · recheck daily";
+    return "Recheck trichomes to confirm";
+  }
   return VERDICTS[r.key].sub;
 }
 function compute(){return computeFrom(state)}
@@ -1353,7 +1391,7 @@ $("btnResults").addEventListener("click",function(){
   $("reasons").innerHTML=r.reasons.map(function(x){return"<li"+(x.warn?' class="warn"':"")+">"+x.t+"</li>"}).join("");
   if(r.hero){$("resultHeroImg").src=r.hero;$("resultHero").classList.add("show")}
   else $("resultHero").classList.remove("show");
-  $("btnSave").disabled=false;$("btnSave").textContent="Save to My checks";$("btnSave").style.display="";$("plantName").style.display="";
+  $("btnSave").disabled=false;$("btnSave").textContent="Save";$("btnSave").style.display="";$("plantName").style.display="";
   $("savedNote").classList.remove("show");
   $("btnMyChecks2").hidden=true;
   show("screen-results");saveDraft();
@@ -1408,7 +1446,7 @@ function renderJournal(){
       ?'<div class="thumbs-row">'+e.thumbs.map(function(t){return'<img src="'+t+'" alt="" />'}).join("")+"</div>"
       :'<div class="j-noimg">NO PHOTO</div>';
     var v=VERDICTS[e.verdictKey];
-    var short={window:"In window",past:"Past peak",not:"Not yet",close:"Getting close",check:"Check trichomes"}[e.verdictKey]||e.verdict;
+    var short={window:"In window",past:"Past peak",not:"Not yet",close:"Getting close",check:"May be ready"}[e.verdictKey]||e.verdict;
     var chip=v?'<span class="chip '+(e.verdictKey==="window"?"chip-ripe":e.verdictKey==="past"?"chip-late":e.verdictKey==="not"?"chip-early":"chip-turning")+'">'+esc(short)+"</span>"
              :"<strong>"+esc(e.verdict)+"</strong>";
     var order={not:0,close:1,check:2,window:3,past:4},trend="";
@@ -1464,6 +1502,19 @@ $("btnClearJournal").addEventListener("click",function(){
 $("btnConfirmYes").addEventListener("click",function(){
   journal=[];saveJournal();closeModal("confirmModal");renderJournal();toast("Journal cleared");
 });
+
+/* ---------- hardware back (called by the Android shell) ---------- */
+window.hrBack=function(){
+  var open=["disclaimerModal","confirmModal"].filter(function(id){return $(id).classList.contains("show")});
+  if(open.length){closeModal(open[0]);return "handled"}
+  var a=document.querySelector(".screen.active"),id=a?a.id:"";
+  if(id==="screen-camera"){stopCamera();showPhotoStep(state.photoIndex);return "handled"}
+  if(id==="screen-results"){if(state.saved)show("screen-home");else show("screen-q3");return "handled"}
+  if(id==="screen-exit"){show("screen-age");return "handled"}
+  var b=a&&a.querySelector(".back-row button");
+  if(b){b.click();return "handled"}
+  return "exit";
+};
 
 /* ---------- init ---------- */
 syncPills();updateResultsBtn();refreshResume();

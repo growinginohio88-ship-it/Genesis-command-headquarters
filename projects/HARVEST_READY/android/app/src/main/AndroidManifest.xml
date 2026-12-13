@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.genesisentertainment.harvestready">
+<!-- Package name comes from Gradle `namespace` (AGP 8+ rejects package= here).
+     build-apk.sh injects it for the manual build. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- In-app camera only. No INTERNET permission: the app is fully offline,
          photos and journal never leave the device. -->
@@ -8,22 +10,37 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
+    <!-- Android 11+ package visibility: let us launch the phone's camera app. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application
         android:label="Harvest Ready"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Camera-app photos land in app-private cache, never the public Gallery. -->
+        <provider
+            android:name=".CaptureProvider"
+            android:authorities="com.genesisentertainment.harvestready.captures"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

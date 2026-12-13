@@ -2,13 +2,16 @@ package com.genesisentertainment.harvestready;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ContentValues;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -18,7 +21,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -31,6 +37,8 @@ import java.util.List;
  * (https://appassets.androidplatform.net/assets/) intercepted locally,
  * which is what makes getUserMedia (in-app camera) available.
  * No INTERNET permission is declared; nothing leaves the device.
+ * Photos from the phone's camera app are written to app-private cache
+ * (CaptureProvider), never to the public Gallery.
  */
 public class MainActivity extends Activity {
 
@@ -38,21 +46,30 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + ORIGIN_HOST + "/assets/index.html";
     private static final int REQ_CAMERA_PERMISSION = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
+    private static final int REQ_CAMERA_FOR_CAPTURE = 1003;
+    private static final int BG_COLOR = 0xFF0D1A12;
 
     private WebView webView;
     private PermissionRequest pendingPermissionRequest;
     private ValueCallback<Uri[]> filePathCallback;
-    private Uri cameraCaptureUri;
+    private File captureFile;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null) {
+            // Fresh start: earlier camera captures were already read by the web app.
+            CaptureProvider.clearCaptures(this);
+        }
 
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BG_COLOR);
         webView = new WebView(this);
-        webView.setLayoutParams(new ViewGroup.LayoutParams(
+        root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(webView);
+        setContentView(root);
+        applySystemBarInsets(root);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -71,10 +88,8 @@ public class MainActivity extends Activity {
                 if (ORIGIN_HOST.equals(url.getHost())) {
                     String path = url.getPath();
                     if (path != null && path.startsWith("/assets/")) {
-                        String assetPath = path.substring("/assets/".length());
-                        return serveAsset(assetPath);
+                        return serveAsset(path.substring("/assets/".length()));
                     }
-                    return new WebResourceResponse("text/plain", "utf-8", null);
                 }
                 // Fully offline: block anything that is not our local origin.
                 return new WebResourceResponse("text/plain", "utf-8", null);
@@ -94,16 +109,47 @@ public class MainActivity extends Activity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
-                openFileChooser(params);
+                if (params.isCaptureEnabled()) {
+                    // CAMERA is declared, so ACTION_IMAGE_CAPTURE needs it granted first.
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        launchCameraApp();
+                    } else {
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_FOR_CAPTURE);
+                    }
+                } else {
+                    launchGallery();
+                }
                 return true;
             }
         });
+
+        // Back: Android 13+ (and required at target 36) uses OnBackInvokedCallback.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(START_URL);
         }
+    }
+
+    /** Android 15+ draws edge-to-edge; keep the web app clear of status/nav bars, cutouts and keyboard. */
+    private void applySystemBarInsets(FrameLayout root) {
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets i = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
     }
 
     private WebResourceResponse serveAsset(String assetPath) {
@@ -116,6 +162,7 @@ public class MainActivity extends Activity {
                 else if (assetPath.endsWith(".css")) mime = "text/css";
                 else if (assetPath.endsWith(".webp")) mime = "image/webp";
                 else if (assetPath.endsWith(".woff2")) mime = "font/woff2";
+                else if (assetPath.endsWith(".svg")) mime = "image/svg+xml";
                 else mime = "application/octet-stream";
             }
             return new WebResourceResponse(mime, "utf-8", stream);
@@ -139,6 +186,9 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             request.grant(wanted.toArray(new String[0]));
         } else {
+            if (pendingPermissionRequest != null) {
+                pendingPermissionRequest.deny();
+            }
             pendingPermissionRequest = request;
             requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
         }
@@ -147,9 +197,9 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (requestCode == REQ_CAMERA_PERMISSION && pendingPermissionRequest != null) {
-            boolean granted = grantResults.length > 0
-                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             if (granted) {
                 pendingPermissionRequest.grant(
                         new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
@@ -157,78 +207,108 @@ public class MainActivity extends Activity {
                 pendingPermissionRequest.deny();
             }
             pendingPermissionRequest = null;
+        } else if (requestCode == REQ_CAMERA_FOR_CAPTURE) {
+            // Camera refused: offer the gallery instead of leaving the picker hanging.
+            if (granted) launchCameraApp();
+            else launchGallery();
         }
     }
 
-    private void openFileChooser(WebChromeClient.FileChooserParams params) {
-        boolean capture = params.isCaptureEnabled();
-
+    private void launchGallery() {
         Intent gallery = new Intent(Intent.ACTION_GET_CONTENT);
         gallery.addCategory(Intent.CATEGORY_OPENABLE);
         gallery.setType("image/*");
+        startForFile(Intent.createChooser(gallery, "Choose a photo"));
+    }
 
-        List<Intent> extras = new ArrayList<>();
-        if (capture) {
-            Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.Images.Media.DISPLAY_NAME,
-                    "harvest-ready-" + System.currentTimeMillis() + ".jpg");
-            values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            cameraCaptureUri = getContentResolver().insert(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-            if (cameraCaptureUri != null) {
-                camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraCaptureUri);
-                extras.add(camera);
-            }
-        }
-
-        Intent chooser = Intent.createChooser(gallery,
-                capture ? "Take photo or choose from gallery" : "Choose from gallery");
-        if (!extras.isEmpty()) {
-            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS,
-                    extras.toArray(new Intent[0]));
-        }
+    private void launchCameraApp() {
+        captureFile = CaptureProvider.newCaptureFile(this);
+        Uri uri = CaptureProvider.uriFor(captureFile);
+        Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        camera.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+        camera.setClipData(ClipData.newRawUri("photo", uri));
+        camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
-            startActivityForResult(chooser, REQ_FILE_CHOOSER);
+            startActivityForResult(camera, REQ_FILE_CHOOSER);
         } catch (Exception e) {
-            if (filePathCallback != null) {
-                filePathCallback.onReceiveValue(null);
-                filePathCallback = null;
-            }
+            // No camera app (or it refused): fall back to the gallery.
+            deleteCaptureFile();
+            launchGallery();
+        }
+    }
+
+    private void startForFile(Intent intent) {
+        try {
+            startActivityForResult(intent, REQ_FILE_CHOOSER);
+        } catch (Exception e) {
+            deliverFile(null);
+        }
+    }
+
+    private void deliverFile(Uri[] results) {
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+        }
+    }
+
+    private void deleteCaptureFile() {
+        if (captureFile != null) {
+            //noinspection ResultOfMethodCallIgnored
+            captureFile.delete();
+            captureFile = null;
         }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_FILE_CHOOSER || filePathCallback == null) {
+        if (requestCode != REQ_FILE_CHOOSER) {
             return;
         }
         Uri[] results = null;
         if (resultCode == RESULT_OK) {
-            if (data != null && data.getData() != null) {
+            if (captureFile != null && captureFile.length() > 0) {
+                results = new Uri[]{CaptureProvider.uriFor(captureFile)};
+                captureFile = null; // cleared on next launch; the web app reads it now
+            } else if (data != null && data.getData() != null) {
                 results = new Uri[]{data.getData()};
-            } else if (cameraCaptureUri != null) {
-                results = new Uri[]{cameraCaptureUri};
             }
         }
-        filePathCallback.onReceiveValue(results);
-        filePathCallback = null;
-        cameraCaptureUri = null;
+        if (results == null) {
+            deleteCaptureFile();
+        }
+        deliverFile(results);
     }
 
-    @Override
-    public void onBackPressed() {
-        // Let the web app handle back (screen navigation) first.
+    /** Ask the web app to go back one screen; leave the app only from Home or the age screen. */
+    private void handleBack() {
         webView.evaluateJavascript(
-                "(function(){var b=document.querySelector('.screen.active .back-row button')"
-                        + "||document.getElementById('btnPhotoBack');"
-                        + "if(b && b.offsetParent!==null){b.click();return 'handled'}return 'exit'})()",
+                "(function(){return window.hrBack?window.hrBack():'exit'})()",
                 value -> {
                     if (value == null || value.contains("exit")) {
                         finish();
                     }
                 });
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // Only reached on Android 12 and older; 13+ uses the OnBackInvokedCallback above.
+        handleBack();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        webView.onPause(); // web app sees "hidden" and releases the camera
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        webView.onResume();
     }
 
     @Override

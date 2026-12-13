@@ -99,3 +99,42 @@ secure local origin interception for getUserMedia, CAMERA-only permission
 Harvest-Ready.apk built (1.5MB, v3.5.0, minSdk 24, targetSdk 35, debug-signed,
 apksigner v2/v3 verified) via manual aapt2/javac/d8 pipeline (build-apk.sh)
 after Gradle daemon OOM on this VM. Needs physical-device test before release.
+
+## v3.5.1 review fixes (2026-12-12)
+Review: `docs/REVIEW_v3.5.md`. Goal: the app does what it says.
+
+**Verdicts / accuracy**
+- "Check trichomes now" is now **"May be ready — recheck trichomes"** (title "May be ready").
+  Subline says why: recheck to confirm / mostly cloudy, recheck daily / loupe and calendar disagree.
+- Photo-only path: a trichome photo that reads pale/cloudy can no longer give "Ready to harvest";
+  it caps at "May be ready". The early-season conflict check now applies to the photo path too.
+- Conflict rule widened from week 5 to weeks 5–6 (with mostly white/half pistils).
+  Mostly cloudy loupe + early week + white pistils now reads "Getting close" (sugar-leaf warning).
+- Window subline is accurate for each loupe read (cloudy = early window, mix = peak, amber = late end).
+- Verified: all 160 week × pistil × loupe combinations plus 160 photo-only combinations;
+  zero guardrail violations.
+
+**Bugs**
+- Field Guide "Check my plant" button did nothing (called undefined `resetState`). Fixed.
+- Hardware back no longer closes the app from the camera or results screens; the web app owns
+  back per screen (`window.hrBack`), and modals close first.
+- In-app camera restarts when you return to the app instead of showing a dead viewfinder.
+- Storage full: photos are dropped from the oldest checks first, instead of from every check.
+- Results screen now fits 390×844 without scrolling for all verdicts (name + Save on one row,
+  slimmer photo banner). Smaller phones (360×640) still scroll on some screens.
+
+**Android shell**
+- compileSdk/targetSdk 36 (Play requirement since 31 Aug 2026), v3.5.1 / code 351.
+- Back handled with OnBackInvokedCallback on Android 13+ (onBackPressed is not called at target 36).
+- Phone-camera-app fallback writes to app-private cache via a small built-in CaptureProvider:
+  no more photos in the public Gallery / cloud photo sync, no crash on Android 7–9,
+  camera permission requested first, gallery offered if refused.
+- Edge-to-edge (Android 15+): web view padded for status bar, nav bar, cutout and keyboard.
+- WebView paused/resumed with the activity (camera released in background).
+- configChanges covers foldables/split-screen. Manifest `package=` removed (AGP 8 requirement);
+  Gradle wrapper (8.14.3) added; AGP 8.13.0.
+- build-apk.sh: keeps resources.arsc uncompressed (the v3.5.0 APK compressed it, which blocks
+  install on Android 11+) and fails the build if it ever is; reuses a persistent debug key;
+  supports release signing via env vars.
+- The v3.5.0 APK was removed from the package: it was built with the compressed resources.arsc.
+  **v3.5.1 APK must be rebuilt** (Android SDK 36 was not reachable from the review environment).
