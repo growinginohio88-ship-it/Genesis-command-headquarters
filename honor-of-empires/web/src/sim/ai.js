@@ -51,7 +51,13 @@ export function aiGovernmentPriority(civ, resources = {}, atWar = false, govRoll
   const modernPool = govRoll < 0.40 ? ['democratic_republic', 'corporate_directorate', 'constitutional_monarchy'] : govRoll < 0.72 ? ['corporate_directorate', 'vanguard_state', 'democratic_republic'] : ['vanguard_state', 'military_junta', 'constitutional_monarchy'];
   const indPool = govRoll < 0.38 ? ['democratic_republic', 'constitutional_monarchy', 'absolute_monarchy'] : govRoll < 0.70 ? ['constitutional_monarchy', 'vanguard_state', 'military_junta'] : ['vanguard_state', 'military_junta', 'absolute_monarchy'];
   const renPool = govRoll < 0.35 ? ['constitutional_monarchy', 'republic', 'absolute_monarchy'] : ['absolute_monarchy', 'feudal_monarchy', 'republic'];
+  const medRoll = (govRoll * 7) % 1; // decorrelated from the tradition-first threshold below
+  const medPool = medRoll < 0.30 ? ['feudal_monarchy', 'monarchy'] : medRoll < 0.50 ? ['monarchy', 'despotic_empire'] : medRoll < 0.65 ? ['theocracy', 'feudal_monarchy'] : medRoll < 0.80 ? ['city_state', 'republic'] : ['republic', 'monarchy'];
+  const eraPool = civ?.eraId === 'future' ? futurePool : civ?.eraId === 'modern' ? modernPool : civ?.eraId === 'industrial' ? indPool : civ?.eraId === 'renaissance' ? renPool : civ?.eraId === 'medieval' || civ?.eraId === 'iron' ? medPool : [];
   const preferences = [];
+  // Nearly half of all realms follow their own era tradition before their archetype's ideal, so one archetype-favoured
+  // constitution (formerly the republic) no longer takes over the whole world.
+  if (govRoll >= 0.55 && !(stability < 38) && !atWar) preferences.push(...eraPool);
 
   if (archetype === 'religious' && civ?.faith) preferences.push('theocracy', 'feudal_monarchy');
   if (archetype === 'militaristic' || (atWar && (stability < 52 || manpower > gold * 0.35))) preferences.push('military_junta', 'vanguard_state', 'absolute_monarchy');
@@ -453,10 +459,11 @@ export function planAI(s, expectedTurn) {
     }
     // government (Build 2.4: AI adopts era-appropriate governments across all 8 eras)
     if (!civ.isTribe) {
-      const govRoll = jitter('gov-pref');
+      // Stable per nation and era: a nation keeps one constitutional leaning instead of re-rolling it every turn.
+      const govRoll = (hashString(`${civ.rosterId || id}:${civ.eraId}:gov-pref`) % 1000) / 1000;
       const priority = aiGovernmentPriority(civ, { ...st, stability: nationStability(s, id) }, enemiesNow(s, id).length > 0, govRoll);
       const ownedCount = mine.length;
-      const best = priority.find(g => {
+      const legal = priority.filter(g => {
         const G = GOVERNMENT_BY_ID[g];
         if (!G) return false;
         if (G.requires && !knows(s, id, G.requires)) return false;
@@ -464,7 +471,11 @@ export function planAI(s, expectedTurn) {
         if (G.minTerritories && ownedCount < G.minTerritories) return false;
         return true;
       });
-      if (best && civ.government !== best && !(civ.government === 'republic' && ['feudal_monarchy', 'monarchy', 'chiefdom'].includes(best))) {
+      const best = legal[0];
+      // Hysteresis: a government that is still among the nation's top three legal choices is kept, so a passing war
+      // or a dip in stability no longer makes the AI change its constitution every five turns.
+      const settled = legal.slice(0, 3).includes(civ.government);
+      if (best && !settled && civ.government !== best && !(civ.government === 'republic' && ['feudal_monarchy', 'monarchy', 'chiefdom'].includes(best))) {
         emit({ type: 'set_government', govId: best });
       }
     }
@@ -770,8 +781,8 @@ export function planAI(s, expectedTurn) {
       const city = s.cities[a.territoryId];
       if (!city?.siege || city.siege.by !== id || a.order?.assault || a.order?.targetId !== a.territoryId) continue;
       const t = s.territories[a.territoryId];
-      const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
-      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city) }) + 1 + city.level + t.pop / 12;
+      const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: city.garrison });
+      const def = unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: effectiveWalls(city), vs: a.units }) + 1 + city.level + t.pop / 12;
       if ((city.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
     }
     // seafaring: a few galleys for coastal realms; fleets blockade enemy ports in war and guard home waters in peace
@@ -1018,8 +1029,9 @@ export function planAI(s, expectedTurn) {
       const myStr = unitsStrength(s, id, a.units, { attacking: true, siege: true });
       // storm a breached city we are besieging
       if (here?.siege && here.siege.by === id) {
-        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here) }) + 1 + here.level + ht.pop / 12;
-        if ((here.wallHp ?? 100) <= 25 ? myStr > def * 1.1 : myStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
+        const def = unitsStrength(s, ht.owner, here.garrison, { attacking: false, terrainId: ht.id, walls: effectiveWalls(here), vs: a.units }) + 1 + here.level + ht.pop / 12;
+        const stormStr = unitsStrength(s, id, a.units, { attacking: true, siege: true, vs: here.garrison });
+        if ((here.wallHp ?? 100) <= 25 ? stormStr > def * 1.1 : stormStr * 0.75 > def * 1.6) emit({ type: 'assault', armyId: a.id });
         continue;
       }
       let best = null, bestScore = -Infinity;

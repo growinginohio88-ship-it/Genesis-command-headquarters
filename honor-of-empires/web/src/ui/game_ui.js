@@ -83,7 +83,7 @@ import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResourc
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
 import { doomOf, spaceOf, trackHolders, clockDrift, strikeWeapon, hasLaunchComplex, offWorld, techCost, KNOWN_STEP, naturalColonyGrowthTurn, COLONY_UNITS, colonyCapacity, colonyExpeditionCandidates } from '../sim/future.js';
-import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, populationScaleForCiv, unitManpower } from '../sim/effects.js';
+import { strategicIncome, spaceYield, roleShares, supportOf, counterMult, overmatchProfile, overmatchMult, populationScaleForCiv, unitManpower } from '../sim/effects.js';
 import { returnOptions, RETURN_EVENT_TITLES } from '../sim/exile.js';
 /** Population shown as real people: each era lets the same land hold far more (see data/expansion_11.js). */
 const pplN = (k) => k >= 1e6 ? `${(k / 1e6).toFixed(2)}B` : k >= 1000 ? `${(k / 1000).toFixed(1)}M` : `${Math.round(k)}k`;
@@ -1537,12 +1537,15 @@ export class GameUI {
     let advice = '';
     if (foe) {
       const mult = (units, vs) => { const s1 = roleShares(units); let m = 0, n = 0; for (const [r, v] of Object.entries(s1)) { m += counterMult(r, roleShares(vs)) * v; n += v; } return n ? m / n : 1; };
-      const ours = mult(a.units, foe.units), theirs = mult(foe.units, a.units);
+      // Technology overmatch: the share of each force's strength left against the other's age of weapons.
+      const ageMult = (units, vs) => { const prof = overmatchProfile(vs); let m = 0, n = 0; for (const [u, c] of Object.entries(units || {})) { const d = UNIT_BY_ID[u]; if (!d || c <= 0 || d.naval || d.air || d.role === 'support') continue; m += overmatchMult(d, prof) * c; n += c; } return n ? m / n : 1; };
+      const ourAge = ageMult(a.units, foe.units), theirAge = ageMult(foe.units, a.units);
+      const ours = mult(a.units, foe.units) * ourAge, theirs = mult(foe.units, a.units) * theirAge;
       const fs = roleShares(foe.units); const top = Object.entries(fs).sort((x, y) => y[1] - x[1])[0]?.[0];
       const all = availableUnits(st, a.owner); const ids = new Set(all.map(u => u.id));
       const can = new Set(all.filter(u => !(u.upgradesTo && ids.has(u.upgradesTo))).map(u => u.role));
       const answer = top && Object.entries(COUNTER).filter(([r, row]) => (row[top] || 0) >= 0.4 && can.has(r)).map(([r]) => ROLES[r]?.name).filter(Boolean);
-      advice = `<dt>MATCHUP</dt><dd>vs ${esc(st.civilizations[foe.owner].displayName)}: <span class="${ours >= theirs ? 'good' : 'bad'}">your mix ×${ours.toFixed(2)}, theirs ×${theirs.toFixed(2)}</span>${answer?.length && ours < theirs ? ` · they field mostly ${ROLES[top]?.name}; bring ${answer.join(' or ')}` : ''}</dd>`;
+      advice = `<dt>MATCHUP</dt><dd>vs ${esc(st.civilizations[foe.owner].displayName)}: <span class="${ours >= theirs ? 'good' : 'bad'}">your mix ×${ours.toFixed(2)}, theirs ×${theirs.toFixed(2)}</span>${answer?.length && ours < theirs ? ` · they field mostly ${ROLES[top]?.name}; bring ${answer.join(' or ')}` : ''}${ourAge < 0.95 ? ` · <span class="bad">outgunned by newer weapons (×${ourAge.toFixed(2)}); upgrade, recruit newer troops or fight from walls and rough ground</span>` : theirAge < 0.95 ? ` · <span class="good">your newer weapons outclass theirs (×${theirAge.toFixed(2)})</span>` : ''}</dd>`;
     }
     return `<dl class="kv"><dt>MAKE-UP</dt><dd>${roles || '—'}</dd>${buffs ? `<dt>SUPPORT</dt><dd>${buffs}</dd>` : ''}${advice}</dl>`;
   }
@@ -1814,7 +1817,8 @@ export class GameUI {
       const action = immediate
         ? `data-engage-tactic="${esc(army.id)}" data-tactic="${id}"`
         : `data-a="order" data-o='${esc(JSON.stringify(order))}'`;
-      byGroup.get(name).push(`<span class="tactic-action"><button class="act sm ${current === id ? 'primary' : ''}" ${action} ${allowed === true ? '' : 'disabled'}>${esc(tactic.name)}</button>${optionHelp(tactic.name, tactic.text, allowed !== true && allowed)}</span>`);
+      const selected = current === id && allowed === true;
+      byGroup.get(name).push(`<span class="tactic-action"><button class="act sm ${selected ? 'primary' : ''}" aria-pressed="${selected}" ${action} ${allowed === true ? '' : 'disabled'}>${esc(tactic.name)}</button>${optionHelp(tactic.name, tactic.text, allowed !== true && allowed)}</span>`);
     }
     return [...byGroup].map(([name, buttons]) => `<details class="tactic-group"><summary>${name}</summary><div class="acts">${buttons.join('')}</div></details>`).join('');
   }
@@ -3273,13 +3277,24 @@ export class GameUI {
       <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
+    // Changing a standing order must not throw the player back to the top.
+    const reopenAtCurrentPosition = () => {
+      const panel = m.querySelector('.engagement-modal');
+      const scrollTop = panel?.scrollTop || 0;
+      const expanded = Array.from(panel?.querySelectorAll('details') || [], el => el.open);
+      m.remove(); this.refresh(); this.openEngagementModal(engagementKey);
+      const next = Array.from(document.querySelectorAll('.engagement-modal')).at(-1);
+      if (!next) return;
+      Array.from(next.querySelectorAll('details')).forEach((el, i) => { if (expanded[i] !== undefined) el.open = expanded[i]; });
+      next.scrollTop = scrollTop;
+    };
     m.addEventListener('click', e => {
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
         const res = this.s.commitImmediate(draft => { const result=setArmyBattlePlan(draft,pid,armyId,planId); if(result.ok) draft.armies[armyId].battleControl='command'; return result; });
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
-        m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
+        reopenAtCurrentPosition(); return;
       }
       const tacticButton = e.target.closest('[data-engage-tactic]');
       if (tacticButton) {
@@ -3293,7 +3308,7 @@ export class GameUI {
           return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
         });
         this.toast(res.summary || res.reason, !res.ok);
-        m.remove(); this.refresh(); this.openEngagementModal(engagementKey); return;
+        reopenAtCurrentPosition(); return;
       }
       const manage = e.target.closest('[data-engage-manage]');
       if (manage) { const id = manage.dataset.engageManage; m.remove(); this.openArmyDetailsModal(id); return; }
