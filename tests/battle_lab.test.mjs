@@ -92,3 +92,22 @@ test('precision air sorties reduce actual aircraft and power without deleting en
  assert.ok(lab.outcome);assert.ok(last<start);
  for(const h of lab.roundHistory){assert.equal(h.report.attackerLost,h.losses.blue.round);assert.equal(h.report.defenderLost,h.losses.red.round);}
 });
+
+test('WO031: independently fitted modern forces use real campaign combat strength and orbital presence',()=>{
+ const settings={era:'modern',domain:'land',seed:31031,attacker:{main_battle_tank:6},defender:{main_battle_tank:6}};
+ const standard=createBattleLab(settings);
+ const improved=createBattleLab({...settings,attackerRefits:'all'});
+ assert.ok(improved.state.civilizations[improved.playerId].modernization.includes('armor_radio'));
+ assert.ok(improved.state.civilizations[improved.playerId].modernization.includes('orb_satellites'));
+ assert.equal(improved.state.civilizations[improved.enemyId].modernization?.length||0,0);
+ stepBattleLab(standard);stepBattleLab(improved);
+ const a=standard.roundHistory.at(-1).trace,b=improved.roundHistory.at(-1).trace;
+ assert.ok(a&&b);assert.ok(b.attackerStrength>a.attackerStrength);
+ assert.ok(b.attackerOrbitalPower>0);assert.ok(b.attackerOrbit>1&&b.defenderOrbit<1);
+});
+test('WO031: the lab cannot fit later technology or skip refit prerequisites',()=>{
+ const ancient=createBattleLab({era:'ancient',domain:'land',attackerRefits:'all'});
+ assert.equal(ancient.state.civilizations[ancient.playerId].modernization?.length||0,0);
+ assert.throws(()=>createBattleLab({era:'ancient',domain:'land',attackerRefits:['armor_radio']}),/unavailable/);
+ assert.throws(()=>createBattleLab({era:'modern',domain:'land',attackerRefits:['armor_sloped']}),/unavailable/);
+});
