@@ -1,3 +1,4 @@
+import { battleFormationSnapshot } from './battle_formation_snapshot.js';
 import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
 import { stabilityBreakdown } from './administration.js';
@@ -1579,6 +1580,8 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const intensity = engagementPhaseIntensity(phase);
   const commanded = prepareBattleRound(s, engagement, att, def, phase, tacticMult);
   const attBefore = countArmiesMen(att), defBefore = countArmiesMen(def);
+  const showRound=aCiv===s.playerCivilizationId||dCiv===s.playerCivilizationId;
+  const beforeFormation=showRound?{blue:battleFormationSnapshot(att),red:battleFormationSnapshot(def)}:null;
   const au = merge(att), du = merge(def);
   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
@@ -1664,6 +1667,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     attackerPlans: plans(att), defenderPlans: plans(def), attackerTactics: tacticIds(att), defenderTactics: tacticIds(def),
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
   };
+  if(beforeFormation)engagement.lastFormationRound={round:engagement.rounds,before:beforeFormation,after:{blue:battleFormationSnapshot(att),red:battleFormationSnapshot(def)}};
   logBattleRound(engagement, roundEntry);
   if(s.battleLabTrace){s.battleLabTrace.round={...structuredClone(roundEntry),attackerStrength:Math.round(aS),defenderStrength:Math.round(dS)};}
   // The assessment weighs the whole cycle, so its pressure is tallied here rather than read back from the bounded log.
