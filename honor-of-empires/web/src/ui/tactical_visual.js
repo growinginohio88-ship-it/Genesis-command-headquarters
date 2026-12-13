@@ -89,11 +89,11 @@ function fieldPiece(type,units,state,x,y,dir,color,naval){
 }
 const shot=(x,y,tx,ty,color,motion,delay,arc=false)=>{
  const path=arc?'M'+x+' '+y+' Q'+((x+tx)/2)+' '+(Math.min(y,ty)-45)+' '+tx+' '+ty:'M'+x+' '+y+' L'+tx+' '+ty;
- return motion?'<g><circle r="2.4" fill="'+color+'"><animateMotion path="'+path+'" begin="'+delay+'s" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="'+tx+'" cy="'+ty+'" r="4" fill="'+color+'" opacity="0"><animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.86;0.94;1" begin="'+delay+'s" dur="1.6s" repeatCount="indefinite"/></circle></g>':'<path d="'+path+'" stroke="'+color+'" stroke-width="1.2" opacity=".35" stroke-dasharray="5 6" fill="none"/>';
+ return motion?'<g><circle r="2.4" fill="'+color+'"><animateMotion path="'+path+'" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle><circle cx="'+tx+'" cy="'+ty+'" r="4" fill="'+color+'" opacity="0"><animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.86;0.94;1" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle></g>':'<path d="'+path+'" stroke="'+color+'" stroke-width="1.2" opacity=".35" stroke-dasharray="5 6" fill="none"/>';
 };
 const flight=(type,dir,y,color,motion)=>{
  const x=dir>0?75:565,dx=dir>0?485:-485;
- return '<g>'+(motion?'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+dx+' 0" dur="4s" repeatCount="indefinite"/>':'')+shape(type,x,y,dir,color,.62)+'</g>';
+ return '<g>'+(motion?'<animateTransform attributeName="transform" type="translate" from="0 0" to="'+dx+' 0" dur="4s" repeatCount="2"/>':'')+shape(type,x,y,dir,color,.62)+'</g>';
 };
 function terrain(domain,trench=0){
  if(domain==='orbital')return '<rect width="640" height="210" fill="#141f30"/><path d="M0 180Q320 75 640 180V210H0Z" fill="#385569"/><path d="M0 180Q320 75 640 180" stroke="#83b8c4" stroke-width="2" fill="none"/>'+Array.from({length:22},(_,i)=>'<circle cx="'+((i*79+17)%640)+'" cy="'+((i*31+13)%130)+'" r="'+(i%3===0?1.3:.6)+'" fill="#b6ccd5" opacity=".55"/>').join('');
@@ -105,7 +105,10 @@ function wrap(content,domain){
  return '<div class="hoe-tactical-visual" style="overflow:hidden;border:1px solid #8e7953;border-radius:8px;margin:10px 0;background:#222a2e"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" style="display:block;width:100%;height:auto;max-height:220px" role="img" aria-label="'+safe(domain)+' combat schematic">'+content+'<path d="M319 88V198" stroke="#dbc896" stroke-dasharray="4 7" opacity=".35"/><rect x="0" y="0" width="640" height="30" fill="#1b252c" opacity=".87"/><text x="18" y="20" fill="#dbcba6" font-size="12" font-family="system-ui" font-weight="bold">ATTACKER</text><text x="622" y="20" text-anchor="end" fill="#dbcba6" font-size="12" font-family="system-ui" font-weight="bold">DEFENDER</text></svg></div>';
 }
 export function renderTacticalVisual(state,engagement,attackers,defenders,motion=true){
- const naval=!!engagement.naval,domain=naval?'naval':'land',cue=engagement.visualCues||{},r=engagement.lastRound||{};
+ const naval=!!engagement.naval,domain=naval?'naval':'land',r=engagement.lastRound||{};
+ const tile=state.territories?.[engagement.territoryId];
+ const trenchLevel=!naval&&tile?.owner===engagement.defenderId?Math.max(0,Math.min(3,Number(tile.fieldWorks?.trenches)||0)):0;
+ const cue={...(engagement.visualCues||{}),trenches:trenchLevel};
  const aUnits=legalFieldUnits(state,attackers,naval),dUnits=legalFieldUnits(state,defenders,naval);
  const a=formation(aUnits,naval),d=formation(dUnits,naval);
  const colors=['#c5a66d','#b2c0c3'];const civs=state.civilizations||{};const eras=[civs[engagement.attackerId]?.eraId,civs[engagement.defenderId]?.eraId,...[...(attackers||[]),...(defenders||[])].map(a=>civs[a.owner]?.eraId)].filter(Boolean).map(canonEra);const era=eras.sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'ancient';const meta=engagement.territoryId?MAP.byId.get(engagement.territoryId):null;let content=terrain(domain,cue.trenches||0)+backdrop(domain,era,meta?.coastal?'coastal':meta?.terrain,!!(naval&&state.cities?.[engagement.territoryId]?.buildings?.some(b=>/harbor|shipyard|dockyard/.test(b))))+(!naval?fortifications(cue):'');
@@ -132,8 +135,10 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
      const muzzle={bow:16,rifle:18,artillery:22,armor:22,walker:24,warship:31}[own[i]]||16;
      return shot(p.x+dir*muzzle*(naval?1.3:1.5),p.y-6,target.x,target.y,color,motion,delay,['bow','artillery'].includes(own[i]));
    };
-   content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
-   content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+   if(r.phase){
+     content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
+     content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+   }
  }
  if(r.phase){
    const losses=[Number(r.attackerLost)||0,Number(r.defenderLost)||0];
