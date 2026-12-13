@@ -338,7 +338,7 @@ export function recruitCandidate(state, civId, serial = null) {
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
-  const dna = selectPortraitDNA(gp, aliveOf(state,civId), state.meta?.seed, state.turn);
+  const dna = selectPortraitDNA(gp, BATCH?.state === state ? (BATCH.gp.get(civId) || []) : Object.values(state.greatPeople || {}), state.meta?.seed, state.turn);
   if(dna) gp.portraitDNA = dna;
   state.greatPeople[id] = gp;
   if (BATCH?.state === state) { if (!BATCH.gp.has(civId)) BATCH.gp.set(civId, []); BATCH.gp.get(civId).push(gp); }
