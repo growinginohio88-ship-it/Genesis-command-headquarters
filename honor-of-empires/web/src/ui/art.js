@@ -1,6 +1,6 @@
 import { detailedCharge, clothFinish } from './phase101_art.js';
 import { NATIONAL_CARD_PATHS } from './national_card_manifest.js';
-import { unitRankBadgeSvg, weaponArmorBadgesSvg } from './rank_badges.js';
+import { rankDisplay, weaponArmorBadgesSvg } from './rank_badges.js';
 import { forgedPortraitFor, uniquePlateStyle } from './portrait_forge.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 export { forgedPortraitFor, uniquePlateStyle };
@@ -740,7 +740,7 @@ export function armyUnitStripHtml(units, civ, unitById, uniqueFn, army = null, m
     const eqHtml = (eqW > 0 || eqA > 0)
       ? `<span class="au-eq">${weaponArmorBadgesSvg(eqW, eqA)}</span>`
       : '';
-    const xpHtml = `<span class="au-xp">${unitRankBadgeSvg(rk.rank, civ?.eraId || 'ancient', civ?.cultureId || '')}</span>`;
+    const xpHtml = `<span class="au-xp">${rankDisplay('troop',rk.rank+1,civ||{},u.naval?'navy':u.air?'air':'army')}</span>`;
     const maxMen = menPerUnitFn && !u.naval ? cnt * menPerUnitFn(uid) : null;
     const curMen = maxMen != null ? Math.round(maxMen * hp) : null;
     const menTxt = curMen != null ? `${curMen >= 1000 ? (curMen / 1000).toFixed(1) + 'k' : curMen}` : `×${cnt}`;

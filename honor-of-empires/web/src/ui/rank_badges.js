@@ -1,162 +1,67 @@
-/**
- * Honor of Empires — Build 2.9 Military Rank Insignia & Rome: Total War Upgrade Badges
- *  - Commanders: 10 Ranks (1–5 Silver Stars -> 1–5 Gold Stars)
- *  - Units: 10 Advancements by Era & Culture (US Military Ranks starting from Private in Modern/Industrial/Future)
- *  - Weapon & Armor Upgrades: Rome: Total War–style Bronze / Silver / Gold Sword & Shield icons
- */
-
-const UNIT_RANK_LADDERS = {
-  us_modern: [
-    'Private',
-    'Private First Class',
-    'Corporal',
-    'Sergeant',
-    'Staff Sergeant',
-    'Sergeant First Class',
-    'Master Sergeant',
-    'First Sergeant',
-    'Sergeant Major',
-    'Command Sergeant Major',
-  ],
-  roman: [
-    'Tiro',
-    'Miles',
-    'Immunis',
-    'Tesserarius',
-    'Optio',
-    'Signifer',
-    'Aquilifer',
-    'Centurio',
-    'Primus Pilus',
-    'Praefectus Castrorum',
-  ],
-  greek: [
-    'Neos',
-    'Hoplites',
-    'Enomotarches',
-    'Pentekonter',
-    'Lochagos',
-    'Taxiarchos',
-    'Chiliarchos',
-    'Polemarchos',
-    'Strategos',
-    'Hegemon',
-  ],
-  east_asian: [
-    'Ashigaru',
-    'Kogashira',
-    'Kumigashira',
-    'Monogashira',
-    'Samurai',
-    'Hatamoto',
-    'Bugyō',
-    'Karō',
-    'Taishō',
-    "Shōgun's Guard",
-  ],
-  medieval: [
-    'Levy',
-    'Footman',
-    'Yeoman',
-    'Man-at-Arms',
-    'Serjeant',
-    'Squire',
-    'Banneret',
-    'Knight',
-    'Paladin',
-    "Marshal's Guard",
-  ],
-  renaissance: [
-    'Recruit',
-    'Fusilier',
-    'Corporal',
-    'Sergeant',
-    'Colour Sergeant',
-    'Grenadier',
-    'Ensign',
-    'Lieutenant',
-    'Captain',
-    'Old Guard',
-  ],
-  ancient: [
-    'Tribesman',
-    'Spearman',
-    'Skirmisher',
-    'Shieldbearer',
-    'Raider',
-    'Veteran',
-    'Champion',
-    "Chief's Guard",
-    'Hero',
-    'Immortal',
-  ],
+import { militaryRankTitle, rankCulture, rankTrackFor } from '../data/military_ranks.js';
+/** Original scalable heraldic plates. Cultural motifs are stylized game art, not official historical insignia. */
+const crest={
+ nile:'<path d="M10 9 Q15 2 20 9 Q25 2 30 9 L24 13 20 11 16 13Z"/><circle cx="20" cy="5" r="2"/>',
+ mesopotamian:'<path d="M20 2 23 7 30 7 25 11 26 16 20 13 14 16 15 11 10 7 17 7Z"/>',
+ levantine:'<path d="M20 2V14 M10 8Q12 15 20 15Q28 15 30 8 M15 5H25" fill="none" stroke-width="2"/>',
+ anatolian:'<path d="M13 3 Q8 12 20 15 Q32 12 27 3 L24 9 20 11 16 9Z"/>',
+ aegean:'<path d="M11 13Q11 3 20 3Q29 3 29 13L24 11V7H16V11Z"/><path d="M15 3Q20 0 25 3" fill="none" stroke-width="2"/>',
+ italic:'<path d="M20 5 8 2 11 8 17 10 15 13 20 15 25 13 23 10 29 8 32 2Z"/><path d="M20 4V1" stroke-width="2"/>',
+ iberian:'<path d="M20 2 30 7 27 13 20 16 13 13 10 7Z"/><path d="M15 9H25 M20 4V14" fill="none" stroke="#18202a" stroke-width="1.5"/>',
+ berber:'<path d="M20 2 24 8 30 8 24 12 20 16 16 12 10 8 16 8Z"/><circle cx="20" cy="9" r="2" fill="#18202a"/>',
+ celtic:'<path d="M20 8Q9 -1 10 8Q10 13 20 8Q20 -1 26 4Q32 12 20 8Q20 17 14 14Q10 10 20 8" fill="none" stroke-width="2.5"/>',
+ germanic:'<path d="M9 4 16 7 20 2 24 7 31 4 27 13 20 10 13 13Z"/>',
+ balkan:'<path d="M12 13 12 5 20 2 28 5 28 13 20 10Z"/><path d="M20 3V14" stroke="#18202a" stroke-width="1.5"/>',
+ steppe:'<path d="M10 13 13 7 20 5 23 2 29 5 30 9 25 9 23 13 18 10 15 13Z"/>',
+ iranian:'<circle cx="20" cy="8" r="4"/><path d="M20 1V3 M20 13V15 M11 8H14 M26 8H29 M13 2 16 5 M24 11 27 14 M27 2 24 5 M16 11 13 14" fill="none" stroke-width="2"/>',
+ indic:'<circle cx="20" cy="8" r="6" fill="none" stroke-width="2"/><path d="M20 2V14 M14 8H26 M16 4 24 12 M24 4 16 12" fill="none" stroke-width="1.4"/>',
+ sinitic:'<path d="M10 10Q10 3 19 5L25 2 30 5 25 8 27 12 20 15 18 11 12 13Z"/><circle cx="25" cy="5" r="1" fill="#18202a"/>',
+ east_asian:'<circle cx="20" cy="8" r="6" fill="none" stroke-width="1.8"/><path d="M20 3Q27 8 20 13Q13 8 20 3Z M15 8H25" fill="none" stroke-width="1.8"/>',
+ austronesian:'<path d="M10 11Q20 17 30 11L25 14H15Z M20 2V12 M20 2 28 10H20Z"/>',
+ bantu:'<path d="M20 2 25 5 27 10 20 16 13 10 15 5Z"/><path d="M11 3 29 15 M29 3 11 15" fill="none" stroke-width="1.5"/>',
+ mesoamerican:'<path d="M10 12 11 5 16 5 16 2 24 2 24 5 29 5 30 12 25 14 20 10 15 14Z"/><circle cx="20" cy="6" r="2" fill="#18202a"/>',
+ andean:'<path d="M10 2H15V6H18V2H22V6H25V2H30V9H25V13H15V9H10Z"/>',
+ american:'<path d="M20 1 24 5 22 12 18 16 16 10 18 4Z M16 13 24 3" stroke-width="1"/>',
+ arctic:'<path d="M20 1V15 M13 4 27 12 M27 4 13 12 M16 2 20 5 24 2 M16 14 20 11 24 14" fill="none" stroke-width="1.7"/>',
+ oceanian:'<path d="M9 13Q15 2 20 10Q25 2 31 13Q25 9 20 15Q15 9 9 13Z"/>',
+ woodland:'<path d="M20 1 12 11H17L14 15H26L23 11H28Z"/>',
+ mountain:'<path d="M8 14 17 2 22 9 26 5 32 14Z"/>',
+ plains:'<path d="M10 12Q20 2 30 12L23 11 20 15 17 11Z"/>',
+ coastal:'<path d="M8 10Q14 3 20 10Q26 17 32 10 M10 14Q15 9 20 14Q25 18 30 14" fill="none" stroke-width="2"/>',
+ desert:'<path d="M20 2A6 6 0 1 0 26 11A7 7 0 0 1 20 2Z"/>'
 };
-
-export function unitRankTitle(rank = 0, eraId = 'ancient', cultureId = '') {
-  const r = Math.max(0, Math.min(9, Math.floor(rank || 0)));
-  if (['industrial', 'modern', 'future'].includes(eraId)) return UNIT_RANK_LADDERS.us_modern[r];
-  const c = String(cultureId || '').toLowerCase();
-  if (eraId === 'iron' && (c.includes('italic') || c.includes('roman'))) return UNIT_RANK_LADDERS.roman[r];
-  if ((eraId === 'bronze' || eraId === 'iron') && (c.includes('aegean') || c.includes('greek'))) return UNIT_RANK_LADDERS.greek[r];
-  if (c.includes('japan') || c.includes('sinic') || c.includes('east_asia')) return UNIT_RANK_LADDERS.east_asian[r];
-  if (eraId === 'renaissance') return UNIT_RANK_LADDERS.renaissance[r];
-  if (eraId === 'medieval') return UNIT_RANK_LADDERS.medieval[r];
-  return UNIT_RANK_LADDERS.ancient[r];
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(n)=>Math.max(1,Math.min(10,Math.floor(Number(n)||1)));
+const civOf=(era,culture)=>typeof era==='object'&&era?era:{eraId:era||'ancient',cultureId:culture||''};
+export function commanderRankFromGp(gp){return clamp(gp?.commanderRank||1+Math.floor((gp?.xp||0)/2));}
+export function unitRankTitle(rank=0,era='ancient',culture='',branch='army'){return militaryRankTitle('troop',clamp(Number(rank)+1),civOf(era,culture),branch);}
+export function commanderRankTitle(rank=1,civ={},branch='army'){return militaryRankTitle('commander',clamp(rank),civ,branch);}
+export function officerRankTitle(rank=1,civ={},branch='army'){return militaryRankTitle('officer',clamp(rank),civ,branch);}
+function star(x,y,r){return '<polygon points="'+Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,k=i%2?r*.43:r;return (x+Math.cos(a)*k).toFixed(2)+','+(y+Math.sin(a)*k).toFixed(2)}).join(' ')+'"/>';}
+function plate(track,level,civ,branch){
+ const n=clamp(level),family=rankCulture(civ.cultureId),era=civ.eraId||'ancient',late=['industrial','world_wars','modern','future'].includes(era);
+ const gold=track==='troop'?n>=8:n>=6,silver=track==='troop'?n>=5:!gold;
+ const metal=gold?'#f1c45e':silver?'#d5e1ef':'#d59a64',hi=gold?'#fff0aa':silver?'#fff':'#ffd3a5',dark=gold?'#75501d':silver?'#627184':'#784322';
+ const bg=branch==='navy'?'#102c48':branch==='air'?'#253b4c':track==='commander'?'#502329':track==='officer'?'#26354a':'#29332d';
+ const shape=era==='future'?'M3 5 10 1H30L37 5V32L30 39H10L3 32Z':late?'M3 2H37V34L20 39 3 34Z':era==='medieval'||era==='renaissance'?'M3 2H37V23Q37 34 20 39Q3 34 3 23Z':'M20 1Q37 1 37 17V28Q37 36 20 39Q3 36 3 28V17Q3 1 20 1Z';
+ const count=track==='troop'?(n<=4?n:n<=7?n-4:n-7):(n-1)%5+1;
+ let grades='';
+ for(let i=0;i<count;i++){
+  const x=20+(i-(count-1)/2)*6;
+  if(track==='commander')grades+=star(x,25,3.2);
+  else if(track==='officer')grades+='<path d="M'+x+' 21 l2.8 4 -2.8 4 -2.8 -4Z"/>';
+  else grades+='<path d="M'+(x-2.3)+' 26 l2.3 -3 2.3 3 -2.3 -1Z"/>';
+ }
+ const mark=branch==='navy'?'<path d="M20 2V15 M14 7H26 M10 10Q12 16 20 16Q28 16 30 10" stroke-width="2" fill="none"/>':branch==='air'?'<path d="M7 7 17 9 20 4 23 9 33 7 27 14 20 12 13 14Z"/>':crest[family]||crest.woodland;
+ const label=militaryRankTitle(track,n,civ,branch);
+ const trim=era==='future'?'<path d="M7 6H12M28 6H33M7 31H12M28 31H33" stroke-width="2"/>':era==='renaissance'?'<path d="M7 17Q3 25 12 32M33 17Q37 25 28 32" stroke-width="1.2" fill="none"/>':late?'<path d="M6 5H34M6 7H34" stroke-width=".8"/>':'<path d="M7 18H33" stroke-width=".8"/>';
+ return '<svg class="rank-svg '+(track==='troop'?'unit-rank':track==='officer'?'officer-rank':'cmd-rank')+'" viewBox="0 0 40 40" width="34" height="34" role="img" aria-label="'+esc(label)+'" data-rank-track="'+track+'" data-rank-level="'+n+'" data-rank-culture="'+esc(family)+'" data-rank-era="'+esc(era)+'"><title>'+esc(label)+' · '+n+'/10</title><path d="'+shape+'" fill="'+bg+'" stroke="'+dark+'" stroke-width="2.5"/><path d="'+shape+'" transform="translate(2 2) scale(.9)" fill="none" stroke="'+metal+'" stroke-width="1.2"/><g fill="'+metal+'" stroke="'+hi+'" stroke-width=".55">'+mark+trim+'</g><path d="M8 20H32" stroke="'+dark+'" stroke-width="1.5"/><g fill="'+metal+'" stroke="'+hi+'" stroke-width=".5">'+grades+'</g><text x="20" y="35" text-anchor="middle" font-family="system-ui,sans-serif" font-size="7" font-weight="800" fill="'+hi+'">'+n+'</text></svg>';
 }
-
-export function commanderRankFromGp(gp) {
-  if (!gp) return 1;
-  if (gp.commanderRank) return Math.max(1, Math.min(10, Math.floor(gp.commanderRank)));
-  const xp = gp.xp || 0;
-  return Math.max(1, Math.min(10, 1 + Math.floor(xp / 2)));
-}
-
-export function commanderRankTitle(rank = 1) {
-  const r = Math.max(1, Math.min(10, Math.floor(rank || 1)));
-  if (r <= 5) return `${r}-Star Silver General`;
-  return `${r - 5}-Star Gold General`;
-}
-
-/** 10-Rank Commander Badge: 1–5 Silver Stars, then 1–5 Gold Stars */
-export function commanderRankBadgeSvg(rank = 1) {
-  const r = Math.max(1, Math.min(10, Math.floor(rank || 1)));
-  const isGold = r > 5;
-  const count = isGold ? r - 5 : r;
-  const fill = isGold ? '#ffd447' : '#dde6f0';
-  const stroke = isGold ? '#7a4d00' : '#4a5568';
-  const bg = isGold ? '#5a1418' : '#1e293b';
-  const border = isGold ? '#e5b842' : '#94a3b8';
-  const w = 10 + count * 11;
-  let stars = '';
-  for (let i = 0; i < count; i++) {
-    const cx = 10 + i * 11;
-    stars += `<polygon points="${cx},3 ${cx + 1.5},6.5 ${cx + 5},6.8 ${cx + 2.3},9.1 ${cx + 3.1},12.6 ${cx},10.7 ${cx - 3.1},12.6 ${cx - 2.3},9.1 ${cx - 5},6.8 ${cx - 1.5},6.5" fill="${fill}" stroke="${stroke}" stroke-width="0.6"/>`;
-  }
-  return `<svg class="rank-svg cmd-rank" width="${w}" height="16" viewBox="0 0 ${w} 16" title="${commanderRankTitle(r)}" aria-label="${commanderRankTitle(r)}"><rect x="0.6" y="0.6" width="${w - 1.2}" height="14.8" rx="3" fill="${bg}" stroke="${border}" stroke-width="1"/>${stars}</svg>`;
-}
-
-/** 10-Rank Unit Chevron Insignia SVG (Private E-1 through Command Sergeant Major E-10) */
-export function unitRankBadgeSvg(rank = 0, eraId = 'ancient', cultureId = '') {
-  const r = Math.max(0, Math.min(9, Math.floor(rank || 0)));
-  const title = unitRankTitle(r, eraId, cultureId);
-  const chevCount = r === 0 ? 1 : r <= 2 ? r + 1 : 3;
-  const rockers = r <= 2 ? 0 : Math.min(3, r - 2);
-  const color = r >= 7 ? '#ffd447' : r >= 4 ? '#dbe4ee' : '#cd8b4a';
-  const bg = r >= 7 ? '#3d1c12' : '#1b2230';
-  let paths = '';
-  for (let i = 0; i < chevCount; i++) {
-    const y = 7.5 - i * 2.3;
-    paths += `<polyline points="3,${y + 2.4} 9,${y} 15,${y + 2.4}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  }
-  for (let j = 0; j < rockers; j++) {
-    const y = 10.5 + j * 2.0;
-    paths += `<path d="M 3.5 ${y} Q 9 ${y + 2.2} 14.5 ${y}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`;
-  }
-  if (r === 7) paths += `<polygon points="9,8.3 10.7,9.8 9,11.3 7.3,9.8" fill="${color}"/>`;
-  if (r >= 8) paths += `<circle cx="9" cy="9.8" r="${r === 9 ? 1.9 : 1.4}" fill="${color}"/>`;
-  return `<svg class="rank-svg unit-rank" width="18" height="18" viewBox="0 0 18 18" title="Rank ${r + 1}/10: ${title}" aria-label="${title}"><rect x="0.7" y="0.7" width="16.6" height="16.6" rx="3" fill="${bg}" stroke="${color}" stroke-width="0.9"/>${paths}</svg>`;
-}
-
+export function unitRankBadgeSvg(rank=0,era='ancient',culture='',branch='army'){return plate('troop',clamp(Number(rank)+1),civOf(era,culture),branch);}
+export function commanderRankBadgeSvg(rank=1,civ={},branch='army'){return plate('commander',rank,civ,branch);}
+export function officerRankBadgeSvg(rank=1,civ={},branch='army'){return plate('officer',rank,civ,branch);}
+export function rankDisplay(track,level,civ={},branch='army'){const n=clamp(level),title=militaryRankTitle(track,n,civ,branch);return '<span class="military-rank military-rank-'+track+'" title="'+esc(title)+' · Rank '+n+'/10">'+plate(track,n,civ,branch)+'<span class="military-rank-title">'+esc(title)+'</span></span>';}
+export function personRankDisplay(gp,civ={},branch='army',track=rankTrackFor(gp)){return gp?rankDisplay(track,commanderRankFromGp(gp),civ,branch):'';}
 const TIER_PAL = {
   1: { name: 'Bronze', fill: '#cd7f32', hi: '#f1b271', stroke: '#59310c' },
   2: { name: 'Silver', fill: '#cfd8e3', hi: '#ffffff', stroke: '#4a5568' },

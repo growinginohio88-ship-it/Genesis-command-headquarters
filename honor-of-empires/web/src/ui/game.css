@@ -1412,3 +1412,23 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 .phase104-armory-units{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.phase104-armory-units>div{display:grid;justify-items:center;min-width:90px;max-width:120px;text-align:center;padding:4px;border:1px solid var(--p7-edge);border-radius:4px;font-size:12px}.phase104-armory-units img{width:82px;height:55px;object-fit:contain}
 .phase104-dip-category{width:30px;height:30px;vertical-align:middle;object-fit:contain;margin-right:5px}.phase104-dossier .phase104-leader{width:60px;height:76px;object-fit:cover;border:1px solid var(--p7-edge)}
 .phase104-territory-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.phase104-territory-stats>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;border:1px solid var(--p7-edge);border-radius:4px;padding:6px}.phase104-territory-stats>div b{grid-column:2;font-size:15px}
+
+/* 10.4.032–033: rank labels are real text, not a tooltip or a color-only signal. */
+.military-rank{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;vertical-align:middle;max-width:100%;min-width:0;text-align:center;font-weight:700;line-height:1.1}
+.military-rank .rank-svg{display:block;flex:none;width:34px;height:34px;filter:drop-shadow(0 1px 1px #0008)}
+.military-rank-title{display:block;font-size:11px;white-space:normal;overflow-wrap:normal;color:inherit;line-height:1.15}
+#game .mc-row .military-rank{position:absolute;z-index:4;left:1px;right:1px;top:1px;gap:0;background:#111b26df;border:1px solid #a58a56;border-radius:3px;padding:1px;color:#fff;pointer-events:none}
+#game .mc-row .military-rank .rank-svg{width:22px;height:22px}
+#game .mc-row .military-rank-title{font-size:clamp(8px,1.25vw,11px);line-height:1;overflow-wrap:anywhere;text-shadow:0 1px #000}
+#game .mc-row>button{position:relative}
+#game .mc-row .mc-slot:has(.military-rank){min-height:70px}
+#game .mc-row>button:has(.military-rank){min-height:70px}
+.au-card{min-height:90px}
+.au-xp{left:2px;right:auto;top:2px;max-width:calc(100% - 4px);padding:2px;background:#131b25e8;color:#fff}
+.au-xp .military-rank .rank-svg{width:24px;height:24px}
+.au-xp .military-rank-title{font-size:9px;overflow-wrap:anywhere}
+#game .roster-unit .military-rank,#game .roster-officer .military-rank,#game .phase104-armory .military-rank{color:var(--p7-ink,#25201a);padding:3px 4px}
+#game .phase6-army-name .military-rank{align-items:center;flex-direction:row;gap:4px;max-width:100%;text-align:left}
+#game .phase6-army-name .military-rank .rank-svg{width:23px;height:23px}
+#game .phase6-army-name .military-rank-title{font-size:10px}
+#game .eng-army .military-rank{color:#fff}
