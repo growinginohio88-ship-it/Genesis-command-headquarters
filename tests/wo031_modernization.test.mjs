@@ -117,7 +117,7 @@ test('WO031: fleet tactics are era legal, share-driven and available to delegate
  const s=small(),fleet={id:'fleet',owner:'c',units:{submarine:4},auto:true};
  s.civilizations.c.eraId='industrial';
  const industrial=tacticsFor(s,fleet).map(([id])=>id).sort();
- assert.deepEqual(industrial,['asw_hunt','escort_screen','standoff_fire','wolfpack']);
+ assert.deepEqual(industrial,['asw_hunt','carrier_strike','escort_screen','standoff_fire','wolfpack']);
  s.civilizations.c.eraId='modern';assert.equal(tacticsFor(s,fleet).length,6);
  near(tacticMult('wolfpack',null,fleet.units,false),1.3);
  near(tacticMult('wolfpack',null,{submarine:1,fleet_carrier_i:1},false),1.15);
