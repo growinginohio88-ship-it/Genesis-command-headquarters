@@ -67,7 +67,8 @@ import { syncShares, shiftFaith, shareOf as faithShareOf, setFaithWhole } from '
 import { SHARES } from '../data/religion_r07.js';
 export { armyPower } from './legacy_score.js';
 
-import { tacticEligibility, tacticsFor } from './tactics.js';
+import { tacticEligibility, tacticsFor, builtTrenchLevel } from './tactics.js';
+import { trenchProtectionFactor } from './field_works.js';
 import { allianceEligibility, opinionOf, addOpinion, mutualOpinion, boundOpinion, opinionYear, opinionContext, resentLeader, opinionWhy } from './opinion.js';
 import { noteCapture, claimsTurn, aiForgeChoice, startForge, renounceClaims } from './claims.js';
 import { applyWarGoal, joinWarGoal, warGoalTurn, noteGoalCapture, settleWarGoal, goalName, goalHeld, warGoalOf } from './war_goals.js';
@@ -383,6 +384,7 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const cas=(refits,st)=>(refits.air?.casPct||0)+(st.carrier?(refits.naval?.casPct||0):0);
   const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:A?airSuperiorityCap(s,a):AIR.superiorityMax,defenderCap:B?airSuperiorityCap(s,b):AIR.superiorityMax,attackerCasPct:cas(ra,ast),defenderCasPct:cas(rb,bst)});
   result.attacker*=1+Math.min(.15,sa/(sa+B+40)*.15);result.defender*=1+Math.min(.15,sb/(sb+A+40)*.15);
+  result.attacker=Math.min(1.55,result.attacker);result.defender=Math.min(1.55,result.defender);
   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
@@ -1597,14 +1599,14 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
   const winLoss = (0.025 + 0.05 * ratio) * intensity, loseLoss = (0.08 + 0.09 * (1 - ratio)) * intensity;
   const aSup = supportOf(au), dSup = supportOf(du);
-  const trenchLv = !naval && s.territories?.[tid]?.owner===dCiv ? (s.territories[tid].fieldWorks?.trenches || 0) : 0;
-  const trenchAttackerMult = trenchLv > 0 ? (1 + 0.22 * trenchLv) : 1;
-  const aMed = (1 + aSup.casualtyPct / 100) * trenchAttackerMult;
-  const dMed = (1 + dSup.casualtyPct / 100) / (1 + 0.14 * trenchLv);
+  const trenchLv = naval?0:builtTrenchLevel(s,tid,dCiv);
+  const trenchProtection=trenchLv*trenchProtectionFactor(au);
+  const aMed = (1 + aSup.casualtyPct / 100) * (1+.10*trenchProtection);
+  const dMed = (1 + dSup.casualtyPct / 100) / (1 + .08*trenchProtection);
   const aTraining=engagementTrainingAward(s,engagement,aCiv,attackerAhead,0.7+ratio),dTraining=engagementTrainingAward(s,engagement,dCiv,!attackerAhead,0.7+ratio);
   const trainedCommanders=new Set();
   for (const army of att) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s, army.owner, "telegraph") && knows(s, army.owner, "trench_warfare") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = 1 * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     // Morale answers the losses the army actually took (the planned share is bounded first).
     const before = countArmiesMen([army]);
     applyArmyCasualties(army, clamp((attackerAhead ? winLoss : loseLoss) * aMed * mult, 0.02, 0.95));
@@ -1616,7 +1618,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   for (const army of def) {
-    const mult = (s.civilizations[army.owner]?.industrialDoctrine === "trench_attrition" && knows(s, army.owner, "telegraph") && knows(s, army.owner, "trench_warfare") ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
+    const mult = (trenchLv>0 && s.civilizations[army.owner]?.industrialDoctrine === 'trench_attrition' && knows(s,army.owner,'telegraph') && knows(s,army.owner,'trench_warfare') ? INDUSTRIAL_DOCTRINES.trench_attrition.casualtyMult : 1) * (battlePlanOf(s, army).casMult ?? 1) * (GOLD_SKILLS[s.greatPeople?.[army.generalId]?.goldSkill]?.casMult ?? 1);
     const before = countArmiesMen([army]);
     applyArmyCasualties(army, clamp((attackerAhead ? loseLoss : winLoss) * dMed * mult, 0.02, 0.95));
     const loss = before > 0 ? Math.max(0, (before - countArmiesMen([army])) / before) : 0;
