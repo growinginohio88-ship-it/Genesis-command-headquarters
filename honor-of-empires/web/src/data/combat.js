@@ -36,6 +36,10 @@ export const COUNTER = {
 /** Mounted and mechanised troops struggle in forests, mountains and snow. */
 export const ROUGH = { woodland: 1, jungle: 1, mountains: 1, arctic: 0.6 };
 export const ROUGH_PENALTY = { cav: 0.25, lightcav: 0.2, elephant: 0.2, armor: 0.2, art: 0.1 };
+/** Technology overmatch: troops lose effectiveness against forces from later ages, one step per age
+ *  behind (index = ages behind). Troops from before firearms can barely harm armour. Counters: research,
+ *  unit upgrades, newer recruits, allies, walls and defensive ground, generals and support. */
+export const OVERMATCH = { byGap: [1, 0.85, 0.65, 0.45, 0.3, 0.2, 0.14, 0.1], prefirearmEraIndex: 4, prefirearmVsArmor: 0.5 };
 /** Support units fight at a fraction of their strength; their effects reach `cover` line units each. */
 export const SUPPORT = { combatShare: 0.3 };
 

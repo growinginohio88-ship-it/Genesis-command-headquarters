@@ -11,6 +11,7 @@
 
 import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { terr } from './world.js';
+import { navalRole } from './military_industry.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
@@ -345,9 +346,12 @@ export function domainForceProfile(state, civId, units = {}) {
     result.total+=power;
     if (/tank|armou?red|armor|walker|mech_infantry|hover/.test(id) || u.role==='armor') result.armor+=power;
     if (u.role==='art' || u.role==='arty' || /artillery|howitzer|rocket_battery/.test(id)) result.artillery+=power;
-    if (u.naval && /destroyer|frigate|corvette|escort/.test(id)) result.screen+=power;
-    if (u.naval && /submarine|submersible/.test(id)) result.subsurface+=power;
-    if (u.naval && /carrier/.test(id)) result.carrier+=power;
+    // Fleet roles follow the shared naval classification, so U-boat wolfpacks, nuclear and cloaked
+    // submarines count as submarines and every carrier and escort counts in its phase.
+    const fleetRole=navalRole(u);
+    if (fleetRole==='screen') result.screen+=power;
+    if (fleetRole==='submarine') result.subsurface+=power;
+    if (fleetRole==='carrier') result.carrier+=power;
     if (u.naval && /missile|railgun|laser|battleship|dreadnought/.test(id)) result.standoff+=power;
     if (/drone|ucav/.test(id)) result.unmanned+=power;
     if (/ew_battalion|ai_command_node/.test(id)) result.network+=power;
