@@ -6,10 +6,61 @@ on:
 permissions:
   contents: read
 jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.integrate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: integrate
+        name: Verify and apply BC-06 runtime package
+        run: |
+          set -euo pipefail
+          if [ ! -d .bc06-transfer ]; then
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import pathlib, json, base64, hashlib, tempfile, subprocess
+          root=pathlib.Path('.bc06-transfer')
+          seen=set(); total=0
+          with tempfile.TemporaryDirectory() as d:
+              out=pathlib.Path(d)
+              for part in sorted(root.glob('*.jsonl')):
+                  for line in part.read_text().splitlines():
+                      r=json.loads(line); path=pathlib.PurePosixPath(r['path'])
+                      assert not path.is_absolute() and '..' not in path.parts and str(path) not in seen, path
+                      assert str(path) in ('apply_bc06.py','bc06_assets.js') or path.parts[0]=='assets', path
+                      data=base64.b64decode(r['base64'],validate=True)
+                      assert len(data)==r['size'] and hashlib.sha1(data).hexdigest()==r['sha1'], path
+                      dest=out/path; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(data)
+                      seen.add(str(path)); total+=len(data)
+              assert len(seen)==185, len(seen)
+              print(f'Verified {len(seen)} files, {total} bytes, all SHA-1 hashes matched.')
+              subprocess.run(['python3',str(out/'apply_bc06.py'),str(pathlib.Path.cwd())],check=True)
+          PY
+          node --experimental-default-type=module --test tests/battle_lab.test.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires/web/src/lab honor-of-empires/web/src/assets/combat/bc06
+          git rm -r .bc06-transfer
+          git commit -m 'Integrate verified BC-06 production combat runtime assets'
+          git push origin HEAD:refs/heads/prototype/battle-lab
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   test:
+    needs: prepare
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,6 +93,8 @@ jobs:
             assert.equal(await cmd.locator('.bl-main').count(),1);
             assert.equal(await cmd.locator('.bl-loss').count(),2);
             assert.ok(await cmd.locator('.ov-map > svg').isVisible());
+            assert.ok(await cmd.locator('.bc06-token').count()>0,'Production sprite tokens must render');
+            assert.ok(await cmd.locator('.bc06-command').count()>0,'Production command icons must render');
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'planned');
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
             await cmd.locator('[data-cmd="symbols"]').click();
@@ -82,11 +135,13 @@ jobs:
           path: battle-lab-evidence/
           if-no-files-found: warn
   apk:
-    needs: test
+    needs: [prepare, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -108,6 +163,8 @@ jobs:
           echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
           npx cap sync android
           test -f android/app/src/main/assets/public/src/lab/battle_lab_ui.js
+          test -f android/app/src/main/assets/public/src/lab/bc06_assets.js
+          test -d android/app/src/main/assets/public/src/assets/combat/bc06
           grep -q 'BATTLE LAB' android/app/src/main/assets/public/index.html
       - name: Compile signed debug APK
         working-directory: honor-of-empires/native/android
