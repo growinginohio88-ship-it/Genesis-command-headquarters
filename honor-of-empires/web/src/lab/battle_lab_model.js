@@ -3,6 +3,7 @@ import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
 import {initializeBattleLabEngagement,advanceBattleLab} from '../sim/systems.js';
+import {initialBattleMetrics,recordLabRound} from './battle_lab_results.js';
 export const ORBITAL_IDS=new Set(['starfighter_wing','stealth_starfighter','orbital_battlestation','void_dreadnought','carrier_dreadnought','aegis_orbital_ship','orbital_bomber','orbital_gunship','drone_swarm','hunter_drone_hives']);
 export const DOMAINS=['land','naval','air','orbital','siege','trench'];
 export const fullTech=era=>TECHS.filter(t=>!t.repeatable&&!t.locked&&ERA_BY_ID[t.era]?.index<=ERA_BY_ID[era].index).map(t=>t.id);
@@ -63,6 +64,6 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  if(domain==='trench')s.territories[target].fieldWorks={trenches:Math.max(1,Math.min(3,trenchLevel))};
  for(const id of [PID,EID]){for(const k of Object.keys(s.resources[id]))s.resources[id][k]=100000; s.civilizations[id].shortages={};}
  const key=['land','naval','trench'].includes(domain)?initializeBattleLabEngagement(s,a,d,domain==='naval'):null;
- return {state:s,domain,era,key,home,target,playerId:PID,enemyId:EID};
+ const lab={state:s,domain,era,key,home,target,playerId:PID,enemyId:EID,roundHistory:[],outcome:null};lab.initialMetrics=initialBattleMetrics(lab);return lab;
 }
-export function stepBattleLab(lab){advanceBattleLab(lab.state,lab.domain);return lab.state;}
+export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab);advanceBattleLab(lab.state,lab.domain);recordLabRound(lab,before);return lab.state;}

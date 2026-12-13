@@ -14,3 +14,21 @@ for(const era of ERAS)for(const domain of DOMAINS.filter(d=>domainAvailable(era.
  if(domain==='orbital')assert.ok(lab.state.orbitalBattleReports.length>0,'orbital report required');
  if(domain==='siege')assert.ok(lab.state.cities[lab.target].siege||lab.state.battleReports.length);
 });
+
+import {blueRedReport} from '../honor-of-empires/web/src/lab/battle_lab_results.js';
+test('air report aligns Blue and Red by actual owner',()=>{
+ const r=blueRedReport({attackerId:'red',defenderId:'blue',attackerPower:10,defenderPower:20,attackerLost:8,defenderLost:2},'blue');
+ assert.equal(r.attackerId,'blue');assert.equal(r.attackerPower,20);assert.equal(r.attackerLost,2);
+});
+for(const [era,domain] of [['industrial','air'],['modern','air'],['future','air'],['future','orbital']])test(domain+' '+era+' resolves within operation window and preserves actual losses',()=>{
+ const lab=createBattleLab({era,domain,seed:104});
+ const max=domain==='air'?6:8;
+ for(let n=0;n<max&&!lab.outcome;n++)stepBattleLab(lab);
+ assert.ok(lab.outcome);assert.ok(lab.state.turn<=max);
+ assert.equal(lab.roundHistory.length,lab.state.turn);
+ for(const h of lab.roundHistory)for(const side of ['blue','red']){
+  assert.ok(Number.isFinite(h.losses[side].round));assert.ok(h.losses[side].round>=0);
+  assert.ok(h.losses[side].total>=h.losses[side].round);
+ }
+ const turn=lab.state.turn;stepBattleLab(lab);assert.equal(lab.state.turn,turn);
+});

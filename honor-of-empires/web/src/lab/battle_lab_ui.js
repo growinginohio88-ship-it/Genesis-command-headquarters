@@ -1,5 +1,6 @@
 
 import {ERAS,UNIT_BY_ID} from '../data/rules.js';
+import {blueRedReport} from './battle_lab_results.js';
 import {createCommandScreen} from './battle_command_screen.js';
 import {BATTLE_PHASES} from '../sim/combat_operations.js';
 import {AIR_MISSIONS,setAirMission} from '../sim/warfare_24.js';
@@ -28,7 +29,7 @@ function setup(){
 }
 function forces(side){const out={};for(const r of $(side).querySelectorAll('.unitrow')){const id=r.querySelector('select').value,n=Number(r.querySelector('input').value);if(!Number.isInteger(n)||n<1||n>200)throw Error('Each unit count must be 1–200.');out[id]=(out[id]||0)+n;if(out[id]>200)throw Error('Maximum 200 stacks per unit type.');}return out;}
 function current(){return lab?.key?lab.state.activeEngagements?.[lab.key]:null}
-function report(){return lab.domain==='air'?lab.state.airBattleReports.at(-1):lab.domain==='orbital'?lab.state.orbitalBattleReports.at(-1):lab.state.battleReports.at(-1)}
+function report(){return blueRedReport(lab.domain==='air'?lab.state.airBattleReports.at(-1):lab.domain==='orbital'?lab.state.orbitalBattleReports.at(-1):lab.state.battleReports.at(-1),lab.playerId)}
 function openBattle(){
  if(!lab)return;command?.remove();
  command=createCommandScreen(root,lab,{advance:()=>advance(false),close:()=>{command=null},reset:()=>$('start').click(),isDone:()=>done});
@@ -36,7 +37,7 @@ function openBattle(){
 function render(){
  if(!lab)return;const s=lab.state,e=current(),r=report(),a=s.armies['lab-blue'],d=s.armies['lab-red'];
  const field=['land','naval','trench'].includes(lab.domain);
- done=field?!e:lab.domain==='siege'?!!r||s.territories[lab.target].owner===lab.playerId:!a||!d||!Object.values(a.units).some(n=>n>0)||!Object.values(d.units).some(n=>n>0);
+ done=!!lab.outcome||(field?!e:lab.domain==='siege'?!!r||s.territories[lab.target].owner===lab.playerId:!a||!d||!Object.values(a.units).some(n=>n>0)||!Object.values(d.units).some(n=>n>0));
  $('next').disabled=done;$('finish').disabled=done;$('open').disabled=false;
  const name=id=>esc(s.civilizations[id]?.displayName||id);
  const units=x=>x?Object.entries(x.units).map(([id,n])=>esc(UNIT_BY_ID[id]?.name||id)+': '+n).join(' · '):'None';
@@ -51,7 +52,7 @@ function render(){
  $('result').innerHTML=h;
  if($('assault'))$('assault').onclick=()=>{if(a?.order)a.order.assault=true;status('Assault ordered for next round.')};
 }
-function advance(reopen=false){if(!lab||done)return;try{stepBattleLab(lab);render();status(done?'Battle concluded. Start/reset to repeat.':'Round '+lab.state.turn+' resolved.');if(reopen)openBattle();else command?.render();}catch(e){status(e.stack||e.message,true);throw e}}
+function advance(reopen=false){if(!lab||done)return;try{stepBattleLab(lab);render();status(done?'Battle concluded. Start/reset to repeat.':'Round '+lab.state.turn+' resolved.');if(reopen)openBattle();else if(!command)render();}catch(e){status(e.stack||e.message,true);throw e}}
 function missions(){
  const domain=lab.domain, data=domain==='air'?AIR_MISSIONS:domain==='orbital'?GALACTIC_DOCTRINES:null;
  $('mission').innerHTML=data?'<div class="controls">'+Object.values(data).map(x=>'<button data-mission="'+esc(x.id)+'" title="'+esc(x.desc||x.text||'')+'">'+esc(x.name)+'</button>').join('')+'</div>':'';
