@@ -123,10 +123,11 @@ try{
   if(era==='ancient')assert.equal(canShowAir,false);
   await page.screenshot({path:'opening-screens/'+tag+'-military.png'});
   await page.locator('#sheet-b [data-a="open-armory"]').click();
-  const armory=page.locator('.modal').filter({has:page.getByRole('heading',{name:'ARMORY',exact:true})});
+  const armory=page.locator('#sheet-b');
+  assert.equal(await page.evaluate(()=>window.__ui.panel),'armory');
   assert.ok(await armory.isVisible());
+  assert.match(await armory.innerText(),/EQUIPMENT & MODERNIZATION/);
   assert.ok(!(await armory.innerText()).includes('<svg'));
-  await armory.getByRole('button',{name:'CLOSE',exact:true}).click();
   await page.locator('#sheet-x').click();
   for(const nav of ['research','diplomacy']){
     await page.locator('[data-nav="'+nav+'"]').click();
