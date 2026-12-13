@@ -11,7 +11,7 @@ import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenH
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
 import { ROUGH, OVERMATCH } from '../data/combat.js';
-import { platformClassOf, modernizationEffects, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
+import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork, quoteFieldWork } from './field_works.js';
@@ -283,9 +283,17 @@ export function airBases(s) {
       carrierWing = carrierAirPower(carrierFleet.units, UNIT_BY_ID, carrierFleet.carrierAirLoss || 0, techId => knows(s, civ, techId));
       const hulls=Object.entries(carrierFleet.units||{}).filter(([id,n])=>n>0&&UNIT_BY_ID[id]?.carrierAir),sum=hulls.reduce((n,[,c])=>n+c,0);
       const readiness=sum?hulls.reduce((n,[id,c])=>n+c*Math.max(0,Math.min(1,carrierFleet.hp?.[id]??1))*(Object.keys(UNIT_BY_ID[id].fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k])?.65:1),0)/sum:0;
-      fight += carrierWing.fight*readiness;
-      if(carrierWing.fight>0) fighterBands.push({power:carrierWing.fight*readiness,radius:carrierWing.radius,unmanned:false});
-      if(carrierWing.bomb>0)strikeBands.push({land:carrierWing.bomb*.7*readiness,sea:carrierWing.bomb*readiness,radius:carrierWing.bradius});
+      // Embarked fighter bands use each legal carrier's generation. Bomber power never receives
+      // the age factor; air-wing refits benefit both operational types of aircraft.
+      const airFit=1+(airRefit(civ)?.atkPct||0)/100;
+      for(const [uid,count] of hulls){
+        const hull=UNIT_BY_ID[uid],wing=carrierAirPower({[uid]:count},UNIT_BY_ID,carrierFleet.carrierAirLoss||0,techId=>knows(s,civ,techId));
+        const fighterPower=wing.fight*readiness*airFit*airAgeFactor(hull);
+        const bomberPower=wing.bomb*readiness*airFit;
+        fight+=fighterPower;
+        if(fighterPower>0)fighterBands.push({power:fighterPower,radius:wing.radius,unmanned:false});
+        if(bomberPower>0)strikeBands.push({land:bomberPower*.7,sea:bomberPower,radius:wing.bradius});
+      }
       radius = Math.max(radius, carrierWing.radius);
       bradius = Math.max(bradius, carrierWing.bradius);
     }
@@ -357,9 +365,9 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const aAir=airAt(s,a,tid,AIRMAP,true), bAir=airAt(s,b,tid,AIRMAP,true);
   // Enemy air defence (support troops, AA nests and, at sea, refitted fleet flak), less what stealth slips past.
   const ra=modernizationEffects(s,a), rb=modernizationEffects(s,b);
-  const airDef=(units,ownerOf,refits)=>(units?supportOf(units).airDefPct:0)+(owner===ownerOf?aa:0)+(naval?(refits.naval?.fleetAirDefPct||0):0);
-  const A = aAir.power / (1 + airDef(bu,b,rb)*(1-(ra.air?.airDefIgnorePct||0)/100) / 100);
-  const B = bAir.power / (1 + airDef(au,a,ra)*(1-(rb.air?.airDefIgnorePct||0)/100) / 100);
+  const airDef=(units,ownerOf)=>(units?supportOf(units).airDefPct:0)+(owner===ownerOf?aa:0);
+  const A=airDefenseAdjustedPower(aAir.power,airDef(bu,b),rb.naval?.fleetAirDefPct,ra.air?.airDefIgnorePct,naval);
+  const B=airDefenseAdjustedPower(bAir.power,airDef(au,a),ra.naval?.fleetAirDefPct,rb.air?.airDefIgnorePct,naval);
   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
   const p=isZone(tid)?{x:ZONES.get(tid).cx,y:ZONES.get(tid).cy}:{x:terr(tid).lx,y:terr(tid).ly};
   const strike=id=>{
@@ -1618,6 +1626,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     attackerRemaining: engagement.attackerRemaining, defenderRemaining: engagement.defenderRemaining,
     attackerResolve: engagement.attackerResolve, defenderResolve: engagement.defenderResolve,
     attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower,
+    attackerAir:sky.attacker, defenderAir:sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower,
     attackerPlans: plans(att), defenderPlans: plans(def), attackerTactics: tacticIds(att), defenderTactics: tacticIds(def),
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
   };
