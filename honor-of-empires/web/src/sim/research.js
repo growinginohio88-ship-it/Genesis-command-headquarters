@@ -1,23 +1,27 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
-import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID, buildingSupersedes } from '../data/rules.js';
 import { ERA_REQUIRED_NODES, FUTURE_ENDGAME_NODES, MASTERY_BUILD_DISCOUNT } from '../data/tech_tiers.js';
 
-/** Buildings standing in a nation's (non-ruined) cities, cached per turn. */
+/** Buildings standing in a nation's non-ruined cities. Cache immutable snapshots only. */
 let ownedCache = { cities: null, turn: null, map: new Map() };
 export function ownedBuildings(state, civId) {
-  if (ownedCache.cities !== state?.cities || ownedCache.turn !== state?.turn) ownedCache = { cities: state?.cities, turn: state?.turn, map: new Map() };
-  let set = ownedCache.map.get(civId);
+  const cacheable = Object.isFrozen(state) && Object.isFrozen(state.cities) && Object.isFrozen(state.territories);
+  if (cacheable && (ownedCache.cities !== state.cities || ownedCache.turn !== state.turn)) ownedCache = { cities: state.cities, turn: state.turn, map: new Map() };
+  let set = cacheable ? ownedCache.map.get(civId) : null;
   if (!set) {
     set = new Set();
     for (const c of Object.values(state?.cities || {})) if (!c.ruins && state.territories?.[c.territoryId]?.owner === civId) for (const b of c.buildings || []) set.add(b);
-    ownedCache.map.set(civId, set);
+    if (cacheable) ownedCache.map.set(civId, set);
   }
   return set;
 }
 /** Tier III requirement webs: the building this node needs standing in the realm, or null when met / none. */
+export function hasResearchInfrastructure(state, civId, buildingId) {
+  return !!buildingId && [...ownedBuildings(state, civId)].some(id => buildingSupersedes(id, buildingId));
+}
 export function infrastructureShortfall(state, civId, techId) {
   const b = TECH_BY_ID[techId]?.needsBuilding;
-  return b && !ownedBuildings(state, civId).has(b) ? b : null;
+  return b && !hasResearchInfrastructure(state, civId, b) ? b : null;
 }
 /** Mastery perk: knowing a Tier III node makes its building cheaper to build. */
 export function buildingCostFor(state, civId, buildingId) {
@@ -25,7 +29,7 @@ export function buildingCostFor(state, civId, buildingId) {
   const known = state?.research?.[civId]?.known;
   if (!known?.length) return cost;
   const mastered = known.some(id => TECH_BY_ID[id]?.masteryBuilding === buildingId);
-  if (mastered) for (const k of Object.keys(cost)) cost[k] = Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)));
+  if (mastered) for (const k of Object.keys(cost)) cost[k] = cost[k] > 0 ? Math.min(cost[k], Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)))) : cost[k];
   return cost;
 }
 
