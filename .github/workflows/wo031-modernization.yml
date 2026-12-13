@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tests/wo031_modernization.test.mjs tests/military/air_combat_progression.test.mjs tests/battle_balance_overmatch.test.mjs
+      - run: node --experimental-default-type=module --test tests/wo031_modernization.test.mjs tests/military/air_combat_progression.test.mjs tests/battle_balance_overmatch.test.mjs tests/combat_balance_context.test.mjs tests/campaign_battle_view.test.mjs tests/battle_lab.test.mjs
   calibration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
