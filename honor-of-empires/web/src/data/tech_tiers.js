@@ -19,7 +19,7 @@ const ROMAN = ['', 'I', 'II', 'III'];
 /** Techs that never split: free starting techs and anything without a normal cost. */
 const NEVER_SPLIT = new Set(['pottery', 'sailing_coastal']);
 
-const splittable = (t) => !t.breakthrough && !t.repeatable && !t.locked && !NEVER_SPLIT.has(t.id);
+const splittable = (t) => !t.breakthrough && !t.repeatable && !t.locked && !t.doctrine && !NEVER_SPLIT.has(t.id);
 const numericEffects = (t) => Object.entries(t.effects || {}).filter(([, v]) => typeof v === 'number' && v !== 0);
 const scaleEffects = (effects, share) => {
   const out = {};
@@ -32,7 +32,7 @@ const scaleEffects = (effects, share) => {
 export function planTiers(techs) {
   const plan = {};
   for (const era of Object.keys(ERA_NODE_TARGET)) {
-    const inEra = techs.filter(t => t.era === era && !t.repeatable);
+    const inEra = techs.filter(t => t.era === era && !t.repeatable && !t.doctrine);
     let extra = ERA_NODE_TARGET[era] - inEra.length;
     const cand = inEra.filter(splittable).sort((a, b) => numericEffects(b).length - numericEffects(a).length || (a.column ?? 0) - (b.column ?? 0) || a.id.localeCompare(b.id));
     for (const t of inEra) plan[t.id] = 1;
@@ -110,4 +110,80 @@ export function withTierNodes(known, techById) {
 export const FUTURE_ENDGAME_NODES = 80;
 export function markEndgame(techs) {
   for (const t of techs) if (t.era === 'future' && !t.repeatable && !t.tierOf && (t.column ?? 0) >= 3) t.endgame = true;
+}
+
+/* ---------- Doctrine forks (Tech pacing plan, decisions 13 Dec 2026) ----------
+ * Each group offers 2–3 doctrines for an age of war. Choosing one never locks a nation out of the others: every
+ * doctrine stays researchable, but each one after the first in its group costs DOCTRINE_EXTRA_MULT more, so a nation's
+ * first pick defines its way of war. Doctrines are optional breadth: they count toward the era like any node. */
+export const DOCTRINE_EXTRA_MULT = 1.5;
+const D = (id, name, effects) => ({ id, name, effects });
+export const DOCTRINE_GROUPS = [
+  { id: 'bronze_warfare', name: 'Bronze Age Warfare', era: 'bronze', branch: 'military', requires: ['bronze_casting'], options: [
+    D('doctrine_horde', 'Horde Tactics', { role_lightcav: 8, manpowerPct: 5 }),
+    D('doctrine_phalanx', 'Phalanx Doctrine', { role_spear: 8, defensePct: 4 }),
+    D('doctrine_cavalry_masters', 'Cavalry Masters', { role_cav: 8, attackPct: 3 }) ] },
+  { id: 'iron_warfare', name: 'Iron Age Warfare', era: 'iron', branch: 'military', requires: ['iron_swords'], options: [
+    D('doctrine_legions', 'Legionary Doctrine', { role_inf: 8, manpowerPct: 5 }),
+    D('doctrine_horse_archers', 'Horse Archer Hosts', { role_lightcav: 8, role_ranged: 4 }),
+    D('doctrine_siege_masters', 'Siege Masters', { role_siege: 10, siegePct: 5 }) ] },
+  { id: 'revolutionary_warfare', name: 'Revolutionary Warfare', era: 'industrial', branch: 'military', requires: ['rifling'], options: [
+    D('doctrine_levee_en_masse', 'Levée en Masse', { manpowerPct: 12, upkeepPct: -5 }),
+    D('doctrine_professional_army', 'Professional Army', { attackPct: 5, defensePct: 5 }),
+    D('doctrine_skirmishers', 'Light Infantry & Skirmishers', { role_ranged: 8, role_lightcav: 5 }) ] },
+  { id: 'great_war', name: 'The Great War', era: 'industrial', branch: 'military', requires: ['machine_guns'], options: [
+    D('doctrine_defence_in_depth', 'Defence in Depth', { defensePct: 10 }),
+    D('doctrine_combined_offensive', 'Combined Arms Offensive', { attackPct: 6, role_art: 6 }),
+    D('doctrine_total_mobilisation', 'Total Mobilisation', { manpowerPct: 12, warExhaustionPct: -10 }) ] },
+  { id: 'second_world_war', name: 'The Second World War', era: 'industrial', branch: 'military', requires: ['mechanized_warfare'], options: [
+    D('doctrine_blitzkrieg', 'Blitzkrieg', { role_armor: 10, attackPct: 4 }),
+    D('doctrine_deep_battle', 'Deep Battle', { manpowerPct: 10, role_art: 6 }),
+    D('doctrine_air_sea_supremacy', 'Air-Sea Supremacy', { airPct: 8, navalPct: 8 }) ] },
+  { id: 'future_warfare', name: 'Future Warfare', era: 'future', branch: 'military', requires: ['drone_warfare'], options: [
+    D('doctrine_machine_legions', 'Machine Legions', { role_armor: 8, upkeepPct: -10 }),
+    D('doctrine_orbital_supremacy', 'Orbital Supremacy', { spacePct: 10, airPct: 8 }),
+    D('doctrine_network_warfare', 'Network-Centric Warfare', { attackPct: 6, defensePct: 6 }) ] },
+  { id: 'future_society', name: 'Future Society', era: 'future', branch: 'culture', requires: ['neural_networks'], options: [
+    D('doctrine_post_human', 'Post-Human Ascension', { researchPct: 6, stability: 2 }),
+    D('doctrine_expansion_mandate', 'Expansion Mandate', { spacePct: 8, growthPct: 5 }),
+    D('doctrine_harmony_compact', 'Harmony Compact', { stability: 5, influence: 0.5 }) ] },
+];
+export const DOCTRINE_GROUP_OF = Object.fromEntries(DOCTRINE_GROUPS.flatMap(g => g.options.map(o => [o.id, g])));
+/** Doctrine techs, ready to join the tree (costed later with every other node). */
+export function doctrineTechs(effectText = () => '') {
+  return DOCTRINE_GROUPS.flatMap(g => g.options.map(o => ({
+    id: o.id, name: o.name, era: g.era, branch: g.branch, cost: 0, requires: [...g.requires], effects: { ...o.effects },
+    doctrine: g.id, column: 1, iconOf: g.requires[0],
+    text: `${effectText(o.effects).replace(/^./, c => c.toUpperCase())}. Doctrine of ${g.name}: your first doctrine here sets your way of war; the others stay open at ${Math.round((DOCTRINE_EXTRA_MULT - 1) * 100)}% more research.`,
+  })));
+}
+
+/* ---------- Requirement webs ----------
+ *  - Cross-lane links: Tier II of a deeper technology (column 1+) also needs Tier I of a technology in another lane of
+ *    its era, so a nation cannot race down a single lane.
+ *  - Infrastructure: Tier III of a technology that unlocks a building needs one of those buildings in the realm.
+ *    Tier III is always optional (breakthroughs are reachable from Tier I/II), so this never blocks an era.
+ *  - Soft gate: owning that building, or having the law the technology unlocks enacted, makes Tier II INFRA_DISCOUNT cheaper.
+ *  - Mastery perk: knowing Tier III makes that building MASTERY_BUILD_DISCOUNT cheaper to build. */
+export const INFRA_DISCOUNT = 0.25;
+export const MASTERY_BUILD_DISCOUNT = 0.25;
+const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+export function applyWebs(techs, buildings, laws) {
+  const byId = Object.fromEntries(techs.map(t => [t.id, t]));
+  const buildingOf = {}, lawOf = {};
+  for (const b of buildings) if (b.requires && !b.coastal && !b.wonder && byId[b.requires] && !buildingOf[b.requires]) buildingOf[b.requires] = b.id;
+  for (const l of laws) if (l.requires && byId[l.requires] && !lawOf[l.requires]) lawOf[l.requires] = l.id;
+  const anchors = techs.filter(t => !t.tierOf && !t.breakthrough && !t.repeatable && !t.locked && !t.doctrine && !t.endgame && t.cost > 0);
+  for (const node of techs.filter(t => t.tierOf)) {
+    const base = byId[node.tierOf];
+    if (node.tier === 2) {
+      if (buildingOf[base.id]) node.infraBuilding = buildingOf[base.id];
+      if (lawOf[base.id]) node.infraLaw = lawOf[base.id];
+      if ((base.column ?? 0) >= 1) {
+        const cand = anchors.filter(a => a.era === base.era && a.branch !== base.branch && (a.column ?? 0) <= (base.column ?? 0) - 1).sort((a, b) => a.id.localeCompare(b.id));
+        if (cand.length) { const partner = cand[hash(base.id) % cand.length]; node.requires = [...node.requires, partner.id]; node.crossLink = partner.id; }
+      }
+    }
+    if (node.tier === 3 && buildingOf[base.id]) { node.needsBuilding = buildingOf[base.id]; node.masteryBuilding = buildingOf[base.id]; }
+  }
 }

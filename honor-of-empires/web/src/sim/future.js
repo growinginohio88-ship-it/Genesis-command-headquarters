@@ -6,7 +6,8 @@
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
-import { knownInEra } from './research.js';
+import { knownInEra, ownedBuildings } from './research.js';
+import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';
 import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
 import { withLegacyCache } from './legacy_score.js';
@@ -452,8 +453,21 @@ export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
   const n = knownInEra(s, civId, tech.era);
-  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)));
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)) * doctrineMult(s, civId, tech) * (1 - infraDiscount(s, civId, tech)));
 };
+/** Doctrine forks: after a nation's first doctrine in a group, its other doctrines cost more (never locked). */
+export function doctrineMult(s, civId, tech) {
+  const g = tech.doctrine && DOCTRINE_GROUP_OF[tech.id];
+  if (!g) return 1;
+  return g.options.some(o => o.id !== tech.id && knows(s, civId, o.id)) ? DOCTRINE_EXTRA_MULT : 1;
+}
+/** Soft gate: Tier II is cheaper when the related building stands in the realm or the related law is enacted. */
+export function infraDiscount(s, civId, tech) {
+  if (!tech.infraBuilding && !tech.infraLaw) return 0;
+  if (tech.infraBuilding && ownedBuildings(s, civId).has(tech.infraBuilding)) return INFRA_DISCOUNT;
+  if (tech.infraLaw && s.lawsAndDecisions?.[civId]?.laws?.includes(tech.infraLaw)) return INFRA_DISCOUNT;
+  return 0;
+}
 export function onTechLearned(s, civId, tech) {
   if (tech.id === 'fusion_warheads' && !s.civilizations[civId].nuclearDisarmed) s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb unless a disarmament treaty is active
 }

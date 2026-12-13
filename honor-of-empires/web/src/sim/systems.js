@@ -53,7 +53,7 @@ import { aiLawChoice, aiDecisionChoice, lapseInvalidLaws } from './laws.js';
 import { unrestTurn, taxGrowthPct, addStabilityModifier, REBEL_UNIT, occupationIntegration, occupationRecoveryMultiplier } from './administration.js';
 import { treasuryTurn, aiTreasuryOrders } from './taxation.js';
 import { withGreatPeopleIndex, seedStartingPeople, growTalent, candidateOf, careerTick, recruitCandidate, autoAppoint, aiRecruit, recordLegacy, releaseFromPost } from './great_people.js';
-import { nextFromQueue, techEraAvailable, breakthroughShortfall } from './research.js';
+import { nextFromQueue, techEraAvailable, breakthroughShortfall, buildingCostFor } from './research.js';
 import { learnTech } from './tech.js';
 import { eraCalendarStep } from './calendar.js';
 import { advanceConfiguredDisasters, casualtiesToPopulation } from './statecraft.js';
@@ -1034,14 +1034,15 @@ export function governorChoose(s, t) {
   }
   ranked.sort((a, b) => b[1] - a[1]);
   for (const [b] of ranked) {
-    if (affordable(s, civId, b.cost) === true && keepsReserve(s, civId, b.cost)) {
+    const bcost = BUILDING_BY_ID[b.id] ? buildingCostFor(s, civId, b.id) : b.cost; // Tier III mastery discount
+    if (affordable(s, civId, bcost) === true && keepsReserve(s, civId, bcost)) {
       const type=b.id==='__rail'?'build_rail':b.id==='__road'?'build_road':'build';
       const payload={type,civId,territoryId:t.id,...(type==='build'?{buildingId:b.id}:{})};
       if(validateOrder({...payload,orderId:'governor-'+t.id,expectedTurn:s.turn},s,[])!==true)continue;
-      if(!permit(type,b.cost,type==='build'?{buildingId:b.id}:{}))continue;
-      if (b.id === '__rail') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'rail', id: 'rail', yearsLeft: RAIL.years, totalYears: RAIL.years, auto: true }); return; }
-      if (b.id === '__road') { pay(s, civId, b.cost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years, auto: true }); return; }
-      pay(s, civId, b.cost);
+      if(!permit(type,bcost,type==='build'?{buildingId:b.id}:{}))continue;
+      if (b.id === '__rail') { pay(s, civId, bcost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'rail', id: 'rail', yearsLeft: RAIL.years, totalYears: RAIL.years, auto: true }); return; }
+      if (b.id === '__road') { pay(s, civId, bcost); s.production[t.id].queue.push({ qid: nextQid(s), kind: 'road', id: 'road', yearsLeft: ROAD.years, totalYears: ROAD.years, auto: true }); return; }
+      pay(s, civId, bcost);
       s.production[t.id].queue.push({ qid: nextQid(s), kind: 'building', id: b.id, yearsLeft: b.years, totalYears: b.years, auto: true });
       return;
     }

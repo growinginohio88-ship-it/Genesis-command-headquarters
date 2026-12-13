@@ -12,8 +12,9 @@ import { techSquareArt, techSquareArtFallback, flagSvg, ancientEmblemArt } from 
 test('WO-009 exact icon manifest covers every active technology ID', () => {
   const ids = Object.keys(TECH_ICON_PATH_BY_ID);
   // Tech tiers: Tier II/III nodes (`tierOf`) reuse their technology's icon, so only base technologies need one.
-  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf);
+  const activeIds = Object.keys(TECH_BY_ID).filter(id => !TECH_BY_ID[id].tierOf && !TECH_BY_ID[id].doctrine);
   for (const t of Object.values(TECH_BY_ID).filter(t => t.tierOf)) assert.equal(techSquareArt(t), techSquareArt(TECH_BY_ID[t.tierOf]), t.id);
+  for (const t of Object.values(TECH_BY_ID).filter(t => t.doctrine)) assert.equal(techSquareArt(t), techSquareArt(TECH_BY_ID[t.iconOf]), t.id);
   assert.equal(ids.length, 334);
   assert.equal(activeIds.length, 334);
   assert.equal(new Set(ids).size, 334);
