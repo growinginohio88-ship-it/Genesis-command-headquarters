@@ -1,3 +1,4 @@
+import { researchDoctrineEffects } from '../data/tech_tiers.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
 import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
@@ -63,7 +64,7 @@ export function futureMods(state, civId) {
   if (cached && cached.sig === sig) return cached.m;
   const m = {};
   const knownSet = new Set(R.known);
-  for (const t of EFFECT_TECHS) if (knownSet.has(t.id)) add(m, t.effects);
+  for (const t of EFFECT_TECHS) if (!t.doctrine && knownSet.has(t.id)) add(m, t.effects);
   const lv = Math.min(FUTURE_TECH.cap, R.futureLevel || 0);
   if (lv) add(m, { researchPct: FUTURE_TECH.perLevel.researchPct * lv, goldPct: FUTURE_TECH.perLevel.goldPct * lv, stability: Math.floor(lv / FUTURE_TECH.stabilityEvery) });
   for (const id of done) add(m, MEGAPROJECT_BY_ID[id]?.effects);
@@ -163,8 +164,11 @@ function computeCivMods(state, civId) {
   if (civ.people && CULTURAL_PILLARS[civ.people]) add(m, CULTURAL_PILLARS[civ.people].effects);
   if ((civ.postWarBoomUntil || 0) > (state.turn || 0)) m.growthPct = (m.growthPct || 0) + 15;
   for (const tid of civ.customTraits || []) add(m, SANDBOX_TRAIT_BY_ID[tid]?.effects);
-  if (civ.galacticDoctrine) add(m, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
-  if (civ.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) add(m, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  const operationalDoctrine = {};
+  if (civ.galacticDoctrine) add(operationalDoctrine, GALACTIC_DOCTRINES[civ.galacticDoctrine]?.effects);
+  if (civ.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) add(operationalDoctrine, INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.effects);
+  add(m, operationalDoctrine);
+  add(m, researchDoctrineEffects(state.research?.[civId]?.known, operationalDoctrine));
   if (civ.faith) add(m, FAITH_BY_ID[civ.faith]?.effects);
   if (civ.ideology) add(m, IDEOLOGY_BY_ID[civ.ideology]?.effects);
   if (civ.nuclear) add(m, { stability: 5 });
