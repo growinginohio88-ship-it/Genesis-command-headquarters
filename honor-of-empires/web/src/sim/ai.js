@@ -412,7 +412,31 @@ export function planAI(s, expectedTurn) {
         const threat = (track) => (s.doomsday?.clock || 0) >= 30 || [...spyTargets].some(o => o !== id && s.civilizations[o]?.alive && DOOM_TRACKS[track].techs.some(t => s.research[o]?.known.includes(t)));
         const fw = (t) => t.doomsday ? (1.1 + clock / 30) * (civ.isMachine ? 0.5 : 1.3 - civ.ai.aggression * 0.6) : t.counter ? (threat(t.counter) ? 0.6 + Math.max(0, civ.ai.aggression - 0.5) * 1.6 : 1.1) : t.repeatable ? 1.6 : 1;
         const archW = (t) => (arch.techBranches.includes(t.branch) ? 0.65 : 1.05) * (arch.victoryGoal === 'exodus' && (t.era === 'modern' || t.era === 'future') && (t.branch === 'science' || t.branch === 'naval') ? 0.72 : 1);
-        const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * (0.8 + jitter(t.id) * 0.4);
+        // Doctrine research values fielded forces and strategy, not just its RP price.
+        const roles = {}; let strength = 0, sea = 0, air = 0;
+        if (avail.some(t => t.doctrine)) for (const army of armiesByOwner.get(id) || []) {
+          for (const [unitId, count] of Object.entries(army.units || {})) {
+            const u = UNIT_BY_ID[unitId]; if (!u || count <= 0) continue;
+            const power = count * Math.max(1, (u.attack || 0) + (u.defense || 0));
+            strength += power; roles[u.role] = (roles[u.role] || 0) + power;
+            if (u.naval) sea += power; if (u.air) air += power;
+          }
+        }
+        const doctrineWeight = t => {
+          if (!t.doctrine) return 1;
+          const e = t.effects || {}, total = Math.max(1, strength);
+          let benefit = 0;
+          for (const [k,v] of Object.entries(e)) if (k.startsWith('role_')) benefit += Math.max(0,v) * (roles[k.slice(5)] || 0) / total;
+          const coastalShare = mine.filter(tile => terr(tile.id)?.coastal).length / Math.max(1,mine.length);
+          benefit += (e.navalPct || 0) * Math.max(sea / total, coastalShare * 0.6);
+          benefit += (e.airPct || 0) * air / total;
+          benefit += (e.attackPct || 0) * civ.ai.aggression + (e.defensePct || 0) * (1 - civ.ai.aggression);
+          if (goal === 'exodus') benefit += (e.spacePct || 0) + (e.researchPct || 0);
+          if (financialStress) benefit += Math.max(0,-(e.upkeepPct || 0));
+          if (atWarNow) benefit += (e.manpowerPct || 0) * 0.5 + Math.max(0,-(e.warExhaustionPct || 0)) * 0.4;
+          return Math.max(0.65, 1.12 - benefit * 0.035);
+        };
+        const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * doctrineWeight(t) * (0.8 + jitter(t.id) * 0.4);
         const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
         avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
         emit({ type: 'research', techId: avail[0].id });
