@@ -4,14 +4,14 @@
 **Visual QA:** Grok
 **Engineering (resolver, manifest, allocator):** Claude, see `honor-of-empires/docs/GREAT_PEOPLE_PORTRAIT_PLAN.md`
 **Final approval:** CEO
-**Status:** Not Started
+**Status:** Part 0 (layered pilot) approved by CEO 13 Dec 2026; Parts A and B wait for the pilot result.
 **Supersedes:** the open portrait scope of ART-WO-002 (the six WO-002 pilot masters stay and are reviewed as KEEP candidates). Coordinates with ART-WO-013.
 
 ## Why
 
 Players see the same face on many Great People, and faces from the wrong era or culture. The audit in the plan shows 74 of 184 culture/era combinations have one male face or none, and 110 borrow art from another culture or era. Only 16 of 1,170 historical figures have their own portrait.
 
-## Recommended first step: layered pilot (Part 0)
+## First step: layered pilot (Part 0, CEO-approved)
 
 Era shows mostly in dress, hair and headwear, not in the face. Before committing to about 986 whole paintings, test a layered approach (as in Crusader Kings II) on one culture.
 
