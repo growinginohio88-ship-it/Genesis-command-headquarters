@@ -471,7 +471,7 @@ export class GameUI {
     const li = (x) => `<li>${esc(x.text)}</li>`;
     const combat = r.crit.find(x => x.kind === 'combat');
     this.modal('BEFORE YOU END THE TURN', '', `<ul>${r.crit.map(li).join('')}</ul>${r.info.length ? `<p class="note">${r.info.map(x => esc(x.text)).join(' ')}</p>` : ''}`,
-      [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => combat ? this.jumpToNearestEngagement() : this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
+      [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => combat ? this.jumpToNearestEngagement() : this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]],{backdropCancel:true});
   }
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
@@ -574,7 +574,7 @@ export class GameUI {
     const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development') || (futureCity ? futureSceneHtml(futureCityKind(futureCity, this.st.civilizations?.[this.st.territories?.[futureCity.territoryId]?.owner]?.eraId, true), this.prefs, reducedMotion()) : '');
     const spaceScene = (this.st.newsLog || []).filter(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)).map(n=>wo026SpaceScene(n,this.prefs,reducedMotion())).find(Boolean)||'';
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
-    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene || spaceScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
+    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene || spaceScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]],{backdropContinue:true});
   }
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
@@ -584,7 +584,7 @@ export class GameUI {
     const media = useVid
       ? `<div class="modal-banner cine-stage has-vid"><img class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt="" style="display:none"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="src/assets/cinematics/era_advance.webp" autoplay muted loop playsinline onerror="this.previousElementSibling.style.display='';this.parentElement.classList.remove('has-vid');this.remove()"></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
       : `<div class="modal-banner cine-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`;
-    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]]);
+    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]],{backdropContinue:true});
   }
   /** Build 1.9: Tiered tactile WebAudio cues & screen-shake for action weight (bigger actions = bigger feel). */
   playCue(tier = 'tap', eraId = null, extra = null) {
@@ -605,14 +605,15 @@ export class GameUI {
     this.$('toasts').append(t); setTimeout(() => t.remove(), bad ? 4200 : 3200);
     while (this.$('toasts').children.length > 3) this.$('toasts').firstChild.remove();
   }
-  modal(title, sub, html, buttons, { informational = false, returnFocus = null } = {}) {
+  modal(title, sub, html, buttons, { informational = false, returnFocus = null, backdropContinue = false, backdropCancel = false } = {}) {
     const m = document.createElement('div'); m.className = 'modal';
     // 0.35: the card wears the frame of the player's era (bronze and gold, iron and crimson… to a holo-panel)
     const eraId = this.st?.civilizations?.[this.s?.playerId]?.eraId || 'ancient', frame = eraId === 'world_wars' ? 'industrial' : eraId;
     m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}"><h2>${esc(title)}</h2>${sub ? `<div class="yr">${esc(sub)}</div>` : ''}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const dismiss = i => { m.remove(); buttons[i]?.[1]?.(); if (informational) { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); } else this.afterModal?.(); };
-    const safe=buttons.findIndex(([label,action])=>['CANCEL','LATER','CLOSE','BACK','RETURN'].includes(label.toUpperCase())||(!action&&['OK','CONTINUE','GOT IT'].includes(label.toUpperCase())));
+    const safe=buttons.findIndex(([label,action])=>['CANCEL','LATER','CLOSE','BACK','RETURN','STAND DOWN','NOT YET'].includes(label.toUpperCase())||((!action||backdropContinue)&&['OK','CONTINUE','GOT IT'].includes(label.toUpperCase())));
     if(safe>=0)m.dismissOutside=()=>dismiss(safe);
+    else if(backdropCancel)m.dismissOutside=()=>dismiss(-1);
     m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) dismiss(+b.dataset.i); });
     if (informational) {
       const card = m.querySelector('.card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);

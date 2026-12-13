@@ -42,3 +42,13 @@ test('backdrop closes only a safe action and never confirms a historical decisio
  assert.equal(fn.call({}, {classList:{contains:()=>false},dismissOutside(){safe++}}),true);
  assert.equal(safe,1);
 });
+
+test('outside map tap returns to the map without selecting a new target',async()=>{
+ const {GameUI}=await import('../../honor-of-empires/web/src/ui/game_ui.js');
+ let closed=0,cleared=0,redrawn=0;
+ const ui={panel:'realm',root:{querySelector:()=>null},clearMapCommand(){cleared++},closeSheet(){this.panel=null;closed++},map:{selected:'p',selectedArmy:'a',invalidate(){redrawn++}}};
+ assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),true);
+ assert.equal(closed,1);assert.equal(cleared,1);assert.equal(redrawn,1);assert.equal(ui.map.selected,null);assert.equal(ui.map.selectedArmy,null);
+ assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),false);
+ ui.targeting={};ui.panel='army';assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),false);assert.equal(ui.panel,'army');
+});
