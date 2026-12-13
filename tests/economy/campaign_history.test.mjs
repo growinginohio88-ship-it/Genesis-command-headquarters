@@ -68,3 +68,11 @@ test('F05: historical career merges preserve the strongest recorded achievements
  const p=campaignHistoryOf(s,'p').people[0];
  assert.deepEqual([p.tier,p.wins,p.served,p.role],[5,6,12,'general']);
 });
+
+test('low-importance event decisions retain their choices in permanent history',async()=>{
+ const {preserveCampaignHistory,campaignHistoryOf}=await import('../../honor-of-empires/web/src/sim/campaign_history.js');
+ const s={playerCivilizationId:'p',turn:6,newsLog:[{id:7,turn:5,kind:'event',text:'A decision',eventId:'evt',eventStage:'resolved',eventChoice:'Reform',importance:1,civIds:['p']}]};
+ preserveCampaignHistory(null,s);s.newsLog=[];
+ const records=campaignHistoryOf(s,'p').events;
+ assert.equal(records.length,1);assert.equal(records[0].eventChoice,'Reform');assert.equal(records[0].eventStage,'resolved');
+});

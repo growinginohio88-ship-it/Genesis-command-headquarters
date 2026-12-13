@@ -166,3 +166,11 @@ test('army automation intent is independent of appointments, but commanderless a
   assignGreatPerson(s,{gpId:'b',role:'general',targetId:'army'});assert.equal(delegatedCommandActive(s,s.armies.army),true);
   applyOrder(s,{...auto,enabled:false},ctx);assert.equal(s.armies.army.generalId,'b');assert.equal(delegatedCommandActive(s,s.armies.army),false);
 });
+
+test('changing an office holder cancels only that former official’s proposals',()=>{
+ const st=state();
+ assignCouncilSeat(st,'c','steward','a');
+ st.automationApproval={c:{requests:[{id:'old',sourceSeat:'steward'},{id:'other',sourceSeat:'war'}]}};
+ assert.ok(assignCouncilSeat(st,'c','steward','a'));assert.equal(st.automationApproval.c.requests.length,2);
+ assert.ok(assignCouncilSeat(st,'c','steward','b'));assert.deepEqual(st.automationApproval.c.requests.map(r=>r.id),['other']);
+});

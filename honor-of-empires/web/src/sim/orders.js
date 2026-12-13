@@ -1,5 +1,5 @@
 import { productionFacility, militaryProductionWork, canRefitPlatform } from './military_industry.js';
-import { cancelTerritoryAutomationRequests, cancelArmyAutomationRequests } from './automation_approval.js';
+import { cancelTerritoryAutomationRequests, cancelArmyAutomationRequests, cancelSeatAutomationRequests } from './automation_approval.js';
 /**
  * Orders: one schema for the player and the AI (architecture baseline §5).
  * Every order: { orderId, expectedTurn, civId, type, ...payload }.
@@ -1027,12 +1027,12 @@ export function assignGreatPerson(state, o) {
   if (gp.role === 'governor' && state.territories[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) {old.automation = false;cancelTerritoryAutomationRequests(state,old.owner,old.id);} }
   if (gp.role === 'general' && state.armies[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer) reclaimArmyCommand(state,old); }
   if (gp.role === 'leader' && state.civilizations[gp.civId].leaderGpId === gp.id) state.civilizations[gp.civId].leaderGpId = null;
-  if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) delete c[gp.assignment]; } // R02: a seat no longer points at someone who left it
+  if (gp.role === 'council') { const c = state.councils?.[gp.civId]; if (c && c[gp.assignment] === gp.id) {delete c[gp.assignment];cancelSeatAutomationRequests(state,gp.civId,gp.assignment);} } // R02: a seat no longer points at someone who left it
   gp.role = o.role; gp.assignment = null;
   if(o.role==='front_commander'){const front=state.fronts[o.targetId];releaseFrontCommander(state,front);front.commanderId=gp.id;gp.role='front_commander';gp.assignment=front.id;}
   if (o.role === 'clergy') gp.assignment = o.targetId || state.civilizations[gp.civId]?.capitalId || null;
-  if (o.role === 'governor') { const t = state.territories[o.targetId]; if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
-  if (o.role === 'general') { const a = state.armies[o.targetId]; if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; a.auto=state.civilizations[a.owner]?.isPlayer ? !!(a.automationOverride ?? state.civilizations[a.owner]?.automationPolicy?.military ?? a.auto) : true; a.battleControl=a.auto?'delegate':'command'; gp.assignment = o.targetId; }
+  if (o.role === 'governor') { const t = state.territories[o.targetId]; if(t.governorId!==gp.id)cancelTerritoryAutomationRequests(state,gp.civId,t.id); if (t.governorId && state.greatPeople[t.governorId]) { state.greatPeople[t.governorId].role = 'none'; state.greatPeople[t.governorId].assignment = null; } t.governorId = gp.id; t.automation = true; gp.assignment = o.targetId; }
+  if (o.role === 'general') { const a = state.armies[o.targetId]; if(a.generalId!==gp.id)cancelArmyAutomationRequests(state,gp.civId,a.id); if (a.generalId && state.greatPeople[a.generalId]) { state.greatPeople[a.generalId].role = 'none'; state.greatPeople[a.generalId].assignment = null; } a.generalId = gp.id; a.auto=state.civilizations[a.owner]?.isPlayer ? !!(a.automationOverride ?? state.civilizations[a.owner]?.automationPolicy?.military ?? a.auto) : true; a.battleControl=a.auto?'delegate':'command'; gp.assignment = o.targetId; }
   if (o.role === 'leader') { const civ = state.civilizations[gp.civId]; if (civ.leaderGpId && state.greatPeople[civ.leaderGpId]) { state.greatPeople[civ.leaderGpId].role = 'none'; state.greatPeople[civ.leaderGpId].assignment = null; } civ.leaderGpId = gp.id; gp.assignment = gp.civId; }
 }
 

@@ -2,7 +2,7 @@
  * Legacy saves seed from their retained news; lost historical records cannot be reconstructed.
  * Only events involving the player's civilization are recorded, never hidden world news.
  */
-const important = n => (n.importance ?? 0) >= 2 || n.kind === 'greatperson';
+const important = n => (n.importance ?? 0) >= 2 || n.kind === 'greatperson' || (n.kind==='event'&&n.eventStage==='resolved');
 const key = n => JSON.stringify([n.turn, n.kind, n.text, n.territoryId ?? null, n.id ?? null]);
 const eventIndexes = new WeakMap();
 export function preserveCampaignHistory(previous, next) {
@@ -27,7 +27,7 @@ export function preserveCampaignHistory(previous, next) {
   // The preceding snapshot may contain an event trimmed by this turn's news buffer.
   for (const n of [...(previous?.newsLog || []), ...next.newsLog]) {
     if (!(n.civIds || []).includes(pid) || !important(n) || typeof n.text !== 'string' || seen.has(key(n))) continue;
-    const item = { id: n.id ?? null, turn: n.turn, kind: n.kind, text: n.text, territoryId: n.territoryId ?? null, importance: n.importance ?? 1 };
+    const item = { id: n.id ?? null, turn: n.turn, kind: n.kind, text: n.text, territoryId: n.territoryId ?? null, importance: n.importance ?? 1, ...(n.eventId?{eventId:n.eventId,eventTitle:n.eventTitle,eventSubtitle:n.eventSubtitle,eventStage:n.eventStage,eventChoice:n.eventChoice}: {}) };
     archive.events.push(item);
     seen.add(key(item));
   }

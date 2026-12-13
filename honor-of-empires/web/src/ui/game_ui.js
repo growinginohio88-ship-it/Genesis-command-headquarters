@@ -3532,7 +3532,8 @@ export class GameUI {
             return `<div class="row"><div class="main"><b>${esc(c.displayName)} <span class="pill">${esc(ERA_BY_ID[c.eraId]?.name || c.eraId)}</span> <span class="pill">INTEL T${it}</span></b><span>Land: ${terrs}${it >= 2 ? ` · Pop: ${pop} · Mil: ${mil}` : ' · Pop/Mil: ?'}${it >= 3 ? ` · Gold: ${gold} · Techs: ${techs} · W/L: ${cs.wins}/${cs.defeats}` : ' · Econ/Tech: ?'}</span></div></div>`;
           }).join('') || '<p class="note">No rival nations discovered yet.</p>';
       }
-      m.innerHTML = `<div class="card"><h2>EMPIRE LEDGER &amp; STATS</h2>
+      const guide={resources:["Resource ledger","Compare stock, income, ongoing upkeep and net change per turn. Negative net means reserves are shrinking. Change available tax rates, review debt and trade, or buy and sell eligible resources."],nation:["National records","Review your heritage, government, faith, relationships, battle record and war exhaustion. These are campaign statistics; use Realm and Diplomacy to change policy."],military:["Military records","Compare formations and commanders by unit counts and battle records. DETAILS opens the selected formation; use its organization or orders to manage it."],heroes:["Hall of Heroes","Review fallen decorated officers and their career achievements. This archive records qualifying service automatically; there is nothing to purchase or activate here."]}[tab];
+      m.innerHTML = `<div class="card"><h2>EMPIRE LEDGER &amp; STATS ${guide?optionHelp(...guide):""}</h2>
         <div class="acts" style="justify-content:center;margin-bottom:8px">
           <button class="act ${tab === 'resources' ? 'primary' : ''}" data-ltab="resources">RESOURCES</button>
           <button class="act ${tab === 'nation' ? 'primary' : ''}" data-ltab="nation">NATION</button>
