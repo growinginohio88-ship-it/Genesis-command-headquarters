@@ -1,3 +1,5 @@
+import { MODERNIZATIONS } from '../data/modernization.js';
+import { applyModernization, modernizationLockReason } from '../sim/modernization.js';
 
 import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
@@ -27,7 +29,7 @@ export function defaultForce(era,domain){
  return Object.fromEntries(ranked.slice(0,Math.min(3,ranked.length)).map(u=>[u.id,domain==='air'?3:domain==='orbital'?5:domain==='naval'?8:12]));
 }
 const PID='civ-player', EID='civ-lab-enemy';
-export function createBattleLab({era='industrial',domain='land',seed=104,attacker=defaultForce(era,domain),defender=defaultForce(era,domain),trenchLevel=2}={}){
+export function createBattleLab({era='industrial',domain='land',seed=104,attacker=defaultForce(era,domain),defender=defaultForce(era,domain),trenchLevel=2,attackerRefits='none',defenderRefits='none'}={}){
  if(!domainAvailable(era,domain))throw Error('This domain is not unlocked in that era.');
  const allowed=new Set(unitOptions(era,domain).map(u=>u.id));
  const clean=units=>Object.fromEntries(Object.entries(units).filter(([id,n])=>allowed.has(id)&&Number.isInteger(n)&&n>0&&n<=200));
@@ -47,6 +49,15 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  enemy.id=EID;enemy.displayName='Red Force';enemy.isPlayer=false;enemy.capitalId=target;enemy.color={h:5,s:75,l:48};enemy.leaderGpId=null;enemy.automationPolicy={military:false,cities:false};
  s.civilizations[EID]=enemy;
  s.resources[EID]=structuredClone(s.resources[PID]);s.lawsAndDecisions[EID]={laws:[]};s.research[EID]={known:fullTech(era),current:null,progress:0};s.research[PID]={known:fullTech(era),current:null,progress:0};
+ // The lab uses the real legal refit ladder. No refit is granted beyond the chosen era.
+ const fit=(id,selection)=>{
+  if(selection==='none')return;
+  const selected=selection==='all'?new Set(MODERNIZATIONS.map(m=>m.id)):Array.isArray(selection)?new Set(selection):null;
+  if(!selected)throw Error('Invalid modernization selection.');
+  for(const m of MODERNIZATIONS)if(selected.has(m.id)&&modernizationLockReason(s,id,m.id)===true)applyModernization(s,id,m.id);
+  if(Array.isArray(selection)&&selection.some(x=>!s.civilizations[id].modernization?.includes(x)))throw Error('A selected refit is unavailable in this era or missing an earlier step.');
+ };
+ fit(PID,attackerRefits);fit(EID,defenderRefits);
  s.territories[target].owner=EID;s.territories[target].integration=100;s.territories[target].automation=false;
  const c=createCity(s,target,Math.max(3,s.cities[home].level));
  for(const id of [home,target]){
