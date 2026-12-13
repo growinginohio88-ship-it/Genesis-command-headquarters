@@ -8,6 +8,8 @@ import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { overmatchProfile, overmatchMult } from '../honor-of-empires/web/src/sim/effects.js';
 import { tacticsFor, tacticEligibility } from '../honor-of-empires/web/src/sim/tactics.js';
 import { domainForceProfile } from '../honor-of-empires/web/src/sim/combat_operations.js';
+import { authorizeAutomationOrder, automationKeepsReserve } from '../honor-of-empires/web/src/sim/automation_approval.js';
+import { adminCapacity } from '../honor-of-empires/web/src/sim/administration.js';
 import { renderTacticalVisual, renderDomainReportVisual } from '../honor-of-empires/web/src/ui/tactical_visual.js';
 
 const U = id => UNIT_BY_ID[id];
@@ -143,4 +145,22 @@ test('battle playback does not fire before a recorded round and respects reduced
     assert.doesNotMatch(renderDomainReportVisual(report, domain, true), /repeatCount="indefinite"/);
     assert.doesNotMatch(renderDomainReportVisual(report, domain, false), /<animate|<set /);
   }
+});
+
+test('explicit automation spending limits constrain even remembered paid orders', () => {
+  const s={turn:3,playerCivilizationId:'c',civilizations:{c:{automationPolicy:{spending:0}}},resources:{c:{gold:100}},automationApproval:{c:{requests:[],permissions:{'spending:build':true},declined:{}}}};
+  assert.equal(automationKeepsReserve(s,'c',{gold:20}),true);
+  assert.equal(automationKeepsReserve(s,'c',{gold:50}),false);
+  assert.equal(authorizeAutomationOrder(s,'c',{type:'build',territoryId:'t',buildingId:'farm'},{gold:50}),false);
+  assert.equal(s.automationApproval.c.requests.length,1);
+  s.civilizations.c.automationPolicy.spending=5;
+  assert.equal(authorizeAutomationOrder(s,'c',{type:'build',territoryId:'t',buildingId:'farm'},{gold:50}),true);
+  assert.equal(authorizeAutomationOrder(s,'c',{type:'diplomacy',action:'declare_war'},{}),false);
+});
+test('administrative capacity counts each living domestic governor once', () => {
+  const s={turn:1,civilizations:{c:{eraId:'ancient',government:'tribal_council'}},research:{c:{known:[]}},greatPeople:{g:{alive:true,civId:'c',trait:'administrator'},foreign:{alive:true,civId:'other',trait:'administrator'}},territories:{a:{id:'a',owner:'c',governorId:'g'},b:{id:'b',owner:'c',governorId:'g'},d:{id:'d',owner:'c',governorId:'foreign'}},cities:{}};
+  const value=()=>adminCapacity(s,'c',{}).rows.find(r=>r.label==='Governors')?.value||0;
+  assert.equal(value(),2);
+  s.greatPeople.g.alive=false;
+  assert.equal(value(),0);
 });
