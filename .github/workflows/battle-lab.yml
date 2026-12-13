@@ -29,26 +29,34 @@ jobs:
           await page.goto('http://127.0.0.1:8765/battle-lab.html');
           await page.locator('#era option').last().waitFor({state:'attached'});
           assert.equal(await page.locator('#era option').count(),8);
-          for(const domain of ['land','naval','trench']){
-            await page.selectOption('#era','industrial');
-            await page.selectOption('#domain',domain);
-            await page.click('#start');
-            await page.locator('.engagement-modal').waitFor();
-            assert.ok(await page.locator('[data-engage-advance]').isVisible());
-            await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
-            await page.click('[data-engage-advance]');
-            await page.locator('.engagement-modal,.battle-modal').first().waitFor();
-            await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
-            await page.locator('[data-engage-close],[data-bact="close"]').last().click();
-          }
-          for(const domain of ['air','orbital','siege']){
+          for(const domain of ['land','naval','trench','air','orbital','siege']){
             await page.selectOption('#era',domain==='orbital'?'future':'industrial');
             await page.selectOption('#domain',domain);
             await page.click('#start');
-            await page.click('#next');
-            await page.screenshot({path:'battle-lab-evidence/'+domain+'.png',fullPage:true});
+            const cmd=page.locator('#lab-command');
+            await cmd.waitFor();
+            const next=cmd.locator('[data-cmd="advance"]');
+            assert.ok(await next.isVisible());
+            const box=await next.boundingBox();
+            assert.ok(box.y>=0 && box.y+box.height<=360,'Next round must be in the initial viewport');
+            assert.equal(await cmd.locator('.bl-main').count(),1);
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
+            await cmd.locator('[data-cmd="orders"]').click();
+            assert.ok(await cmd.locator('.bl-drawer').isVisible());
+            const action=cmd.locator('[data-action]:not([disabled])').first();
+            if(await action.count())await action.click();
+            if(await cmd.locator('[data-cmd="dismiss"]').count())await cmd.locator('[data-cmd="dismiss"]').click();
+            await next.click();
+            assert.ok(await cmd.isVisible());
             assert.ok(!(await page.locator('#status').getAttribute('class')).includes('error'));
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
+            await cmd.locator('[data-cmd="close"]').click();
           }
+          await page.setViewportSize({width:360,height:780});
+          await page.selectOption('#era','industrial');await page.selectOption('#domain','land');await page.click('#start');
+          const portraitNext=await page.locator('#lab-command [data-cmd="advance"]').boundingBox();
+          assert.ok(portraitNext.y+portraitNext.height<=780,'Portrait next round stays visible');
+          await page.screenshot({path:'battle-lab-evidence/portrait-land.png'});
           assert.deepEqual(errors,[]);
           await browser.close();
           JS
