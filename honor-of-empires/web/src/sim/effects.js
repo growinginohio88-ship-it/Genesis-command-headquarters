@@ -6,7 +6,8 @@ import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
 import { religionEffects, holyOrderUnitFor } from './religion.js';
 import { governanceEffects } from './governance.js';
-import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
+import { GALACTIC_DOCTRINES } from './galactic_war.js';
+import { unitModernization, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
 import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
@@ -566,6 +567,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
   const vsAges = vs && !air ? overmatchProfile(vs, { naval }) : null;
+  const vsFleet = vs && naval ? fleetRoleShares(vs, UNIT_BY_ID) : null;
   const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
   let s = 0;
   for (const [u, n] of Object.entries(units || {})) {
@@ -588,11 +590,18 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (siege && d.siege) v *= d.siege;
     if (vsAges) v *= overmatchMult(d, vsAges); // older troops against a later age's weapons
+    const refit = unitModernization(state, civId, d); // national machine refits (tanks, guns, ships…)
+    if (refit) {
+      let rPct = (attacking ? refit.atkPct : refit.defPct) || 0;
+      if (refit.vsPct && vsShares) for (const [role, pctVs] of Object.entries(refit.vsPct)) rPct += pctVs * (vsShares[role] || 0);
+      if (naval) rPct += navalRoleModernizationPct(refit, d, vsFleet);
+      if (rPct) v *= 1 + rPct / 100;
+    }
     if (d.fuel && civ?.shortages && Object.keys(d.fuel).some(k => civ.shortages[k])) v *= RES.shortageMult; // out of fuel
     if (!naval && !air) {
       if (d.role === 'support') v *= SUPPORT.combatShare;
       else if (vsShares && !siege) v *= counterMult(d.role, vsShares);
-      if (rough && ROUGH_PENALTY[d.role]) v *= 1 - ROUGH_PENALTY[d.role] * rough;
+      if (rough && ROUGH_PENALTY[d.role] && !refit?.roughIgnore) v *= 1 - ROUGH_PENALTY[d.role] * rough;
       if (rough && d.rough) v *= 1 + 0.25 * rough;
       if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
     }
@@ -622,7 +631,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
   if (doc.pct) pct += doc.pct;
   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
   if (army && !naval && !air && army.lowSupply) pct -= 20 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
-  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
+  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15 + (modernizationEffectsOf(state, civId).naval?.shoreBombardPct || 0);
   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
   }
@@ -643,8 +652,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
       const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
       if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
     }
-    // Orbital supremacy is held over the enemy in this battle, so two space powers cannot both claim it.
-    if (hasOrbitalSupremacy(state, civId, vsCivId)) pct += 15;
+    // Orbital supremacy is fought out as its own layer above the air war (sim/modernization.js).
   }
   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
 }
