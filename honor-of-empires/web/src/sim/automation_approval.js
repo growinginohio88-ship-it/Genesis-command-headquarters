@@ -18,8 +18,28 @@ export function automationCategory(order, cost = {}, stock = {}, income = {}) {
   if (Object.entries(cost).some(([id, n]) => n > Math.max(SPEND_FLOOR[id] ?? 10, 4 * Math.max(0, income[id] || 0)))) return 'spending:' + keyPart(order.type);
   return null;
 }
+// Pending approvals are not player orders. A paused or lost source must not keep
+// submitting them; legacy requests without a source continue through normal validation.
+function activeSource(state,civId,request) {
+  if (request.sourceSeat && state.councilAuto?.[civId]?.[request.sourceSeat] === false) return false;
+  if (request.sourceTerritory && state.territories) {
+    const t=state.territories[request.sourceTerritory];
+    if (!t || t.owner!==civId || t.automation===false || t.automationOverride===false) return false;
+  }
+  const armyId=request.payload?.armyId;
+  if (armyId && state.armies) {
+    const a=state.armies[armyId];
+    if (!a || a.owner!==civId || a.automationOverride===false) return false;
+    if (request.payload.type==='build_field_work' && a.auto===false) return false;
+  }
+  return true;
+}
+export function cancelSeatAutomationRequests(state,civId,seatId) {
+  const a=state.automationApproval?.[civId];
+  if (a?.requests) a.requests=a.requests.filter(r=>r.sourceSeat!==seatId);
+}
 export function automationRequests(state, civId) {
-  return (state.automationApproval?.[civId]?.requests || []).filter(r => r.expires >= state.turn).sort((a,b)=>Number(isUrgentApproval(b))-Number(isUrgentApproval(a))||a.created-b.created||a.id.localeCompare(b.id));
+  return (state.automationApproval?.[civId]?.requests || []).filter(r => r.expires >= state.turn && activeSource(state,civId,r)).sort((a,b)=>Number(isUrgentApproval(b))-Number(isUrgentApproval(a))||a.created-b.created||a.id.localeCompare(b.id));
 }
 export function automationOverflow(state,civId) {
   const overflow=state.automationApproval?.[civId]?.overflow;
@@ -35,12 +55,13 @@ function record(state, civId) {
   state.automationApproval ??= {};
   const a = state.automationApproval[civId] ??= { requests: [], permissions: {}, declined: {} };
   a.requests ??= []; a.permissions ??= {}; a.declined ??= {};
-  a.requests = a.requests.filter(r => r.expires >= state.turn);
+  a.requests = a.requests.filter(r => r.expires >= state.turn && activeSource(state,civId,r));
   for (const [k, until] of Object.entries(a.declined)) if (until < state.turn) delete a.declined[k];
   return a;
 }
 export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null, sourceTerritory = null) {
   if (civId !== state.playerCivilizationId) return true;
+  if (!activeSource(state,civId,{sourceSeat,sourceTerritory,payload:order})) return false;
   const category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
   if (!category) return true;
   const a = record(state, civId);

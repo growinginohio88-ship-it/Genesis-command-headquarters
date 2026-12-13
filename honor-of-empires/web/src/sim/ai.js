@@ -42,6 +42,41 @@ const capitalOfAI = (s, civId) => { const c = s.civilizations[civId]; return c?.
 
 const rel = (s, a, b) => s.diplomacy[pairKey(a, b)] || { status: 'peace', opinion: 0 };
 
+/** Existing archetypes are stable priors, not fixed decision classes. Strategic weights
+ * are derived from the campaign snapshot (no saved state or per-turn random rerolls).
+ * Stable nation/culture variation is small; circumstances can move each weight within
+ * a bounded range. A shortage suppresses new expansion, not defensive operations. */
+export function strategicPriorities(civ, context = {}) {
+  const keys = ['expansionist','commercial','religious','militarist','diplomatic','isolationist','scientific'];
+  const identity = civ?.rosterId || civ?.nationId || civ?.id || 'realm';
+  const culture = civ?.cultureId || 'unknown';
+  const base = Object.fromEntries(keys.map(k => [k, 1 + (((hashString(`${context.seed ?? 0}|${identity}|${culture}|${k}`) >>> 0) % 1000) / 999 - 0.5) * 0.16]));
+  const add = (k, v) => { base[k] += v; };
+  const prior = { militaristic:'militarist', economic:'commercial', religious:'religious', diplomatic:'diplomatic', scientific:'scientific', expansionist:'expansionist', isolationist:'isolationist' }[civ?.aiArchetype];
+  if (prior) add(prior, 0.55);
+  add('expansionist', ((civ?.ai?.expansion ?? 0.5)-0.5)*0.55);
+  add('militarist', ((civ?.ai?.aggression ?? 0.5)-0.5)*0.55);
+  const gov = civ?.government;
+  if (['theocracy'].includes(gov) && civ?.faith) add('religious',0.20);
+  if (['military_junta','vanguard_state','despotic_empire'].includes(gov)) add('militarist',0.20);
+  if (['city_state','corporate_directorate'].includes(gov)) add('commercial',0.20);
+  if (['democratic_republic','constitutional_monarchy'].includes(gov)) add('diplomatic',0.16);
+  const leader = { scholar:'scientific', administrator:'commercial', unifier:'diplomatic', philosopher:'scientific', zealot:'religious', warrior:'militarist' }[context.leaderTrait];
+  if (leader) add(leader,0.18);
+  if (civ?.faith && context.faithPriority) add('religious',0.15);
+  if ((context.eraIndex ?? 0) >= 5) add('scientific',0.10);
+  if (context.foodStress || context.financialStress) { add('commercial',0.28); add('isolationist',0.30); add('expansionist',-0.30); add('militarist',-0.14); }
+  if (context.overextended || (civ?.stability ?? 70) < 50) { add('expansionist',-0.30); add('isolationist',0.24); add('diplomatic',0.12); }
+  if (context.atWar) { add('militarist',0.24); add('expansionist',-0.12); }
+  if ((civ?.warExhaustion || 0) >= 35) { add('diplomatic',0.25); add('isolationist',0.20); add('militarist',-0.20); }
+  return Object.fromEntries(keys.map(k=>[k,Math.max(0.55,Math.min(1.85,base[k]))]));
+}
+export function strategicResearchWeight(branch, p) {
+  const w = { military:p.militarist, industry:(p.commercial+p.militarist)/2, economy:p.commercial,
+    culture:(p.religious+p.diplomatic)/2, science:p.scientific, naval:(p.commercial+p.scientific)/2 }[branch] ?? 1;
+  return Math.max(0.80,Math.min(1.12,1-0.20*(w-1)));
+}
+
 /** Context-sensitive government preferences; legality remains enforced by the live government registry. */
 export function aiGovernmentPriority(civ, resources = {}, atWar = false, govRoll = 0.5) {
   const archetype = civ?.aiArchetype || 'balanced';
@@ -383,10 +418,16 @@ export function planAI(s, expectedTurn) {
     const financialStress = (st.gold || 0) < Math.max(35, mine.length * 5);
     const fuelReady = u => industrialProductionReady(s,id,u) && Object.keys(u.fuel || {}).every(k => !civ.shortages?.[k] && (st[k] || 0) >= (u.fuel[k] || 0));
     const arch = AI_ARCHETYPES[civ.aiArchetype || 'balanced'] || AI_ARCHETYPES.balanced;
-    const warMult = Math.max(0.5, Number(arch.warMult) || 1);
-    const allyBias = Number(arch.allyBias) || 0;
-    const wonderBias = Math.max(0.25, Number(arch.wonderBias) || 1);
-    const spaceBias = Math.max(0.25, Number(arch.spaceBias) || 1);
+    const administration = adminCapacity(s,id);
+    const overextended = administration.over > Math.max(2,administration.capacity*0.25);
+    const leader = s.greatPeople?.[civ.leaderGpId];
+    const priorities = strategicPriorities(civ,{seed:s.meta?.seed,leaderTrait:leader?.alive && leader.civId===id ? leader.trait : null,
+      faithPriority:s.religion?.[id]?.stance==='orthodoxy',eraIndex:ERA_BY_ID[civ.eraId]?.index,
+      atWar:atWarNow,foodStress,financialStress,overextended});
+    const warMult = Math.max(0.5, Number(arch.warMult) || 1) * Math.max(0.75,Math.min(1.20,1+0.18*(priorities.militarist-1)-0.18*(priorities.isolationist-1)));
+    const allyBias = (Number(arch.allyBias) || 0) + 8*(priorities.diplomatic-1);
+    const wonderBias = Math.max(0.25, Number(arch.wonderBias) || 1) * (1+0.15*((priorities.religious+priorities.commercial)/2-1));
+    const spaceBias = Math.max(0.25, Number(arch.spaceBias) || 1) * (1+0.18*(priorities.scientific-1));
     const goal = goalOf(civ);
     const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
@@ -396,7 +437,13 @@ export function planAI(s, expectedTurn) {
         if (expectedTurn <= DIFFICULTY.Story.grace || jitter('story-war:'+target) >= 0.55) return false;
         if (Object.values(s.civilizations).some(other=>other.alive && other.id!==id && other.id!==target && atWar(s,other.id,target)) || orders.some(q=>q.civId!==id&&q.type==='diplomacy'&&q.action==='declare_war'&&q.targetCivId===target)) return false;
       }
-      if(o.type==='diplomacy'&&o.action==='declare_war'&&!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
+      if(o.type==='diplomacy'&&o.action==='declare_war'){
+        // A planned offensive requires supplies, domestic capacity and a usable field force.
+        // Existing wars, defending allies and peace offers remain unaffected.
+        const fieldForce=(armiesByOwner.get(id)||[]).some(a=>!isFleet(a)&&!isAirGroup(a)&&!a.lowSupply&&combatUnitCount(a.units)>0);
+        if(foodStress||financialStress||overextended||(civ.warExhaustion||0)>=55||!fieldForce)return false;
+        if(!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
+      }
       const order = { orderId: `ai-${expectedTurn}-${id}-${String(seq++).padStart(4, '0')}`, expectedTurn, civId: id, ...o };
       if (validateOrder(order, s, orders) === true) { orders.push(order); return true; }
       return false;
@@ -442,7 +489,7 @@ export function planAI(s, expectedTurn) {
           if (atWarNow) benefit += (e.manpowerPct || 0) * 0.5 + Math.max(0,-(e.warExhaustionPct || 0)) * 0.4;
           return Math.max(0.65, 1.12 - benefit * 0.035);
         };
-        const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * doctrineWeight(t) * (0.8 + jitter(t.id) * 0.4);
+        const w = (t) => techCost(s, id, t) * (t.breakthrough ? 0.45 : 1) * archW(t) * strategicResearchWeight(t.branch,priorities) * (t.branch === 'military' ? 1.2 - civ.ai.aggression * 0.5 : 1) * fw(t) * doctrineWeight(t) * (0.8 + jitter(t.id) * 0.4);
         const wt = new Map(avail.map(t => [t.id, w(t)])); // score once, then sort
         avail.sort((a, b) => wt.get(a.id) - wt.get(b.id));
         emit({ type: 'research', techId: avail[0].id });
@@ -513,8 +560,8 @@ export function planAI(s, expectedTurn) {
     }
     // expansion into empty land
     const settles = 1;
-    const sc = settleCost(mine.length, adminCapacity(s, id).capacity);
-    if (st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < 0.35 + civ.ai.expansion * 0.4) {
+    const sc = settleCost(mine.length, administration.capacity);
+    if (!foodStress && !financialStress && !overextended && st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < Math.min(0.90,(0.35 + civ.ai.expansion * 0.4)*(1+0.25*(priorities.expansionist-1)))) {
       const cands = new Map();
       for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
       const ranked = [...cands].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -523,7 +570,7 @@ export function planAI(s, expectedTurn) {
     }
 
     // satellite towns along the roads: found one where the city can support it, else grow one (5 Dec 2026)
-    if (!civ.isTribe && st.gold > 60 && jitter('town') < 0.3 + (civ.ai.expansion || 0) * 0.3) {
+    if (!civ.isTribe && st.gold > 60 && jitter('town') < Math.min(0.75,(0.3 + (civ.ai.expansion || 0) * 0.3)*(1+0.18*(priorities.commercial-1)+0.10*(priorities.scientific-1)))) {
       const towned = mine.filter(t => townsOf(s, t.id).length < townSlots(s, t.id) && !s.cities[t.id]?.siege).sort((a, b) => b.pop - a.pop || a.id.localeCompare(b.id));
       let done = false;
       for (const t of towned.slice(0, 4)) {

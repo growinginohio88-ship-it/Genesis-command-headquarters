@@ -50,3 +50,21 @@ test('incremental history stays independent across a save reload and two branche
   assert.deepEqual(commit(structuredClone(left),3).campaignHistory.events.map(e=>e.id), [1,2,3]);
   assert.deepEqual(commit(right,2).campaignHistory.events.map(e=>e.id), [1,3,2]);
 });
+
+test('F05: switching campaigns never imports old national news or retired people with reused IDs', async()=>{
+ const {preserveCampaignHistory,campaignHistoryOf}=await import('../../honor-of-empires/web/src/sim/campaign_history.js');
+ const old={campaignId:'old',playerCivilizationId:'p',newsLog:[{id:1,turn:9,kind:'era',text:'Old victory',importance:3,civIds:['p']}],greatPeople:{g:{id:'g',civId:'p',alive:false,turnsServed:20}}};
+ const next={campaignId:'new',playerCivilizationId:'p',turn:1,newsLog:[{id:1,turn:1,kind:'founding',text:'New founding',importance:3,civIds:['p']}],greatPeople:{}};
+ preserveCampaignHistory(old,next);
+ const h=campaignHistoryOf(next,'p');
+ assert.deepEqual(h.events.map(e=>e.text),['New founding']);
+ assert.equal(h.people.length,0);
+});
+test('F05: historical career merges preserve the strongest recorded achievements',async()=>{
+ const {preserveCampaignHistory,campaignHistoryOf}=await import('../../honor-of-empires/web/src/sim/campaign_history.js');
+ const s={campaignId:'a',playerCivilizationId:'p',turn:20,newsLog:[],campaignHistory:{events:[],people:[{id:'g',name:'Commander',tier:3,wins:2,served:8,role:'none'}]},gpLegacy:{p:[{id:'g',name:'Commander',tier:5,wins:6,served:12,role:'general',turn:19}]}};
+ preserveCampaignHistory(null,s);delete s.gpLegacy;
+ assert.equal(campaignHistoryOf(s,'p').people.length,1);
+ const p=campaignHistoryOf(s,'p').people[0];
+ assert.deepEqual([p.tier,p.wins,p.served,p.role],[5,6,12,'general']);
+});

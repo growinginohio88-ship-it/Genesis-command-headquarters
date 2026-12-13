@@ -15,7 +15,7 @@ import { faithShares } from './faith_shares.js';
 import { opinionOf } from './opinion.js';
 import { invalidateMods } from './effects.js';
 import { governanceAutomationProposal, quoteGovernanceAutomation, runGovernanceAction } from './governance.js';
-import { authorizeAutomationOrder, automationRequests } from './automation_approval.js';
+import { authorizeAutomationOrder, automationRequests, cancelSeatAutomationRequests } from './automation_approval.js';
 import { SPACE_BODIES } from '../data/future.js';
 import { spaceOf, COLONY_UNITS, colonyExpeditionCandidates } from './future.js';
 
@@ -50,6 +50,7 @@ export function toggleCouncilAuto(state, civId, seatId) {
   if (!seats[seatId]) return { ok: false, reason: 'Appoint a Great Person to this Council seat first.' };
   const next = !isCouncilAuto(state, civId, seatId);
   state.councilAuto[civId][seatId] = next;
+  if(!next)cancelSeatAutomationRequests(state,civId,seatId);
   return { ok: true, enabled: next, summary: `${COUNCIL_SEAT_BY_ID[seatId]?.area || seatId}: Auto-management ${next ? 'ENABLED' : 'PAUSED'}.` };
 }
 

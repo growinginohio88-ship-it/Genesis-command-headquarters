@@ -48,11 +48,18 @@ export function adminCapacity(state, civId, cm = civMods(state, civId)) {
   push('Laws, decisions and council', cm.adminCapacity || 0);
   const owned = ownedOf(state, civId);
   let gov = 0, cities = 0, load = 0, roads = 0, colonies = 0, autonomous = 0;
+  const countedGovernors = new Set();
   for (const t of owned) {
     const l = territoryLoad(state, t); load += l;
     if (t.colony) colonies++; else if (t.roads > 0) roads++;
     if ((t.autonomyUntil || 0) > (state.turn || 0)) autonomous++;
-    if (t.governorId) { const gp = state.greatPeople?.[t.governorId]; if (gp && gp.alive !== false) gov += ADMIN.governor + (ADMIN.governorTrait[gp.trait] || 0); }
+    if (t.governorId) {
+      const gp = state.greatPeople?.[t.governorId];
+      if (gp && gp.alive !== false && gp.civId === civId && !countedGovernors.has(t.governorId)) {
+        countedGovernors.add(t.governorId);
+        gov += ADMIN.governor + (ADMIN.governorTrait[gp.trait] || 0);
+      }
+    }
     const c = state.cities[t.id]; if (c && !c.ruins && (c.level || 1) >= ADMIN.cityLevel) cities += ADMIN.perCity;
   }
   push('Governors', Math.min(ADMIN.governorCap, gov));
