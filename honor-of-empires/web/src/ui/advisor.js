@@ -12,7 +12,7 @@ export const ADVISOR_ART={
  modern:['arctic_13','#a6c4d4'],future:['woodland_14','#8bdce7']
 };
 export const DEDICATED_ADVISOR_ART=new Set(ADVISOR_CULTURES.flatMap(c=>Object.keys(ADVISOR_ART).map(e=>c+'_'+e)));
-export function advisorAsset(civ,view='face'){const era=Object.hasOwn(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}
+export function advisorAsset(civ,view='face'){const era=Object.prototype.hasOwnProperty.call(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}
 export const FOUNDING_LESSONS=[
  {id:'government',title:'Establish government',panel:'realm',tab:'gov',message:'Choose the government that will guide our realm, or retain the one we have.',orders:['set_government']},
  {id:'faith',title:'Choose our faith',panel:'realm',tab:'faith',message:'Choose a faith if available, or retain our present beliefs. Unity and tolerance matter.',orders:['set_faith']},
@@ -61,13 +61,13 @@ const CSS=`
 .hoe-advisor-target{outline:3px solid #f2c66e!important;outline-offset:2px;box-shadow:0 0 10px #e6b95c!important}
 .hoe-advisor{position:absolute;z-index:46;left:8px;bottom:66px;width:min(285px,calc(100% - 16px));box-sizing:border-box;display:grid;grid-template-columns:64px 1fr;gap:6px;padding:6px;border:1px solid var(--advisor-accent);border-radius:9px;background:linear-gradient(145deg,rgba(41,40,36,.82),rgba(20,27,32,.82));color:#f8f1e3;box-shadow:0 4px 20px #0009;font:inherit;pointer-events:auto}
 .hoe-advisor img{width:64px;height:86px;object-fit:contain;border:0;align-self:end;pointer-events:none}
-.hoe-advisor h3{font-size:13px;margin:2px 0 4px;color:var(--advisor-accent)}
-.hoe-advisor p{font-size:12px;line-height:1.3;margin:3px 0}
-.hoe-advisor small{font-size:10px;color:#e4d3b0}
-.hoe-advisor-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.hoe-advisor-actions button{min-height:30px;padding:4px 8px;font-size:11px}
+.hoe-advisor h3{font-size:15px;margin:2px 0 4px;color:var(--advisor-accent)}
+.hoe-advisor p{font-size:14px;line-height:1.4;margin:3px 0}
+.hoe-advisor small{font-size:12px;color:#e4d3b0}
+.hoe-advisor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
+.hoe-advisor-actions button{min-height:44px;padding:4px 5px;font-size:12px;line-height:1.2;white-space:normal}
 .hoe-advisor-choice{display:flow-root;min-height:145px}.hoe-advisor-choice img{width:112px;height:195px;max-height:42vh;object-fit:contain;object-position:bottom;float:left;margin:0 12px 0 0;border:0;pointer-events:none}
-@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(260px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:11px}.hoe-advisor-actions button{min-height:28px}}
+@media(max-height:420px){.hoe-advisor{grid-template-columns:47px 1fr;width:min(260px,calc(100% - 16px));padding:6px;gap:6px}.hoe-advisor img{width:47px;height:65px}.hoe-advisor p{font-size:13px}.hoe-advisor-actions button{min-height:40px}}
 `;
 export class NationalAdvisor {
  constructor(ui){
