@@ -99,9 +99,9 @@ export const INDUSTRIAL_DOCTRINES = {
     requires: ['telegraph','trench_warfare'],
     name: 'Grand Battleplan',
     icon: '🪖',
-    short: '+20% Defense · −15% Casualties',
-    desc: 'Methodical entrenchment, fortified lines, and disciplined attrition warfare (+20% defense, −15% battle casualties).',
-    effects: { defensePct: 20 },
+    short: 'Built trenches: +10% Defense · −15% Casualties',
+    desc: 'Defenders occupying a constructed friendly trench line gain +10% defense and −15% battle casualties. No trench bonus on open ground.',
+    effects: {},
     casualtyMult: 0.85,
   },
   blitzkrieg: {
