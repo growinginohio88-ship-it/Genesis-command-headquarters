@@ -161,7 +161,7 @@ export class GameUI {
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
-    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
+    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onBeforeTap:()=>this.dismissMapOverlays(), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     this.bind();
@@ -201,10 +201,10 @@ export class GameUI {
     const modals = this.root.querySelectorAll('.modal');
     if (modals.length) {
       const top = modals[modals.length - 1];
-      const skip = top.querySelector('[data-skip], [data-x="close"], [data-sx="cancel"], [data-cancel]');
-      if (skip) skip.click(); else top.remove();
+      this.dismissModalOutside(top);
       return true;
     }
+    const chooser=this.root.querySelector('.chooser');if(chooser){chooser.remove();return true;}
     if (this.root.querySelector('.campaign-menu-flyout')) { this.closeCampaignMenu(); return true; }
     if (this.root.querySelector('.tpop-bg')) { this.closeTechPop(); return true; }
     if (this.targeting) { this.cancelTargeting(); return true; }
@@ -234,6 +234,16 @@ export class GameUI {
 
   /* ---------- wiring ---------- */
   bind() {
+    // A backdrop tap is a dismissal, never a confirmation or a click on the map beneath.
+    this.root.addEventListener('click',e=>{
+      const target=e.target;
+      if(target.classList?.contains('modal')){e.preventDefault();e.stopPropagation();this.dismissModalOutside(target);return;}
+      if(target.closest('.modal,.tpop-bg,#map-host'))return;
+      const chooser=this.root.querySelector('.chooser');
+      if(chooser&&!chooser.contains(target)){chooser.remove();e.preventDefault();e.stopPropagation();return;}
+      const menu=this.root.querySelector('.campaign-menu-flyout');
+      if(menu&&!menu.contains(target)&&!target.closest('#campaign-menu')){this.closeCampaignMenu();e.preventDefault();e.stopPropagation();}
+    },true);
     this.root.addEventListener('click', e => {
       const help = e.target.closest('[data-option-details]');
       if (!help) return;
@@ -601,6 +611,8 @@ export class GameUI {
     const eraId = this.st?.civilizations?.[this.s?.playerId]?.eraId || 'ancient', frame = eraId === 'world_wars' ? 'industrial' : eraId;
     m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}"><h2>${esc(title)}</h2>${sub ? `<div class="yr">${esc(sub)}</div>` : ''}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const dismiss = i => { m.remove(); buttons[i]?.[1]?.(); if (informational) { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); } else this.afterModal?.(); };
+    const safe=buttons.findIndex(([label,action])=>['CANCEL','LATER','CLOSE','BACK','RETURN'].includes(label.toUpperCase())||(!action&&['OK','CONTINUE','GOT IT'].includes(label.toUpperCase())));
+    if(safe>=0)m.dismissOutside=()=>dismiss(safe);
     m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) dismiss(+b.dataset.i); });
     if (informational) {
       const card = m.querySelector('.card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);
@@ -665,6 +677,28 @@ export class GameUI {
   }
 
   /* ---------- map interaction ---------- */
+  /** Consume the first deliberate map tap when an overlay is open; pan/pinch never call this. */
+  dismissMapOverlays(){
+    if(this.targeting)return false;
+    const chooser=this.root.querySelector('.chooser');
+    if(chooser){chooser.remove();return true;}
+    if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return true;}
+    if(this.root.querySelector('.tpop-bg')){this.closeTechPop();return true;}
+    if(this.panel||this.mapCommand){
+      this.clearMapCommand();if(this.panel)this.closeSheet();
+      this.map.hideInfo?.();this.map.clearCityFocus?.();this.map.selected=null;this.map.selectedArmy=null;
+      this.map.invalidate();return true;
+    }
+    return false;
+  }
+  /** Only explicitly safe dismissal paths; mandatory decisions remain open. */
+  dismissModalOutside(modal){
+    if(modal.classList.contains('hist-event-modal'))return false;
+    if(typeof modal.dismissOutside==='function'){modal.dismissOutside();return true;}
+    const close=modal.querySelector('[data-x="close"],[data-sx="cancel"],[data-cancel],[data-r="0"],[data-pact="cancel"],[data-engage-close],[data-bact="close"],#tl-close,[data-skip]');
+    if(!close||close.disabled)return false;
+    close.click();return true;
+  }
   onMapTap(tid, cands) {
     this.$('modes').hidden = true;
     if (this.targeting?.fleet && tid && !this.targeting.valid.has(tid) && !isZone(tid)) tid = zonesOf(tid).find(z => this.targeting.valid.has(z)) ?? tid;
@@ -688,7 +722,7 @@ export class GameUI {
     c.style.left = '50%'; c.style.top = '30%'; c.style.transform = 'translateX(-50%)';
     c.innerHTML = `<div class="hdr">WHICH TERRITORY?</div>` + ids.map(id => `<button data-id="${id}">${esc(this.st.cities[id]?.name ?? terr(id).name)}</button>`).join('');
     c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); this.selectTerritory(b.dataset.id); });
-    this.root.append(c); setTimeout(() => { const off = (e) => { if (!c.contains(e.target)) { c.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+    this.root.append(c);
   }
   selectTerritory(tid) { this.clearMapCommand(); this.map.selected = tid; this.map.selectedArmy = null; this.map.dirty = true; this.selTerr = tid; this.openPanel('territory'); }
   onArmyTap(armyId) {

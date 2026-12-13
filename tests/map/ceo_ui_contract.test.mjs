@@ -25,3 +25,20 @@ test('literal sheet buttons have a dispatch route',()=>{
  const handler=src.slice(src.indexOf('  onSheetClick(e)'),src.indexOf('  onSheetChange(e)'));
  for(const [,action] of src.matchAll(/data-a=["']([a-z][\w-]*)["']/g))assert.ok(handler.includes("'"+action+"'")||handler.includes('"'+action+'"'),'Missing handler: '+action);
 });
+
+test('map taps consume the first dismissal before picking land or units, except during targeting',async()=>{
+ const {MapView}=await import('../../honor-of-empires/web/src/ui/map_view.js');
+ let picked=0,closed=0,selected=0;
+ const map={pop:{hidden:false},hideInfo(){this.pop.hidden=true;closed++},onBeforeTap(){closed++;return true},pickAt(){picked++;return {territoryId:'x'}},clearCityFocus(){},onTap(){selected++},isTargeting:()=>false};
+ MapView.prototype.handleTap.call(map,1,1);assert.equal(closed,1);assert.equal(picked,0);
+ MapView.prototype.handleTap.call(map,1,1);assert.equal(closed,2);assert.equal(picked,0);
+ map.isTargeting=()=>true;MapView.prototype.handleTap.call(map,1,1);assert.equal(picked,1);assert.equal(selected,1);
+});
+test('backdrop closes only a safe action and never confirms a historical decision',async()=>{
+ const {GameUI}=await import('../../honor-of-empires/web/src/ui/game_ui.js');let safe=0;
+ const fn=GameUI.prototype.dismissModalOutside;
+ assert.equal(fn.call({}, {classList:{contains:()=>true},dismissOutside(){safe++}}),false);
+ assert.equal(fn.call({}, {classList:{contains:()=>false},querySelector:()=>null}),false);
+ assert.equal(fn.call({}, {classList:{contains:()=>false},dismissOutside(){safe++}}),true);
+ assert.equal(safe,1);
+});
