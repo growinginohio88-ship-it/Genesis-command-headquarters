@@ -19,11 +19,11 @@ export function maneuverKind(tactic,plan='standard'){
  if(FIRE.has(tactic))return 'fire';
  if(tactic==='cas'||tactic==='assault'||tactic==='armored_breakthrough'||tactic==='charge'||tactic==='boarding'||plan==='shock_assault')return 'assault';
  if(tactic==='superiority')return 'intercept';
- if(tactic==='imperial_armada'||tactic==='rebel_alliance'||tactic==='grand_republic')return 'orbital';
+ if(tactic==='orbital_default'||tactic==='imperial_armada'||tactic==='rebel_alliance'||tactic==='grand_republic')return 'orbital';
  if(tactic==='siege_wait')return 'siege';
  return tactic?'advance':'unknown';
 }
-const nameOf=(id,plan)=>TACTICS[id]?.name||AIR_MISSIONS[id]?.name||GALACTIC_DOCTRINES[id]?.name||BATTLE_PLANS[id]?.name||({withdraw:'Withdraw',assault:'Assault',siege_wait:'Maintain siege',standard:'Standing formation'}[id])||BATTLE_PLANS[plan]?.name||'Awaiting orders';
+const nameOf=(id,plan)=>TACTICS[id]?.name||AIR_MISSIONS[id]?.name||GALACTIC_DOCTRINES[id]?.name||BATTLE_PLANS[id]?.name||({withdraw:'Withdraw',assault:'Assault',siege_wait:'Maintain siege',standard:'Standing formation',orbital_default:'Standard fleet doctrine'}[id])||BATTLE_PLANS[plan]?.name||'Awaiting orders';
 export function fieldOrders(lab,{resolved=false}={}){
  const s=lab.state,domain=lab.domain,last=lab.roundHistory.at(-1),trace=last?.trace,blue=s.armies['lab-blue'],red=s.armies['lab-red'];
  const out={};
@@ -35,13 +35,13 @@ export function fieldOrders(lab,{resolved=false}={}){
    if(['land','naval','trench'].includes(domain)&&trace){
     tactic=trace[sideName+'Tactics']?.[0]||null;plan=trace[sideName+'Plans']?.[0]||'standard';confirmed=!!tactic;
     if(trace[sideName+'Withdrawn']){tactic='withdraw';confirmed=true;}
-   }else if(domain==='air'&&r){tactic=r[sideName+'Mission'];confirmed=!!tactic;}
-   else if(domain==='orbital'&&r){tactic=last.orders?.[side]?.tactic;confirmed=!!tactic;}
+   }else if(['land','naval','trench'].includes(domain)&&last.withdrawn?.[side]){tactic='withdraw';confirmed=true;}else if(domain==='air'&&r){tactic=r[sideName+'Mission'];confirmed=!!tactic;}
+   else if(domain==='orbital'&&r){tactic=last.orders?.[side]?.tactic||'orbital_default';confirmed=true;}
    else if(domain==='siege'&&last.orders){tactic=last.orders[side]?.tactic;confirmed=!!tactic;}
   }
   if(!resolved){
    if(domain==='air')tactic=s.civilizations[id]?.airMission||'superiority';
-   else if(domain==='orbital')tactic=s.civilizations[id]?.galacticDoctrine||null;
+   else if(domain==='orbital')tactic=s.civilizations[id]?.galacticDoctrine||'orbital_default';
    else if(domain==='siege')tactic=side==='blue'?(a?.order?.assault?'assault':'siege_wait'):'hold';
    else if(a?.order?.stance==='retreat')tactic='withdraw';
    else if(side==='blue'&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units);plan=a.battlePlan||'standard';}
@@ -145,7 +145,8 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
   return '<g class="ov-impact" transform="translate('+x+' 132)"><circle r="13" fill="none" stroke="#ffdaa0" stroke-width="2"/><path d="M-19 0H19M0 -19V19" stroke="#f7bc80" stroke-width="1.5"/><text y="-21" fill="#fff0cc" class="ov-losslabel">'+(loss?'−'+Math.round(loss).toLocaleString():'DAMAGED')+'</text></g>';
  }).join(''):'';
  const label=resolved?'LAST RESOLVED ORDERS':'NEXT ORDERS';
- return '<div class="ov-map" data-view="'+(resolved?'resolved':'planned')+'"><svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+
+ const ordersStrip='<div class="ov-orders-strip"><div class="blue"><b>BLUE</b> '+esc(orders.blue.label)+'</div><div class="red"><b>RED</b> '+esc(orders.red.label)+'</div></div>';
+ return '<div class="ov-map" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+
  '<path d="M'+front+' 42V220" stroke="#f2ddab" stroke-width="1.4" stroke-dasharray="5 6" opacity=".65"/>'+
  formation(blue?.units,'blue',d,front,orders.blue,animate)+formation(red?.units,'red',d,front,orders.red,animate)+
  arrow('blue',orders.blue.kind,front,d,animate)+arrow('red',orders.red.kind,front,d,animate)+impacts+
