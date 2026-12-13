@@ -18,7 +18,7 @@ export function blueRedReport(r,playerId){
 }
 export function forceSnapshot(lab,side){
  const s=lab.state,id=side==='blue'?lab.playerId:lab.enemyId,a=s.armies[side==='blue'?'lab-blue':'lab-red'];
- const holder=side==='red'&&lab.domain==='siege'?{units:s.cities[lab.target]?.garrison||{},hp:{}}:a;
+ const holder=side==='red'&&lab.domain==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?s.cities[lab.target]?.garrison||{}:{},hp:{}}:a;
  const entries=Object.entries(holder?.units||{}).filter(([,n])=>n>0);
  const stacks=entries.reduce((n,[,v])=>n+v,0);
  const effective=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1)),0);

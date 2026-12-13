@@ -46,8 +46,8 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const stat=(k,v)=>'<div class="bl-stat"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
   return '<aside class="bl-side '+side+'"><div class="bl-side-head">'+(gp?'<img src="'+esc(portraitArt(gp,c))+'" alt="">':'')+'<div><b>'+title+'</b><small>'+esc(gp?.name||(isSiege?'City garrison':'No commander'))+'</small></div></div>'+
    stat(lab.domain==='air'?'Aircraft':lab.domain==='orbital'?'Formations':lab.domain==='naval'?'Crew':'Personnel',fmt(remaining))+meter(strength)+ '<div class="bl-loss"><span>LOSSES</span><b>−'+fmt(loss?.total||0)+'</b><small>'+(loss?.round?'−'+fmt(loss.round)+' last round':'No new losses')+'</small></div>'+
-   (isSiege?stat('Walls',fmt(S().cities[lab.target]?.wallHp??100)+'%'):field()||ground()?stat('Fighting spirit',fmt(f?.combatResolve??(f?85:0)))+meter(f?.combatResolve??(f?85:0))+
-    stat('Morale / fatigue',fmt(f?.morale??0)+' / '+fmt(f?.fatigue??0))+stat('Supply',f?.lowSupply?'LOW':f?'READY':'—'):stat(lab.domain==='orbital'?'Hull readiness':'Fighter power',lab.domain==='orbital'?fmt(strength)+'%':fmt(snap.power)))+
+   (isSiege?stat('Walls',fmt(S().cities[lab.target]?.wallHp??100)+'%')+meter(S().cities[lab.target]?.wallHp??100)+stat('Food stores',fmt(S().cities[lab.target]?.foodStore)):field()||ground()?stat('Fighting spirit',fmt(f?.combatResolve??(f?85:0)))+meter(f?.combatResolve??(f?85:0))+
+    stat('Morale / fatigue',fmt(f?.morale??0)+' / '+fmt(f?.fatigue??0))+stat(lab.domain==='trench'&&side==='red'?'Trenches':'Supply',lab.domain==='trench'&&side==='red'?'LV '+fmt(S().territories[lab.target]?.fieldWorks?.trenches||0):f?.lowSupply?'LOW':f?'READY':'—'):stat(lab.domain==='orbital'?'Hull readiness':'Fighter power',lab.domain==='orbital'?fmt(strength)+'%':fmt(snap.power)))+
    '<div class="bl-roster">'+(entries.map(([id,n])=>'<div class="bl-unit"><img src="'+esc(art(id,f))+'" alt=""><span title="'+esc(UNIT_BY_ID[id]?.name||id)+'">'+esc(UNIT_BY_ID[id]?.name||id)+'</span><b>'+fmt(n)+'</b></div>').join('')||'<span class="bl-detail">No units remaining</span>')+'</div></aside>';
  }
  function phases(){
@@ -63,11 +63,11 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const t=terr(lab.target);const bg=combatBackground(dom==='trench'||dom==='siege'?'land':dom,lab.era,t?.terrain,false);
   const plate=f=>{const u=roster(f).sort((x,y)=>y[1]-x[1])[0];return '<div class="bl-plate">'+(u?'<img src="'+esc(art(u[0],f))+'" alt="'+esc(UNIT_BY_ID[u[0]]?.name)+'"><span>'+esc(UNIT_BY_ID[u[0]]?.name)+'</span>':'<span>Force withdrawn</span>')+'</div>'};
   const reportPower=r&&['air','orbital'].includes(dom);
-  const actual=latest()?.power;const as=actual?.blue??(isSortieDomain(dom)?forceSnapshot(lab,'blue').power:e?.lastRound?.attackerStrength),ds=actual?.red??(isSortieDomain(dom)?forceSnapshot(lab,'red').power:e?.lastRound?.defenderStrength);
+  const actual=latest()?.power||lab.roundHistory.findLast(x=>x.power)?.power;const as=actual?.blue??(isSortieDomain(dom)?forceSnapshot(lab,'blue').power:e?.lastRound?.attackerStrength),ds=actual?.red??(isSortieDomain(dom)?forceSnapshot(lab,'red').power:e?.lastRound?.defenderStrength);
   const share=as!=null&&ds!=null&&as+ds>0?100*as/(as+ds):50;
-  if(animateRound)priorShare=share;const winnerId=lab.outcome?lab.outcome.winnerId:r?.winnerId;const winner=finished()&&winnerId?s.civilizations[winnerId]?.displayName:null;
+  priorShare=share;const winnerId=lab.outcome?lab.outcome.winnerId:r?.winnerId;const winner=finished()&&winnerId?s.civilizations[winnerId]?.displayName:null;
   const scene=diagram&&e?renderTacticalVisual(s,e,[a].filter(Boolean),[d].filter(Boolean),true):diagram&&reportPower?renderDomainReportVisual(r,dom,true):plate(a)+'<span class="bl-vs">'+(finished()?'END':'VS')+'</span>'+plate(d)+(animateRound&&!finished()?'<div class="bl-exchange" aria-hidden="true"><i></i><i></i><i></i></div>':'');
-  return '<section class="bl-theater" style="background-image:url(\''+esc(bg)+'\')"><div class="bl-theater-heading"><b>'+esc(winner?winner+' wins':finished()?(lab.outcome?.reason||'Battle concluded'):dom==='siege'?'City under siege':e?phaseName(e.nextPhase||e.phase):dom==='air'?'Airspace contest':'Orbital theater')+'</b><button data-cmd="diagram" '+(!e&&!reportPower?'disabled':'')+'>'+ (diagram?'ART VIEW':'TACTICAL VIEW')+'</button></div><div class="bl-field '+(animateRound?'firing':'')+'">'+scene+'</div><div class="bl-pressure"><span>'+ (as!=null?fmt(as):'—')+'</span><b>'+ (as!=null&&ds!=null?(dom==='air'?'AIR SUPERIORITY':dom==='orbital'?'ORBITAL ADVANTAGE':dom==='naval'?'SEA CONTROL PRESSURE':'BATTLE PRESSURE'):'AWAITING COMBAT')+'</b><span>'+(ds!=null?fmt(ds):'—')+'</span><div class="bl-pressure-meter" style="--from:'+animationFrom+'%;--to:'+share+'%"><i style="width:'+share+'%"></i><i style="width:'+(100-share)+'%"></i><b class="bl-pressure-marker" style="left:'+share+'%"></b></div></div></section>';
+  return '<section class="bl-theater" style="background-image:url(\''+esc(bg)+'\')"><div class="bl-theater-heading"><b>'+esc(winner?winner+' wins':finished()?(lab.outcome?.reason||'Battle concluded'):dom==='siege'?'City under siege':e?phaseName(e.nextPhase||e.phase):dom==='air'?'Airspace contest':dom==='orbital'?'Orbital theater':'Battlefield')+'</b><button data-cmd="diagram" '+(!e&&!reportPower?'disabled':'')+'>'+ (diagram?'ART VIEW':'TACTICAL VIEW')+'</button></div><div class="bl-field '+(animateRound?'firing':'')+'">'+scene+'</div><div class="bl-pressure"><span>'+ (as!=null?fmt(as):'—')+'</span><b>'+ (as!=null&&ds!=null?(dom==='air'?'AIR SUPERIORITY':dom==='orbital'?'ORBITAL ADVANTAGE':dom==='naval'?'SEA CONTROL PRESSURE':'BATTLE PRESSURE'):'AWAITING COMBAT')+'</b><span>'+(ds!=null?fmt(ds):'—')+'</span><div class="bl-pressure-meter" style="--from:'+animationFrom+'%;--to:'+share+'%"><i style="width:'+share+'%"></i><i style="width:'+(100-share)+'%"></i><b class="bl-pressure-marker" style="left:'+share+'%"></b></div></div></section>';
  }
  function currentOrder(){
   const a=A(),s=S(),dom=lab.domain;
@@ -82,8 +82,8 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const action=dom==='air'?'MISSIONS':dom==='orbital'?'DOCTRINES':dom==='siege'?'SIEGE ORDERS':'TACTICS';
   const orderButton=button('orders',action,dom==='air'||dom==='orbital'?'Select mission':dom==='siege'?'Breach / assault':'Select tactic','',over);
   const planButton=ground()&&dom!=='siege'?button('plans','BATTLE PLAN',BATTLE_PLANS[a?.battlePlan||'standard']?.name||'Standard','',over):field()?button('mode','COMMAND',mode,'',over):button('forces','FORCES','Unit records');
-  const third=field()&&ground()?button('mode','COMMAND',mode,'',over):button('log','BATTLE LOG','Round results');
-  const fourth=field()?button('retreat','WITHDRAW','Safe routes','danger',over):isSortieDomain(dom)?button('disengage',dom==='air'?'RETURN TO BASE':'DISENGAGE','End engagement','danger',over):button('log','REPORT','Results');
+  const third=field()&&ground()?button('mode','COMMAND',mode,'',over):field()||isSortieDomain(dom)?button('log','BATTLE LOG','Round results'):button('log','SIEGE LOG','Round results');
+  const fourth=field()?button('retreat','WITHDRAW','Safe routes','danger',over):isSortieDomain(dom)?button('disengage',dom==='air'?'RETURN TO BASE':'DISENGAGE','End engagement','danger',over):button('siegeinfo','FORTRESS','Walls / stores');
   return '<div class="bl-footer">'+orderButton+planButton+third+fourth+button('advance',over?'REPLAY':'NEXT ROUND',over?'Same scenario':dom==='air'?'Resolve sortie':'Resolve phase','go')+'</div>';
  }
  function option(action,id,name,description,active=false,disabled=false){
@@ -114,11 +114,13 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
    else {const groups={};for(const [id,t] of tacticsFor(s,a||{owner:lab.playerId,units:{}})){const k=t.group||'General tactics';(groups[k]??=[]).push([id,t]);}content=Object.entries(groups).map(([group,items])=>'<div class="bl-group">'+esc(group)+'</div><div class="bl-options">'+items.map(([id,t])=>option('tactic',id,t.name,t.text,a?.tactic===id,tacticEligibility(s,a,id)!==true)).join('')+'</div>').join('')||'<p class="bl-detail">No tactics available in this era.</p>';}
   }else if(drawer==='plans'){title='Battle plan';content='<div class="bl-options">'+Object.values(BATTLE_PLANS).filter(x=>!x.requires||known().includes(x.requires)).map(x=>option('plan',x.id,x.name,x.desc,(a?.battlePlan||'standard')===x.id)).join('')+'</div>';}
   else if(drawer==='mode'){title='Command authority';content='<div class="bl-options">'+Object.values(ENGAGEMENT_CONTROL).map(x=>option('mode',x.id,x.name,x.text,engagementControlOf(s,a)===x.id)).join('')+'</div>';}
+  else if(drawer==='disengage'){title='End this engagement?';content='<div class="bl-options">'+option('disengage','yes',dom==='air'?'Return to base':'Disengage fleet','End this isolated operation; surviving units remain intact.')+'</div>';} 
   else if(drawer==='retreat'){title='Withdrawal routes';const routes=retreatOptions();content='<p class="bl-detail">Withdrawal takes effect next round. Losses depend on the phase, supply and enemy pursuit.</p><div class="bl-options">'+routes.map(id=>option('retreat',id,placeName(s,id),'Withdraw via the real movement validator.')).join('')+'</div>'+(routes.length?'':'<p class="bl-detail">No legal route available.</p>');}
   else if(drawer==='log'){title='Battle record';content=log();}
+  else if(drawer==='siegeinfo'){const c=s.cities[lab.target];title='Fortress condition';content='<p class="bl-detail">Wall integrity: '+fmt(c?.wallHp??100)+'% · Stores: '+fmt(c?.foodStore)+' · Rounds under siege: '+fmt(c?.siege?.turns)+'</p>';}
   else if(drawer==='forces'){title='Force records';content='<div class="bl-detail">'+['blue','red'].map(x=>'<h3>'+x.toUpperCase()+'</h3>'+roster(force(x)).map(([id,n])=>'<p>'+esc(UNIT_BY_ID[id]?.name)+' · '+fmt(n)+' stacks</p>').join('')).join('')+'</div>';}
   else if(drawer==='help'){title='Order details';content='<div class="bl-detail">'+esc(detail)+'</div>';}
-  return '<section class="bl-drawer '+(['orders','plans','mode','retreat'].includes(drawer)?'bl-popbuttons':'')+'" role="dialog" aria-label="'+esc(title)+'"><header class="bl-drawer-head">'+esc(title)+'<button data-cmd="dismiss">CLOSE</button></header><div class="bl-drawer-body">'+content+'</div></section>';
+  return '<section class="bl-drawer '+(['orders','plans','mode','retreat','disengage'].includes(drawer)?'bl-popbuttons':'')+'" role="dialog" aria-label="'+esc(title)+'"><header class="bl-drawer-head">'+esc(title)+'<button data-cmd="dismiss">CLOSE</button></header><div class="bl-drawer-body">'+content+'</div></section>';
  }
  function render(){
   if(!panel.isConnected)return;
@@ -132,13 +134,14 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const b=ev.target.closest('button');if(!b||b.disabled)return;
   const cmd=b.dataset.cmd,action=b.dataset.action,id=b.dataset.value,s=S(),a=A();let res;
   if(cmd==='advance'){drawer='';if(finished()){reset();return;}try{advance();render();}catch(err){tell(err.message||'Combat resolution failed');}return;}
-  if(cmd==='disengage'){lab.outcome={status:'complete',reason:lab.domain==='air'?'Blue wings returned to base':'Blue fleet disengaged',winnerId:lab.enemyId};drawer='';advance();render();return;}
+  if(cmd==='disengage'){drawer='disengage';render();return;}
   if(cmd==='close'){clearTimeout(noticeTimer);panel.remove();close();return;}
   if(cmd==='reset'){clearTimeout(noticeTimer);panel.remove();reset();return;}
   if(cmd==='diagram'){diagram=!diagram;render();return;}
   if(cmd==='dismiss'){drawer='';render();return;}
   if(cmd==='help'){drawer='help';detail=b.dataset.title+': '+b.dataset.detail;render();return;}
   if(cmd){drawer=cmd;render();return;}
+  if(action==='disengage'){lab.outcome={status:'complete',reason:lab.domain==='air'?'Blue wings returned to base':'Blue fleet disengaged',winnerId:lab.enemyId};drawer='';advance();render();return;}
   if(action==='plan'){res=setArmyBattlePlan(s,lab.playerId,a.id,id);if(res.ok)a.battleControl='command';}
   if(action==='tactic'){const allowed=tacticEligibility(s,a,id);if(allowed===true){a.tactic=id;a.battleControl='command';res={ok:true,summary:'Tactic selected for next round.'};}else res={ok:false,reason:allowed};}
   if(action==='mode')res=setEngagementControl(s,lab.playerId,lab.key,id);

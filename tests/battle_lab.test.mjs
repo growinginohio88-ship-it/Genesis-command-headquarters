@@ -32,3 +32,13 @@ for(const [era,domain] of [['industrial','air'],['modern','air'],['future','air'
  }
  const turn=lab.state.turn;stepBattleLab(lab);assert.equal(lab.state.turn,turn);
 });
+
+test('bomber-only air operations terminate without invented fighter victory',()=>{
+ const lab=createBattleLab({era:'industrial',domain:'air',attacker:{strategic_bomber:2},defender:{strategic_bomber:2}});
+ stepBattleLab(lab);assert.ok(lab.outcome);assert.equal(lab.outcome.winnerId,null);
+});
+test('orbital operational end never deletes surviving forces just to declare completion',()=>{
+ const lab=createBattleLab({era:'future',domain:'orbital',seed:104});
+ for(let i=0;i<8&&!lab.outcome;i++)stepBattleLab(lab);
+ assert.ok(lab.outcome);assert.ok(lab.roundHistory.at(-1).losses.blue.remaining+lab.roundHistory.at(-1).losses.red.remaining>0);
+});

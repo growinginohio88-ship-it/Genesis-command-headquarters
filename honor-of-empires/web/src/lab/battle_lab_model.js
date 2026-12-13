@@ -10,7 +10,7 @@ export const fullTech=era=>TECHS.filter(t=>!t.repeatable&&!t.locked&&ERA_BY_ID[t
 export function unitOptions(era,domain){
  const known=new Set(fullTech(era));
  return Object.values(UNIT_BY_ID).filter(u=>!u.levy&&(!u.requires||known.has(u.requires))&&
-   (domain==='orbital'?ORBITAL_IDS.has(u.id):domain==='naval'?u.naval&&!ORBITAL_IDS.has(u.id):domain==='air'?u.air&&!ORBITAL_IDS.has(u.id):!u.naval&&!u.air&&!ORBITAL_IDS.has(u.id)));
+   (domain==='orbital'?ORBITAL_IDS.has(u.id):domain==='naval'?u.naval&&!ORBITAL_IDS.has(u.id):domain==='air'?u.air&&(!ORBITAL_IDS.has(u.id)||['drone_swarm','hunter_drone_hives'].includes(u.id)):!u.naval&&!u.air&&!ORBITAL_IDS.has(u.id)));
 }
 export function domainAvailable(era,domain){
  const known=fullTech(era);
