@@ -1,3 +1,4 @@
+import { aiModernizationPick, platformClassOf } from './modernization.js';
 import { productionFacility, airRoleProfile, navalRole } from './military_industry.js';
 /**
  * AI planner (baseline §3 step 3 and §6): plans from the frozen pre-resolution snapshot and
@@ -534,6 +535,16 @@ export function planAI(s, expectedTurn) {
       if (!done) for (const t of mine) { const tw = townsOf(s, t.id).find(x => x.level < townLevelCap(s, t.id)); if (tw && emit({ type: 'upgrade_town', territoryId: t.id, site: tw.site })) break; }
     }
 
+    // One affordable national refit per turn; preserve twice its price in the treasury.
+    if (!civ.isTribe && eraI>=5 && (atWarNow||rich) && !foodStress && !financialStress) {
+      const fielded={};
+      const mark=units=>{for(const [uid,n] of Object.entries(units||{})){const cls=platformClassOf(UNIT_BY_ID[uid]);if(n>0&&cls)fielded[cls]=true;}};
+      for(const a of armiesByOwner.get(id)||[])mark(a.units);
+      for(const t of mine)mark(s.cities[t.id]?.garrison);
+      fielded.space=knows(s,id,'satellite_recon');
+      const refit=aiModernizationPick(s,id,fielded);
+      if(refit)emit({type:'modernize',refitId:refit.id});
+    }
     // recruitment: keep an army proportional to population, threat and temperament
     const pop = mine.reduce((n, t) => n + t.pop, 0);
     const enemies = Object.keys(s.civilizations).filter(o => o !== id && s.civilizations[o].alive && atWar(s, id, o));
