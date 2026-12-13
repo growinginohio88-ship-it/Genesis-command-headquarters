@@ -1,3 +1,5 @@
+import { MODERNIZATION_BY_ID } from '../data/modernization.js';
+import { modernizationLockReason, applyModernization } from './modernization.js';
 import { productionFacility, militaryProductionWork, canRefitPlatform } from './military_industry.js';
 /**
  * Orders: one schema for the player and the AI (architecture baseline §5).
@@ -49,7 +51,7 @@ export function grossGoldPerTurn(state, civId) { return Math.max(0, realmYield(s
 const PHASE = {
   diplomacy: 0, covert_op: 0, peace_deal: 0, accept_offer: 0, decline_offer: 0,
   research: 1, set_faith: 1, set_ideology: 1, found_org: 1, join_org: 1, leave_org: 1, set_tax: 1, set_tax_exemption: 1, take_loan: 1, repay_loan: 1, set_government: 1, toggle_law: 1, assign_gp: 1, assign_council: 1, promote_officer: 1, set_automation: 1, set_army_auto: 1, rename: 1, customize_banner: 1, resolve_event: 0, build_wonder: 2, transform: 1, decision: 1, seek_great_person: 1, set_gp_automation: 1, integrate: 2,
-  settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, rebuild_ruins: 2,
+  settle: 2, colonize: 2, charter_colony: 2, build: 2, build_road: 2, build_rail: 2, cancel_queue: 2, upgrade_city: 2, recruit: 2, upgrade_units: 2, rearm_army: 2, modernize: 2, rebuild_ruins: 2,
   form_army: 3, reinforce_army: 3, split_army: 3, create_front: 3, set_front: 3, attach_air_group: 3, disband_front: 3, garrison_army: 3, merge_armies: 3, disband: 3, set_tactic: 3, set_bomb_target: 3, army_move: 4, army_stop: 4, assault: 4,
 };
 Object.assign(PHASE, FUTURE_ORDERS, TOWN_ORDERS);
@@ -95,6 +97,7 @@ export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
 /* ---------- costs ---------- */
 export function orderCost(state, o) {
   switch (o.type) {
+    case 'modernize': return { ...(MODERNIZATION_BY_ID[o.refitId]?.cost || {}) };
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
     case 'build': return buildingCostFor(state, o.civId, o.buildingId); // Tier III mastery can make it cheaper
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
@@ -195,6 +198,7 @@ export function validateOrder(o, state, pending = []) {
 
 function validateBody(o, state, civ, dup) {
   switch (o.type) {
+    case 'modernize': return dup(p=>p.refitId===o.refitId) ? 'Refit already queued' : modernizationLockReason(state,o.civId,o.refitId);
     case 'research': {
       const t = TECH_BY_ID[o.techId];
       if (!t) return 'Unknown technology';
@@ -775,8 +779,13 @@ export function applyOrder(state, o, ctx) {
   // World Wonder construction owns its one-time deduction inside startWonder(),
   // which also validates the full pre-payment balance. All other ordinary orders
   // use the shared payment path; transform charges in applyTransformation().
+  if(o.type==='modernize' && validateOrder(o,state,[])!==true) return;
   if (o.type !== 'transform' && o.type !== 'build_wonder') pay(state, o.civId, orderCost(state, o));
   switch (o.type) {
+    case 'modernize': {
+      if(applyModernization(state,o.civId,o.refitId))ctx.news?.({kind:'military',text:`${civ.displayName} completes ${MODERNIZATION_BY_ID[o.refitId].name}.`,civIds:[o.civId],importance:civ.isPlayer?2:1});
+      break;
+    }
     case 'research': {
       const R = state.research[o.civId];
       if (o.path) { const p = researchPath(state, o.civId, o.techId); setResearch(R, p[0]); R.queue = p.slice(1); }
