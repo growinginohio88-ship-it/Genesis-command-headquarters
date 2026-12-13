@@ -1,5 +1,6 @@
-import { ERA_BY_ID, TACTICS, TECH_BY_ID } from '../data/rules.js';
-import { isFleet, knows } from './effects.js';
+import { ERA_BY_ID, TACTICS, TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
+import { isFleet, isAirGroup, knows } from './effects.js';
+import { navalRole } from './military_industry.js';
 
 /** An era's signature tactic stays in the drill book for the following era too (or through `lastEra`),
  *  so each era offers its own tactic plus the one carried over from the age before. */
@@ -10,6 +11,7 @@ function eraTacticOpen(tactic, index) {
   return index >= first && index <= last;
 }
 export function tacticsFor(state, army) {
+  if(!army||isAirGroup(army))return [];
   const era = state.civilizations[army.owner]?.eraId || 'ancient';
   const index = ERA_BY_ID[era]?.index ?? 0;
   return Object.entries(TACTICS).filter(([, tactic]) =>
@@ -19,11 +21,26 @@ export function tacticsFor(state, army) {
     && index <= (tactic.through ?? Infinity));
 }
 
-export function tacticEligibility(state, army, id) {
+export function builtTrenchLevel(state,territoryId,defenderId){
+  const tile=state.territories?.[territoryId];
+  return tile?.owner===defenderId?Math.max(0,Math.min(3,Number(tile.fieldWorks?.trenches)||0)):0;
+}
+export function tacticEligibility(state, army, id, context={}) {
   const tactic = tacticsFor(state, army).find(([key]) => key === id)?.[1];
   if (!tactic) return 'That tactic is unavailable for this force or era.';
   if (tactic.requires && !knows(state, army.owner, tactic.requires)) {
     return `Requires ${TECH_BY_ID[tactic.requires]?.name || tactic.requires}.`;
   }
+  const units=Object.entries(army.units||{}).filter(([uid,n])=>n>0&&UNIT_BY_ID[uid]&&(!UNIT_BY_ID[uid].requires||knows(state,army.owner,UNIT_BY_ID[uid].requires))).map(([uid])=>UNIT_BY_ID[uid]);
+  if(id==='trench_defense'){
+    const engagement=Object.values(state.activeEngagements||{}).find(e=>e.status==='active'&&e.territoryId===army.territoryId&&[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(army.id));
+    if(!knows(state,army.owner,'trench_warfare'))return 'Requires Trench Warfare.';
+    if(context.defending===false||engagement?.attackerId===army.owner)return 'Trench Defense is a defending tactic.';
+    if(!builtTrenchLevel(state,army.territoryId,army.owner))return 'Build a trench line in this territory first.';
+  }
+  const role={wolfpack:'submarine',asw_hunt:'screen',carrier_strike:'carrier'}[id];
+  if(role&&!units.some(u=>navalRole(u)===role&&(id!=='carrier_strike'||(u.carrierAir?.requiresTech||[]).every(t=>knows(state,army.owner,t)))))return 'Requires operational '+role+' ships in this fleet.';
+  if(id==='missile_salvo'&&!units.some(u=>u.naval&&/missile|railgun|laser|antimatter|plasma/.test(u.id)))return 'Requires missile-capable or advanced ranged warships.';
+  if(id==='armored_breakthrough'&&!units.some(u=>u.role==='armor'))return 'Requires armored units.';
   return true;
 }
