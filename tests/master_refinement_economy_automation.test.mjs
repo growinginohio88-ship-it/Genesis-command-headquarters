@@ -21,7 +21,7 @@ test('upgrading to a larger formation requires additional manpower',()=>{const s
 
 test('default war goal pricing cannot bypass the conquest price',()=>{const s=state(); const o={type:'diplomacy',action:'declare_war',civId:'c',targetCivId:'e'}; assert.equal(orderCost(s,o).influence,orderCost(s,{...o,warGoal:'conquest'}).influence);});
 
-import { strategicPriorities, strategicResearchWeight } from '../honor-of-empires/web/src/sim/ai.js';
+import { strategicPriorities, strategicResearchWeight, strategicLandManpowerTarget } from '../honor-of-empires/web/src/sim/ai.js';
 import { aiValueOfEffects } from '../honor-of-empires/web/src/sim/laws.js';
 import { authorizeAutomationOrder, automationRequests, resolveAutomationRequest, cancelSeatAutomationRequests } from '../honor-of-empires/web/src/sim/automation_approval.js';
 
@@ -65,4 +65,14 @@ test('F04: paused council and lost governor sources cannot retain or execute out
  s.territories.home.owner='e';
  assert.equal(resolveAutomationRequest(s,'c',bid,true).ok,false);
  assert.equal(s.resources.c.gold,1000);
+});
+
+test('F02: land recruitment budgets distinguish peacetime national priorities without sacrificing wartime defense',()=>{
+ const m={militarist:1.7,isolationist:.7},i={militarist:.75,isolationist:1.7},n={militarist:1,isolationist:1};
+ const target=p=>strategicLandManpowerTarget(100,20000,false,p);
+ assert.ok(target(m)>target(n)&&target(n)>target(i));
+ assert.ok(strategicLandManpowerTarget(100,20000,false,m,true)<target(m));
+ assert.equal(strategicLandManpowerTarget(100,20000,true,i,true),48000);
+ assert.ok(strategicLandManpowerTarget(100,20000,true,m)>=48000);
+ assert.equal(strategicLandManpowerTarget(0,0,false,n),0);
 });
