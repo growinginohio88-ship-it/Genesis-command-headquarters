@@ -20,6 +20,7 @@ import { personAttributes, attributeFactor } from './person_attributes.js';
  */
 import { GP_BALANCE, TRACK_OF_TRAIT, PREFERRED_POST, CAREER_TRACKS, CULTURE_RANKS, CULTURE_NAMES, eraBand, historicalTraitFor } from '../data/great_people.js';
 import { generatedPersonIdentity } from '../data/person_identity.js';
+import { selectPortraitDNA } from '../data/gp_portrait_dna.js';
 import { CULTURE_BY_ID, GREAT_PERSON_TRAITS, TRAIT_BY_ID } from '../data/cultures.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -337,6 +338,8 @@ export function recruitCandidate(state, civId, serial = null) {
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
+  const dna = selectPortraitDNA(gp, aliveOf(state,civId), state.meta?.seed, state.turn);
+  if(dna) gp.portraitDNA = dna;
   state.greatPeople[id] = gp;
   if (BATCH?.state === state) { if (!BATCH.gp.has(civId)) BATCH.gp.set(civId, []); BATCH.gp.get(civId).push(gp); }
   return gp;
