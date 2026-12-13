@@ -6,7 +6,7 @@
  *  Orders are validated and applied here and wired into orders.mjs; futureUpdates runs each turn after diplomacy. */
 import { DOOM, DOOM_TRACKS, DOOM_TRACK_OF, DOOM_START_TECHS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, FUTURE_TECH, futureTechCost, minutesToMidnight } from '../data/future.js';
 import { victoryClockPressure } from './victory_watch.js';
-import { knownInEra, ownedBuildings } from './research.js';
+import { knownInEra, hasResearchInfrastructure } from './research.js';
 import { DOCTRINE_GROUP_OF, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../data/tech_tiers.js';
 import { TECH_BY_ID, UNIT_BY_ID } from '../data/rules.js';
 import { knows, civMods, withModsCache, unitCost, unitManpower, obsoleteRecruitmentTarget } from './effects.js';
@@ -464,7 +464,7 @@ export function doctrineMult(s, civId, tech) {
 /** Soft gate: Tier II is cheaper when the related building stands in the realm or the related law is enacted. */
 export function infraDiscount(s, civId, tech) {
   if (!tech.infraBuilding && !tech.infraLaw) return 0;
-  if (tech.infraBuilding && ownedBuildings(s, civId).has(tech.infraBuilding)) return INFRA_DISCOUNT;
+  if (tech.infraBuilding && hasResearchInfrastructure(s, civId, tech.infraBuilding)) return INFRA_DISCOUNT;
   if (tech.infraLaw && s.lawsAndDecisions?.[civId]?.laws?.includes(tech.infraLaw)) return INFRA_DISCOUNT;
   return 0;
 }
