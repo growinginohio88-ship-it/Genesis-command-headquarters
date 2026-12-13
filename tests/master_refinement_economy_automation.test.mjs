@@ -76,3 +76,16 @@ test('F02: land recruitment budgets distinguish peacetime national priorities wi
  assert.ok(strategicLandManpowerTarget(100,20000,true,m)>=48000);
  assert.equal(strategicLandManpowerTarget(0,0,false,n),0);
 });
+
+test('F04: deceased governor cannot authorize stale spending before policy refresh',()=>{
+ const s={turn:9,playerCivilizationId:'c',resources:{c:{gold:1000}},territories:{home:{owner:'c',automation:true,governorId:'g'}},greatPeople:{g:{id:'g',civId:'c',alive:true}}};
+ const build={type:'build',territoryId:'home',buildingId:'market'};
+ assert.equal(authorizeAutomationOrder(s,'c',build,{gold:1000},null,'home'),false);
+ const id=automationRequests(s,'c')[0].id;
+ s.greatPeople.g.alive=false;
+ assert.equal(s.territories.home.automation,true);
+ assert.equal(automationRequests(s,'c').length,0);
+ assert.equal(resolveAutomationRequest(s,'c',id,true).ok,false);
+ assert.equal(authorizeAutomationOrder(s,'c',build,{gold:20},null,'home'),false);
+ assert.equal(s.resources.c.gold,1000);
+});
