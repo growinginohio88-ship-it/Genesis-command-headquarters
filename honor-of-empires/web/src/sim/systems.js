@@ -1,3 +1,4 @@
+import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
 import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
@@ -389,43 +390,15 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
 }
 function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   if (lossShare <= 0) return {lost:0,unmanned:0,wings:0};
-  if(s.battleLabPrecisionAir){
-    let lost=0,unmanned=0,wings=0;
-    for(const a of Object.values(s.armies||{})){
-      if(a.owner!==civId||a.territoryId!==base.id)continue;
-      a.hp??={};a.labAircraft??={};a.labAirCarry??={};
-      for(const [id,n] of Object.entries(a.units||{})){
-        const u=UNIT_BY_ID[id],per=aircraftPerWing(u);
-        if(!u?.air||!per||!airRoleProfile(u).fighter||n<=0||(u.requires&&!knows(s,civId,u.requires)))continue;
-        const available=Math.min(n*per,a.labAircraft[id]??Math.round(n*per*(a.hp[id]??1)));
-        const expected=available*lossShare+(a.labAirCarry[id]||0);
-        const removed=Math.min(available,Math.floor(expected));
-        const left=available-removed,newWings=Math.ceil(left/per);
-        a.labAirCarry[id]=expected-removed;a.labAircraft[id]=left;
-        lost+=removed;wings+=n-newWings;if(isDroneUnit(id))unmanned+=removed;
-        if(newWings){a.units[id]=newWings;a.hp[id]=left/(newWings*per);}
-        else{delete a.units[id];delete a.hp[id];}
-      }
-    }
-    return {lost,unmanned,wings};
-  }
-  const holders = [];
-  if (s.cities?.[base.id] && s.territories?.[base.id]?.owner === civId) holders.push(s.cities[base.id].garrison);
-  for (const army of Object.values(s.armies || {})) if (army.owner === civId && army.territoryId === base.id) holders.push(army.units);
-  let lost = 0, unmanned = 0, wings=0;
-  for (const units of holders) for (const [unitId, count] of Object.entries(units || {})) {
-    const def = UNIT_BY_ID[unitId];
-    if (!def?.air || !airRoleProfile(def).fighter || count <= 0 || (def.requires && !knows(s,civId,def.requires))) continue;
-    const total = Math.max(0, Math.floor(count));
-    let casualties = 0;
-    for (let i = 0; i < total; i++) if (r.chance(lossShare)) casualties++;
-    if (casualties) {
-      units[unitId] = Math.max(0, count - casualties);
-      if (!units[unitId]) delete units[unitId];
-      const aircraft=casualties*aircraftPerWing(def);lost+=aircraft;wings+=casualties;
-      if (isDroneUnit(unitId)) unmanned += aircraft;
-    }
-  }
+  let lost=0,unmanned=0,wings=0;
+  const city=s.cities?.[base.id];
+  const eligible=(id)=>{const u=UNIT_BY_ID[id];return u?.air&&airRoleProfile(u).fighter&&(!u.requires||knows(s,civId,u.requires));};
+  const add=(id,result)=>{lost+=result.lost;wings+=result.wings;if(isDroneUnit(id))unmanned+=result.lost;};
+  if(city&&!city.ruins&&!city.siege&&s.territories[base.id]?.owner===civId)
+    for(const id of Object.keys(city.garrison||{}))if(eligible(id))add(id,loseGarrisonWings(city,id,lossShare));
+  for(const a of Object.values(s.armies||{}))
+    if(a.owner===civId&&a.territoryId===base.id&&(!isAirGroup(a)||canRebaseAirGroup(s,a,a.territoryId)))
+      for(const id of Object.keys(a.units||{}))if(eligible(id))add(id,loseAirframes(a,id,lossShare));
   for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
   return {lost,unmanned,wings};
 }
@@ -502,13 +475,11 @@ function strategicBombing(s, r) {
       // interceptors take their toll on the bombers either way
       const loss = Math.min(0.5, AIR.bomberLoss * intercept / (bombPower + 1));
       const sourceArmy=b.sourceArmyId?s.armies[b.sourceArmyId]:null;
-      const holders=[b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]?.garrison:null,sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id?sourceArmy.units:null].filter(Boolean);
+      const sourceCity=b.citySource&&s.territories[b.id]?.owner===civId?s.cities[b.id]:null;
+      const bomberInRange=u=>airRoleProfile(UNIT_BY_ID[u]).bomb&&Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius;
       if (loss > 0) {
-        for (const units of holders) for (const u of Object.keys(units)) if (airRoleProfile(UNIT_BY_ID[u]).bomb && Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=UNIT_BY_ID[u].radius) {
-          const effLoss = isDroneUnit(u) ? loss * 0.5 : loss;
-          units[u] = Math.max(0, units[u] - Math.round(units[u] * effLoss));
-          if (!units[u]) delete units[u];
-        }
+        if(sourceCity)for(const u of Object.keys(sourceCity.garrison||{}))if(bomberInRange(u))loseGarrisonWings(sourceCity,u,isDroneUnit(u)?loss*.5:loss);
+        if(sourceArmy?.owner===civId&&sourceArmy.territoryId===b.id)for(const u of Object.keys(sourceArmy.units||{}))if(bomberInRange(u))loseAirframes(sourceArmy,u,isDroneUnit(u)?loss*.5:loss);
         for (const fleetId of b.carrierFleetIds || []) applyCarrierAirLoss(s.armies?.[fleetId], loss, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
       }
       const pl = s.playerCivilizationId;
