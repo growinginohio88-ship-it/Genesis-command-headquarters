@@ -1,0 +1,23 @@
+name: Phase 10.2 Work Order A staged import
+on:
+  push:
+    branches: [phase102-work-order-a-assets]
+    paths:
+      - '.phase102-transfer/**'
+      - '.github/workflows/phase102-staged-import.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode and verify original artwork
+        run: python3 .phase102-transfer/import.py
+      - name: Commit verified binaries to staging only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires/web/src/assets/phase102 honor-of-empires/web/src/ui/phase102_asset_index.js
+          git commit -m 'Work Order A: import 604 hash-verified production WebP assets'
+          git push origin HEAD:refs/heads/phase102-work-order-a-assets
