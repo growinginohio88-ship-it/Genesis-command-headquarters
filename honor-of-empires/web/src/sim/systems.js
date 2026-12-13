@@ -488,7 +488,7 @@ function airCombatUpdates(s, r) {
 }
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
-    const civ = s.civilizations[civId]; if (!civ?.alive || (!knows(s,civId,'strategic_bombing')&&!knows(s,civId,'total_war'))) continue;
+    const civ = s.civilizations[civId]; if (!civ?.alive || effectiveAirMission(s,civId)!=='bombing') continue;
     for (const b of list) {
       if (!b.bomb) continue;
       const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
@@ -1806,13 +1806,13 @@ export function tacticMult(mine, theirs, units, defending) {
   if (tactic.subPct) pct += tactic.subPct * shareOf(units, d => navalRole(d) === 'submarine');
   if (tactic.screenPct) pct += tactic.screenPct * shareOf(units, d => navalRole(d) === 'screen');
   if (tactic.carrierPct) pct += tactic.carrierPct * shareOf(units, d => navalRole(d) === 'carrier');
-  if (tactic.standoffPct) pct += tactic.standoffPct * shareOf(units, d => ['capital', 'cruiser'].includes(navalRole(d)));
+  if (tactic.standoffPct) pct += tactic.standoffPct * shareOf(units, d => d.naval&&/missile|railgun|laser|antimatter|plasma/.test(d.id));
   if (theirs && tactic.beats === theirs) pct += TACTIC_RULES.win;
   if (theirs && TACTICS[theirs]?.beats === mine) pct += TACTIC_RULES.lose;
   if (mine === 'charge') pct += TACTIC_RULES.mountedCharge * shareOf(units, d => d.mounted);
   if (mine === 'skirmish') pct += TACTIC_RULES.rangedSkirmish * shareOf(units, d => d.ranged);
   if (mine === 'hold' && defending) pct += TACTIC_RULES.holdDefending;
-  return 1 + pct / 100;
+  return Math.max(.75,Math.min(1.40,1+pct/100));
 }
 
 /** Resolve one army's tactic against the weighted mix of opposing army tactics. */
