@@ -12,6 +12,7 @@
 import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { terr } from './world.js';
 import { navalRole } from './military_industry.js';
+import { modernizationEffects } from './modernization.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
@@ -373,6 +374,13 @@ export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',op
     if(k.has('combined_arms') && ['offensive','exploitation','multi_domain_maneuver'].includes(phase)) bonus+=.16*Math.min(1,2*Math.min(n(a.armor),n(a.artillery)));
     if(k.has('computers') && phase==='network_contest') bonus+=.18*Math.min(1,n(a.network)*3)*n(b.unmanned);
     if(k.has('neural_networks') && ['precision_strike','multi_domain_maneuver'].includes(phase)) bonus+=.14*Math.min(1,n(a.network)*3);
+  }
+  // Machine refits that pay off in one stage of the battle (tank radios in the maneuver, fire direction
+  // centres in the opening barrage), weighted by the share of the force they equip.
+  const refits=modernizationEffects(state,civId), stage=phaseStage(phase);
+  if(domain!=='naval'){
+    bonus+=n(refits.armor?.phasePct?.[stage])/100*n(a.armor);
+    bonus+=n(refits.artillery?.phasePct?.[stage])/100*n(a.artillery);
   }
   if(options.lowSupply) bonus*=.45;
   return 1+clamp(bonus,0,.25);
