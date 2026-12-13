@@ -90,7 +90,7 @@ const pplN = (k) => k >= 1e6 ? `${(k / 1e6).toFixed(2)}B` : k >= 1000 ? `${(k / 
 const scaleOf = (st, t) => populationScaleForCiv(st, t?.owner && st.civilizations[t.owner] ? t.owner : st.playerCivilizationId);
 const ppl = (st, t) => pplN(t.pop * scaleOf(st, t));
 import { TOWN_FOCI, TOWN_LEVELS, TOWN_MAX_LEVEL, townSites, townsOf, townAt, townSlots, townLevelCap, townEffects, townNeeds, foundTownCost, upgradeTownCost } from '../sim/towns.js';
-import { townArtPaths, townFocusBadgePath } from './map_sprites.js';
+import { townArtPaths, townFocusBadgePath, bannerCulture } from './map_sprites.js';
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || !!globalThis.document?.body?.classList.contains('no-motion');
 // One approved scene or its exact still; approved loop seams were not certified.
@@ -1907,7 +1907,7 @@ export class GameUI {
     return h + `</div>`;
   }
   /** Build 2.0: 4-Path Campaign Victory Progress card plus voluntary Legacy retirement. */
-  campaignPageHtml(kind,body){const era=this.player().eraId;return `<div class="phase102-page phase102-${kind}"><header class="phase102-hero"><img src="${phase102Banner(kind,era,this.player().government)}" alt=""><span>${esc(ERA_BY_ID[era].name)} · ${esc(yearLabel(this.st.calendar))}</span></header>${body}</div>`;}
+  campaignPageHtml(kind,body){const era=this.player().eraId;return `<div class="phase102-page phase102-${kind}"><header class="phase102-hero"><img src="${phase102Banner(kind,era,this.player().government,bannerCulture(this.player()))}" alt=""><span>${esc(ERA_BY_ID[era].name)} · ${esc(yearLabel(this.st.calendar))}</span></header>${body}</div>`;}
   vVictoryProgress() {
     if (this.st.campaignRetired && this.st.retirementRecord) {
       const r = this.st.retirementRecord;

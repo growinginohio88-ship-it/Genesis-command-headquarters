@@ -57,7 +57,8 @@ try{
   await page.locator('#stage-people [data-back="1"]').click();
   await page.locator('#era-slider').fill('0');
   await page.locator('#setup-next').click();
-  assert.equal(await page.locator('#people-grid .people').count(),6);
+  assert.equal(await page.locator('#people-grid .people:not([data-nation-id])').count(),6,'six founding peoples');
+  assert.ok(await page.locator('#people-grid .people[data-nation-id]').count()>0,'optional named Ancient realms listed');
   assert.equal(await page.locator('#era-nation-select option').count(),37);
   assert.equal(await page.locator('#people-next').isEnabled(),false);
   await page.locator('#people-grid .people').first().click();
