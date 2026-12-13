@@ -14,6 +14,50 @@ jobs:
         with:
           node-version: 22
       - run: node --experimental-default-type=module --test tests/battle_lab.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise real engagement buttons on a phone-sized viewport
+        run: |
+          python3 -m http.server 8765 --directory honor-of-empires/web >/tmp/battle-lab-http.log 2>&1 &
+          mkdir -p battle-lab-evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:780,height:360}});
+          const errors=[];page.on('pageerror',e=>errors.push(e.message));
+          await page.goto('http://127.0.0.1:8765/battle-lab.html');
+          await page.locator('#era option').last().waitFor({state:'attached'});
+          assert.equal(await page.locator('#era option').count(),8);
+          for(const domain of ['land','naval','trench']){
+            await page.selectOption('#era','industrial');
+            await page.selectOption('#domain',domain);
+            await page.click('#start');
+            await page.locator('.engagement-modal').waitFor();
+            assert.ok(await page.locator('[data-engage-advance]').isVisible());
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
+            await page.click('[data-engage-advance]');
+            await page.locator('.engagement-modal,.battle-modal').first().waitFor();
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
+            await page.locator('[data-engage-close],[data-bact="close"]').last().click();
+          }
+          for(const domain of ['air','orbital','siege']){
+            await page.selectOption('#era',domain==='orbital'?'future':'industrial');
+            await page.selectOption('#domain',domain);
+            await page.click('#start');
+            await page.click('#next');
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'.png',fullPage:true});
+            assert.ok(!(await page.locator('#status').getAttribute('class')).includes('error'));
+          }
+          assert.deepEqual(errors,[]);
+          await browser.close();
+          JS
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Battle-Lab-visual-evidence
+          path: battle-lab-evidence/
+          if-no-files-found: warn
   apk:
     needs: test
     runs-on: ubuntu-latest
