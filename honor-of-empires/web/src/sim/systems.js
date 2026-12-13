@@ -16,7 +16,7 @@ import { ROUGH, OVERMATCH } from '../data/combat.js';
 import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdjustedPower, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
-import { buildFieldWork, quoteFieldWork } from './field_works.js';
+import { buildFieldWork, quoteFieldWork, FIELD_WORK_BY_ID } from './field_works.js';
 import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
@@ -363,7 +363,8 @@ export function orbitalSkyMults(s, a, b) {
   return { ...orbitalSupremacyMultipliers(pa, pb, orbitalSupremacyCap(s, a), orbitalSupremacyCap(s, b)), attackerPower: Math.round(pa), defenderPower: Math.round(pb) };
 }
 function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
-  const aa=s.territories?.[tid]?.fieldWorks?.aa_nest?60:0;
+  const fw=s.territories?.[tid]?.fieldWorks||{};
+  const aa=Math.max(fw.aa_nest?FIELD_WORK_BY_ID.aa_nest.airDefPct:0,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.airDefPct:0);
   const owner=s.territories?.[tid]?.owner;
   const aAir=airAt(s,a,tid,AIRMAP,true), bAir=airAt(s,b,tid,AIRMAP,true);
   // Enemy air defence (support troops, AA nests and, at sea, refitted fleet flak), less what stealth slips past.
@@ -383,7 +384,7 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   };
   const ast=strike(a),bst=strike(b),sa=ast.total,sb=bst.total;
   const cas=(refits,st)=>(refits.air?.casPct||0)+(st.carrier?(refits.naval?.casPct||0):0);
-  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:A?airSuperiorityCap(s,a):AIR.superiorityMax,defenderCap:B?airSuperiorityCap(s,b):AIR.superiorityMax,attackerCasPct:cas(ra,ast),defenderCasPct:cas(rb,bst)});
+  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:A?airSuperiorityCap(s,a):AIR.superiorityMax,defenderCap:B?airSuperiorityCap(s,b):AIR.superiorityMax,attackerCasPct:cas(ra,ast),defenderCasPct:cas(rb,bst),attackerStrike:sa,defenderStrike:sb});
   result.attacker*=1+Math.min(.15,sa/(sa+B+40)*.15);result.defender*=1+Math.min(.15,sb/(sb+A+40)*.15);
   result.attacker=Math.min(1.55,result.attacker);result.defender=Math.min(1.55,result.defender);
   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
@@ -469,7 +470,8 @@ function strategicBombing(s, r) {
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }
       if (!target) continue;
       const t = s.territories[target], c = s.cities[target];
-      const intercept = airAt(s, t.owner, target);
+      const defenses=t.fieldWorks||{},aa=Math.max(defenses.aa_nest?60:0,defenses.laser_bunker?80:0);
+      const intercept = airAt(s, t.owner, target)+aa;
       const bombPower=(b.bomberBands||[]).filter(x=>Math.hypot(terr(target).lx-b.x,terr(target).ly-b.y)<=x.radius).reduce((n,x)=>n+x.power,0);
       const hit = r.chance(bombPower / (bombPower + intercept + 1));
       // interceptors take their toll on the bombers either way
