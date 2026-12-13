@@ -68,7 +68,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
   const read = state.greatPeople?.[army.generalId]?.alive ? enemyTactics.filter(Boolean) : [];
   let tactic = null, best = -Infinity;
   for (const [id] of tacticsFor(state, army)) {
-    if (tacticEligibility(state, army, id) !== true) continue;
+    if (tacticEligibility(state, army, id,{defending}) !== true) continue;
     let score = read.length
       ? read.reduce((sum, theirs) => sum + tacticMult(id, theirs, units, defending), 0) / read.length
       : tacticMult(id, null, units, defending);
