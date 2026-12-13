@@ -6,6 +6,7 @@
  */
 
 import {presentationForName} from '../data/person_identity.js';
+import {resolvePilotPortrait} from '../data/gp_portrait_dna.js';
 const CULTURE_GROUPS = ['woodland', 'mountain', 'plains', 'coastal', 'desert', 'arctic'];
 // Presentation tags on the 102 fictional paintings, reviewed from the actual WebP files.
 // Not a classifier of real people or nationality. A covered or unclear figure is not
@@ -19,7 +20,7 @@ const FEMININE_ART=new Set([
  'arctic_02','arctic_04','arctic_08','arctic_11','arctic_13','arctic_15'
 ]);
 const UNCLASSIFIED_ART=new Set(['desert_01','desert_15','arctic_16']);
-export const paintingPresentation=id=>/^commander_.+_(?:ancient|bronze|iron|medieval|renaissance|industrial|modern|future)_[fm]$/.test(id)?(id.endsWith('_f')?'female':'male'):UNCLASSIFIED_ART.has(id)?null:FEMININE_ART.has(id)?'female':'male';
+export const paintingPresentation=id=>/^[mf]0[1-7]_(neutral|general|governor|minister|diplomat|aged)(?:_aged)?$/.test(id)?(id[0]==='f'?'female':'male'):/^commander_.+_(?:ancient|bronze|iron|medieval|renaissance|industrial|modern|future)_[fm]$/.test(id)?(id.endsWith('_f')?'female':'male'):UNCLASSIFIED_ART.has(id)?null:FEMININE_ART.has(id)?'female':'male';
 const PERIOD_ART={
  early:['woodland_01','woodland_02','woodland_08','woodland_09','mountain_01','mountain_02','mountain_03','mountain_10','mountain_11','coastal_01','coastal_02','coastal_09','desert_02','desert_03','desert_11','arctic_01','arctic_02','arctic_04','arctic_09','wo002_woodland','wo002_coastal','wo002_mountain','wo002_desert'],
  medieval:['woodland_03','woodland_04','woodland_05','woodland_06','woodland_10','woodland_11','mountain_05','mountain_06','mountain_08','mountain_09','plains_01','plains_08','plains_10','coastal_03','desert_04','desert_06','desert_07','desert_10','arctic_03','arctic_07','arctic_08','arctic_11','wo002_plains'],
@@ -86,6 +87,9 @@ export function forgedPortraitFor(gp, civ) {
   const group = cultureGroupFor(gp, civ);
   const named = gp?.historical === true && NAMED_PORTRAITS.get(gp.portraitName??gp.name);
   if (named) return { src: `./src/assets/portraits/${named}`, group, faceIdx: 0, variant: 0, uniqueIndex: 137 + Number(named.slice(2,4)), style: '', named: true };
+
+  const pilot = resolvePilotPortrait(gp);
+  if (pilot) return pilot;
 
   const key = `${gp?.id || ''}|${gp?.portraitName ?? gp?.name ?? ''}|${gp?.cultureId || civ?.cultureId || ''}`;
   const h = hash32(key);
