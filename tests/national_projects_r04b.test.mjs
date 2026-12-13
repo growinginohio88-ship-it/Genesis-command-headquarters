@@ -103,5 +103,5 @@ test('live campaign: projects appear in the decisions panel and AI builds some',
   const built = Object.values(st.lawsAndDecisions).reduce((n, LD) => n + (LD.projects?.length || 0), 0);
   assert.ok(built > 0, 'some AI nation built a great work: '+JSON.stringify(diagnostics));
   const html = decisionsPanelHtml(st, s.playerId, { probe: () => true });
-  assert.match(html, /GREAT GRANARIES/); assert.match(html, /great work/);
+  assert.match(html, /<b>Great Granaries<\/b>/i); assert.match(html, /great_granaries/); assert.match(html, /great work/);
 });
