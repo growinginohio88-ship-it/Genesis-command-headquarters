@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MODERNIZATIONS, MODERNIZATION_BY_ID } from '../honor-of-empires/web/src/data/modernization.js';
 import { TECHS, TECH_BY_ID, UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { STRATEGIC_BY_ID } from '../honor-of-empires/web/src/data/resources.js';
-import { platformClassOf, modernizationEffects, modernizationLockReason, applyModernization, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, aiModernizationPick, fleetRoleShares, navalRoleModernizationPct } from '../honor-of-empires/web/src/sim/modernization.js';
+import { airDefenseAdjustedPower, platformClassOf, modernizationEffects, modernizationLockReason, applyModernization, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, aiModernizationPick, fleetRoleShares, navalRoleModernizationPct } from '../honor-of-empires/web/src/sim/modernization.js';
 import { airMissionCombatMultipliers } from '../honor-of-empires/web/src/sim/warfare_24.js';
 import { unitsStrength } from '../honor-of-empires/web/src/sim/effects.js';
 import { validateOrder, orderCost, applyOrder } from '../honor-of-empires/web/src/sim/orders.js';
@@ -159,4 +159,26 @@ test('WO031: save/load preserves refit ownership and legacy saves default to no 
  const restored=Session.fromEnvelope(JSON.parse(JSON.stringify(s.envelope())));
  assert.ok(restored.session,restored.error);assert.deepEqual(restored.session.state.civilizations[id].modernization,['armor_radio']);
  near(modernizationEffects(restored.session.state,id).armor.atkPct,8);
+});
+
+test('WO031: stealth counters air defence and naval flak is applied exclusively at sea',()=>{
+ near(airDefenseAdjustedPower(100,0,70,0,false),100);
+ near(airDefenseAdjustedPower(100,0,70,0,true),100/1.7);
+ near(airDefenseAdjustedPower(100,60,0,35,false),100/1.39);
+ assert.ok(airDefenseAdjustedPower(100,60,70,35,true)>airDefenseAdjustedPower(100,60,70,0,true));
+ assert.equal(airDefenseAdjustedPower(0,60,70,35,true),0);
+});
+test('WO031: actual fighter bands gain the age factor, bomber bands retain normal attack power',()=>{
+ const session=newSession(),s=structuredClone(session.state),id=s.playerCivilizationId,home=s.civilizations[id].capitalId;
+ s.research[id].known=allTech.slice();s.armies={};
+ for(const c of Object.values(s.cities))c.garrison={};
+ const city=s.cities[home];city.buildings=['airfield'];city.garrison={biplane_fighter:1,stealth_fighter:1,strategic_bomber:1};
+ s.civilizations[id].shortages={};
+ const base=airBases(s).get(id).find(b=>b.id===home);
+ assert.equal(base.fighterBands.length,2);assert.equal(base.bomberBands.length,1);
+ near(base.fight,U('biplane_fighter').attack+U('stealth_fighter').attack*airAgeFactor(U('stealth_fighter')));
+ near(base.bomb,U('strategic_bomber').attack);
+ assert.ok(applyModernization(s,id,'air_droptanks'));
+ const fitted=airBases(s).get(id).find(b=>b.id===home);
+ near(fitted.fight/base.fight,1.1);near(fitted.bomb/base.bomb,1.1);
 });
