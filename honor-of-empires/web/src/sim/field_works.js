@@ -76,16 +76,25 @@ export const FIELD_WORKS = [
 export const FIELD_WORK_BY_ID = Object.fromEntries(FIELD_WORKS.map(w => [w.id, w]));
 
 /** Total defensive bonus % from all built field works on territory `tid`. */
+/** Armor, engineers and heavy artillery progressively neutralize the real trench line. */
+export function trenchProtectionFactor(attackerUnits={}){
+  let total=0,breach=0;
+  for(const [id,n] of Object.entries(attackerUnits||{})){
+    const u=UNIT_BY_ID[id];if(!u||n<=0)continue;
+    const w=n*Math.max(1,(u.attack||0)+(u.defense||0));total+=w;
+    if(u.role==='armor'||(u.siege||0)>=14||/engineer|sapper|pioneer/.test(id))breach+=w;
+  }
+  return 1-.65*Math.min(1,2*breach/Math.max(1,total));
+}
 export function fieldWorkDefensePct(state, tid, { attackerUnits = null } = {}) {
   const t = state.territories?.[tid];
   if (!t?.fieldWorks) return 0;
   let pct = 0;
   const fw = t.fieldWorks;
-  if (fw.watchtower) pct += FIELD_WORK_BY_ID.watchtower.defPct;
-  if (fw.star_redoubt) pct += FIELD_WORK_BY_ID.star_redoubt.defPct;
-  if (fw.trenches) pct += Math.min(3, fw.trenches) * FIELD_WORK_BY_ID.trenches.defPctPerLevel;
+  // Newer main fortifications replace, rather than multiply, the older defensive line.
+  const trench=Math.max(0,Math.min(3,Number(fw.trenches)||0))*FIELD_WORK_BY_ID.trenches.defPctPerLevel*trenchProtectionFactor(attackerUnits);
+  pct+=Math.max(fw.watchtower?FIELD_WORK_BY_ID.watchtower.defPct:0,fw.star_redoubt?FIELD_WORK_BY_ID.star_redoubt.defPct:0,trench,fw.laser_bunker?FIELD_WORK_BY_ID.laser_bunker.defPct:0);
   if (fw.aa_nest) pct += FIELD_WORK_BY_ID.aa_nest.defPct;
-  if (fw.laser_bunker) pct += FIELD_WORK_BY_ID.laser_bunker.defPct;
   if (fw.bridge_fort) {
     pct += FIELD_WORK_BY_ID.bridge_fort.defPct;
     // Funneling bridgehead penalty unless attacker brought Engineers / Bridging / Hover / Air-Assault!
