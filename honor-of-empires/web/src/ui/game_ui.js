@@ -17,7 +17,7 @@ import { encodeSession } from '../sim/session.js';
  */
 import { LANDMARK_BY_TID } from '../data/landmarks.js';
 import { MapView, hsl, geometry } from './map_view.js';
-import { TECHS, TECH_BY_ID, BUILDING_BY_ID, buildingSlotCount, buildingSupersedes, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
+import { TECHS, TECH_BY_ID, BUILDING_BY_ID, buildingSlotCount, buildingSupersedes, UNIT_BY_ID, UNITS, UNIT_BRANCHES, branchOfUnit, GOVERNMENTS, GOVERNMENT_BY_ID, LAWS, LAW_BY_ID, CITY_LEVELS, ERA_BY_ID, ERAS, FUTURE_AGES, BRANCHES, PEOPLES, settleCost, RESOURCE_LABELS, DECISIONS, INFLUENCE_COSTS, ROAD, TACTICS, COLONY, RAIL, ORG, IDEOLOGY } from '../data/rules.js';
 import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen } from '../sim/battle_reports.js';
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
@@ -604,7 +604,7 @@ export class GameUI {
   }
   probe(o) { return validateOrder({ ...o, civId: this.s.playerId, orderId: 'probe', expectedTurn: this.st.turn }, this.st, this.s.pending); }
   order(o, okMsg) {
-    if(['assign_gp','assign_council','rename'].includes(o.type)||(o.type==='set_government'&&this.st.turn===0)){
+    if(['assign_gp','assign_council','rename','set_army_auto'].includes(o.type)||(o.type==='set_government'&&this.st.turn===0)){
       const full={...o,civId:this.s.playerId,orderId:'immediate-ui',expectedTurn:this.st.turn};
       const res=this.s.commitImmediate(draft=>{const valid=validateOrder(full,draft,this.s.pending);if(valid!==true)return {ok:false,reason:valid};
         applyOrder(draft,full,{news:ev=>{draft.newsLog??=[];draft.newsLog.push({turn:draft.turn,...ev});}});return {ok:true};});
@@ -1195,30 +1195,6 @@ export class GameUI {
     const combat=units.filter(u=>branchOfUnit(u)!=='support'),support=units.filter(u=>branchOfUnit(u)==='support');
     return (combat.map(render).join('')+(support.length?'<div class="sec rec-support-heading">SUPPORT UNITS</div><div class="rec-support-list">'+support.map(render).join('')+'</div>':''))||'<p class="note">No unlocked troop types match this filter.</p>';
   }
-  queueArmyTemplate(tid, tplId) {
-    const tpl = ARMY_TEMPLATES.find(x => x.id === tplId); if (!tpl) return;
-    const st = this.st, pid = this.s.playerId;
-    const unlocked = availableUnits(st, pid).filter(u => !u.levy && !u.naval && !u.air && u.id !== 'militia');
-    const pickFor = (branch) => {
-      const cands = unlocked.filter(u => branchOfUnit(u) === branch)
-        .sort((a, b) => ((ERA_BY_ID[b.era]?.index ?? 0) - (ERA_BY_ID[a.era]?.index ?? 0)) || ((b.attack + b.defense) - (a.attack + a.defense)));
-      for (const u of cands) {
-        if (validateOrder({ type: 'recruit', civId: pid, territoryId: tid, unitId: u.id, count: 1, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending) === true) return u;
-      }
-      return null;
-    };
-    const queued = [];
-    this.s.batch(() => { for (const slot of tpl.slots) {
-      let u = pickFor(slot) || (slot === 'special' ? pickFor('ranged') : null) || (slot === 'support' ? pickFor('infantry') : null) || (slot === 'artillery' ? pickFor('ranged') : null);
-      if (!u) continue;
-      const r = this.s.order({ type: 'recruit', territoryId: tid, unitId: u.id, count: 1 });
-      if (r.accepted) queued.push(u.name);
-    }
-    });
-    if (queued.length) { this.toast(`${tpl.name}: queued ${queued.length} regiments (${queued.slice(0, 3).join(', ')}${queued.length > 3 ? '…' : ''}).`); this.refresh(); }
-    else this.toast(`Not enough gold, manpower, or unlocked units for ${tpl.name}.`, true);
-  }
-  /** A battle report is known only through player participation or current sight of its battlefield. */
   canViewBattleReport(rep) {
     if (!rep) return false;
     const pid = this.s.playerId;
@@ -1451,62 +1427,6 @@ export class GameUI {
     this.root.append(m);
   }
   /** Build 1.7: Custom Corps / Division Template Designer Modal. */
-  openTemplateDesigner(tid) {
-    const st = this.st, pid = this.s.playerId;
-    const unlocked = availableUnits(st, pid).filter(u => !u.levy && !u.naval && !u.air && u.id !== 'militia')
-      .sort((a, b) => ((ERA_BY_ID[b.era]?.index ?? 0) - (ERA_BY_ID[a.era]?.index ?? 0)) || ((b.attack + b.defense) - (a.attack + a.defense)));
-    let picked = [];
-    let branch = 'all';
-    let tplName = 'Custom Corps';
-    const m = document.createElement('div'); m.className = 'modal';
-    const render = () => {
-      const list = unlocked.filter(u => branch === 'all' || branchOfUnit(u) === branch).slice(0, 36);
-      m.innerHTML = `<div class="card tpl-modal">
-        <h2>DESIGN CUSTOM CORPS</h2>
-        <div class="yr">Pick up to 8 regiments for 1-tap recruitment</div>
-        <input class="rec-search" id="ctpl-name" type="text" maxlength="24" value="${esc(tplName)}" placeholder="Template name (e.g. Legio X)" style="width:100%;margin:6px 0">
-        <div class="ctpl-picked">${picked.length ? picked.map((uid, i) => `<button class="mini on" data-rm="${i}">${esc(UNIT_BY_ID[uid]?.name || uid)} ✕</button>`).join('') : '<span class="note">Tap units below to add them (0/8)</span>'}</div>
-        <div class="rec-pills">${UNIT_BRANCHES.filter(b => b.id !== 'naval' && b.id !== 'air').map(b => `<button class="rpill ${branch === b.id ? 'on' : ''}" data-tb="${b.id}">${b.icon} ${esc(b.name)}</button>`).join('')}</div>
-        <div class="ctpl-pool">${list.map(u => `<button class="mini" data-add="${u.id}" ${picked.length >= 8 ? 'disabled' : ''}>+ ${esc(u.name)} (⚔${u.attack}/⛨${u.defense})</button>`).join('')}</div>
-        <div class="acts" style="justify-content:center;margin-top:10px">
-          <button class="act" data-tact="cancel">CANCEL</button>
-          <button class="act primary" data-tact="save" ${picked.length ? '' : 'disabled'}>SAVE TEMPLATE (${picked.length}/8)</button>
-        </div>
-      </div>`;
-    };
-    render();
-    m.addEventListener('input', e => { if (e.target.id === 'ctpl-name') tplName = e.target.value; });
-    m.addEventListener('click', e => {
-      const tb = e.target.closest('[data-tb]'); if (tb) { branch = tb.dataset.tb; render(); return; }
-      const add = e.target.closest('[data-add]'); if (add && picked.length < 8) { picked.push(add.dataset.add); render(); return; }
-      const rm = e.target.closest('[data-rm]'); if (rm) { picked.splice(+rm.dataset.rm, 1); render(); return; }
-      const act = e.target.closest('[data-tact]'); if (!act) return;
-      if (act.dataset.tact === 'save' && picked.length) {
-        const newTpl = { id: 'ct_' + Date.now().toString(36), name: (tplName || 'Custom Corps').trim().slice(0, 24), units: [...picked] };
-        this.s.commitImmediate(draft => { draft.customTemplates ??= []; draft.customTemplates.push(newTpl); });
-        this.toast(`Saved custom template "${tplName.trim() || 'Custom Corps'}" (${picked.length} units).`);
-        this.rerenderCity?.();
-      }
-      m.remove();
-    });
-    this.root.append(m);
-  }
-  queueCustomTemplate(tid, ctplId) {
-    const st = this.st, pid = this.s.playerId;
-    const tpl = (st.customTemplates || []).find(x => x.id === ctplId); if (!tpl) return;
-    const queued = [];
-    this.s.batch(() => { for (const uid of tpl.units || []) {
-      const v = validateOrder({ type: 'recruit', civId: pid, territoryId: tid, unitId: uid, count: 1, orderId: 'probe', expectedTurn: st.turn }, st, this.s.pending);
-      if (v === true) {
-        const r = this.s.order({ type: 'recruit', territoryId: tid, unitId: uid, count: 1 });
-        if (r.accepted) queued.push(UNIT_BY_ID[uid]?.name || uid);
-      }
-    }
-    });
-    if (queued.length) { this.toast(`${tpl.name}: queued ${queued.length}/${tpl.units.length} regiments.`); this.refresh(); }
-    else this.toast(`Not enough gold, manpower, or tech for ${tpl.name}.`, true);
-  }
-  /** Build 1.7: Interactive World History Timelapse Replay Modal. */
   openTimelapseModal() {
     const st = this.st;
     const frames = (st.historyLog && st.historyLog.length) ? st.historyLog : [{
@@ -2554,7 +2474,6 @@ export class GameUI {
     if (a === 'fleet-menu') { const g = st.cities[b.dataset.t].garrison; const ships = {}; let tot = 0; for (const [u, n] of Object.entries(g || {})) if (UNIT_BY_ID[u]?.naval && n > 0) { ships[u] = n; tot += n; } if (tot) this.order({ type: 'form_army', territoryId: b.dataset.t, units: ships }, `A fleet of ${tot} warships will put to sea from ${st.cities[b.dataset.t].name} at End Turn.`); return; }
     if (a === 'recruit-branch') { this.recruitBranch = b.dataset.b; this.rerenderCity?.(); return; }
     if (a === 'recruit-scope') { this.recruitScope = b.dataset.s; this.rerenderCity?.(); return; }
-    if (a === 'recruit-tpl') { this.queueArmyTemplate(b.dataset.t, b.dataset.tpl); return; }
     if (a === 'battle-report') { this.showBattleReport(b.dataset.id); return; }
     if (a === 'peace-conf') { this.openPeaceConference(b.dataset.c); return; }
     if (a === 'covert-op') {
@@ -2575,9 +2494,6 @@ export class GameUI {
       if (res?.ok) { this.toast(`${res.name}: ${OP_STANCES[op]?.name || op} stance active.`); this.refresh(); }
       return;
     }
-    if (a === 'new-custom-tpl') { this.openTemplateDesigner(b.dataset.t); return; }
-    if (a === 'recruit-custom-tpl') { this.queueCustomTemplate(b.dataset.t, b.dataset.ctpl); return; }
-    if (a === 'del-custom-tpl') { const cid = b.dataset.ctpl; this.s.commitImmediate(draft => { draft.customTemplates = (draft.customTemplates || []).filter(x => x.id !== cid); }); this.toast('Custom template deleted.'); this.rerenderCity?.(); return; }
     if (a === 'timelapse') { this.openTimelapseModal(); return; }
     if (a === 'build-fw') {
       const tid = b.dataset.t, fwId = b.dataset.fw;
@@ -2867,16 +2783,16 @@ export class GameUI {
   /** A row in an army's panel: who commands it. */
   autoRow(kind, id) {
     const S = autoState(this, kind, id);
-    return `<div class="row">${autoBox(this, kind, id)}<div class="main"><b>AUTOMATIC COMMAND${S.on ? ' <span class="pill ally">ON</span>' : ''}${S.pending ? ' <span class="pill queued">END TURN</span>' : ''}</b><span>${S.on ? `${esc(S.leader?.name ?? 'A general')} leads this army: it fights wars you have declared, strikes only where it clearly outmatches the defenders, and otherwise falls back to your land.` : 'You give every order. Tick the box to hand it to a general.'}</span></div></div>`;
+    return `<div class="row">${autoBox(this, kind, id)}<div class="main"><b>AUTOMATIC COMMAND${S.on ? ' <span class="pill ally">ON</span>' : ''}${S.pending ? ' <span class="pill queued">END TURN</span>' : ''}</b><span>${S.on ? (S.leader?.alive ? `${esc(S.leader.name)} commands this formation.` : 'Automation enabled; assign a commander to activate it.') : 'You give every order.'}</span></div></div>`;
   }
   /** Tick box pressed. Ticked → take control back; unticked → go to Great People to choose the leader. */
   toggleAuto(kind, id) {
     const S = autoState(this, kind, id), st = this.st;
+    if(kind==='army'){if(st.armies[id]?.owner!==this.s.playerId)return;this.order({type:'set_army_auto',armyId:id,enabled:!S.on});return;}
     const type = kind === 'terr' ? 'set_automation' : 'set_army_auto', key = kind === 'terr' ? 'territoryId' : 'armyId';
     if (S.pending) { for (const p of this.pendingFor(x => (x.type === type && x[key] === id) || (x.type === 'assign_gp' && x.targetId === id && x.role === (kind === 'terr' ? 'governor' : 'general')))) this.s.cancel(p.orderId); this.toast('Automation cancelled.'); this.rerender(); return; }
     if (!S.on && S.leader?.alive) { this.order({type,[key]:id,enabled:true});this.rerender();return; }
     if (S.on) { this.order({ type, [key]: id, enabled: false }, `${kind === 'terr' ? (st.cities[id]?.name ?? 'The territory') : st.armies[id].name} returns to your hand at End Turn.`); this.rerender(); return; }
-    if(kind==='army'){this.order({type,[key]:id,enabled:true});this.rerender();return;}
     this.pickLeader = { kind, id, from: this.panel }; this.tab.realm = 'people'; this.openPanel('realm');
   }
   endPick() { const P = this.pickLeader, from = P?.from; this.pickLeader = null; if (from === 'cityview') { this.panel='cityview';this.selTerr=P.id;this.cityView=P.id;this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=P.returnTitle||this.st.cities[P.id]?.name||'City';this.rerenderCity?.();this.renderHud(); } else if (from && from !== 'realm') this.openPanel(from); else {this.tab.realm=P?.returnRealm||'people';this.renderSheet();this.renderHud();} }
@@ -3715,14 +3631,14 @@ function autoState(ui, kind, id) {
     const pend = ui.pendingFor(p => p.type === 'set_automation' && p.territoryId === id);
     return { on: pend.length ? !!pend[pend.length - 1].enabled : on, pending: pend.length > 0, leader: t.governorId ? st.greatPeople[t.governorId] : null };
   }
-  const a = st.armies[id], on = !!(a.auto && a.generalId && st.greatPeople[a.generalId]?.alive);
+  const a = st.armies[id], on = !!(a.automationOverride ?? (a.auto || st.civilizations[a.owner]?.automationPolicy?.military));
   const pend = ui.pendingFor(p => p.type === 'set_army_auto' && p.armyId === id);
   return { on: pend.length ? !!pend[pend.length - 1].enabled : on, pending: pend.length > 0, leader: a.generalId ? st.greatPeople[a.generalId] : null };
 }
 /** The tick box beside a name: ticked = a leader runs it. Ticking takes you to Great People to choose the leader. */
 function autoBox(ui, kind, id) {
   const S = autoState(ui, kind, id);
-  return `<button class="chk ${S.on ? 'on' : ''}${S.pending ? ' pend' : ''}" role="checkbox" aria-checked="${S.on}" aria-label="${kind === 'terr' ? 'Governor runs this territory' : 'General commands this army'}" title="${S.on ? 'Run by a leader. Tap to take control.' : 'You control this. Tap to enable automation.'}" data-a="auto-toggle" data-kind="${kind}" data-id="${id}">${S.on ? '✓' : ''}</button>`;
+  return `<button class="chk ${S.on ? 'on' : ''}${S.pending ? ' pend' : ''}" role="checkbox" aria-checked="${S.on}" aria-label="${kind === 'terr' ? 'Governor runs this territory' : 'General commands this army'}" title="${S.on ? (S.leader?.alive ? 'Automation enabled. Tap to take control.' : 'Automation enabled; awaiting commander. Tap to disable.') : 'You control this. Tap to enable automation.'}" data-a="auto-toggle" data-kind="${kind}" data-id="${id}">${S.on ? '✓' : ''}</button>`;
 }
 function armyRow(st, a, pid, withGoto, ui) {
   const civ = st.civilizations[a.owner];

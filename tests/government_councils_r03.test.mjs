@@ -122,24 +122,26 @@ test('Realm displays government offices, real appointment orders and automation 
   const st = state('republic', 'future');
   const seat = unlockedGovernmentSeats(st, 'c')[0];
   assert.ok(seat);
-  let appointmentHtml, appointmentClick, dispatched;
+  let dispatched;
   const ui = Object.assign(Object.create(GameUI.prototype), {
     s: { state: st, playerId: 'c' },
     campaignPageHtml: (_kind, body) => body,
     probe: () => true,
-    order: order => { dispatched = order; },
-    modal: (_title, _subtitle, html) => {
-      appointmentHtml = html;
-      return { addEventListener: (_event, fn) => { appointmentClick = fn; }, remove() {} };
-    }
+    tab: {realm:'council'}, openPanel(panel) { this.panel=panel; },
+    order: order => { dispatched = order; return {accepted:true}; },
+    endPick() { this.pickLeader=null; this.tab.realm='council'; }
   });
   const html = ui.vCouncil();
   assert.ok(html.toUpperCase().includes(councilNameFor(st, 'c').toUpperCase()));
   assert.ok(html.toUpperCase().includes(councilSeatTitle(st, 'c', seat.id).toUpperCase()));
   assert.ok(html.includes(`data-a="council-seat" data-seat="${seat.id}"`));
   ui.onSheetClick({ target: { closest: () => ({ dataset: { a: 'council-seat', seat: seat.id } }) } });
-  assert.match(appointmentHtml, /data-seat-pick="b"/);
-  appointmentClick({ target: { closest: () => ({ dataset: { seatPick: 'b' } }) } });
+  assert.equal(ui.tab.realm,'people');
+  assert.equal(ui.pickLeader.kind,'council');
+  const appointmentHtml=ui.vPickLeader(Object.values(st.greatPeople));
+  assert.match(appointmentHtml, /data-a="pick-leader" data-gp="b"/);
+  assert.match(appointmentHtml, /Statecraft/);
+  ui.onSheetClick({ target: { closest: () => ({ dataset: { a: 'pick-leader', gp: 'b' } }) } });
   assert.deepEqual(dispatched, { type: 'assign_council', seatId: seat.id, gpId: 'b' });
   assert.ok(assignCouncilSeat(st, 'c', seat.id, 'b'));
   assert.ok(!ui.vCouncil().includes(`data-a="council-auto" data-seat="${seat.id}"`));
