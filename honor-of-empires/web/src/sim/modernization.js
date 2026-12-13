@@ -3,15 +3,14 @@
 import { MODERNIZATIONS, MODERNIZATION_BY_ID, MODERNIZATION_CLASSES, AIR_SUPERIORITY, ORBITAL_SUPREMACY } from '../data/modernization.js';
 import { orbitalPlatform, navalRole } from './military_industry.js';
 
-const ARMOR_ID = /tank|armou?red|walker|hover_tank/;
 /** The machine class a unit is refitted under, or null for soldiers, horses and support troops. */
 export function platformClassOf(unit) {
   if (!unit) return null;
   if (orbitalPlatform(unit)) return 'orbital';
   if (unit.air || unit.role === 'gunship') return 'air';
   if (unit.naval) return 'naval';
-  if (unit.role === 'armor' || (ARMOR_ID.test(unit.id) && unit.role !== 'at' && unit.role !== 'inf')) return 'armor';
-  if (unit.role === 'art' && ['industrial', 'modern', 'future'].includes(unit.era)) return 'artillery';
+  if (unit.role === 'armor') return 'armor';
+  if (unit.role === 'art') return 'artillery';
   if (unit.siege && unit.role === 'siege' && ['industrial', 'modern', 'future'].includes(unit.era)) return 'artillery';
   return null;
 }
@@ -74,7 +73,7 @@ export function applyModernization(state, civId, id) {
 const countBuildings = (state, civId, ids) => {
   let n = 0;
   for (const c of Object.values(state.cities || {})) {
-    if (c.ruins || state.territories?.[c.territoryId]?.owner !== civId) continue;
+    if (c.ruins || c.siege || state.territories?.[c.territoryId]?.owner !== civId) continue;
     for (const b of c.buildings || []) if (ids.includes(b)) n++;
   }
   return n;
@@ -127,6 +126,7 @@ export function fleetRoleShares(units, byId) {
 
 /** AI: the next refit worth buying: a track whose machines the nation fields, cheapest first. */
 export function aiModernizationPick(state, civId, fielded) {
-  const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space));
+  const stock=state.resources?.[civId]||{};
+  const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space) && (stock.gold||0)>=3*m.cost.gold && Object.entries(m.cost).every(([k,v])=>(stock[k]||0)>=v));
   return options.sort((x, y) => (x.cost.gold || 0) - (y.cost.gold || 0))[0] || null;
 }
