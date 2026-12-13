@@ -21,7 +21,13 @@ export function automationCategory(order, cost = {}, stock = {}, income = {}) {
 // Pending approvals are not player orders. A paused or lost source must not keep
 // submitting them; legacy requests without a source continue through normal validation.
 function activeSource(state,civId,request) {
-  if (request.sourceSeat && state.councilAuto?.[civId]?.[request.sourceSeat] === false) return false;
+  if (request.sourceSeat) {
+    if (state.councilAuto?.[civId]?.[request.sourceSeat] === false) return false;
+    if (state.councils && state.greatPeople) {
+      const gp=state.greatPeople[state.councils[civId]?.[request.sourceSeat]];
+      if (!gp?.alive || gp.civId!==civId) return false;
+    }
+  }
   if (request.sourceTerritory && state.territories) {
     const t=state.territories[request.sourceTerritory];
     if (!t || t.owner!==civId || t.automation===false || t.automationOverride===false) return false;
@@ -37,6 +43,14 @@ function activeSource(state,civId,request) {
 export function cancelSeatAutomationRequests(state,civId,seatId) {
   const a=state.automationApproval?.[civId];
   if (a?.requests) a.requests=a.requests.filter(r=>r.sourceSeat!==seatId);
+}
+export function cancelTerritoryAutomationRequests(state,civId,territoryId) {
+  const a=state.automationApproval?.[civId];
+  if (a?.requests) a.requests=a.requests.filter(r=>r.sourceTerritory!==territoryId);
+}
+export function cancelArmyAutomationRequests(state,civId,armyId) {
+  const a=state.automationApproval?.[civId];
+  if (a?.requests) a.requests=a.requests.filter(r=>r.payload?.armyId!==armyId);
 }
 export function automationRequests(state, civId) {
   return (state.automationApproval?.[civId]?.requests || []).filter(r => r.expires >= state.turn && activeSource(state,civId,r)).sort((a,b)=>Number(isUrgentApproval(b))-Number(isUrgentApproval(a))||a.created-b.created||a.id.localeCompare(b.id));

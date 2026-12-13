@@ -36,7 +36,7 @@ import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPe
 import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
-import { planAI, knownPower } from './ai.js';
+import { planAI, knownPower, strategicPriorities } from './ai.js';
 import { willingToSettle } from './peace_policy.js';
 import { executeCovertOp, espionageTurn, aiSpyChoice } from './espionage.js';
 import { peopleOfLand, uniqueUnitFor } from './transform.js';
@@ -758,10 +758,12 @@ function greatPeopleTurn(s) {
  */
 function planStatecraftAI(s, expectedTurn, orders) {
   const out = orders.slice();
+  const warNations=new Set();
+  for(const [k,r] of Object.entries(s.diplomacy||{}))if(r?.status==='war')for(const id of k.split('|'))warNations.add(id);
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isPlayer || c.isTribe) continue;
     if ((hashString(`law:${id}:${expectedTurn}`) % 3) === 0) { // laws are reconsidered every few turns, not every turn
-      const law = aiLawChoice(s, id);
+      const law = aiLawChoice(s, id,warNations.has(id));
       if (law) { const o = { orderId: `ai-${expectedTurn}-${id}-law`, expectedTurn, civId: id, type: 'toggle_law', ...law }; if (validateOrder(o, s, out) === true) out.push(o); }
     }
     let k = 0; // R06b: loans, repayment and the tithe, through the same orders as the player
@@ -781,7 +783,7 @@ function planStatecraftAI(s, expectedTurn, orders) {
     // budget without that fallback, then replace it only with a valid choice.
     const fallback = out.find(p => p.civId === id && p.type === 'decision');
     const alternatives = fallback ? out.filter(p => p !== fallback) : out;
-    const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, alternatives));
+    const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, alternatives),warNations.has(id));
     if (dec) {
       const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec };
       if (validateOrder(o, s, alternatives) === true) {
@@ -983,7 +985,7 @@ function complete(s, t, city, item) {
  *  automated territories and by every AI nation (charter: the AI reuses the governor). */
 export function governorChoose(s, t) {
   const civId = t.owner; const city = s.cities[t.id];
-  const pr = t.priorities || s.civilizations[civId].automationDefaults || {};
+  let pr = t.priorities || s.civilizations[civId].automationDefaults || {};
   const mt = terr(t.id);
   const stock = s.resources[civId];
   const options = availableBuildings(s, t.id);
@@ -998,6 +1000,18 @@ export function governorChoose(s, t) {
     return ok;
   };
   const atWarNow = Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)); // this nation's wars only
+  const civ=s.civilizations[civId];
+  if (!civ.isPlayer && !t.priorities) {
+    const leader=s.greatPeople?.[civ.leaderGpId];
+    const foodStress=(stock.food||0)<25, financialStress=(stock.gold||0)<80;
+    const w=strategicPriorities(civ,{seed:s.meta?.seed,leaderTrait:leader?.alive && leader.civId===civId?leader.trait:null,
+      atWar:atWarNow,foodStress,financialStress,eraIndex:ERA_BY_ID[civ.eraId]?.index,
+      faithPriority:s.religion?.[civId]?.stance==='orthodoxy'});
+    pr={...pr,food:(pr.food??3)*(foodStress?1.6:1),growth:(pr.growth??3)*w.expansionist,
+      wealth:(pr.wealth??3)*w.commercial,industry:(pr.industry??3)*(w.commercial+w.militarist)/2,
+      military:(pr.military??3)*w.militarist,research:(pr.wealth??3)*w.scientific,
+      construction:(pr.construction??3)*(w.diplomatic+w.religious)/2};
+  }
   const score = (b) => {
     // B975-12: a modernization displaces existing effects; evaluate the net gain only.
     const e = {...b.effects};
@@ -1007,7 +1021,7 @@ export function governorChoose(s, t) {
     v += (e.harbor ? 1.5 : 0) * ((pr.wealth || 0) + (pr.food || 0)) / 2;
     const wantWood = (stock.wood || 0) < 250, wantStone = (stock.stone || 0) < 400; // stewards stop over-producing what is piling up
     v += ((wantWood ? (e.wood || 0) * (mt.terrain === 'woodland' || mt.terrain === 'jungle' ? 2 : 1) : 0) + (wantStone ? (e.stone || 0) * (mt.terrain === 'mountains' ? 2 : 1) : 0) + (e.buildSpeed || 0) / 10) * (pr.industry || 0);
-    v += ((e.gold || 0) + (e.goldPct || 0) / 10 + (e.tradeRoutes || 0) * 2) * (pr.wealth || 0) + (e.research || 0) * (pr.wealth || 0) + (e.researchPct || 0) / 8 * (pr.wealth || 0);
+    v += ((e.gold || 0) + (e.goldPct || 0) / 10 + (e.tradeRoutes || 0) * 2) * (pr.wealth || 0) + (e.research || 0) * (pr.research ?? pr.wealth ?? 0) + (e.researchPct || 0) / 8 * (pr.research ?? pr.wealth ?? 0);
     v += ((e.walls || 0) * 0.5 + (e.recruitSpeed ? 0.8 : 0) + (e.unitStrength ? 0.5 : 0)) * (pr.military || 0) * (city.siege || atWarNow ? 2.5 : 1);
     if (e.stone && (stock.stone || 0) < 120) v += 3;
     // Build 1.1: manpower, fuel plants and storage

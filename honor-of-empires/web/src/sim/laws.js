@@ -168,11 +168,11 @@ export function aiNationalTaste(state, civId, item, spread = 1) {
   return 1 + spread * ((cat - 0.5) * 0.5 + (own - 0.5) * 0.3);
 }
 /** How much a nation of this archetype and situation values an effect bundle. Positive = wanted. */
-function aiWeights(state, civId) {
+function aiWeights(state, civId, warSnapshot) {
   const civ = state.civilizations[civId];
   const arch = civ?.aiArchetype || 'balanced';
   const stab = civ?.stability ?? 60;
-  const atWar = Object.entries(state.diplomacy || {}).some(([k,r])=>r?.status==='war'&&k.split('|').includes(civId));
+  const atWar = warSnapshot ?? Object.entries(state.diplomacy || {}).some(([k,r])=>r?.status==='war'&&k.split('|').includes(civId));
   const corr = corruptionOf(state, civId);
   const W = {
     corruptionResistance: corr>=25?1.3:corr>=12?.65:.15,
@@ -196,13 +196,13 @@ export function aiValueOfEffects(state, civId, effects = {}) {
 }
 
 /** AI law choice for this turn: { lawId, on } or null. Used by the turn system for AI nations (R11 may call it from ai.js). */
-export function aiLawChoice(state, civId) {
+export function aiLawChoice(state, civId, warSnapshot) {
   const civ = state.civilizations[civId];
   if (!civ || civ.isPlayer || civ.isTribe) return null;
   const inf = state.resources?.[civId]?.influence ?? 0;
   if (inf < 60) return null;
   const active = lawsOf(state, civId);
-  const weights = aiWeights(state,civId);
+  const weights = aiWeights(state,civId,warSnapshot);
   // drop a law that has become a net harm (for example a stability cost while unrest is high)
   const worst = active.map(id => ({ id, v: scoreEffects(weights, {...LAW_BY_ID[id]?.effects,corruptionResistance:(LAW_BY_ID[id]?.effects?.corruptionResistance||0)+(CORRUPTION_LAW_MODS[id]||0)}) })).sort((a, b) => a.v - b.v)[0];
   if (worst && worst.v < -6 && canRepeal(state, civId, worst.id)) return { lawId: worst.id, on: false };
@@ -222,13 +222,13 @@ function canRepeal(state, civId, lawId) {
 }
 
 /** AI decision choice: spend surpluses on the most valuable decision it can afford, at most one a turn. */
-export function aiDecisionChoice(state, civId, affordable) {
+export function aiDecisionChoice(state, civId, affordable, warSnapshot) {
   const civ = state.civilizations[civId];
   if (!civ || civ.isPlayer || civ.isTribe) return null;
   const st = state.resources?.[civId] || {};
   const LD = state.lawsAndDecisions?.[civId] || {};
   const candidates = [];
-  const weights = aiWeights(state,civId);
+  const weights = aiWeights(state,civId,warSnapshot);
   for (const d of DECISIONS) {
     if (d.hidden || d.adoptWays || d.deterrent || d.levies || !d.category) continue;
     if (d.requires && !knows(state, civId, d.requires)) continue;

@@ -23,7 +23,6 @@ test('default war goal pricing cannot bypass the conquest price',()=>{const s=st
 
 import { strategicPriorities, strategicResearchWeight } from '../honor-of-empires/web/src/sim/ai.js';
 import { aiValueOfEffects } from '../honor-of-empires/web/src/sim/laws.js';
-import { adminCapacity } from '../honor-of-empires/web/src/sim/administration.js';
 import { authorizeAutomationOrder, automationRequests, resolveAutomationRequest, cancelSeatAutomationRequests } from '../honor-of-empires/web/src/sim/automation_approval.js';
 
 test('F02: national strategic weights are reproducible, distinct, bounded and respond to shortages',()=>{

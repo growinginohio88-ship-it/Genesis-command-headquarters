@@ -561,7 +561,7 @@ export function planAI(s, expectedTurn) {
     // expansion into empty land
     const settles = 1;
     const sc = settleCost(mine.length, administration.capacity);
-    if (!foodStress && !financialStress && !overextended && st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < Math.min(0.90,(0.35 + civ.ai.expansion * 0.4)*(1+0.25*(priorities.expansionist-1)))) {
+    if (!foodStress && !financialStress && st.influence >= sc.influence + 4 && st.gold >= sc.gold + 15 && jitter('settle') < Math.min(0.90,(0.35 + civ.ai.expansion * 0.4)*(1+0.25*(priorities.expansionist-1))/(1+administration.over/Math.max(1,administration.capacity)))) {
       const cands = new Map();
       for (const t of mine) for (const n of terr(t.id).adj) { const nt = s.territories[n]; if (!nt.owner) cands.set(n, (nt.pop + 1) * terr(n).fertility * (LANDMARK_BY_TID.has(n) ? 1.5 : 1)); }   // natural landmarks are prized
       const ranked = [...cands].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
