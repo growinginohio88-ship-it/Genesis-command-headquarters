@@ -9,7 +9,38 @@ export const FACE_IDS = Object.freeze({
 // Asset acceptance gate: art integration replaces this empty manifest with reviewed files.
 // Each entry is { neutral, general?, governor?, minister?, diplomat?, aged? }.
 // Values are local runtime WebP paths; never generate or fetch missing art at runtime.
-export const APPROVED_PORTRAITS = Object.freeze({});
+export const APPROVED_PORTRAITS = Object.freeze({
+  "m01": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m01_neutral.webp"
+  },
+  "m02": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m02_neutral.webp"
+  },
+  "m03": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m03_neutral.webp"
+  },
+  "m04": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m04_neutral.webp"
+  },
+  "m05": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m05_neutral.webp"
+  },
+  "m06": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m06_neutral.webp"
+  },
+  "m07": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/m07_neutral.webp"
+  },
+  "f01": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/f01_neutral.webp"
+  },
+  "f02": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/f02_neutral.webp"
+  },
+  "f03": {
+    "neutral": "./src/assets/portraits/gp_forge/woodland/iron/f03_neutral.webp"
+  }
+});
 export function portraitHash(value) {
  let h=2166136261;
  for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}
