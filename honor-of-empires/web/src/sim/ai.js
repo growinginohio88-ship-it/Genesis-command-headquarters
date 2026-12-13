@@ -71,6 +71,12 @@ export function strategicPriorities(civ, context = {}) {
   if ((civ?.warExhaustion || 0) >= 35) { add('diplomatic',0.25); add('isolationist',0.20); add('militarist',-0.20); }
   return Object.fromEntries(keys.map(k=>[k,Math.max(0.55,Math.min(1.85,base[k]))]));
 }
+/** Peace-time manpower budgets reflect strategy and shortages; wartime defense retains its baseline. */
+export function strategicLandManpowerTarget(reserve, fielded, atWar, p, stressed=false) {
+  const available=Math.max(0,Number(reserve)||0)*1000+Math.max(0,Number(fielded)||0);
+  const posture=Math.max(0.65,Math.min(1.35,1+0.35*((p?.militarist??1)-1)-0.25*((p?.isolationist??1)-1)));
+  return available*(atWar?0.4*Math.max(1,posture):0.1*posture*(stressed?0.65:1));
+}
 export function strategicResearchWeight(branch, p) {
   const w = { military:p.militarist, industry:(p.commercial+p.militarist)/2, economy:p.commercial,
     culture:(p.religious+p.diplomatic)/2, science:p.scientific, naval:(p.commercial+p.scientific)/2 }[branch] ?? 1;
@@ -587,8 +593,9 @@ export function planAI(s, expectedTurn) {
     const threat = enemies.reduce((n, e) => n + KP(e, id), 0);
     const desired = (pop * 0.12 * (0.6 + civ.ai.aggression) * D.aiArmy + threat * 0.6) * warMult * (rich ? 1.6 : 1) * (goal === 'domination' ? 1.2 : 1);
     // Build 1.1: armies also follow manpower, so late-era nations field corps and fronts, not a handful of divisions
-    const menNow = (armiesByOwner.get(id) || []).reduce((n, a) => n + menOf(a.units), 0);
-    const wantMen = (enemies.length ? 0.4 : 0.1) * ((st.manpower || 0) * 1000 + menNow);
+    // Naval and air personnel cannot satisfy the land force readiness target.
+    const menNow = (armiesByOwner.get(id) || []).filter(a=>!isFleet(a)&&!isAirGroup(a)).reduce((n, a) => n + menOf(a.units), 0);
+    const wantMen = strategicLandManpowerTarget(st.manpower,menNow,enemies.length>0,priorities,foodStress||financialStress);
     const lateEra = (ERA_BY_ID[civ.eraId]?.index ?? 0) >= 5;
     if ((P(id) < desired || menNow < wantMen) && st.gold > 35 && st.manpower >= 1 && (atWarNow || (!foodStress && !financialStress))) {
       const units = availableUnits(s, id).filter(u => u.id !== 'militia' && !u.naval && !u.air && fuelReady(u));
