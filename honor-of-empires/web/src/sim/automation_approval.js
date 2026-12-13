@@ -31,6 +31,12 @@ function activeSource(state,civId,request) {
   if (request.sourceTerritory && state.territories) {
     const t=state.territories[request.sourceTerritory];
     if (!t || t.owner!==civId || t.automation===false || t.automationOverride===false) return false;
+    // A governor may retire or die between turn-policy refreshes. Do not carry
+    // their spending approval through that gap, even if the territory flag is still on.
+    if (state.greatPeople) {
+      const governor=state.greatPeople[t.governorId];
+      if (!governor?.alive || governor.civId!==civId) return false;
+    }
   }
   const armyId=request.payload?.armyId;
   if (armyId && state.armies) {
