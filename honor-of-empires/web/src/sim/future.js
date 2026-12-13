@@ -430,12 +430,29 @@ function strike(s, tid, weapon, news, by = null, releaseGeneral = null) {
 /* ---------- research hook: Future Tech is repeatable ---------- */
 /** Research needed for a tech (0.15): its listed cost, rising KNOWN_STEP for every tech of the same era already
  *  known — so collecting an era's bonuses makes the rest of it dearer, and racing to the breakthrough stays cheap. */
-export const KNOWN_STEP = 0.005;
+export const KNOWN_STEP = 0.002;
+/** Tech diffusion (Tech pacing plan): a node already known by nations you are in contact with costs DIFFUSION_STEP less
+ *  for each of them, up to DIFFUSION_CAP. One of several counters to falling behind; it applies to the AI alike. */
+export const DIFFUSION_STEP = 0.05, DIFFUSION_CAP = 0.30;
+let contactCache = { diplomacy: null, turn: null, map: null };
+function contactsOf(s, civId) {
+  if (contactCache.diplomacy !== s.diplomacy || contactCache.turn !== s.turn) {
+    const map = {};
+    for (const k of Object.keys(s.diplomacy || {})) { const [a, b] = k.split('|'); (map[a] ??= []).push(b); (map[b] ??= []).push(a); }
+    contactCache = { diplomacy: s.diplomacy, turn: s.turn, map };
+  }
+  return contactCache.map[civId] || [];
+}
+export function diffusionDiscount(s, civId, techId) {
+  let n = 0;
+  for (const o of contactsOf(s, civId)) if (s.civilizations?.[o]?.alive && knows(s, o, techId)) n++;
+  return Math.min(DIFFUSION_CAP, n * DIFFUSION_STEP);
+}
 export const techCost = (s, civId, tech) => {
   if (tech.repeatable) return futureTechCost(s.research[civId]?.futureLevel || 0);
   if (!tech.cost) return 0;
   const n = knownInEra(s, civId, tech.era);
-  return Math.round(tech.cost * (1 + KNOWN_STEP * n));
+  return Math.round(tech.cost * (1 + KNOWN_STEP * n) * (1 - diffusionDiscount(s, civId, tech.id)));
 };
 export function onTechLearned(s, civId, tech) {
   if (tech.id === 'fusion_warheads' && !s.civilizations[civId].nuclearDisarmed) s.civilizations[civId].nuclear = true; // the deterrent comes with the bomb unless a disarmament treaty is active

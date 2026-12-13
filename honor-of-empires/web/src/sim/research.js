@@ -1,5 +1,6 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
 import { TECH_BY_ID, ERA_BY_ID } from '../data/rules.js';
+import { ERA_REQUIRED_NODES, FUTURE_ENDGAME_NODES } from '../data/tech_tiers.js';
 
 /** Era pacing (CEO directive 5 Dec 2026): an era's breakthrough also needs this share of the era's other
  *  technologies. Racing straight for the next era stays a little quicker, but it still means learning most of the age. */
@@ -29,10 +30,12 @@ export function knownInEra(state, civId, eraId) {
 // that were ending well before the CEO's 150–200 turn target. The calendar
 // continues to follow actual research; no arbitrary turn-count unlock.
 export const BREAKTHROUGH_SHARE_BY_ERA = Object.freeze({ancient:0.75,bronze:0.85,renaissance:0.8,industrial:0.9,modern:0.9});
-export const breakthroughNeed = (eraId) => Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[eraId] ?? BREAKTHROUGH_SHARE) * Math.max(0, eraTechCount(eraId) - 1));
+// Tech pacing plan (Dec 2026): each era names how many of its research nodes (tiers included) the breakthrough needs.
+export const breakthroughNeed = (eraId) => Math.min(Math.max(0, eraTechCount(eraId) - 1), ERA_REQUIRED_NODES[eraId] ?? Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[eraId] ?? BREAKTHROUGH_SHARE) * Math.max(0, eraTechCount(eraId) - 1)));
 /** 0 when the tech may be researched as far as the era-share rule goes; otherwise how many more techs of its era are needed. */
 export function breakthroughShortfall(state, civId, techId) {
   const t = TECH_BY_ID[techId];
+  if (t?.endgame) return Math.max(0, FUTURE_ENDGAME_NODES - knownInEra(state, civId, t.era));
   if (!t?.breakthrough) return 0;
   return Math.max(0, breakthroughNeed(t.era) - knownInEra(state, civId, t.era));
 }

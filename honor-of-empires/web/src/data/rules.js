@@ -6,8 +6,9 @@ import { DECISIONS_R06B } from './taxation.js';
 import { PROJECTS_R04B } from './projects_r04b.js';
 import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './units_expanded.js';
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
-import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText } from './tech_tree.js';
+import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText, ERA_BASE_COST } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
+import { applyTiers, applyNodeCosts, markEndgame, ERA_RP_CALIBRATION } from './tech_tiers.js';
 import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
 import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11, LAW_WE_11 } from './expansion_11.js';
 /**
@@ -217,10 +218,12 @@ for (const t of TECHS) if (t.gate && !t.text) t.text = `${(effectText(t.effects)
 // Phase 9.5: one era cost table paired with the actual RP curve.
 // Avoid stacking old cost multipliers calibrated against a different research system.
 export const ERA_PACE_11 = { ancient: 1.05, bronze: 1.30, iron: 1.50, medieval: 1.70, renaissance: 1.85, industrial: 2.00, modern: 2.10, future: 2.10 };
-for (const t of TECHS) {
-  if (t.cost && !t.repeatable) t.cost = Math.max(5, Math.round(t.cost * (ERA_PACE_11[t.era] || 1) / 5) * 5);
-}
 for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.effects = { ...(t.effects || {}) }; for (const [k, v] of Object.entries(x[0])) t.effects[k] = (t.effects[k] || 0) + v; t.text = `${t.text || ''} ${x[1]}`.trim(); }
+// Tech pacing plan (Dec 2026): split techs into Tiers I/II/III and price every node for ~2.5 typical turns.
+// ERA_PACE_11 is retained for reference only; node costs now come from applyNodeCosts.
+markEndgame(TECHS);
+applyTiers(TECHS, effectText);
+applyNodeCosts(TECHS, ERA_BASE_COST, ERA_RP_CALIBRATION);
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
 /** City development levels (one city per territory in the core build). */

@@ -1384,3 +1384,4 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
  #game.imperial-prototype .sheet .tabs button,#game.imperial-prototype .sheet .phase6-state-tabs button{font-size:12px}
  #game.imperial-prototype .hud-nav .nav{font-size:11px}
 }
+.tier-pips{display:inline-block;margin-left:5px;font-style:normal;font-size:10px;letter-spacing:1px;opacity:.85;vertical-align:1px}

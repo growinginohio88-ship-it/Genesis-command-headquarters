@@ -85,7 +85,7 @@ export const MEGAPROJECTS = [
 export const MEGAPROJECT_BY_ID = Object.fromEntries(MEGAPROJECTS.map(p => [p.id, p]));
 
 /** Future Tech I, II, III…: repeatable research that never runs out. */
-export const FUTURE_TECH = { id: 'future_tech', base: 2200, growth: 1.1, perLevel: { researchPct: 3, goldPct: 3 }, stabilityEvery: 2, cap: 40, score: 40 };
+export const FUTURE_TECH = { id: 'future_tech', base: 2200, growth: 1.2, perLevel: { researchPct: 3, goldPct: 3 }, stabilityEvery: 2, cap: 40, score: 40 };
 export const futureTechCost = (level) => Math.round(FUTURE_TECH.base * Math.pow(FUTURE_TECH.growth, level));
 const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
 export const roman = (n) => { let s = ''; for (const [v, r] of ROMAN) while (n >= v) { s += r; n -= v; } return s; };
