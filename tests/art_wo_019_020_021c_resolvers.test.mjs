@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { artCulture, sprite } from '../honor-of-empires/web/src/ui/map_sprites.js';
 import { MAP } from '../honor-of-empires/web/src/sim/world.js';
 import { unitCardArt } from '../honor-of-empires/web/src/ui/art.js';
@@ -76,8 +77,10 @@ test('WO-021c routes every approved diplomacy asset to its named glyph', () => {
   for (const op of COVERT_OPS) {
     assert.ok(dipIcon(op.id).includes(`./src/assets/glyphs/dip_${op.id}.svg`) || op.icon, op.id);
   }
-  for (const id of ['peace','war','denounce','maps','intel','gift']) {
-    assert.ok(dipIcon(id).includes('<svg'), id);
+  for (const id of ['peace','war','denounce','maps','intel','gift','fabricate_claim','renounce_claims']) {
+    const path = `./src/assets/phase104/diplomacy_action_${id}.webp`;
+    assert.ok(dipIcon(id).includes(path), id);
+    assert.equal(readFileSync('honor-of-empires/web/'+path.slice(2)).toString('ascii',8,12),'WEBP',id);
   }
 });
 
