@@ -567,6 +567,10 @@ export const TACTICS = {
   boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
   escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
   standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% attacking strength and counters Boarding Action.' },
+  wolfpack: { name: 'Wolfpack', naval: true, from: 5, group: 'Assault', subPct: 30, beats: 'carrier_strike', text: 'Submarines hunt in packs beneath the fleet. Adds up to 30% strength according to the share of submarines, and counters Carrier Strike.' },
+  asw_hunt: { name: 'Hunter-Killer Screen', naval: true, from: 5, group: 'Defense', defPct: 8, screenPct: 20, beats: 'wolfpack', text: 'Escorts sweep ahead with sonar and depth charges. Adds 8% defending strength, up to 20% more according to the share of escorts, and counters Wolfpack.' },
+  carrier_strike: { name: 'Carrier Strike', naval: true, from: 6, group: 'Assault', carrierPct: 30, beats: 'escort_screen', text: 'Air wings strike the enemy fleet beyond gun range. Adds up to 30% strength according to the share of carriers, and saturates an Escort Screen.' },
+  missile_salvo: { name: 'Missile Salvo', naval: true, from: 6, group: 'Assault', standoffPct: 24, beats: 'asw_hunt', text: 'Cruisers launch massed missiles over the horizon. Adds up to 24% strength according to the share of cruisers and battleships, and counters a Hunter-Killer Screen.' },
 };
 export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
 export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };
