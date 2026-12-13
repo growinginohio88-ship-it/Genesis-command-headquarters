@@ -1,6 +1,6 @@
 
 import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
-import {createInitialState,createCity,terr} from '../sim/world.js';
+import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
 import {initializeBattleLabEngagement,advanceBattleLab} from '../sim/systems.js';
 export const ORBITAL_IDS=new Set(['starfighter_wing','stealth_starfighter','orbital_battlestation','void_dreadnought','carrier_dreadnought','aegis_orbital_ship','orbital_bomber','orbital_gunship','drone_swarm','hunter_drone_hives']);
@@ -33,7 +33,11 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  if(!Object.keys(aUnits).length||!Object.keys(dUnits).length)throw Error('Both forces need at least one eligible unit.');
  const zone=[...ZONES.values()].find(z=>z.kind==='coastal'&&z.land?.length>=2&&z.land.every(id=>terr(id)));
  if(!zone)throw Error('No suitable test coastal zone.');
- const [home,target]=zone.land;
+ let [home,target]=zone.land;
+ if(domain==='air'){ // adjacent real bases, within even the earliest fighter's actual range
+  let best=Infinity;
+  for(const id of MAP.ids){const t=terr(id);for(const j of t.adj||[]){const o=terr(j);if(!o)continue;const dist=Math.hypot(t.lx-o.lx,t.ly-o.ly);if(dist<best&&dist>0){best=dist;home=id;target=j;}}}
+ }
  const settings={startEra:era,difficulty:'Classic',aiDensity:'Low',startingResources:'Sandbox'};
  const s=createInitialState({seed,settings,playerName:'Blue Force',people:'Coastal People',homelandId:home,world:{civs:{},owners:new Map(),playerTerritories:[home]}});
  const p=s.civilizations[PID], enemy=structuredClone(p);
