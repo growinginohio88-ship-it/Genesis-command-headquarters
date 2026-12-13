@@ -15,7 +15,7 @@ import { terr, createCity, pushNews, cultureOfCiv } from './world.js';
 import { checkDecisionSpecial, applyDecisionSpecial, eraScale } from './statecraft.js';
 import { unitManpower, menOf, manpowerFactorForCiv, realmYield, nationStability } from './effects.js';
 import { tacticEligibility } from './tactics.js';
-import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
+import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, holyOrderLockReason, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace } from './util.js';
 import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
@@ -414,6 +414,7 @@ function validateBody(o, state, civ, dup) {
       if (u.requires && !knows(state, o.civId, u.requires)) return `${u.name} requires ${TECH_BY_ID[u.requires].name}`;
       if (!industrialProductionReady(state,o.civId,u)) return 'Requires an operational Factory or Nanoforge in your nation';
       const successor=obsoleteRecruitmentTarget(state,o.civId,u.id);if(successor)return `${u.name} is obsolete; recruit ${successor.name} instead`;
+      const holyLock=holyOrderLockReason(state,o.civId,u.id);if(holyLock)return holyLock;
       if (!Number.isSafeInteger(o.count ?? 1) || (o.count ?? 1) < 1) return 'Recruitment count must be a positive whole number';
       if (state.cities[o.territoryId]?.siege) return 'The city is besieged';
       if(o.toArmyId){const a=state.armies[o.toArmyId];if(!a||a.owner!==o.civId||a.territoryId!==o.territoryId||a.levyUntil||!!u.naval!==!!isFleet(a)||!!u.air!==isAirGroup(a))return 'Choose a compatible formation in this city';}

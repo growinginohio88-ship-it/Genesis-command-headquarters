@@ -4,7 +4,7 @@ import { orbitalPlatform } from './military_industry.js';
 import { corruptionEffects } from './corruption.js';
 import { territoryTownEffects, townTradeRoutes } from './towns.js';
 import { fieldWorkDefensePct } from './field_works.js';
-import { religionEffects } from './religion.js';
+import { religionEffects, holyOrderUnitFor } from './religion.js';
 import { governanceEffects } from './governance.js';
 import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
@@ -706,13 +706,25 @@ export function industrialProductionReady(state,civId,unit,industry) {
 }
 /** A standard predecessor becomes obsolete when any explicit later generation is unlocked.
  * Unique replacements, elite/specialty and levy units remain independent options. Existing troops are untouched. */
+/** Holy-order units belong to one faith family each (see holyOrderUnitFor); other realms cannot raise them. */
+export const HOLY_ORDER_UNIT_IDS = Object.freeze(['templar_knights','ghazi_riders','warrior_monks','sacred_zealots']);
+export function holyOrderLockReason(state,civId,id) {
+  if(!HOLY_ORDER_UNIT_IDS.includes(id)||uniqueUnitFor(state,civId,id))return null;
+  const civ=state.civilizations?.[civId];const own=holyOrderUnitFor(civ?.faith);
+  return own?.id===id?null:`${UNIT_BY_ID[id]?.name||id} serves another faith; your holy order is the ${own?.name||'temple guard'}`;
+}
+// Elite and specialist regiments stay recruitable through their own era, then age out once the realm has moved on
+// to a later era and their upgrade is available (a realm's own unique unit is exempt). Without this, industrial
+// armies were filled with medieval holy orders bought for their low manpower cost.
+const ERA_INDEX_OF=Object.fromEntries(ERAS.map((e,i)=>[e.id,i]));
 export function obsoleteRecruitmentTarget(state,civId,id,industry) {
-  const u=UNIT_BY_ID[id];if(!u||u.levy||u.elite||u.special||u.specialty||uniqueUnitFor(state,civId,id))return null;
+  const u=UNIT_BY_ID[id];if(!u||u.levy||u.special||uniqueUnitFor(state,civId,id))return null;
+  if((u.elite||u.specialty)&&!((ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX_OF[u.era]??99)))return null;
   let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best;
 }
 export function availableUnits(state, civId) {
   const industry=hasIndustrialProduction(state,civId);
-  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry));
+  return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry)&&!holyOrderLockReason(state,civId,u.id));
 }
 export function unitCost(state, civId, unitId) {
   const u = UNIT_BY_ID[unitId];
