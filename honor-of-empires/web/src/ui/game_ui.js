@@ -434,14 +434,17 @@ export class GameUI {
     const st = this.st, pid = this.s.playerId, crit = [], info = [];
     const civ = st.civilizations[pid], R = st.research[pid] ?? {}, known = new Set(R.known ?? []);
     const queued = this.s.pending.some(o => o.type === 'research') || R.current;
-    if (!queued && TECHS.some(t => !t.repeatable && !known.has(t.id) && t.requires.every(r => known.has(r)))) crit.push({ text: 'No technology is being researched.', go: 'research' });
+    if (!queued && TECHS.some(t => !t.repeatable && !t.locked && !known.has(t.id) && t.requires.every(r => known.has(r)) && techEraAvailable(st,pid,t.id) && !breakthroughShortfall(st,pid,t.id))) info.push({ text: 'Research is idle.', go: 'research' });
     const mine = (id) => st.territories[id]?.owner === pid;
     const capital = civ.capitalId && mine(civ.capitalId) ? civ.capitalId : null;
     const manualEngagements = Object.values(st.activeEngagements || {}).filter(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].some(id => st.armies?.[id]?.owner === pid && engagementControlOf(st,st.armies[id]) === 'command'));
     if (manualEngagements.length) crit.push({ text: manualEngagements.length + ' active battle' + (manualEngagements.length === 1 ? ' needs' : 's need') + ' your attention.', go: 'military', kind: 'combat' });
-    const foes = Object.values(st.armies).filter(a => a.owner !== pid && atWar(st, pid, a.owner));
+    const foes = Object.values(st.armies).filter(a => a.owner !== pid && !isFleet(a) && !isAirGroup(a) && this.map.isVisible(a.territoryId) && atWar(st, pid, a.owner));
     if (capital && foes.some(a => a.territoryId === capital || (terr(capital).adj.includes(a.territoryId)))) crit.push({ text: `An enemy army is at the gates of ${terr(capital).name}.`, go: 'military' });
-    for (const c of Object.values(st.cities)) if (mine(c.territoryId) && c.siege && c.siege.by !== pid) crit.push({ text: `${c.name} is under siege.`, go: 'cities' });
+    const besieged=Object.values(st.cities).filter(c=>mine(c.territoryId)&&c.siege&&c.siege.by!==pid);
+    if(besieged.length)crit.push({text:besieged.length===1?`${besieged[0].name} is under siege.`:`${besieged.length} cities are under siege: ${besieged.slice(0,3).map(c=>c.name).join(', ')}${besieged.length>3?' and others':''}.`,go:'cities'});
+    if(nationStability(st,pid)<25)crit.push({text:'Critical national instability. Review the causes in Realm.',go:'realm'});
+    if((st.resources?.[pid]?.food??1)<=0)crit.push({text:'Food reserves exhausted. Review the Ledger.',go:'realm'});
     const building = new Set(this.s.pending.filter(o => o.type === 'build' || o.type === 'recruit').map(o => o.territoryId));
     const idle = Object.values(st.cities).filter(c => mine(c.territoryId) && !c.ruins && !(st.production[c.territoryId]?.queue?.length) && !building.has(c.territoryId));
     if (idle.length) info.push({ text: `${idle.length} ${idle.length === 1 ? 'city has' : 'cities have'} nothing in production.`, go: 'cities' });
@@ -1247,6 +1250,12 @@ export class GameUI {
     const defRemPct = Math.max(0, Math.min(100, Math.round(((def.remaining ?? defDep) / defDep) * 100)));
     const phaseLog = (rep.phases || []).filter(r => r && r.phase && r.phase !== 'withdrawal');
     const resolutionLabel = { collapse: 'Army collapse', morale: 'Morale failure', withdrawal: 'Withdrawal', resolution: 'Final phase resolution' }[rep.decidedBy];
+    const takeaways=[];
+    if(resolutionLabel)takeaways.push('Decision: '+resolutionLabel+'.');
+    const recorded=phaseLog.filter(r=>Number.isFinite(r.pressure));
+    if(recorded.length){const mean=recorded.reduce((n,r)=>n+r.pressure,0)/recorded.length;takeaways.push(mean>105?'Attackers held the average combat-strength advantage in recorded rounds.':mean<95?'Defenders held the average combat-strength advantage in recorded rounds.':'Recorded rounds were closely matched in combat strength.');}
+    if(att.deployed>0&&def.deployed>0){const aLoss=100*(1-attRemPct/100),dLoss=100*(1-defRemPct/100);takeaways.push('Deployment losses: attacker '+Math.round(aLoss)+'%, defender '+Math.round(dLoss)+'%.');}
+    const outcomeNotes=takeaways.length?'<div class="sec">BATTLE ASSESSMENT</div><div class="note">'+takeaways.slice(0,3).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div>':'';
     const pressure = phaseLog.at(-1)?.pressure ?? rep.combatRounds?.at(-1)?.attackerPressure;
     const finalAttShare = Number.isFinite(pressure) ? Math.max(0, Math.min(100, Math.round(100 * pressure / (100 + Math.max(0, pressure))))) : 50;
     const attGen = attWins ? rep.winnerGeneral : rep.loserGeneral;
@@ -1300,7 +1309,7 @@ export class GameUI {
           '<div class="bt-front-line" style="left:50%"></div><div class="bt-front-spark" id="bt-spark"></div></div>' +
           '<div class="bt-result-tag ' + (won ? 'win' : 'lose') + '" id="bt-result">' + esc(rankMeta.label.toUpperCase()) + (rep.isLegendary ? ' ★' : '') + '</div></div>' +
       '</div>' +
-      (resolutionLabel ? '<div class="bb-meta">DECIDED BY · ' + esc(resolutionLabel) + '</div>' : '') +
+      outcomeNotes +
       (phaseLog.length ? '<details><summary>RECORDED COMBAT PHASES</summary><dl class="kv">' + phaseLog.slice(-8).map(r => '<dt>ROUND ' + fmtN(r.round) + ' · ' + esc(BATTLE_PHASES[r.phase]?.name || String(r.phase).replaceAll('_',' ')) + '</dt><dd>' + fmtN(r.attackerLost) + ' / ' + fmtN(r.defenderLost) + ' losses · resolve ' + fmtN(r.attackerResolve) + ' / ' + fmtN(r.defenderResolve) + (r.attackerDelegated || r.defenderDelegated ? ' · General commanded' : '') + '</dd>').join('') + '</dl></details>' : rep.combatRounds?.length ? '<div class="sec">RECORDED COMBAT PHASES</div><dl class="kv">' + rep.combatRounds.slice(-8).map(r => '<dt>ROUND ' + r.round + ' · ' + esc(r.phase.replaceAll('_',' ').toUpperCase()) + '</dt><dd>' + fmtN(r.attackerRemaining) + ' / ' + fmtN(r.defenderRemaining) + ' remaining</dd>').join('') + '</dl>' : '') +
       '<div class="battle-grid">' + sideCol('ATTACKER', rep.attackerName, attGen, att, attWins) + sideCol('DEFENDER', rep.defenderName, defGen, def, !attWins) + '</div>' +
       (canDecideCaps ? '<div class="captive-box"><div class="cb-title">FATE OF ' + fmtN(rep.captives) + ' CAPTIVES</div><div class="captive-acts">' +
@@ -1336,8 +1345,8 @@ export class GameUI {
       const frontLine = m.querySelector('.bt-front-line'), front = m.querySelector('#bt-front');
       const spark = m.querySelector('#bt-spark'), resultTag = m.querySelector('#bt-result');
       if (!attBar || !defBar) return;
-      const aFinal = +attBar.dataset.final || 50, dFinal = +defBar.dataset.final || 50;
-      const gFinal = +frontAtt?.dataset.final || 50;
+      const aFinal = Number.isFinite(Number(attBar.dataset.final)) ? Number(attBar.dataset.final) : 50, dFinal = Number.isFinite(Number(defBar.dataset.final)) ? Number(defBar.dataset.final) : 50;
+      const gFinal = Number.isFinite(Number(frontAtt?.dataset.final)) ? Number(frontAtt.dataset.final) : 50;
       if (calm) {
         attBar.style.width = aFinal + '%'; defBar.style.width = dFinal + '%';
         if (frontAtt) frontAtt.style.width = gFinal + '%';
@@ -1533,7 +1542,7 @@ export class GameUI {
     const buffs = Object.entries(sp).filter(([, v]) => Math.abs(v) >= 1).map(([k, v]) => `${v > 0 ? '+' : ''}${Math.round(v)}% ${({ attackPct: 'attack', defensePct: 'defence', siegePct: 'siege', casualtyPct: 'losses', airDefPct: 'air defence' })[k]}`).join(', ');
     // nearest enemy army in this or a neighbouring land
     const near = [a.territoryId, ...(isZone(a.territoryId) ? [] : terr(a.territoryId).adj)];
-    const foe = Object.values(st.armies).find(x => x.owner !== a.owner && near.includes(x.territoryId) && st.diplomacy[pairKey(a.owner, x.owner)]?.status === 'war' && !isFleet(x));
+    const foe = Object.values(st.armies).find(x => x.owner !== a.owner && near.includes(x.territoryId) && st.diplomacy[pairKey(a.owner, x.owner)]?.status === 'war' && !isFleet(x) && !isAirGroup(x) && this.map.isVisible(x.territoryId));
     let advice = '';
     if (foe) {
       const mult = (units, vs) => { const s1 = roleShares(units); let m = 0, n = 0; for (const [r, v] of Object.entries(s1)) { m += counterMult(r, roleShares(vs)) * v; n += v; } return n ? m / n : 1; };
@@ -3065,7 +3074,7 @@ export class GameUI {
     const cities=Object.values(st.territories||{}).filter(t=>t.owner===pid&&t.governorId&&st.greatPeople?.[t.governorId]?.alive);
     const armies=Object.values(st.armies||{}).filter(a=>a.owner===pid);
     const row=(name,kind,id,on)=>'<div class="row"><img class="phase102-mini-emblem" src="'+phase102Emblem(kind==='army'?'military':kind==='city'?'cities':'council',this.player().eraId)+'" alt=""><div class="main"><b>'+esc(name)+'</b></div><button class="act" data-am="'+kind+'" data-id="'+esc(id)+'" data-on="'+(on?'1':'0')+'">'+(on?'AUTO ✓':'MANUAL')+'</button></div>';
-    let html='<div class="phase102-hero"><img src="'+phase102Banner('auto-'+scope,this.player().eraId)+'" alt=""><span>'+esc(scope==='realm'?'National automation':scope+' automation')+'</span></div><p class="note">Appointed officials manage routine work; important proposals still require approval. Individual manual overrides take priority.</p><div class="acts"><button class="act" data-am="bulk-on">AUTO '+(scope==='realm'?'EVERYTHING':'THIS DEPARTMENT')+'</button><button class="act" data-am="bulk-off">PAUSE '+(scope==='realm'?'EVERYTHING':'THIS DEPARTMENT')+'</button></div>'+(scope==='realm'?'<div class="sec">SYSTEM DEFAULTS</div>'+['military','cities','research','diplomacy','court'].map(k=>'<div class="row"><div class="main"><b>'+esc(k)+'</b></div><button class="act" data-am="department" data-id="'+k+'" data-on="'+(policy[k]?'1':'0')+'">'+(policy[k]?'AUTO ✓':'MANUAL')+'</button></div>').join(''):'')+'<div class="sec">SPENDING &amp; PRIORITIES</div><label class="slider">Spending · '+(policy.spending??3)+' / 5<input type="range" min="0" max="5" value="'+(policy.spending??3)+'" data-am-default="spending"></label>'+((scope==='realm'||scope==='cities')?['growth','food','industry','wealth','construction','military'].map(k=>'<label class="slider">'+esc(k)+'<input type="range" min="0" max="5" value="'+(this.player().automationDefaults?.[k]??3)+'" data-am-default="'+k+'"></label>').join(''):'')+'<div class="sec">PENDING APPROVALS</div>';
+    let html='<div class="phase102-hero"><img src="'+phase102Banner('auto-'+scope,this.player().eraId)+'" alt=""><span>'+esc(scope==='realm'?'National automation':scope+' automation')+'</span></div><p class="note">Appointed officials manage routine work. Important or reserve-breaking proposals require approval; remembered permissions respect your chosen spending setting. Individual manual overrides take priority.</p><div class="acts"><button class="act" data-am="bulk-on">AUTO '+(scope==='realm'?'EVERYTHING':'THIS DEPARTMENT')+'</button><button class="act" data-am="bulk-off">PAUSE '+(scope==='realm'?'EVERYTHING':'THIS DEPARTMENT')+'</button></div>'+(scope==='realm'?'<div class="sec">SYSTEM DEFAULTS</div>'+['military','cities','research','diplomacy','court'].map(k=>'<div class="row"><div class="main"><b>'+esc(k)+'</b></div><button class="act" data-am="department" data-id="'+k+'" data-on="'+(policy[k]?'1':'0')+'">'+(policy[k]?'AUTO ✓':'MANUAL')+'</button></div>').join(''):'')+'<div class="sec">SPENDING &amp; PRIORITIES</div><label class="slider">Spending · '+(policy.spending??3)+' / 5 · lower preserves more reserves<input type="range" min="0" max="5" value="'+(policy.spending??3)+'" data-am-default="spending"></label>'+((scope==='realm'||scope==='cities')?['growth','food','industry','wealth','construction','military'].map(k=>'<label class="slider">'+esc(k)+'<input type="range" min="0" max="5" value="'+(this.player().automationDefaults?.[k]??3)+'" data-am-default="'+k+'"></label>').join(''):'')+'<div class="sec">PENDING APPROVALS</div>';
     html+=automationOverflow(st,pid)?'<p class="note">'+automationOverflow(st,pid)+' additional proposals deferred; officials will retry if still needed.</p>':'';
     html+=requests.length?requests.map((q,i)=>'<div class="row"><div class="main"><b>'+esc(q.category.replace(/[:_]/g,' '))+'</b></div><button class="act" data-am="request" data-id="'+i+'">REVIEW</button></div>').join(''):'<p class="note">No decisions awaiting approval.</p>';
     html+='<div class="sec">COUNCIL</div>'+ (active.length?active.map(seat=>row(councilSeatTitle(st,pid,seat.id),'seat',seat.id,isCouncilAuto(st,pid,seat.id))).join(''):'<p class="note">Appoint an eligible official to delegate.</p>');
