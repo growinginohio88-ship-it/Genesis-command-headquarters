@@ -307,10 +307,13 @@ function fleetFixture(){
  army.territoryId=home;army.units={galley:2};
  return {state,army,zone,home,enemy,ports:[state.territories[home]],enemies:[state.territories[enemy]]};
 }
-test('appointed fleet commander uses existing naval movement validator and keeps delegation',()=>{
+test('appointed fleet commander stays manual until explicitly automated, then uses naval movement validator',()=>{
  const {state,army,zone,ports,enemies}=fleetFixture();
  army.auto=false;
  assignGreatPerson(state,{gpId:'general',role:'general',targetId:'army'});
+ assert.equal(delegatedCommandActive(state,army),false,'appointment must not implicitly automate');
+ const toggle={type:'set_army_auto',civId:'player',armyId:army.id,enabled:true,orderId:'auto-toggle',expectedTurn:state.turn};
+ assert.equal(validateOrder(toggle,state,[]),true);applyOrder(state,toggle,{});
  assert.ok(delegatedCommandActive(state,army));
  const o=planDelegatedFleetOrder(state,army,enemies,ports);
  assert.equal(o.stance,'attack');assert.ok(ZONES.has(o.targetId));
