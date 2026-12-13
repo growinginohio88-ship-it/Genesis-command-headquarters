@@ -1,0 +1,57 @@
+name: Honor of Empires — standalone Battle Lab
+on:
+  push:
+    branches: ["prototype/battle-lab"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-default-type=module --test tests/battle_lab.test.mjs
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Create separate battle-only Android app
+        working-directory: honor-of-empires/native
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:web
+          cp www/battle-lab.html www/index.html
+          rm -rf www/src/audio/music
+          node -e "const fs=require('fs');const p='capacitor.config.json';const c=JSON.parse(fs.readFileSync(p));c.appId='com.honorofempires.battlelab';c.appName='HoE Battle Lab';fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          npx cap add android
+          cp android-templates/variables.gradle android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
+          npx cap sync android
+          test -f android/app/src/main/assets/public/src/lab/battle_lab_ui.js
+          grep -q 'BATTLE LAB' android/app/src/main/assets/public/index.html
+      - name: Compile signed debug APK
+        working-directory: honor-of-empires/native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HoE-Battle-Lab-test.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$GITHUB_WORKSPACE/HoE-Battle-Lab-test.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoE-Battle-Lab-APK
+          path: HoE-Battle-Lab-test.apk
+          compression-level: 0
+          if-no-files-found: error

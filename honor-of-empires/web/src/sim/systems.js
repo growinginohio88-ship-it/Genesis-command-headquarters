@@ -2488,3 +2488,25 @@ function aiStatecraft(s, civ, st) {
   }
   // governance actions are taken by the AI in advanceGovernance (1.1 governance pass)
 }
+
+/** Standalone battle-lab adapter. Campaign entry points and stage order are unchanged. */
+export function initializeBattleLabEngagement(s, attacker, defender, naval=false) {
+  const tid=attacker.territoryId, key=engagementKey(tid,naval,attacker.owner,defender.owner);
+  const profile=sharedCombatProfile(s,attacker.owner,defender.owner,naval?'naval':'land');
+  const first=combatPhases(profile)[0];
+  s.activeEngagements??={};
+  s.activeEngagements[key]={key,territoryId:tid,naval,attackerId:attacker.owner,defenderId:defender.owner,
+    attackerArmyIds:[attacker.id],defenderArmyIds:[defender.id],
+    deployedAttacker:countArmiesMen([attacker]),deployedDefender:countArmiesMen([defender]),
+    unitStacksAttacker:unitCount(attacker.units),unitStacksDefender:unitCount(defender.units),
+    startedTurn:s.turn,rounds:0,elapsedYears:0,phase:first,nextPhase:first,phaseDepth:combatPhases(profile).length,
+    combatProfile:profile,status:'active',attackerEncircled:false,defenderEncircled:false};
+  return key;
+}
+export function advanceBattleLab(s, domain) {
+  s.turn++;
+  if(domain==='orbital') { resolveOrbitalEngagements(s,news(s)); return; }
+  // The exact campaign military stage: movement/withdrawal, air, land, sea, siege,
+  // frontline and defensive works. No AI economic orders, research or calendar stage.
+  militaryUpdates(s);
+}
