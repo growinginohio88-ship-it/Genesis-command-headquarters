@@ -1158,12 +1158,14 @@ function militaryUpdates(s) {
   AIRMAP = airBases(s);
   // movement (orders persist across turns until the destination is reached)
   const armies = marchOrder(s);
+  // Latest resolved march only; consumed by the map, never by pathfinding.
+  for(const a of Object.values(s.armies)) delete a.lastMarchPath;
   clearStaleOrders(s);
   const engagedIds = new Set(Object.values(s.activeEngagements || {}).filter(e => atWar(s, e.attackerId, e.defenderId)).flatMap(e => [...(e.attackerArmyIds || []), ...(e.defenderArmyIds || [])].filter(id => s.armies[id]?.territoryId === e.territoryId)));
   // who stands where (land armies), kept up to date as armies march — avoids scanning every army at every step
   const occ = new Map(); const place = (a, tid) => { if (!occ.has(tid)) occ.set(tid, new Set()); occ.get(tid).add(a); };
   for (const a of Object.values(s.armies)) if (!isFleet(a)&&!isAirGroup(a)) place(a, a.territoryId);
-  const moveTo = (a, tid) => { occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
+  const moveTo = (a, tid, via=[]) => { if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(...via,tid); occ.get(a.territoryId)?.delete(a); a.territoryId = tid; place(a, tid); };
   for (const a of armies) {
     if (!s.armies[a.id] || !a.order) continue;
     if(a.order.delegatedCommand&&!delegatedCommandActive(s,a)&&a.order.stance!=='retreat'){reclaimArmyCommand(s,a);continue;}
@@ -1211,7 +1213,7 @@ function militaryUpdates(s) {
         transport.transportUsed = legacyUsed+unitCount(a.units); // legacy telemetry only
         a.lastTransportFleetId = transport.id;
         a.lastTransportTurn = s.turn;
-        moveTo(a, next); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
+        moveTo(a, next, voyage); i++; steps = 0; // embark, cross, and land; the transport fleet remains on station
       } else {
         moveTo(a, next); i++;
         steps -= stepCost(s, a.owner, cur, next);
@@ -1287,6 +1289,7 @@ function moveFleet(s, a) {
   if (!path) { a.order = null; return; }
   let steps = armySpeed(s, a), i = 0;
   while (steps > 0 && i < path.length - 1) {
+    if(a.owner===s.playerCivilizationId)(a.lastMarchPath??=[a.territoryId]).push(path[i+1]);
     a.territoryId = path[++i]; steps -= 1;
     if (Object.values(s.armies).some(x => x.territoryId === a.territoryId && isFleet(x) && atWar(s, a.owner, x.owner))) break;
   }

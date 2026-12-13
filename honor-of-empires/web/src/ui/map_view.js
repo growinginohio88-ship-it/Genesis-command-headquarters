@@ -50,8 +50,7 @@ import { TerrainGL, PASS } from './terrain_gl.js';
 import { getFogPattern, getOccupationPattern, drawSelectionRing, drawEraVignette } from './map_polish.js';
 import { MapVFXEngine, selectWarfareEffects } from './map_vfx.js';
 import { getFactionBrandedSprite, nationHeraldry } from './faction_identity.js';
-import { flagSvg } from './art.js';
-import { commanderSvg } from './phase101_art.js';
+import { flagSvg, portraitArt } from './art.js';
 const commanderCache=new Map();
 const phase101FlagCache=new Map();
 import { cityStatuses, armyStatuses, STATUS } from './map_status.js';
@@ -245,6 +244,7 @@ export class MapView {
     this.raf = requestAnimationFrame(t => {
       this.raf = null;
       if (this.dead) return;
+      if(this.marchAnimations?.size){for(const [id,m] of this.marchAnimations)if(t>=m.end||!this.fxOn())this.marchAnimations.delete(id);this.dirty=true;}
       if (this.dirty) { this.dirty = false; beginDepthFrame(6); this.draw(); this.fxDirty = true; if (depthPending()) this.dirty = true; }
       // Keep the main map asleep when static; only moving effects request another frame.
       const moving = this.animating(t);
@@ -252,7 +252,7 @@ export class MapView {
         const dt = this.lastFx ? Math.min(0.1, (t - this.lastFx) / 1000) : 0.016;
         this.lastFx = t; this.fxDirty = false; this.drawFx(dt, t);
       }
-      if (this.dirty || this.fxDirty || this.animating(t)) this.scheduleFrame();
+      if (this.dirty || this.fxDirty || this.animating(t) || this.marchAnimations?.size) this.scheduleFrame();
     });
   }
   invalidate() { this.dirty = true; this.scheduleFrame(); }
@@ -292,6 +292,21 @@ export class MapView {
   }
   tilt() { return this.tiltOn ? MAX_TILT * sm(7, 13, this.cam.z) : 0; }
   setState(state, pending = []) {
+    const prior=this.state;
+    if(prior && state && state.turn!==prior.turn){
+      this.marchAnimations=new Map();
+      if(this.fxOn()){
+        const start=performance.now();
+        for(const a of Object.values(state.armies||{})){
+          const old=prior.armies?.[a.id],path=a.lastMarchPath;
+          if(a.owner!==state.playerCivilizationId||!old||!path||old.territoryId===a.territoryId||path[0]!==old.territoryId||path.at(-1)!==a.territoryId)continue;
+          const pts=(isFleetA(a)?path.map(pointOf).filter(Boolean):followRoads(path,pointOf));
+          if(pts.length<2)continue;
+          const lengths=[0];for(let i=1;i<pts.length;i++)lengths.push(lengths.at(-1)+Math.hypot(wrapMapDeltaX(pts[i-1].x,pts[i].x),pts[i].y-pts[i-1].y));
+          if(lengths.at(-1)>0)this.marchAnimations.set(a.id,{pts,lengths,start,end:start+Math.min(1250,650+path.length*100)});
+        }
+      }
+    }
     this.state = state; this.pending = pending;
     if(this.cityFocus&&(!state?.cities?.[this.cityFocus]||state?.territories?.[this.cityFocus]?.owner!==state?.playerCivilizationId))this.clearCityFocus(); this.statusCache = new Map(); this.invalidate();
     if (state && state.turn !== this.lastTurn) { const first = this.lastTurn == null; this.lastTurn = state.turn; if (!first) this.onNewTurn(state); }
@@ -1382,12 +1397,12 @@ export class MapView {
   armyExtras(ctx, a, st) {
     const b = this.badges[this.badges.length - 1]; if (!b || b.armyId !== a.id) return;
     if (a.id === this.selectedArmy) this.selPos = { x: b.x, y: b.y, r: b.r + 5 };
-    const civ=st.civilizations[a.owner];if(civ){this.drawPhase101Flag(ctx,civ,b.x+b.r*.45,b.y-b.r*.85);if(a.generalId&&this.cam.z>=CITY_MODEL_ZOOM&&!isFleetA(a))this.drawCommander(ctx,civ,b.x-b.r*.85,b.y+b.r*.55,Math.max(13,Math.min(25,b.r*1.55)));}
+    const civ=st.civilizations[a.owner];if(civ){this.drawPhase101Flag(ctx,civ,b.x+b.r*.45,b.y-b.r*.85);if(a.generalId&&this.cam.z>=CITY_MODEL_ZOOM&&!isFleetA(a))this.drawCommander(ctx,civ,st.greatPeople?.[a.generalId],b.x-b.r*.85,b.y+b.r*.55,Math.max(13,Math.min(25,b.r*1.55)));}
     if (a.owner !== st.playerCivilizationId) return;
     const list = armyStatuses(st, a), bs = 15;
     list.forEach((q, i) => this.drawStatus(ctx, q, b.x - b.r - bs * 0.8, b.y - b.r * 0.4 + i * (bs + 2), bs, a.territoryId));
   }
-  drawCommander(ctx,civ,x,y,h){const key=civ.eraId+'|'+civ.people;let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(commanderSvg(civ.eraId,civ.people));commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
+  drawCommander(ctx,civ,gp,x,y,h){if(!gp?.alive)return;const key=portraitArt(gp,civ);let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src=key;commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
   drawPhase101Flag(ctx,civ,x,y){
     const markup=flagSvg(civ,'sm'); if(!markup)return;
     let img=phase101FlagCache.get(markup);
@@ -1400,6 +1415,13 @@ export class MapView {
     ctx.beginPath();ctx.moveTo(x-w/2,y-h/2);ctx.lineTo(x+w/2,y-h/2);ctx.lineTo(x+w/2,y+h/2-3);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y+h/2-3);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.font='700 9px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(fleet?'≈':(['⌃','◇','⚑','✚','⚔','▥','×','✦'][ERA_IDX[civ.eraId]??0]||'◇'),x,y-1);ctx.restore();
     this.badges.push({x,y,r:9,armyId:a.id});
+  }
+  marchPosition(id){
+    const m=this.marchAnimations?.get(id);if(!m)return null;
+    const f=Math.max(0,Math.min(1,(performance.now()-m.start)/(m.end-m.start)));
+    const d=f*m.lengths.at(-1);let i=1;while(i<m.lengths.length-1&&m.lengths[i]<d)i++;
+    const t=(d-m.lengths[i-1])/Math.max(0.00001,m.lengths[i]-m.lengths[i-1]),a=m.pts[i-1],b=m.pts[i];
+    return {x:wrapMapX(a.x+wrapMapDeltaX(a.x,b.x)*t),y:a.y+(b.y-a.y)*t};
   }
   drawArmies(ctx, s) {
     const st = this.state; this.badges = []; if (!st) return;
@@ -1417,10 +1439,10 @@ export class MapView {
         const civ = st.civilizations[a.owner]; if (!civ) return;
         const rel = this.armyRelation(st, civ);
         // All visible nations use their own formation identity at every military zoom.
-        const p = this.toScreenFlat(g.x, g.y);
+        const marching=this.marchPosition(a.id),pos=marching||g,p=this.toScreenFlat(pos.x,pos.y);
         const fleet = isFleetA(a);
-        const x = p.x + (atSea ? (i - (list.length - 1) / 2) * 28 : kc ? cityHalf + aw * 0.42 + i * aw * 0.72 : 10 + i * 17);
-        const y = atSea ? p.y : fleet ? p.y + 18 : kc ? p.y - aw * 0.12 + (i % 2) * aw * 0.18 : p.y - 10 + (i % 2) * 10;
+        const x = p.x + (marching ? 0 : atSea ? (i - (list.length - 1) / 2) * 28 : kc ? cityHalf + aw * 0.42 + i * aw * 0.72 : 10 + i * 17);
+        const y = marching || atSea ? p.y : fleet ? p.y + 18 : kc ? p.y - aw * 0.12 + (i % 2) * aw * 0.18 : p.y - 10 + (i % 2) * 10;
         if (x < -40 || x > this.CW + 40 || y < -40 || y > this.CH + 40) return;
         const { n, label } = this.armySize(a, Object.values(a.units).reduce((q, w) => q + w, 0));
         const r = civ.isPlayer ? 11 : 9;
@@ -1748,7 +1770,7 @@ export class MapView {
     if (!this.routes.has(key)) {
       if (this.routes.size > 400) this.routes.clear();
       let p = null; try { p = fleet ? findFleetPath(this.state, civId, from, to) : findPath(this.state, civId, from, to, stance); } catch { p = null; }
-      this.routes.set(key, p && p.length > 1 ? (p[0] === from ? p : [from, ...p]) : [from, to]);
+      this.routes.set(key, p && p.length > 1 ? (p[0] === from ? p : [from, ...p]) : []);
     }
     return this.routes.get(key);
   }
@@ -1773,7 +1795,7 @@ export class MapView {
     for (const ar of arrows) {
       const fleet = ar.army && Object.keys(ar.army.units).length && Object.keys(ar.army.units).every(u => UNIT_BY_ID[u]?.naval);
       const path = ar.path || (ar.army ? this.routeOf(ar.army.owner, ar.from, ar.to, ar.stance, fleet) : [ar.from, ar.to]);
-      const pts = followRoads(path, pointOf).map(g => this.toScreenFlat(g.x, g.y));   // marches follow the road paths
+      const pts = (fleet?path.map(pointOf).filter(Boolean):followRoads(path, pointOf)).map(g => this.toScreenFlat(g.x, g.y));   // land roads; fleet sea-zone route
       if (pts.length < 2) continue;
       const red = ar.stance === 'attack' || ar.stance === 'raid';
       const col = red ? (ar.enemy ? 'rgba(235,60,50,.75)' : '#e0483c') : '#4d9bff';
