@@ -188,8 +188,12 @@ export function fireArtilleryBarrage(state, civId, armyId, targetTid, terrFn, ne
   const damageScale = dmgFrac / 0.26;
   let hitCount = 0;
   for (const ea of Object.values(state.armies || {})) {
-    if (ea.territoryId === targetTid && ea.owner === t.owner) {
-      applyArmyCasualties(ea, dmgFrac);
+    if (ea.territoryId === targetTid && ea.owner === t.owner && Object.entries(ea.units||{}).some(([id,n])=>n>0&&!UNIT_BY_ID[id]?.naval&&!UNIT_BY_ID[id]?.air)) {
+      const ground=Object.fromEntries(Object.entries(ea.units||{}).filter(([id])=>!UNIT_BY_ID[id]?.naval&&!UNIT_BY_ID[id]?.air));
+      const formation={units:ground,hp:{...ea.hp},xp:{...ea.xp}};
+      applyArmyCasualties(formation,dmgFrac);
+      ea.hp??={};ea.xp??={};
+      for(const id of Object.keys(ea.units)){if(UNIT_BY_ID[id]?.naval||UNIT_BY_ID[id]?.air)continue;if(formation.units[id]){ea.units[id]=formation.units[id];ea.hp[id]=formation.hp[id];}else{delete ea.units[id];delete ea.hp[id];delete ea.xp[id];}}
       hitCount++;
     }
   }
