@@ -1384,6 +1384,7 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
  #game.imperial-prototype .sheet .tabs button,#game.imperial-prototype .sheet .phase6-state-tabs button{font-size:12px}
  #game.imperial-prototype .hud-nav .nav{font-size:11px}
 }
+.tier-pips{display:inline-block;margin-left:5px;font-style:normal;font-size:10px;letter-spacing:1px;opacity:.85;vertical-align:1px}
 
 /* Phase 10.4: readable carved headings and compact information cards. */
 #game.imperial-prototype .hud-nav .ic .phase104-nav-emblem{display:block;width:26px;height:26px;object-fit:contain;margin:auto}

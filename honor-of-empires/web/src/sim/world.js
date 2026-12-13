@@ -1,5 +1,6 @@
 import { peopleOfLand } from './transform.js';
 import { validateStartingTechs } from './starting_research.js';
+import { TECH_TIERS_VERSION } from '../data/tech_tiers.js';
 import { seedStartingPeople, withGreatPeopleIndex } from './great_people.js';
 import { townSlots, townLevelCap, aiTownFocus } from './towns.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -625,6 +626,7 @@ export function createInitialState({ seed, settings, playerName, people, homelan
     state.lawsAndDecisions[civ.id] = { laws: [] };
   }
   if (PEOPLES[people]?.effects?.seafaring && !state.research[player.id].known.includes('sailing_coastal')) state.research[player.id].known.push('sailing_coastal');
+  state.techTiers = TECH_TIERS_VERSION; // tech tiers are native to this game: no save migration
 
   let armySeq = 1;
   for (const id of MAP.ids) {

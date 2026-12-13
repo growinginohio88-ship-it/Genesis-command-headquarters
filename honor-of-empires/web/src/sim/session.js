@@ -63,6 +63,8 @@ export function migrateAutomation(envelope) {
 }
 
 import { computeIntelligence } from './intelligence.js';
+import { withTierNodes, TECH_TIERS_VERSION } from '../data/tech_tiers.js';
+import { TECH_BY_ID as TIER_TECH_BY_ID } from '../data/rules.js';
 import { compressSave, decodeStoredSave } from './save_codec.js';
 
 /** Saves made before Core Build 0.35 may lack later-era nation identity fields on civilizations. Backfill safe defaults. */
@@ -88,6 +90,16 @@ export function migrateNationIdentity(envelope) {
   return { ...envelope, committedState: out };
 }
 
+/** Saves made before tech tiers (Dec 2026): a known tech that is now split also counts its new tiers as known,
+ *  so an old save keeps every bonus it had. New games are stamped with techTiers and are left alone. */
+export function migrateTechTiers(envelope) {
+  const st = envelope?.committedState; if (!st?.research || st.techTiers) return envelope;
+  const out = JSON.parse(JSON.stringify(st));
+  for (const R of Object.values(out.research)) if (R && Array.isArray(R.known)) R.known = withTierNodes(R.known, TIER_TECH_BY_ID);
+  out.techTiers = TECH_TIERS_VERSION;
+  return { ...envelope, committedState: out };
+}
+
 export class Session {
   constructor(core, intelligence = null, { legacy = false, playtimeMs = 0 } = {}) {
     this.core = core; this.seq = 1; this.listeners = new Set();
@@ -108,7 +120,7 @@ export class Session {
     return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
   }
   static fromEnvelope(envelope) {
-    envelope = migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope))));
+    envelope = migrateTechTiers(migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope)))));
     const r = validateSaveEnvelope(envelope);
     if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.

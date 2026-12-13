@@ -528,7 +528,8 @@ export function getMapShipImage(src, onLoad) {
 /* ── Technology Square Icons ── */
 export function techSquareArt(tech) {
   if (!tech) return `${A}tech/aqueduct.webp`;
-  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.id || '').toLowerCase()];
+  // Tier II/III nodes reuse their technology's icon.
+  const directIcon = TECH_ICON_PATH_BY_ID[String(tech.tierOf || tech.id || '').toLowerCase()];
   if (directIcon) return `${A}${directIcon}`;
   return techSquareArtFallback(tech);
 }

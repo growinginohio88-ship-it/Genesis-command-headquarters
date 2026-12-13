@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { ERA_REQUIRED_NODES } from '../honor-of-empires/web/src/data/tech_tiers.js';
 import assert from 'node:assert/strict';
 
 import { TECHS, TECH_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
@@ -32,7 +33,7 @@ test('a breakthrough needs most of its era known, not just its prerequisites', (
   const bt = ancient.find(t => t.breakthrough);
   const prereqs = [...closure(bt.id)].filter(id => id !== bt.id);
   const state = civState(prereqs);
-  assert.equal(breakthroughNeed('ancient'), Math.ceil(BREAKTHROUGH_SHARE_BY_ERA.ancient * (eraTechCount('ancient') - 1)));
+  assert.equal(breakthroughNeed('ancient'), ERA_REQUIRED_NODES.ancient); // tech tiers: each era names its required nodes
   if (prereqs.length < breakthroughNeed('ancient')) {
     assert.ok(breakthroughShortfall(state, 'c', bt.id) > 0);
     assert.equal(canLearn(state, 'c', bt.id), false);
@@ -117,7 +118,7 @@ test('calibrated breakthrough requirements are reachable through a legal researc
     const known=TECHS.filter(t=>eras.indexOf(t.era)<idx&&!t.repeatable&&!t.locked).map(t=>t.id);
     const s=civState(known);
     s.civilizations.c.eraId=bt.era;
-    assert.equal(breakthroughNeed(bt.era), Math.ceil((BREAKTHROUGH_SHARE_BY_ERA[bt.era]??BREAKTHROUGH_SHARE)*(eraTechCount(bt.era)-1)));
+    assert.equal(breakthroughNeed(bt.era), ERA_REQUIRED_NODES[bt.era]);
     const plan=researchPath(s,'c',bt.id);
     assert.ok(validateResearchPlan(s,'c',bt.id,plan),bt.era+' breakthrough is unreachable');
   }
