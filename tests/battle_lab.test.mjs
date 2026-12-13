@@ -69,3 +69,17 @@ test('every domain renders a real overhead field and orders',()=>{
   stepBattleLab(lab);assert.match(renderOverheadField(lab,{resolved:true,animate:true}),/LAST RESOLVED ORDERS/);
  }
 });
+
+import {formationGroups} from '../honor-of-empires/web/src/lab/battle_overhead.js';
+test('V5 display detachments preserve engine counts before and after',()=>{
+ const lab=createBattleLab({era:'industrial',domain:'land',seed:104});stepBattleLab(lab);
+ const row=lab.roundHistory[0];for(const side of ['blue','red']){
+  const before=row.formations.before[side].units,after=row.formations.after[side].units;
+  const groups=formationGroups(lab.initialFormations[side].units,before,after,lab.domain);
+  for(const id of new Set([...Object.keys(before),...Object.keys(after)])){
+   const g=groups.filter(x=>x.id===id);assert.equal(g.reduce((n,x)=>n+x.before,0),before[id]||0);assert.equal(g.reduce((n,x)=>n+x.after,0),after[id]||0);
+  }
+ }
+ assert.match(renderOverheadField(lab,{mode:'regiments',resolved:true,animate:true}),/data-mode="regiments"/);
+ assert.match(renderOverheadField(lab,{mode:'symbols',resolved:true}),/data-mode="symbols"/);
+});

@@ -44,6 +44,10 @@ jobs:
             assert.ok(await cmd.locator('.ov-map svg').isVisible());
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'planned');
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
+            await cmd.locator('[data-cmd="symbols"]').click();
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'symbols');
+            await cmd.locator('[data-cmd="view"]').click();
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'regiments');
             await cmd.locator('[data-cmd="orders"]').click();
             assert.ok(await cmd.locator('.bl-popbuttons').isVisible());
             const action=cmd.locator('[data-action]:not([disabled])').first();
@@ -54,8 +58,11 @@ jobs:
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'resolved');
             assert.ok(await cmd.locator('.ov-map svg').isVisible());
             assert.ok(!(await page.locator('#status').getAttribute('class')).includes('error'));
+            assert.ok(await next.isDisabled(),'Round playback locks advance');
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
-            if(['air','orbital'].includes(domain)){for(let n=0;n<8&&!(await next.textContent()).includes('REPLAY');n++)await next.click();assert.ok((await next.textContent()).includes('REPLAY'),'Engagement must conclude');}
+            await next.waitFor({state:'visible'});
+            await page.waitForFunction(()=>!document.querySelector('#lab-command [data-cmd="advance"]').disabled,{},{timeout:10000});
+            if(['air','orbital'].includes(domain)){for(let n=0;n<8&&!(await next.textContent()).includes('REPLAY');n++){await next.click();await cmd.locator('[data-cmd="skip"]').click();}assert.ok((await next.textContent()).includes('REPLAY'),'Engagement must conclude');}
             await cmd.locator('[data-cmd="close"]').click();
           }
           await page.setViewportSize({width:360,height:780});

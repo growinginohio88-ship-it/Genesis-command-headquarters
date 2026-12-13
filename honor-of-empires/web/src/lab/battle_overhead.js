@@ -76,18 +76,39 @@ const SHAPES={
  bomber:'<path d="M23 0L7 -4 -7 -18 -15 -18 -9 -4 -22 -3 -26 -7 -28 -7 -25 0 -28 7 -26 7 -22 3 -9 4 -15 18 -7 18 7 4Z"/><path d="M-12 -8V-15M-12 8V15" fill="none"/>',
  orbital:'<path d="M29 0L13 -6 2 -6 -5 -14 -13 -14 -9 -6 -23 -9 -28 -4 -24 0 -28 4 -23 9 -9 6 -13 14 -5 14 2 6 13 6Z"/><path d="M-15 -2H16M-15 2H16" fill="none"/>'
 };
-function formationGroups(units,domain){
- const groups={};
- for(const [id,n] of Object.entries(units||{})){if(n<=0||!UNIT_BY_ID[id])continue;const r=domain==='orbital'?'orbital':role(UNIT_BY_ID[id]);const g=groups[r]??={role:r,count:0,names:[]};g.count+=n;g.names.push(UNIT_BY_ID[id].name);}
- return Object.values(groups).sort((a,b)=>b.count-a.count).slice(0,6);
+// Stable display detachments preserve exact engine stack totals; no invented per-regiment combat state.
+export function formationGroups(initial,before,after,domain,maxSlots=24){
+ const ids=[...new Set([...Object.keys(initial||{}),...Object.keys(before||{}),...Object.keys(after||{})])].filter(id=>UNIT_BY_ID[id]&&Math.max(initial?.[id]||0,before?.[id]||0,after?.[id]||0)>0);
+ const counts=ids.map(id=>Math.max(initial?.[id]||0,before?.[id]||0,after?.[id]||0)),slots=counts.map(()=>1);
+ for(let left=Math.max(maxSlots,ids.length)-ids.length;left>0;left--){let best=-1,ratio=1;for(let i=0;i<ids.length;i++)if(counts[i]/slots[i]>ratio){best=i;ratio=counts[i]/slots[i];}if(best<0)break;slots[best]++;}
+ const groups=[];
+ for(let i=0;i<ids.length;i++){const id=ids[i],cap=counts[i],n=slots[i],u=UNIT_BY_ID[id];let offset=0;
+  for(let j=0;j<n;j++){const capacity=Math.floor(cap/n)+(j<cap%n?1:0),portion=total=>Math.min(capacity,Math.max(0,(total||0)-offset));
+   groups.push({id,role:domain==='orbital'?'orbital':role(u),index:j+1,capacity,before:portion(before?.[id]),after:portion(after?.[id]),name:u.name});offset+=capacity;}
+ }return groups;
 }
-function formation(units,side,domain,front,order,animate){
- const dir=side==='blue'?1:-1,color=C[side],groups=formationGroups(units,domain);
- const base=side==='blue'?front-108:front+108;
+function miniature(r,era){
+ const early=['ancient','bronze','iron','medieval'].includes(era);
+ if(['air','bomber','orbital'].includes(r))return '<g transform="scale(.25)">'+SHAPES[r]+'</g>';
+ if(r==='ship')return '<path d="M-7 -3H3L8 0 3 3H-7L-5 0Z"/><path d="M-3 -2H2V2H-3Z" fill="#e7cf9a"/>';
+ if(r==='armor')return '<rect x="-5" y="-3" width="10" height="6" rx="1"/><ellipse rx="3" ry="2" fill="#cabd9b"/><path d="M1 0H8" stroke-width="1.5"/>';
+ if(r==='artillery')return '<circle cx="-3" cy="-2" r="1.6"/><circle cx="-3" cy="2" r="1.6"/><path d="M-4 0H6" stroke-width="2"/>';
+ if(r==='cavalry')return '<ellipse rx="4" ry="2"/><path d="M1 -1L4 -4 6 -2 4 0M-2 1L-4 4M2 1L4 4" fill="none" stroke-width="1"/><circle cx="-1" cy="-1" r="1.5" fill="#e4d3ae"/>';
+ return '<ellipse rx="2.1" ry="2.8"/><circle cx="1" cy="-1.3" r="1.3" fill="#e4d3ae"/>'+(early?'<path d="M0 0H5" stroke="#d8c7a0" stroke-width=".8"/><ellipse cx="-1" cy="1" rx="1.6" ry="2"/>':'<path d="M0 0L4 -1" stroke="#ded0b0" stroke-width="1"/>');
+}
+function formation(initial,before,after,side,domain,era,front,order,animate,mode,hp){
+ const dir=side==='blue'?1:-1,color=C[side],groups=formationGroups(initial,before,after,domain),rows=Math.min(5,Math.max(1,groups.length)),cols=Math.ceil(groups.length/rows),base=side==='blue'?front-53:front+53;
  return groups.map((g,i)=>{
-  const row=i%3,col=Math.floor(i/3),x=clamp(base-dir*col*57,48,592),y=88+row*43+(col?8:0);
-  const icon=SHAPES[g.role]||SHAPES.line;
-  return '<g class="ov-formation '+side+'" data-role="'+g.role+'" transform="translate('+x+' '+y+')"><title>'+esc(g.names.join(', ')+' · '+g.count+' formations')+'</title><g class="'+(animate?'ov-moving':'')+'" style="--move:'+dir*(order.kind==='hold'?0:order.kind==='withdraw'?-12:9)+'px"><g transform="scale('+dir+' 1)" fill="'+color+'" fill-opacity=".82" stroke="#102333" stroke-width="1.4">'+icon+'</g><text x="0" y="20" class="ov-count" fill="'+color+'">'+g.count+'</text></g></g>';
+  if(!g.after&&(!animate||!g.before))return '';
+  const row=i%rows,col=Math.floor(i/rows),x=clamp(base-dir*col*Math.min(45,185/Math.max(1,cols-1)),24,616),y=54+(row+.5)*165/rows;
+  const pieces=mode==='symbols'?Math.min(8,Math.max(1,g.capacity)):g.role==='ship'?Math.min(4,g.capacity):['air','bomber','orbital'].includes(g.role)?Math.min(6,Math.max(3,g.capacity)):12;
+  const count=n=>Math.round(pieces*n/g.capacity),beforeN=count(g.before),afterN=count(g.after);let sprites='';
+  for(let k=0;k<Math.max(beforeN,afterN);k++){const lost=k>=afterN;if(lost&&!animate)continue;const px=(k%4-1.5)*7,py=(Math.floor(k/4)-1)*5.5;
+   sprites+='<g class="'+(lost?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+k*.12)+'s" transform="translate('+px+' '+py+')">'+(mode==='symbols'?'<rect x="-2.5" y="-1.6" width="5" height="3.2" rx=".5"/>':miniature(g.role,era))+'</g>';}
+  const travel=['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?28:['fire','siege'].includes(order.kind)?7:28;
+  const dx=dir*(order.kind==='withdraw'?-travel:travel),dy=order.kind==='flank'?(row<rows/2?-17:17):order.kind==='intercept'?(row%2?12:-12):0;
+  const readiness=Math.max(0,Math.min(1,hp?.[g.id]??1)),width=30*g.after/g.capacity*readiness;
+  return '<g class="ov-formation '+side+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" transform="translate('+x+' '+y+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title><g class="'+(animate?'ov-marching':'')+'" style="--dx:'+dx+'px;--dy:'+dy+'px;--stagger:'+(i%5*.10)+'s"><g fill="'+color+'" stroke="#14202a" stroke-width=".65">'+(mode==='symbols'?'<g transform="scale(.55) translate(0 -9)">'+(SHAPES[g.role]||SHAPES.line)+'</g><g transform="translate(0 5)">'+sprites+'</g>':'<g transform="scale('+dir+' 1)">'+sprites+'</g>')+'</g><rect x="-15" y="-12" width="30" height="2.5" rx="1" fill="#18212a"/><rect class="'+(animate?'ov-depleting':'')+'" style="--strength-before:'+30*g.before/g.capacity+'px;--strength-after:'+width+'px" x="-15" y="-12" width="'+width+'" height="2.5" rx="1" fill="'+color+'"/><text y="13" class="ov-count" fill="'+color+'">'+g.after+(g.capacity>1?'/'+g.capacity:'')+'</text></g></g>';
  }).join('');
 }
 function backdrop(domain,terrain,wall,trenches){
@@ -131,13 +152,13 @@ function arrow(side,kind,front,domain,active){
  const dash=kind==='fire'||kind==='siege'||kind==='withdraw'?'7 5':'none';
  return '<g class="ov-maneuver '+side+' '+(active?'ov-active':'')+'" data-side="'+side+'" data-kind="'+kind+'">'+bar+paths.map(path=>'<path class="ov-arrow" d="'+path+'" fill="none" stroke="'+color+'" stroke-width="'+(kind==='assault'?5:3.5)+'" stroke-dasharray="'+dash+'" stroke-linecap="round" marker-end="url(#ov-'+side+')" opacity=".95"/>').join('')+'</g>';
 }
-export function renderOverheadField(lab,{resolved=false,animate=false,share=50,done=false}={}){
+export function renderOverheadField(lab,{resolved=false,animate=false,share=50,done=false,mode='regiments'}={}){
  const s=lab.state,d=lab.domain,last=lab.roundHistory.at(-1),orders=fieldOrders(lab,{resolved}),city=s.cities[lab.target],meta=terr(lab.target);
  const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
  const front=clamp(320+(share-50)*1.3,260,380);
  const terrain=backdrop(d,meta?.terrain,city?.wallHp??100,s.territories[lab.target]?.fieldWorks?.trenches);
  const color=terrain.palette;
- const lastLoss=last?.losses;
+ const lastLoss=last?.losses;const form=side=>{const current=(side==='blue'?blue:red),after=current?.units||{},before=resolved&&animate?(last?.formations?.before?.[side]?.units||after):after;return formation(lab.initialFormations?.[side]?.units||after,before,after,side,d,lab.era,front,orders[side],animate,mode,current?.hp||{});};
  const impacts=animate&&resolved?['blue','red'].map(side=>{
   const loss=lastLoss?.[side]?.round||0,damage=lastLoss?.[side]?.effectiveDamage||0;
   if(!loss&&!damage)return '';
@@ -146,9 +167,9 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  }).join(''):'';
  const label=resolved?'LAST RESOLVED ORDERS':'NEXT ORDERS';
  const ordersStrip='<div class="ov-orders-strip"><div class="blue"><b>BLUE</b> '+esc(orders.blue.label)+'</div><div class="red"><b>RED</b> '+esc(orders.red.label)+'</div></div>';
- return '<div class="ov-map" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+
+ return '<div class="ov-map" data-mode="'+mode+'" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+
  '<path d="M'+front+' 42V220" stroke="#f2ddab" stroke-width="1.4" stroke-dasharray="5 6" opacity=".65"/>'+
- formation(blue?.units,'blue',d,front,orders.blue,animate)+formation(red?.units,'red',d,front,orders.red,animate)+
+ form('blue')+form('red')+
  arrow('blue',orders.blue.kind,front,d,animate)+arrow('red',orders.red.kind,front,d,animate)+impacts+
  '<rect y="0" width="640" height="32" fill="#091724" opacity=".91"/><text x="12" y="13" class="ov-label" fill="'+C.blue+'">BLUE</text><text x="12" y="26" class="ov-order" fill="'+C.blue+'">'+esc(orders.blue.label.slice(0,35))+'</text><text x="628" y="13" text-anchor="end" class="ov-label" fill="'+C.red+'">RED</text><text x="628" y="26" text-anchor="end" class="ov-order" fill="'+C.red+'">'+esc(orders.red.label.slice(0,35))+'</text>'+
  '<rect y="237" width="640" height="23" fill="#091724" opacity=".85"/><text x="320" y="252" text-anchor="middle" class="ov-caption" fill="#e8e3cb">'+label+' · TACTICAL SCHEMATIC</text></svg></div>';

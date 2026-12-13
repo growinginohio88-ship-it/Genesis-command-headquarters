@@ -65,6 +65,13 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  if(domain==='trench')s.territories[target].fieldWorks={trenches:Math.max(1,Math.min(3,trenchLevel))};
  for(const id of [PID,EID]){for(const k of Object.keys(s.resources[id]))s.resources[id][k]=100000; s.civilizations[id].shortages={};}
  const key=['land','naval','trench'].includes(domain)?initializeBattleLabEngagement(s,a,d,domain==='naval'):null;
- const lab={state:s,domain,era,key,home,target,playerId:PID,enemyId:EID,roundHistory:[],outcome:null};lab.initialMetrics=initialBattleMetrics(lab);return lab;
+ const lab={state:s,domain,era,key,home,target,playerId:PID,enemyId:EID,roundHistory:[],outcome:null};lab.initialMetrics=initialBattleMetrics(lab);lab.initialFormations=formationSnapshot(lab);return lab;
 }
-export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}
+export function formationSnapshot(lab){
+ const s=lab.state,out={};
+ for(const side of ['blue','red']){
+  const a=side==='red'&&lab.domain==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?s.cities[lab.target]?.garrison||{}:{}}:s.armies['lab-'+side];
+  out[side]={units:{...(a?.units||{})},hp:{...(a?.hp||{})}};
+ }return out;
+}
+export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab),beforeFormations=formationSnapshot(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.formations={before:beforeFormations,after:formationSnapshot(lab)};row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}
