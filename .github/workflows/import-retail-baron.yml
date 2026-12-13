@@ -1,0 +1,61 @@
+name: Import Retail Baron into headquarters
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: retail-baron-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout headquarters main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Checkout approved Retail Baron snapshot
+        uses: actions/checkout@v4
+        with:
+          repository: growinginohio88-ship-it/retail-baron-unity
+          ref: 0c8c1e46029b77b7a950130243740818e82acdca
+          token: ${{ secrets.RETAIL_BARON_READ_TOKEN || github.token }}
+          path: .retail-intake
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Import exact Git tree and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=0c8c1e46029b77b7a950130243740818e82acdca
+          expected=40f075ea75fe6fe77c2871092281ffda92213322
+          target=projects/RETAIL_BARON
+          test "$(git -C .retail-intake rev-parse HEAD)" = "$source"
+          git fetch ./.retail-intake "$source"
+          test "$(git rev-parse "$source^{tree}")" = "$expected"
+          rm -rf .retail-intake
+          git rm -r --ignore-unmatch -- "$target"
+          git read-tree --prefix="$target/" -u "$expected"
+          staged="$(git write-tree)"
+          test "$(git rev-parse "$staged:$target")" = "$expected"
+          test "$(git ls-tree -r "$expected" | wc -l)" -eq 1989
+          test -z "$(git diff --cached --name-only | grep -v '^projects/RETAIL_BARON/' || true)"
+          if git diff --cached --quiet; then
+            echo "Retail Baron is already synchronized."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import approved Retail Baron Unity source snapshot"
+          test "$(git rev-parse "HEAD:$target")" = "$expected"
+          git push origin HEAD:main
+          echo "Verified exact Retail Baron tree: $expected"
+          echo "Imported 1989 tracked files."
