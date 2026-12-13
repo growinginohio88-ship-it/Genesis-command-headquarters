@@ -17,7 +17,7 @@ export function ownedBuildings(state, civId) {
 }
 /** Tier III requirement webs: the building this node needs standing in the realm, or null when met / none. */
 export function hasResearchInfrastructure(state, civId, buildingId) {
-  return !!buildingId && [...ownedBuildings(state, civId)].some(id => buildingSupersedes(id, buildingId));
+  return !!buildingId && [...ownedBuildings(state, civId)].some(id => id === buildingId || buildingSupersedes(id, buildingId));
 }
 export function infrastructureShortfall(state, civId, techId) {
   const b = TECH_BY_ID[techId]?.needsBuilding;
