@@ -1,6 +1,6 @@
 import { peopleOfLand } from './transform.js';
 import { validateStartingTechs } from './starting_research.js';
-import { TECH_TIERS_VERSION } from '../data/tech_tiers.js';
+import { TECH_TIERS_VERSION, DOCTRINE_GROUPS } from '../data/tech_tiers.js';
 import { seedStartingPeople, withGreatPeopleIndex } from './great_people.js';
 import { townSlots, townLevelCap, aiTownFocus } from './towns.js';
 import { pickAiArchetype, AI_ARCHETYPES } from '../data/ai_profiles.js';
@@ -492,7 +492,13 @@ export function eraStartConfig(startEra) {
   const known = new Set(['pottery']);
   for (const tech of Object.values(TECH_BY_ID)) {
     const techEra = ERAS.find(e => e.id === tech.era);
-    if (techEra && techEra.index < index && !tech.locked && !tech.repeatable) known.add(tech.id);
+    if (techEra && techEra.index < index && !tech.locked && !tech.repeatable && !tech.doctrine) known.add(tech.id);
+  }
+  // Historical starts inherit one representative doctrine per completed age, never rival doctrines wholesale.
+  const inherited = { bronze_warfare: 'doctrine_phalanx', iron_warfare: 'doctrine_legions', revolutionary_warfare: 'doctrine_professional_army', great_war: 'doctrine_defence_in_depth', second_world_war: 'doctrine_deep_battle' };
+  for (const group of DOCTRINE_GROUPS) if ((ERAS.find(e => e.id === group.era)?.index ?? Infinity) < index) {
+    const id = inherited[group.id] || group.options[0].id;
+    if (group.requires.every(req => known.has(req))) known.add(id);
   }
   // Starting-era systems are assumed established; the era's breakthrough and repeatable research remain researchable.
   for (const system of era.systems ?? []) if (system.tech && TECH_BY_ID[system.tech] && !TECH_BY_ID[system.tech].repeatable && !TECH_BY_ID[system.tech].locked) known.add(system.tech);

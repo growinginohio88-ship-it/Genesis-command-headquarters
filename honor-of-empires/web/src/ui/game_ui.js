@@ -78,7 +78,7 @@ import { EQUIP_TIERS, rankInfo, cityEquipTier, armyHealthPct, armyAvgRank, eraWa
 import { STRATEGIC, STRATEGIC_BY_ID, depositsOf } from '../data/resources.js';
 import { eraMusic, applyMusicPrefs } from './music.js';
 import { DOOM, DOOM_TRACKS, SPACE_BODIES, SPACE_BODY_BY_ID, SPACE, MEGAPROJECTS, MEGAPROJECT_BY_ID, minutesToMidnight, futureTechCost, roman } from '../data/future.js';
-import { researchPath, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
+import { researchPath, validateResearchPlan, techEraAvailable, breakthroughShortfall, breakthroughNeed, knownInEra, infrastructureShortfall, buildingCostFor } from '../sim/research.js';
 import { marketSalePrice, quoteResourceSale, quoteStrategicPurchase, sellResource, purchaseStrategic } from '../sim/resource_market.js';
 import { researchPaceMultiplier, researchPointsPerTurn } from '../sim/research_pace.js';
 import { nationalFoodCap } from '../sim/resource_flow.js';
@@ -2358,14 +2358,14 @@ export class GameUI {
         <div class="tp-s">${esc(lane?.name ?? '')} · ${esc(ERA_BY_ID[sel.era].name)}${sel.breakthrough ? ` · BREAKTHROUGH → ${esc(ERA_BY_ID[sel.advancesTo].name)}` : sel.gate ? ' · KEY: the era breakthrough needs it' : ''}</div>
         ${sel.text ? `<p class="tp-t">${esc(sel.text)}</p>` : `<p class="tp-t">${sel.gate ? 'A key step toward the next age.' : 'Advances your civilization with new capabilities.'}</p>`}
         ${unlockRows}
-        ${sel.doctrine ? `<div class="tp-k">⚔ DOCTRINE</div><p class="tp-u">Your first doctrine of this age sets your way of war. The others stay open but cost more once you hold one.</p>` : ''}
-        ${sel.needsBuilding ? `<div class="tp-k">🏗 NEEDS IN YOUR REALM</div><p class="tp-u">${infrastructureShortfall(st, pid, sel.id) ? '○ ' : '✓ '}${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || sel.needsBuilding)} · mastering it makes ${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || '')} 25% cheaper to build</p>` : ''}
+        ${sel.doctrine ? `<div class="tp-k">⚔ DOCTRINE</div><p class="tp-u">First doctrine: full benefit. Later choices: +50% research cost, 25% secondary benefit. Overlapping operational doctrine bonuses do not stack.</p>` : ''}
+        ${sel.needsBuilding ? `<div class="tp-k">🏗 NEEDS IN YOUR REALM</div><p class="tp-u">${infrastructureShortfall(st, pid, sel.id) ? '○ ' : '✓ '}${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || sel.needsBuilding)} (or an upgraded replacement) · mastering it makes ${esc(BUILDING_BY_ID[sel.needsBuilding]?.name || '')} 25% cheaper to build</p>` : ''}
         ${sel.infraBuilding || sel.infraLaw ? `<div class="tp-k">🏗 INFRASTRUCTURE DISCOUNT</div><p class="tp-u">25% cheaper with ${[sel.infraBuilding && esc(BUILDING_BY_ID[sel.infraBuilding]?.name || ''), sel.infraLaw && esc(LAW_BY_ID[sel.infraLaw]?.name || '')].filter(Boolean).join(' or the law ')} in place.</p>` : ''}
-        ${fx(sel.effects) !== '—' ? `<div class="tp-k">PASSIVE MODIFIER</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
+        ${fx(sel.effects) !== '—' ? `<div class="tp-k">${sel.doctrine ? 'FULL PRIMARY MODIFIER' : 'PASSIVE MODIFIER'}</div><p class="tp-u">${esc(fx(sel.effects))}</p>` : ''}
         ${sel.requires.length ? `<div class="tp-k">NEEDS</div><div class="tp-l">${sel.requires.map(link).join('')}</div>` : ''}
         ${led.length ? `<div class="tp-k">LEADS TO</div><div class="tp-l">${led.slice(0, 8).map(t => `<button class="tl" data-a="tech" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}
         <p class="tp-c">${s0 === 'known' ? '✓ Discovered.' : eraLocked ? `Locked until the ${esc(ERA_BY_ID[sel.era]?.name || sel.era)} Era.` : `${fmt(techCost(st, pid, sel))} research · about ${turnsOf(sel)} turn${turnsOf(sel) === 1 ? '' : 's'} at ${fmt(rate)} a turn`}</p>
-        <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
+        <div class="tp-b">${!eraLocked && (s0 === 'open' || (sel.repeatable && s0 !== 'current')) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id })}'>RESEARCH NOW</button>` : ''}${!eraLocked && s0 === 'locked' && path.length && validateResearchPlan(st,pid,sel.id,path) ? `<button class="act primary" data-a="order" data-o='${JSON.stringify({ type: 'research', techId: sel.id, path: true })}'>RESEARCH PATH · ${path.length} techs · ~${planTurns(path)} turns</button>` : ''}${s0 === 'current' || s0 === 'queued' ? `<span class="pill queued">${s0 === 'current' ? 'IN PROGRESS' : 'QUEUED'}</span>` : ''}</div>`;
     };
     return ['Research', h];
   }

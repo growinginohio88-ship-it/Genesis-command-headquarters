@@ -1,23 +1,27 @@
 /** Research helpers (Core Build 0.15): paths through the tree, the queue, and per-tech progress. */
-import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID } from '../data/rules.js';
+import { TECH_BY_ID, ERA_BY_ID, BUILDING_BY_ID, buildingSupersedes } from '../data/rules.js';
 import { ERA_REQUIRED_NODES, FUTURE_ENDGAME_NODES, MASTERY_BUILD_DISCOUNT } from '../data/tech_tiers.js';
 
-/** Buildings standing in a nation's (non-ruined) cities, cached per turn. */
+/** Buildings standing in a nation's non-ruined cities. Cache immutable snapshots only. */
 let ownedCache = { cities: null, turn: null, map: new Map() };
 export function ownedBuildings(state, civId) {
-  if (ownedCache.cities !== state?.cities || ownedCache.turn !== state?.turn) ownedCache = { cities: state?.cities, turn: state?.turn, map: new Map() };
-  let set = ownedCache.map.get(civId);
+  const cacheable = Object.isFrozen(state) && Object.isFrozen(state.cities) && Object.isFrozen(state.territories);
+  if (cacheable && (ownedCache.cities !== state.cities || ownedCache.turn !== state.turn)) ownedCache = { cities: state.cities, turn: state.turn, map: new Map() };
+  let set = cacheable ? ownedCache.map.get(civId) : null;
   if (!set) {
     set = new Set();
     for (const c of Object.values(state?.cities || {})) if (!c.ruins && state.territories?.[c.territoryId]?.owner === civId) for (const b of c.buildings || []) set.add(b);
-    ownedCache.map.set(civId, set);
+    if (cacheable) ownedCache.map.set(civId, set);
   }
   return set;
 }
 /** Tier III requirement webs: the building this node needs standing in the realm, or null when met / none. */
+export function hasResearchInfrastructure(state, civId, buildingId) {
+  return !!buildingId && [...ownedBuildings(state, civId)].some(id => id === buildingId || buildingSupersedes(id, buildingId));
+}
 export function infrastructureShortfall(state, civId, techId) {
   const b = TECH_BY_ID[techId]?.needsBuilding;
-  return b && !ownedBuildings(state, civId).has(b) ? b : null;
+  return b && !hasResearchInfrastructure(state, civId, b) ? b : null;
 }
 /** Mastery perk: knowing a Tier III node makes its building cheaper to build. */
 export function buildingCostFor(state, civId, buildingId) {
@@ -25,7 +29,7 @@ export function buildingCostFor(state, civId, buildingId) {
   const known = state?.research?.[civId]?.known;
   if (!known?.length) return cost;
   const mastered = known.some(id => TECH_BY_ID[id]?.masteryBuilding === buildingId);
-  if (mastered) for (const k of Object.keys(cost)) cost[k] = Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)));
+  if (mastered) for (const k of Object.keys(cost)) cost[k] = cost[k] > 0 ? Math.min(cost[k], Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)))) : cost[k];
   return cost;
 }
 
@@ -79,31 +83,30 @@ export function techEraAvailable(state, civId, techId) {
 
 /** Every unknown tech needed to reach `techId`, in an order that can be researched (prerequisites first). */
 export function researchPath(state, civId, techId) {
-  const known = new Set(state.research[civId]?.known ?? []); const out = []; const seen = new Set();
-  const visit = (id) => {
-    if (known.has(id) || seen.has(id)) return; const t = TECH_BY_ID[id]; if (!t) return; seen.add(id);
+  const projected = new Set(state.research[civId]?.known ?? []), out = [], visiting = new Set();
+  const add = id => { projected.add(id); out.push(id); };
+  const count = era => [...projected].filter(id => TECH_BY_ID[id]?.era === era && !TECH_BY_ID[id]?.repeatable).length;
+  const fill = (era, needed) => {
+    while (count(era) < needed) {
+      const next = Object.values(TECH_BY_ID).filter(t => t.era === era && !t.locked && !t.repeatable && !t.breakthrough && !t.endgame && !projected.has(t.id) && !visiting.has(t.id) && !infrastructureShortfall(state,civId,t.id) && t.requires.every(id => projected.has(id)))
+        .sort((a,b) => a.cost-b.cost || a.id.localeCompare(b.id))[0];
+      if (!next) break;
+      add(next.id);
+    }
+  };
+  const visit = id => {
+    if (projected.has(id) || visiting.has(id)) return;
+    const t = TECH_BY_ID[id]; if (!t) return;
+    visiting.add(id);
     for (const r of t.requires) visit(r);
-    out.push(id);
+    if (techEraAvailable(state,civId,id)) {
+      if (t.breakthrough) fill(t.era, breakthroughNeed(t.era));
+      if (t.endgame) fill(t.era, FUTURE_ENDGAME_NODES);
+    }
+    visiting.delete(id);
+    add(id);
   };
   visit(techId);
-  // A breakthrough has a breadth requirement in addition to its prerequisite graph.
-  // Complete the plan with useful, currently reachable technologies in that era,
-  // rather than offering a path that the order validator must reject.
-  const target = TECH_BY_ID[techId];
-  if (!target?.breakthrough || known.has(techId) || !techEraAvailable(state, civId, techId)) return out;
-  const idx = out.indexOf(techId);
-  if (idx < 0) return out;
-  out.splice(idx, 1);
-  const projected = new Set([...known, ...out]);
-  const count = () => [...projected].filter(id => TECH_BY_ID[id]?.era === target.era && !TECH_BY_ID[id]?.repeatable && id !== techId).length;
-  while (count() < breakthroughNeed(target.era)) {
-    const next = Object.values(TECH_BY_ID).filter(t => t.era === target.era && !t.locked && !t.repeatable && !t.breakthrough && !t.endgame && !(t.needsBuilding && infrastructureShortfall(state, civId, t.id)) && !projected.has(t.id) && t.requires.every(id => projected.has(id)))
-      .sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id))[0];
-    if (!next) break; // validation reports an impossible/incomplete plan
-    projected.add(next.id);
-    out.push(next.id);
-  }
-  out.push(techId);
   return out;
 }
 /** Validate a research plan against the same unlock rules as individual research. */

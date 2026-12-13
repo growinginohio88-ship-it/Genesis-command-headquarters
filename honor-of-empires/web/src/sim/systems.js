@@ -1071,8 +1071,8 @@ function researchAndEraChecks(s) {
     const y = pace(s, id);
     const R = s.research[id]; const civ = s.civilizations[id];
     // a tech already known (gained another way) or no longer valid is dropped rather than researched twice
-    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
-      if (TECH_BY_ID[R.current] && (!techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0) && R.progress > 0) {
+    if (R.current && (!TECH_BY_ID[R.current] || TECH_BY_ID[R.current].locked || !techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req)) || (!TECH_BY_ID[R.current].repeatable && R.known.includes(R.current)))) {
+      if (TECH_BY_ID[R.current] && (!techEraAvailable(s, id, R.current) || breakthroughShortfall(s, id, R.current) > 0 || !TECH_BY_ID[R.current].requires.every(req => R.known.includes(req))) && R.progress > 0) {
         R.partial ??= {}; R.partial[R.current] = Math.max(R.partial[R.current] || 0, R.progress); R.progress = 0;
       }
       R.current = null;

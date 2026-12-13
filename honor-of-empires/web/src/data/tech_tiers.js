@@ -53,7 +53,10 @@ export function applyTiers(techs, effectText = () => '') {
     const hasNumeric = numericEffects(t).length > 0;
     t.tier = 1; t.tiers = n;
     t.effects = hasNumeric ? { ...full, ...scaleEffects(full, split[0]) } : full;
-    t.text = `${t.text || ''} Tier I of ${ROMAN[n]}: later tiers complete the full bonus.`.trim();
+    // Retain the full-line description for reference, but report the actual Tier I effect.
+    t.fullLineText = t.text || '';
+    const actual = effectText(t.effects);
+    t.text = `${hasNumeric ? (actual || 'Initial research') : t.fullLineText}. Tier I of ${ROMAN[n]}. Original unlocks apply now; later tiers complete the bonus.${hasNumeric && (t.doomsday || t.counter) ? ' Full technology description: ' + t.fullLineText : ''}`;
     let prev = t.id;
     for (let k = 2; k <= n; k++) {
       // a tech that only unlocks something still gets later tiers: a small research return for mastering it
@@ -109,7 +112,9 @@ export function withTierNodes(known, techById) {
  *  Navigation, Dyson Swarm, Vacuum Energy) need this many Future nodes known first. Future Tech follows Hyperspace. */
 export const FUTURE_ENDGAME_NODES = 80;
 export function markEndgame(techs) {
-  for (const t of techs) if (t.era === 'future' && !t.repeatable && !t.tierOf && (t.column ?? 0) >= 3) t.endgame = true;
+  const finalTechs = new Set(['hyperspace_navigation','dyson_swarm','vacuum_energy','void_dreadnoughts','mind_uploading']);
+  // Gate the actual endgame, not every deep prerequisite and defensive counter.
+  for (const t of techs) if (finalTechs.has(t.id)) t.endgame = true;
 }
 
 /* ---------- Doctrine forks (Tech pacing plan, decisions 13 Dec 2026) ----------
@@ -149,12 +154,28 @@ export const DOCTRINE_GROUPS = [
     D('doctrine_harmony_compact', 'Harmony Compact', { stability: 5, influence: 0.5 }) ] },
 ];
 export const DOCTRINE_GROUP_OF = Object.fromEntries(DOCTRINE_GROUPS.flatMap(g => g.options.map(o => [o.id, g])));
+// First researched doctrine is primary. Later studies remain available and give limited secondary expertise.
+export const SECONDARY_DOCTRINE_SHARE = 0.25;
+export function researchDoctrineEffects(known, legacy = {}) {
+  const result = {}, seen = new Set();
+  for (const id of new Set(known || [])) {
+    const g = DOCTRINE_GROUP_OF[id]; if (!g) continue;
+    const share = seen.has(g.id) ? SECONDARY_DOCTRINE_SHARE : 1;
+    seen.add(g.id);
+    const option = g.options.find(o => o.id === id);
+    for (const [key, value] of Object.entries(option.effects)) result[key] = (result[key] || 0) + value * share;
+  }
+  // The separately equipped operational doctrine already contributes its full effect.
+  // Apply only the incremental same-direction research benefit, not two copies of it.
+  for (const [key, value] of Object.entries(result)) if (Math.sign(legacy[key]) === Math.sign(value)) result[key] = Math.sign(value) * Math.max(0, Math.abs(value) - Math.abs(legacy[key]));
+  return result;
+}
 /** Doctrine techs, ready to join the tree (costed later with every other node). */
 export function doctrineTechs(effectText = () => '') {
   return DOCTRINE_GROUPS.flatMap(g => g.options.map(o => ({
     id: o.id, name: o.name, era: g.era, branch: g.branch, cost: 0, requires: [...g.requires], effects: { ...o.effects },
     doctrine: g.id, column: 1, iconOf: g.requires[0],
-    text: `${effectText(o.effects).replace(/^./, c => c.toUpperCase())}. Doctrine of ${g.name}: your first doctrine here sets your way of war; the others stay open at ${Math.round((DOCTRINE_EXTRA_MULT - 1) * 100)}% more research.`,
+    text: `${effectText(o.effects).replace(/^./, c => c.toUpperCase())}. Doctrine of ${g.name}: your first doctrine here sets your way of war; the others stay open at ${Math.round((DOCTRINE_EXTRA_MULT - 1) * 100)}% more research and grant ${Math.round(SECONDARY_DOCTRINE_SHARE * 100)}% secondary effects.`,
   })));
 }
 
@@ -167,7 +188,17 @@ export function doctrineTechs(effectText = () => '') {
  *  - Mastery perk: knowing Tier III makes that building MASTERY_BUILD_DISCOUNT cheaper to build. */
 export const INFRA_DISCOUNT = 0.25;
 export const MASTERY_BUILD_DISCOUNT = 0.25;
-const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+// Cross-lane dependencies follow existing prerequisites, related effects, and supporting disciplines.
+const SUPPORT_LANES = { economy: ['industry','science','culture','naval','military'], industry: ['science','economy','military','naval','culture'], science: ['culture','industry','economy','naval','military'], military: ['industry','science','economy','naval','culture'], naval: ['industry','science','economy','military','culture'], culture: ['science','economy','industry','military','naval'] };
+function crossLaneScore(base, candidate, byId) {
+  const ancestors = new Set();
+  const visit = id => { if (ancestors.has(id)) return; ancestors.add(id); for (const r of byId[id]?.requires || []) visit(r); };
+  for (const id of base.requires) visit(id);
+  const overlap = Object.keys(base.effects || {}).filter(k => candidate.effects?.[k] != null).length;
+  const shared = candidate.requires.filter(id => ancestors.has(id)).length;
+  const lane = (SUPPORT_LANES[base.branch] || []).indexOf(candidate.branch);
+  return (ancestors.has(candidate.id) ? 100 : 0) + overlap * 12 + shared * 5 + (lane < 0 ? 0 : 5 - lane) + (candidate.column ?? 0) * 0.1;
+}
 export function applyWebs(techs, buildings, laws) {
   const byId = Object.fromEntries(techs.map(t => [t.id, t]));
   const buildingOf = {}, lawOf = {};
@@ -181,7 +212,7 @@ export function applyWebs(techs, buildings, laws) {
       if (lawOf[base.id]) node.infraLaw = lawOf[base.id];
       if ((base.column ?? 0) >= 1) {
         const cand = anchors.filter(a => a.era === base.era && a.branch !== base.branch && (a.column ?? 0) <= (base.column ?? 0) - 1).sort((a, b) => a.id.localeCompare(b.id));
-        if (cand.length) { const partner = cand[hash(base.id) % cand.length]; node.requires = [...node.requires, partner.id]; node.crossLink = partner.id; }
+        if (cand.length) { const partner = cand.sort((a,b) => crossLaneScore(base,b,byId) - crossLaneScore(base,a,byId) || a.id.localeCompare(b.id))[0]; node.requires = [...node.requires, partner.id]; node.crossLink = partner.id; }
       }
     }
     if (node.tier === 3 && buildingOf[base.id]) { node.needsBuilding = buildingOf[base.id]; node.masteryBuilding = buildingOf[base.id]; }

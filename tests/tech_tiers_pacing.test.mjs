@@ -7,10 +7,11 @@ import { breakthroughNeed, breakthroughShortfall } from '../honor-of-empires/web
 import { neglectQualityFloor, NEGLECT_FLOOR_SHARE } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { ERA_TYPICAL_QUALITY } from '../honor-of-empires/web/src/data/tech_tiers.js';
 import { techCost, diffusionDiscount, DIFFUSION_CAP, doctrineMult, infraDiscount } from '../honor-of-empires/web/src/sim/future.js';
-import { DOCTRINE_GROUPS, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../honor-of-empires/web/src/data/tech_tiers.js';
-import { infrastructureShortfall, buildingCostFor, breakthroughShortfall as shortfall, validateResearchPlan, researchPath } from '../honor-of-empires/web/src/sim/research.js';
+import { DOCTRINE_GROUPS, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT, researchDoctrineEffects } from '../honor-of-empires/web/src/data/tech_tiers.js';
+import { infrastructureShortfall, hasResearchInfrastructure, buildingCostFor, breakthroughShortfall as shortfall, validateResearchPlan, researchPath } from '../honor-of-empires/web/src/sim/research.js';
 import { BUILDING_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { migrateTechTiers } from '../honor-of-empires/web/src/sim/session.js';
+import { eraStartConfig } from '../honor-of-empires/web/src/sim/world.js';
 import { futureTechCost } from '../honor-of-empires/web/src/data/future.js';
 
 const nodesIn = (era) => TECHS.filter(t => t.era === era && !t.repeatable && !t.doctrine);
@@ -133,4 +134,42 @@ test('requirement webs: Tier II links across lanes, Tier III needs its building,
   const s4 = { ...s, turn: 4, cities: { x: { territoryId: 'x', buildings: [soft.infraBuilding] } } };
   assert.equal(infraDiscount(s4, 'c', soft), INFRA_DISCOUNT);
   assert.equal(infraDiscount(s, 'c', soft), 0);
+});
+
+test('historical starts inherit no more than one doctrine per previous group', () => {
+  for (const era of ERAS) {
+    const known = eraStartConfig(era.id).known;
+    for (const group of DOCTRINE_GROUPS) assert.ok(group.options.filter(o => known.includes(o.id)).length <= 1, group.id);
+  }
+});
+test('doctrines distinguish the first choice and avoid double-counting operational bonuses', () => {
+  const a = 'doctrine_phalanx', b = 'doctrine_cavalry_masters';
+  const first = researchDoctrineEffects([a,b]);
+  assert.equal(first.role_spear,8); assert.equal(first.role_cav,2);
+  const other = researchDoctrineEffects([b,a]);
+  assert.equal(other.role_cav,8); assert.equal(other.role_spear,2);
+  assert.equal(researchDoctrineEffects([a], {role_spear:12}).role_spear,0);
+  assert.equal(researchDoctrineEffects([a], {role_spear:3}).role_spear,5);
+});
+test('infrastructure recognises upgrades and same-turn construction, conquest and ruin', () => {
+  const upgrade = BUILDINGS.find(b => b.replaces);
+  assert.ok(upgrade);
+  const s = { turn:1,cities:{x:{territoryId:'x',buildings:[]}},territories:{x:{owner:'a'}} };
+  assert.equal(hasResearchInfrastructure(s,'a',upgrade.replaces),false);
+  s.cities.x.buildings.push(upgrade.replaces);
+  assert.equal(hasResearchInfrastructure(s,'a',upgrade.replaces),true);
+  s.cities.x.buildings = [upgrade.id];
+  assert.equal(hasResearchInfrastructure(s,'a',upgrade.replaces),true);
+  s.territories.x.owner = 'b';
+  assert.equal(hasResearchInfrastructure(s,'a',upgrade.replaces),false);
+  assert.equal(hasResearchInfrastructure(s,'b',upgrade.replaces),true);
+  s.cities.x.ruins = true;
+  assert.equal(hasResearchInfrastructure(s,'b',upgrade.replaces),false);
+});
+test('Future endgame has an actual prerequisite-valid 80-node route without infrastructure mastery', () => {
+  const known=TECHS.filter(t=>t.era!=='future'&&!t.locked&&!t.repeatable).map(t=>t.id);
+  const s={turn:1,civilizations:{a:{alive:true,eraId:'future'}},research:{a:{known}},cities:{},territories:{},diplomacy:{}};
+  const path=researchPath(s,'a','hyperspace_navigation');
+  assert.ok(validateResearchPlan(s,'a','hyperspace_navigation',path),'hyperspace needs a playable path');
+  assert.ok(path.filter(id=>TECH_BY_ID[id]?.era==='future').length>=FUTURE_ENDGAME_NODES+1);
 });
