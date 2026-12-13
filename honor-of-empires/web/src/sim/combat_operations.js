@@ -12,7 +12,7 @@
 import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
 import { terr } from './world.js';
 import { navalRole } from './military_industry.js';
-import { modernizationEffects } from './modernization.js';
+import { modernizationEffects, platformClassOf } from './modernization.js';
 import { isVisibleToCiv } from './intelligence.js';
 import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
 
@@ -339,12 +339,13 @@ export function sharedCombatProfile(state, a, b, domain) {
 /** Only actually fielded, research-legal equipment contributes to the specialized phase modifier. */
 export function domainForceProfile(state, civId, units = {}) {
   const known=knownTechs(state,civId);
-  const result={ total:0,armor:0,artillery:0,screen:0,subsurface:0,carrier:0,standoff:0,unmanned:0,network:0 };
+  const result={ total:0,armor:0,artillery:0,refitArmor:0,refitArtillery:0,screen:0,subsurface:0,carrier:0,standoff:0,unmanned:0,network:0 };
   for (const [id,count] of Object.entries(units)) {
     const u=UNIT_BY_ID[id]; const n=Math.max(0,Number(count)||0);
     if (!u || !n || (u.requires && !known.has(u.requires))) continue;
     const power=n*Math.max(1, (Number(u.attack)||0)+(Number(u.defense)||0));
     result.total+=power;
+    const cls=platformClassOf(u);if(cls==='armor')result.refitArmor+=power;if(cls==='artillery')result.refitArtillery+=power;
     if (/tank|armou?red|armor|walker|mech_infantry|hover/.test(id) || u.role==='armor') result.armor+=power;
     if (u.role==='art' || u.role==='arty' || /artillery|howitzer|rocket_battery/.test(id)) result.artillery+=power;
     // Fleet roles follow the shared naval classification, so U-boat wolfpacks, nuclear and cloaked
@@ -379,8 +380,8 @@ export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',op
   // centres in the opening barrage), weighted by the share of the force they equip.
   const refits=modernizationEffects(state,civId), stage=phaseStage(phase);
   if(domain!=='naval'){
-    bonus+=n(refits.armor?.phasePct?.[stage])/100*n(a.armor);
-    bonus+=n(refits.artillery?.phasePct?.[stage])/100*n(a.artillery);
+    bonus+=n(refits.armor?.phasePct?.[stage])/100*n(a.refitArmor??a.armor);
+    bonus+=n(refits.artillery?.phasePct?.[stage])/100*n(a.refitArtillery??a.artillery);
   }
   if(options.lowSupply) bonus*=.45;
   return 1+clamp(bonus,0,.25);
