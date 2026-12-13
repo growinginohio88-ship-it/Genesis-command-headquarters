@@ -1,953 +1,1474 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
-    <title>Harvest Ready — Is It Ready to Harvest?</title>
-    <style>
-@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 500 800; font-display: swap; src: url(fonts/Archivo-Variable.woff2) format('woff2'); }
-@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/IBMPlexMono-400.woff2) format('woff2'); }
-@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/IBMPlexMono-500.woff2) format('woff2'); }
-@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/IBMPlexMono-600.woff2) format('woff2'); }
-    </style>
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #f2f4ec;
-        --bg-raise: #fbfcf7;
-        --panel: #ffffff;
-        --ink: #1d2b1f;
-        --ink-soft: #43543f;
-        --ink-faint: #6d7d68;
-        --line: #d6ddc9;
-        --line-strong: #b9c6a6;
-        --green: #2e5d3a;
-        --green-deep: #1e4229;
-        --green-soft: #e2ecda;
-        --amber: #b97a1e;
-        --amber-soft: #f7ecd4;
-        --rust: #b04a24;
-        --rust-soft: #f9e3d8;
-        --gold: #8a6d1d;
-        --shadow: 0 10px 30px rgba(30, 55, 32, 0.10);
-        --radius: 14px;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #10150e;
-          --bg-raise: #161d13;
-          --panel: #1a2216;
-          --ink: #e7eedd;
-          --ink-soft: #bccbb2;
-          --ink-faint: #8b9c84;
-          --line: #33402c;
-          --line-strong: #48573d;
-          --green: #8fce9f;
-          --green-deep: #b7e3c0;
-          --green-soft: #24351f;
-          --amber: #e5ac45;
-          --amber-soft: #38300f;
-          --rust: #ef8a5f;
-          --rust-soft: #3d2115;
-          --gold: #d9bc62;
-          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-        }
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: "Archivo", system-ui, -apple-system, sans-serif;
-        font-size: 16px;
-        line-height: 1.55;
-        -webkit-font-smoothing: antialiased;
-      }
-      img { max-width: 100%; display: block; }
-      button, input { font: inherit; }
-      :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
-      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
-      .wrap { max-width: 600px; margin: 0 auto; padding: 20px 18px 44px; }
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>Harvest Ready — Is It Ready to Harvest?</title>
+<style>
+@font-face{font-family:'Archivo';font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/Archivo-Variable.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/IBMPlexMono-400.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/IBMPlexMono-500.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexMono-600.woff2) format('woff2')}
+</style>
+<style>
+:root{color-scheme:light dark;--bg:#f4f1e6;--bg-raise:#fbf9f1;--panel:#fffdf7;--ink:#1d2b1f;--ink-soft:#3f5040;--ink-faint:#55654f;--line:#ddd8c4;--line-strong:#b9c6a6;--green:#245c36;--green-deep:#173d23;--green-soft:#e2ecda;--amber:#a66a12;--amber-solid:#e0a32e;--amber-ink:#2a1d05;--amber-soft:#f7ecd4;--gold-dark:#6b4e0e;--rust:#8f3a1a;--rust-soft:#f9e3d8;--shadow:0 12px 32px rgba(35,55,32,.13);--radius:16px}
+@media (prefers-color-scheme:dark){:root{--bg:#0e130c;--bg-raise:#141b11;--panel:#182114;--ink:#e9efdf;--ink-soft:#c0cfb4;--ink-faint:#9db08f;--line:#2e3b27;--line-strong:#48573d;--green:#8fce9f;--green-deep:#b7e3c0;--green-soft:#24351f;--amber:#e5ac45;--amber-solid:#e0a32e;--amber-ink:#2a1d05;--amber-soft:#38300f;--gold-dark:#e8c877;--rust:#ef9a72;--rust-soft:#3d2115;--shadow:0 12px 32px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}button,input{font:inherit}
+:focus-visible{outline:3px solid var(--amber-solid);outline-offset:2px;border-radius:6px}
+.wrap{max-width:600px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(44px + env(safe-area-inset-bottom))}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 22px}
+.card h1,.card h2{margin:0 0 10px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.card h1{font-size:1.75rem}.card h2{font-size:1.5rem}
+.card p{color:var(--ink-soft);margin:0 0 14px}.card p strong{color:var(--ink)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 8px}
+.btn{appearance:none;border:1px solid var(--green);background:var(--green);color:#fff;font-weight:700;border-radius:12px;padding:14px 20px;cursor:pointer;min-height:56px;width:100%;font-size:1.05rem;display:block;text-align:center}
+@media (prefers-color-scheme:dark){.btn{color:#0e150c}}
+.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn.quiet{background:var(--bg-raise);color:var(--ink);border-color:var(--line-strong)}
+.btn.danger{background:transparent;color:var(--rust);border-color:var(--rust)}
+.btn+.btn{margin-top:10px}
+.text-btn{background:none;border:none;color:var(--ink-faint);font-weight:600;cursor:pointer;padding:10px;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-size:.95rem}
+.center{text-align:center}.back-row{margin-bottom:10px}.back-row .text-btn{padding-left:0}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.brand svg{width:46px;height:46px;flex:none}
+.brand .name{font-weight:800;font-size:1.35rem;letter-spacing:.02em;line-height:1.05}
+.brand .tag{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+.hero{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:16px;position:relative;background:#0f2416}
+.hero img{width:100%;height:210px;object-fit:cover}
+.hero .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 18px 14px;color:#f4f1e6;background:linear-gradient(transparent,rgba(10,20,12,.85));font-weight:700;font-size:1.12rem;line-height:1.3}
+.hero .cap small{display:block;font-weight:600;font-size:.86rem;color:#d8e2c8;margin-top:3px}
+.progress-label{font-family:"IBM Plex Mono",monospace;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin:0 0 8px}
+.progress-bar{display:flex;gap:6px;margin:0 0 20px}
+.progress-bar i{flex:1;height:8px;border-radius:99px;background:var(--green-soft);border:1px solid var(--line)}
+.progress-bar i.on{background:var(--green);border-color:var(--green)}
+.instruction{font-size:1.02rem;line-height:1.5;font-weight:600;color:var(--ink);background:var(--green-soft);border:1px solid var(--line-strong);border-radius:12px;padding:13px 15px;margin:0 0 14px}
+.light-tip{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;color:var(--ink-soft);background:var(--amber-soft);border:1px solid var(--line);border-radius:12px;padding:10px 13px;margin:0 0 16px}
+.light-tip b{color:var(--gold-dark)}
+.example{display:flex;gap:12px;align-items:center;margin:0 0 16px}
+.example img{width:104px;height:78px;object-fit:cover;border-radius:10px;border:1px solid var(--line);flex:none}
+.example p{margin:0;font-size:.88rem;color:var(--ink-faint)}
+.preview-wrap{display:none;margin:0 0 14px}.preview-wrap.show{display:block}
+.preview-wrap img{width:100%;max-height:340px;object-fit:contain;background:#10150e;border-radius:12px;border:1px solid var(--line)}
+.photo-read{display:none;font-size:.95rem;color:var(--ink-soft);background:var(--bg-raise);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:0 0 16px}
+.photo-read.show{display:block}.photo-read strong{color:var(--ink)}
+.alert{display:none;font-size:.95rem;font-weight:600;color:var(--rust);background:var(--rust-soft);border:1px solid var(--rust);border-radius:10px;padding:11px 13px;margin:0 0 16px}
+.alert.show{display:block}
+.camera-card{padding:0;overflow:hidden}
+.viewfinder{position:relative;background:#000;aspect-ratio:3/4;max-height:62vh;width:100%;overflow:hidden}
+.viewfinder video{width:100%;height:100%;object-fit:cover;display:block}
+.guide{position:absolute;inset:9% 7%;border:2px dashed rgba(255,255,255,.85);border-radius:18px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.18)}
+.guide.round{inset:14% 12%;border-radius:50%}
+.guide-label{position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.8);padding:0 16px}
+.cam-controls{padding:16px 18px 20px;background:var(--panel)}
+.cam-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.shutter{width:76px;height:76px;border-radius:50%;border:5px solid var(--green);background:var(--panel);cursor:pointer;flex:none;position:relative}
+.shutter::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--green)}
+.shutter:active::after{background:var(--amber-solid)}
+.cam-side{min-width:76px;text-align:center}
+.cam-side button{background:var(--bg-raise);border:1px solid var(--line-strong);color:var(--ink);border-radius:99px;padding:9px 13px;font-weight:700;cursor:pointer;min-height:44px}
+.cam-side button[aria-pressed="true"]{background:var(--amber-solid);color:var(--amber-ink);border-color:var(--amber-solid)}
+.zoom-row{display:none;align-items:center;gap:10px;font-size:.85rem;color:var(--ink-faint);margin-bottom:10px}
+.zoom-row.show{display:flex}.zoom-row input{flex:1;min-height:44px}
+fieldset.field{border:none;margin:0 0 24px;padding:0}
+.field legend{font-weight:700;font-size:1.02rem;margin-bottom:4px;padding:0}
+.field .hint{font-size:.87rem;color:var(--ink-faint);margin:0 0 10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.pills span{display:inline-flex;align-items:center;min-height:48px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:99px;background:var(--bg-raise);color:var(--ink);font-weight:600;font-size:.95rem;cursor:pointer}
+.pills input:checked+span{background:var(--green);border-color:var(--green);color:#fff;box-shadow:inset 0 0 0 2px var(--panel)}
+@media (prefers-color-scheme:dark){.pills input:checked+span{color:#0e150c}}
+.pills input:focus-visible+span{outline:3px solid var(--amber-solid);outline-offset:2px}
+.need{font-size:.9rem;color:var(--ink-faint);text-align:center;margin:0 0 10px}
+.result-hero{border-radius:12px;overflow:hidden;margin:-6px -6px 16px;display:none}
+.result-hero.show{display:block}.result-hero img{width:100%;height:190px;object-fit:cover}
+.verdict-badge{font-size:1.95rem;font-weight:800;letter-spacing:-.01em;line-height:1.15;padding:18px;border-radius:12px;text-align:center;margin-bottom:16px}
+.verdict-badge .vicon{display:block;font-size:1.25rem;margin-bottom:5px}
+.v-not{background:var(--green-soft);color:var(--green-deep)}
+.v-close{background:#eef0d2;color:#4c5212}
+.v-check{background:var(--amber-soft);color:var(--gold-dark);border:2px dashed var(--amber)}
+.v-window{background:var(--amber-solid);color:var(--amber-ink);box-shadow:0 10px 26px rgba(224,163,46,.4)}
+.v-past{background:var(--rust-soft);color:var(--rust);border:2px solid var(--rust)}
+@media (prefers-color-scheme:dark){.v-close{background:#2e3312;color:#d5dc8a}}
+.advice{border:1px solid var(--line-strong);border-left:5px solid var(--amber-solid);background:var(--bg-raise);border-radius:10px;padding:13px 15px;font-size:1rem;color:var(--ink);margin:0 0 6px;font-weight:600}
+.meter-wrap{margin:18px 0 4px}
+.meter{position:relative;height:14px;border-radius:99px;background:var(--green-soft)}
+.meter .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#7d9b6a,#c9a227 55%,var(--amber-solid) 78%,#b04a24);transition:width .6s ease}
+.meter .window-band{position:absolute;top:-4px;bottom:-4px;left:70%;width:18%;border:2px solid var(--amber-ink);border-radius:6px;opacity:.55;pointer-events:none}
+.meter .marker{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.meter-labels{position:relative;height:20px;font-size:.68rem;color:var(--ink-faint);font-family:"IBM Plex Mono",monospace;margin-top:5px}
+.meter-labels span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.conf{font-size:.9rem;color:var(--ink-soft);display:block;margin-top:12px}
+.signals{display:grid;gap:8px;margin:16px 0 4px}
+.signal{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 0 2px;font-size:.95rem}
+.signal b{color:var(--ink)}
+.chip{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:99px;font-weight:600;flex:none}
+.chip-early{background:var(--green-soft);color:var(--green-deep)}
+.chip-turning{background:#eef0d2;color:#4c5212}
+.chip-ripe{background:var(--amber-solid);color:var(--amber-ink)}
+.chip-late{background:var(--rust-soft);color:var(--rust)}
+.chip-none{background:var(--bg-raise);color:var(--ink-faint);border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.chip-turning{background:#2e3312;color:#d5dc8a}}
+.reasons{margin:12px 0 4px;padding:0;list-style:none}
+.reasons li{padding:8px 0 8px 24px;position:relative;border-top:1px solid var(--line);font-size:.95rem;color:var(--ink-soft)}
+.reasons li::before{content:"";position:absolute;left:2px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--green)}
+.reasons li.warn::before{background:var(--rust)}
+.reasons li strong{color:var(--ink)}
+.name-input{width:100%;min-height:52px;border:1px solid var(--line-strong);border-radius:12px;background:var(--bg-raise);color:var(--ink);padding:12px 14px;margin:0 0 10px}
+.saved-note{display:none;color:var(--green);font-weight:700;text-align:center;margin:10px 0 0}
+.saved-note.show{display:block}
+.journal-empty{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:22px;color:var(--ink-soft);text-align:center;background:var(--bg-raise)}
+.journal-list{display:grid;gap:12px}
+.j-entry{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px 10px 10px}
+.j-entry .thumbs-row{display:flex;gap:5px;flex-wrap:wrap;max-width:112px}
+.j-entry .thumbs-row img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.j-entry .j-noimg{width:52px;height:52px;border-radius:8px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;font-family:"IBM Plex Mono",monospace;color:var(--green-deep);font-size:.6rem;text-align:center;padding:3px}
+.j-entry h3{margin:2px 0 0;font-size:.98rem}
+.j-entry p{margin:2px 0 0;font-size:.85rem;color:var(--ink-soft)}
+.j-date{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--ink-faint)}
+.j-del{background:none;border:none;color:var(--rust);font-weight:700;cursor:pointer;min-height:44px;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}
+.ref-card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);margin-bottom:16px;box-shadow:var(--shadow)}
+.ref-card img{width:100%;height:230px;object-fit:cover}
+.ref-card .body{padding:14px 16px 16px}
+.ref-card h3{margin:0 0 5px;font-size:1.05rem}
+.ref-card p{margin:0;color:var(--ink-soft);font-size:.93rem}
+.stage-chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;margin-bottom:8px;font-weight:600}
+.chip-wait{background:var(--green-soft);color:var(--green-deep)}
+.chip-window{background:var(--amber-solid);color:var(--amber-ink)}
+.credits{font-size:.78rem;margin:4px 2px 0}.credits-old{font-size:.8rem;color:var(--ink-faint)}
+.resume{display:none;border:1px solid var(--amber);background:var(--amber-soft);border-radius:12px;padding:13px 15px;margin-bottom:14px}
+.resume.show{display:block}.resume p{margin:0 0 10px;color:var(--ink);font-weight:600}
+.resume .row{display:flex;gap:10px}.resume .btn{min-height:48px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,16,8,.62);padding:18px;z-index:50;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--panel);color:var(--ink);border-radius:var(--radius);border:1px solid var(--line);max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:24px 22px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 10px;font-size:1.3rem}
+.modal p{color:var(--ink-soft);font-size:.95rem}
+.start-links{margin-top:12px;display:grid;gap:2px;justify-items:center}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.meter .fill{transition:none}.btn:active{transform:none}}
+@media (max-width:380px){.j-entry{grid-template-columns:1fr}.j-entry .thumbs-row{max-width:none}}
 
-      /* ---------- Screens ---------- */
-      .screen { display: none; }
-      .screen.active { display: block; }
-      .card {
-        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-        box-shadow: var(--shadow); padding: 24px 22px;
-      }
-      .card h1, .card h2 { margin: 0 0 10px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
-      .card h1 { font-size: 1.7rem; }
-      .card h2 { font-size: 1.5rem; }
-      .card p { color: var(--ink-soft); margin: 0 0 14px; }
-      .card p strong { color: var(--ink); }
+/* v2.1 polish */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.96)}55%{transform:scale(1.025)}100%{transform:scale(1)}}
+.screen.active .card,.screen.active .hero,.screen.active .ref-card{animation:rise .35s ease both}
+.screen.active .hero{animation-delay:.05s}
+.btn{box-shadow:0 4px 14px rgba(23,61,35,.18)}
+.btn.ghost,.btn.quiet,.btn.danger{box-shadow:none}
+.pills input:checked+span::before{content:"✓ ";font-weight:800}
+.loupe-dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:8px;border:1px solid var(--line-strong);vertical-align:-1px}
+.verdict-badge.pop{animation:pop .45s ease both}
+.preview-wrap{position:relative}
+.crop-guide{position:absolute;inset:8% 18%;border:2px dashed rgba(255,255,255,.9);border-radius:10px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.14)}
+.crop-label{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:.75rem;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.grid-lines{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(to right,transparent calc(33.3% - 1px),rgba(255,255,255,.28) 33.3%,transparent calc(33.3% + 1px)),
+ linear-gradient(to right,transparent calc(66.6% - 1px),rgba(255,255,255,.28) 66.6%,transparent calc(66.6% + 1px)),
+ linear-gradient(to bottom,transparent calc(33.3% - 1px),rgba(255,255,255,.28) 33.3%,transparent calc(33.3% + 1px)),
+ linear-gradient(to bottom,transparent calc(66.6% - 1px),rgba(255,255,255,.28) 66.6%,transparent calc(66.6% + 1px))}
+.focus-ring{position:absolute;width:64px;height:64px;border:2px solid var(--amber-solid);border-radius:50%;transform:translate(-50%,-50%) scale(1.25);opacity:0;pointer-events:none;transition:all .25s ease}
+.focus-ring.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.last-check{display:none;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:16px;width:100%;text-align:left;cursor:pointer;color:var(--ink)}
+.last-check.show{display:flex}
+.last-check img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.last-check .lc-noimg{width:56px;height:56px;border-radius:10px;background:var(--green-soft);flex:none;display:flex;align-items:center;justify-content:center;color:var(--green-deep);font-size:1.2rem}
+.last-check b{display:block;font-size:.98rem}
+.last-check span{font-size:.85rem;color:var(--ink-soft)}
+.footer-note{text-align:center;color:var(--ink-faint);font-size:.8rem;margin-top:18px}
+.trend{font-size:.8rem;font-weight:700;color:var(--green)}
+@media (prefers-reduced-motion:reduce){.screen.active .card,.screen.active .hero,.screen.active .ref-card,.verdict-badge.pop{animation:none}}
 
-      /* ---------- Buttons ---------- */
-      .btn {
-        appearance: none; border: 1px solid var(--green); background: var(--green); color: #fff;
-        font-weight: 700; border-radius: 10px; padding: 14px 20px; cursor: pointer;
-        min-height: 56px; width: 100%; font-size: 1.05rem; display: block; text-align: center;
-      }
-      @media (prefers-color-scheme: dark) { .btn { color: #0e150c; } }
-      .btn:hover { filter: brightness(1.08); }
-      .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
-      .btn.ghost { background: transparent; color: var(--green); }
-      .btn.quiet { background: var(--bg-raise); color: var(--ink); border-color: var(--line-strong); }
-      .btn + .btn { margin-top: 10px; }
-      .text-btn {
-        background: none; border: none; color: var(--ink-faint); font-weight: 600; cursor: pointer;
-        padding: 10px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; font-size: 0.95rem;
-      }
-      .text-btn:hover { color: var(--ink); }
-      .center { text-align: center; }
-      .back-row { margin-bottom: 12px; }
-      .back-row .text-btn { padding-left: 0; }
+/* ===== v3 visual-first professional ===== */
+:root{--radius:20px;--shadow:0 18px 44px rgba(23,45,26,.16)}
+body{background:linear-gradient(180deg,#e9e4d2 0,var(--bg) 340px)}
+@media (prefers-color-scheme:dark){body{background:linear-gradient(180deg,#16210f 0,var(--bg) 340px)}}
+.wrap{max-width:560px;padding-left:16px;padding-right:16px}
+.card{border:none;padding:22px 20px}
+.card h1{font-size:2.1rem}.card h2{font-size:1.65rem}
+.btn{min-height:62px;border-radius:16px;font-size:1.12rem;letter-spacing:.01em}
+.btn .bic{margin-right:9px;font-size:1.15em;vertical-align:-2px}
+.hero{border:none;border-radius:24px}
+.hero img{height:300px}
+.hero .cap{font-size:1.65rem;padding:44px 20px 18px}
+.hero .cap small{font-size:.95rem;margin-top:5px}
+.brand{margin:4px 2px 14px}
+.brand .name{font-size:1.45rem}
+.steps-strip{display:flex;gap:10px;margin:0 0 16px}
+.step-tile{flex:1;background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:14px 6px 11px;text-align:center}
+.step-tile .sic{font-size:1.7rem;line-height:1;display:block;margin-bottom:6px}
+.step-tile b{display:block;font-size:.82rem;line-height:1.25}
+.step-tile span{font-size:.72rem;color:var(--ink-faint)}
+.photo-hero{position:relative;border-radius:20px;overflow:hidden;margin:0 0 14px;background:#10150e}
+.photo-hero img{width:100%;height:250px;object-fit:cover}
+.photo-hero .ph-cap{position:absolute;left:0;right:0;bottom:0;padding:36px 16px 13px;color:#fff;background:linear-gradient(transparent,rgba(8,18,10,.88));font-weight:800;font-size:1.35rem;line-height:1.2}
+.photo-hero .ph-cap small{display:block;font-weight:600;font-size:.88rem;color:#e3ecd4;margin-top:3px}
+.photo-hero .ph-num{position:absolute;top:12px;left:12px;background:rgba(10,20,12,.72);color:#fff;font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.1em;padding:5px 11px;border-radius:99px}
+.light-chip{display:inline-flex;gap:7px;align-items:center;background:var(--amber-soft);color:var(--gold-dark);font-weight:700;font-size:.88rem;border-radius:99px;padding:8px 14px;margin:0 0 14px}
+.q-title{font-size:1.9rem!important;margin-bottom:6px!important}
+.q-sub{color:var(--ink-faint);font-size:.95rem;margin:0 0 20px!important}
+.pills{display:grid;gap:10px}
+.pills span{width:100%;min-height:64px;border-radius:16px;font-size:1.05rem;padding:14px 18px;border-width:1.5px;background:var(--bg-raise)}
+#weekPills{grid-template-columns:repeat(4,1fr)}
+#weekPills span{justify-content:center;font-size:1.25rem;font-weight:800;padding:14px 4px}
+#weekPills span small{display:block;font-size:.65rem;font-weight:600;color:var(--ink-faint);text-align:center}
+.pills input:checked+span{box-shadow:0 8px 20px rgba(23,61,35,.3)}
+.pistil-bar{display:inline-block;width:54px;height:13px;border-radius:99px;margin-right:12px;border:1px solid var(--line-strong);vertical-align:-1px;flex:none}
+.verdict-badge{font-size:2.25rem;padding:26px 16px;border-radius:18px}
+.verdict-badge .vicon{font-size:1.6rem}
+#verdictText{font-size:1.02rem}
+details.why{border-top:1px solid var(--line);margin-top:14px;padding-top:6px}
+details.why summary{cursor:pointer;font-weight:700;color:var(--green);min-height:44px;display:flex;align-items:center;list-style:none}
+details.why summary::-webkit-details-marker{display:none}
+details.why summary::after{content:"▾";margin-left:8px}
+details.why[open] summary::after{content:"▴"}
+.action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-row .btn{margin-top:0!important}
+.ref-card{border:none;border-radius:20px}
+.ref-card img{height:260px}
+.j-entry{border:none;box-shadow:var(--shadow);border-radius:16px}
+.age-one{font-size:1.05rem;text-align:center}
+.home-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.home-nav .btn{margin-top:0;font-size:1rem;white-space:nowrap;padding:14px 8px}
+.q-img{width:100%;height:190px;object-fit:cover;border-radius:16px;margin-top:18px}
 
-      /* ---------- Progress ---------- */
-      .progress-label { font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin: 0 0 8px; }
-      .progress-bar { display: flex; gap: 6px; margin: 0 0 20px; }
-      .progress-bar i { flex: 1; height: 8px; border-radius: 99px; background: var(--green-soft); border: 1px solid var(--line); }
-      .progress-bar i.on { background: var(--green); border-color: var(--green); }
+/* ===== v3.1 professional polish ===== */
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.45em;flex:none}
+.step-tile .sic{font-size:1.9rem}.step-tile .sic .ic{margin:0}
+.sic-green{color:var(--green)}.sic-gold{color:var(--amber)}.sic-amber{color:var(--amber-solid)}
+@keyframes screenIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.screen.active{animation:screenIn .28s ease both}
+.btn{transition:transform .12s ease,box-shadow .12s ease}
+.btn:active{transform:scale(.985)}
+.pills span{transition:transform .12s ease,background .15s ease,color .15s ease}
+.pills label:active span{transform:scale(.98)}
+.hero img,.photo-hero img,.q-img,.ref-card img{animation:rise .5s ease both}
+.cam-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;color:#fff;font-weight:800;font-size:1.05rem;text-shadow:0 1px 8px rgba(0,0,0,.8);z-index:3}
+.cam-top button{width:44px;height:44px;border-radius:50%;border:none;background:rgba(10,20,12,.55);color:#fff;font-size:1.05rem;cursor:pointer}
+.guide-label{top:58px}
+.processing{position:absolute;inset:0;background:rgba(12,20,12,.55);color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-weight:700;border-radius:20px;z-index:5}
+#screen-photo .card{position:relative}
+.spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,80px);background:var(--green-deep);color:#f4f1e6;font-weight:700;padding:13px 22px;border-radius:99px;box-shadow:var(--shadow);opacity:0;transition:all .3s ease;z-index:80;pointer-events:none;max-width:90vw;text-align:center}
+@media (prefers-color-scheme:dark){.toast{background:#e9efdf;color:#14210f}}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.conf-pill{display:inline-block;background:var(--green-soft);color:var(--green-deep);font-weight:800;border-radius:99px;padding:4px 13px;margin-right:8px;font-size:.85rem}
+.ref-card{position:relative}
+.ref-card .stage-chip{position:absolute;top:12px;left:12px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35);margin:0}
+.signal .sig-ic{color:var(--green);font-weight:800}
+.quality-dots{letter-spacing:3px;color:var(--amber);font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.screen.active,.hero img,.photo-hero img,.q-img,.ref-card img{animation:none}.spinner{animation-duration:1.6s}}
 
-      /* ---------- Photo step ---------- */
-      .instruction {
-        font-size: 1.05rem; line-height: 1.5; font-weight: 600; color: var(--ink);
-        background: var(--green-soft); border: 1px solid var(--line-strong);
-        border-radius: 10px; padding: 13px 15px; margin: 0 0 18px;
-      }
-      .preview-wrap { display: none; margin: 0 0 16px; }
-      .preview-wrap.show { display: block; }
-      .preview-wrap img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-      .photo-read { display: none; font-size: 0.94rem; color: var(--ink-soft); background: var(--bg-raise); border: 1px solid var(--line); border-radius: 9px; padding: 10px 13px; margin: 0 0 16px; }
-      .photo-read.show { display: block; }
-      .photo-read strong { color: var(--ink); }
-      .sample-row { margin-top: 14px; font-size: 0.88rem; color: var(--ink-faint); text-align: center; }
-      .sample-row button { background: none; border: none; color: var(--green); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; min-height: 36px; font-size: 0.88rem; }
+.camera-card{border-radius:24px}
+.viewfinder{border-radius:24px 24px 0 0}
+.guide{inset:20% 7% 8%}
+.guide.round{inset:20% 12% 11%}
+.guide-label{top:64px;font-size:.92rem}
+.cam-controls{padding-top:18px}
 
-      /* ---------- Questions ---------- */
-      .field { margin-bottom: 24px; }
-      .field:last-of-type { margin-bottom: 8px; }
-      .field .flabel { display: block; font-weight: 700; font-size: 1.02rem; margin-bottom: 4px; }
-      .field .hint { font-size: 0.86rem; color: var(--ink-faint); margin: 0 0 10px; }
-      .stepper { display: grid; grid-template-columns: 60px 1fr 60px; gap: 10px; align-items: stretch; }
-      .stepper button {
-        border: 1px solid var(--line-strong); background: var(--bg-raise); color: var(--ink);
-        border-radius: 10px; font-size: 1.5rem; font-weight: 700; cursor: pointer; min-height: 56px; line-height: 1;
-      }
-      .stepper .week-val {
-        display: flex; align-items: center; justify-content: center; gap: 8px;
-        border: 1px solid var(--line); border-radius: 10px; background: var(--green-soft);
-        font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 1.3rem; color: var(--green-deep);
-      }
-      .stepper .week-val small { font-size: 0.8rem; color: var(--ink-soft); font-family: "Archivo", sans-serif; font-weight: 600; }
-      .seg { display: flex; flex-wrap: wrap; gap: 8px; }
-      .seg button {
-        border: 1px solid var(--line-strong); background: var(--bg-raise); color: var(--ink);
-        border-radius: 99px; padding: 10px 16px; cursor: pointer; font-weight: 600; font-size: 0.95rem; min-height: 48px;
-      }
-      .seg button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
-      @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #0e150c; } }
+/* ===== Genesis Cultivator brand ===== */
+.brand-emblem{width:58px;height:58px;border-radius:50%;flex:none;box-shadow:0 6px 18px rgba(20,35,18,.35);border:2px solid #c9a86a}
+.brand .tag{letter-spacing:.1em;text-transform:none;font-size:.78rem;color:var(--amber);font-weight:600}
+.brand-line{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;color:var(--ink-soft);font-size:.9rem}
+.brand-line img{width:34px;height:34px;border-radius:50%;border:1.5px solid #c9a86a}
+.genesis-banner{border-radius:20px;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow)}
+.genesis-banner img{width:100%;height:120px;object-fit:cover;object-position:center 42%}
+.symbol-strip{display:flex;gap:8px;margin-bottom:16px}
+.symbol{flex:1;background:var(--panel);border-radius:14px;box-shadow:var(--shadow);padding:11px 2px 8px;text-align:center;color:var(--amber)}
+.symbol svg{width:26px;height:26px}
+.symbol span{display:block;font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px}
+.step-tile{border-top:3px solid #c9a86a}
+.hero{border:2px solid rgba(201,168,106,.55)}
 
-      /* ---------- Results ---------- */
-      .verdict-badge {
-        font-size: 1.9rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15;
-        padding: 16px 18px; border-radius: 12px; text-align: center; margin-bottom: 16px;
-      }
-      .v1 { background: var(--green-soft); color: var(--green-deep); }
-      .v2 { background: #eef0d2; color: #5c6116; }
-      .v3 { background: var(--amber-soft); color: var(--gold); }
-      .v4 { background: var(--amber-soft); color: var(--amber); border: 2px solid var(--amber); }
-      .v5 { background: var(--rust-soft); color: var(--rust); }
-      @media (prefers-color-scheme: dark) { .v2 { background: #2e3312; color: #cdd47a; } }
-      .advice {
-        border: 1px solid var(--line-strong); border-left: 5px solid var(--amber);
-        background: var(--bg-raise); border-radius: 10px; padding: 13px 15px;
-        font-size: 1rem; color: var(--ink); margin: 0 0 6px; font-weight: 600;
-      }
-      .conf { font-family: "IBM Plex Mono", monospace; font-size: 0.8rem; color: var(--ink-faint); display: block; margin-top: 10px; }
-      .meter { height: 12px; border-radius: 99px; background: var(--green-soft); overflow: hidden; margin: 16px 0 6px; }
-      .meter i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7d9b6a, #c9a227 55%, var(--amber) 78%, var(--rust)); transition: width .6s ease; }
-      .meter-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--ink-faint); font-family: "IBM Plex Mono", monospace; }
-      .reasons { margin: 14px 0 4px; padding: 0; list-style: none; }
-      .reasons li { padding: 9px 0 9px 26px; position: relative; border-top: 1px solid var(--line); font-size: 0.96rem; color: var(--ink-soft); }
-      .reasons li::before { content: ""; position: absolute; left: 2px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
-      .reasons li.warn::before { background: var(--rust); }
-      .reasons li strong { color: var(--ink); }
-      .saved-note { display: none; color: var(--green); font-weight: 700; text-align: center; margin: 10px 0 0; }
-      .saved-note.show { display: block; }
+/* ===== verdict seal + field guide v3.3 ===== */
+.verdict-seal{display:flex;justify-content:center;margin:2px 0 -34px;position:relative;z-index:2}
+.verdict-seal img{width:86px;height:86px;border-radius:50%;border:3px solid #c9a86a;box-shadow:0 10px 26px rgba(20,35,18,.4);background:#0d1a12}
+.verdict-badge{padding-top:48px;border:2px solid rgba(201,168,106,.75);box-shadow:inset 0 0 0 4px rgba(255,255,255,.14),0 16px 36px rgba(160,105,10,.28)}
+.action-row .btn{font-size:.98rem;white-space:nowrap;padding:14px 6px}
+.guide-card{margin-bottom:16px}
+.guide-lede{color:var(--ink-soft);margin:0 0 18px}
+.stage-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stage .dot{display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 8px;border:2px solid var(--line-strong)}
+.dot-clear{background:radial-gradient(circle at 35% 32%,#ffffff,#cfe0e4 70%)}
+.dot-cloudy{background:radial-gradient(circle at 35% 32%,#ffffff,#e8e2cf 75%)}
+.dot-mix{background:conic-gradient(from 210deg,#e8e2cf 0 72%,#d98a1f 72% 100%)}
+.dot-amber{background:radial-gradient(circle at 35% 32%,#f2b04a,#b45309 78%)}
+.stage b{display:block;font-size:.86rem;line-height:1.25}
+.stage span{display:block;font-size:.74rem;color:var(--ink-faint);margin-top:3px;line-height:1.3}
+.stage-peak b{color:var(--gold-dark)}
+.stage-peak .dot{border-color:#c9a86a;box-shadow:0 0 0 4px var(--amber-soft)}
+.scale-track{height:8px;border-radius:99px;background:linear-gradient(90deg,#b9cdd2,#e8e2cf 38%,#e0a32e 72%,#b45309);margin:16px 6px 2px}
+.pistil-track{height:16px;border-radius:99px;background:linear-gradient(90deg,#f4f1e6,#e5cfa8 45%,#c47b2a 78%,#8a4d12);border:1px solid var(--line-strong)}
+.pistil-marks{display:flex;justify-content:space-between;margin-top:9px;font-size:.86rem;font-weight:700}
+.pistil-marks span{text-align:center}.pistil-marks span:first-child{text-align:left}.pistil-marks span:last-child{text-align:right}
+.pistil-marks small{color:var(--ink-faint);font-weight:600}
+.week-rows{display:grid;gap:13px;margin:6px 0 14px}
+.week-row{display:grid;grid-template-columns:118px 1fr;gap:4px 12px;align-items:center;font-size:.92rem}
+.week-row b{font-size:.9rem}
+.week-row>span:last-child{grid-column:2;color:var(--ink-soft);font-size:.86rem}
+.week-bar{height:10px;border-radius:99px;background:var(--green-soft);overflow:hidden}
+.week-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),#e0a32e)}
+.week-bar.peak i{background:linear-gradient(90deg,#e0a32e,#b45309)}
+.guide-note{color:var(--ink-soft);font-size:.92rem}
+.ref-body{padding:16px 18px 18px}.ref-body h3{margin:0 0 5px}.ref-body p{margin:0;color:var(--ink-soft)}
 
-      /* ---------- Journal & reference ---------- */
-      .journal-empty { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 22px; color: var(--ink-soft); text-align: center; background: var(--bg-raise); }
-      .journal-list { display: grid; gap: 12px; }
-      .j-entry { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 10px 10px; }
-      .j-entry .thumbs-row { display: flex; gap: 5px; flex-wrap: wrap; max-width: 160px; }
-      .j-entry .thumbs-row img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
-      .j-entry .j-noimg { width: 50px; height: 50px; border-radius: 8px; background: var(--green-soft); display: flex; align-items: center; justify-content: center; font-family: "IBM Plex Mono", monospace; color: var(--green); font-size: 0.6rem; text-align: center; padding: 3px; }
-      .j-entry h3 { margin: 0; font-size: 0.98rem; }
-      .j-entry p { margin: 2px 0 0; font-size: 0.85rem; color: var(--ink-soft); }
-      .j-entry .j-verdict { font-weight: 800; font-size: 0.9rem; }
-      .j-entry .j-date { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--ink-faint); }
-      .copied { font-size: 0.88rem; color: var(--green); font-weight: 700; display: none; }
-      .copied.show { display: inline; }
-      .ref-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); margin-bottom: 16px; }
-      .ref-card img { width: 100%; height: 190px; object-fit: cover; }
-      .ref-card .body { padding: 14px 16px 16px; }
-      .ref-card h3 { margin: 0 0 5px; font-size: 1.05rem; }
-      .ref-card p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
-      .stage-chip { display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; margin-bottom: 8px; font-weight: 600; }
-      .chip-wait { background: var(--green-soft); color: var(--green-deep); }
-      .chip-window { background: var(--amber-soft); color: var(--gold); }
-      .chip-late { background: var(--rust-soft); color: var(--rust); }
+/* ===== ripeness verdict badge v3.4 ===== */
+.verdict-badge{text-align:center;padding:52px 20px 20px}
+.v-eyebrow{display:block;font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+.v-title{display:block;font-size:2.15rem;font-weight:800;line-height:1.12;letter-spacing:-.01em}
+.v-title .vicon{font-size:1.5rem;margin-right:10px;vertical-align:2px}
+.v-sub{display:block;font-size:1.02rem;font-weight:600;opacity:.92;margin-top:9px;line-height:1.4}
+.v-scale{display:block;margin-top:18px}
+.v-track{position:relative;display:block;height:12px;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,.55) 45%,rgba(255,255,255,.35));box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+.v-peakzone{position:absolute;top:-3px;bottom:-3px;left:70%;width:18%;border:2px solid currentColor;border-radius:8px;opacity:.85}
+.v-marker{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid #173d23;transform:translate(-50%,-50%);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.v-scale-labels{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;opacity:.8;margin-top:9px;padding:0 2px}
+.v-window{background:linear-gradient(150deg,#1d4d2a 0%,#245c36 55%,#7a5a12 130%);color:#fdf6e0;border:2px solid #c9a86a;box-shadow:inset 0 0 0 4px rgba(201,168,106,.25),0 18px 40px rgba(23,61,35,.4)}
+.v-window .v-sub{color:#f3d98b}
+.v-past{background:linear-gradient(150deg,#7c2d12,#9a3412);color:#fff1e6;border:2px solid #c9a86a}
+.v-not{background:linear-gradient(150deg,var(--green-soft),#dfe8d2);color:var(--green-deep)}
+.v-close{background:linear-gradient(150deg,#eef0d8,#f3e3b3);color:var(--gold-dark)}
+.v-check{background:var(--amber-soft);color:var(--gold-dark);border:2px dashed var(--amber)}
+@media (prefers-color-scheme:dark){
+  .v-not{background:linear-gradient(150deg,#22331d,#2b4023);color:#e9efdf}
+  .v-close{background:linear-gradient(150deg,#33351c,#4a3d16);color:#f3d98b}
+}
+.meter-wrap{display:none}
 
-      /* ---------- Disclaimer modal ---------- */
-      .modal-overlay {
-        display: none; position: fixed; inset: 0; background: rgba(10, 16, 8, 0.62);
-        padding: 18px; z-index: 50; align-items: center; justify-content: center;
-      }
-      .modal-overlay.show { display: flex; }
-      .modal {
-        background: var(--panel); color: var(--ink); border-radius: var(--radius); border: 1px solid var(--line);
-        max-width: 560px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 24px 22px; box-shadow: var(--shadow);
-      }
-      .modal h2 { margin: 0 0 10px; font-size: 1.3rem; }
-      .modal p { color: var(--ink-soft); font-size: 0.95rem; }
-      .disclaimer-text { font-size: 0.95rem; color: var(--ink-soft); }
-      .start-links { margin-top: 14px; display: grid; gap: 4px; justify-items: center; }
-      @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
-    </style>
-  </head>
-  <body>
-    <main class="wrap">
+/* ===== one-screen layout v3.5 ===== */
+.wrap{padding-top:14px;padding-bottom:18px}
+.hero img{height:238px}
+.brand{margin-bottom:10px}
+.step-tile{padding:10px 6px 8px}
+.steps-strip{margin-bottom:12px}
+.card{padding:18px}
+.btn{min-height:56px}
+.photo-hero img{height:205px}
+.q-img{height:132px;margin-top:14px}
+.pills span{min-height:56px;padding:12px 16px}
+.q-title{font-size:1.7rem!important}
+.q-sub{margin-bottom:14px!important}
+.genesis-banner img{height:84px}
+.guide-drop{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+.guide-drop>summary{cursor:pointer;font-weight:800;color:var(--green);padding:16px 18px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+.guide-drop>summary::-webkit-details-marker{display:none}
+.guide-drop>summary::after{content:"▾";color:var(--amber)}
+.guide-drop[open]>summary::after{content:"▴"}
+.guide-drop .card,.guide-drop .ref-card{box-shadow:none;margin:0 12px 12px}
+#screen-results .card{padding:14px 16px 16px}
+.result-hero img{height:118px}
+.result-hero{margin-bottom:0}
+.verdict-seal{margin:-30px 0 -30px}
+.verdict-seal img{width:64px;height:64px}
+.verdict-badge{padding:40px 16px 14px}
+.v-title{font-size:1.85rem}
+.v-sub{margin-top:6px;font-size:.96rem}
+.v-scale{margin-top:12px}
+#verdictText{display:none}
+.advice{margin:12px 0 10px;padding:12px 14px;font-size:.98rem}
+.conf{font-size:.88rem}
+details.why summary{min-height:40px}
+.name-input{min-height:50px}
+#screen-results .btn{min-height:52px;margin-top:8px}
+.brand-line{margin-top:10px}
+.brand-line img{width:26px;height:26px}
 
-      <!-- ================= SCREEN 0 · AGE GATE ================= -->
-      <section class="screen active" id="screen-age">
-        <div class="card">
-          <h1>Harvest Ready is for adults only. You must be 21 or older to use this app.</h1>
-          <p class="disclaimer-text" id="ageDisclaimer">Educational use only. Harvest Ready gives an estimate of harvest readiness from photos and your own inputs. It is not medical advice, and it does not diagnose, treat, or guarantee anything about your plants. A phone photo cannot reliably read trichomes. For a trichome check, use a 30x–60x loupe or macro lens. Treat every verdict as a guide, not a definite answer. Check your local laws before growing. In Ohio, home growing is limited to 6 plants per adult and 12 per household, at your primary residence, out of public view, and only if you are 21 or older. Laws change and differ by state — this app does not sell cannabis, seeds, or growing supplies, and does not help you buy them. Your photos and journal stay on your device unless you choose to share them.</p>
-          <button type="button" class="btn" id="btnAgeYes">I am 21 or older — Continue</button>
-          <button type="button" class="btn ghost" id="btnAgeNo">I am under 21 — Exit</button>
-        </div>
-      </section>
+.result-hero img{height:88px}
+.v-title{font-size:1.7rem}
+.saved-note{display:none!important}
+.genesis-banner img{height:64px}
+.stage .dot{width:38px;height:38px}
+.guide-card{padding:16px 18px}
+#btnRefStart{margin-bottom:10px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="sr-only" role="status" aria-live="polite" id="liveRegion"></div>
+<section class="screen active" id="screen-age" aria-labelledby="ageTitle">
+  <div class="brand">
+    <img class="brand-emblem" src="brand/genesis-emblem.webp" alt="The Genesis Cultivator emblem — seedling, cross and roots over a fossil" />
+    <div><div class="name">HARVEST READY</div><div class="tag">by The Genesis Cultivator</div></div>
+  </div>
+  <div class="hero"><img src="samples/sample_1.webp" alt="" style="object-position:center 62%" />
+    <div class="cap">Is it ready to harvest?<small>Photos, a loupe check, and an honest answer.</small></div></div>
+  <div class="card">
+    <h1 id="ageTitle" tabindex="-1" class="center">Adults only · 21+</h1>
+    <p class="age-one">Photo in. Honest harvest answer out.<br>Everything stays on your phone.</p>
+    <button type="button" class="btn" id="btnAgeYes">I’m 21+ — Enter</button>
+    <button type="button" class="btn ghost" id="btnAgeNo">Under 21 — Exit</button>
+    <div class="start-links"><button type="button" class="text-btn" id="btnDisclaimerAge">Read the full disclaimer</button></div>
+  </div>
+</section>
 
-      <!-- ================= EXIT (UNDER 21) ================= -->
-      <section class="screen" id="screen-exit">
-        <div class="card center">
-          <h2>Sorry — adults only</h2>
-          <p>Harvest Ready is for people 21 or older. Please close this page.</p>
-        </div>
-      </section>
+<section class="screen" id="screen-exit" aria-labelledby="exitTitle">
+  <div class="card center">
+    <h2 id="exitTitle" tabindex="-1">Sorry — adults only</h2>
+    <p>Harvest Ready is for people 21 or older. Please close this app.</p>
+    <button type="button" class="btn quiet" id="btnAgeMistake">I tapped by mistake</button>
+  </div>
+</section>
 
-      <!-- ================= SCREEN 1 · START ================= -->
-      <section class="screen" id="screen-start">
-        <div class="card">
-          <h2>Ready to check your plant?</h2>
-          <p>Take three photos and answer a few quick questions. We&rsquo;ll give you a harvest-window read and simple advice.</p>
-          <button type="button" class="btn" id="btnStart">Start check</button>
-          <button type="button" class="btn quiet" id="btnMyChecks">My checks</button>
-          <div class="start-links">
-            <button type="button" class="text-btn" id="btnRefOpen">How to read trichomes &amp; pistils</button>
-            <button type="button" class="text-btn" id="btnDisclaimerStart">View disclaimer</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= SCREENS 2–4 · PHOTOS ================= -->
-      <section class="screen" id="screen-photo">
-        <div class="back-row"><button type="button" class="text-btn" id="btnPhotoBack">&larr; Back</button></div>
-        <div class="card">
-          <p class="progress-label" id="photoProgress">Photo 1 of 3</p>
-          <div class="progress-bar" aria-hidden="true"><i id="pseg1"></i><i id="pseg2"></i><i id="pseg3"></i></div>
-          <h2 id="photoTitle">Trichomes (close-up)</h2>
-          <p class="instruction" id="photoInstruction">Get as close as you can to the frost. Fill the frame with the white/cloudy heads. Side light helps.</p>
-
-          <div class="preview-wrap" id="photoPreviewWrap"><img id="photoPreview" alt="Your photo for this step" /></div>
-          <p class="photo-read" id="photoRead"></p>
-
-          <div id="photoActions">
-            <button type="button" class="btn" id="btnTakePhoto">Take photo</button>
-            <button type="button" class="btn ghost" id="btnGallery">Choose from gallery</button>
-            <div class="sample-row" id="sampleRow"></div>
-            <div class="center"><button type="button" class="text-btn" id="btnSkipPhoto">Skip this photo</button></div>
-          </div>
-
-          <div id="photoNext" hidden>
-            <button type="button" class="btn" id="btnPhotoNext">Next</button>
-            <div class="center"><button type="button" class="text-btn" id="btnRetake">Retake photo</button></div>
-          </div>
-
-          <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden />
-          <input type="file" id="fileGallery" accept="image/*" hidden />
-        </div>
-      </section>
-
-      <!-- ================= SCREEN 5 · QUICK QUESTIONS ================= -->
-      <section class="screen" id="screen-questions">
-        <div class="back-row"><button type="button" class="text-btn" id="btnQuestionsBack">&larr; Back</button></div>
-        <div class="card">
-          <h2>A few quick details</h2>
-
-          <div class="field">
-            <span class="flabel" id="weekLabel">How many weeks into flower are you?</span>
-            <p class="hint">Count from the flip to 12/12 (or first pistils outdoors).</p>
-            <div class="stepper" role="group" aria-labelledby="weekLabel">
-              <button type="button" id="weekMinus" aria-label="One week less">&minus;</button>
-              <div class="week-val"><span id="weekVal">7</span><small>weeks</small></div>
-              <button type="button" id="weekPlus" aria-label="One week more">+</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="flabel" id="pistilLabel">About how many pistils have turned brown or orange?</span>
-            <div class="seg" role="group" aria-labelledby="pistilLabel" id="pistilSeg">
-              <button type="button" data-val="10" data-label="Mostly white" aria-pressed="false">Mostly white</button>
-              <button type="button" data-val="50" data-label="About half" aria-pressed="false">About half</button>
-              <button type="button" data-val="75" data-label="Mostly brown" aria-pressed="false">Mostly brown</button>
-              <button type="button" data-val="95" data-label="Almost all brown" aria-pressed="false">Almost all brown</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <span class="flabel" id="loupeLabel">Have you checked the trichomes with a loupe or microscope?</span>
-            <div class="seg" role="group" aria-labelledby="loupeLabel" id="loupeSeg">
-              <button type="button" data-val="clear" aria-pressed="false">Mostly clear</button>
-              <button type="button" data-val="cloudy" aria-pressed="false">Mostly cloudy</button>
-              <button type="button" data-val="mix" aria-pressed="false">Cloudy + some amber</button>
-              <button type="button" data-val="amber" aria-pressed="false">Mostly amber</button>
-              <button type="button" data-val="unknown" aria-pressed="false">Not checked</button>
-            </div>
-          </div>
-
-          <button type="button" class="btn" id="btnResults" disabled>Get my results</button>
-        </div>
-      </section>
-
-      <!-- ================= SCREEN 6 · RESULTS ================= -->
-      <section class="screen" id="screen-results">
-        <div class="card">
-          <div class="verdict-badge v3" id="verdictBadge">Check trichomes now</div>
-          <p id="verdictText"></p>
-          <p class="advice" id="adviceText"></p>
-          <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
-          <div class="meter-labels"><span>NOT YET</span><span>CLOSE</span><span>WINDOW</span><span>PAST PEAK</span></div>
-          <span class="conf" id="confText"></span>
-          <ul class="reasons" id="reasons"></ul>
-          <div style="margin-top:18px">
-            <button type="button" class="btn" id="btnSave">Save this check</button>
-            <p class="saved-note" id="savedNote">Saved to My checks.</p>
-            <button type="button" class="btn ghost" id="btnAnother">Check another plant</button>
-            <button type="button" class="btn quiet" id="btnMyChecks2" hidden>My checks</button>
-            <div class="center"><button type="button" class="text-btn" id="btnDisclaimerResults">View disclaimer</button></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= MY CHECKS (JOURNAL) ================= -->
-      <section class="screen" id="screen-journal">
-        <div class="back-row"><button type="button" class="text-btn" id="btnJournalBack">&larr; Back</button></div>
-        <div class="card">
-          <h2>My checks</h2>
-          <p>Checks you&rsquo;ve saved, so you can watch a plant move through the window across the week instead of guessing from memory. Saved on this device, so your checks are still here when you come back.</p>
-          <div class="journal-empty" id="journalEmpty">No checks saved yet. Run a check and tap &ldquo;Save this check.&rdquo;</div>
-          <div class="journal-list" id="journalList"></div>
-          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center">
-            <button type="button" class="btn ghost" id="btnCopy" disabled style="width:auto">Copy journal summary</button>
-            <button type="button" class="btn ghost" id="btnClearJournal" disabled style="width:auto">Clear journal</button>
-            <span class="copied" id="copiedMsg">Copied — paste it into your grow journal.</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= REFERENCE ================= -->
-      <section class="screen" id="screen-ref">
-        <div class="back-row"><button type="button" class="text-btn" id="btnRefBack">&larr; Back</button></div>
-        <div class="card" style="margin-bottom:16px">
-          <h2>Read the trichomes — the real test</h2>
-          <p>Pistils and calendars get you into the neighbourhood; trichomes give you the address. Under a 30–60&times; loupe, the resin glands on the <em>buds</em> (not the sugar leaves, which ripen early) move through clear, cloudy, then amber. Most growers harvest when most heads are cloudy with some amber.</p>
-        </div>
-        <article class="ref-card">
-          <img src="samples/sample_1.webp" alt="Macro photo of clear, glassy trichomes standing on a green calyx — the not-ready stage" />
-          <div class="body">
-            <span class="stage-chip chip-wait">Wait</span>
-            <h3>Clear, turning cloudy</h3>
-            <p>Heads look like glass or clear plastic. The plant is still building potency — harvesting now costs you weight and strength. When most heads turn milky-white and opaque, you&rsquo;re entering the window.</p>
-          </div>
-        </article>
-        <article class="ref-card">
-          <img src="samples/sample_2.webp" alt="Macro photo of cloudy, milky trichome heads with a few turning amber — peak harvest stage" />
-          <div class="body">
-            <span class="stage-chip chip-window">Harvest window</span>
-            <h3>Cloudy with some amber</h3>
-            <p>Mostly milky heads with roughly 10–30% turned amber is the classic peak-harvest picture — full strength with the strain&rsquo;s character intact. More amber than that trades brightness for a heavier, sleepier effect.</p>
-          </div>
-        </article>
-        <div class="card" style="margin-bottom:16px">
-          <h2>Read the pistils — the phone-friendly signal</h2>
-          <p>Young buds push out fresh white pistils that stand straight up; as the bud ripens they darken to orange and brown and curl back into the swollen calyxes. One caution: a bud can throw a late flush of new white pistils (often from heat or light stress), so judge the majority, not the newest hairs.</p>
-        </div>
-        <article class="ref-card">
-          <img src="samples/sample_3.jpg" alt="A young cannabis bud with long white pistils standing straight out — weeks from harvest" />
-          <div class="body">
-            <span class="stage-chip chip-wait">Early flower</span>
-            <h3>White &amp; standing up</h3>
-            <p>Pistils are white or cream and reach outward, calyxes are small, and the bud is still mostly leaf. This plant has weeks to go.</p>
-          </div>
-        </article>
-        <article class="ref-card">
-          <img src="samples/sample_4.jpg" alt="A ripe cannabis bud with orange pistils curled into swollen, frosty calyxes" />
-          <div class="body">
-            <span class="stage-chip chip-window">Late flower</span>
-            <h3>Orange &amp; curled in</h3>
-            <p>Most pistils have darkened and pulled in, calyxes are fat and stacked, and the fan leaves are fading. Somewhere around 70–90% browned pistils is when most strains enter the window — confirm with the loupe.</p>
-          </div>
-        </article>
-        <p style="font-size:0.8rem; color:var(--ink-faint)">Reference photos: ripe bud via Herbie&rsquo;s Head Shop; young bud via Overgrow; clear trichomes via Essential &amp; Pure; cloudy/amber trichomes via Dutchie.</p>
-      </section>
-
-    </main>
-
-    <!-- ================= DISCLAIMER MODAL ================= -->
-    <div class="modal-overlay" id="disclaimerModal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
-      <div class="modal">
-        <h2 id="disclaimerTitle">Disclaimer</h2>
-        <p class="disclaimer-text" id="modalDisclaimer"></p>
-        <button type="button" class="btn" id="btnDisclaimerClose">Close</button>
-      </div>
+<section class="screen" id="screen-home" aria-labelledby="homeTitle">
+  <div class="brand">
+    <img class="brand-emblem" src="brand/genesis-emblem.webp" alt="The Genesis Cultivator emblem — seedling, cross and roots over a fossil" />
+    <div><div class="name">HARVEST READY</div><div class="tag">by The Genesis Cultivator</div></div>
+  </div>
+  <div class="resume" id="resumeBox">
+    <p id="resumeText">You have a check in progress.</p>
+    <div class="row"><button type="button" class="btn" id="btnResume">Resume check</button>
+    <button type="button" class="btn quiet" id="btnDiscardDraft">Discard</button></div>
+  </div>
+  <div class="hero"><img src="samples/sample_4.jpg" alt="A ripe cannabis bud with orange pistils curled into frosty calyxes" style="object-position:center 38%" />
+    <div class="cap">Ready to harvest?<small><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></svg>White light · grow lights off</small></div></div>
+  <button type="button" class="last-check" id="lastCheck" aria-label="Open your last check"></button>
+  <div class="steps-strip" aria-label="How it works">
+    <div class="step-tile"><span class="sic sic-green"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><b>3 photos</b><span>or skip</span></div>
+    <div class="step-tile"><span class="sic sic-gold"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><circle cx="10.5" cy="10.5" r="2.2" fill="currentColor" stroke="none"/></svg></span><b>Loupe</b><span>if you have one</span></div>
+    <div class="step-tile"><span class="sic sic-amber"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l7 9-7 9-7-9z"/></svg></span><b>Verdict</b><span>in a minute</span></div>
+  </div>
+  <div class="card">
+    <h2 id="homeTitle" tabindex="-1" class="sr-only">Harvest Ready home</h2>
+    <button type="button" class="btn" id="btnStart"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Check my plant</button>
+    <div class="home-nav">
+      <button type="button" class="btn quiet" id="btnMyChecks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>My checks</button>
+      <button type="button" class="btn quiet" id="btnRefOpen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 11 4.5 20 4c.5 9-5 15-14 15"/><path d="M5 19c2-6 6-10 11-12"/></svg>Field guide</button>
     </div>
+    <div class="start-links">
+      <button type="button" class="text-btn" id="btnDisclaimerHome">Disclaimer · 21+</button>
+    </div>
+  </div>
+  <p class="footer-note">Harvest Ready v3.5 · by The Genesis Cultivator<br>Growing Faith · Exploring Creation</p>
+</section>
 
-    <canvas id="sampleCanvas" width="160" height="160" hidden></canvas>
+<section class="screen" id="screen-photo" aria-labelledby="photoTitle">
+  <div class="back-row"><button type="button" class="text-btn" id="btnPhotoBack">&larr; Back</button></div>
+  <div class="card">
+    <div class="progress-bar" aria-hidden="true"><i id="pseg1"></i><i id="pseg2"></i><i id="pseg3"></i></div>
+    <h2 id="photoTitle" tabindex="-1" class="sr-only">Bud close-up</h2>
+    <p class="progress-label sr-only" id="photoProgress">Photo 1 of 3</p>
+    <div class="photo-hero" id="exampleRow">
+      <img id="exampleImg" src="" alt="" />
+      <span class="ph-num" id="photoNum">1 / 3</span>
+      <div class="ph-cap"><span id="photoHeroTitle">Bud close-up</span><small id="photoInstruction"></small></div>
+    </div>
+    <span class="light-chip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></svg>White light · grow lights off</span>
+    <p class="sr-only" id="exampleText"></p>
+    <div class="alert" id="photoAlert" role="alert"></div>
+    <div class="preview-wrap" id="photoPreviewWrap"><img id="photoPreview" alt="Your photo for this step" /><div class="crop-guide" aria-hidden="true"></div><div class="crop-label">Centre area is what we read</div></div>
+    <p class="photo-read" id="photoRead"></p>
+    <div id="photoActions">
+      <button type="button" class="btn" id="btnTakePhoto"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Take photo</button>
+      <button type="button" class="btn ghost" id="btnGallery"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>From gallery</button>
+      <div class="center"><button type="button" class="text-btn" id="btnSkipPhoto">Skip →</button></div>
+    </div>
+    <div id="photoNext" hidden>
+      <button type="button" class="btn" id="btnPhotoNext">Looks good → Next</button>
+      <button type="button" class="btn ghost" id="btnRetake">Retake / choose another</button>
+      <div class="center"><button type="button" class="text-btn" id="btnRemovePhoto">Remove and skip</button></div>
+    </div>
+    <div class="processing" id="processing" hidden><span class="spinner" aria-hidden="true"></span>Reading photo…</div>
+    <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden />
+    <input type="file" id="fileGallery" accept="image/*" hidden />
+  </div>
+</section>
 
-    <script>
-      (function () {
-        "use strict";
-        var $ = function (id) { return document.getElementById(id); };
-        function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+<section class="screen" id="screen-camera" aria-labelledby="cameraTitle">
+  <div class="card camera-card">
+    <h2 id="cameraTitle" tabindex="-1" class="sr-only">Camera</h2>
+    <div class="viewfinder">
+      <video id="camVideo" playsinline muted autoplay></video>
+      <div class="guide" id="camGuide" aria-hidden="true"></div>
+      <div class="grid-lines" aria-hidden="true"></div><div class="focus-ring" id="focusRing" aria-hidden="true"></div><div class="cam-top"><span id="camStepTitle">Bud close-up</span><button type="button" id="btnCamX" aria-label="Close camera">✕</button></div><div class="guide-label" id="camGuideLabel">Fill the frame</div>
+    </div>
+    <div class="cam-controls">
+      <div class="alert" id="camAlert" role="alert"></div>
+      <div class="zoom-row" id="zoomRow"><span>Zoom</span><input type="range" id="zoomRange" aria-label="Camera zoom" /><span id="zoomVal"></span></div>
+      <div class="cam-row">
+        <div class="cam-side"><button type="button" id="btnCamGallery">Gallery</button></div>
+        <button type="button" class="shutter" id="btnCapture" aria-label="Take photo"></button>
+        <div class="cam-side"><button type="button" id="btnTorch" aria-pressed="false" hidden>Light</button></div>
+      </div>
+      <div class="center"><button type="button" class="text-btn" id="btnCamNative">Use phone camera app instead</button></div>
+    </div>
+  </div>
+</section>
 
-        var TRICH = { clear: 15, cloudy: 55, mix: 85, amber: 100 };
-        var LOUPE_LABEL = { unknown: "not checked", clear: "mostly clear", cloudy: "mostly cloudy", mix: "cloudy + some amber", amber: "mostly amber" };
+<section class="screen" id="screen-q1" aria-labelledby="q1Title">
+  <div class="back-row"><button type="button" class="text-btn" id="btnQ1Back">&larr; Back</button></div>
+  <div class="card">
+    <div class="progress-bar" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    <h2 id="q1Title" tabindex="-1" class="q-title">Weeks in flower?</h2>
+    <p class="q-sub">From the flip to 12/12. Most finish at 8–10.</p>
+    <fieldset class="field"><legend class="sr-only">Weeks into flower</legend>
+      <div class="pills" id="weekPills"></div></fieldset>
+    <img class="q-img" src="samples/sample_3.jpg" alt="" />
+  </div>
+</section>
 
-        var PHOTO_STEPS = [
-          {
-            key: "trich", title: "Trichomes (close-up)",
-            instruction: "Get as close as you can to the frost. Fill the frame with the white/cloudy heads. Side light helps.",
-            previewAlt: "Your trichome close-up photo",
-            samples: [
-              { label: "cloudy + amber", path: "samples/sample_2.webp" },
-              { label: "clear", path: "samples/sample_1.webp" }
-            ]
-          },
-          {
-            key: "plant", title: "Whole plant",
-            instruction: "Step back and show the whole plant or the main cola. We use this to see overall fade and finish.",
-            previewAlt: "Your whole plant photo",
-            samples: []
-          },
-          {
-            key: "calyx", title: "Bud close-up",
-            instruction: "Get close to a few calyxes so we can see the pistils (the little hairs).",
-            previewAlt: "Your bud close-up photo",
-            samples: [
-              { label: "ripe bud", path: "samples/sample_4.jpg" },
-              { label: "young bud", path: "samples/sample_3.jpg" }
-            ]
-          }
-        ];
+<section class="screen" id="screen-q2" aria-labelledby="q2Title">
+  <div class="back-row"><button type="button" class="text-btn" id="btnQ2Back">&larr; Back</button></div>
+  <div class="card">
+    <div class="progress-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
+    <h2 id="q2Title" tabindex="-1" class="q-title">Pistils turned?</h2>
+    <p class="q-sub">The little hairs, across several buds.</p>
+    <fieldset class="field"><legend class="sr-only">Pistils turned brown or orange</legend>
+      <div class="pills" id="pistilPills"></div></fieldset>
+    <img class="q-img" src="samples/sample_4.jpg" alt="" style="object-position:center 38%" />
+  </div>
+</section>
 
-        var state = null;
-        function freshState() {
-          return {
-            photos: { trich: null, plant: null, calyx: null },
-            skipped: { trich: false, plant: false, calyx: false },
-            photoIndex: 0,
-            week: 7,
-            pistilVal: null, pistilLabel: null,
-            loupe: null,
-            lastResult: null,
-            saved: false
-          };
+<section class="screen" id="screen-q3" aria-labelledby="q3Title">
+  <div class="back-row"><button type="button" class="text-btn" id="btnQ3Back">&larr; Back</button></div>
+  <div class="card">
+    <div class="progress-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <h2 id="q3Title" tabindex="-1" class="q-title">Loupe check?</h2>
+    <p class="q-sub">Trichomes on the buds — not sugar leaves.</p>
+    <fieldset class="field"><legend class="sr-only">Trichomes under a loupe</legend>
+      <div class="pills" id="loupePills"></div></fieldset>
+    <img class="q-img" src="samples/sample_1.webp" alt="" style="object-position:center 62%" />
+    <p class="need" id="needText" hidden></p>
+    <button type="button" class="btn" id="btnResults" hidden>Get my result</button>
+  </div>
+</section>
+
+<section class="screen" id="screen-results" aria-labelledby="verdictBadge">
+  <div class="card">
+    <div class="result-hero" id="resultHero"><img id="resultHeroImg" alt="Your bud photo" /></div>
+    <div class="verdict-seal"><img src="brand/genesis-emblem.webp" alt="" /></div>
+    <h2 class="verdict-badge v-check" id="verdictBadge" tabindex="-1">Check trichomes now</h2>
+    <p id="verdictText"></p>
+    <p class="advice" id="adviceText"></p>
+    <div class="meter-wrap" aria-hidden="true">
+      <div class="meter"><div class="fill" id="meterFill"></div><div class="window-band"></div><div class="marker" id="meterMarker"></div></div>
+      <div class="meter-labels"><span style="left:8%">NOT YET</span><span style="left:40%">CLOSE</span><span style="left:79%">WINDOW</span><span style="left:94%">PAST</span></div>
+    </div>
+    <span class="conf" id="confText"></span>
+    <details class="why signals-box"><summary>Signals behind this verdict</summary><div class="signals" id="signals"></div></details>
+    <details class="why"><summary>Why this verdict?</summary><ul class="reasons" id="reasons"></ul></details>
+    <div style="margin-top:10px">
+      <label class="sr-only" for="plantName">Plant name (optional)</label>
+      <input class="name-input" id="plantName" type="text" maxlength="40" placeholder="Name this plant (optional) — e.g. Blue Dream #2" autocomplete="off" />
+      <button type="button" class="btn" id="btnSave">Save to My checks</button>
+      <p class="saved-note" id="savedNote">Saved to My checks.</p>
+      <div class="action-row">
+        <button type="button" class="btn ghost" id="btnShare"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/></svg>Share result</button>
+        <button type="button" class="btn ghost" id="btnEdit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 4.5l3 3L8 19l-4 1 1-4z"/></svg>Change answers</button>
+      </div>
+      <button type="button" class="btn quiet" id="btnAnother"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Check another plant</button>
+      <button type="button" class="btn quiet" id="btnMyChecks2" hidden>My checks</button>
+      <div class="brand-line"><img src="brand/genesis-emblem.webp" alt="" /><span>by <b>The Genesis Cultivator</b></span></div>
+      <div class="center"><button type="button" class="text-btn" id="btnDisclaimerResults">View disclaimer</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-journal" aria-labelledby="journalTitle">
+  <div class="back-row"><button type="button" class="text-btn" id="btnJournalBack">&larr; Back</button></div>
+  <div class="card">
+    <h2 id="journalTitle" tabindex="-1">My checks</h2>
+    <p>Saved on this device only, newest first — watch a plant move through the window instead of guessing from memory. Keeps your latest 30 checks.</p>
+    <div class="journal-empty" id="journalEmpty">
+      <img src="brand/genesis-emblem.webp" alt="" style="width:84px;height:84px;margin:0 auto 10px" />
+      <p style="margin:0 0 14px">No checks saved yet.</p>
+      <button type="button" class="btn" id="btnJournalStart">Run your first check</button>
+    </div>
+    <div class="journal-list" id="journalList"></div>
+    <div id="journalActions" style="margin-top:14px;display:none;gap:10px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn ghost" id="btnCopy" style="width:auto">Copy summary</button>
+      <span id="copiedMsg" style="color:var(--green);font-weight:700;display:none">Copied.</span>
+    </div>
+    <div class="center" id="journalClearWrap" style="display:none;margin-top:8px">
+      <button type="button" class="text-btn" id="btnClearJournal" style="color:var(--rust)">Clear all checks</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-ref" aria-labelledby="refTitle">
+  <div class="back-row"><button type="button" class="text-btn" id="btnRefBack">&larr; Back</button></div>
+  <div class="genesis-banner"><img src="brand/genesis-banner.jpg" alt="The Genesis Cultivator banner" /></div>
+
+  <div class="card guide-card">
+    <p class="eyebrow">Field guide</p>
+    <h2 id="refTitle" tabindex="-1">Trichomes decide</h2>
+    <p class="guide-lede">Under a 30–60× loupe, on the <b>buds</b> — not sugar leaves.</p>
+    <div class="stage-scale" aria-label="Trichome stages from clear to amber">
+      <div class="stage"><i class="dot dot-clear"></i><b>Clear</b><span>Wait</span></div>
+      <div class="stage"><i class="dot dot-cloudy"></i><b>Cloudy</b><span>Close</span></div>
+      <div class="stage stage-peak"><i class="dot dot-mix"></i><b>Cloudy + amber</b><span>Harvest window</span></div>
+      <div class="stage"><i class="dot dot-amber"></i><b>Amber</b><span>Past peak</span></div>
+    </div>
+    <div class="scale-track" aria-hidden="true"></div>
+  </div>
+
+  <details class="guide-drop"><summary>See trichome photos</summary>
+  <div class="ref-card">
+    <span class="stage-chip chip-early">Wait</span>
+    <img src="samples/sample_1.webp" alt="Clear trichome heads on stalks, glassy and translucent" style="object-position:center 62%" />
+    <div class="ref-body"><h3>Clear, turning cloudy</h3><p>Glassy heads = still building. Milky-white = entering the window.</p></div>
+  </div>
+  <div class="ref-card">
+    <span class="stage-chip chip-window">Harvest window</span>
+    <img src="samples/sample_2.webp" alt="Dense trichome heads, mostly milky with some amber" />
+    <div class="ref-body"><h3>Cloudy with some amber</h3><p>Mostly milky, 10–30% amber. Classic peak.</p></div>
+  </div>
+  </details>
+
+  <details class="guide-drop"><summary>Pistils — the phone-friendly signal</summary>
+  <div class="card guide-card">
+    <h2>Pistils point the way</h2>
+    <p class="guide-lede">The little hairs. A phone can read these — a loupe confirms.</p>
+    <div class="pistil-track" aria-hidden="true"></div>
+    <div class="pistil-marks"><span>White<br><small>young</small></span><span>Half<br><small>turning</small></span><span>Brown<br><small>ripe</small></span></div>
+  </div>
+
+  <div class="ref-card">
+    <span class="stage-chip chip-early">Early flower</span>
+    <img src="samples/sample_3.jpg" alt="Young cannabis bud with white pistils standing up" style="object-position:center 38%" />
+    <div class="ref-body"><h3>White &amp; standing up</h3><p>White, reaching out. Weeks to go.</p></div>
+  </div>
+  <div class="ref-card">
+    <span class="stage-chip chip-window">Late flower</span>
+    <img src="samples/sample_4.jpg" alt="Ripe cannabis bud with orange pistils curled in" />
+    <div class="ref-body"><h3>Orange &amp; curled in</h3><p>Darkened, curled in, calyxes fat. Loupe-confirm; inspect for mold.</p></div>
+  </div>
+  </details>
+
+  <details class="guide-drop"><summary>When to check, week by week</summary>
+  <div class="card guide-card">
+    <h2>When to check</h2>
+    <div class="week-rows">
+      <div class="week-row"><b>Weeks 5–7</b><span class="week-bar"><i style="width:22%"></i></span><span>Relax · check weekly</span></div>
+      <div class="week-row"><b>Weeks 7–9</b><span class="week-bar"><i style="width:52%"></i></span><span>Loupe every few days</span></div>
+      <div class="week-row"><b>Mostly cloudy</b><span class="week-bar"><i style="width:78%"></i></span><span>Check daily</span></div>
+      <div class="week-row"><b>Cloudy + amber</b><span class="week-bar peak"><i style="width:100%"></i></span><span>Harvest window</span></div>
+    </div>
+    <p class="guide-note">Strain and environment shift this by a week or more. The trichomes, not the calendar, have the final word.</p>
+  </div>
+  </details>
+  <button type="button" class="btn" id="btnRefStart">Check my plant</button>
+  <p class="credits">Reference photos: ripe bud via Herbie's Head Shop; young bud via Overgrow; clear trichomes via Essential &amp; Pure; trichome macro via Dutchie. Reference only — not used to score your plant.</p>
+</section>
+
+</main>
+
+<div class="modal-overlay" id="disclaimerModal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+  <div class="modal"><h2 id="disclaimerTitle">Disclaimer</h2>
+    <p>Educational use only, for adults 21+. Harvest Ready estimates harvest readiness from photos and your own inputs. It is not medical advice and does not diagnose, treat, or guarantee anything about your plants, including mold, pests, or safety — inspect your plants yourself. A phone photo cannot reliably read trichome heads; for that, use a 30×–60× loupe or macro lens on the buds. Treat every verdict as a guide, not a definite answer, and consider your cultivar, environment, and preferred effect. Check your local laws before growing; laws differ by place and change over time. This app does not sell cannabis, seeds, or growing supplies, and does not help you buy them. Your photos and journal stay on your device unless you choose to share them.</p>
+    <button type="button" class="btn" id="btnDisclaimerClose">Close</button></div>
+</div>
+
+<div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal"><h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText"></p>
+    <button type="button" class="btn danger" id="btnConfirmYes">Yes, clear all</button>
+    <button type="button" class="btn quiet" id="btnConfirmNo">Keep my checks</button></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<canvas id="workCanvas" width="192" height="192" hidden></canvas>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function clamp(x,lo,hi){return Math.max(lo,Math.min(hi,x))}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function announce(msg){$("liveRegion").textContent=msg}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");announce(msg);
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600);
+}
+
+var LOUPE_LABEL={unknown:"not checked",clear:"mostly clear",cloudy:"mostly cloudy",mix:"cloudy + some amber",amber:"mostly amber"};
+var PHOTO_STEPS=[
+ {key:"bud",title:"Bud close-up",guide:"Fill the frame with one bud",
+  instruction:"One bud, filling the frame. Tap to focus.",
+  example:"samples/sample_4.jpg",exampleText:"Aim for this: one bud, sharp, filling the frame. Pistils are the most phone-friendly ripeness signal.",
+  previewAlt:"Your bud close-up photo"},
+ {key:"plant",title:"Whole plant",guide:"Whole plant in frame",
+  instruction:"Whole plant, leaves included.",
+  example:"samples/sample_3.jpg",exampleText:"Show the canopy and fan leaves — yellowing/fade near the end is a supporting signal, never the decider.",
+  previewAlt:"Your whole plant photo"},
+ {key:"trich",title:"Trichomes (close-up)",guide:"Fill the circle with frost",round:true,
+  instruction:"Closest you can get to the frost.",
+  example:"samples/sample_1.webp",exampleText:"Reference macro. Your phone won't resolve heads like this — that's normal, and why we cap photo-only verdicts.",
+  previewAlt:"Your trichome close-up photo"}
+];
+
+function freshState(){return{photos:{bud:null,plant:null,trich:null},skipped:{bud:false,plant:false,trich:false},photoIndex:0,week:null,pistilVal:null,pistilLabel:null,loupe:null,lastResult:null,saved:false}}
+var state=freshState();
+var journal=[],journalReturn="screen-home";
+var AGE_KEY="hr_age_confirmed_v1",JOURNAL_KEY="hr_journal_v2",OLD_JOURNAL_KEY="hr_journal_v1",DRAFT_KEY="hr_draft_v2";
+var JOURNAL_CAP=30;
+
+/* ---------- storage ---------- */
+function storeGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storeSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function storeDel(k){try{localStorage.removeItem(k)}catch(e){}}
+
+function loadJournal(){
+  var raw=storeGet(JOURNAL_KEY)||storeGet(OLD_JOURNAL_KEY);
+  if(!raw)return;
+  try{
+    var arr=JSON.parse(raw);if(!Array.isArray(arr))return;
+    journal=arr.filter(function(e){return e&&e.verdict&&e.when}).map(function(e){
+      return{verdict:String(e.verdict),verdictKey:e.verdictKey||"",name:e.name||"",week:e.week,pistilLabel:e.pistilLabel||"—",loupe:e.loupe||"unknown",
+        photoCount:e.photoCount||0,thumbs:Array.isArray(e.thumbs)?e.thumbs.filter(function(t){return typeof t==="string"&&t.indexOf("data:")===0}):[],
+        when:new Date(e.when)};
+    }).filter(function(e){return !isNaN(e.when)});
+  }catch(err){journal=[]}
+}
+function saveJournal(){
+  var entries=journal.slice(0,JOURNAL_CAP);
+  if(storeSet(JOURNAL_KEY,JSON.stringify(entries)))return true;
+  entries.forEach(function(en){en.thumbs=[]});
+  return storeSet(JOURNAL_KEY,JSON.stringify(entries));
+}
+loadJournal();
+
+/* ---------- draft ---------- */
+var draftTimer=null;
+function saveDraft(){
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(function(){
+    var has=state.week!==null||state.pistilVal!==null||state.loupe!==null||
+      PHOTO_STEPS.some(function(s){return state.photos[s.key]||state.skipped[s.key]});
+    if(!has||state.saved){storeDel(DRAFT_KEY);return}
+    storeSet(DRAFT_KEY,JSON.stringify({photoIndex:state.photoIndex,week:state.week,pistilVal:state.pistilVal,
+      pistilLabel:state.pistilLabel,loupe:state.loupe,skipped:state.skipped,photos:state.photos,savedAt:Date.now()}));
+  },250);
+}
+function loadDraft(){
+  var raw=storeGet(DRAFT_KEY);if(!raw)return null;
+  try{var d=JSON.parse(raw);return d&&typeof d==="object"?d:null}catch(e){return null}
+}
+function refreshLastCheck(){
+  var el=$("lastCheck");
+  if(!journal.length){el.classList.remove("show");el.innerHTML="";return}
+  var e=journal[0];
+  var img=e.thumbs&&e.thumbs.length?'<img src="'+e.thumbs[0]+'" alt="" />':'<span class="lc-noimg" aria-hidden="true">◆</span>';
+  el.innerHTML=img+"<span><b>Last check: "+esc(e.verdict)+"</b><span>"+
+    (e.name?esc(e.name)+" · ":"")+"Week "+esc(e.week)+" · "+esc(fmtDate(e.when))+" — tap for My checks</span></span>";
+  el.classList.add("show");
+}
+function refreshResume(){
+  refreshLastCheck();
+  var d=loadDraft();
+  $("resumeBox").classList.toggle("show",!!d);
+  if(d){
+    var n=PHOTO_STEPS.filter(function(s){return d.photos&&d.photos[s.key]}).length;
+    $("resumeText").textContent="You have a check in progress ("+n+" of 3 photos). Pick up where you left off?";
+  }
+}
+
+/* ---------- navigation ---------- */
+var SCREENS=["screen-age","screen-exit","screen-home","screen-photo","screen-camera","screen-q1","screen-q2","screen-q3","screen-results","screen-journal","screen-ref"];
+var HEADINGS={"screen-age":"ageTitle","screen-exit":"exitTitle","screen-home":"homeTitle","screen-photo":"photoTitle","screen-camera":"cameraTitle","screen-q1":"q1Title","screen-q2":"q2Title","screen-q3":"q3Title","screen-results":"verdictBadge","screen-journal":"journalTitle","screen-ref":"refTitle"};
+function show(id,focus){
+  SCREENS.forEach(function(s){$(s).classList.toggle("active",s===id)});
+  window.scrollTo(0,0);
+  if(focus!==false){var h=$(HEADINGS[id]);if(h)h.focus({preventScroll:true})}
+  if(id==="screen-home")refreshResume();
+}
+
+/* ---------- age gate ---------- */
+if(storeGet(AGE_KEY)==="yes")show("screen-home",false);
+$("btnAgeYes").addEventListener("click",function(){storeSet(AGE_KEY,"yes");show("screen-home")});
+$("btnAgeNo").addEventListener("click",function(){show("screen-exit")});
+$("btnAgeMistake").addEventListener("click",function(){show("screen-age")});
+
+/* ---------- modals ---------- */
+var lastFocus=null;
+function openModal(id){
+  lastFocus=document.activeElement;
+  $(id).classList.add("show");
+  var btn=$(id).querySelector("button");if(btn)btn.focus();
+}
+function closeModal(id){
+  $(id).classList.remove("show");
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+["btnDisclaimerAge","btnDisclaimerHome","btnDisclaimerResults"].forEach(function(id){
+  $(id).addEventListener("click",function(){openModal("disclaimerModal")});
+});
+$("btnDisclaimerClose").addEventListener("click",function(){closeModal("disclaimerModal")});
+$("btnConfirmNo").addEventListener("click",function(){closeModal("confirmModal")});
+document.addEventListener("keydown",function(e){
+  ["disclaimerModal","confirmModal"].forEach(function(id){
+    var m=$(id);if(!m.classList.contains("show"))return;
+    if(e.key==="Escape")closeModal(id);
+    if(e.key==="Tab"){
+      var f=m.querySelectorAll("button");
+      var first=f[0],last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+    }
+  });
+});
+["disclaimerModal","confirmModal"].forEach(function(id){
+  $(id).addEventListener("click",function(e){if(e.target===this)closeModal(id)});
+});
+
+/* ---------- home ---------- */
+function startCheck(){
+  state=freshState();storeDel(DRAFT_KEY);
+  syncPills();updateResultsBtn();showPhotoStep(0);
+}
+$("btnStart").addEventListener("click",startCheck);
+$("btnJournalStart").addEventListener("click",startCheck);
+$("btnMyChecks").addEventListener("click",function(){journalReturn="screen-home";renderJournal();show("screen-journal")});
+$("lastCheck").addEventListener("click",function(){journalReturn="screen-home";renderJournal();show("screen-journal")});
+$("btnMyChecks2").addEventListener("click",function(){journalReturn="screen-results";renderJournal();show("screen-journal")});
+$("btnJournalBack").addEventListener("click",function(){show(journalReturn)});
+$("btnRefOpen").addEventListener("click",function(){show("screen-ref")});
+$("btnRefBack").addEventListener("click",function(){show("screen-home")});
+$("btnRefStart").addEventListener("click",function(){resetState();showPhotoStep(0)});
+$("btnDiscardDraft").addEventListener("click",function(){storeDel(DRAFT_KEY);refreshResume();toast("Draft discarded")});
+$("btnResume").addEventListener("click",function(){
+  var d=loadDraft();if(!d){refreshResume();return}
+  state=freshState();
+  state.photoIndex=clamp(d.photoIndex||0,0,2);state.week=d.week;state.pistilVal=d.pistilVal;
+  state.pistilLabel=d.pistilLabel;state.loupe=d.loupe;state.skipped=d.skipped||state.skipped;
+  state.photos=d.photos||state.photos;
+  syncPills();updateResultsBtn();
+  if(state.week!==null&&state.pistilVal!==null&&state.loupe!==null)show("screen-q3");
+  else showPhotoStep(state.photoIndex);
+});
+
+/* ---------- photo steps ---------- */
+function currentStep(){return PHOTO_STEPS[state.photoIndex]}
+function photoCount(){return PHOTO_STEPS.filter(function(s){return !!state.photos[s.key]}).length}
+function showPhotoStep(i){
+  state.photoIndex=i;
+  var step=currentStep();
+  $("photoProgress").textContent="Photo "+(i+1)+" of 3"+(state.skipped[step.key]&&!state.photos[step.key]?" · skipped":"");
+  for(var s=1;s<=3;s++)$("pseg"+s).className=s<=i+1?"on":"";
+  $("photoTitle").textContent=step.title;
+  $("photoHeroTitle").textContent=step.title;
+  $("photoNum").textContent=(i+1)+" / 3";
+  $("photoInstruction").textContent=step.instruction;
+  $("photoPreview").alt=step.previewAlt;
+  $("exampleImg").src=step.example;$("exampleImg").alt="";
+  $("exampleText").textContent=step.exampleText;
+  $("photoAlert").classList.remove("show");
+  var rec=state.photos[step.key];
+  if(rec){
+    $("photoPreview").src=rec.thumb;
+    $("photoPreviewWrap").classList.add("show");
+    var dots=rec.quality==="good"?"●●●":rec.quality==="fair"?"●●○":"●○○";
+    $("photoRead").innerHTML='<span class="quality-dots" aria-hidden="true">'+dots+'</span> <strong>Photo estimate:</strong> '+esc(rec.identified)+qualityNote(rec);
+    $("photoRead").classList.add("show");
+    $("exampleRow").style.display="none";
+    $("photoActions").hidden=true;$("photoNext").hidden=false;
+  }else{
+    $("photoPreviewWrap").classList.remove("show");
+    $("photoPreview").removeAttribute("src");
+    $("photoRead").classList.remove("show");$("photoRead").textContent="";
+    $("exampleRow").style.display="block";
+    $("photoActions").hidden=false;$("photoNext").hidden=true;
+  }
+  show("screen-photo");saveDraft();
+}
+function qualityNote(rec){
+  if(rec.identified.indexOf("couldn't")===0)return " It won't move your verdict.";
+  var why=rec.qReasons&&rec.qReasons.length?" ("+esc(rec.qReasons.join(", "))+")":"";
+  if(rec.quality==="poor")return " <strong>Weak read</strong>"+why+" — it counts for very little. Retake closer, sharper, in white light.";
+  if(rec.quality==="fair")return " Fair quality"+why+" — a closer, sharper white-light shot would read better.";
+  if(rec.cast)return " Warm colour cast detected (grow light?) — treat this read with caution.";
+  return "";
+}
+function advancePhoto(){
+  if(state.photoIndex<2)showPhotoStep(state.photoIndex+1);
+  else{show("screen-q1");saveDraft()}
+}
+$("btnPhotoNext").addEventListener("click",advancePhoto);
+$("btnSkipPhoto").addEventListener("click",function(){
+  var key=currentStep().key;state.photos[key]=null;state.skipped[key]=true;advancePhoto();
+});
+$("btnRemovePhoto").addEventListener("click",function(){
+  var key=currentStep().key;state.photos[key]=null;state.skipped[key]=true;advancePhoto();
+});
+$("btnRetake").addEventListener("click",function(){
+  /* keep existing photo until a replacement succeeds */
+  $("photoActions").hidden=false;$("photoNext").hidden=true;
+  announce("Choose a replacement photo, or press Back to keep the current one");
+});
+$("btnPhotoBack").addEventListener("click",function(){
+  if(state.photoIndex>0)showPhotoStep(state.photoIndex-1);else show("screen-home");
+});
+$("btnQ1Back").addEventListener("click",function(){showPhotoStep(2)});
+$("btnQ2Back").addEventListener("click",function(){show("screen-q1")});
+$("btnQ3Back").addEventListener("click",function(){show("screen-q2")});
+
+/* ---------- camera (in-app) ---------- */
+var camStream=null,camTrack=null,torchOn=false;
+function stopCamera(){
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null;camTrack=null}
+  $("camVideo").srcObject=null;torchOn=false;
+  $("btnTorch").setAttribute("aria-pressed","false");
+}
+function camError(msg){
+  var a=$("camAlert");a.textContent=msg;a.classList.add("show");
+  $("btnCapture").disabled=true;
+}
+function openCamera(){
+  var step=currentStep();
+  $("camGuide").className="guide"+(step.round?" round":"");
+  $("camGuideLabel").textContent=step.guide+" · white light";
+  $("camStepTitle").textContent=step.title;
+  $("camAlert").classList.remove("show");
+  $("btnCapture").disabled=false;
+  show("screen-camera");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camError("In-app camera isn't available here. Use the phone camera app or gallery below.");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1440}}})
+  .then(function(stream){
+    camStream=stream;camTrack=stream.getVideoTracks()[0];
+    $("camVideo").srcObject=stream;
+    setupCamControls();
+  })
+  .catch(function(err){
+    camError(err&&err.name==="NotAllowedError"
+      ?"Camera permission was denied. Allow camera access, or use the gallery / phone camera app below."
+      :"Couldn't open the camera here. Use the gallery or phone camera app below.");
+  });
+}
+function setupCamControls(){
+  var caps={};try{caps=camTrack.getCapabilities?camTrack.getCapabilities():{}}catch(e){}
+  $("btnTorch").hidden=!caps.torch;
+  if(caps.zoom){
+    var z=$("zoomRange");
+    z.min=caps.zoom.min;z.max=Math.min(caps.zoom.max,8);z.step=caps.zoom.step||0.1;z.value=1;
+    $("zoomVal").textContent="1×";$("zoomRow").classList.add("show");
+  }else $("zoomRow").classList.remove("show");
+}
+$("zoomRange").addEventListener("input",function(){
+  $("zoomVal").textContent=Number(this.value).toFixed(1).replace(/\.0$/,"")+"×";
+  if(camTrack&&camTrack.applyConstraints)camTrack.applyConstraints({advanced:[{zoom:Number(this.value)}]}).catch(function(){});
+});
+$("btnTorch").addEventListener("click",function(){
+  if(!camTrack||!camTrack.applyConstraints)return;
+  torchOn=!torchOn;
+  var btn=this;
+  camTrack.applyConstraints({advanced:[{torch:torchOn}]})
+    .then(function(){btn.setAttribute("aria-pressed",String(torchOn))})
+    .catch(function(){torchOn=false;btn.hidden=true});
+});
+document.querySelector(".viewfinder").addEventListener("click",function(e){
+  var rect=this.getBoundingClientRect(),ring=$("focusRing");
+  ring.style.left=(e.clientX-rect.left)+"px";ring.style.top=(e.clientY-rect.top)+"px";
+  ring.classList.add("show");setTimeout(function(){ring.classList.remove("show")},700);
+  if(camTrack&&camTrack.applyConstraints){
+    var caps={};try{caps=camTrack.getCapabilities?camTrack.getCapabilities():{}}catch(err){}
+    if(caps.focusMode&&caps.focusMode.indexOf("single-shot")>=0)
+      camTrack.applyConstraints({advanced:[{focusMode:"single-shot"}]}).catch(function(){});
+  }
+});
+$("btnCapture").addEventListener("click",function(){
+  if(navigator.vibrate)navigator.vibrate(20);
+  var v=$("camVideo");
+  if(!camStream||!v.videoWidth){camError("Camera is still starting — give it a second, then tap again.");return}
+  $("btnCapture").disabled=true;announce("Reading photo");
+  var scale=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));
+  var c=document.createElement("canvas");
+  c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  stopCamera();
+  c.toBlob(function(blob){
+    if(blob)loadPhotoFile(new File([blob],"harvest-ready.jpg",{type:"image/jpeg"}));
+    else{showPhotoStep(state.photoIndex);photoError("That capture didn't save. Try again or choose from gallery.")}
+  },"image/jpeg",0.92);
+});
+
+$("btnCamX").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex)});
+$("btnCamGallery").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex);$("fileGallery").click()});
+$("btnCamNative").addEventListener("click",function(){stopCamera();showPhotoStep(state.photoIndex);$("fileCamera").click()});
+document.addEventListener("visibilitychange",function(){if(document.hidden)stopCamera()});
+
+$("btnTakePhoto").addEventListener("click",function(){
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)openCamera();
+  else $("fileCamera").click();
+});
+$("btnGallery").addEventListener("click",function(){$("fileGallery").click()});
+$("fileCamera").addEventListener("change",function(){if(this.files[0])loadPhotoFile(this.files[0]);this.value=""});
+$("fileGallery").addEventListener("change",function(){if(this.files[0])loadPhotoFile(this.files[0]);this.value=""});
+
+function photoError(msg){
+  var a=$("photoAlert");a.textContent=msg;a.classList.add("show");announce(msg);
+}
+var loadToken=0;
+function loadPhotoFile(file){
+  var stepKey=currentStep().key,token=++loadToken;
+  $("processing").hidden=false;
+  if(!file||!file.type||file.type.indexOf("image/")!==0){
+    $("processing").hidden=true;
+    showPhotoStep(state.photoIndex);photoError("That file isn't a photo. Choose an image from your gallery.");return;
+  }
+  var url=URL.createObjectURL(file),img=new Image();
+  img.onload=function(){
+    $("processing").hidden=true;
+    URL.revokeObjectURL(url);
+    if(token!==loadToken)return;
+    try{
+      var rec=analyse(img,stepKey);
+      state.photos[stepKey]=rec;state.skipped[stepKey]=false;
+      state.photoIndex=PHOTO_STEPS.findIndex(function(s){return s.key===stepKey});
+      showPhotoStep(state.photoIndex);
+      announce("Photo read: "+rec.identified);
+    }catch(e){
+      showPhotoStep(state.photoIndex);
+      photoError("Couldn't read that photo. Try a different one, in white light.");
+    }
+  };
+  img.onerror=function(){
+    $("processing").hidden=true;
+    URL.revokeObjectURL(url);
+    if(token!==loadToken)return;
+    showPhotoStep(state.photoIndex);
+    photoError("Couldn't open that photo — it may be corrupt or an unsupported format.");
+  };
+  img.src=url;
+}
+
+/* ---------- photo analysis ----------
+   Centre-crop square, 2D grid sampling, counted-share + cast + blur gates.
+   Colour buckets are a rough estimate only — guardrails in compute() decide
+   how much any photo is allowed to move the verdict. */
+function rgbToHsv(r,g,b){
+  r/=255;g/=255;b/=255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;
+  if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+  return{h:h,s:mx?d/mx:0,v:mx};
+}
+function analyse(img,type){
+  var S=192,c=$("workCanvas");c.width=S;c.height=S;
+  var ctx=c.getContext("2d",{willReadFrequently:true});
+  var side=Math.min(img.naturalWidth||img.width,img.naturalHeight||img.height);
+  var sx=((img.naturalWidth||img.width)-side)/2,sy=((img.naturalHeight||img.height)-side)/2;
+  ctx.drawImage(img,sx,sy,side,side,0,0,S,S);
+  var data=ctx.getImageData(0,0,S,S).data;
+  var n=0,orange=0,green=0,fade=0,white=0,dark=0,bright=0,sumR=0,sumG=0,sumB=0;
+  var gray=new Float32Array(S*S);
+  for(var y=0;y<S;y++)for(var x=0;x<S;x++){
+    var i=(y*S+x)*4;
+    gray[y*S+x]=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
+  }
+  for(var yy=0;yy<S;yy+=3)for(var xx=0;xx<S;xx+=3){
+    var j=(yy*S+xx)*4,p=rgbToHsv(data[j],data[j+1],data[j+2]);
+    n++;bright+=p.v;sumR+=data[j];sumG+=data[j+1];sumB+=data[j+2];
+    if(p.v<0.10&&p.s<0.5){dark++;continue}
+    if(p.h>=10&&p.h<=44&&p.s>0.26&&p.v>0.13)orange++;
+    else if(p.h>44&&p.h<=62&&p.s>0.28)fade++;
+    else if(p.h>62&&p.h<=168&&p.s>0.16)green++;
+    else if(p.s<0.24&&p.v>0.58)white++;
+  }
+  /* blur: Laplacian variance on a coarse grid */
+  var lapMean=0,lapN=0,laps=[];
+  for(var by=4;by<S-4;by+=4)for(var bx=4;bx<S-4;bx+=4){
+    var idx=by*S+bx;
+    var lap=gray[idx-1]+gray[idx+1]+gray[idx-S]+gray[idx+S]-4*gray[idx];
+    laps.push(lap);lapMean+=lap;lapN++;
+  }
+  lapMean/=Math.max(1,lapN);
+  var lapVar=0;laps.forEach(function(l){lapVar+=(l-lapMean)*(l-lapMean)});
+  lapVar/=Math.max(1,lapN);
+
+  var counted=orange+green+fade+white;
+  var countedShare=n?counted/n:0;
+  var coverage=n?1-dark/n:0,meanBright=n?bright/n:0;
+  var meanR=sumR/n,meanB=sumB/n;
+  var warmCast=meanB>0&&meanR/meanB>1.45&&meanBright>0.25;
+  var quality="good",qReasons=[];
+  if(meanBright<0.16||coverage<0.45)qReasons.push("too dark");
+  if(lapVar<18)qReasons.push("blurry");
+  else if(lapVar<60)qReasons.push("a bit soft");
+  if(countedShare<0.35)qReasons.push("mostly background or unrecognised colour");
+  else if(countedShare<0.55)qReasons.push("lots of background");
+  if(warmCast)qReasons.push("warm colour cast — grow light?");
+  if(meanBright>0.92)qReasons.push("overexposed");
+  if(countedShare<0.35||coverage<0.45||meanBright<0.16||lapVar<18)quality="poor";
+  else if(countedShare<0.55||coverage<0.68||meanBright<0.24||meanBright>0.92||lapVar<60||warmCast)quality="fair";
+
+  /* thumbnail (also the stored preview / journal / draft image) */
+  var tc=document.createElement("canvas");
+  var ts=Math.min(1,480/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+  tc.width=Math.max(1,Math.round((img.naturalWidth||img.width)*ts));
+  tc.height=Math.max(1,Math.round((img.naturalHeight||img.height)*ts));
+  tc.getContext("2d").drawImage(img,0,0,tc.width,tc.height);
+  var thumb=tc.toDataURL("image/jpeg",0.72);
+
+  var rec={quality:quality,cast:warmCast,thumb:thumb,pistilEst:null,fadeEst:null,trichScore:null,amberRatio:null,identified:"",countedShare:countedShare,darkShare:n?dark/n:0,qReasons:qReasons};
+  var readable=quality!=="poor";
+  if(type==="bud"){
+    var pd=orange+white;
+    if(readable&&pd>=n*0.04){
+      rec.pistilEst=Math.round(orange/pd*100);
+      rec.identified=rec.pistilEst>=70?"pistils look mostly browned — ripe-leaning":
+        rec.pistilEst>=40?"pistils look about half turned — ripening":
+        "pistils look mostly white — young-leaning";
+    }else rec.identified="couldn't read the pistils from this shot — closer, sharper, white light helps";
+  }else if(type==="plant"){
+    var fd=fade+green+orange;
+    if(readable&&fd>=n*0.08){
+      rec.fadeEst=Math.round(clamp((fade+orange*0.4)/fd*100,0,100));
+      rec.identified=rec.fadeEst>=55?"strong fade across the canopy — finishing-leaning":
+        rec.fadeEst>=28?"some yellowing/fade showing — late-flower-leaning":
+        "canopy still mostly green — still building-leaning";
+    }else rec.identified="couldn't read canopy fade from this shot";
+  }else{
+    var td=orange+white;
+    /* trichome colour is the easiest read to fool (stalks, background, warm
+       cast all read "amber"), so it faces the strictest gate in the app */
+    var trichReadable=quality==="good"&&countedShare>=0.55&&!warmCast&&(n?dark/n:1)<0.35;
+    if(trichReadable&&td>=n*0.04){
+      rec.amberRatio=orange/td;
+      rec.trichScore=Math.round(clamp(20+rec.amberRatio*75,20,95));
+      rec.identified=rec.amberRatio>=0.5?"amber-leaning colour in the frost — late-leaning (photo colour only)":
+        rec.amberRatio>=0.18?"some amber-leaning colour — window-leaning (photo colour only)":
+        "mostly pale/cloudy colour — not amber-leaning yet (photo colour only)";
+    }else rec.identified="couldn't read trichome colour from this shot — magnification and white light help; a loupe decides";
+  }
+  return rec;
+}
+
+/* ---------- questions ---------- */
+var WEEK_OPTS=[5,6,7,8,9,10,11,12];
+var PISTIL_OPTS=[{v:10,label:"Mostly white",bar:"linear-gradient(90deg,#b45309 10%,#f4f1e6 11%)"},{v:50,label:"About half",bar:"linear-gradient(90deg,#b45309 50%,#f4f1e6 51%)"},{v:75,label:"Mostly brown",bar:"linear-gradient(90deg,#b45309 75%,#f4f1e6 76%)"},{v:95,label:"Almost all brown",bar:"linear-gradient(90deg,#b45309 95%,#f4f1e6 96%)"}];
+var LOUPE_OPTS=[{v:"clear",label:"Mostly clear",dot:"#cfe3ea"},{v:"cloudy",label:"Mostly cloudy",dot:"#f4f1e6"},{v:"mix",label:"Cloudy + some amber",dot:"linear-gradient(135deg,#f4f1e6 55%,#e0a32e 56%)"},{v:"amber",label:"Mostly amber",dot:"#c97b1e"},{v:"unknown",label:"Not checked",dot:"transparent"}];
+function buildPills(elId,name,opts){
+  var el=$(elId);el.innerHTML="";
+  opts.forEach(function(o){
+    var lab=document.createElement("label");
+    var input=document.createElement("input");
+    input.type="radio";input.name=name;input.value=o.v;
+    var span=document.createElement("span");
+    if(o.dot){var d=document.createElement("i");d.className="loupe-dot";d.style.background=o.dot;d.setAttribute("aria-hidden","true");span.appendChild(d)}
+    if(o.bar){var b=document.createElement("i");b.className="pistil-bar";b.style.background=o.bar;b.setAttribute("aria-hidden","true");span.appendChild(b)}
+    span.appendChild(document.createTextNode(o.label));
+    lab.appendChild(input);lab.appendChild(span);el.appendChild(lab);
+  });
+}
+buildPills("weekPills","week",WEEK_OPTS.map(function(w){return{v:w,label:(w===12?"12+":w)+""}}));
+buildPills("pistilPills","pistil",PISTIL_OPTS);
+buildPills("loupePills","loupe",LOUPE_OPTS);
+function syncPills(){
+  document.querySelectorAll('input[name="week"]').forEach(function(r){r.checked=Number(r.value)===state.week});
+  document.querySelectorAll('input[name="pistil"]').forEach(function(r){r.checked=Number(r.value)===state.pistilVal});
+  document.querySelectorAll('input[name="loupe"]').forEach(function(r){r.checked=r.value===state.loupe});
+}
+document.querySelectorAll('input[name="week"]').forEach(function(r){
+  r.addEventListener("change",function(){state.week=Number(r.value);updateResultsBtn();saveDraft();setTimeout(function(){show("screen-q2")},180)});
+});
+document.querySelectorAll('input[name="pistil"]').forEach(function(r){
+  r.addEventListener("change",function(){
+    state.pistilVal=Number(r.value);
+    state.pistilLabel=PISTIL_OPTS.filter(function(o){return o.v===state.pistilVal})[0].label;
+    updateResultsBtn();saveDraft();setTimeout(function(){show("screen-q3")},180);
+  });
+});
+document.querySelectorAll('input[name="loupe"]').forEach(function(r){
+  r.addEventListener("change",function(){state.loupe=r.value;updateResultsBtn();saveDraft();
+    if(state.week!==null&&state.pistilVal!==null)setTimeout(function(){$("btnResults").click()},220)});
+});
+function updateResultsBtn(){
+  var missing=[];
+  if(state.week===null)missing.push("weeks");
+  if(state.pistilVal===null)missing.push("pistils");
+  if(state.loupe===null)missing.push("loupe");
+  $("btnResults").disabled=missing.length>0;
+  $("needText").textContent=missing.length?"Still needed: "+missing.join(", ")+".":"Ready — get your result.";
+}
+
+/* ---------- scoring with guardrails ----------
+   Philosophy enforced in code:
+   - Clear loupe = not yet, always.
+   - Cloudy+amber / amber loupe = window (or past), unless wildly discordant
+     with week+pistils, which surfaces a conflict instead of an average.
+   - No trichome evidence (loupe or readable trichome photo) = verdict caps
+     at "Check trichomes now". Never "in window", never "past peak".
+   - "Past peak" requires a mostly-amber loupe read.
+   - Photo colour can support, never overrule, the loupe or the grower. */
+function bandOf(score){return score<35?"early":score<58?"turning":score<86?"ripe":"late"}
+function computeFrom(inp){
+  var week=inp.week,pistilUser=inp.pistilVal,loupe=inp.loupe,photos=inp.photos||{};
+  var bud=photos.bud,plant=photos.plant,trich=photos.trich;
+  var reasons=[],warnings=[];
+
+  /* pistils: grower answer, bud photo only nudges, disagreement surfaced */
+  var pistil=pistilUser,pistilPhotoUsed=false;
+  if(bud&&bud.pistilEst!==null&&bud.pistilEst!==undefined){
+    if(Math.abs(bud.pistilEst-pistilUser)>40){
+      warnings.push("Bud photo reads very differently from your pistil answer — lighting can do that, so we trusted your eyes. A white-light retake would settle it.");
+    }else{
+      var w=bud.quality==="good"?0.35:0.2;
+      pistil=Math.round(pistilUser*(1-w)+bud.pistilEst*w);pistilPhotoUsed=true;
+    }
+  }
+  var weekScore=clamp(((week-5.5)/6)*100,4,100);
+  var fadeScore=(plant&&plant.fadeEst!==null&&plant.fadeEst!==undefined)?clamp(Math.round(plant.fadeEst*1.25),5,92):null;
+  var trichPhotoScore=(trich&&trich.trichScore!==null&&trich.trichScore!==undefined)?trich.trichScore:null;
+  var loupeKnown=loupe&&loupe!=="unknown";
+  var hasTrichSignal=loupeKnown||trichPhotoScore!==null;
+
+  /* internal index for the meter only — never shown as a number */
+  var parts=[{s:pistil,w:0.34},{s:weekScore,w:0.24}];
+  if(loupeKnown)parts.push({s:{clear:15,cloudy:58,mix:84,amber:97}[loupe],w:0.42});
+  else if(trichPhotoScore!==null)parts.push({s:trichPhotoScore,w:trich.quality==="good"?0.3:0.18});
+  if(fadeScore!==null)parts.push({s:fadeScore,w:0.12});
+  var tw=0,sum=0;parts.forEach(function(p){tw+=p.w;sum+=p.s*p.w});
+  var index=Math.round(sum/tw);
+
+  var discordantEarly=week<=5&&pistil<=50;
+  var key,text,advice;
+  if(loupe==="clear"){
+    key="not";index=Math.min(index,32);
+    text="Mostly clear trichomes. Still building.";
+    advice="Wait, then recheck trichomes on the buds in 3–4 days. Cloudy is what you're waiting for.";
+  }else if((loupe==="mix"||loupe==="amber")&&discordantEarly){
+    key="check";
+    text="Your loupe says ripe, but the week count and pistils say early — that conflict matters more than any average. A common cause is sampling sugar leaves, which ripen before the buds.";
+    advice="Recheck trichomes on several buds (top and lower), not leaves. If buds really are cloudy+amber, you're in the window.";
+  }else if(loupe==="amber"&&(pistil>=70||week>=10)){
+    key="past";index=Math.max(index,90);
+    text="Mostly amber. Past the classic peak — heavier effect.";
+    advice="Harvest soon if that heavier effect isn't what you want. Inspect closely for mold first.";
+  }else if(loupe==="mix"||loupe==="amber"){
+    key="window";index=clamp(Math.max(index,72),72,88);
+    text=loupe==="mix"
+      ?"Cloudy + some amber. Classic peak."
+      :"Mostly amber under the loupe, with pistils/calendar not yet fully spent — the late end of the window.";
+    advice="Harvest when you're ready. Check daily.";
+  }else if(loupe==="cloudy"&&pistil>=70&&week>=8){
+    key="window";index=clamp(Math.max(index,70),70,84);
+    text="Mostly cloudy trichomes with well-turned pistils and the week count in range: the early end of the harvest window. A little amber appearing means peak for most growers.";
+    advice="You can harvest now for a brighter effect, or check daily for the first amber.";
+  }else if(loupe==="cloudy"){
+    key="check";
+    text="Mostly cloudy is close — the window opens as the first amber appears and pistils finish turning.";
+    advice="Check trichomes daily now. Mostly cloudy + some amber is the classic peak.";
+  }else if(!hasTrichSignal){
+    /* hard cap: no trichome evidence, no harvest verdict */
+    if(index<30){key="not";text="Pistils and calendar both say this plant is still building. There's time on the clock.";advice="Wait and recheck in 4–5 days. Start loupe checks as pistils turn."}
+    else if(index<50){key="close";text="The finish line is in sight: pistils turning, plant finishing its swell — but the deciding evidence is trichomes, and we don't have it yet.";advice="Recheck in 2–3 days, and start checking trichomes with a loupe."}
+    else{key="check";index=Math.min(index,68);text="Everything a phone can see says the window may be opening — but with no loupe check and no readable trichome photo, Harvest Ready keeps this provisional. Trichomes are the deciding vote.";advice="Check trichomes with a loupe today: mostly cloudy with some amber means you're ready."}
+  }else{
+    /* trichome photo only — can reach a provisional window, never past peak */
+    if(index<30){key="not";text="Photo colour, pistils, and calendar all lean early. Still building.";advice="Wait and recheck in 4–5 days."}
+    else if(index<52){key="close";text="Signals are turning but not ripe yet. Photo colour is a rough estimate — a loupe read would sharpen this a lot.";advice="Recheck in 2–3 days; check trichomes with a loupe if you can."}
+    else if(index>=70&&pistil>=50&&trich.quality==="good"){
+      key="window";index=clamp(index,70,86);
+      text="Photos and answers suggest ripeness — provisional, because phone colour can't resolve trichome heads. Confirm with a loupe before you cut.";
+      advice="Likely in the window. Loupe-confirm today, then harvest when you're ready.";
+    }else{
+      key="check";index=Math.min(index,68);
+      text="Ripe-leaning signals, but the trichome evidence is a phone-colour estimate, so this stays provisional.";
+      advice="Check trichomes with a loupe today: mostly cloudy with some amber means you're ready.";
+    }
+  }
+
+  /* confidence from readable evidence, not photo count */
+  var confPts=0,confBits=[];
+  if(loupeKnown){confPts+=3;confBits.push("your loupe check")}
+  else if(trichPhotoScore!==null){confPts+=trich.quality==="good"?2:1;confBits.push("trichome photo colour")}
+  if(bud&&bud.pistilEst!==null&&bud.pistilEst!==undefined){confPts+=1;confBits.push("bud photo")}
+  if(plant&&plant.fadeEst!==null&&plant.fadeEst!==undefined){confPts+=1;confBits.push("whole-plant photo")}
+  var conf=confPts>=5?"Strong":confPts>=3?"Moderate":"Limited";
+  var confWhy=confBits.length?"Based on "+confBits.join(", ")+".":"Answers only — no loupe, no readable photos.";
+  if(!loupeKnown)confWhy+=" A loupe would sharpen this.";
+
+  var signals=[
+    {name:"Trichomes",band:loupeKnown?bandOf({clear:15,cloudy:58,mix:84,amber:97}[loupe]):trichPhotoScore!==null?bandOf(trichPhotoScore):"none",
+     detail:loupeKnown?"loupe: "+LOUPE_LABEL[loupe]:trichPhotoScore!==null?"photo colour estimate":"not read"},
+    {name:"Pistils",band:bandOf(pistil),detail:(inp.pistilLabel||"").toLowerCase()+(pistilPhotoUsed?" + bud photo":"")},
+    {name:"Week "+week+(week>=12?"+":"")+" of flower",band:bandOf(weekScore),detail:week>=11?"past the typical 8–10":week>=8?"inside the typical range":"earlier than typical"},
+    {name:"Canopy fade",band:fadeScore!==null?bandOf(fadeScore):"none",detail:fadeScore!==null?"whole-plant photo":"not read"}
+  ];
+
+  if(trich)reasons.push({t:"<strong>Trichome photo:</strong> "+esc(trich.identified)+".",warn:trich.trichScore===null});
+  if(bud)reasons.push({t:"<strong>Bud photo:</strong> "+esc(bud.identified)+".",warn:bud.pistilEst===null});
+  if(plant)reasons.push({t:"<strong>Whole plant:</strong> "+esc(plant.identified)+".",warn:plant.fadeEst===null});
+  var skipped=["bud","plant","trich"].filter(function(k){return inp.skipped&&inp.skipped[k]&&!photos[k]});
+  if(skipped.length)reasons.push({t:"<strong>Skipped:</strong> "+skipped.length+" photo"+(skipped.length>1?"s":"")+" — fewer signals, wider uncertainty.",warn:true});
+  warnings.forEach(function(w){reasons.push({t:"<strong>Heads-up:</strong> "+esc(w),warn:true})});
+
+  return{key:key,index:index,text:text,advice:advice,conf:conf,confWhy:confWhy,signals:signals,reasons:reasons,
+    week:week,pistilLabel:inp.pistilLabel,loupe:loupe,photoCount:["bud","plant","trich"].filter(function(k){return !!photos[k]}).length,
+    thumbs:["bud","plant","trich"].map(function(k){return photos[k]?photos[k].thumb:null}).filter(Boolean),
+    hero:bud?bud.thumb:(trich?trich.thumb:(plant?plant.thumb:null))};
+}
+var VERDICTS={
+  not:{label:"Not yet",cls:"v-not",icon:"◐",title:"Not ready yet",sub:"Still building — give it more time"},
+  close:{label:"Getting close",cls:"v-close",icon:"◑",title:"Getting close",sub:"Almost there — start loupe checks"},
+  check:{label:"Check trichomes now",cls:"v-check",icon:"◎",title:"Check trichomes",sub:"One loupe look settles this"},
+  window:{label:"In the harvest window",cls:"v-window",icon:"✂",title:"Ready to harvest",sub:"Peak ripeness"},
+  past:{label:"Likely past peak",cls:"v-past",icon:"▲",title:"Past peak — harvest now",sub:"Mostly amber · heavier effect"}
+};
+function verdictSub(r){
+  if(r.key==="window"){
+    if(state.loupe==="mix")return "Peak ripeness · cloudy with some amber";
+    if(state.loupe==="cloudy")return "Peak ripeness · mostly cloudy trichomes";
+    return "Photo read says ripe · loupe-confirm before cutting";
+  }
+  if(r.key==="not"&&state.loupe==="clear")return "Trichomes mostly clear · still building potency";
+  if(r.key==="check")return "Signals look ripe · trichomes not confirmed yet";
+  return VERDICTS[r.key].sub;
+}
+function compute(){return computeFrom(state)}
+
+$("btnResults").addEventListener("click",function(){
+  var r=compute();state.lastResult=r;state.saved=false;
+  var v=VERDICTS[r.key],badge=$("verdictBadge");
+  badge.innerHTML='<span class="v-eyebrow">Ripeness verdict</span>'
+    +'<span class="v-title">'+esc(v.title)+"</span>"
+    +'<span class="v-sub">'+esc(verdictSub(r))+"</span>"
+    +'<span class="v-scale" aria-hidden="true"><span class="v-track"><i class="v-peakzone"></i><i class="v-marker" style="left:'+r.index+'%"></i></span>'
+    +'<span class="v-scale-labels"><span>Early</span><span>Peak</span><span>Late</span></span></span>';
+  badge.className="verdict-badge "+v.cls;
+  $("verdictText").textContent=r.text;
+  $("adviceText").textContent=r.advice;
+  $("meterFill").style.width="0%";$("meterMarker").style.left="0%";
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    $("meterFill").style.width=r.index+"%";$("meterMarker").style.left=r.index+"%";
+  })});
+  badge.classList.remove("pop");void badge.offsetWidth;badge.classList.add("pop");
+  if(navigator.vibrate)navigator.vibrate(r.key==="window"?[40,60,40]:25);
+  $("confText").innerHTML='<span class="conf-pill">Confidence: '+esc(r.conf)+"</span>"+esc(r.confWhy);
+  $("signals").innerHTML=r.signals.map(function(s){
+    var chip=s.band==="none"?"Not read":s.band;
+    var icons={"Trichomes":"🔍","Pistils":"✿","Canopy fade":"🍃"};
+    var ic=icons[s.name]||"◷";
+    return '<div class="signal"><span><span class="sig-ic" aria-hidden="true">'+ic+'</span> <b>'+esc(s.name)+'</b> · '+esc(s.detail)+'</span><span class="chip chip-'+s.band+'">'+esc(chip)+"</span></div>";
+  }).join("");
+  $("reasons").innerHTML=r.reasons.map(function(x){return"<li"+(x.warn?' class="warn"':"")+">"+x.t+"</li>"}).join("");
+  if(r.hero){$("resultHeroImg").src=r.hero;$("resultHero").classList.add("show")}
+  else $("resultHero").classList.remove("show");
+  $("btnSave").disabled=false;$("btnSave").textContent="Save to My checks";$("btnSave").style.display="";$("plantName").style.display="";
+  $("savedNote").classList.remove("show");
+  $("btnMyChecks2").hidden=true;
+  show("screen-results");saveDraft();
+  announce("Result: "+v.title+". "+verdictSub(r)+". "+r.advice);
+});
+$("btnShare").addEventListener("click",function(){
+  if(!state.lastResult)return;
+  var r=state.lastResult;
+  var text="Harvest Ready: "+VERDICTS[r.key].label+" — week "+r.week+" of flower, pistils "+
+    String(r.pistilLabel).toLowerCase()+", trichomes by loupe "+(LOUPE_LABEL[r.loupe]||r.loupe)+
+    ". "+r.advice+" (Estimate — loupe decides.)";
+  if(navigator.share){navigator.share({title:"Harvest Ready",text:text}).catch(function(){})}
+  else if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(function(){announce("Result copied");$("btnShare").textContent="Copied ✓";
+      setTimeout(function(){$("btnShare").textContent="Share / copy result"},2500)});
+});
+$("btnEdit").addEventListener("click",function(){show("screen-q1")});
+$("btnAnother").addEventListener("click",function(){startCheck()});
+$("btnSave").addEventListener("click",function(){
+  if(!state.lastResult||state.saved)return;
+  var r=state.lastResult;
+  var willTrim=journal.length>=JOURNAL_CAP;
+  journal.unshift({verdict:VERDICTS[r.key].label,verdictKey:r.key,name:$("plantName").value.trim(),
+    week:r.week,pistilLabel:r.pistilLabel,loupe:r.loupe,photoCount:r.photoCount,thumbs:r.thumbs,when:new Date()});
+  journal=journal.slice(0,JOURNAL_CAP);
+  if(!saveJournal()){
+    journal.shift();
+    $("savedNote").textContent="Couldn't save — device storage is full or unavailable.";
+    $("savedNote").classList.add("show");return;
+  }
+  state.saved=true;storeDel(DRAFT_KEY);
+  $("btnSave").disabled=true;$("btnSave").textContent="Saved";
+  $("savedNote").textContent="Saved to My checks."+(willTrim?" Oldest check removed (keeps latest "+JOURNAL_CAP+").":"");
+  $("savedNote").classList.add("show");
+  $("btnMyChecks2").hidden=false;
+  toast("✓ Check saved");$("plantName").style.display="none";$("btnSave").style.display="none";
+});
+
+/* ---------- journal ---------- */
+function fmtDate(d){
+  return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+" · "+
+         d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+}
+function renderJournal(){
+  var list=$("journalList");
+  $("journalTitle").textContent=journal.length?"My checks ("+journal.length+")":"My checks";
+  $("journalEmpty").style.display=journal.length?"none":"block";
+  $("journalActions").style.display=journal.length?"flex":"none";
+  $("journalClearWrap").style.display=journal.length?"block":"none";
+  list.innerHTML=journal.map(function(e,i){
+    var img=e.thumbs&&e.thumbs.length
+      ?'<div class="thumbs-row">'+e.thumbs.map(function(t){return'<img src="'+t+'" alt="" />'}).join("")+"</div>"
+      :'<div class="j-noimg">NO PHOTO</div>';
+    var v=VERDICTS[e.verdictKey];
+    var short={window:"In window",past:"Past peak",not:"Not yet",close:"Getting close",check:"Check trichomes"}[e.verdictKey]||e.verdict;
+    var chip=v?'<span class="chip '+(e.verdictKey==="window"?"chip-ripe":e.verdictKey==="past"?"chip-late":e.verdictKey==="not"?"chip-early":"chip-turning")+'">'+esc(short)+"</span>"
+             :"<strong>"+esc(e.verdict)+"</strong>";
+    var order={not:0,close:1,check:2,window:3,past:4},trend="";
+    if(e.name&&order[e.verdictKey]!==undefined){
+      for(var k=i+1;k<journal.length;k++){
+        if(journal[k].name===e.name&&order[journal[k].verdictKey]!==undefined){
+          var diff=order[e.verdictKey]-order[journal[k].verdictKey];
+          trend=diff>0?' <span class="trend">↑ moving toward harvest</span>':diff<0?' <span class="trend">↓ read earlier than last time</span>':' <span class="trend">→ same stage as last check</span>';
+          break;
         }
-        state = freshState();
-        var journal = [];
-        var JOURNAL_KEY = "hr_journal_v1";
-        function loadJournal() {
-          try {
-            var raw = localStorage.getItem(JOURNAL_KEY);
-            if (!raw) return;
-            var arr = JSON.parse(raw);
-            if (!Array.isArray(arr)) return;
-            journal = arr.map(function (e) { e.when = new Date(e.when); return e; });
-          } catch (err) { journal = []; }
-        }
-        function thumbToDataUrl(url, cb) {
-          var img = new Image();
-          img.onload = function () {
-            try {
-              var s = Math.min(1, 160 / Math.max(img.width, img.height));
-              var w = Math.max(1, Math.round(img.width * s));
-              var h = Math.max(1, Math.round(img.height * s));
-              var c = document.createElement("canvas");
-              c.width = w; c.height = h;
-              c.getContext("2d").drawImage(img, 0, 0, w, h);
-              cb(c.toDataURL("image/jpeg", 0.65));
-            } catch (e) { cb(null); }
-          };
-          img.onerror = function () { cb(null); };
-          img.src = url;
-        }
-        function saveJournal() {
-          var entries = journal.slice(0, 20).map(function (e) {
-            return {
-              verdict: e.verdict, score: e.score, week: e.week, pistil: e.pistil,
-              pistilLabel: e.pistilLabel, loupe: e.loupe, photoCount: e.photoCount,
-              skippedCount: e.skippedCount, thumbs: (e.thumbs || []).slice(), when: e.when
-            };
-          });
-          var pending = 0;
-          function finish() {
-            try {
-              localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
-            } catch (e) {
-              try {
-                entries.forEach(function (en) { en.thumbs = []; });
-                localStorage.setItem(JOURNAL_KEY, JSON.stringify(entries));
-              } catch (e2) { /* storage unavailable */ }
-            }
-          }
-          entries.forEach(function (en) {
-            (en.thumbs || []).forEach(function (t, i) {
-              if (t && t.indexOf("blob:") === 0) {
-                pending++;
-                thumbToDataUrl(t, function (d) {
-                  if (d) en.thumbs[i] = d;
-                  if (--pending === 0) finish();
-                });
-              }
-            });
-          });
-          if (pending === 0) finish();
-        }
-        loadJournal();
-        var journalReturn = "screen-start";
+      }
+    }
+    return'<div class="j-entry">'+img+"<div>"+chip+trend+
+      "<h3>"+(e.name?esc(e.name)+" · ":"")+"Week "+esc(e.week)+" of flower</h3>"+
+      "<p>"+e.photoCount+"/3 photos · Pistils: "+esc(String(e.pistilLabel).toLowerCase())+" · Loupe: "+esc(LOUPE_LABEL[e.loupe]||e.loupe)+"</p>"+
+      '<p class="j-date">'+esc(fmtDate(e.when))+'</p>'+
+      '<button type="button" class="j-del" data-del="'+i+'">Delete this check</button></div></div>';
+  }).join("");
+  list.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      journal.splice(Number(btn.getAttribute("data-del")),1);
+      saveJournal();renderJournal();toast("Check deleted");
+    });
+  });
+}
+$("btnCopy").addEventListener("click",function(){
+  var lines=journal.map(function(e){
+    return fmtDate(e.when)+(e.name?" — "+e.name:"")+" — week "+e.week+": "+e.verdict+
+      " (pistils "+String(e.pistilLabel).toLowerCase()+", trichomes by loupe "+(LOUPE_LABEL[e.loupe]||e.loupe)+", "+e.photoCount+"/3 photos)";
+  });
+  var text="Harvest Ready — my checks (estimates; loupe decides)\n"+lines.join("\n");
+  function done(ok){
+    var m=$("copiedMsg");
+    m.textContent=ok?"Copied.":"Copy failed — long-press to select instead.";
+    m.style.display="inline";
+    setTimeout(function(){m.style.display="none"},4000);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(function(){done(true)}).catch(function(){done(fallbackCopy(text))});
+  else done(fallbackCopy(text));
+});
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  document.body.removeChild(ta);return ok;
+}
+$("btnClearJournal").addEventListener("click",function(){
+  $("confirmText").textContent="Clear all "+journal.length+" saved checks? This can't be undone.";
+  openModal("confirmModal");
+});
+$("btnConfirmYes").addEventListener("click",function(){
+  journal=[];saveJournal();closeModal("confirmModal");renderJournal();toast("Journal cleared");
+});
 
-        /* ---------- screen navigation ---------- */
-        var SCREENS = ["screen-age", "screen-exit", "screen-start", "screen-photo", "screen-questions", "screen-results", "screen-journal", "screen-ref"];
-        function show(id) {
-          SCREENS.forEach(function (s) { $(s).classList.toggle("active", s === id); });
-          window.scrollTo(0, 0);
-        }
-
-        /* ---------- age gate ---------- */
-        var AGE_KEY = "hr_age_confirmed_v1";
-        function hasAgeConfirmation() {
-          try { return localStorage.getItem(AGE_KEY) === "yes"; } catch (e) { return false; }
-        }
-        $("btnAgeYes").addEventListener("click", function () {
-          try { localStorage.setItem(AGE_KEY, "yes"); } catch (e) {
-            /* If storage is unavailable, continue only for this session. */
-          }
-          show("screen-start");
-        });
-        /* The age gate is shown on first launch; acceptance persists locally. */
-        if (hasAgeConfirmation()) show("screen-start");
-        $("btnAgeNo").addEventListener("click", function () { show("screen-exit"); });
-
-        /* ---------- disclaimer modal ---------- */
-        $("modalDisclaimer").textContent = $("ageDisclaimer").textContent;
-        function openDisclaimer() { $("disclaimerModal").classList.add("show"); }
-        function closeDisclaimer() { $("disclaimerModal").classList.remove("show"); }
-        $("btnDisclaimerStart").addEventListener("click", openDisclaimer);
-        $("btnDisclaimerResults").addEventListener("click", openDisclaimer);
-        $("btnDisclaimerClose").addEventListener("click", closeDisclaimer);
-        $("disclaimerModal").addEventListener("click", function (e) { if (e.target === this) closeDisclaimer(); });
-
-        /* ---------- start ---------- */
-        $("btnStart").addEventListener("click", function () {
-          state = freshState();
-          resetSeg("pistilSeg"); resetSeg("loupeSeg");
-          renderWeek(); updateResultsBtn();
-          showPhotoStep(0);
-        });
-        $("btnMyChecks").addEventListener("click", function () { journalReturn = "screen-start"; renderJournal(); show("screen-journal"); });
-        $("btnMyChecks2").addEventListener("click", function () { journalReturn = "screen-results"; renderJournal(); show("screen-journal"); });
-        $("btnJournalBack").addEventListener("click", function () { show(journalReturn); });
-        $("btnRefOpen").addEventListener("click", function () { show("screen-ref"); });
-        $("btnRefBack").addEventListener("click", function () { show("screen-start"); });
-
-        /* ---------- photo steps ---------- */
-        function currentStep() { return PHOTO_STEPS[state.photoIndex]; }
-        function photoCount() { return ["trich", "plant", "calyx"].filter(function (k) { return !!state.photos[k]; }).length; }
-        function skippedCount() { return ["trich", "plant", "calyx"].filter(function (k) { return state.skipped[k]; }).length; }
-
-        function showPhotoStep(i) {
-          state.photoIndex = i;
-          var step = currentStep();
-          $("photoProgress").textContent = (i + 1) + " of 3";
-          for (var s = 1; s <= 3; s++) { $("pseg" + s).className = s <= i ? "on" : ""; }
-          $("photoTitle").textContent = step.title;
-          $("photoInstruction").textContent = step.instruction;
-          $("photoPreview").alt = step.previewAlt;
-          var rec = state.photos[step.key];
-          if (rec) {
-            $("photoPreview").src = rec.dataUrl;
-            $("photoPreviewWrap").classList.add("show");
-            $("photoRead").innerHTML = "<strong>Read:</strong> " + rec.identified + (rec.quality === "poor" ? " This shot was dark or mostly background, so it counts for less — a closer retake in white light would read better." : rec.quality === "fair" ? " Quality is fair — a closer, brighter shot would read better." : "");
-            $("photoRead").classList.add("show");
-            $("photoActions").hidden = true;
-            $("photoNext").hidden = false;
-          } else {
-            $("photoPreviewWrap").classList.remove("show");
-            $("photoPreview").removeAttribute("src");
-            $("photoRead").classList.remove("show");
-            $("photoRead").textContent = "";
-            $("photoActions").hidden = false;
-            $("photoNext").hidden = true;
-            renderSamples(step);
-          }
-          show("screen-photo");
-        }
-        function renderSamples(step) {
-          var row = $("sampleRow");
-          row.innerHTML = "";
-          if (!step.samples.length) return;
-          row.appendChild(document.createTextNode("No plant handy? Try a sample: "));
-          step.samples.forEach(function (sm, idx) {
-            if (idx) row.appendChild(document.createTextNode(" · "));
-            var b = document.createElement("button");
-            b.type = "button";
-            b.textContent = sm.label;
-            b.addEventListener("click", function () { loadSample(sm.path); });
-            row.appendChild(b);
-          });
-        }
-        function advancePhoto() {
-          if (state.photoIndex < 2) showPhotoStep(state.photoIndex + 1);
-          else show("screen-questions");
-        }
-        $("btnPhotoNext").addEventListener("click", advancePhoto);
-        $("btnSkipPhoto").addEventListener("click", function () {
-          var key = currentStep().key;
-          state.photos[key] = null;
-          state.skipped[key] = true;
-          advancePhoto();
-        });
-        $("btnRetake").addEventListener("click", function () {
-          var key = currentStep().key;
-          state.photos[key] = null;
-          state.skipped[key] = false;
-          showPhotoStep(state.photoIndex);
-        });
-        $("btnPhotoBack").addEventListener("click", function () {
-          if (state.photoIndex > 0) showPhotoStep(state.photoIndex - 1);
-          else show("screen-start");
-        });
-        $("btnTakePhoto").addEventListener("click", function () { $("fileCamera").click(); });
-        $("btnGallery").addEventListener("click", function () { $("fileGallery").click(); });
-        $("fileCamera").addEventListener("change", function () { if (this.files[0]) loadPhoto(this.files[0]); this.value = ""; });
-        $("fileGallery").addEventListener("change", function () { if (this.files[0]) loadPhoto(this.files[0]); this.value = ""; });
-
-        function loadSample(path) {
-          fetch(path).then(function (r) { return r.blob(); }).then(function (b) {
-            loadPhoto(new File([b], "sample.jpg", { type: b.type || "image/jpeg" }));
-          }).catch(function () {});
-        }
-        function loadPhoto(file) {
-          if (!file.type || file.type.indexOf("image/") !== 0) return;
-          var type = currentStep().key;
-          var url = URL.createObjectURL(file);
-          var img = new Image();
-          img.onload = function () { analyse(img, url, type); };
-          img.src = url;
-        }
-
-        function rgbToHsv(r, g, b) {
-          r /= 255; g /= 255; b /= 255;
-          var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-          var h = 0;
-          if (d) {
-            if (mx === r) h = ((g - b) / d) % 6;
-            else if (mx === g) h = (b - r) / d + 2;
-            else h = (r - g) / d + 4;
-            h *= 60; if (h < 0) h += 360;
-          }
-          return { h: h, s: mx ? d / mx : 0, v: mx };
-        }
-
-        function analyse(img, url, type) {
-          var c = $("sampleCanvas"), ctx = c.getContext("2d", { willReadFrequently: true });
-          ctx.drawImage(img, 0, 0, 160, 160);
-          var data;
-          try { data = ctx.getImageData(0, 0, 160, 160).data; }
-          catch (e) { return; }
-          var n = 0, orange = 0, green = 0, fade = 0, white = 0, dark = 0, brightSum = 0;
-          for (var i = 0; i < data.length; i += 16) {
-            var p = rgbToHsv(data[i], data[i + 1], data[i + 2]);
-            n++; brightSum += p.v;
-            if (p.v < 0.10 && p.s < 0.5) { dark++; continue; }
-            if (p.h >= 10 && p.h <= 44 && p.s > 0.26 && p.v > 0.13) orange++;
-            else if (p.h > 44 && p.h <= 62 && p.s > 0.28) fade++;
-            else if (p.h > 62 && p.h <= 168 && p.s > 0.16) green++;
-            else if (p.s < 0.24 && p.v > 0.58) white++;
-          }
-          var counted = orange + green + fade + white;
-          var share = function (x) { return counted ? Math.round((x / counted) * 100) : 0; };
-          var coverage = n ? 1 - dark / n : 0;
-          var meanBright = n ? brightSum / n : 0;
-          var quality = "good";
-          if (coverage < 0.45 || meanBright < 0.16) quality = "poor";
-          else if (coverage < 0.68 || meanBright < 0.24 || meanBright > 0.9) quality = "fair";
-
-          var rec = { orange: share(orange), green: share(green), fade: share(fade), white: share(white), quality: quality, dataUrl: url, pistilEst: null, fadeEst: null, trichScore: null, identified: "" };
-          if (type === "calyx") {
-            var pd = orange + white;
-            rec.pistilEst = pd >= n * 0.02 ? Math.round((orange / pd) * 100) : null;
-            rec.identified = rec.pistilEst === null ? "couldn't read the pistils — too much leaf or background in frame" : rec.pistilEst >= 70 ? "ripe — pistils mostly browned and curled in" : rec.pistilEst >= 40 ? "ripening — pistils about half turned" : "young — pistils mostly white and standing up";
-          } else if (type === "plant") {
-            var fd = fade + green + orange;
-            rec.fadeEst = fd >= n * 0.02 ? Math.round(((fade + orange * 0.5) / fd) * 100) : null;
-            rec.identified = rec.fadeEst === null ? "couldn't read the plant's fade from this shot" : rec.fadeEst >= 55 ? "finishing — strong fade across the canopy" : rec.fadeEst >= 28 ? "late flower — some yellowing and fade showing" : "still green — still feeding and building";
-          } else if (type === "trich") {
-            var td = orange + white;
-            if (td >= n * 0.02) {
-              var amberRatio = orange / td;
-              rec.trichScore = Math.round(clamp(55 + amberRatio * 60, 15, 100));
-              rec.identified = amberRatio >= 0.55 ? "photo estimate: mostly amber-leaning — past the classic peak" : amberRatio >= 0.18 ? "photo estimate: cloudy with some amber — the harvest-window picture" : "photo estimate: mostly milky or clear-leaning — not amber yet";
-            } else {
-              rec.identified = "couldn't read the trichomes — get closer, add magnification if you have it, and fill the frame with frost";
-            }
-          }
-          state.photos[type] = rec;
-          state.skipped[type] = false;
-          if (currentStep().key === type) showPhotoStep(state.photoIndex);
-        }
-
-        /* ---------- questions ---------- */
-        function renderWeek() { $("weekVal").textContent = state.week >= 16 ? "16+" : String(state.week); }
-        $("weekMinus").addEventListener("click", function () { state.week = clamp(state.week - 1, 1, 16); renderWeek(); });
-        $("weekPlus").addEventListener("click", function () { state.week = clamp(state.week + 1, 1, 16); renderWeek(); });
-        renderWeek();
-
-        function wireSeg(id, onPick) {
-          var seg = $(id);
-          seg.addEventListener("click", function (e) {
-            var btn = e.target.closest("button");
-            if (!btn) return;
-            seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
-            btn.setAttribute("aria-pressed", "true");
-            onPick(btn);
-            updateResultsBtn();
-          });
-        }
-        function resetSeg(id) { $(id).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); }); }
-        wireSeg("pistilSeg", function (btn) {
-          state.pistilVal = parseInt(btn.getAttribute("data-val"), 10);
-          state.pistilLabel = btn.getAttribute("data-label");
-        });
-        wireSeg("loupeSeg", function (btn) { state.loupe = btn.getAttribute("data-val"); });
-        function updateResultsBtn() { $("btnResults").disabled = !(state.pistilVal !== null && state.loupe !== null); }
-        $("btnQuestionsBack").addEventListener("click", function () { showPhotoStep(2); });
-
-        /* ---------- scoring & verdict messages ---------- */
-        function compute() {
-          var week = state.week;
-          var trichPhoto = state.photos.trich, plantPhoto = state.photos.plant, calyxPhoto = state.photos.calyx;
-
-          // Pistils: your answer blended with the bud close-up (photo 3)
-          var pistil = state.pistilVal, pistilFromPhoto = false;
-          if (calyxPhoto && calyxPhoto.pistilEst !== null) {
-            var wPhoto = calyxPhoto.quality === "good" ? 0.5 : calyxPhoto.quality === "fair" ? 0.35 : 0.15;
-            pistil = Math.round(state.pistilVal * (1 - wPhoto) + calyxPhoto.pistilEst * wPhoto);
-            pistilFromPhoto = true;
-          }
-          // Week against a typical 8–10 week flower (mid 9)
-          var weekScore = clamp(((week - 6) / 6) * 100, 0, 100);
-          // Trichomes: loupe outranks the close-up photo estimate
-          var trichKnown = state.loupe !== null && state.loupe !== "unknown";
-          var trichFromPhoto = !trichKnown && trichPhoto && trichPhoto.trichScore !== null;
-          var trichScore = trichKnown ? TRICH[state.loupe] : trichFromPhoto ? trichPhoto.trichScore : null;
-          var hasTrichSignal = trichScore !== null;
-          // Fade from the whole-plant photo only
-          var fadeScore = null;
-          if (plantPhoto && plantPhoto.fadeEst !== null) fadeScore = clamp(Math.round(plantPhoto.fadeEst * 1.4), 5, 95);
-
-          var parts = [];
-          if (hasTrichSignal) parts.push({ score: trichScore, weight: trichKnown ? 0.35 : 0.28 });
-          parts.push({ score: pistil, weight: hasTrichSignal ? 0.30 : 0.40 });
-          parts.push({ score: Math.round(weekScore), weight: hasTrichSignal ? 0.20 : 0.30 });
-          if (fadeScore !== null) parts.push({ score: fadeScore, weight: 0.15 });
-          var totalW = 0, sum = 0;
-          parts.forEach(function (p) { totalW += p.weight; sum += p.score * p.weight; });
-          var score = Math.round(sum / totalW);
-
-          var days = score < 50 ? Math.max(2, Math.round((55 - score) * 0.35)) : 0;
-          var verdict, vClass, text, advice;
-
-          if (trichKnown && state.loupe === "clear" && score < 72) {
-            verdict = "Not yet"; vClass = "v1";
-            text = "Your loupe settles it: mostly clear trichomes mean the plant is still building, whatever the pistils and the calendar say. Clear heads mean the chemistry isn't finished yet.";
-            advice = "Wait a few more days and check the trichomes again with a loupe.";
-          } else if (score < 30) {
-            verdict = "Not yet"; vClass = "v1";
-            text = "This plant is still in the building phase — pistils are mostly fresh, the buds are still swelling, and there's time on the clock. Roughly " + days + " more days before the window typically opens.";
-            advice = "Wait at least a few more days, keep feeding as normal, then run this check again.";
-          } else if (score < 50) {
-            verdict = "Getting close"; vClass = "v2";
-            text = "The finish line is in sight: pistils are turning and the plant is finishing its swell, but the ripest signs aren't there yet. Roughly " + days + " days out from the window on these signals.";
-            advice = "Check again in 2–3 days, and start checking trichomes daily with a loupe.";
-          } else if (score < 70) {
-            verdict = "Check trichomes now"; vClass = "v3";
-            text = "Everything a phone can see says the window is opening — pistils well turned and the week count in range. The deciding evidence is now under magnification.";
-            advice = "Check the trichomes with a loupe today: mostly cloudy with some amber means you're ready to harvest.";
-          } else if (score <= 88) {
-            verdict = "In the harvest window"; vClass = "v4";
-            text = trichKnown
-              ? "Your answers, including the loupe check, suggest the harvest window. Plant response and cultivar vary; use this as decision support, not a guarantee."
-              : trichFromPhoto
-              ? "The photos and your answers suggest ripeness. Phone photos cannot reliably establish trichome maturity; confirm with a loupe before making a decision."
-              : "The visible signals suggest ripeness, but they cannot establish trichome maturity. Treat this as a provisional estimate until checked with magnification.";
-            advice = "You're in the window — harvest when you're ready.";
-          } else {
-            if ((trichKnown && state.loupe === "amber") || weekScore >= 95 || pistil >= 92) {
-              verdict = "Likely past peak"; vClass = "v5";
-              text = "The signs have run past ripe: heavy amber, pistils fully spent, or a week count well beyond the usual range. Further delay may increase the chance of moving beyond your preferred harvest window.";
-              advice = "Recheck with magnification soon and use your own harvest goals; timing varies by cultivar and conditions.";
-            } else {
-              verdict = "In the harvest window"; vClass = "v4";
-              text = "Deep in the window — the ripe end of it. Most growers would take this plant now; a few more days of amber is a choice for a heavier effect, not a mistake. Just don't let it drift.";
-              advice = "You're in the window — harvest when you're ready.";
-            }
-          }
-          if (!hasTrichSignal && verdict === "In the harvest window" && score < 80) {
-            verdict = "Check trichomes now"; vClass = "v3";
-            text = "Strong ripe signals — but with no trichome close-up and no loupe check, Harvest Ready keeps the result provisional. The trichomes are the deciding vote.";
-            advice = "Check the trichomes with a loupe today: mostly cloudy with some amber means you're ready to harvest.";
-          }
-
-          // Confidence — skipped photos and no trichome signal lower it
-          var confPts = photoCount() + (trichKnown ? 2 : trichFromPhoto ? 1 : 0);
-          var conf = confPts >= 5 ? "Medium-high" : confPts >= 3 ? "Medium" : "Low";
-          var confWhy = "Based on " + photoCount() + " of 3 photos" + (trichKnown ? ", including your loupe check." : trichFromPhoto ? ", including the trichome close-up — a loupe would still outrank it." : " and no trichome signal, so confidence is capped.");
-          if (skippedCount() > 0) confWhy += " Lower confidence because " + skippedCount() + (skippedCount() === 1 ? " photo was" : " photos were") + " skipped.";
-
-          // Reasons — one per photo, one for the answers (4 bullets)
-          var reasons = [];
-          reasons.push(trichPhoto
-            ? { t: "<strong>Photo 1 · Trichomes:</strong> " + trichPhoto.identified + "." }
-            : { t: "<strong>Photo 1 · Trichomes:</strong> skipped — no close-up, so the deciding read is missing.", warn: true });
-          reasons.push(plantPhoto
-            ? { t: "<strong>Photo 2 · Whole plant:</strong> " + plantPhoto.identified + "." }
-            : { t: "<strong>Photo 2 · Whole plant:</strong> skipped — overall fade couldn't be read.", warn: true });
-          reasons.push(calyxPhoto
-            ? { t: "<strong>Photo 3 · Bud:</strong> " + calyxPhoto.identified + "." }
-            : { t: "<strong>Photo 3 · Bud:</strong> skipped — pistils were judged from your answer only.", warn: true });
-          reasons.push({
-            t: "<strong>Your answers:</strong> week " + week + " of flower, pistils " + state.pistilLabel.toLowerCase() +
-               (pistilFromPhoto ? " (blended with the bud photo: ~" + pistil + "% browned)" : "") +
-               ", trichomes by loupe: " + LOUPE_LABEL[state.loupe] + ". " +
-               (week >= 11 ? "That week count is past the typical 8–10 week range — a push toward harvesting." : week >= 8 ? "That week count is right inside the typical range." : "Most plants need longer than that — a pull toward waiting."),
-            warn: week >= 12
-          });
-
-          var thumbs = ["trich", "plant", "calyx"].map(function (k) { return state.photos[k] ? state.photos[k].dataUrl : null; }).filter(Boolean);
-          return {
-            verdict: verdict, vClass: vClass, text: text, advice: advice, score: score,
-            conf: conf, confWhy: confWhy, reasons: reasons,
-            week: week, pistil: pistil, pistilLabel: state.pistilLabel, loupe: state.loupe,
-            photoCount: photoCount(), skippedCount: skippedCount(), thumbs: thumbs
-          };
-        }
-
-        /* ---------- results ---------- */
-        $("btnResults").addEventListener("click", function () {
-          var r = compute();
-          state.lastResult = r;
-          state.saved = false;
-          var badge = $("verdictBadge");
-          badge.textContent = r.verdict;
-          badge.className = "verdict-badge " + r.vClass;
-          $("verdictText").textContent = r.text;
-          $("adviceText").textContent = r.advice;
-          $("confText").textContent = "Readiness score " + r.score + " / 100 · Confidence: " + r.conf + ". " + r.confWhy;
-          $("meterFill").style.width = r.score + "%";
-          $("reasons").innerHTML = r.reasons.map(function (x) {
-            return "<li" + (x.warn ? " class=\"warn\"" : "") + ">" + x.t + "</li>";
-          }).join("");
-          $("btnSave").disabled = false;
-          $("btnSave").textContent = "Save this check";
-          $("savedNote").classList.remove("show");
-          $("btnMyChecks2").hidden = true;
-          show("screen-results");
-        });
-        $("btnSave").addEventListener("click", function () {
-          if (!state.lastResult || state.saved) return;
-          var r = state.lastResult;
-          journal.unshift({
-            verdict: r.verdict, score: r.score, week: r.week, pistil: r.pistil, pistilLabel: r.pistilLabel,
-            loupe: r.loupe, photoCount: r.photoCount, skippedCount: r.skippedCount, thumbs: r.thumbs, when: new Date()
-          });
-          state.saved = true;
-          saveJournal();
-          $("btnSave").disabled = true;
-          $("btnSave").textContent = "Saved";
-          $("savedNote").classList.add("show");
-          $("btnMyChecks2").hidden = false;
-        });
-        $("btnAnother").addEventListener("click", function () {
-          state = freshState();
-          resetSeg("pistilSeg"); resetSeg("loupeSeg");
-          renderWeek(); updateResultsBtn();
-          show("screen-start");
-        });
-
-        /* ---------- journal ---------- */
-        function fmtDate(d) {
-          return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " +
-                 d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-        }
-        function renderJournal() {
-          var list = $("journalList");
-          $("journalEmpty").style.display = journal.length ? "none" : "block";
-          $("btnCopy").disabled = !journal.length;
-          $("btnClearJournal").disabled = !journal.length;
-          list.innerHTML = journal.map(function (e) {
-            var img = e.thumbs && e.thumbs.length
-              ? "<div class=\"thumbs-row\">" + e.thumbs.map(function (t) { return "<img src=\"" + t + "\" alt=\"Photo from this check\" />"; }).join("") + "</div>"
-              : "<div class=\"j-noimg\">NO PHOTO</div>";
-            return "<div class=\"j-entry\">" + img +
-              "<div><div class=\"j-verdict\">" + e.verdict + "</div>" +
-              "<h3>Week " + e.week + " of flower · score " + e.score + "/100</h3>" +
-              "<p>" + e.photoCount + "/3 photos" + (e.skippedCount ? " (" + e.skippedCount + " skipped)" : "") + " · Pistils: " + e.pistilLabel.toLowerCase() + " · Loupe: " + LOUPE_LABEL[e.loupe] + "</p>" +
-              "<p class=\"j-date\">" + fmtDate(e.when) + "</p></div></div>";
-          }).join("");
-        }
-        $("btnCopy").addEventListener("click", function () {
-          var lines = journal.map(function (e) {
-            return fmtDate(e.when) + " — week " + e.week + ": " + e.verdict +
-              " (score " + e.score + "/100, " + e.photoCount + "/3 photos, pistils " + e.pistilLabel.toLowerCase() +
-              ", trichomes by loupe " + LOUPE_LABEL[e.loupe] + ")";
-          });
-          var text = "Harvest Ready — my checks\n" + lines.join("\n");
-          function done() {
-            $("copiedMsg").classList.add("show");
-            setTimeout(function () { $("copiedMsg").classList.remove("show"); }, 3200);
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
-          } else { fallbackCopy(text); done(); }
-        });
-        $("btnClearJournal").addEventListener("click", function () {
-          journal = [];
-          saveJournal();
-          renderJournal();
-        });
-        function fallbackCopy(text) {
-          var ta = document.createElement("textarea");
-          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-          document.body.appendChild(ta); ta.select();
-          try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
-          document.body.removeChild(ta);
-        }
-      })();
-    </script>
-  </body>
+/* ---------- init ---------- */
+syncPills();updateResultsBtn();refreshResume();
+window.__HR_TEST__={computeFrom:computeFrom,VERDICTS:VERDICTS};
+})();
+</script>
+</body>
 </html>
