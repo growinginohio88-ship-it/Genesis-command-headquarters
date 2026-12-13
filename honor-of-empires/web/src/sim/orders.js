@@ -18,7 +18,7 @@ import { tacticEligibility } from './tactics.js';
 import { faithAvailable, knows, availableBuildings, obsoleteRecruitmentTarget, industrialProductionReady, unitCost, nextCityLevel, unitCount, combatUnitCount, supportUnitCount, civMods, isFleet, isAirGroup, canRebaseAirGroup, hasHarbor, tradeCapacity, tradeAgreements } from './effects.js';
 import { isZone, ZONES, zonesOf as zonesOfT, canEmbark, canSailDeep, voyageRange, voyageTargets, voyagePath, transportFleetForVoyage, findFleetRoute, fleetNeighbors, navalZoneBlocker, activeNavalFleet, fleetLiftPersonnel, armyLiftPersonnel, isEscortFleet } from './sea.js';
 import { pairKey, civPace } from './util.js';
-import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed } from './research.js';
+import { researchPath, validateResearchPlan, setResearch, techEraAvailable, breakthroughShortfall, knownInEra, breakthroughNeed, infrastructureShortfall, buildingCostFor } from './research.js';
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
@@ -96,7 +96,7 @@ export function sequenceOrders(state, orders, initiativeOf = nationInitiative) {
 export function orderCost(state, o) {
   switch (o.type) {
     case 'settle': return settleCost(Object.values(state.territories).filter(t => t.owner === o.civId).length + (o.__settleIndex || 0), adminCapacity(state, o.civId).capacity);
-    case 'build': return { ...(BUILDING_BY_ID[o.buildingId]?.cost || {}) };
+    case 'build': return buildingCostFor(state, o.civId, o.buildingId); // Tier III mastery can make it cheaper
     case 'build_wonder': return { ...(WONDER_BY_ID[o.wonderId]?.cost || {}) };
     case 'promote_officer': return { influence: 15 };
     case 'rearm_army': {
@@ -210,6 +210,7 @@ function validateBody(o, state, civ, dup) {
         return validateResearchPlan(state, o.civId, o.techId, p) ? true : 'Research path has unavailable or unmet prerequisites';
       }
       if (!t.requires.every(x => knows(state, o.civId, x))) return 'Prerequisites not met';
+      { const need = infrastructureShortfall(state, o.civId, o.techId); if (need) return `${t.name} needs a ${BUILDING_BY_ID[need]?.name || need} standing in your realm`; }
       { const short = breakthroughShortfall(state, o.civId, o.techId); if (short > 0) return `${t.name} needs ${short} more technolog${short === 1 ? 'y' : 'ies'} of the ${ERA_BY_ID[t.era]?.name || t.era} first`; }
       return true;
     }

@@ -8,7 +8,7 @@ import { EXPANDED_UNITS, UNIT_BRANCHES, branchOfUnit, ARMY_TEMPLATES } from './u
 import { COMBAT_TECHS, NEW_UNITS, ROLE_OF, UPGRADES } from './combat.js';
 import { LANES, BONUS_TECHS, NEW_BUILDINGS, assignLanes, applyCosts, effectText, ERA_BASE_COST } from './tech_tree.js';
 import { GATE_TECHS, applyGates } from './era_gates.js';
-import { applyTiers, applyNodeCosts, markEndgame, ERA_RP_CALIBRATION } from './tech_tiers.js';
+import { applyTiers, applyNodeCosts, markEndgame, doctrineTechs, applyWebs, ERA_RP_CALIBRATION } from './tech_tiers.js';
 import { UNIT_RES, UNIT_FUEL, BUILDING_RES, BUILDING_FUEL, EXTRACTION_BUILDINGS, STRATEGIC } from './resources.js';
 import { BUILDINGS_11, LAWS_11, DECISIONS_11, TECH_EFFECTS_11, GOVERNMENT_WE_11, LAW_WE_11 } from './expansion_11.js';
 /**
@@ -223,6 +223,7 @@ for (const t of TECHS) { const x = TECH_EFFECTS_11[t.id]; if (!x) continue; t.ef
 // ERA_PACE_11 is retained for reference only; node costs now come from applyNodeCosts.
 markEndgame(TECHS);
 applyTiers(TECHS, effectText);
+TECHS.push(...doctrineTechs(effectText));
 applyNodeCosts(TECHS, ERA_BASE_COST, ERA_RP_CALIBRATION);
 export const TECH_BY_ID = Object.fromEntries(TECHS.map(t => [t.id, t]));
 
@@ -640,3 +641,5 @@ DECISIONS.push(...DECISIONS_11);
 for (const d of DECISIONS) d.category ??= EXISTING_DECISION_CATEGORY[d.id] || 'administration';
 DECISIONS.push(...DECISIONS_R04, ...DECISIONS_R06, ...DECISIONS_R06B, ...PROJECTS_R04B, ...CORRUPTION_DECISIONS);
 export const DECISION_BY_ID = Object.fromEntries(DECISIONS.map(d => [d.id, d]));
+// Tech pacing plan: requirement webs need the final building and law lists.
+applyWebs(TECHS, BUILDINGS, LAWS);

@@ -6,11 +6,14 @@ import { ERA_NODE_TARGET, ERA_REQUIRED_NODES, FUTURE_ENDGAME_NODES, withTierNode
 import { breakthroughNeed, breakthroughShortfall } from '../honor-of-empires/web/src/sim/research.js';
 import { neglectQualityFloor, NEGLECT_FLOOR_SHARE } from '../honor-of-empires/web/src/sim/research_pace.js';
 import { ERA_TYPICAL_QUALITY } from '../honor-of-empires/web/src/data/tech_tiers.js';
-import { techCost, diffusionDiscount, DIFFUSION_CAP } from '../honor-of-empires/web/src/sim/future.js';
+import { techCost, diffusionDiscount, DIFFUSION_CAP, doctrineMult, infraDiscount } from '../honor-of-empires/web/src/sim/future.js';
+import { DOCTRINE_GROUPS, DOCTRINE_EXTRA_MULT, INFRA_DISCOUNT } from '../honor-of-empires/web/src/data/tech_tiers.js';
+import { infrastructureShortfall, buildingCostFor, breakthroughShortfall as shortfall, validateResearchPlan, researchPath } from '../honor-of-empires/web/src/sim/research.js';
+import { BUILDING_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { migrateTechTiers } from '../honor-of-empires/web/src/sim/session.js';
 import { futureTechCost } from '../honor-of-empires/web/src/data/future.js';
 
-const nodesIn = (era) => TECHS.filter(t => t.era === era && !t.repeatable);
+const nodesIn = (era) => TECHS.filter(t => t.era === era && !t.repeatable && !t.doctrine);
 
 test('every era reaches its research-node target, growing era by era', () => {
   let prev = 0;
@@ -28,7 +31,8 @@ test('tiers share the original bonus and keep every unlock on Tier I', () => {
     assert.ok(base, t.id);
     assert.equal(base.tier, 1);
     assert.equal(t.era, base.era);
-    assert.equal(t.requires.length, 1, 'a tier only needs the tier before it');
+    assert.equal(t.requires[0], t.tier === 2 ? t.tierOf : `${t.tierOf}_${t.tier - 1}`, 'a tier needs the tier before it');
+    assert.equal(t.requires.length, t.crossLink ? 2 : 1, 'plus at most one cross-lane link');
     assert.ok(!t.unlocks && !t.breakthrough && !t.gate && !t.doomsday && !t.counter && !t.endgame, `${t.id} must not carry unlocks or flags`);
   }
   const refs = [...BUILDINGS.map(b => b.requires), ...UNITS.map(u => u.requires), ...GOVERNMENTS.map(g => g.requires), ...LAWS.map(l => l.requires)].flat().filter(Boolean);
@@ -88,4 +92,45 @@ test('old saves keep every bonus: known techs gain their new tiers once', () => 
   // a new game is stamped and left alone
   const fresh = { committedState: { techTiers: 1, research: { a: { known: [split.id] } } } };
   assert.equal(migrateTechTiers(fresh), fresh);
+});
+
+test('doctrine forks: every age of war offers 2–3 doctrines; the first sets your way, the rest cost more but stay open', () => {
+  const eras = new Set(DOCTRINE_GROUPS.map(g => g.era));
+  for (const e of ['bronze', 'iron', 'industrial', 'future']) assert.ok(eras.has(e), e);
+  for (const g of DOCTRINE_GROUPS) {
+    assert.ok(g.options.length >= 2 && g.options.length <= 3, g.id);
+    for (const r of g.requires) assert.ok(TECH_BY_ID[r] && !TECH_BY_ID[r].tierOf, `${g.id} needs ${r}`);
+    for (const o of g.options) { const t = TECH_BY_ID[o.id]; assert.ok(t?.doctrine === g.id && t.cost > 0 && !t.tiers, o.id); }
+  }
+  const g = DOCTRINE_GROUPS[0], [a, b] = g.options.map(o => TECH_BY_ID[o.id]);
+  const s = { turn: 1, civilizations: { c: { alive: true, eraId: g.era } }, research: { c: { known: [] } }, diplomacy: {} };
+  assert.equal(doctrineMult(s, 'c', b), 1);
+  s.research.c.known = [a.id];
+  assert.equal(doctrineMult(s, 'c', b), DOCTRINE_EXTRA_MULT);
+  assert.equal(shortfall(s, 'c', b.id), 0, 'a second doctrine is never locked');
+});
+
+test('requirement webs: Tier II links across lanes, Tier III needs its building, and mastery makes it cheaper', () => {
+  const linked = TECHS.filter(t => t.crossLink);
+  assert.ok(linked.length > 50);
+  for (const t of linked) {
+    const base = TECH_BY_ID[t.tierOf], partner = TECH_BY_ID[t.crossLink];
+    assert.equal(t.tier, 2); assert.equal(partner.era, base.era); assert.notEqual(partner.branch, base.branch);
+    assert.ok(!partner.tierOf && !partner.breakthrough && !partner.doctrine);
+  }
+  const gated = TECHS.find(t => t.needsBuilding);
+  assert.equal(gated.tier, 3);
+  const s = { turn: 1, civilizations: { c: { alive: true, eraId: gated.era } }, research: { c: { known: [] } }, diplomacy: {}, cities: {}, territories: { x: { owner: 'c' } }, lawsAndDecisions: { c: { laws: [] } } };
+  assert.equal(infrastructureShortfall(s, 'c', gated.id), gated.needsBuilding);
+  assert.ok(shortfall(s, 'c', gated.id) > 0);
+  const s2 = { ...s, turn: 2, cities: { x: { territoryId: 'x', buildings: [gated.needsBuilding] } } };
+  assert.equal(infrastructureShortfall(s2, 'c', gated.id), null);
+  const base = BUILDING_BY_ID[gated.masteryBuilding].cost;
+  const k = Object.keys(base)[0];
+  const s3 = { ...s2, turn: 3, research: { c: { known: [gated.id] } } };
+  assert.ok(buildingCostFor(s3, 'c', gated.masteryBuilding)[k] < base[k]);
+  const soft = TECHS.find(t => t.infraBuilding);
+  const s4 = { ...s, turn: 4, cities: { x: { territoryId: 'x', buildings: [soft.infraBuilding] } } };
+  assert.equal(infraDiscount(s4, 'c', soft), INFRA_DISCOUNT);
+  assert.equal(infraDiscount(s, 'c', soft), 0);
 });
