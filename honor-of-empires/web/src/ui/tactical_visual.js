@@ -116,7 +116,8 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
    stacks.forEach((u,i)=>{
      const col=Math.floor(i/4),row=i%4,x=dir===1?64+col*76:576-col*76,y=57+row*39;
      const type=unitStyle(u,naval);
-     content+='<g><title>'+safe(UNIT_BY_ID[u.id]?.name||u.id)+'</title><rect x="'+(x-31)+'" y="'+(y-17)+'" width="62" height="34" rx="4" fill="#142129" fill-opacity=".72" stroke="'+color+'" stroke-opacity=".7"/><g transform="translate('+x+' '+y+') scale(.65) translate('+(-x)+' '+(-y)+')">'+fieldPiece(type,[u],state,x,y,dir,color,naval)+'</g></g>';
+     const movement=motion&&r.phase?'<animateTransform attributeName="transform" type="translate" values="0 0;'+(dir*8)+' 0;0 0" keyTimes="0;.65;1" dur="2.8s" begin="'+(i*.09)+'s" repeatCount="1"/>':'';
+     content+='<g>'+movement+'<title>'+safe(UNIT_BY_ID[u.id]?.name||u.id)+'</title><rect x="'+(x-31)+'" y="'+(y-17)+'" width="62" height="34" rx="4" fill="#142129" fill-opacity=".72" stroke="'+color+'" stroke-opacity=".7"/><g transform="translate('+x+' '+y+') scale(.65) translate('+(-x)+' '+(-y)+')">'+fieldPiece(type,[u],state,x,y,dir,color,naval)+'</g></g>';
    });
    if(total>limit)content+='<text x="'+(dir===1?18:622)+'" y="207" text-anchor="'+(dir===1?'start':'end')+'" fill="#fff" font-size="11">+'+(total-limit)+' reserve / additional stacks</text>';
  }
@@ -133,6 +134,10 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
    };
    content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
    content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+ }
+ if(r.phase){
+   const losses=[Number(r.attackerLost)||0,Number(r.defenderLost)||0];
+   for(const [i,x] of [[0,105],[1,535]])if(losses[i]>0)content+='<g><rect x="'+(x-45)+'" y="32" width="90" height="22" rx="4" fill="#361d20" opacity=".92"/><text x="'+x+'" y="47" text-anchor="middle" fill="#ffd2c5" font-size="13" font-weight="bold">−'+losses[i].toLocaleString()+'</text>'+(motion?'<animate attributeName="opacity" values="0;1;1" dur="2.8s" fill="freeze"/>':'')+'</g>';
  }
  if(r.attackerAirPower>0)content+=flight(r.attackerUnmanned>0?'drone':'aircraft',1,48,colors[0],motion);
  if(r.defenderAirPower>0)content+=flight(r.defenderUnmanned>0?'drone':'aircraft',-1,70,colors[1],motion);
