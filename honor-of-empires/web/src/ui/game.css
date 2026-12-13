@@ -1384,3 +1384,31 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
  #game.imperial-prototype .sheet .tabs button,#game.imperial-prototype .sheet .phase6-state-tabs button{font-size:12px}
  #game.imperial-prototype .hud-nav .nav{font-size:11px}
 }
+
+/* Phase 10.4: readable carved headings and compact information cards. */
+#game.imperial-prototype .hud-nav .ic .phase104-nav-emblem{display:block;width:26px;height:26px;object-fit:contain;margin:auto}
+#game.imperial-prototype .sheet .sheet-h h3{font-family:Cardo,Georgia,serif;font-size:clamp(17px,3.2vw,23px);font-weight:800;letter-spacing:.045em;text-shadow:0 1px 1px #000,0 -1px 0 var(--p7-metal-light);overflow-wrap:anywhere;line-height:1.2}
+#game.imperial-prototype .sheet .sec{font-family:Cardo,Georgia,serif;font-size:clamp(13px,2.7vw,17px);font-weight:800;letter-spacing:.025em;line-height:1.25}
+#game.imperial-prototype[data-era="industrial"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="modern"] .sheet :is(.sheet-h h3,.sec),#game.imperial-prototype[data-era="future"] .sheet :is(.sheet-h h3,.sec){font-family:system-ui,sans-serif;letter-spacing:.045em}
+#game.imperial-prototype .sheet .bldg-card .card-body{overflow:visible;height:auto;min-height:0;padding:6px;line-height:1.3}
+#game.imperial-prototype .sheet .bldg-card .card-body b{font-size:14px;white-space:normal;overflow-wrap:anywhere}
+#game.imperial-prototype .sheet .bldg-card .card-body :is(span,small){font-size:12px;white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.3}
+#game.imperial-prototype .sheet .card.bldg-card{height:auto;min-height:0;overflow:visible}
+#game.imperial-prototype .city-banner .cb-content{padding-top:30px;padding-left:10px;padding-right:104px}
+#game.imperial-prototype .city-banner{height:112px;min-height:112px}
+.phase104-attributes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0}
+.phase104-attributes>span{display:grid;justify-items:center;gap:2px;min-width:0;padding:3px;border:1px solid var(--p7-edge,#aa905e);border-radius:4px;background:var(--p7-surface,#f7ebd3);color:var(--p7-ink,#312619);font-size:11px;overflow-wrap:anywhere;text-align:center}
+.phase104-attributes>span.focus{border:2px solid var(--p7-accent,#79502c)}
+.phase104-attributes img{width:25px;height:25px;object-fit:contain}
+.phase104-attributes b{font-size:15px;line-height:1.15}
+.phase104-council-tree{padding:8px 2px}.phase104-ruler{margin:auto;max-width:260px;display:grid;justify-items:center;gap:4px;padding:8px;border:2px solid var(--p7-edge);background:var(--p7-surface);border-radius:6px;color:var(--p7-ink);text-align:center}
+.phase104-ruler>img{width:72px;height:85px;object-fit:cover;border:2px solid var(--p7-metal)}
+.phase104-tree-connector{height:16px;border-left:2px solid var(--p7-edge);margin-left:50%}
+#game .phase104-offices{border-top:2px solid var(--p7-edge);padding-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+#game .phase104-offices .phase102-seat{position:relative;min-width:0;overflow-wrap:anywhere}
+#game .phase104-offices .phase102-seat:before{content:'';height:10px;position:absolute;top:-12px;left:50%;border-left:1px solid var(--p7-edge)}
+.phase104-armory summary{display:grid;gap:3px;padding:10px;white-space:normal;overflow-wrap:anywhere;color:var(--p7-ink);font-size:16px}
+.phase104-armory summary small{font-size:12px;font-weight:400}.phase104-armory-upgrade>img{width:65px;height:52px;object-fit:contain}
+.phase104-armory-units{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.phase104-armory-units>div{display:grid;justify-items:center;min-width:90px;max-width:120px;text-align:center;padding:4px;border:1px solid var(--p7-edge);border-radius:4px;font-size:12px}.phase104-armory-units img{width:82px;height:55px;object-fit:contain}
+.phase104-dip-category{width:30px;height:30px;vertical-align:middle;object-fit:contain;margin-right:5px}.phase104-dossier .phase104-leader{width:60px;height:76px;object-fit:cover;border:1px solid var(--p7-edge)}
+.phase104-territory-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.phase104-territory-stats>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px;border:1px solid var(--p7-edge);border-radius:4px;padding:6px}.phase104-territory-stats>div b{grid-column:2;font-size:15px}
