@@ -56,6 +56,7 @@ Each work order should record: owner, scope, dependencies, files/modules affecte
 | CODE-WO-028 | Technical Debt & Defect Remediation | Verified bugs, duplicated logic, fragile dependencies, obsolete prototypes, and maintainability improvements. Every change must identify impact and regression tests; no broad refactor without approval. | Ready to Assign | Open |
 | CODE-WO-029 | Documentation & Developer Handoff | System docs, data dictionaries, architecture diagrams, setup instructions, decision records, API contracts, known limitations, and contributor handoff packages. | Ready to Assign | Open |
 | CODE-WO-030 | Final System Audit & Integration Readiness | Cross-system acceptance audit, feature completeness, test evidence, performance results, save compatibility, Android validation, known-defect register, and final CEO review package. | Not Started | Open |
+| CODE-WO-031 | Machine Modernization, Air, Naval & Orbital Combat | Refit ladders for armour, artillery, air, warships and orbital; air superiority ceiling 25→40 with tech and airfields; CAS gated by holding the sky; later-era naval tactics; orbital supremacy as a second sky. See `CODE-WO-031_MACHINE_MODERNIZATION_AIR_NAVAL_ORBITAL.md`. Depends on PR #168. | Ready to Assign | Open |
 
 ## Current known priorities / protected decisions
 
