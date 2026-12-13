@@ -449,6 +449,9 @@ export function applyAdminDecisionSpecial(state, civId, d, say) {
 }
 /** How much the AI wants an R06 decision right now (0 = not at all). */
 export function aiAdminDecisionValue(state, civId, d) {
+  // Only three decisions are valued here; returning early for the rest avoids scanning all 807 territories for each
+  // of the ~100 decisions every AI nation scores each turn (two thirds of the AI decision cost).
+  if (d.special !== 'amnesty' && d.special !== 'regional_autonomy' && d.special !== 'martial_law') return null;
   const owned = ownedOf(state, civId); const revolts = owned.filter(t => t.revolt).length;
   const civ = state.civilizations[civId];
   const risks=owned.filter(t=>!t.revolt&&t.revoltRisk?.owner===civId&&t.revoltRisk.turns>=2).length;

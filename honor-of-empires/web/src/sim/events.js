@@ -137,6 +137,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   const ev = EVENT_BY_ID[eventId];
   const ch = ev?.choices?.[choiceIdx];
   if (!ev || !ch) return false;
+  const pend = E.pending[civId];
   const r = state.resources[civId];
   const civ = state.civilizations[civId];
   const inst = ch.instant || {};
@@ -177,10 +178,13 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
 
 function advanceFollowUps(state, civId) {
   const E = ensureHistEvents(state);
-  const due = (E.followUps || []).filter(f => f.civId === civId && f.dueTurn <= state.turn);
-  E.followUps = (E.followUps || []).filter(f => !(f.civId === civId && f.dueTurn <= state.turn));
-  const f = due[0];
-  if (!f || E.pending[civId]) return;
+  // Only the earliest due follow-up is delivered; later ones (or all of them while another event is
+  // pending) stay queued instead of being discarded, so a chain is never silently cut short.
+  if (E.pending[civId]) return;
+  const list = E.followUps || [];
+  const idx = list.findIndex(f => f.civId === civId && f.dueTurn <= state.turn);
+  if (idx < 0) return;
+  const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
   if (!ev) return;
   E.pending[civId] = { id: ev.id, chainId: f.chainId, turn: state.turn, title: ev.title, subtitle: ev.subtitle, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, note: c.note })) };
