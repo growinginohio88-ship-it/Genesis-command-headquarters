@@ -57,6 +57,7 @@ import { tacticEligibility, tacticsFor } from '../sim/tactics.js';
 import { decisionsByCategory, lawsByCategory } from '../sim/laws.js';
 import { greatPeoplePanelHtml, greatPeopleHelpHtml, decisionsPanelHtml, lawsPanelHtml, stabilityPanelHtml, treasuryPanelHtml, religionPanelHtml, diplomacyPanelHtml, espionagePanelHtml } from './statecraft_panels.js';
 import { optionHelp } from './option_help.js';
+import { pageHelpFor } from './page_help.js';
 import { availableWarGoals, diplomaticView } from '../sim/diplomacy_depth.js';
 import { TRAIT_BY_ID, CULTURE_BY_ID } from '../data/cultures.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
@@ -162,7 +163,7 @@ export class GameUI {
       <div class="toasts" id="toasts"></div>`;
     this.$ = (id) => root.querySelector('#' + id);
     this.recruitBranch = 'all'; this.recruitScope = 'current'; this.recruitQuery = ''; this.recruitQty = 1;
-    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
+    this.map = new MapView(this.$('map-host'), { onTap: (tid, cands) => this.onMapTap(tid, cands), onBeforeTap:()=>this.dismissMapOverlays(), onArmyTap: (id) => this.onArmyTap(id), onBattleTap: (id) => this.onBattleTap(id), onZoomChange: (z) => this.syncZoomUi(z), isTargeting:()=>!!this.targeting, onCityOpen:tid=>{if(this.st.territories?.[tid]?.owner!==this.s.playerId||!this.st.cities?.[tid])return;this.onSheetClick({target:{closest:()=>({dataset:{a:'city',t:tid}})}});} });
     this.map.setFxMode?.(this.prefs?.mapFx === false ? 'minimal' : 'full');   // 0.35 map effects
     if (typeof window !== 'undefined') { window.__mapView = this.map; window.__ui = this; } // for the QA harness
     this.bind();
@@ -202,10 +203,10 @@ export class GameUI {
     const modals = this.root.querySelectorAll('.modal');
     if (modals.length) {
       const top = modals[modals.length - 1];
-      const skip = top.querySelector('[data-skip], [data-x="close"], [data-sx="cancel"], [data-cancel]');
-      if (skip) skip.click(); else top.remove();
+      this.dismissModalOutside(top);
       return true;
     }
+    const chooser=this.root.querySelector('.chooser');if(chooser){chooser.remove();return true;}
     if (this.root.querySelector('.campaign-menu-flyout')) { this.closeCampaignMenu(); return true; }
     if (this.root.querySelector('.tpop-bg')) { this.closeTechPop(); return true; }
     if (this.targeting) { this.cancelTargeting(); return true; }
@@ -235,6 +236,16 @@ export class GameUI {
 
   /* ---------- wiring ---------- */
   bind() {
+    // A backdrop tap is a dismissal, never a confirmation or a click on the map beneath.
+    this.root.addEventListener('click',e=>{
+      const target=e.target;
+      if(target.classList?.contains('modal')){e.preventDefault();e.stopPropagation();this.dismissModalOutside(target);return;}
+      if(target.closest('.modal,.tpop-bg,#map-host'))return;
+      const chooser=this.root.querySelector('.chooser');
+      if(chooser&&!chooser.contains(target)){chooser.remove();e.preventDefault();e.stopPropagation();return;}
+      const menu=this.root.querySelector('.campaign-menu-flyout');
+      if(menu&&!menu.contains(target)&&!target.closest('#campaign-menu')){this.closeCampaignMenu();e.preventDefault();e.stopPropagation();}
+    },true);
     this.root.addEventListener('click', e => {
       const help = e.target.closest('[data-option-details]');
       if (!help) return;
@@ -252,7 +263,13 @@ export class GameUI {
     this.$('sheet-b').addEventListener('toggle', e => { const d = e.target; if (d.dataset?.br) (this.brOpen = this.brOpen || {})[d.dataset.br] = d.open; }, true);
     this.$('sheet-help').addEventListener('click', () => {
       if(this.panel==='realm'&&['people','council','faith'].includes(this.tab.realm)){this.openStatecraftHelp(this.tab.realm);return;}
-      const id=this.panel==='realm'&&this.tab.realm==='ambitions'?'ambitions':this.panel==='realm'&&this.tab.realm==='chronicle'?'chronicle':topicForPanel(this.panel);const h=HANDBOOK_BY_ID[id];const armory=this.panel==='armory';this.modal(armory?'ARMORY · HELP':(h?.title||'Help'),'', '<p>'+esc(armory?'Research unlocks better equipment. Select a branch and formation to rearm, upgrade, or reinforce it. Orders use the displayed resources and resolve at End Turn.':h?.text||'Select a control to view its requirements.')+'</p>',[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
+      const army=this.st.armies?.[this.selArmy],tabs={...this.tab};
+      if(this.panel==='territory'&&this.st.territories?.[this.selTerr]?.owner!==this.s.playerId)tabs.territory='info';
+      const help=pageHelpFor(this.panel,tabs,{cityPage:this.$('sheet-b').querySelector('[data-city-help-page]')?.dataset.cityHelpPage,
+        selectedNation:!!this.selCiv,foreign:!!army&&army.owner!==this.s.playerId,
+        domain:army&&isFleet(army)?'fleet':army&&isAirGroup(army)?'air':'land'});
+      if(!help){this.toast('No help is available for this screen.',true);return;}
+      this.modal(help.title.toUpperCase()+' · HELP','', '<p>'+esc(help.text)+'</p>',[['CLOSE',null]],{informational:true,returnFocus:this.$('sheet-help')});
     });
     this.$('hud-flag')?.addEventListener('click', () => { this.tab.realm = 'overview'; this.panel === 'realm' ? this.closeSheet() : this.openPanel('realm'); });
     this.root.querySelector('.resbar').addEventListener('click', e => { const open=e.target.closest('[data-res-group]'),pick=e.target.closest('[data-res-pick]');if(open){this.resourceOpen=this.resourceOpen===open.dataset.resGroup?null:open.dataset.resGroup;this.renderHud();return;}if(pick){this.resourceChoice[pick.dataset.group]=pick.dataset.resPick;this.resourceOpen=null;this.renderHud();this.openResourceDetails(pick.dataset.resPick);return;}const c=e.target.closest('[data-help]');if(c)this.openResourceDetails(c.dataset.help); });
@@ -456,7 +473,7 @@ export class GameUI {
     const li = (x) => `<li>${esc(x.text)}</li>`;
     const combat = r.crit.find(x => x.kind === 'combat');
     this.modal('BEFORE YOU END THE TURN', '', `<ul>${r.crit.map(li).join('')}</ul>${r.info.length ? `<p class="note">${r.info.map(x => esc(x.text)).join(' ')}</p>` : ''}`,
-      [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => combat ? this.jumpToNearestEngagement() : this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]]);
+      [[combat ? 'JUMP TO NEAREST BATTLE' : 'REVIEW', () => combat ? this.jumpToNearestEngagement() : this.openPanel(r.crit[0].go)], ['END TURN ANYWAY', () => this.endTurn()]],{backdropCancel:true});
   }
   async endTurn(auto = false) {
     if (this.st?.campaignRetired) { this.setPlay(0); this.toast('This campaign has been retired.'); return; }
@@ -559,7 +576,7 @@ export class GameUI {
     const cityScene = approvedScene(citySceneId, this.prefs, citySceneId === 'city_capture' ? 'City under assault' : 'City development') || (futureCity ? futureSceneHtml(futureCityKind(futureCity, this.st.civilizations?.[this.st.territories?.[futureCity.territoryId]?.owner]?.eraId, true), this.prefs, reducedMotion()) : '');
     const spaceScene = (this.st.newsLog || []).filter(n=>n.turn===this.st.turn&&(n.civIds||[]).includes(pid)).map(n=>wo026SpaceScene(n,this.prefs,reducedMotion())).find(Boolean)||'';
     if (auto || !heads.length || this.prefs.turnReports === false) { heads.slice(0, 3).forEach(h => this.toast(h)); afterReport(); }
-    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene || spaceScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]]);
+    else this.modal(`TURN ${rep.turn}`, rep.year, `${cityScene || spaceScene}<ul>${heads.map(h => `<li>${esc(h)}</li>`).join('')}</ul>${(rep.worldHeadlines || []).length ? `<p class="note"><b>Across the world:</b> ${esc(rep.worldHeadlines.slice(0, 3).join(' · '))}</p>` : ''}`, [['CONTINUE', afterReport]],{backdropContinue:true});
   }
   eraModal(eraId, onDone = null) {
     const e = ERA_BY_ID[eraId]; if (!e?.systems) { onDone?.(); return; }
@@ -569,7 +586,7 @@ export class GameUI {
     const media = useVid
       ? `<div class="modal-banner cine-stage has-vid"><img class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt="" style="display:none"><video class="cine-vid" src="src/assets/cinematics/era_advance.mp4" poster="src/assets/cinematics/era_advance.webp" autoplay muted loop playsinline onerror="this.previousElementSibling.style.display='';this.parentElement.classList.remove('has-vid');this.remove()"></video><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`
       : `<div class="modal-banner cine-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(eraId)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">NEW ERA DAWNS</div></div>`;
-    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]]);
+    this.modal(e.name.toUpperCase(), `${ERA_MOTTOS[eraId] || ''} · ${yearLabel(this.st.calendar)}`, `${media}<p class="note">A new age opens new paths. Research each technology to unlock its capabilities.</p>${e.systems.map(x => `<div class="row"><div class="main"><b>${esc(x.name.toUpperCase())}${x.tech && TECH_BY_ID[x.tech] ? ` <span class="pill">${esc(TECH_BY_ID[x.tech].name.toUpperCase())}${knows(this.st, this.s.playerId, x.tech) ? ' ✓' : ''}</span>` : ''}</b><span>${esc(x.text)}</span></div></div>`).join('')}`, [['SEE ERA MAP', () => { this.tab.realm = 'ages'; this.openPanel('realm'); onDone?.(); }], ['CONTINUE', () => onDone?.()]],{backdropContinue:true});
   }
   /** Build 1.9: Tiered tactile WebAudio cues & screen-shake for action weight (bigger actions = bigger feel). */
   playCue(tier = 'tap', eraId = null, extra = null) {
@@ -590,12 +607,15 @@ export class GameUI {
     this.$('toasts').append(t); setTimeout(() => t.remove(), bad ? 4200 : 3200);
     while (this.$('toasts').children.length > 3) this.$('toasts').firstChild.remove();
   }
-  modal(title, sub, html, buttons, { informational = false, returnFocus = null } = {}) {
+  modal(title, sub, html, buttons, { informational = false, returnFocus = null, backdropContinue = false, backdropCancel = false } = {}) {
     const m = document.createElement('div'); m.className = 'modal';
     // 0.35: the card wears the frame of the player's era (bronze and gold, iron and crimson… to a holo-panel)
     const eraId = this.st?.civilizations?.[this.s?.playerId]?.eraId || 'ancient', frame = eraId === 'world_wars' ? 'industrial' : eraId;
     m.innerHTML = `<div class="card hoe-event-modal" data-era="${frame}"><h2>${esc(title)}</h2>${sub ? `<div class="yr">${esc(sub)}</div>` : ''}${html}<div class="acts" style="justify-content:center">${buttons.map((b, i) => `<button class="act ${i === buttons.length - 1 ? 'primary' : ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const dismiss = i => { m.remove(); buttons[i]?.[1]?.(); if (informational) { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); } else this.afterModal?.(); };
+    const safe=buttons.findIndex(([label,action])=>['CANCEL','LATER','CLOSE','BACK','RETURN','STAND DOWN','NOT YET'].includes(label.toUpperCase())||((!action||backdropContinue)&&['OK','CONTINUE','GOT IT'].includes(label.toUpperCase())));
+    if(safe>=0)m.dismissOutside=()=>dismiss(safe);
+    else if(backdropCancel)m.dismissOutside=()=>dismiss(-1);
     m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) dismiss(+b.dataset.i); });
     if (informational) {
       const card = m.querySelector('.card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);
@@ -660,6 +680,28 @@ export class GameUI {
   }
 
   /* ---------- map interaction ---------- */
+  /** Consume the first deliberate map tap when an overlay is open; pan/pinch never call this. */
+  dismissMapOverlays(){
+    if(this.targeting)return false;
+    const chooser=this.root.querySelector('.chooser');
+    if(chooser){chooser.remove();return true;}
+    if(this.root.querySelector('.campaign-menu-flyout')){this.closeCampaignMenu();return true;}
+    if(this.root.querySelector('.tpop-bg')){this.closeTechPop();return true;}
+    if(this.panel||this.mapCommand){
+      this.clearMapCommand();if(this.panel)this.closeSheet();
+      this.map.hideInfo?.();this.map.clearCityFocus?.();this.map.selected=null;this.map.selectedArmy=null;
+      this.map.invalidate();return true;
+    }
+    return false;
+  }
+  /** Only explicitly safe dismissal paths; mandatory decisions remain open. */
+  dismissModalOutside(modal){
+    if(modal.classList.contains('hist-event-modal'))return false;
+    if(typeof modal.dismissOutside==='function'){modal.dismissOutside();return true;}
+    const close=modal.querySelector('[data-x="close"],[data-sx="cancel"],[data-cancel],[data-r="0"],[data-pact="cancel"],[data-engage-close],[data-bact="close"],#tl-close,[data-skip]');
+    if(!close||close.disabled)return false;
+    close.click();return true;
+  }
   onMapTap(tid, cands) {
     this.$('modes').hidden = true;
     if (this.targeting?.fleet && tid && !this.targeting.valid.has(tid) && !isZone(tid)) tid = zonesOf(tid).find(z => this.targeting.valid.has(z)) ?? tid;
@@ -683,7 +725,7 @@ export class GameUI {
     c.style.left = '50%'; c.style.top = '30%'; c.style.transform = 'translateX(-50%)';
     c.innerHTML = `<div class="hdr">WHICH TERRITORY?</div>` + ids.map(id => `<button data-id="${id}">${esc(this.st.cities[id]?.name ?? terr(id).name)}</button>`).join('');
     c.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; c.remove(); this.selectTerritory(b.dataset.id); });
-    this.root.append(c); setTimeout(() => { const off = (e) => { if (!c.contains(e.target)) { c.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+    this.root.append(c);
   }
   selectTerritory(tid) { this.clearMapCommand(); this.map.selected = tid; this.map.selectedArmy = null; this.map.dirty = true; this.selTerr = tid; this.openPanel('territory'); }
   onArmyTap(armyId) {
@@ -2360,7 +2402,7 @@ export class GameUI {
     h+='</div>';this.phase7TechHelp='';
     if(bt)this.phase7TechHelp+='<p class="note">Era breakthrough: '+Math.min(knownInEra(st,pid,tab),breakthroughNeed(tab))+'/'+breakthroughNeed(tab)+' era technologies.</p>';
     if (!list.length) h += '<p class="note">Nothing to research here yet.</p>';
-    this.phase7TechHelp += `<p class="note">Technology drives every new capability: 👑 Cultural Unique Units · 🛡 Support Units · ⚙ Game Systems &amp; Fortifications · ⚖ Laws &amp; Governments · 🏗 Buildings · 🌟 Era Breakthroughs. Tap any tech for full unlocks.</p>`;
+    this.phase7TechHelp += `<p class="note">Tap a technology to inspect prerequisites and effects. Research Now selects an available technology; Research Path plans its prerequisites. Drag or pinch to navigate the tree.</p><p class="note">Technology drives every new capability: 👑 Cultural Unique Units · 🛡 Support Units · ⚙ Game Systems &amp; Fortifications · ⚖ Laws &amp; Governments · 🏗 Buildings · 🌟 Era Breakthroughs. Tap any tech for full unlocks.</p>`;
     // ── the popup for one technology (built on demand from this state)
     this._techPop = (id) => {
       const sel = TECH_BY_ID[id]; if (!sel) return '';
@@ -2399,7 +2441,7 @@ export class GameUI {
       bg = document.createElement('div'); bg.className = 'tpop-bg'; bg.innerHTML = '<div class="tpop" role="dialog" aria-label="Technology"></div>';
       bg.addEventListener('click', e => {
         if (e.target === bg || e.target.closest('[data-tp]')) { this.closeTechPop(); return; }
-        const o = e.target.closest('[data-a="order"]'); this.onSheetClick(e); if (o && !o.disabled) this.closeTechPop();
+        const o = e.target.closest('[data-a="order"]'); const result=this.onSheetClick(e); if (o && result?.accepted) this.closeTechPop();
       });
       this.root.append(bg);
     }
@@ -2468,7 +2510,7 @@ export class GameUI {
     if(a==='tech-help'){this.modal('TECHNOLOGY TREE','',this.phase7TechHelp||'', [['CLOSE',null]],{informational:true,returnFocus:b});return;}
     if(a==='rec-dest'){this.recruitDestination=b.dataset.id||'';this.rerenderCity?.();return;}
     if(a==='phase6-recruit'){const n=Number(b.closest('.phase6-recruit-row')?.querySelector('[data-rec-qty]')?.value),dest=this.recruitDestination||'';if(n)this.order({type:'recruit',territoryId:b.dataset.t,unitId:b.dataset.unit,count:n,...(dest?{toArmyId:dest}:{})});return;}
-    if (a === 'order') { const o = JSON.parse(b.dataset.o); if(o.type==='disband'||(o.type==='assign_council'&&!o.gpId)||(o.type==='assign_gp'&&o.role==='none')){this.modal(o.type==='disband'?'DISBAND ARMY?':'REMOVE APPOINTEE?','', '<p class="note">Confirm this action.</p>', [['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;} if (o.type === 'research') for (const p of this.pendingFor(x => x.type === 'research')) this.s.cancel(p.orderId); this.order(o); return; }
+    if (a === 'order') { const o = JSON.parse(b.dataset.o); if(o.type==='disband'||(o.type==='assign_council'&&!o.gpId)||(o.type==='assign_gp'&&o.role==='none')){this.modal(o.type==='disband'?'DISBAND ARMY?':'REMOVE APPOINTEE?','', '<p class="note">Confirm this action.</p>', [['CANCEL',null],['CONFIRM',()=>this.order(o)]]);return;} if (o.type === 'research') {const pending=this.s.pending.filter(x=>x.type!=='research');const check=validateOrder({...o,civId:this.s.playerId,orderId:'replace-research-probe',expectedTurn:st.turn},st,pending);if(check!==true){this.toast(String(check),true);return {accepted:false,reason:check};}for(const p of this.pendingFor(x=>x.type==='research'))this.s.cancel(p.orderId);} return this.order(o); }
     if(a==='law-category'){this.tab[b.dataset.kind+'Category']=b.dataset.cat;this.renderSheet();return;}
     if(a==='phase102-trench'){const ar=st.armies[b.dataset.id];if(!ar||ar.owner!==this.s.playerId)return;const work=FIELD_WORKS.find(w=>w.id==='trenches')?.id;if(!work){this.toast('Trench works unavailable.',true);return;}const result=this.s.commitImmediate(d=>buildFieldWork(d,this.s.playerId,ar.territoryId,work));this.toast(result?.ok?'Field work prepared.':result?.reason||'Cannot entrench here.',!result?.ok);return;}
     if (a === 'automation-management') { this.openAutomationManagement(); return; }
@@ -2494,7 +2536,7 @@ export class GameUI {
     if(a==='claim-mission'){const id=b.dataset.id,pid=this.s.playerId;const result=this.s.commitImmediate(d=>{const mission=ambitionState(d,pid).find(x=>x.id===id);if(!mission?.done||mission.claimed)return {ok:false,reason:'Mission not available or already claimed.'};const civ=d.civilizations[pid];civ.missionClaims??={};civ.missionClaims[id]=true;for(const [k,n] of Object.entries(mission.reward))d.resources[pid][k]=(d.resources[pid][k]||0)+n;if(mission.greatPersonReward&&!(canGainGreatPerson(d,pid)&&recruitCandidate(d,pid)))d.resources[pid].influence=(d.resources[pid].influence||0)+10;return {ok:true};});this.toast(result?.ok?'Mission reward claimed.':result?.reason||'Unable to claim.',!result?.ok);this.rerender();return;}
     if (a === 'good-sites') { this.closeSheet(); this.showGoodSites(); return; }
     if (a === 'settle') { const r = this.order({ type: 'settle', territoryId: b.dataset.t }); if (r.accepted) this.toast(`Settlers will found a village in ${terr(b.dataset.t).name} at End Turn.`); return; }
-    if(a==='city-manage-quick'){this.selTerr=b.dataset.t;this.tab.territory='actions';this.openPanel('territory');return;}
+    if(a==='city-manage-quick'){const tid=b.dataset.t;if(st.territories[tid]?.owner!==pid||!st.cities[tid])return;this.selTerr=tid;this.cityView=tid;this.panel='cityview';this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent=st.cities[tid].name;this.rerenderCity=()=>{this.$('sheet-b').innerHTML=this.vCity(this.cityView);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
     if(a==='city-expansion'){this.selTerr=b.dataset.t;this.cityView=b.dataset.t;this.panel='cityview';this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent='Expansion · '+st.cities[b.dataset.t].name;this.rerenderCity=()=>{const tid=this.cityView,nxt=nextCityLevel(this.st,tid);const o={type:'upgrade_city',territoryId:tid},v=nxt?this.probe(o):false;this.$('sheet-b').innerHTML=cityTabs(tid,'expansion')+(nxt?'<div class="row"><div class="main"><b>Grow to '+esc(nxt.name)+'</b><span>Needs '+nxt.minPop+'k people'+(nxt.techName?' and '+esc(nxt.techName):'')+'</span><span class="cost">'+costText(nxt.cost)+'</span></div><button class="act primary" data-a="order" data-o=\''+JSON.stringify(o)+'\' '+(v===true?'':'disabled')+'>GROW</button>'+optionHelp('City expansion',v===true?'Adds a building slot and increases capacity.':String(v))+'</div>':'<p class="note">Maximum city level reached.</p>')+this.townsSection(tid);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
     if(a==='city-territory'){this.selTerr=b.dataset.t;this.tab.territory='actions';this.openPanel('territory');return;}
     if(a==='city-towns'){this.selTerr=b.dataset.t;this.cityView=b.dataset.t;this.panel='cityview';this.$('sheet-tabs').innerHTML='';this.$('sheet-title').textContent='Towns · '+st.cities[b.dataset.t].name;this.rerenderCity=()=>{this.$('sheet-b').innerHTML=cityTabs(this.cityView,'towns')+this.townsSection(this.cityView);};this.rerenderCity();this.$('sheet').classList.add('open');this.applySnap(false);return;}
@@ -2805,7 +2847,7 @@ export class GameUI {
       return;
     }
     if (t.matches('[data-policy-category]')) { this.tab[t.dataset.policyCategory + 'Category'] = t.value; this.renderSheet(); return; }
-    if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: true, priorities: cur }); }
+    if (t.matches('[data-pr]')) { const tid = t.dataset.t; const cur = { ...(this.st.territories[tid].priorities || this.player().automationDefaults) }; cur[t.dataset.pr] = Number(t.value); for (const p of this.s.pending) if (p.type === 'set_automation' && p.territoryId === tid) this.s.cancel(p.orderId); this.order({ type: 'set_automation', territoryId: tid, enabled: this.st.territories[tid].automation===true, priorities: cur }); }
     if (t.matches('[data-fate]')) this.fate = t.value;
   }
   // keep sub-views fresh after order changes
@@ -3190,8 +3232,8 @@ export class GameUI {
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-ch]'); if (!b) return;
       const idx = Number(b.dataset.ch);
-      this.order({ type: 'resolve_event', eventId: ev.id, choiceIdx: idx }, `Decision queued: ${ev.choices[idx]?.label}.`);
-      m.remove();
+      const result=this.order({ type: 'resolve_event', eventId: ev.id, choiceIdx: idx }, `Decision queued: ${ev.choices[idx]?.label}.`);
+      if(result?.accepted)m.remove();
     });
     this.root.append(m);
   }
@@ -3545,7 +3587,8 @@ export class GameUI {
             return `<div class="row"><div class="main"><b>${esc(c.displayName)} <span class="pill">${esc(ERA_BY_ID[c.eraId]?.name || c.eraId)}</span> <span class="pill">INTEL T${it}</span></b><span>Land: ${terrs}${it >= 2 ? ` · Pop: ${pop} · Mil: ${mil}` : ' · Pop/Mil: ?'}${it >= 3 ? ` · Gold: ${gold} · Techs: ${techs} · W/L: ${cs.wins}/${cs.defeats}` : ' · Econ/Tech: ?'}</span></div></div>`;
           }).join('') || '<p class="note">No rival nations discovered yet.</p>';
       }
-      m.innerHTML = `<div class="card"><h2>EMPIRE LEDGER &amp; STATS</h2>
+      const guide={resources:["Resource ledger","Compare stock, income, ongoing upkeep and net change per turn. Negative net means reserves are shrinking. Change available tax rates, review debt and trade, or buy and sell eligible resources."],nation:["National records","Review your heritage, government, faith, relationships, battle record and war exhaustion. These are campaign statistics; use Realm and Diplomacy to change policy."],military:["Military records","Compare formations and commanders by unit counts and battle records. DETAILS opens the selected formation; use its organization or orders to manage it."],heroes:["Hall of Heroes","Review fallen decorated officers and their career achievements. This archive records qualifying service automatically; there is nothing to purchase or activate here."]}[tab];
+      m.innerHTML = `<div class="card"><h2>EMPIRE LEDGER &amp; STATS ${guide?optionHelp(...guide):""}</h2>
         <div class="acts" style="justify-content:center;margin-bottom:8px">
           <button class="act ${tab === 'resources' ? 'primary' : ''}" data-ltab="resources">RESOURCES</button>
           <button class="act ${tab === 'nation' ? 'primary' : ''}" data-ltab="nation">NATION</button>
@@ -3695,7 +3738,7 @@ function cultureName(st, t) { if (t.cultureId === 'player') return st.civilizati
 const FXN = { role_inf: '% infantry', role_cav: '% cavalry', role_lightcav: '% light cavalry', role_ranged: '% archers & gunmen', role_spear: '% spears & pikes', role_siege: '% siege engines', role_art: '% artillery', role_armor: '% armour', role_elephant: '% war elephants', navalPct: '% naval strength', siegePct: '% siege', airPct: '% air power', spacePct: '% from space', launchPct: '% launch cost', colonialPct: '% colonial goods', airDefence: '% air defence', capacityPct: '% capacity', gold: ' gold', stone: ' stone', foodPct: '% food', woodPct: '% wood', stonePct: '% stone', goldPct: '% gold', researchPct: '% research', manpowerPct: '% manpower', attackPct: '% attack', defensePct: '% defence', tradePct: '% trade', growthPct: '% growth', mountedCostPct: '% mounted cost', upkeepPct: '% upkeep', stability: ' stability', influence: ' influence/yr', integration: ' integration/yr', buildSpeed: '% build speed', growth: '% growth/yr', research: ' research/yr', walls: ' walls', siege: '% siege', speed: ' speed', mountedPct: '% mounted', conversion: ' conversion', leviesPct: '% levies', tolerance: ' tolerance', tradeRoutes: ' trade route', faith: ' faith', harbor: ' harbor', warExhaustionPct: '% war exhaustion gain', piracyPct: '% pirate pressure', disasterPct: '% disaster harm', fuelPct: '% fuel burned', recruitCostPct: '% land unit gold cost', fuelCap: ' strategic storage', storeCap: ' wood & stone storage', quarantine: ' quarantine' };
 const yieldText = (y, lv) => Object.entries(y).map(([k, v]) => `+${Math.round(v * lv * 10) / 10} ${k}`).join(' · ');
 export const faithColor = (f) => !f ? '#777' : f.grey ? 'hsl(0,0%,62%)' : `hsl(${f.hue},${f.folk ? 28 : 50}%,${f.folk ? 50 : 55}%)`;
-const cityTabs = (tid, on) => `<div class="ctabs"><button data-a="city" data-t="${tid}" class="${on === 'build' || on === 'wonders' ? 'on' : ''}">BUILD</button><button data-a="recruit-menu" data-t="${tid}" class="${on === 'recruit' ? 'on' : ''}">GARRISON</button><button data-a="city-expansion" data-t="${tid}" class="${on === 'expansion' || on === 'towns' ? 'on' : ''}">EXPAND</button></div>`;
+const cityTabs = (tid, on) => `<div class="ctabs" data-city-help-page="${on}"><button data-a="city" data-t="${tid}" class="${on === 'build' || on === 'wonders' ? 'on' : ''}">BUILD</button><button data-a="recruit-menu" data-t="${tid}" class="${on === 'recruit' ? 'on' : ''}">GARRISON</button><button data-a="city-expansion" data-t="${tid}" class="${on === 'expansion' || on === 'towns' ? 'on' : ''}">EXPAND</button></div>`;
 /** A building's icon, by what it does. */
 /** What a technology opens: buildings, units, governments, laws, systems of the age, strategic resources. */
 let UNLOCK_INDEX = null;

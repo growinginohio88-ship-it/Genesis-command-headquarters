@@ -67,7 +67,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
   if (!civ?.alive) return;
-  advanceFollowUps(state, pid);
+  advanceFollowUps(state, pid, addNews);
 
   // Prune expired modifiers
   for (const [cid, list] of Object.entries(E.activeMods)) {
@@ -176,16 +176,19 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   return true;
 }
 
-function advanceFollowUps(state, civId) {
+function advanceFollowUps(state, civId, addNews) {
   const E = ensureHistEvents(state);
   // Only the earliest due follow-up is delivered; later ones (or all of them while another event is
   // pending) stay queued instead of being discarded, so a chain is never silently cut short.
   if (E.pending[civId]) return;
   const list = E.followUps || [];
-  const idx = list.findIndex(f => f.civId === civId && f.dueTurn <= state.turn);
+  let idx=-1;
+  for(let i=0;i<list.length;i++){const f=list[i];if(f.civId===civId&&f.dueTurn<=state.turn&&(idx<0||f.dueTurn<list[idx].dueTurn))idx=i;}
   if (idx < 0) return;
   const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
   if (!ev) return;
   E.pending[civId] = { id: ev.id, chainId: f.chainId, turn: state.turn, title: ev.title, subtitle: ev.subtitle, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, note: c.note })) };
+  E.lastTurn[civId]=state.turn;
+  addNews?.({kind:'event',text:`Historical Event: ${ev.title} — ${ev.subtitle}.`,civIds:[civId],importance:2,eventId:ev.id,eventTitle:ev.title,eventSubtitle:ev.subtitle,eventStage:'triggered'});
 }
