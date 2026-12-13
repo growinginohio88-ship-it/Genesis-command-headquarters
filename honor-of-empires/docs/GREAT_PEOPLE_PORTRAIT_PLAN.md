@@ -106,7 +106,7 @@ Phase 1 alone fixes the "later era in older ones" problem (items 2, 5, 6), and c
 - **Age variety inside each slot:** of the 6 male faces, 2 young, 3 prime, 1 elder; the female pair one younger, one older. This alone separates faces a lot on small phone screens.
 - **Ship sizes:** masters at 768×1024; in-game WebP at 192×256 for generic (about 8 KB) and 256×341 for named (about 14 KB). Budget: **at most 14 MB** for all portraits shipped, measured before merge. Old portraits that are replaced are removed from the build.
 
-### Phase 3: Layered portrait pilot (optional, after Phase 2 batch 1)
+### Phase 3: Layered portraits (recommended to pilot before Phase 2 Part A; see ART-WO-029 Part 0)
 
 A CK2-style pilot on one culture (Italic) across all seven bands: about 12 painted heads, 8 hair/beard layers with grey variants, and 4 role costumes per band (council, general, clergy, scholar). If it holds the painted look at phone size, it gives effectively unlimited distinct faces at a fraction of the bytes, and lets portraits age during a career. If it does not, we keep the painted pools. Decide after seeing the pilot.
 

@@ -11,6 +11,19 @@
 
 Players see the same face on many Great People, and faces from the wrong era or culture. The audit in the plan shows 74 of 184 culture/era combinations have one male face or none, and 110 borrow art from another culture or era. Only 16 of 1,170 historical figures have their own portrait.
 
+## Recommended first step: layered pilot (Part 0)
+
+Era shows mostly in dress, hair and headwear, not in the face. Before committing to about 986 whole paintings, test a layered approach (as in Crusader Kings II) on one culture.
+
+- Culture: Italic, all 7 bands.
+- **Faces:** 10 era-neutral heads (8 male, 2 female; young, prime and elder), on one fixed head-and-neck alignment template, bare-headed with neutral short hair.
+- **Hair and beard:** 6 layers, each with a grey variant for older people.
+- **Costumes:** for each band, 3 role costumes (council/civil, general, clergy) including collar, shoulders and headwear, painted to sit on the template. 7 × 3 = 21.
+- About 40 pieces in total. Deliver layers as aligned transparent PNGs (768×1024) plus 12 composited samples that the game would produce.
+- Pass test: at 64 px and 192 px, the composites read as hand-painted (no visible seams or mismatched lighting) next to the `gp01`–`gp16` paintings. Grok and CEO review.
+
+If the pilot passes, the full library becomes about 230 faces (10 per culture) plus about 210 costume layers (about 10 dress regions × 7 bands × 3 roles), roughly 450 pieces instead of about 1,300, with effectively no repeats. If it fails, Part A below proceeds as written.
+
 ## Scope
 
 ### Part A: Generic culture/era library
