@@ -8,6 +8,7 @@ import { UNIT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { overmatchProfile, overmatchMult } from '../honor-of-empires/web/src/sim/effects.js';
 import { tacticsFor, tacticEligibility } from '../honor-of-empires/web/src/sim/tactics.js';
 import { domainForceProfile } from '../honor-of-empires/web/src/sim/combat_operations.js';
+import { renderTacticalVisual, renderDomainReportVisual } from '../honor-of-empires/web/src/ui/tactical_visual.js';
 
 const U = id => UNIT_BY_ID[id];
 
@@ -101,4 +102,45 @@ test('trench defense requires technology, constructed works and ownership', () =
   state.territories.t.owner = 'c';
   state.territories.t.fieldWorks = {};
   assert.notEqual(tacticEligibility(state, army, 'trench_defense'), true);
+});
+
+test('battle visualization reflects constructed owned defenses even before round one', () => {
+  const tid = MAP.ids[0];
+  const state = { civilizations: { a: { eraId: 'industrial' }, d: { eraId: 'industrial' } }, territories: { [tid]: { owner: 'd', fieldWorks: { trenches: 2 } } }, research: {} };
+  const engagement = { territoryId: tid, attackerId: 'a', defenderId: 'd' };
+  const draw = () => renderTacticalVisual(state, engagement, [], [], false);
+  assert.match(draw(), /fw_trench_straight/);
+  assert.match(draw(), /fw_trench_reinforced/);
+  assert.doesNotMatch(draw(), /animateMotion|animateTransform/);
+  state.territories[tid].fieldWorks.trenches = 0;
+  engagement.visualCues = { trenches: 2 };
+  assert.doesNotMatch(draw(), /fw_trench_straight/);
+  state.territories[tid].fieldWorks.trenches = 2;
+  state.territories[tid].owner = 'a';
+  assert.doesNotMatch(draw(), /fw_trench_straight/);
+  state.territories[tid].owner = 'd';
+  engagement.naval = true;
+  assert.doesNotMatch(draw(), /fw_trench_straight/);
+});
+
+test('battle playback does not fire before a recorded round and respects reduced motion', () => {
+  const id = 'rifle_division', tid = MAP.ids[0], tech = UNIT_BY_ID[id].requires;
+  const state = { civilizations: { a: { eraId: 'industrial' }, d: { eraId: 'industrial' } }, territories: { [tid]: { owner: 'd' } }, research: { a: { known: [tech] }, d: { known: [tech] } } };
+  const e = { territoryId: tid, attackerId: 'a', defenderId: 'd' };
+  const attackers = [{ owner: 'a', units: { [id]: 1 } }];
+  const defenders = [{ owner: 'd', units: { [id]: 1 } }];
+  assert.doesNotMatch(renderTacticalVisual(state, e, attackers, defenders, true), /animateMotion|animateTransform/);
+  e.lastRound = { phase: 'engagement', attackerLost: 5, defenderLost: 2 };
+  const animated = renderTacticalVisual(state, e, attackers, defenders, true);
+  assert.match(animated, /animateTransform/);
+  assert.doesNotMatch(animated, /repeatCount="indefinite"/);
+  const reduced = renderTacticalVisual(state, e, attackers, defenders, false);
+  assert.doesNotMatch(reduced, /<animate|<set /);
+  assert.match(reduced, /−5/);
+  assert.match(reduced, /−2/);
+  for (const domain of ['air','orbital']) {
+    const report = { attackerPower: 10, defenderPower: 10 };
+    assert.doesNotMatch(renderDomainReportVisual(report, domain, true), /repeatCount="indefinite"/);
+    assert.doesNotMatch(renderDomainReportVisual(report, domain, false), /<animate|<set /);
+  }
 });
