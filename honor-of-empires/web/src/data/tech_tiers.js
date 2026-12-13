@@ -112,7 +112,9 @@ export function withTierNodes(known, techById) {
  *  Navigation, Dyson Swarm, Vacuum Energy) need this many Future nodes known first. Future Tech follows Hyperspace. */
 export const FUTURE_ENDGAME_NODES = 80;
 export function markEndgame(techs) {
-  for (const t of techs) if (t.era === 'future' && !t.repeatable && !t.tierOf && (t.column ?? 0) >= 3) t.endgame = true;
+  const finalTechs = new Set(['hyperspace_navigation','dyson_swarm','vacuum_energy','void_dreadnoughts','mind_uploading']);
+  // Gate the actual endgame, not every deep prerequisite and defensive counter.
+  for (const t of techs) if (finalTechs.has(t.id)) t.endgame = true;
 }
 
 /* ---------- Doctrine forks (Tech pacing plan, decisions 13 Dec 2026) ----------
