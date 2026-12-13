@@ -1606,6 +1606,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     attackerLost: Math.max(0, attBefore - engagement.attackerRemaining), defenderLost: Math.max(0, defBefore - engagement.defenderRemaining),
     attackerRemaining: engagement.attackerRemaining, defenderRemaining: engagement.defenderRemaining,
     attackerResolve: engagement.attackerResolve, defenderResolve: engagement.defenderResolve,
+    attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower,
     attackerPlans: plans(att), defenderPlans: plans(def), attackerTactics: tacticIds(att), defenderTactics: tacticIds(def),
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
   };
@@ -1729,7 +1730,7 @@ export function tacticOf(s, army, units) {
   const commanded = army.battleCommand?.tactic; // R10: a delegated general's choice for this round
   if (commanded && tacticEligibility(s, army, commanded) === true) return commanded;
   if (army.tactic && !army.auto && tacticEligibility(s, army, army.tactic) === true) return army.tactic;
-  if (isFleet(army)) return tacticsFor(s, army).find(([id]) => tacticEligibility(s, army, id) === true)?.[0] || null;
+  if (isFleet(army)) return tacticsFor(s,army).filter(([id])=>tacticEligibility(s,army,id)===true).sort(([a],[b])=>Math.max(tacticMult(b,null,units,false),tacticMult(b,null,units,true))-Math.max(tacticMult(a,null,units,false),tacticMult(a,null,units,true))||a.localeCompare(b))[0]?.[0]||null;
   const m = shareOf(units, d => d.mounted), rg = shareOf(units, d => d.ranged);
   const preferred=s.civilizations[army.owner]?.isPlayer&&!army.auto?'hold':m>=0.4?'charge':rg>=0.4?'skirmish':(hashString(army.id)%2?'flank':'hold');
   return tacticEligibility(s,army,preferred)===true?preferred:tacticsFor(s,army).find(([id])=>tacticEligibility(s,army,id)===true)?.[0]||null;
