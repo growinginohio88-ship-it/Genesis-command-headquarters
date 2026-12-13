@@ -12,9 +12,9 @@ import {terr} from '../sim/world.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const C={blue:'#85c4f5',red:'#f69b8d'};
-const DEFENSE=new Set(['hold','hold_line','loose_formation','spear_wall','shield_wall','trench_defense','escort_screen']);
-const FLANK=new Set(['flank','flank_encircle','dispersed_cells']);
-const FIRE=new Set(['skirmish','volley_fire','standoff_fire','bombing']);
+const DEFENSE=new Set(['hold','hold_line','loose_formation','spear_wall','shield_wall','trench_defense','escort_screen','asw_hunt']);
+const FLANK=new Set(['flank','flank_encircle','dispersed_cells','wolfpack']);
+const FIRE=new Set(['skirmish','volley_fire','standoff_fire','bombing','carrier_strike','missile_salvo']);
 export function maneuverKind(tactic,plan='standard'){
  if(tactic==='withdraw'||tactic==='retreat'||tactic==='feigned_retreat')return 'withdraw';
  if(FLANK.has(tactic)||plan==='flank_encircle')return 'flank';
@@ -47,11 +47,11 @@ export function fieldOrders(lab,{resolved=false}={}){
    else if(domain==='orbital')tactic=s.civilizations[id]?.galacticDoctrine||'orbital_default';
    else if(domain==='siege')tactic=side==='blue'?(a?.order?.assault?'assault':'siege_wait'):'hold';
    else if(a?.order?.stance==='retreat')tactic='withdraw';
-   else if(side==='blue'&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units);plan=a.battlePlan||'standard';}
+   else if(id===(lab.viewPlayerId||lab.playerId)&&a&&engagementControlOf(s,a)!=='delegate'){tactic=tacticOf(s,a,a.units);plan=a.battlePlan||'standard';}
    // An enemy or delegated commander has not selected the coming phase's order yet.
-   if(side==='red'&&!['air','orbital','siege'].includes(domain))tactic=null;
+   if(id!==(lab.viewPlayerId||lab.playerId)&&!['air','orbital','siege'].includes(domain))tactic=null;
   }
-  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':side==='red'?'Enemy order unknown':'Commander decides';
+  const label=tactic?nameOf(tactic,plan)+(plan!=='standard'&&BATTLE_PLANS[plan]?' / '+BATTLE_PLANS[plan].name:''):resolved?'No recorded order':id!==(lab.viewPlayerId||lab.playerId)?'Enemy order unknown':'Commander decides';
   out[side]={tactic,plan,kind:maneuverKind(tactic,plan),label,confirmed};
  }
  return out;
