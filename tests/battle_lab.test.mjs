@@ -34,11 +34,38 @@ for(const [era,domain] of [['industrial','air'],['modern','air'],['future','air'
 });
 
 test('bomber-only air operations terminate without invented fighter victory',()=>{
- const lab=createBattleLab({era:'industrial',domain:'air',attacker:{strategic_bomber:2},defender:{strategic_bomber:2}});
+ const lab=createBattleLab({era:'modern',domain:'air',attacker:{strategic_bomber:2},defender:{strategic_bomber:2}});
  stepBattleLab(lab);assert.ok(lab.outcome);assert.equal(lab.outcome.winnerId,null);
 });
 test('orbital operational end never deletes surviving forces just to declare completion',()=>{
  const lab=createBattleLab({era:'future',domain:'orbital',seed:104});
  for(let i=0;i<8&&!lab.outcome;i++)stepBattleLab(lab);
  assert.ok(lab.outcome);assert.ok(lab.roundHistory.at(-1).losses.blue.remaining+lab.roundHistory.at(-1).losses.red.remaining>0);
+});
+
+import {fieldOrders,renderOverheadField,maneuverKind} from '../honor-of-empires/web/src/lab/battle_overhead.js';
+test('overhead previews only known orders and records both resolved commanders',()=>{
+ const lab=createBattleLab({era:'industrial',domain:'land',seed:104});
+ lab.state.armies['lab-blue'].tactic='flank';
+ const planned=fieldOrders(lab);
+ assert.equal(planned.blue.kind,'flank');assert.equal(planned.red.kind,'unknown');
+ assert.match(renderOverheadField(lab),/data-kind="flank"/);
+ stepBattleLab(lab);const resolved=fieldOrders(lab,{resolved:true});
+ assert.equal(resolved.blue.tactic,'flank');assert.ok(resolved.red.confirmed);
+ assert.match(renderOverheadField(lab,{resolved:true}),/LAST RESOLVED ORDERS/);
+});
+test('two legal tactics under the same seed change actual resolved combat strength',()=>{
+ const a=createBattleLab({era:'industrial',domain:'land',seed:104}),b=createBattleLab({era:'industrial',domain:'land',seed:104});
+ a.state.armies['lab-blue'].tactic='charge';b.state.armies['lab-blue'].tactic='flank';
+ stepBattleLab(a);stepBattleLab(b);
+ assert.notEqual(a.roundHistory[0].power.blue,b.roundHistory[0].power.blue);
+ assert.equal(a.roundHistory[0].trace.attackerTactics[0],'charge');
+ assert.equal(b.roundHistory[0].trace.attackerTactics[0],'flank');
+});
+test('every domain renders a real overhead field and orders',()=>{
+ for(const [era,domain] of [['industrial','land'],['industrial','naval'],['industrial','trench'],['modern','air'],['future','orbital'],['industrial','siege']]){
+  const lab=createBattleLab({era,domain});
+  const h=renderOverheadField(lab);assert.match(h,/Overhead tactical schematic/);assert.match(h,/ov-formation blue/);assert.match(h,/ov-formation red/);
+  stepBattleLab(lab);assert.match(renderOverheadField(lab,{resolved:true,animate:true}),/LAST RESOLVED ORDERS/);
+ }
 });

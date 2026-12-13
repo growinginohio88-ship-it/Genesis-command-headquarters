@@ -3,6 +3,7 @@ import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
 import {initializeBattleLabEngagement,advanceBattleLab} from '../sim/systems.js';
+import {fieldOrders} from './battle_overhead.js';
 import {initialBattleMetrics,recordLabRound} from './battle_lab_results.js';
 export const ORBITAL_IDS=new Set(['starfighter_wing','stealth_starfighter','orbital_battlestation','void_dreadnought','carrier_dreadnought','aegis_orbital_ship','orbital_bomber','orbital_gunship','drone_swarm','hunter_drone_hives']);
 export const DOMAINS=['land','naval','air','orbital','siege','trench'];
@@ -66,4 +67,4 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  const key=['land','naval','trench'].includes(domain)?initializeBattleLabEngagement(s,a,d,domain==='naval'):null;
  const lab={state:s,domain,era,key,home,target,playerId:PID,enemyId:EID,roundHistory:[],outcome:null};lab.initialMetrics=initialBattleMetrics(lab);return lab;
 }
-export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab);advanceBattleLab(lab.state,lab.domain);recordLabRound(lab,before);return lab.state;}
+export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;if(trace){for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];trace[key+'Withdrawn']=!!a&&a.territoryId!==beforePositions[side];}row.power={blue:trace.attackerStrength,red:trace.defenderStrength};}return lab.state;}

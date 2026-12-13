@@ -1587,6 +1587,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
   };
   logBattleRound(engagement, roundEntry);
+  if(s.battleLabTrace){s.battleLabTrace.round={...structuredClone(roundEntry),attackerStrength:Math.round(aS),defenderStrength:Math.round(dS)};}
   // The assessment weighs the whole cycle, so its pressure is tallied here rather than read back from the bounded log.
   if (engagement.cycleTally?.cycle !== engagement.cycle) engagement.cycleTally = { cycle: engagement.cycle, pressure: 0, rounds: 0 };
   engagement.cycleTally.pressure += engagement.attackerPressure;

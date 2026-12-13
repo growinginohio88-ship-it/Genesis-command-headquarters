@@ -1,4 +1,5 @@
 
+import {renderOverheadField} from './battle_overhead.js';
 import {blueRedReport,forceSnapshot,isSortieDomain} from './battle_lab_results.js';
 import {ERA_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {BATTLE_PHASES,combatPhases,sharedCombatProfile} from '../sim/combat_operations.js';
@@ -19,7 +20,7 @@ const pct=v=>Math.min(100,Math.max(0,Number(v)||0));
 const labels={land:'LAND BATTLE',naval:'NAVAL ENGAGEMENT',air:'AIR COMBAT',orbital:'ORBITAL COMBAT',siege:'SIEGE',trench:'TRENCH WARFARE'};
 const phaseName=id=>BATTLE_PHASES[id]?.name||String(id||'Ready').replaceAll('_',' ');
 export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
- let drawer='',detail='',diagram=false,notice='',noticeTimer=0,shownTurn=-1,priorShare=50,animationFrom=50,animateRound=false;
+ let drawer='',detail='',diagram=false,showResolved=false,notice='',noticeTimer=0,shownTurn=-1,priorShare=50,animationFrom=50,animateRound=false;
  const panel=document.createElement('section');panel.id='lab-command';panel.dataset.domain=lab.domain;panel.setAttribute('aria-label','Battle command center');root.append(panel);
  const S=()=>lab.state, A=()=>S().armies['lab-blue'], D=()=>S().armies['lab-red'];
  const E=()=>lab.key?S().activeEngagements?.[lab.key]:null;
@@ -30,7 +31,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
  const known=()=>S().research[lab.playerId].known;
  const force=(side)=>{
   const a=side==='blue'?A():D();
-  if(side==='red'&&lab.domain==='siege')return {units:S().cities[lab.target]?.garrison||{},owner:lab.enemyId,territoryId:lab.target};
+  if(side==='red'&&lab.domain==='siege')return {units:S().territories[lab.target]?.owner===lab.enemyId?S().cities[lab.target]?.garrison||{}:{},owner:lab.enemyId,territoryId:lab.target};
   return a;
  };
  const initial=lab.initialMetrics;const latest=()=>lab.roundHistory.at(-1);
@@ -66,8 +67,8 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const actual=latest()?.power||lab.roundHistory.findLast(x=>x.power)?.power;const as=actual?.blue??(isSortieDomain(dom)?forceSnapshot(lab,'blue').power:e?.lastRound?.attackerStrength),ds=actual?.red??(isSortieDomain(dom)?forceSnapshot(lab,'red').power:e?.lastRound?.defenderStrength);
   const share=as!=null&&ds!=null&&as+ds>0?100*as/(as+ds):50;
   priorShare=share;const winnerId=lab.outcome?lab.outcome.winnerId:r?.winnerId;const winner=finished()&&winnerId?s.civilizations[winnerId]?.displayName:null;
-  const scene=diagram&&e?renderTacticalVisual(s,e,[a].filter(Boolean),[d].filter(Boolean),true):diagram&&reportPower?renderDomainReportVisual(r,dom,true):plate(a)+'<span class="bl-vs">'+(finished()?'END':'VS')+'</span>'+plate(d)+(animateRound&&!finished()?'<div class="bl-exchange" aria-hidden="true"><i></i><i></i><i></i></div>':'');
-  return '<section class="bl-theater" style="background-image:url(\''+esc(bg)+'\')"><div class="bl-theater-heading"><b>'+esc(winner?winner+' wins':finished()?(lab.outcome?.reason||'Battle concluded'):dom==='siege'?'City under siege':e?phaseName(e.nextPhase||e.phase):dom==='air'?'Airspace contest':dom==='orbital'?'Orbital theater':'Battlefield')+'</b><button data-cmd="diagram" '+(!e&&!reportPower?'disabled':'')+'>'+ (diagram?'ART VIEW':'TACTICAL VIEW')+'</button></div><div class="bl-field '+(animateRound?'firing':'')+'">'+scene+'</div><div class="bl-pressure"><span>'+ (as!=null?fmt(as):'—')+'</span><b>'+ (as!=null&&ds!=null?(dom==='air'?'AIR SUPERIORITY':dom==='orbital'?'ORBITAL ADVANTAGE':dom==='naval'?'SEA CONTROL PRESSURE':'BATTLE PRESSURE'):'AWAITING COMBAT')+'</b><span>'+(ds!=null?fmt(ds):'—')+'</span><div class="bl-pressure-meter" style="--from:'+animationFrom+'%;--to:'+share+'%"><i style="width:'+share+'%"></i><i style="width:'+(100-share)+'%"></i><b class="bl-pressure-marker" style="left:'+share+'%"></b></div></div></section>';
+  const scene=diagram?plate(a)+'<span class="bl-vs">VS</span>'+plate(d):renderOverheadField(lab,{resolved:showResolved&&!!latest(),animate:animateRound,share,done:finished()});
+  return '<section class="bl-theater" style="background-image:url(\''+esc(bg)+'\')"><div class="bl-theater-heading"><b>'+esc(winner?winner+' wins':finished()?(lab.outcome?.reason||'Battle concluded'):dom==='siege'?'City under siege':e?phaseName(e.nextPhase||e.phase):dom==='air'?'Airspace contest':dom==='orbital'?'Orbital theater':'Battlefield')+'</b><div class="ov-switch"><button data-cmd="history" '+(!latest()?'disabled':'')+'>'+ (showResolved?'NEXT ORDERS':'LAST ROUND')+'</button><button data-cmd="diagram">'+ (diagram?'FIELD':'ART')+'</button></div></div><div class="bl-field '+(animateRound?'firing':'')+'">'+scene+'</div><div class="bl-pressure"><span>'+ (as!=null?fmt(as):'—')+'</span><b>'+ (as!=null&&ds!=null?(dom==='air'?'AIR SUPERIORITY':dom==='orbital'?'ORBITAL ADVANTAGE':dom==='naval'?'SEA CONTROL PRESSURE':'BATTLE PRESSURE'):'AWAITING COMBAT')+'</b><span>'+(ds!=null?fmt(ds):'—')+'</span><div class="bl-pressure-meter" style="--from:'+animationFrom+'%;--to:'+share+'%"><i style="width:'+share+'%"></i><i style="width:'+(100-share)+'%"></i><b class="bl-pressure-marker" style="left:'+share+'%"></b></div></div></section>';
  }
  function currentOrder(){
   const a=A(),s=S(),dom=lab.domain;
@@ -124,7 +125,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
  }
  function render(){
   if(!panel.isConnected)return;
-  const s=S(),e=E(),over=finished(),r=R(),name=ERA_BY_ID[lab.era]?.name||lab.era;animateRound=s.turn>shownTurn&&s.turn>0;if(animateRound)animationFrom=priorShare;shownTurn=s.turn;
+  const s=S(),e=E(),over=finished(),r=R(),name=ERA_BY_ID[lab.era]?.name||lab.era;animateRound=s.turn>shownTurn&&s.turn>0;if(animateRound){animationFrom=priorShare;showResolved=true;}shownTurn=s.turn;
   const round=lab.domain==='air'?s.turn:e?.rounds??r?.round??s.turn;
   panel.classList.toggle('bl-resolving',animateRound);panel.innerHTML='<header class="bl-top"><div class="bl-title"><strong>'+labels[lab.domain]+'</strong><small>'+esc(name)+' · '+(over?'RESULT':'Round '+fmt(round)+(isSortieDomain(lab.domain)?' / '+(lab.domain==='air'?6:8):'')+(e?' · Cycle '+fmt(e.cycle||1):''))+'</small></div><div class="bl-top-actions"><button data-cmd="log">LOG</button><button data-cmd="reset">RESET</button><button data-cmd="close">SETUP</button></div></header>'+phases()+
   '<div class="bl-main">'+side('blue')+theater()+side('red')+'</div><div class="bl-order-summary"><span><b>STANDING ORDERS:</b> '+esc(currentOrder())+'</span><span>'+(over?esc(lab.outcome?.reason||'COMPLETE'):lab.domain==='air'?'One sortie per round':e?'Next: '+esc(phaseName(e.nextPhase||e.phase)):'Ready')+'</span></div>'+footer()+drawerHtml()+(notice?'<div class="bl-notice" role="status">'+esc(notice)+'</div>':'');
@@ -138,6 +139,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   if(cmd==='close'){clearTimeout(noticeTimer);panel.remove();close();return;}
   if(cmd==='reset'){clearTimeout(noticeTimer);panel.remove();reset();return;}
   if(cmd==='diagram'){diagram=!diagram;render();return;}
+  if(cmd==='history'){showResolved=!showResolved;diagram=false;render();return;}
   if(cmd==='dismiss'){drawer='';render();return;}
   if(cmd==='help'){drawer='help';detail=b.dataset.title+': '+b.dataset.detail;render();return;}
   if(cmd){drawer=cmd;render();return;}
@@ -148,7 +150,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   if(action==='mission')res=(lab.domain==='air'?setAirMission:setGalacticDoctrine)(s,lab.playerId,id);
   if(action==='siege'&&a?.order){a.order.assault=id==='assault';res={ok:true,summary:id==='assault'?'Assault ordered.':'Siege maintained.'};}
   if(action==='retreat'&&a){const legal=validateOrder({type:'army_move',civId:lab.playerId,armyId:a.id,targetId:id,stance:'retreat'},s);if(legal===true){a.order={stance:'retreat',targetId:id};a.auto=false;a.battleControl='command';res={ok:true,summary:'Withdrawal ordered for next round.'};}else res={ok:false,reason:legal};}
-  if(res){if(res.ok)drawer='';tell(res.summary||res.reason||'Order updated.');}
+  if(res){if(res.ok){drawer='';showResolved=false;diagram=false;}tell(res.summary||res.reason||'Order updated.');}
  });
  render();return {render,remove(){clearTimeout(noticeTimer);panel.remove()}};
 }
