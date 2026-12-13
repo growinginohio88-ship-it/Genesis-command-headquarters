@@ -1,3 +1,4 @@
+import { campaignBattleView, renderCampaignBattle } from './campaign_battle_view.js';
 import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
 import { orbitalPresence } from '../sim/systems.js';
 import { militaryBranch } from '../data/military_ranks.js';
@@ -3313,6 +3314,12 @@ export class GameUI {
       return armyUnitStripHtml(army.units, owner, UNIT_BY_ID, unitId => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
     };
     const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b class="flag-inline">${data.civ?flagSvg(data.civ,'sm'):''}${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} ${engagement.naval?'crew':'soldiers'} <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Fighting spirit <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
+    const battleView=campaignBattleView(st,engagement,attacker.armies,defender.armies,pid);
+    const motionAllowed=!this.prefs.motion&&!document.body.classList.contains('no-motion')&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    this.lastBattleReplay??=new Map();
+    const animate=motionAllowed&&battleView.canReplay&&this.lastBattleReplay.get(engagementKey)!==engagement.rounds;
+    if(animate){this.lastBattleReplay.set(engagementKey,engagement.rounds);if(this.lastBattleReplay.size>64)this.lastBattleReplay.delete(this.lastBattleReplay.keys().next().value);}
+    let battleMode='regiments';
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<style>
       .engagement-modal{width:min(96vw,1100px);max-width:1100px;max-height:94vh;overflow:auto;border:1px solid #a68a55;background:linear-gradient(145deg,#26343b,#11191f);box-shadow:0 12px 40px #0009}.engagement-modal h2{font-family:Georgia,serif;font-size:clamp(17px,2.6vw,24px);letter-spacing:.05em;color:#f3d8a0}.engagement-modal .hoe-tactical-visual svg{max-height:36vh!important}.engagement-modal .eng-phase-rail{display:flex;gap:5px}.engagement-modal .eng-phase-step{flex:1;min-width:0;padding:6px;border:1px solid #53616a;border-radius:4px}.engagement-modal .eng-phase-step.current{border-color:#d5b478;background:#5c482d}.engagement-modal .eng-phase-step small,.engagement-modal .eng-phase-step b{display:block}.engagement-modal .eng-phase-step b{font-size:12px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
@@ -3324,7 +3331,7 @@ export class GameUI {
       <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)} fighting</div>
       ${phaseRail}
       <div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>
-      ${renderTacticalVisual(st, engagement, attacker.armies, defender.armies, !this.prefs.motion && !document.body.classList.contains("no-motion") && !(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches))}
+      <section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top"><span>BLUE · ATTACKER / RED · DEFENDER</span><div class="acts"><button class="act sm" data-engage-visual="regiments" aria-pressed="true">REGIMENTS</button><button class="act sm" data-engage-visual="symbols" aria-pressed="false">SYMBOLS</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div><div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">Select a formation to inspect its recorded stacks. Strength share, not territory control.</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:13px;color:#f3d8a0"><div>Attacker losses · ${Math.max(0,attacker.deployed-attacker.remaining).toLocaleString()}</div><div>Defender losses · ${Math.max(0,defender.deployed-defender.remaining).toLocaleString()}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
       ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
@@ -3335,7 +3342,12 @@ export class GameUI {
       <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
+    const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');};
+    m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
     m.addEventListener('click', e => {
+      const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]');
+      if(viewButton||replay){if(viewButton)battleMode=viewButton.dataset.engageVisual;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:!!replay&&motionAllowed,mode:battleMode});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));return;}
+      const formation=e.target.closest('.ov-formation');if(formation){inspectFormation(formation);return;}
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
