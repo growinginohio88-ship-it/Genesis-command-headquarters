@@ -11,7 +11,7 @@ import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenH
 import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
 import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
 import { ROUGH, OVERMATCH } from '../data/combat.js';
-import { modernizationEffects, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
+import { platformClassOf, modernizationEffects, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork, quoteFieldWork } from './field_works.js';
@@ -251,7 +251,7 @@ function dismissLevies(s) {
 let AIRMAP = new Map();
 /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
 /** Air-to-air weight of an airframe's age: industrial 1, modern 1/0.85, future 1/0.65 (OVERMATCH steps). */
-function airAgeFactor(d) {
+export function airAgeFactor(d) {
   const gap = Math.max(0, (ERA_BY_ID[d?.era]?.index ?? 5) - 5);
   return 1 / OVERMATCH.byGap[Math.min(gap, OVERMATCH.byGap.length - 1)];
 }
@@ -271,7 +271,7 @@ export function airBases(s) {
       const role=airRoleProfile(d),hp=sourceArmyId?(s.armies[sourceArmyId]?.hp?.[u]??1):1;
       const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k]) ? .65 : 1;
       const variant=uniqueUnitFor(s,civ,u),baseFactor=operationalBase(civ,id)?airBaseReadiness(s.cities?.[id],atBase.get(id)||0):0;
-      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+((variant?.attackPct||0)+(airRefit(civ)?.atkPct||0))/100);
+      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+((variant?.attackPct||0)+(platformClassOf(d)==='air'?(airRefit(civ)?.atkPct||0):0))/100);
       // Air-to-air, newer airframes outclass older ones (the same age steps as technology overmatch on land).
       const age=airAgeFactor(d);
       if(role.fighter){fight+=power*role.fighter*age;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter*age,radius:d.radius,unmanned:isDroneUnit(u)});}
@@ -343,7 +343,8 @@ export function airAt(s, civId, tid, bases = AIRMAP, detail = false) {
 /** Orbital presence in a battle: orbital craft (strengthened by shielded hulls) plus satellites and
  *  command networks from refits. */
 export function orbitalPresence(s, civId) {
-  return orbitalPower(s, civId) * (1 + modernizationOrbitalPowerPct(s, civId) / 100) + modernizationOrbitalPower(s, civId);
+  const craft=knows(s,civId,'orbital_mechanics')?orbitalPower(s,civId):0;
+  return craft*(1+modernizationOrbitalPowerPct(s,civId)/100)+modernizationOrbitalPower(s,civId);
 }
 /** The second sky: orbital supremacy between two nations, a bounded bonus like air superiority. */
 export function orbitalSkyMults(s, a, b) {
@@ -360,8 +361,18 @@ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
   const A = aAir.power / (1 + airDef(bu,b,rb)*(1-(ra.air?.airDefIgnorePct||0)/100) / 100);
   const B = bAir.power / (1 + airDef(au,a,ra)*(1-(rb.air?.airDefIgnorePct||0)/100) / 100);
   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
-  const strike=id=>{const p=isZone(tid)?{x:ZONES.get(tid).cx,y:ZONES.get(tid).cy}:{x:terr(tid).lx,y:terr(tid).ly};let total=0;for(const [owner,bases] of AIRMAP)if(owner===id||allied(s,owner,id))for(const base of bases)for(const band of base.strikeBands||[])if(Math.hypot(base.x-p.x,base.y-p.y)<=band.radius)total+=naval?band.sea:band.land;return total;};
-  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:airSuperiorityCap(s,a),defenderCap:airSuperiorityCap(s,b),attackerCasPct:(ra.air?.casPct||0)+(ra.naval?.casPct||0),defenderCasPct:(rb.air?.casPct||0)+(rb.naval?.casPct||0)}),sa=strike(a),sb=strike(b);
+  const p=isZone(tid)?{x:ZONES.get(tid).cx,y:ZONES.get(tid).cy}:{x:terr(tid).lx,y:terr(tid).ly};
+  const strike=id=>{
+    let total=0,carrier=false;
+    for(const [owner,bases] of AIRMAP)if(owner===id||allied(s,owner,id))for(const base of bases)for(const band of base.strikeBands||[])if(Math.hypot(base.x-p.x,base.y-p.y)<=band.radius){
+      const power=naval?band.sea:band.land;total+=power;
+      if(owner===id&&base.carrierFleetIds?.length&&power>0)carrier=true;
+    }
+    return {total,carrier};
+  };
+  const ast=strike(a),bst=strike(b),sa=ast.total,sb=bst.total;
+  const cas=(refits,st)=>(refits.air?.casPct||0)+(st.carrier?(refits.naval?.casPct||0):0);
+  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:A?airSuperiorityCap(s,a):AIR.superiorityMax,defenderCap:B?airSuperiorityCap(s,b):AIR.superiorityMax,attackerCasPct:cas(ra,ast),defenderCasPct:cas(rb,bst)});
   result.attacker*=1+Math.min(.15,sa/(sa+B+40)*.15);result.defender*=1+Math.min(.15,sb/(sb+A+40)*.15);
   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
 }
@@ -1832,8 +1843,9 @@ function siegeTurn(s, t, city, besiegers, r) {
     // R10: a starving garrison fights weaker, and the stormers' morale, fatigue and supply count.
     const stores = clamp((city.foodStore ?? foodStoreCap(city)) / Math.max(1, foodStoreCap(city)), 0, 1);
     const hunger = stores < SIEGE.hungryStores ? 0.85 + 0.15 * stores / SIEGE.hungryStores : 1;
-    const gS = (unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w, vs: merge(besiegers), vsCivId: att }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level) * hunger * orbitalSkyMults(s, att, t.owner).defender;
-    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison, vsCivId: t.owner }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2 * orbitalSkyMults(s, att, t.owner).attacker * combatReadinessMultiplier(s, besiegers);
+    const orbit=orbitalSkyMults(s,att,t.owner), sky=airCombatMults(s,t.id,att,t.owner,merge(besiegers),city.garrison);
+    const gS = (unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w, vs: merge(besiegers), vsCivId: att }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level) * hunger * orbit.defender * sky.defender;
+    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison, vsCivId: t.owner }) * (standing ? SIEGE.stormPenalty : 1) * sky.attacker * orbit.attacker * combatReadinessMultiplier(s, besiegers);
     const need = walled ? (standing ? 1 : 0.9) : 1.1;
     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
