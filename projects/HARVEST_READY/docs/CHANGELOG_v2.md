@@ -138,3 +138,23 @@ Review: `docs/REVIEW_v3.5.md`. Goal: the app does what it says.
   supports release signing via env vars.
 - The v3.5.0 APK was removed from the package: it was built with the compressed resources.arsc.
   **v3.5.1 APK must be rebuilt** (Android SDK 36 was not reachable from the review environment).
+
+## v3.6.0 photo-only accuracy pass (2026-12-13)
+Research-backed changes for phone-only checks (sources and reasoning in `docs/VALIDATION_PLAN.md`).
+- **Read your own photo:** the trichome question shows your trichome photo; tap to zoom 1×/2×/4× with
+  clear/cloudy/amber colour cues, then answer "I read it with: My photo / A loupe". Own-photo reads count
+  as trichome evidence (lower confidence than a loupe) and Ready/Past-peak advice says to loupe-confirm
+  if it wasn't a macro shot.
+- **Multiple shots:** bud and trichome steps take up to 3 shots of different buds; median read, and
+  "shots agree / disagree" shown; disagreement lowers quality.
+- **In-focus areas only:** each photo is split into tiles and only sharp tiles are read; "only a small
+  area in focus" and "blurry" retake guidance. Live "✓ In focus / Hold steady" cue in the camera.
+- **Magnification guidance:** trichome step asks for macro lens or max zoom, side light, braced phone;
+  explains ~30× is needed to tell clear from cloudy.
+- Photo vs your-read disagreement surfaced (your eyes win).
+- Scoring and photo analysis moved to `assets/scoring.js` (pure, testable). New
+  `tests/scoring.test.mjs` (9 exhaustive guardrail tests), `tools/photo-eval.html` (accuracy harness
+  for labelled photos), GitHub workflow `harvest-ready.yml` (tests + Gradle APK build + install-format check).
+- Android: version 3.6.0 (360). APK built and verified (target 36, resources.arsc stored, zipalign OK,
+  v2/v3 signed with a debug key). Gradle `assembleDebug` also verified.
+- Not yet done: physical-device test; labelled-photo accuracy study (Stage 2 of the validation plan).
