@@ -27,7 +27,7 @@ import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, ha
 import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
-import { commanderRankBadgeSvg, commanderRankFromGp, rankDisplay, personRankDisplay } from './rank_badges.js';
+import { rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp } from './rank_badges.js';
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor, formationLabel, recruitFormation, commandGroups, armyPersonnel, officerForceShare, frontCommander, frontCommandCapacity, recruitDisplayName } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
@@ -3295,7 +3295,7 @@ export class GameUI {
     const btn=(o,label)=>{const v=this.probe(o);return '<button class="act" data-a="order" data-o=\''+JSON.stringify(o)+'\' '+(v===true?'':'disabled title="'+esc(v)+'"')+'>'+esc(label)+'</button>';};
     const validCity=c&&!c.ruins&&!c.siege&&st.territories[a.territoryId]?.owner===pid;
     const personnel=Object.values(st.greatPeople||{}).filter(g=>g.alive&&g.civId===pid&&g.role==='none'&&g.id!==a.generalId&&!officers.some(j=>j.id===g.id));
-    const options=personnel.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
+    const options=personnel.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name+' · '+officerRankTitle(commanderRankFromGp(g),civ,militaryBranch(a,UNIT_BY_ID)))+'</option>').join('');
     const person=(g,label)=>'<div class="roster-officer"><div class="gp-frame sm">'+(g?'<img src="'+portraitArt(g,civ)+'" alt="" loading="lazy">':'<span class="phase7-no-commander">'+p7Icon('none')+'</span>')+'</div><div><small>'+label+'</small><b>'+esc(g?.name||'Vacant')+'</b>'+(g?personRankDisplay(g,civ,militaryBranch(a,UNIT_BY_ID),g.id===a.generalId?'commander':'officer'):'')+'</div></div>';
     const renderCards=(entries)=>entries.map(([u,n])=>{
       const d=UNIT_BY_ID[u],count=a.units[u]||0,hp=Math.round((a.hp?.[u]??1)*100),rank=rankInfo(a.xp?.[u]||0),uu=uniqueUnitFor(st,pid,u);
@@ -3480,7 +3480,7 @@ export class GameUI {
         body = `<div class="sec">ARMIES (${myArmies.length})</div>`
           + (myArmies.map(a => { const s = a.stats || { wins: 0, defeats: 0, kiaInflicted: 0, kiaSuffered: 0 }; return `<div class="row"><div class="main"><b>${esc(a.name)}</b><span>${unitCount(a.units)} units · ${s.wins}W–${s.defeats}L · KIA +${s.kiaInflicted.toLocaleString()} / −${s.kiaSuffered.toLocaleString()}</span></div><button class="act" data-adet="${a.id}">DETAILS</button></div>`; }).join('') || '<p class="note">No field armies.</p>')
           + `<div class="sec">COMMANDERS &amp; JUNIOR OFFICERS (${myCmds.length})</div>`
-          + (myCmds.map(g => { const s = g.stats || { wins: 0, defeats: 0, kiaInflicted: 0 }; return `<div class="row"><div class="main"><b>${esc(g.name)} ${personRankDisplay(g,st.civilizations[g.civId],militaryBranch(st.armies[g.assignment],UNIT_BY_ID))}</b><span>${g.role === 'junior_commander' ? 'Junior Commander' : 'General'} · ${s.wins}W–${s.defeats}L · ${s.kiaInflicted.toLocaleString()} enemy KIA</span></div></div>`; }).join('') || '<p class="note">No active commanders yet.</p>');
+          + (myCmds.map(g => { const s = g.stats || { wins: 0, defeats: 0, kiaInflicted: 0 }; return `<div class="row"><div class="main"><b>${esc(g.name)} ${personRankDisplay(g,st.civilizations[g.civId],militaryBranch(st.armies[g.assignment],UNIT_BY_ID))}</b><span>${g.role === 'junior_commander' ? 'Junior Officer' : g.role==='general'||g.role==='front_commander'?'Commander':'Reserve veteran'} · ${s.wins}W–${s.defeats}L · ${s.kiaInflicted.toLocaleString()} enemy KIA</span></div></div>`; }).join('') || '<p class="note">No active commanders yet.</p>');
       } else if (tab === 'heroes') {
         const heroes = st.hallOfHeroes?.[pid] || [];
         body = `<p class="note">Hall of Heroes preserves your fallen ranked Generals &amp; Junior Commanders for eternity.</p>`

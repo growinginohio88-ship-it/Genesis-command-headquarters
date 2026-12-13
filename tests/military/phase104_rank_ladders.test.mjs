@@ -21,3 +21,10 @@ test('art motifs actually differ across cultures, and government affects appropr
  assert.notEqual(p('italic','iron'),p('aegean','iron'));assert.notEqual(p('italic','iron'),p('italic','medieval'));
  assert.notEqual(militaryRankTitle('commander',10,{eraId:'modern',government:'theocracy'}),militaryRankTitle('commander',10,{eraId:'modern',government:'republic'}));
 });
+
+test('naval and air badges retain their cultural identity, not just the metadata',()=>{
+ for(const branch of ['navy','air']){
+ const svg=(cultureId)=>{const h=rankDisplay('officer',7,{cultureId,eraId:'modern'},branch);return h.slice(h.indexOf('<svg'),h.indexOf('</svg>')+6).replace(/data-rank-culture="[^"]+"/g,'');};
+ assert.notEqual(svg('italic'),svg('sinitic'));
+ }
+});

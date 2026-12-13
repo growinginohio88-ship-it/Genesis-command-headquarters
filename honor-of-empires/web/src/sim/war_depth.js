@@ -1,3 +1,4 @@
+import { militaryBranch } from '../data/military_ranks.js';
 /**
  * Honor of Empires — Build 3.4 Deep Strategic Systems
  *  1. Supply Lines & Logistics Reach (2 tiles base, 4 with Supply/Logistics, coastal fleet link, global Orbital Tether)
@@ -175,7 +176,7 @@ export function archiveFallenHero(state, gp, yearStr = '') {
     rankEra: state.civilizations?.[gp.civId]?.eraId,
     rankCulture: state.civilizations?.[gp.civId]?.cultureId,
     rankGovernment: state.civilizations?.[gp.civId]?.government,
-    rankBranch: gp.rankBranch||'army',
+    rankBranch: militaryBranch(state.armies?.[gp.assignment],UNIT_BY_ID),
     goldSkill: gp.goldSkill || null,
     wins,
     defeats: gp.stats?.defeats || 0,

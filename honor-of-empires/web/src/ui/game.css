@@ -1432,3 +1432,19 @@ html #game .sheet .sheet-b {min-height:0; max-height:none; overflow:auto; paddin
 #game .phase6-army-name .military-rank .rank-svg{width:23px;height:23px}
 #game .phase6-army-name .military-rank-title{font-size:10px}
 #game .eng-army .military-rank{color:#fff}
+
+/* Keep portrait, grade, unit name, equipment and health in separate visual lanes. */
+#game .mc-row>button:has(.military-rank){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100px}
+#game .mc-row>button:has(.military-rank) .mc-image{position:relative;inset:auto;width:100%;height:32px;min-height:32px;object-fit:cover;object-position:center 22%}
+#game .mc-row>button:has(.military-rank) .military-rank{position:relative;inset:auto;order:1;width:100%;min-height:43px;background:transparent;border:0;border-radius:0;padding:1px}
+#game .mc-row>button:has(.military-rank) .mc-caption{position:relative;inset:auto;order:2;display:block;width:100%;font-size:9px;line-height:1.1;padding:2px 0}
+#game .mc-row>button:has(.mc-health) .mc-caption{padding-bottom:4px}
+#game .mc-row>button:has(.military-rank) .military-rank-title{font-size:clamp(9px,1.35vw,12px);overflow-wrap:anywhere;line-height:1.08}
+#game .mc-row>button:has(.military-rank) .rank-svg{width:25px;height:25px}
+#game .mc-row:has(.military-rank) .mc-empty{min-height:100px}
+.au-card:has(.military-rank){height:124px;min-height:124px}
+.au-card:has(.military-rank) .au-xp{left:2px;right:2px;top:38px;display:flex;justify-content:center;padding:2px;max-width:none;background:#101923de}
+.au-card:has(.military-rank) .au-eq{left:2px;top:2px}
+.au-card:has(.military-rank) .au-xp .military-rank-title{font-size:10px;line-height:1.05}
+#game .phase6-army-name .military-rank{flex-direction:column;align-items:center;text-align:center;gap:1px}
+#game .phase6-army-name .military-rank-title{font-size:11px}
