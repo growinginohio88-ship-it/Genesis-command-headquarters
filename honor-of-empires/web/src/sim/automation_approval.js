@@ -6,6 +6,16 @@
 const ROUTINE = new Set(['integrate', 'rearm_army', 'upgrade_units', 'build', 'build_road', 'build_rail', 'upgrade_city', 'found_town', 'upgrade_town', 'build_field_work', 'religious_mission']);
 const SPEND_FLOOR = Object.freeze({gold:150,wood:100,stone:100,food:100,influence:25,manpower:10});
 export const isUrgentApproval = request => !String(request.category||'').startsWith('spending:');
+// Same spending policy used by governors; remembered permissions cannot bypass it.
+export function automationReserveFraction(state,civId) {
+  const level=state.civilizations?.[civId]?.automationPolicy?.spending;
+  return [.75,.60,.45,.35,.20,.10][level??3]??.35;
+}
+export function automationKeepsReserve(state,civId,cost={}) {
+  const stock=state.resources?.[civId]||{};
+  const reserve=automationReserveFraction(state,civId);
+  return Object.entries(cost).every(([id,n])=>!(n>0)||(Number(stock[id])||0)-n>=Math.max(0,(Number(stock[id])||0)*reserve-1));
+}
 const keyPart = value => String(value || '').replace(/[^a-zA-Z0-9_-]/g, '');
 export function automationCategory(order, cost = {}, stock = {}, income = {}) {
   if (order.type === 'governance_action') return 'governance:' + keyPart(order.action);
@@ -41,10 +51,15 @@ function record(state, civId) {
 }
 export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null, sourceTerritory = null) {
   if (civId !== state.playerCivilizationId) return true;
-  const category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
+  let category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
+  // Explicitly chosen spending settings constrain all automatic paid orders.
+  // Old campaigns without a chosen slider retain their existing approval behavior.
+  const configured=state.civilizations?.[civId]?.automationPolicy?.spending != null;
+  const reserveBlocked=configured&&!automationKeepsReserve(state,civId,cost);
+  if (!category && reserveBlocked) category='spending:'+keyPart(order.type);
   if (!category) return true;
   const a = record(state, civId);
-  if (a.permissions[category] === true) return true;
+  if (a.permissions[category] === true && !reserveBlocked) return true;
   const { civId: ignoredCiv, expectedTurn, orderId, ...payload } = order;
   const signature = category + ':' + JSON.stringify(Object.entries(payload).sort(([a],[b]) => a.localeCompare(b)));
   if ((a.declined[signature] ?? -1) >= state.turn || a.requests.some(r => r.id === signature)) return false;
