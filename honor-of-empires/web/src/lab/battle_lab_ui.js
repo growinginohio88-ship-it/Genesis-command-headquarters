@@ -60,7 +60,7 @@ function missions(){
 }
 $('era').onchange=setup;$('domain').onchange=setup;
 for(const b of root.querySelectorAll('[data-add]'))b.onclick=()=>addRow(b.dataset.add);
-$('start').onclick=()=>{try{root.querySelectorAll('.modal').forEach(m=>m.remove());lab=createBattleLab({era:era(),domain:domain(),seed:Number($('seed').value)||104,attacker:forces('blue'),defender:forces('red')});command?.remove();command=null;done=false;$('run').hidden=false;missions();render();status('Scenario initialized. Set orders before advancing.');openBattle();}catch(e){status(e.stack||e.message,true)}};
+$('start').onclick=()=>{try{root.querySelectorAll('.modal').forEach(m=>m.remove());lab=createBattleLab({era:era(),domain:domain(),seed:Number($('seed').value)||104,attacker:forces('blue'),defender:forces('red'),attackerRefits:$('blue-refits').value,defenderRefits:$('red-refits').value});command?.remove();command=null;done=false;$('run').hidden=false;missions();render();status('Scenario initialized. Set orders before advancing.');openBattle();}catch(e){status(e.stack||e.message,true)}};
 $('open').onclick=openBattle;$('next').onclick=()=>advance();$('finish').onclick=()=>{for(let i=0;i<30&&!done;i++)advance();};
 root.addEventListener('click',e=>{const b=e.target.closest('.option-help');if(b){e.stopPropagation();status((b.dataset.optionLabel||'')+': '+(b.dataset.optionDetails||''));alert((b.dataset.optionLabel||'')+'\n'+(b.dataset.optionDetails||''));}});
 setup();
