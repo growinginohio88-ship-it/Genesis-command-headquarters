@@ -5,6 +5,7 @@
  */
 import { UNIT_BY_ID, TECH_BY_ID } from '../data/rules.js';
 import { MAP } from '../sim/world.js';
+import { navalRole } from '../sim/military_industry.js';
 import { ARMY_ATLAS_PATH, ARMY_ERAS, ARMY_CULTURES } from './army_formations.js';
 // Keep tactical diagrams independent from cinematic files and their asset routing.
 function legalFieldUnits(state, armies, naval = false) {
@@ -62,7 +63,7 @@ const ICONS={
 const shape=(type,x,y,dir,fill,scale=1)=>'<g transform="translate('+x+' '+y+') scale('+dir*scale+' '+scale+')" fill="'+fill+'" stroke="#181b1b" stroke-width="1.1" stroke-linejoin="round">'+(ICONS[type]||ICONS.infantry)+'</g>';
 function unitStyle(u,naval){
  const d=UNIT_BY_ID[u.id]||{},id=u.id;
- if(naval){if(/submarine|submersible/.test(id))return 'sub';if(/galley|trireme|bireme|quinquereme/.test(id))return 'galley';if(['ancient','bronze','iron','medieval','renaissance'].includes(u.era))return 'sail';return 'warship';}
+ if(naval){if(navalRole(d)==='submarine'||/submersible/.test(id))return 'sub';if(/galley|trireme|bireme|quinquereme/.test(id))return 'galley';if(['ancient','bronze','iron','medieval','renaissance'].includes(u.era))return 'sail';return 'warship';}
  if(/walker|siege_mech/.test(id))return 'walker';if(/tank|armor|armou?red|mech_infantry|hover/.test(id))return 'armor';
  if(/artillery|cannon|howitzer|rocket_battery/.test(id)||d.role==='art')return 'artillery';
  if(d.mounted)return 'cavalry';if(/archer|bow|slinger/.test(id))return 'bow';
@@ -89,7 +90,7 @@ function fieldPiece(type,units,state,x,y,dir,color,naval){
 }
 const shot=(x,y,tx,ty,color,motion,delay,arc=false)=>{
  const path=arc?'M'+x+' '+y+' Q'+((x+tx)/2)+' '+(Math.min(y,ty)-45)+' '+tx+' '+ty:'M'+x+' '+y+' L'+tx+' '+ty;
- return motion?'<g><circle r="2.4" fill="'+color+'"><animateMotion path="'+path+'" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle><circle cx="'+tx+'" cy="'+ty+'" r="4" fill="'+color+'" opacity="0"><animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.86;0.94;1" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle></g>':'<path d="'+path+'" stroke="'+color+'" stroke-width="1.2" opacity=".35" stroke-dasharray="5 6" fill="none"/>';
+ return motion?'<g><circle r="2.4" fill="'+color+'" visibility="hidden"><set attributeName="visibility" to="visible" begin="'+delay+'s" dur="3.2s"/><animateMotion path="'+path+'" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle><circle cx="'+tx+'" cy="'+ty+'" r="4" fill="'+color+'" opacity="0"><animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.86;0.94;1" begin="'+delay+'s" dur="1.6s" repeatCount="2"/></circle></g>':'<path d="'+path+'" stroke="'+color+'" stroke-width="1.2" opacity=".35" stroke-dasharray="5 6" fill="none"/>';
 };
 const flight=(type,dir,y,color,motion)=>{
  const x=dir>0?75:565,dx=dir>0?485:-485;
@@ -113,12 +114,14 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  const a=formation(aUnits,naval),d=formation(dUnits,naval);
  const colors=['#c5a66d','#b2c0c3'];const civs=state.civilizations||{};const eras=[civs[engagement.attackerId]?.eraId,civs[engagement.defenderId]?.eraId,...[...(attackers||[]),...(defenders||[])].map(a=>civs[a.owner]?.eraId)].filter(Boolean).map(canonEra);const era=eras.sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'ancient';const meta=engagement.territoryId?MAP.byId.get(engagement.territoryId):null;let content=terrain(domain,cue.trenches||0)+backdrop(domain,era,meta?.coastal?'coastal':meta?.terrain,!!(naval&&state.cities?.[engagement.territoryId]?.buildings?.some(b=>/harbor|shipyard|dockyard/.test(b))))+(!naval?fortifications(cue):'');
  // Render actual unit stacks rather than one symbol per unique weapon class.
+ const displayed={1:[],'-1':[]};
  for(const [units,dir,color] of [[aUnits,1,colors[0]],[dUnits,-1,colors[1]]]){
    const total=units.reduce((sum,u)=>sum+u.count,0),limit=12;
    const stacks=[];for(const u of units)for(let j=0;j<Math.min(u.count,limit)&&stacks.length<limit;j++)stacks.push(u);
    stacks.forEach((u,i)=>{
      const col=Math.floor(i/4),row=i%4,x=dir===1?64+col*76:576-col*76,y=57+row*39;
      const type=unitStyle(u,naval);
+     displayed[dir].push({x,y,type});
      const movement=motion&&r.phase?'<animateTransform attributeName="transform" type="translate" values="0 0;'+(dir*8)+' 0;0 0" keyTimes="0;.65;1" dur="2.8s" begin="'+(i*.09)+'s" repeatCount="1"/>':'';
      content+='<g>'+movement+'<title>'+safe(UNIT_BY_ID[u.id]?.name||u.id)+'</title><rect x="'+(x-31)+'" y="'+(y-17)+'" width="62" height="34" rx="4" fill="#142129" fill-opacity=".72" stroke="'+color+'" stroke-opacity=".7"/><g transform="translate('+x+' '+y+') scale(.65) translate('+(-x)+' '+(-y)+')">'+fieldPiece(type,[u],state,x,y,dir,color,naval)+'</g></g>';
    });
@@ -128,16 +131,16 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
    if(naval)content+=effectsFrame('fx_ship_wake',170,150,58,3)+effectsFrame('fx_ship_wake',468,150,58,3)+(r.phase?effectsFrame('fx_naval_fire',308,98,56,1):'');
    else if(r.phase){if(cue.energy)content+=effectsFrame('fx_energy_beam',285,94,70,2);else if(cue.artillery)content+=effectsFrame('fx_cannon_smoke',200,107,76,3)+effectsFrame('fx_ground_explosion',365,122,66,2);else if(a.includes('bow')||d.includes('bow'))content+=effectsFrame('fx_arrow_volley',287,92,70,2);else if(a.includes('rifle')||d.includes('rifle'))content+=effectsFrame('fx_muzzle_flash',213,116,56,1)+effectsFrame('fx_gun_smoke',354,112,65,3);else content+=effectsFrame('fx_melee_impact',289,130,54,1);}
    const ranged=new Set(['bow','rifle','artillery','armor','walker','warship']);
-   const position=(i,dir)=>({x:dir===1?145+(i%2)*64:495-(i%2)*64,y:113+Math.floor(i/2)*49});
-   const fire=(own,enemy,dir,color,delay)=>{
-     const i=own.findIndex(x=>ranged.has(x));if(i<0)return '';
-     const p=position(i,dir),target=position(Math.min(i,enemy.length-1),-dir);
-     const muzzle={bow:16,rifle:18,artillery:22,armor:22,walker:24,warship:31}[own[i]]||16;
-     return shot(p.x+dir*muzzle*(naval?1.3:1.5),p.y-6,target.x,target.y,color,motion,delay,['bow','artillery'].includes(own[i]));
+   const fire=(dir,color,delay)=>{
+     const own=displayed[dir],enemy=displayed[-dir];
+     const p=own.find(x=>ranged.has(x.type));if(!p||!enemy.length)return '';
+     const target=enemy.reduce((closest,x)=>Math.abs(x.y-p.y)<Math.abs(closest.y-p.y)?x:closest,enemy[0]);
+     const muzzle={bow:10,rifle:12,artillery:14,armor:14,walker:15,warship:20}[p.type]||10;
+     return shot(p.x+dir*muzzle,p.y-4,target.x,target.y,color,motion,delay,['bow','artillery'].includes(p.type));
    };
    if(r.phase){
-     content+=fire(a,d,1,cue.energy?'#83e8ff':'#edc17a',0);
-     content+=fire(d,a,-1,cue.energy?'#a6d2ef':'#e0c795',.45);
+     content+=fire(1,cue.energy?'#83e8ff':'#edc17a',0);
+     content+=fire(-1,cue.energy?'#a6d2ef':'#e0c795',.45);
    }
  }
  if(r.phase){
