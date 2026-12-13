@@ -92,3 +92,10 @@
 @keyframes ov-orbit{0%{transform:translate(calc(var(--dx)*-.45),calc(var(--dy)*-.6))}45%{transform:translate(var(--dx),var(--dy)) rotate(12deg)}80%{transform:translate(calc(var(--dx)*.3),calc(var(--dy)*.5))}100%{transform:translate(0,0)}}
 #lab-command .bl-top-actions button{padding:3px 5px!important;font-size:10px!important}
 @media(prefers-reduced-motion:reduce){#lab-command *{animation:none!important;transition:none!important}}
+
+/* BC-06 production art integration */
+#lab-command .bl-side{border-image:url('../assets/combat/bc06/ui/ui_battle_side_panel_frame.svg') 18 fill / 6px / 0 stretch}
+#lab-command .bl-footer button .bc06-command{width:17px;height:17px;vertical-align:middle;object-fit:contain;margin-right:4px;pointer-events:none}
+#lab-command .bl-footer button.go .bc06-command{filter:brightness(.55)}
+#lab-command .bl-footer button{border-image:url('../assets/combat/bc06/ui/ui_battle_command_button_frame.svg') 14 / 4px / 0 stretch}
+#lab-command .ov-map > svg .bc06-token,#lab-command .ov-map > svg .bc06-fx{overflow:hidden;filter:none;pointer-events:none}

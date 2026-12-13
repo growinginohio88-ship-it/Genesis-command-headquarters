@@ -1,5 +1,6 @@
 
 import {renderOverheadField} from './battle_overhead.js';
+import {cues,sfxUrl,commandUrl} from './bc06_assets.js';
 import {blueRedReport,forceSnapshot,isSortieDomain} from './battle_lab_results.js';
 import {ERA_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {BATTLE_PHASES,combatPhases,sharedCombatProfile} from '../sim/combat_operations.js';
@@ -20,7 +21,7 @@ const pct=v=>Math.min(100,Math.max(0,Number(v)||0));
 const labels={land:'LAND BATTLE',naval:'NAVAL ENGAGEMENT',air:'AIR COMBAT',orbital:'ORBITAL COMBAT',siege:'SIEGE',trench:'TRENCH WARFARE'};
 const phaseName=id=>BATTLE_PHASES[id]?.name||String(id||'Ready').replaceAll('_',' ');
 export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
- let drawer='',detail='',soundOn=true,audio=null,soundNodes=[],modeView='regiments',showResolved=false,notice='',noticeTimer=0,shownTurn=lab.state.turn,priorShare=50,animationFrom=50,animateRound=false,playing=false,frame=0;const duration=4400;
+ let drawer='',detail='',soundOn=true,audio=null,soundNodes=[],bc06Audio=[],bc06Timers=[],modeView='regiments',showResolved=false,notice='',noticeTimer=0,shownTurn=lab.state.turn,priorShare=50,animationFrom=50,animateRound=false,playing=false,frame=0;const duration=4400;
  const panel=document.createElement('section');panel.id='lab-command';panel.dataset.domain=lab.domain;panel.setAttribute('aria-label','Battle command center');root.append(panel);
  const S=()=>lab.state, A=()=>S().armies['lab-blue'], D=()=>S().armies['lab-red'];
  const E=()=>lab.key?S().activeEngagements?.[lab.key]:null;
@@ -77,7 +78,7 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   if(dom==='siege')return a?.order?.assault?'Assault ordered':'Maintain siege';
   return [ground()?BATTLE_PLANS[a?.battlePlan||'standard']?.name:null,tacticsFor(s,a||{owner:lab.playerId,units:{}}).find(([id])=>id===a?.tactic)?.[1]?.name||'No selected tactic'].filter(Boolean).join(' · ');
  }
- const button=(action,name,sub='',cls='',disabled=false)=>'<button data-cmd="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+ const button=(action,name,sub='',cls='',disabled=false)=>'<button data-cmd="'+action+'" class="'+cls+'" '+(disabled?'disabled':'')+'><img class="bc06-command" alt="" src="'+commandUrl(({orders:lab.domain==='air'?'mission':lab.domain==='orbital'?'doctrine':'tactics',plans:'battle_plan',mode:'command',log:'log',retreat:'withdraw',disengage:'withdraw',advance:finished()?'reset':'advance',forces:'regiments',siegeinfo:'breach'})[action]||'command')+'">'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
  function footer(){
   const a=A(),mode=engagementControlOf(S(),a),dom=lab.domain,over=finished();
   const action=dom==='air'?'MISSIONS':dom==='orbital'?'DOCTRINES':dom==='siege'?'SIEGE ORDERS':'TACTICS';
@@ -130,27 +131,18 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   panel.classList.toggle('bl-resolving',animateRound);panel.innerHTML='<header class="bl-top"><div class="bl-title"><strong>'+labels[lab.domain]+'</strong><small>'+esc(name)+' · '+(over?'RESULT':'Round '+fmt(round)+(isSortieDomain(lab.domain)?' / '+(lab.domain==='air'?6:8):'')+(e?' · Cycle '+fmt(e.cycle||1):''))+'</small></div><div class="bl-top-actions"><button data-cmd="skip" '+(playing?'':'hidden')+'>SKIP</button><button data-cmd="sound" aria-pressed="'+soundOn+'" aria-label="Toggle combat sounds">'+(soundOn?'SOUND ON':'MUTED')+'</button><button data-cmd="log">LOG</button><button data-cmd="reset">RESET</button><button data-cmd="close">SETUP</button></div></header>'+phases()+
   '<div class="bl-main">'+side('blue')+theater()+side('red')+'</div><div class="bl-order-summary"><span><b>STANDING ORDERS:</b> '+esc(currentOrder())+'</span><span>'+(over?esc(lab.outcome?.reason||'COMPLETE'):lab.domain==='air'?'New sortie each advance':e?'Next: '+esc(phaseName(e.nextPhase||e.phase)):'Ready')+'</span></div>'+footer()+drawerHtml()+(notice?'<div class="bl-notice" role="status">'+esc(notice)+'</div>':'');
  }
- function stopSounds(){for(const n of soundNodes){try{n.stop()}catch{}}soundNodes=[];}
+ function stopSounds(){for(const t of bc06Timers)clearTimeout(t);bc06Timers=[];for(const a of bc06Audio){a.pause();a.currentTime=0;}bc06Audio=[];for(const n of soundNodes){try{n.stop()}catch{}}soundNodes=[];}
  function initAudio(){if(!soundOn)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});}catch{}}
  function playSounds(){
-  if(!soundOn||!audio||audio.state==='closed')return;stopSounds();
-  const domain=lab.domain,early=['ancient','bronze','iron','medieval'].includes(lab.era),row=latest();
-  if(!row||(!row.report&&isSortieDomain(domain)))return;
-  const t=audio.currentTime+.08;
-  const noise=(delay,length,frequency,volume,type='bandpass')=>{const n=audio.createBuffer(1,Math.ceil(audio.sampleRate*length),audio.sampleRate),data=n.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1);const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();src.buffer=n;filter.type=type;filter.frequency.value=frequency;gain.gain.setValueAtTime(.001,t+delay);gain.gain.exponentialRampToValueAtTime(volume,t+delay+.04);gain.gain.exponentialRampToValueAtTime(.001,t+delay+length);src.connect(filter).connect(gain).connect(audio.destination);src.start(t+delay);src.stop(t+delay+length);soundNodes.push(src);};
-  const tone=(delay,length,from,to,volume)=>{const n=audio.createOscillator(),g=audio.createGain();n.type='sine';n.frequency.setValueAtTime(from,t+delay);n.frequency.exponentialRampToValueAtTime(to,t+delay+length);g.gain.setValueAtTime(.001,t+delay);g.gain.exponentialRampToValueAtTime(volume,t+delay+.05);g.gain.exponentialRampToValueAtTime(.001,t+delay+length);n.connect(g).connect(audio.destination);n.start(t+delay);n.stop(t+delay+length);soundNodes.push(n);};
+  if(!soundOn)return;stopSounds();const row=latest();if(!row||(!row.report&&isSortieDomain(lab.domain)))return;
   const hit=Object.values(row.losses||{}).some(x=>x.round>0||x.effectiveDamage>0);
-  if(domain==='air'){noise(.1,1.15,680,.045);tone(.1,1.15,270,125,.035);noise(1.25,.35,2100,.04);if(hit)noise(2.1,.55,420,.06);}
-  else if(domain==='naval'){noise(.05,1.2,420,.035);for(const delay of [1.1,1.85,2.65]){noise(delay,.48,early?950:180,.065);if(hit)noise(delay+.2,.45,380,.03);}}
-  else if(domain==='orbital'){tone(.15,1.3,105,185,.035);for(const delay of [1,1.6,2.2])tone(delay,.35,860,125,.05);if(hit)noise(2.6,.6,300,.05);}
-  else if(early){noise(.1,1.0,230,.035);for(const delay of [1,1.45,1.9,2.45]){tone(delay,.16,1700,750,.025);if(hit)noise(delay,.2,1100,.035);}}
-  else{noise(.1,.8,260,.035);for(const delay of [1.1,1.4,1.75,2.3])noise(delay,.28,domain==='trench'?180:480,.06);if(hit)noise(2.65,.7,130,.07);}
+  for(const [delay,id] of cues(lab.domain,lab.era,hit)){const a=new Audio(sfxUrl(id));a.volume=.35;bc06Audio.push(a);bc06Timers.push(setTimeout(()=>{if(soundOn&&playing)a.play().catch(()=>{});},delay*1000));}
  }
  function finishPlayback(){cancelAnimationFrame(frame);stopSounds();playing=false;animateRound=false;render();}
  function playback(){
   if(!playing)return;playSounds();const t0=performance.now(),phases=[...panel.querySelectorAll('.bl-phase')],nodes=[...panel.querySelectorAll('[data-from][data-to]')];
   const tick=now=>{if(!panel.isConnected){playing=false;return;}const p=Math.min(1,(now-t0)/duration),q=Math.max(0,Math.min(1,(p-.22)/.65));for(const n of nodes)n.textContent=(n.dataset.prefix||'')+fmt(Number(n.dataset.from)+(Number(n.dataset.to)-Number(n.dataset.from))*q);
-   if(lab.domain==='air'){const at=Math.min(phases.length-1,Math.floor(p*phases.length));phases.forEach((n,i)=>{n.classList.toggle('current',i===at);n.classList.toggle('past',i<at);if(i===at)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');});}panel.style.setProperty('--play-progress',p*100+'%');if(p<1)frame=requestAnimationFrame(tick);else finishPlayback();};
+   if(lab.domain==='air'){const at=Math.min(phases.length-1,Math.floor(p*phases.length));phases.forEach((n,i)=>{n.classList.toggle('current',i===at);n.classList.toggle('past',i<at);if(i===at)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');});}const fx=Math.max(0,Math.min(5,Math.floor((p-.25)*18)));for(const node of panel.querySelectorAll('.bc06-fx'))node.setAttribute('viewBox',(fx%3*128)+' '+(Math.floor(fx/3)*128)+' 128 128');panel.style.setProperty('--play-progress',p*100+'%');if(p<1)frame=requestAnimationFrame(tick);else finishPlayback();};
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){finishPlayback();return;}tick(t0);
  }
  function tell(message){notice=message;clearTimeout(noticeTimer);render();noticeTimer=setTimeout(()=>{notice='';render()},2200);}
