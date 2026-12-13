@@ -1,3 +1,4 @@
+import { phase102Assets } from './phase102_asset_index.js';
 /** Original Phase 10.2 illustrated engravings. All vector source, no recycled imagery or human placeholders. */
 const eras=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 const colors=[['#26190f','#7c5632','#d9ae73','#f7e2b7'],['#27211c','#835a37','#db9e69','#fce0ac'],['#2b1b1c','#763f36','#d7a46a','#ffe5b4'],['#162a20','#48654f','#c9b176','#f4e5bd'],['#22263a','#505779','#d7ad71','#f9dfad'],['#222b2b','#5b6960','#b5bca6','#f1eed8'],['#112a40','#416477','#a4c7d2','#e5f8f7'],['#0b2137','#245d7b','#8bdae8','#ebfcff']];
@@ -74,6 +75,24 @@ case 'notification':return G(-95,0,.68,scroll())+G(0,0,1.05,bell())+G(95,0,.68,c
 default:if(k.startsWith('auto-'))return G(-95,0,.76,gear())+G(0,0,1,(symbols[k.slice(5)]||symbols.realm)())+G(95,0,.65,gear());return G(0,0,.94,architecture(e));}}
 function svg(p,w,h,b){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" color="'+p[3]+'" fill="none" stroke="'+p[2]+'" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="metal" x2=".2" y2="1"><stop stop-color="'+p[3]+'"/><stop offset=".52" stop-color="'+p[2]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient><linearGradient id="dark" x2="0" y2="1"><stop stop-color="'+p[1]+'"/><stop offset="1" stop-color="'+p[0]+'"/></linearGradient><radialGradient id="bg"><stop stop-color="'+p[1]+'"/><stop offset="1" stop-color="'+p[0]+'"/></radialGradient><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="'+p[2]+'" stroke-width=".35" opacity=".22"/></pattern></defs>'+b+'</svg>';}
 const cache=new Map();function uri(k,f){if(!cache.has(k))cache.set(k,'data:image/svg+xml,'+encodeURIComponent(f()).replace(/'/g,'%27'));return cache.get(k);}
-export function phase102Banner(k,era,gov=''){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('b:'+k+':'+e+':'+gov,()=>svg(p,640,150,R(0,0,640,150,'fill="url(#bg)" stroke="none"')+R(0,0,640,150,'fill="url(#hatch)" stroke="none"')+R(5,5,630,140,'rx="4" stroke-width="1.2" opacity=".8"')+R(10,10,620,130,'rx="3" opacity=".35"')+A(2,i=>G(i?595:45,75,1,C(0,0,26,'opacity=".4"')+C(0,0,20,'opacity=".3"')+G(0,0,.8,star)+L(0,-56,0,-27,'opacity=".5"')+L(0,27,0,56,'opacity=".5"')))+G(320,70,.99,scene(k,e,gov))+L(115,131,525,131,'opacity=".4"')));}
-export function phase102Emblem(k,era){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('i:'+k+':'+e,()=>svg(p,96,96,C(48,48,45,'fill="url(#dark)" stroke-width="2"')+C(48,48,39,'opacity=".6"')+A(8,i=>G(48+42*Math.sin(i*Math.PI/4),48+42*Math.cos(i*Math.PI/4),.2,star))+G(48,48,.72,(symbols[k]||symbols.realm)())));}
-export function phase102Header(k,era){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('h:'+k+':'+e,()=>svg(p,640,80,R(0,0,640,80,'fill="url(#dark)" stroke="none"')+R(0,0,640,80,'fill="url(#hatch)" stroke="none"')+L(0,5,640,5,'opacity=".75"')+L(0,75,640,75,'opacity=".75"')+G(39,40,.58,(symbols[k]||symbols.realm)())+G(601,40,.58,(symbols[k]||symbols.realm)())+A(5,i=>L(85+i*8,10,105+i*8,70,'opacity=".2"')+L(555-i*8,10,535-i*8,70,'opacity=".2"'))));}
+function fallbackBanner(k,era,gov=''){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('b:'+k+':'+e+':'+gov,()=>svg(p,640,150,R(0,0,640,150,'fill="url(#bg)" stroke="none"')+R(0,0,640,150,'fill="url(#hatch)" stroke="none"')+R(5,5,630,140,'rx="4" stroke-width="1.2" opacity=".8"')+R(10,10,620,130,'rx="3" opacity=".35"')+A(2,i=>G(i?595:45,75,1,C(0,0,26,'opacity=".4"')+C(0,0,20,'opacity=".3"')+G(0,0,.8,star)+L(0,-56,0,-27,'opacity=".5"')+L(0,27,0,56,'opacity=".5"')))+G(320,70,.99,scene(k,e,gov))+L(115,131,525,131,'opacity=".4"')));}
+function fallbackEmblem(k,era){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('i:'+k+':'+e,()=>svg(p,96,96,C(48,48,45,'fill="url(#dark)" stroke-width="2"')+C(48,48,39,'opacity=".6"')+A(8,i=>G(48+42*Math.sin(i*Math.PI/4),48+42*Math.cos(i*Math.PI/4),.2,star))+G(48,48,.72,(symbols[k]||symbols.realm)())));}
+function fallbackHeader(k,era){const e=Math.max(0,eras.indexOf(era)),p=colors[e];return uri('h:'+k+':'+e,()=>svg(p,640,80,R(0,0,640,80,'fill="url(#dark)" stroke="none"')+R(0,0,640,80,'fill="url(#hatch)" stroke="none"')+L(0,5,640,5,'opacity=".75"')+L(0,75,640,75,'opacity=".75"')+G(39,40,.58,(symbols[k]||symbols.realm)())+G(601,40,.58,(symbols[k]||symbols.realm)())+A(5,i=>L(85+i*8,10,105+i*8,70,'opacity=".2"')+L(555-i*8,10,535-i*8,70,'opacity=".2"'))));}
+
+// Work Order A artwork — exact production files, preserving existing navigation.
+function productionArt(family,era,key){
+ const rel=family+'/'+(era?era+'/':'')+key+'.webp';
+ return phase102Assets.has(rel)?new URL('../assets/phase102/'+rel,import.meta.url).href:null;
+}
+export function phase102Banner(k,era,gov=''){
+ const key=k==='council'&&gov?'council-'+gov:k;
+ return productionArt('heroes',era,key)||fallbackBanner(k,era,gov);
+}
+export function phase102Header(k,era){
+ return productionArt('headers',era,k)||fallbackHeader(k,era);
+}
+export function phase102Emblem(k,era){
+ const isAction=['move','attack','defend','raid','front','trenches'].includes(k);
+ return productionArt(isAction?'page-actions':'emblems',era,k)||fallbackEmblem(k,era);
+}
+export function phase102Resource(k){return productionArt('resources','',k);}

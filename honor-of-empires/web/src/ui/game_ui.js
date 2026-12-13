@@ -1,4 +1,4 @@
-import { phase102Banner, phase102Emblem, phase102Header } from './phase102_art.js';
+import { phase102Banner, phase102Emblem, phase102Header, phase102Resource } from './phase102_art.js';
 import { canGainGreatPerson, recruitCandidate } from '../sim/great_people.js';
 import { militaryProductionWork, militaryProductionSpeed, airRole, navalRole, aircraftPerWing, airBaseCapacity } from '../sim/military_industry.js';
 import { corruptionOf } from '../sim/corruption.js';
@@ -335,13 +335,13 @@ export class GameUI {
     const d = { food: (y.food - y.foodUse - y.upkeepFood) * pace, wood: y.wood * pace, stone: y.stone * pace, gold: (y.gold - y.upkeepGold) * pace, influence: y.influence * pace, manpower: y.manpower * pace };
     this.root.dataset.era = this.player().eraId;
     if(this.phase101NavEra!==this.player().eraId){this.phase101NavEra=this.player().eraId;this.root.querySelectorAll('[data-nav]').forEach(b=>{const icon=b.querySelector('.ic');if(icon)icon.innerHTML=navIcon(b.dataset.nav,this.phase101NavEra);});}
-    const sheetHeader=this.$('sheet-title')?.parentElement;
-    if(sheetHeader){const p=this.panel,t=this.tab,kind=p==='realm'?(t.realm==='overview'?'realm':t.realm==='ambitions'?'missions':t.realm==='decisions'?'laws':t.realm):p==='military'?(t.military==='fleet'?'navy':t.military==='air'?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?'army-orders':'army-roster'):p||'realm';sheetHeader.style.setProperty('--phase9-era-header', `url("${phase102Header(kind,this.player().eraId)}")`);}
+    this.renderPhase102Header();
     const hf = this.$('hud-flag'); if (hf) hf.innerHTML = flagSvg(this.player(), 'md');
     const si=strategicIncome(st,pid); const advanced=STRATEGIC.filter(x=>si.revealed.includes(x.id)).map(x=>x.id);
     this.resourceChoice ||= {common:'food',advanced:advanced[0]};
-    const chip=(k)=>'<button class="chip phase7-res-chip" data-help="'+k+'" title="'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'">'+'<span class="phase101-res-mark">'+(ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+'</span><b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b><small>'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</small></button>';
-    const group=(name,keys)=>{let k=this.resourceChoice[name];if(!keys.includes(k))k=keys[0];this.resourceChoice[name]=k;if(!k)return '<span class="phase7-res-empty">Advanced —</span>';return '<div class="phase7-res-group">'+chip(k)+'<button class="phase7-res-open" data-res-group="'+name+'" aria-label="Choose '+name+' resource" aria-expanded="'+(this.resourceOpen===name)+'">▾</button>'+(this.resourceOpen===name?'<div class="phase7-res-menu">'+keys.map(x=>'<button data-res-pick="'+x+'" data-group="'+name+'">'+(ICON[x]||STRATEGIC.find(t=>t.id===x)?.icon||'◆')+' '+esc(RESOURCE_LABELS[x]||STRATEGIC.find(t=>t.id===x)?.name||x)+' '+fmt(r[x]??0)+'</button>').join('')+'</div>':'')+'</div>';};
+    const resourceMark=(k,fallback)=>{const src=phase102Resource(k);return src?'<img src="'+src+'" alt="" style="width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle">':fallback;};
+    const chip=(k)=>'<button class="chip phase7-res-chip" data-help="'+k+'" title="'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'">'+'<span class="phase101-res-mark">'+resourceMark(k,ICON[k]||STRATEGIC.find(x=>x.id===k)?.icon||'◆')+'</span><b>'+fmt(r[k]??0)+(k==='manpower'?'k':'')+'</b><small>'+esc(RESOURCE_LABELS[k]||STRATEGIC.find(x=>x.id===k)?.name||k)+'</small></button>';
+    const group=(name,keys)=>{let k=this.resourceChoice[name];if(!keys.includes(k))k=keys[0];this.resourceChoice[name]=k;if(!k)return '<span class="phase7-res-empty">Advanced —</span>';return '<div class="phase7-res-group">'+chip(k)+'<button class="phase7-res-open" data-res-group="'+name+'" aria-label="Choose '+name+' resource" aria-expanded="'+(this.resourceOpen===name)+'">▾</button>'+(this.resourceOpen===name?'<div class="phase7-res-menu">'+keys.map(x=>'<button data-res-pick="'+x+'" data-group="'+name+'">'+resourceMark(x,ICON[x]||STRATEGIC.find(t=>t.id===x)?.icon||'◆')+' '+esc(RESOURCE_LABELS[x]||STRATEGIC.find(t=>t.id===x)?.name||x)+' '+fmt(r[x]??0)+'</button>').join('')+'</div>':'')+'</div>';};
     this.$('res').innerHTML=chip('gold')+group('common',['food','wood','stone'])+group('advanced',advanced)+chip('manpower')+chip('influence');
     const era = ERA_BY_ID[st.calendar.eraId];
     this.renderNotificationHQ(); this.renderMapMilitary();
@@ -916,6 +916,12 @@ export class GameUI {
     this.$('sheet-tabs').innerHTML = list.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${k === cur}">${l}</button>`).join('');
     return cur;
   }
+  renderPhase102Header() {
+    const el=this.$('sheet-title')?.parentElement;if(!el)return;
+    const p=this.panel,t=this.tab,rt=t.realm||'overview',a=this.st.armies?.[this.selArmy];
+    const kind=p==='realm'?({overview:'realm',ambitions:'missions',decisions:'laws'}[rt]||rt):p==='military'?(t.military==='fleet'?'navy':t.military==='air'?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?(a&&isFleet(a)?'navy':a&&isAirGroup(a)?'air':'army-orders'):'army-roster'):p||'realm';
+    el.style.setProperty('--phase9-era-header','url("'+phase102Header(kind,this.player().eraId)+'")');
+  }
   renderSheet() {
     if (this.panel === 'cityview') { this.rerenderCity?.(); return; }
     try { this.renderSheetInner(); } catch (err) {
@@ -928,7 +934,7 @@ export class GameUI {
     const p = this.panel; if (!p) return;
     this.$('sheet-tabs').innerHTML = '';
     const fn = { territory: this.vTerritory, army: this.vArmy, realm: this.vRealm, cities: this.vCities, military: this.vMilitary, research: this.vResearch, diplomacy: this.vDiplomacy, news: this.vNews, armory:this.vArmory, victory: ()=>['Victory Paths',this.campaignPageHtml('victory',this.vVictoryProgress())], history: ()=>['World History',this.campaignPageHtml('history',this.vChronicle())], 'era-map': ()=>['Era Map',this.campaignPageHtml('era-map',this.vAges())] }[p];
-    const [title, html] = fn.call(this); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
+    const [title, html] = fn.call(this); this.renderPhase102Header?.(); if (p === 'research' && this.root.querySelector('.tpop-bg')) this.showTechPop(this.selTech);
     const sc = this.$('sheet-b').querySelector('[data-scroll="tree"]'); const keep = sc ? [sc.scrollLeft,sc.scrollTop] : null; const keepTab = this.tab.research;
     this.$('sheet-title').textContent = title; this.$('sheet-b').innerHTML = (['cities','research','diplomacy'].includes(p)?'<div class="acts phase102-page-auto"><button class="act" data-a="automation-management">AUTO</button></div>':'')+html;
     const pool = this.$('sheet-b').querySelector?.('#talent-pool'); if (pool?.addEventListener) pool.addEventListener('toggle', () => { this.talentPoolOpen = pool.open; });
