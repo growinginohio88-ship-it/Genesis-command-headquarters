@@ -60,12 +60,14 @@ export function airMissionCombatMultipliers(attackerPower, defenderPower, attack
   const defenderSky=attackerSky>0?1/attackerSky:1;
   const attackerMission = AIR_MISSIONS[attackerMissionId] || AIR_MISSIONS.superiority;
   const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
-  const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) * contestedAirSupportMultiplier(a,d) : 0;
-  const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) * contestedAirSupportMultiplier(d,a) : 0;
+  const supportA=options?.attackerStrike!=null?Math.min(1,Math.max(0,options.attackerStrike)/Math.max(1,a*.5)):1;
+  const supportD=options?.defenderStrike!=null?Math.min(1,Math.max(0,options.defenderStrike)/Math.max(1,d*.5)):1;
+  const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) * contestedAirSupportMultiplier(a,d)*supportA : 0;
+  const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) * contestedAirSupportMultiplier(d,a)*supportD : 0;
   // Refitted close air support (forward air controllers, carrier wings) adds only while that side holds the sky.
   const lead = (own, enemy) => own > enemy ? Math.min(1, 2 * (own - enemy) / (own + enemy)) : 0;
-  const attackerExtra = attackerMission.casBonus ? Math.max(0, Number(attackerCasPct) || 0) / 100 * lead(a, d) : 0;
-  const defenderExtra = defenderMission.casBonus ? Math.max(0, Number(defenderCasPct) || 0) / 100 * lead(d, a) : 0;
+  const attackerExtra = attackerMission.casBonus ? Math.max(0, Number(attackerCasPct) || 0) / 100 * lead(a, d)*supportA : 0;
+  const defenderExtra = defenderMission.casBonus ? Math.max(0, Number(defenderCasPct) || 0) / 100 * lead(d, a)*supportD : 0;
   return { attacker: attackerSky + attackerCAS + attackerExtra, defender: defenderSky + defenderCAS + defenderExtra };
 }
 
