@@ -1,0 +1,21 @@
+{
+  "skin_tones": [
+    "#FFE0BD",
+    "#F1C27D",
+    "#E0AC69",
+    "#C68642",
+    "#8D5524",
+    "#5C3836"
+  ],
+  "hair_colours": [
+    "#2B2118",
+    "#6B4423",
+    "#B07D4F",
+    "#E8C87A",
+    "#B03A2E",
+    "#9CA3AF",
+    "#3B82F6",
+    "#EC4899"
+  ],
+  "note": "Palette swap = vertex-colour replacement on the named part; skin tone applies to body/face/forearm/hand/leg skin parts."
+}

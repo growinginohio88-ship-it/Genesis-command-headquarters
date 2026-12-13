@@ -1,0 +1,114 @@
+{
+ "map_size_1x": [
+  390,
+  844
+ ],
+ "lots": {
+  "Voltage": {
+   "lot_rect_1x": [
+    14,
+    112,
+    140,
+    284
+   ],
+   "building_rect_1x": [
+    22,
+    150,
+    112,
+    200
+   ],
+   "front_faces": "E",
+   "pin_anchor_1x": [
+    78.0,
+    144
+   ],
+   "tap_rect_1x": [
+    14,
+    112,
+    140,
+    284
+   ]
+  },
+  "PageQuill": {
+   "lot_rect_1x": [
+    236,
+    112,
+    140,
+    284
+   ],
+   "building_rect_1x": [
+    256,
+    150,
+    112,
+    200
+   ],
+   "front_faces": "W",
+   "pin_anchor_1x": [
+    312.0,
+    144
+   ],
+   "tap_rect_1x": [
+    236,
+    112,
+    140,
+    284
+   ]
+  },
+  "Player": {
+   "lot_rect_1x": [
+    14,
+    464,
+    140,
+    280
+   ],
+   "building_rect_1x": [
+    22,
+    500,
+    112,
+    200
+   ],
+   "front_faces": "E",
+   "pin_anchor_1x": [
+    78.0,
+    494
+   ],
+   "tap_rect_1x": [
+    14,
+    464,
+    140,
+    280
+   ]
+  },
+  "BloomStem": {
+   "lot_rect_1x": [
+    236,
+    464,
+    140,
+    280
+   ],
+   "building_rect_1x": [
+    256,
+    500,
+    112,
+    200
+   ],
+   "front_faces": "W",
+   "pin_anchor_1x": [
+    312.0,
+    494
+   ],
+   "tap_rect_1x": [
+    236,
+    464,
+    140,
+    280
+   ]
+  }
+ },
+ "safe_area_note": "y 0-104 sits under the HUD top bar and y 748-844 under the dock; no lots there.",
+ "pins": [
+  "RB_UI_MapPin_AIRun",
+  "RB_UI_MapPin_BaronOwned",
+  "RB_UI_MapPin_Locked"
+ ]
+}

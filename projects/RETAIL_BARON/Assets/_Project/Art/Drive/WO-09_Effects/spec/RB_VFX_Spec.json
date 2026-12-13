@@ -1,0 +1,3286 @@
+{
+ "version": "1.0",
+ "workorder": "WO-09",
+ "reference_screen": [
+  390,
+  844
+ ],
+ "units": {
+  "position": "px at 390-wide reference (scale by screenWidth/390)",
+  "time": "s",
+  "angle": "deg, 0=right, -90=up, y down",
+  "gravity": "px/s^2 (+y down)",
+  "drag": "1/s, v *= exp(-drag*dt)"
+ },
+ "conventions": {
+  "curves": "keys over normalised life t (0..1); 'ease' applied within each segment",
+  "param_map": "{param, map:[[x,y],...]} piecewise-linear lookup of trigger params",
+  "count": "particles spawned per trigger; spawn_window spreads them evenly over that many seconds after delay",
+  "anim.mode": "fixed | loop (fps, optional random_start, fps_jitter) | life (frames spread over life) | random (one random frame)",
+  "blend": "alpha = premultiplied over; add = additive (glows, sparks)",
+  "tint": "random pick per particle, multiply sprite RGB; only for sprites marked tintable",
+  "stretch": "explicit [w,h] px instead of size (vignette, sweep)",
+  "pivot": "rotation/placement pivot in sprite UV (default centre)",
+  "home": "after life fraction 'start', lerp position toward a named screen target with 'ease'",
+  "attach": "effect follows a moving anchor (adds anchor delta to live particles)",
+  "clip": "'card' = clip to the target card rect (mask/stencil or UI clipping)",
+  "even_angles": "spread angles evenly across [a0,a1] (radial bursts)",
+  "radial": "velocity points outward from the spawn point"
+ },
+ "pooling": {
+  "rule": "Allocate each effect's pool once at load (pool_size particles). Triggering re-initialises pooled slots; nothing is allocated per frame. If a pool is exhausted, steal the oldest particle of that emitter.",
+  "max_concurrent_instances": {
+   "VFX-01": 3,
+   "VFX-02": 2,
+   "VFX-03": 4,
+   "VFX-04": 3,
+   "VFX-05": 4,
+   "VFX-06": 1,
+   "VFX-07": 1,
+   "VFX-08": 1,
+   "VFX-09": 1
+  },
+  "worst_case_total_particles": 525
+ },
+ "effects": [
+  {
+   "id": "VFX-01",
+   "name": "RB_VFX_CoinBurst",
+   "priority": "P0",
+   "duration": 1.1,
+   "space": "world",
+   "anchor": "Register / POS of the lane that completed the sale",
+   "trigger": "Sale completed (fires with SFX RegisterDrawer + CoinDrop)",
+   "params": {
+    "sale_norm": "0..1 = sale value / largest sale at current tier; drives coin count 4->14"
+   },
+   "notes": "Coins pop up and arc, then home to the HUD cash counter (optional; set home=null to just fall and fade).",
+   "emitters": [
+    {
+     "name": "flash",
+     "sprite": "glow_disc",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.25,
+      0.25
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      70,
+      70
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.6
+       ],
+       [
+        1,
+        1.3
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FACC15"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "coins",
+     "sprite": "coin_spin",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": {
+      "param": "sale_norm",
+      "map": [
+       [
+        0,
+        4
+       ],
+       [
+        1,
+        14
+       ]
+      ]
+     },
+     "spawn": {
+      "shape": "circle",
+      "r": 6
+     },
+     "offset": [
+      0,
+      -6
+     ],
+     "life": [
+      1.0,
+      1.05
+     ],
+     "speed": [
+      240,
+      380
+     ],
+     "angle": [
+      -125,
+      -55
+     ],
+     "gravity": 1100,
+     "drag": 0.6,
+     "size": [
+      18,
+      22
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.2
+       ],
+       [
+        0.15,
+        1.15
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        1,
+        1.0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.94,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 18,
+      "random_start": true
+     },
+     "tint": null,
+     "home": {
+      "target": "hud_cash",
+      "start": 0.35,
+      "ease": "easeInOutCubic",
+      "end_size_mul": 0.7
+     },
+     "max_count": 14
+    },
+    {
+     "name": "glints",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.06,
+     "count": {
+      "param": "sale_norm",
+      "map": [
+       [
+        0,
+        3
+       ],
+       [
+        1,
+        8
+       ]
+      ]
+     },
+     "spawn": {
+      "shape": "circle",
+      "r": 24
+     },
+     "offset": [
+      0,
+      -24
+     ],
+     "life": [
+      0.35,
+      0.5
+     ],
+     "speed": [
+      20,
+      60
+     ],
+     "angle": [
+      -150,
+      -30
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      14,
+      22
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#FEF08A",
+      "#FFFFFF"
+     ],
+     "spawn_window": 0.25,
+     "max_count": 8
+    }
+   ],
+   "sheet": "RB_VFX_CoinBurst_Sheet.png",
+   "pool_size": 23,
+   "peak_live_in_preview": 22
+  },
+  {
+   "id": "VFX-02",
+   "name": "RB_VFX_ComboFlare",
+   "priority": "P0",
+   "duration": 0.65,
+   "space": "world",
+   "anchor": "Scanner window of the lane",
+   "trigger": "Each consecutive scan that raises the combo (pairs with SFX ScanBeep_StepN)",
+   "params": {
+    "combo": "1..6 (cap). Drives ring size/brightness and spark count"
+   },
+   "emitters": [
+    {
+     "name": "glow",
+     "sprite": "glow_disc",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.25,
+      0.25
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      44,
+      44
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.5
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#38BDF8"
+     ],
+     "size_scale": {
+      "param": "combo",
+      "map": [
+       [
+        1,
+        1.0
+       ],
+       [
+        6,
+        1.3
+       ]
+      ]
+     },
+     "max_count": 1
+    },
+    {
+     "name": "ring",
+     "sprite": "ring",
+     "blend": "add",
+     "delay": 0.0,
+     "count": {
+      "param": "combo",
+      "map": [
+       [
+        1,
+        1
+       ],
+       [
+        3,
+        1
+       ],
+       [
+        4,
+        2
+       ],
+       [
+        6,
+        2
+       ]
+      ]
+     },
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.55,
+      0.55
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      60,
+      60
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.45
+       ],
+       [
+        1,
+        1.5
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.8
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#38BDF8"
+     ],
+     "spawn_window": 0.1,
+     "size_scale": {
+      "param": "combo",
+      "map": [
+       [
+        1,
+        1.0
+       ],
+       [
+        6,
+        1.55
+       ]
+      ]
+     },
+     "max_count": 2
+    },
+    {
+     "name": "sparks",
+     "sprite": "soft_dot",
+     "blend": "add",
+     "delay": 0.0,
+     "count": {
+      "param": "combo",
+      "map": [
+       [
+        1,
+        6
+       ],
+       [
+        6,
+        16
+       ]
+      ]
+     },
+     "spawn": {
+      "shape": "circle",
+      "r": 4
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.35,
+      0.5
+     ],
+     "speed": [
+      130,
+      220
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 0,
+     "drag": 4.0,
+     "size": [
+      7,
+      11
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0.3
+       ]
+      ],
+      "ease": "linear"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.75,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#38BDF8",
+      "#E0F2FE"
+     ],
+     "speed_scale": {
+      "param": "combo",
+      "map": [
+       [
+        1,
+        1.0
+       ],
+       [
+        6,
+        1.5
+       ]
+      ]
+     },
+     "max_count": 16
+    }
+   ],
+   "sheet": "RB_VFX_ComboFlare_Sheet.png",
+   "pool_size": 19,
+   "peak_live_in_preview": 23
+  },
+  {
+   "id": "VFX-03",
+   "name": "RB_VFX_RestockSparkle",
+   "priority": "P0",
+   "duration": 1.05,
+   "space": "world",
+   "anchor": "Front-centre of the restocked gondola, at top-shelf height",
+   "trigger": "Restock complete (Restock clip contact frame, with SFX RestockThud)",
+   "emitters": [
+    {
+     "name": "dust",
+     "sprite": "dust_puff",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 5,
+     "spawn": {
+      "shape": "rect",
+      "w": 64,
+      "h": 4
+     },
+     "offset": [
+      0,
+      24
+     ],
+     "life": [
+      0.55,
+      0.7
+     ],
+     "speed": [
+      30,
+      70
+     ],
+     "angle": [
+      -170,
+      -10
+     ],
+     "gravity": 0,
+     "drag": 3.0,
+     "size": [
+      26,
+      36
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.9
+       ],
+       [
+        1,
+        0.9
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": null,
+     "max_count": 5
+    },
+    {
+     "name": "sparkles",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.12,
+     "count": 7,
+     "spawn": {
+      "shape": "rect",
+      "w": 70,
+      "h": 36
+     },
+     "offset": [
+      0,
+      -14
+     ],
+     "life": [
+      0.4,
+      0.55
+     ],
+     "speed": [
+      10,
+      28
+     ],
+     "angle": [
+      -100,
+      -80
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      14,
+      22
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#FEF08A",
+      "#FFFFFF"
+     ],
+     "spawn_window": 0.35,
+     "max_count": 7
+    }
+   ],
+   "sheet": "RB_VFX_RestockSparkle_Sheet.png",
+   "pool_size": 12,
+   "peak_live_in_preview": 12
+  },
+  {
+   "id": "VFX-04",
+   "name": "RB_VFX_SoldOut",
+   "priority": "P1",
+   "duration": 1.0,
+   "space": "world",
+   "anchor": "The empty shelf slot",
+   "trigger": "Last unit of a product taken (stock = 0)",
+   "notes": "After the effect, the persistent low-stock marker (ENV-11 red diamond) takes over.",
+   "emitters": [
+    {
+     "name": "smoke",
+     "sprite": "smoke_puff",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 4,
+     "spawn": {
+      "shape": "circle",
+      "r": 8
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.6,
+      0.75
+     ],
+     "speed": [
+      20,
+      50
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 0,
+     "drag": 3.0,
+     "size": [
+      28,
+      40
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.95
+       ],
+       [
+        1,
+        0.95
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": null,
+     "max_count": 4
+    },
+    {
+     "name": "x",
+     "sprite": "x_mark",
+     "blend": "alpha",
+     "delay": 0.08,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.9,
+      0.9
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      34,
+      34
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.18,
+        1.25
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        0.8,
+        1.0
+       ],
+       [
+        1,
+        0.8
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.75,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      -8,
+      8
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "max_count": 1
+    }
+   ],
+   "sheet": "RB_VFX_SoldOut_Sheet.png",
+   "pool_size": 5,
+   "peak_live_in_preview": 5
+  },
+  {
+   "id": "VFX-05",
+   "name": "RB_VFX_WalkoutStorm",
+   "priority": "P1",
+   "duration": 1.15,
+   "space": "world",
+   "attach": true,
+   "anchor": "Shopper head bone (attached, follows the walking shopper), offset 26 px above",
+   "trigger": "Shopper patience reaches 0 and starts the Walkout clip (with SFX ShopperWalkout_Grumble)",
+   "emitters": [
+    {
+     "name": "halo",
+     "sprite": "glow_disc",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      -30
+     ],
+     "life": [
+      1.12,
+      1.12
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      70,
+      70
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.12,
+        1.1
+       ],
+       [
+        0.22,
+        1.0
+       ],
+       [
+        1,
+        0.8
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.45
+       ],
+       [
+        0.82,
+        0.45
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#E2E8F0"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "cloud",
+     "sprite": "storm_cloud",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      -30
+     ],
+     "life": [
+      1.12,
+      1.12
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      52,
+      52
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.12,
+        1.15
+       ],
+       [
+        0.22,
+        1.0
+       ],
+       [
+        0.85,
+        1.0
+       ],
+       [
+        1,
+        0.6
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.82,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 8
+     },
+     "tint": null,
+     "max_count": 1
+    },
+    {
+     "name": "rain",
+     "sprite": "rain",
+     "blend": "alpha",
+     "delay": 0.12,
+     "count": 18,
+     "spawn": {
+      "shape": "rect",
+      "w": 30,
+      "h": 2
+     },
+     "offset": [
+      0,
+      -20
+     ],
+     "life": [
+      0.22,
+      0.3
+     ],
+     "speed": [
+      170,
+      210
+     ],
+     "angle": [
+      100,
+      104
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      15,
+      18
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": true,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "spawn_window": 0.7,
+     "sprite_angle": 98,
+     "max_count": 18
+    },
+    {
+     "name": "flash",
+     "sprite": "glow_disc",
+     "blend": "add",
+     "delay": 0.45,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      -30
+     ],
+     "life": [
+      0.2,
+      0.2
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      60,
+      60
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.8
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FEF9C3"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "bolt",
+     "sprite": "lightning",
+     "blend": "alpha",
+     "delay": 0.45,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      2,
+      -8
+     ],
+     "life": [
+      0.2,
+      0.2
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      26,
+      26
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.3,
+        0.25
+       ],
+       [
+        0.5,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "random"
+     },
+     "tint": null,
+     "max_count": 1
+    }
+   ],
+   "sheet": "RB_VFX_WalkoutStorm_Sheet.png",
+   "pool_size": 22,
+   "peak_live_in_preview": 11
+  },
+  {
+   "id": "VFX-06",
+   "name": "RB_VFX_GoalConfetti",
+   "priority": "P0",
+   "duration": 1.15,
+   "space": "screen",
+   "anchor": "Screen (cannons at bottom-left and bottom-right, above the dock)",
+   "trigger": "Goal complete (with MUS Sting_Goal and UI-10 Goal Complete banner)",
+   "emitters": [
+    {
+     "name": "left_chips",
+     "sprite": "confetti",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 28,
+     "spawn": {
+      "shape": "circle",
+      "r": 8
+     },
+     "offset": [
+      0,
+      740
+     ],
+     "life": [
+      0.95,
+      1.02
+     ],
+     "speed": [
+      1050,
+      1450
+     ],
+     "angle": [
+      -82,
+      -52
+     ],
+     "gravity": 520,
+     "drag": 2.6,
+     "size": [
+      12,
+      16
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.8,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      360
+     ],
+     "spin": [
+      -540,
+      540
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 18,
+      "random_start": true,
+      "fps_jitter": 0.35
+     },
+     "tint": [
+      "#FACC15",
+      "#38BDF8",
+      "#FEF08A",
+      "#0EA5E9"
+     ],
+     "spawn_window": 0.12,
+     "max_count": 28
+    },
+    {
+     "name": "left_ribbons",
+     "sprite": "ribbon",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 6,
+     "spawn": {
+      "shape": "circle",
+      "r": 8
+     },
+     "offset": [
+      0,
+      740
+     ],
+     "life": [
+      0.95,
+      1.02
+     ],
+     "speed": [
+      1050,
+      1450
+     ],
+     "angle": [
+      -82,
+      -52
+     ],
+     "gravity": 520,
+     "drag": 2.6,
+     "size": [
+      18,
+      22
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.8,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      360
+     ],
+     "spin": [
+      -540,
+      540
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 18,
+      "random_start": true,
+      "fps_jitter": 0.35
+     },
+     "tint": [
+      "#FACC15",
+      "#38BDF8",
+      "#FEF08A",
+      "#0EA5E9"
+     ],
+     "spawn_window": 0.12,
+     "max_count": 6
+    },
+    {
+     "name": "right_chips",
+     "sprite": "confetti",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 28,
+     "spawn": {
+      "shape": "circle",
+      "r": 8
+     },
+     "offset": [
+      390,
+      740
+     ],
+     "life": [
+      0.95,
+      1.02
+     ],
+     "speed": [
+      1050,
+      1450
+     ],
+     "angle": [
+      -128,
+      -98
+     ],
+     "gravity": 520,
+     "drag": 2.6,
+     "size": [
+      12,
+      16
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.8,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      360
+     ],
+     "spin": [
+      -540,
+      540
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 18,
+      "random_start": true,
+      "fps_jitter": 0.35
+     },
+     "tint": [
+      "#FACC15",
+      "#38BDF8",
+      "#FEF08A",
+      "#0EA5E9"
+     ],
+     "spawn_window": 0.12,
+     "max_count": 28
+    },
+    {
+     "name": "right_ribbons",
+     "sprite": "ribbon",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 6,
+     "spawn": {
+      "shape": "circle",
+      "r": 8
+     },
+     "offset": [
+      390,
+      740
+     ],
+     "life": [
+      0.95,
+      1.02
+     ],
+     "speed": [
+      1050,
+      1450
+     ],
+     "angle": [
+      -128,
+      -98
+     ],
+     "gravity": 520,
+     "drag": 2.6,
+     "size": [
+      18,
+      22
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.8,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      360
+     ],
+     "spin": [
+      -540,
+      540
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 18,
+      "random_start": true,
+      "fps_jitter": 0.35
+     },
+     "tint": [
+      "#FACC15",
+      "#38BDF8",
+      "#FEF08A",
+      "#0EA5E9"
+     ],
+     "spawn_window": 0.12,
+     "max_count": 6
+    }
+   ],
+   "sheet": "RB_VFX_GoalConfetti_Sheet.png",
+   "pool_size": 68,
+   "peak_live_in_preview": 68
+  },
+  {
+   "id": "VFX-07",
+   "name": "RB_VFX_TierUpFireworks",
+   "priority": "P1",
+   "duration": 1.15,
+   "space": "screen",
+   "anchor": "Screen, upper third over the store",
+   "trigger": "Store tier up (with MUS Sting_TierUp)",
+   "emitters": [
+    {
+     "name": "b1_flash",
+     "sprite": "burst_flash",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      100,
+      250
+     ],
+     "life": [
+      0.28,
+      0.28
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      90,
+      90
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.4
+       ],
+       [
+        1,
+        1.2
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FEF08A"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "b1_trails",
+     "sprite": "streak",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      100,
+      250
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      26,
+      26
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.6
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        1,
+        0.4
+       ]
+      ],
+      "ease": "linear"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": true,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FACC15",
+      "#FEF08A"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b1_sparks",
+     "sprite": "hard_dot",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      100,
+      250
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      7,
+      9
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FFFFFF",
+      "#FEF08A"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b1_twinkle",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.32,
+     "count": 6,
+     "spawn": {
+      "shape": "circle",
+      "r": 70
+     },
+     "offset": [
+      100,
+      250
+     ],
+     "life": [
+      0.25,
+      0.32
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      12,
+      16
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#FEF08A"
+     ],
+     "max_count": 6
+    },
+    {
+     "name": "b2_flash",
+     "sprite": "burst_flash",
+     "blend": "add",
+     "delay": 0.25,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      285,
+      210
+     ],
+     "life": [
+      0.28,
+      0.28
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      90,
+      90
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.4
+       ],
+       [
+        1,
+        1.2
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#E0F2FE"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "b2_trails",
+     "sprite": "streak",
+     "blend": "add",
+     "delay": 0.25,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      285,
+      210
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      26,
+      26
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.6
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        1,
+        0.4
+       ]
+      ],
+      "ease": "linear"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": true,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#38BDF8",
+      "#E0F2FE"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b2_sparks",
+     "sprite": "hard_dot",
+     "blend": "add",
+     "delay": 0.25,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      285,
+      210
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      7,
+      9
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FFFFFF",
+      "#E0F2FE"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b2_twinkle",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.5700000000000001,
+     "count": 6,
+     "spawn": {
+      "shape": "circle",
+      "r": 70
+     },
+     "offset": [
+      285,
+      210
+     ],
+     "life": [
+      0.25,
+      0.32
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      12,
+      16
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#E0F2FE"
+     ],
+     "max_count": 6
+    },
+    {
+     "name": "b3_flash",
+     "sprite": "burst_flash",
+     "blend": "add",
+     "delay": 0.5,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      300
+     ],
+     "life": [
+      0.28,
+      0.28
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      90,
+      90
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.4
+       ],
+       [
+        1,
+        1.2
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FACC15"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "b3_trails",
+     "sprite": "streak",
+     "blend": "add",
+     "delay": 0.5,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      300
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      26,
+      26
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.6
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        1,
+        0.4
+       ]
+      ],
+      "ease": "linear"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": true,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#F87171",
+      "#FACC15"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b3_sparks",
+     "sprite": "hard_dot",
+     "blend": "add",
+     "delay": 0.5,
+     "count": 26,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      300
+     ],
+     "life": [
+      0.55,
+      0.65
+     ],
+     "speed": [
+      200,
+      230
+     ],
+     "angle": [
+      0,
+      360
+     ],
+     "gravity": 260,
+     "drag": 2.4,
+     "size": [
+      7,
+      9
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        0.6,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FFFFFF",
+      "#FACC15"
+     ],
+     "even_angles": true,
+     "max_count": 26
+    },
+    {
+     "name": "b3_twinkle",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.8200000000000001,
+     "count": 6,
+     "spawn": {
+      "shape": "circle",
+      "r": 70
+     },
+     "offset": [
+      195,
+      300
+     ],
+     "life": [
+      0.25,
+      0.32
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      12,
+      16
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#FACC15"
+     ],
+     "max_count": 6
+    }
+   ],
+   "sheet": "RB_VFX_TierUpFireworks_Sheet.png",
+   "pool_size": 177,
+   "peak_live_in_preview": 163
+  },
+  {
+   "id": "VFX-08",
+   "name": "RB_VFX_RushHour",
+   "priority": "P1",
+   "duration": 1.0,
+   "loop": true,
+   "space": "screen",
+   "anchor": "Screen (vignette full screen; beacon centred under the top HUD bar)",
+   "trigger": "Rush hour active: start on rush start, loop each 1.0 s cycle, stop with a 0.3 s alpha fade on rush end",
+   "notes": "Looping effect: each cycle respawns its emitters (pool stays at 4). Vignette alpha peaks at 0.55 to keep shelves readable.",
+   "emitters": [
+    {
+     "name": "vignette",
+     "sprite": "vignette",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      422
+     ],
+     "life": [
+      1.0,
+      1.0
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      32,
+      32
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.22
+       ],
+       [
+        0.5,
+        0.55
+       ],
+       [
+        1,
+        0.22
+       ]
+      ],
+      "ease": "easeInOutSine"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#DC2626"
+     ],
+     "stretch": [
+      390,
+      844
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "beam_a",
+     "sprite": "beam",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      118
+     ],
+     "life": [
+      1.0,
+      1.0
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      150,
+      150
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.15
+       ],
+       [
+        0.25,
+        0.75
+       ],
+       [
+        0.5,
+        0.15
+       ],
+       [
+        0.75,
+        0.75
+       ],
+       [
+        1,
+        0.15
+       ]
+      ],
+      "ease": "easeInOutSine"
+     },
+     "rot": [
+      -180,
+      -180
+     ],
+     "spin": [
+      360,
+      360
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "pivot": [
+      0.0,
+      0.5
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "beam_b",
+     "sprite": "beam",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      118
+     ],
+     "life": [
+      1.0,
+      1.0
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      150,
+      150
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.15
+       ],
+       [
+        0.25,
+        0.75
+       ],
+       [
+        0.5,
+        0.15
+       ],
+       [
+        0.75,
+        0.75
+       ],
+       [
+        1,
+        0.15
+       ]
+      ],
+      "ease": "easeInOutSine"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      360,
+      360
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "pivot": [
+      0.0,
+      0.5
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "beacon",
+     "sprite": "alarm_light",
+     "blend": "alpha",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      195,
+      118
+     ],
+     "life": [
+      1.0,
+      1.0
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      46,
+      46
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "loop",
+      "fps": 8
+     },
+     "tint": null,
+     "max_count": 1
+    }
+   ],
+   "sheet": "RB_VFX_RushHour_Sheet.png",
+   "pool_size": 4,
+   "peak_live_in_preview": 4
+  },
+  {
+   "id": "VFX-09",
+   "name": "RB_VFX_BuyoutStamp",
+   "priority": "P1",
+   "duration": 1.15,
+   "space": "screen",
+   "anchor": "Centre of the rival storefront card (Town map / buyout modal)",
+   "trigger": "Buyout complete (with MUS Sting_Buyout); at end, swap the card to its Baron-owned crown-flag state (UI-08)",
+   "params": {
+    "card_w": "card width px (preview 220)",
+    "card_h": "card height px (preview 160)"
+   },
+   "emitters": [
+    {
+     "name": "sweep",
+     "sprite": "gold_sweep",
+     "blend": "add",
+     "delay": 0.0,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      -170,
+      0
+     ],
+     "life": [
+      0.5,
+      0.5
+     ],
+     "speed": [
+      680,
+      680
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      32,
+      32
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        1
+       ],
+       [
+        0.85,
+        1
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "stretch": [
+      170,
+      170
+     ],
+     "clip": "card",
+     "max_count": 1
+    },
+    {
+     "name": "sweep2",
+     "sprite": "gold_sweep",
+     "blend": "add",
+     "delay": 0.18,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      -170,
+      0
+     ],
+     "life": [
+      0.45,
+      0.45
+     ],
+     "speed": [
+      760,
+      760
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      32,
+      32
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.6
+       ],
+       [
+        0.85,
+        0.6
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "stretch": [
+      120,
+      120
+     ],
+     "clip": "card",
+     "max_count": 1
+    },
+    {
+     "name": "crown",
+     "sprite": "crown",
+     "blend": "alpha",
+     "delay": 0.45,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.68,
+      0.68
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      76,
+      76
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        2.4
+       ],
+       [
+        0.14,
+        0.88
+       ],
+       [
+        0.22,
+        1.06
+       ],
+       [
+        0.3,
+        1.0
+       ],
+       [
+        1,
+        1.0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0
+       ],
+       [
+        0.08,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      -7,
+      -7
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": null,
+     "max_count": 1
+    },
+    {
+     "name": "impact",
+     "sprite": "shock_ring",
+     "blend": "add",
+     "delay": 0.56,
+     "count": 1,
+     "spawn": {
+      "shape": "point"
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.4,
+      0.4
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      70,
+      70
+     ],
+     "size_curve": {
+      "keys": [
+       [
+        0,
+        0.8
+       ],
+       [
+        1,
+        2.2
+       ]
+      ],
+      "ease": "easeOutCubic"
+     },
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.9
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "ease": "easeOutQuad"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "fixed",
+      "frame": 0
+     },
+     "tint": [
+      "#FACC15"
+     ],
+     "max_count": 1
+    },
+    {
+     "name": "dust",
+     "sprite": "dust_puff",
+     "blend": "alpha",
+     "delay": 0.56,
+     "count": 6,
+     "spawn": {
+      "shape": "ring",
+      "r": 30
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.45,
+      0.5
+     ],
+     "speed": [
+      90,
+      130
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 4.0,
+     "size": [
+      20,
+      26
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        0.85
+       ],
+       [
+        1,
+        0.85
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": null,
+     "radial": true,
+     "max_count": 6
+    },
+    {
+     "name": "glints",
+     "sprite": "glint",
+     "blend": "add",
+     "delay": 0.55,
+     "count": 8,
+     "spawn": {
+      "shape": "circle",
+      "r": 62
+     },
+     "offset": [
+      0,
+      0
+     ],
+     "life": [
+      0.3,
+      0.38
+     ],
+     "speed": [
+      0,
+      0
+     ],
+     "angle": [
+      0,
+      0
+     ],
+     "gravity": 0,
+     "drag": 0,
+     "size": [
+      14,
+      20
+     ],
+     "size_curve": null,
+     "alpha_curve": {
+      "keys": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "ease": "linear"
+     },
+     "rot": [
+      0,
+      0
+     ],
+     "spin": [
+      0,
+      0
+     ],
+     "align_to_velocity": false,
+     "anim": {
+      "mode": "life"
+     },
+     "tint": [
+      "#FEF08A",
+      "#FFFFFF"
+     ],
+     "spawn_window": 0.2,
+     "max_count": 8
+    }
+   ],
+   "sheet": "RB_VFX_BuyoutStamp_Sheet.png",
+   "pool_size": 18,
+   "peak_live_in_preview": 16
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "portrait": {
+  "canvas_1x": [
+   390,
+   844
+  ],
+  "export_px": [
+   1170,
+   2532
+  ],
+  "progress_bar_safe_1x": [
+   40,
+   716,
+   310,
+   56
+  ],
+  "device_unsafe_1x": {
+   "top_notch": [
+    0,
+    0,
+    390,
+    47
+   ],
+   "home_indicator": [
+    0,
+    810,
+    390,
+    34
+   ]
+  }
+ },
+ "landscape": {
+  "canvas_1x": [
+   844,
+   390
+  ],
+  "export_px": [
+   2532,
+   1170
+  ],
+  "progress_bar_safe_1x": [
+   222,
+   318,
+   400,
+   38
+  ],
+  "device_unsafe_1x": {
+   "left_notch": [
+    0,
+    0,
+    47,
+    390
+   ],
+   "right_notch": [
+    797,
+    0,
+    47,
+    390
+   ],
+   "home_indicator": [
+    0,
+    369,
+    844,
+    21
+   ]
+  }
+ }
+}

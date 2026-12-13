@@ -1,0 +1,13 @@
+trigger,animation,vfx,sfx_music,ui
+Sale complete,PayAndLeaveHappy,VFX-01 CoinBurst,RegisterDrawer + CoinDrop A/B/C,HUD cash counter
+Combo scan,Scan,VFX-02 ComboFlare,ScanBeep Step1-6,Combo meter
+Restock,Restock,VFX-03 RestockSparkle,RestockThud,Shelf stock pips
+Sold out,Idle,VFX-04 SoldOut,UI_Error,Price strip grey-out
+Walkout,Walkout,VFX-05 WalkoutStorm,ShopperWalkout_Grumble,Patience bubble red
+Goal complete,BaronCelebrate,VFX-06 GoalConfetti,Sting_Goal + Baron_Chuckle,GoalComplete banner
+Tier up,BaronCelebrate,VFX-07 TierUpFireworks,Sting_TierUp,Tier badge upgrade
+Rush hour,Hurry,VFX-08 RushHour,RushHour_Loop crossfade,RushHour banner
+Buyout,BaronCelebrate,VFX-09 BuyoutStamp,Sting_Buyout,Town map card crown flag
+Franchise opened,BaronCelebrate,VFX-06+VFX-07,Sting_Franchise,FranchiseOpened banner
+Shopper enters,Walk,Door marker,DoorChime,—
+Department unlock,BrowseAndPick,VFX-03,UI_Purchase,DepartmentUnlocked banner

@@ -130,7 +130,9 @@ namespace RetailBaron.UI
 
         public static LayoutElement Size(this Component c, float prefH = -1, float prefW = -1, float flexW = -1)
         {
-            var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            // Not `??`: in the Editor GetComponent returns a "fake null" object that `??` treats as real.
+            var le = c.GetComponent<LayoutElement>();
+            if (le == null) le = c.gameObject.AddComponent<LayoutElement>();
             if (prefH >= 0) { le.preferredHeight = prefH; le.minHeight = prefH; }
             if (prefW >= 0) { le.preferredWidth = prefW; le.minWidth = prefW; }
             if (flexW >= 0) le.flexibleWidth = flexW;

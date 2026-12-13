@@ -1,0 +1,76 @@
+{
+ "image": "RB_VFX_SoldOut_Sheet.png",
+ "cell": 64,
+ "size": [
+  512,
+  128
+ ],
+ "sprites": {
+  "smoke_puff": {
+   "frames": [
+    [
+     0,
+     0,
+     64,
+     64
+    ],
+    [
+     64,
+     0,
+     64,
+     64
+    ],
+    [
+     128,
+     0,
+     64,
+     64
+    ],
+    [
+     192,
+     0,
+     64,
+     64
+    ],
+    [
+     256,
+     0,
+     64,
+     64
+    ],
+    [
+     320,
+     0,
+     64,
+     64
+    ],
+    [
+     384,
+     0,
+     64,
+     64
+    ],
+    [
+     448,
+     0,
+     64,
+     64
+    ]
+   ],
+   "tintable": false,
+   "note": "Grey sold-out puff, play once"
+  },
+  "x_mark": {
+   "frames": [
+    [
+     0,
+     64,
+     64,
+     64
+    ]
+   ],
+   "tintable": false,
+   "note": "Sold-out X stamp"
+  }
+ }
+}

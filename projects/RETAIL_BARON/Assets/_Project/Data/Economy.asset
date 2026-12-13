@@ -1,0 +1,410 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb99a5503e894fdb38893f6d0680f32a, type: 3}
+  m_Name: Economy
+  m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Data.EconomyAsset
+  economy:
+    startingCash: 75
+    startingRep: 72
+    repGainPerCheckout: 0.55
+    repLossWalkout: 5.5
+    repLossEmptyShelf: 2.2
+    repTrafficFloor: 0.35
+    rush:
+      minTier: 2
+      firstDelay: 75
+      everyMin: 140
+      everyMax: 200
+      duration: 30
+      trafficMult: 2.8
+      extraCustomers: 8
+    franchise:
+      priceBonus: 0.25
+      cashBonus: 150
+    patienceTierStep: 1
+    minPatience: 6
+    queuePatience: 11
+    walkSpeed: 2.6
+    maxItemsPerCustomer: 0100000002000000020000000300000003000000
+    multiItemChance: 0.45
+    comboGain: 0.15
+    comboWindow: 3.4
+    maxCombo: 2.1
+    cashierScanTime: 3
+    trainingSpeedStep: 0.22
+    stockerRestockTime: 1.4
+    stockerSpeed: 2.4
+    stockerThreshold: 0.5
+    maxOfflineMins: 480
+    offlineEfficiency: 0.5
+    tiers:
+    - name: Corner Market
+      floorColorHex: '#2b3a52'
+      floorSize: 11
+      maxShelves: 3
+      spawnInterval: 3.1
+      maxCustomers: 6
+      expandCost: 0
+    - name: Neighborhood Grocer
+      floorColorHex: '#31415c'
+      floorSize: 12.5
+      maxShelves: 6
+      spawnInterval: 2.55
+      maxCustomers: 8
+      expandCost: 750
+    - name: Baron's Emporium
+      floorColorHex: '#4a3b2f'
+      floorSize: 14
+      maxShelves: 9
+      spawnInterval: 2.05
+      maxCustomers: 11
+      expandCost: 2800
+    - name: Grand Marketplace
+      floorColorHex: '#5a4532'
+      floorSize: 15.5
+      maxShelves: 12
+      spawnInterval: 1.65
+      maxCustomers: 14
+      expandCost: 9500
+    - name: Imperial Retail Hall
+      floorColorHex: '#3d3550'
+      floorSize: 17
+      maxShelves: 12
+      spawnInterval: 1.3
+      maxCustomers: 17
+      expandCost: 28000
+    departments:
+    - name: Fresh Market
+      icon: 
+      row: 0
+      tier: 1
+      colorHex: '#14532d'
+    - name: Pantry & Drinks
+      icon: 
+      row: 1
+      tier: 2
+      colorHex: '#1e3a8a'
+    - name: Bakery
+      icon: 
+      row: 2
+      tier: 3
+      colorHex: '#7c2d12'
+    - name: Baron's Reserve
+      icon: 
+      row: 3
+      tier: 4
+      colorHex: '#581c87'
+    products:
+    - id: apples
+      name: Crisp Apples
+      colorHex: '#ef4444'
+      unitCost: 4
+      sellPrice: 9
+      pickTime: 0.5
+    - id: greens
+      name: Fresh Greens
+      colorHex: '#22c55e'
+      unitCost: 6
+      sellPrice: 13
+      pickTime: 0.55
+    - id: berries
+      name: Sun Berries
+      colorHex: '#ec4899'
+      unitCost: 8
+      sellPrice: 17
+      pickTime: 0.6
+    - id: soda
+      name: Artisan Soda
+      colorHex: '#38bdf8'
+      unitCost: 11
+      sellPrice: 23
+      pickTime: 0.65
+    - id: cereal
+      name: Cereal Crunch
+      colorHex: '#f59e0b'
+      unitCost: 13
+      sellPrice: 27
+      pickTime: 0.7
+    - id: pasta
+      name: Pasta Pantry
+      colorHex: '#fde047'
+      unitCost: 15
+      sellPrice: 31
+      pickTime: 0.7
+    - id: bread
+      name: Fresh Bread
+      colorHex: '#d97706'
+      unitCost: 18
+      sellPrice: 37
+      pickTime: 0.8
+    - id: pastry
+      name: Artisan Pastry
+      colorHex: '#f97316'
+      unitCost: 22
+      sellPrice: 45
+      pickTime: 0.9
+    - id: cake
+      name: Layer Cake
+      colorHex: '#f9a8d4'
+      unitCost: 26
+      sellPrice: 53
+      pickTime: 0.95
+    - id: honey
+      name: Golden Honey
+      colorHex: '#facc15'
+      unitCost: 30
+      sellPrice: 62
+      pickTime: 1
+    - id: nectar
+      name: Reserve Nectar
+      colorHex: '#a855f7'
+      unitCost: 34
+      sellPrice: 70
+      pickTime: 1.1
+    - id: cheese
+      name: Truffle Cheese
+      colorHex: '#fef3c7'
+      unitCost: 40
+      sellPrice: 82
+      pickTime: 1.15
+    shelfColumns:
+    - -2.4
+    - 0
+    - 2.4
+    shelfRows:
+    - 0.4
+    - -1.6
+    - -3.6
+    - -5.6
+    shelfSlots:
+    - col: 0
+      row: 0
+      productIdx: 0
+      cap: 6
+    - col: 1
+      row: 0
+      productIdx: 1
+      cap: 6
+    - col: 2
+      row: 0
+      productIdx: 2
+      cap: 6
+    - col: 0
+      row: 1
+      productIdx: 3
+      cap: 8
+    - col: 1
+      row: 1
+      productIdx: 4
+      cap: 8
+    - col: 2
+      row: 1
+      productIdx: 5
+      cap: 8
+    - col: 0
+      row: 2
+      productIdx: 6
+      cap: 8
+    - col: 1
+      row: 2
+      productIdx: 7
+      cap: 8
+    - col: 2
+      row: 2
+      productIdx: 8
+      cap: 8
+    - col: 0
+      row: 3
+      productIdx: 9
+      cap: 10
+    - col: 1
+      row: 3
+      productIdx: 10
+      cap: 10
+    - col: 2
+      row: 3
+      productIdx: 11
+      cap: 10
+    baseAddShelfCost: 55
+    addShelfGrowth: 1.45
+    upgrades:
+    - id: 0
+      name: Hire Cashier
+      icon: 
+      baseCost: 220
+      growth: 3.2
+      max: 3
+      desc: Automatically scans customers in line.
+    - id: 1
+      name: Hire Stocker
+      icon: 
+      baseCost: 550
+      growth: 3
+      max: 3
+      desc: Refills low shelves across the floor.
+    - id: 2
+      name: Cashier Training
+      icon: 
+      baseCost: 300
+      growth: 2.1
+      max: 6
+      desc: Cashiers scan 22% faster per level.
+    - id: 3
+      name: Marketing
+      icon: 
+      baseCost: 420
+      growth: 2
+      max: 8
+      desc: +15% customer traffic per level.
+    - id: 4
+      name: Premium Stock
+      icon: 
+      baseCost: 700
+      growth: 2.05
+      max: 10
+      desc: +12% sell price on every product per level.
+    marketingStep: 0.15
+    premiumStep: 0.12
+    goals:
+    - text: Scan 3 customers at the line
+      type: 0
+      target: 3
+      reward: 25
+    - text: Reach a x1.3 combo
+      type: 1
+      target: 1.3
+      reward: 30
+    - text: Build a third shelf
+      type: 2
+      target: 3
+      reward: 40
+    - text: Serve 20 customers
+      type: 0
+      target: 20
+      reward: 50
+    - text: Hire your first Cashier
+      type: 3
+      target: 1
+      reward: 80
+    - text: Raise reputation to 80
+      type: 9
+      target: 80
+      reward: 90
+    - text: Serve 50 customers
+      type: 0
+      target: 50
+      reward: 110
+    - text: Expand to Neighborhood Grocer
+      type: 8
+      target: 2
+      reward: 140
+    - text: Build a fourth shelf
+      type: 2
+      target: 4
+      reward: 60
+    - text: Build a fifth shelf
+      type: 2
+      target: 5
+      reward: 160
+    - text: Hire your first Stocker
+      type: 4
+      target: 1
+      reward: 200
+    - text: Train cashiers to level 1
+      type: 5
+      target: 1
+      reward: 240
+    - text: Serve 150 customers
+      type: 0
+      target: 150
+      reward: 280
+    - text: Operate 6 shelves
+      type: 2
+      target: 6
+      reward: 320
+    - text: Launch Marketing level 1
+      type: 6
+      target: 1
+      reward: 360
+    - text: Expand to Baron's Emporium
+      type: 8
+      target: 3
+      reward: 450
+    - text: Hire a second Cashier
+      type: 3
+      target: 2
+      reward: 550
+    - text: Operate 8 shelves
+      type: 2
+      target: 8
+      reward: 650
+    - text: Stock Premium goods (level 1)
+      type: 7
+      target: 1
+      reward: 750
+    - text: Serve 300 customers
+      type: 0
+      target: 300
+      reward: 900
+    - text: Hold 95 reputation
+      type: 9
+      target: 95
+      reward: 1100
+    - text: Open Baron's Reserve
+      type: 8
+      target: 4
+      reward: 1400
+    - text: Hire a second Stocker
+      type: 4
+      target: 2
+      reward: 1600
+    - text: Fill every shelf slot
+      type: 2
+      target: 12
+      reward: 1900
+    - text: Earn $100,000 lifetime
+      type: 10
+      target: 100000
+      reward: 2500
+    - text: Reach the Imperial Retail Hall
+      type: 8
+      target: 5
+      reward: 5000
+    rivals:
+    - id: voltage
+      name: Voltage Electronics
+      icon: 
+      theme: electronics
+      unlockTier: 1
+      blurb: Phones, laptops, and a wall of bright displays. High traffic, higher
+        standards.
+      baseBuyout: 5000
+      incomePerMin: 260
+    - id: pagequill
+      name: Page & Quill
+      icon: 
+      theme: books
+      unlockTier: 2
+      blurb: Floor-to-ceiling shelves, quiet corners, and steady loyal customers.
+      baseBuyout: 12000
+      incomePerMin: 480
+    - id: bloom
+      name: Bloom & Stem
+      icon: 
+      theme: florist
+      unlockTier: 3
+      blurb: Fresh cuts, potted plants, and gift traffic that peaks on weekends.
+      baseBuyout: 30000
+      incomePerMin: 950
+    rivalBuyoutGrowth: 1.6
+    rivalLevelSecs: 360
+    rivalMaxLevel: 5

@@ -1,0 +1,38 @@
+{
+  "assumptions": "Tier 5 rush: 20 shoppers (full v2), Baron, 1 cashier, 1 stocker, 10 carried baskets (Half), 12 gondolas, 12 stocked shelves, full decor + rush dressing. Floors counted raw (geometry pattern per 2m tile) and baked (single textured plane).",
+  "characters": 120768,
+  "baskets_10": 10400,
+  "products_6_per_shelf": 41868,
+  "products_10_per_shelf": 69780,
+  "gondolas_12": 10944,
+  "env_shell": 12220,
+  "env_signs_decor_rush": 24716,
+  "floors_raw_geometry": 10368,
+  "total_raw_6_per_shelf": 231284,
+  "total_floors_baked_6_per_shelf": 221116,
+  "total_floors_baked_10_per_shelf": 249028,
+  "raised_budget": "170,000-190,000",
+  "draw_calls_estimate": {
+    "characters_baked_variants": "~23 (1 material each)",
+    "baskets_instanced": 1,
+    "products_instanced_per_type": 12,
+    "gondolas_instanced_per_dept": 4,
+    "environment_merged_by_material": "~15",
+    "signs_decals_decor": "~20",
+    "total_estimate": "~75 (within 120) if instanced/merged as noted; unmerged modular crowd would exceed it"
+  },
+  "product_triangles": {
+    "CrispApples": 432,
+    "FreshGreens": 828,
+    "SunBerries": 564,
+    "ArtisanSoda": 780,
+    "CerealCrunch": 596,
+    "PastaPantry": 352,
+    "FreshBread": 248,
+    "ArtisanPastry": 532,
+    "LayerCake": 796,
+    "GoldenHoney": 702,
+    "ReserveNectar": 704,
+    "TruffleCheese": 444
+  }
+}

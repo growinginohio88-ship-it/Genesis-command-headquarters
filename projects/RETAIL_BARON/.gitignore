@@ -24,3 +24,8 @@
 crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 .DS_Store
+
+# Plain .NET runner for the simulation tests (not a Unity-generated project file)
+!/Tools/SimTests/SimTests.csproj
+/Tools/SimTests/bin/
+/Tools/SimTests/obj/

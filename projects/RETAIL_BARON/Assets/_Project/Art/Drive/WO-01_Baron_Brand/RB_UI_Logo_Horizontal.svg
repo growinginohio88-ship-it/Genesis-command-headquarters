@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 560">
+<rect x="10" y="10" width="1780" height="540" rx="70" fill="#0B1120" stroke="#FACC15" stroke-width="8"/>
+<text x="900" y="395" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="215" fill="#FACC15">RETAIL BARON</text>
+<g fill="#FACC15"><polygon points="1120,185 1120,120 1170,155 1200,95 1230,155 1280,120 1280,185"/>
+<circle cx="1120" cy="105" r="16"/><circle cx="1200" cy="78" r="16"/><circle cx="1280" cy="105" r="16"/></g>
+<rect x="1120" y="168" width="160" height="20" rx="8" fill="#D9A406"/></svg>

@@ -53,7 +53,9 @@ namespace RetailBaron.Feel
             if (_lastPlayed.TryGetValue(s, out var t) && Time.unscaledTime - t < 0.04f) return;
             _lastPlayed[s] = Time.unscaledTime;
 
-            var clip = FromBank(s, step) ?? Synth(s, step);
+            // Explicit Unity null checks: `??` skips Unity's overloaded == and treats an empty slot as a clip in the Editor.
+            var clip = FromBank(s, step);
+            if (clip == null) clip = Synth(s, step);
             if (clip == null) return;
             var v = _voices[_next = (_next + 1) % _voices.Length];
             v.pitch = s == Sfx.Scan ? 1f : UnityEngine.Random.Range(0.95f, 1.05f);

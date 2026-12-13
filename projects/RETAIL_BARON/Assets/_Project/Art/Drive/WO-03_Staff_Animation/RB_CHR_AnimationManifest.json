@@ -1,0 +1,95 @@
+{
+  "rig": "RB_SharedRig",
+  "bones": 24,
+  "fps": 30,
+  "in_place": true,
+  "clips": [
+    {
+      "name": "Walk",
+      "duration_s": 1.0,
+      "loop": true
+    },
+    {
+      "name": "WalkWithBasket",
+      "duration_s": 1.0,
+      "loop": true
+    },
+    {
+      "name": "Hurry",
+      "duration_s": 0.7,
+      "loop": true
+    },
+    {
+      "name": "Idle",
+      "duration_s": 2.0,
+      "loop": true
+    },
+    {
+      "name": "BrowseAndPick",
+      "duration_s": 1.6,
+      "loop": false
+    },
+    {
+      "name": "WaitInLine",
+      "duration_s": 1.6,
+      "loop": true
+    },
+    {
+      "name": "Impatient",
+      "duration_s": 1.0,
+      "loop": true
+    },
+    {
+      "name": "PayAndLeaveHappy",
+      "duration_s": 1.8,
+      "loop": false
+    },
+    {
+      "name": "Walkout",
+      "duration_s": 1.4,
+      "loop": false
+    },
+    {
+      "name": "Scan",
+      "duration_s": 1.2,
+      "loop": true
+    },
+    {
+      "name": "HandOverBag",
+      "duration_s": 1.2,
+      "loop": false
+    },
+    {
+      "name": "CarryBox",
+      "duration_s": 1.0,
+      "loop": true
+    },
+    {
+      "name": "Restock",
+      "duration_s": 1.4,
+      "loop": false
+    },
+    {
+      "name": "BaronIdle",
+      "duration_s": 2.0,
+      "loop": true
+    },
+    {
+      "name": "BaronCelebrate",
+      "duration_s": 1.6,
+      "loop": false
+    },
+    {
+      "name": "BaronWorried",
+      "duration_s": 1.6,
+      "loop": true
+    }
+  ],
+  "triggers": {
+    "Impatient": "patience < 30%",
+    "BaronWorried": "reputation < 50%",
+    "Hurry": "rush hour",
+    "BaronCelebrate": "goal complete / buyout"
+  },
+  "embedded_in": "Baron, all 20 shopper variants, cashiers, stockers, rival staff GLBs"
+}

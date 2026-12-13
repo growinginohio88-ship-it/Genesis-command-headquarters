@@ -1,0 +1,8 @@
+file,loop_start_sample,loop_end_sample,loop_start_s,loop_end_s,sample_rate,bpm,bars,key,seam_jump_ratio,seam_rms_delta_db
+RB_SFX_AmbStore_Loop,0,2304000,0.0,48.0,48000,,,,0.047,1.73
+RB_SFX_AmbVoltage_Loop,0,1920000,0.0,40.0,48000,,,,0.599,0.8
+RB_SFX_AmbPageQuill_Loop,0,1920000,0.0,40.0,48000,,,,0.071,3.0
+RB_SFX_AmbBloomStem_Loop,0,2112000,0.0,44.0,48000,,,,0.252,1.32
+RB_MUS_StoreTheme_Loop,0,6912000,0.0,144.0,48000,120,72,F major,0.015,7.0
+RB_MUS_RushHour_Loop,0,1440000,0.0,30.0,48000,144,18,F major,0.204,4.52
+RB_MUS_TownTheme_Loop,0,4608000,0.0,96.0,48000,100,40,Bb major,0.024,14.32

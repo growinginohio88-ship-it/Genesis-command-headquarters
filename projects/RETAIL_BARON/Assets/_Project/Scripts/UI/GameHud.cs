@@ -77,6 +77,12 @@ namespace RetailBaron.UI
             if (store == null) store = FindFirstObjectByType<StoreView>();
             if (town == null) town = FindFirstObjectByType<TownView>();
             if (art == null && store != null) art = store.art;
+            // Scenes built before the Town existed have no TownView; add one so Visit works without rebuilding the scene.
+            if (town == null && game != null && store != null)
+            {
+                town = new GameObject("Town").AddComponent<TownView>();
+                town.art = art;
+            }
             UiKit.Init(art != null ? art.displayFont : null, art != null ? art.bodyFont : null);
             EnsureEventSystem();
             Build();
@@ -388,7 +394,9 @@ namespace RetailBaron.UI
         void OnRestockAll()
         {
             var s = game.Sim;
+            bool emergency = s.CanEmergencyRestock;
             bool ok = s.TryRestockAll();
+            if (ok && emergency) Toast("Supplier sample: one free item. Sell it to get moving again!", Palette.Go);
             if (!ok && s.RestockCostAll > 0) Toast("Not enough cash to restock", Palette.InkNavySoft, true);
             Feedback(ok, false);
         }
@@ -642,7 +650,7 @@ namespace RetailBaron.UI
             _shelfBtn.interactable = !floorFull && s.Cash >= s.AddShelfCost;
             _shelfBtn.Highlight = _shelfBtn.interactable;
             int restock = s.RestockCostAll;
-            _restockBtn.SetText(restock <= 0 ? "All stocked" : $"Restock\n<size=28>{UiKit.Money(restock)}</size>");
+            _restockBtn.SetText(s.CanEmergencyRestock ? "Rescue stock\n<size=28>Free sample</size>" : restock <= 0 ? "All stocked" : $"Restock\n<size=28>{UiKit.Money(restock)}</size>");
             _restockBtn.interactable = restock > 0 && s.CanRestockAny;
             _restockBtn.Highlight = _restockBtn.interactable && s.Shelves.Exists(x => x.Stock == 0);
             bool maxTier = s.Tier >= s.E.tiers.Count;
@@ -678,14 +686,15 @@ namespace RetailBaron.UI
             if (game.PendingOffline != null && !_modal.gameObject.activeSelf)
             {
                 var r = game.PendingOffline;
-                if (r.NoCashier)
+                if (r.NoCashier && r.RivalProfit <= 0)
                     ShowModal("Welcome back, Baron!", "Hire a Cashier and your store keeps earning while you're away.", "Let's go", () => game.CollectOffline());
                 else
                     ShowModal("Welcome back, Baron!",
                         $"While you were away ({FormatAway(r.Seconds)}) your store earned {UiKit.Money(r.StoreProfit)}" +
                         (r.RivalProfit > 0 ? $" and your Town businesses {UiKit.Money(r.RivalProfit)}" : "") + "." +
-                        (r.ShelvesRanDry ? "\nThe shelves ran dry. A Stocker keeps them full while you're gone." : ""),
-                        "Collect " + UiKit.Money(r.Total), () => { game.CollectOffline(); AudioDirector.Instance?.Play(Sfx.Coin); Haptics.Play(Haptics.Pattern.SuccessChord); _cashPunch = 1; });
+                        (r.ShelvesRanDry ? "\nThe shelves ran dry. A Stocker keeps them full while you're gone." : "") +
+                        (r.NoCashier ? "\nHire a Cashier to earn from your store too." : ""),
+                        "Banked: " + UiKit.Money(r.Total), () => { game.CollectOffline(); AudioDirector.Instance?.Play(Sfx.Coin); Haptics.Play(Haptics.Pattern.SuccessChord); _cashPunch = 1; });
             }
             if (_modal.gameObject.activeSelf) _modal.localScale = Vector3.Lerp(_modal.localScale, Vector3.one, dt * 14);
 

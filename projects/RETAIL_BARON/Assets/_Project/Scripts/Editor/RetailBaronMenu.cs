@@ -37,6 +37,9 @@ namespace RetailBaron.EditorTools
             if (GraphicsSettings.defaultRenderPipeline != null) return;
             const string dir = "Assets/_Project/Settings";
             Directory.CreateDirectory(dir);
+            // The project ships RetailBaron_URP.asset (assigned in Graphics and Quality settings); reuse it rather than making a second one.
+            var shipped = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(dir + "/RetailBaron_URP.asset");
+            if (shipped != null) { AssignUrp(shipped); return; }
             var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(dir + "/URP_Renderer.asset");
             if (rendererData == null)
             {
@@ -49,6 +52,11 @@ namespace RetailBaron.EditorTools
                 urp = UniversalRenderPipelineAsset.Create(rendererData);
                 AssetDatabase.CreateAsset(urp, dir + "/URP_Mobile.asset");
             }
+            AssignUrp(urp);
+        }
+
+        static void AssignUrp(UniversalRenderPipelineAsset urp)
+        {
             GraphicsSettings.defaultRenderPipeline = urp;
             int previousLevel = QualitySettings.GetQualityLevel();
             for (int i = 0; i < QualitySettings.names.Length; i++)
@@ -57,7 +65,7 @@ namespace RetailBaron.EditorTools
                 QualitySettings.renderPipeline = urp;
             }
             QualitySettings.SetQualityLevel(previousLevel, false);
-            Debug.Log("Retail Baron: created and assigned URP pipeline asset at " + dir);
+            Debug.Log("Retail Baron: assigned URP pipeline asset " + AssetDatabase.GetAssetPath(urp));
         }
 
         static T CreateIfMissing<T>(string path) where T : ScriptableObject

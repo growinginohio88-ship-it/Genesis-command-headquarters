@@ -1,0 +1,22 @@
+name: Simulation tests
+
+# The game rules (Scripts/Simulation) and their tests are plain C#, so they run on every push
+# without a Unity licence. Unity compile, PlayMode and device checks are still done by hand
+# (see Docs/VERIFICATION_LOG.md).
+on:
+  push:
+  pull_request:
+
+jobs:
+  sim-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run simulation and pacing tests
+        run: dotnet test Tools/SimTests --logger "console;verbosity=normal"

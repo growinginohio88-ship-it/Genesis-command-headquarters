@@ -1,0 +1,957 @@
+{
+ "note": "Insets are left, top, right, bottom in px at 1x; multiply by the PNG scale for 2x/3x. Unity: Sprite Border = insets at chosen scale. Godot: NinePatchRect patch_margin_*.",
+ "elements": {
+  "RB_UI_Button_Gold_Normal": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#0B1120",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Gold_Pressed": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#0B1120",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 5,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Gold_Disabled": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#A3B1C2",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Green_Normal": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Green_Pressed": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 5,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Green_Disabled": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#A3B1C2",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Blue_Normal": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Blue_Pressed": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 5,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Blue_Disabled": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#A3B1C2",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Orange_Normal": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Orange_Pressed": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 5,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Orange_Disabled": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#A3B1C2",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Purple_Normal": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Purple_Pressed": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#FFFFFF",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 5,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_Button_Purple_Disabled": {
+   "size_1x": [
+    64,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    18,
+    20,
+    24
+   ],
+   "insets_2x": [
+    40,
+    36,
+    40,
+    48
+   ],
+   "insets_3x": [
+    60,
+    54,
+    60,
+    72
+   ],
+   "content_padding": [
+    16,
+    10,
+    16,
+    16
+   ],
+   "label": {
+    "font": "Fredoka SemiBold",
+    "size": 20,
+    "colour": "#A3B1C2",
+    "shadow": "1x lip colour, +2px y (white labels only)"
+   },
+   "pressed_content_offset_y": 0,
+   "min_size": [
+    64,
+    56
+   ]
+  },
+  "RB_UI_BottomSheet": {
+   "size_1x": [
+    96,
+    96
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    34,
+    36,
+    34,
+    8
+   ],
+   "insets_2x": [
+    68,
+    72,
+    68,
+    16
+   ],
+   "insets_3x": [
+    102,
+    108,
+    102,
+    24
+   ],
+   "note": "Anchored to screen bottom, full width. Grabber is in the top-centre stretch region; draw grabber separately if the sheet is very wide, or use RB_UI_SheetGrabber.",
+   "content_padding": [
+    24,
+    36,
+    24,
+    24
+   ],
+   "title": {
+    "font": "Fredoka SemiBold",
+    "size": 22,
+    "colour": "#FFFFFF"
+   }
+  },
+  "RB_UI_SheetGrabber": {
+   "size_1x": [
+    44,
+    6
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    3,
+    0,
+    3,
+    0
+   ],
+   "insets_2x": [
+    6,
+    0,
+    6,
+    0
+   ],
+   "insets_3x": [
+    9,
+    0,
+    9,
+    0
+   ],
+   "note": "Place 10px from top of sheet, centred."
+  },
+  "RB_UI_ModalCard": {
+   "size_1x": [
+    112,
+    112
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    34,
+    56,
+    34,
+    34
+   ],
+   "insets_2x": [
+    68,
+    112,
+    68,
+    68
+   ],
+   "insets_3x": [
+    102,
+    168,
+    102,
+    102
+   ],
+   "note": "Header band height 52px (stretch horizontally only).",
+   "content_padding": [
+    24,
+    64,
+    24,
+    24
+   ],
+   "title": {
+    "font": "Fredoka SemiBold",
+    "size": 22,
+    "colour": "#FACC15"
+   }
+  },
+  "RB_UI_Chip_Unselected": {
+   "size_1x": [
+    56,
+    36
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    18,
+    18,
+    18,
+    18
+   ],
+   "insets_2x": [
+    36,
+    36,
+    36,
+    36
+   ],
+   "insets_3x": [
+    54,
+    54,
+    54,
+    54
+   ],
+   "label": {
+    "font": "Nunito ExtraBold",
+    "size": 15,
+    "colour": "#CBD5E1"
+   },
+   "content_padding": [
+    14,
+    8,
+    14,
+    8
+   ]
+  },
+  "RB_UI_Chip_Selected": {
+   "size_1x": [
+    56,
+    36
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    18,
+    18,
+    18,
+    18
+   ],
+   "insets_2x": [
+    36,
+    36,
+    36,
+    36
+   ],
+   "insets_3x": [
+    54,
+    54,
+    54,
+    54
+   ],
+   "label": {
+    "font": "Nunito ExtraBold",
+    "size": 15,
+    "colour": "#0B1120"
+   },
+   "content_padding": [
+    14,
+    8,
+    14,
+    8
+   ]
+  },
+  "RB_UI_ProgressTrack": {
+   "size_1x": [
+    48,
+    24
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    12,
+    12,
+    12,
+    12
+   ],
+   "insets_2x": [
+    24,
+    24,
+    24,
+    24
+   ],
+   "insets_3x": [
+    36,
+    36,
+    36,
+    36
+   ],
+   "note": "Fill sits inset 4px on all sides."
+  },
+  "RB_UI_ProgressFill_Green": {
+   "size_1x": [
+    32,
+    16
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "insets_2x": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "insets_3x": [
+    24,
+    24,
+    24,
+    24
+   ],
+   "note": "Width = max(16, (trackW - 8) * progress). Inset 4px inside track."
+  },
+  "RB_UI_ProgressFill_Gold": {
+   "size_1x": [
+    32,
+    16
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "insets_2x": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "insets_3x": [
+    24,
+    24,
+    24,
+    24
+   ],
+   "note": "Width = max(16, (trackW - 8) * progress). Inset 4px inside track."
+  },
+  "RB_UI_ProgressFill_Blue": {
+   "size_1x": [
+    32,
+    16
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "insets_2x": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "insets_3x": [
+    24,
+    24,
+    24,
+    24
+   ],
+   "note": "Width = max(16, (trackW - 8) * progress). Inset 4px inside track."
+  },
+  "RB_UI_Badge": {
+   "size_1x": [
+    28,
+    28
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    14,
+    14,
+    14,
+    14
+   ],
+   "insets_2x": [
+    28,
+    28,
+    28,
+    28
+   ],
+   "insets_3x": [
+    42,
+    42,
+    42,
+    42
+   ],
+   "note": "Notification/count badge. Grows horizontally for 2+ digits.",
+   "label": {
+    "font": "Nunito ExtraBold",
+    "size": 15,
+    "colour": "#FFFFFF"
+   }
+  },
+  "RB_UI_HudCapsule": {
+   "size_1x": [
+    48,
+    40
+   ],
+   "nine_slice_insets_1x_LTRB": [
+    20,
+    20,
+    20,
+    20
+   ],
+   "insets_2x": [
+    40,
+    40,
+    40,
+    40
+   ],
+   "insets_3x": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "note": "Top-bar stat holder; icon overlaps the left end.",
+   "label": {
+    "font": "Nunito ExtraBold",
+    "size": 18,
+    "colour": "#FFFFFF"
+   }
+  },
+  "RB_UI_RoundButton": {
+   "size_1x": [
+    56,
+    56
+   ],
+   "nine_slice_insets_1x_LTRB": null,
+   "insets_2x": null,
+   "insets_3x": null,
+   "note": "Fixed size (not 9-slice). Icon 36px centred, y -1."
+  }
+ }
+}

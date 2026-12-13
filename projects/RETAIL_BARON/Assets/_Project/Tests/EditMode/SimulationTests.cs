@@ -20,7 +20,7 @@ namespace RetailBaron.Tests
             Assert.AreEqual(5, e.upgrades.Count);
             Assert.AreEqual(26, e.goals.Count);
             Assert.AreEqual(3, e.rivals.Count);
-            Assert.AreEqual(26000, e.tiers[4].expandCost);
+            Assert.AreEqual(28000, e.tiers[4].expandCost);
         }
 
         [Test]
@@ -28,7 +28,7 @@ namespace RetailBaron.Tests
         {
             var s = StoreSimulation.NewGame(E, new SystemRandom(1));
             Assert.AreEqual(2, s.Shelves.Count);
-            Assert.AreEqual(60, s.Cash);
+            Assert.AreEqual(E.startingCash, s.Cash);
             Assert.IsTrue(s.Shelves.TrueForAll(x => x.Stock == x.MaxStock));
         }
 
@@ -82,7 +82,7 @@ namespace RetailBaron.Tests
             var s = StoreSimulation.NewGame(E, new SystemRandom(6));
             Assert.AreEqual(55, s.AddShelfCost);
             Assert.AreEqual(220, s.UpgradeCost(UpgradeId.Cashier));
-            Assert.AreEqual(700, s.ExpandCost);
+            Assert.AreEqual(750, s.ExpandCost);
             s.Cash = 100000;
             s.TryBuyUpgrade(UpgradeId.Cashier);
             Assert.AreEqual((int)Math.Round(220 * 3.2), s.UpgradeCost(UpgradeId.Cashier));
@@ -116,6 +116,42 @@ namespace RetailBaron.Tests
         }
 
         [Test]
+        public void OldOrPartialSaveWithMissingArraysRestoresStarterShelves()
+        {
+            var data = new SaveData { upgrades = null, shelfStocks = null, ownedRivalIds = null, ownedRivalLevels = null, rep = 150 };
+            var s = data.Restore(E);
+            Assert.AreEqual(2, s.Shelves.Count);
+            Assert.AreEqual(100, s.Rep);
+            Assert.AreEqual(0, s.Stockers.Count);
+        }
+
+        [Test]
+        public void SaveRestoreRejectsUnknownRivalsAndClampsLevels()
+        {
+            var data = new SaveData { ownedRivalIds = new[] { E.rivals[0].id, "removed" }, ownedRivalLevels = new[] { 999, 3 } };
+            var s = data.Restore(E);
+            Assert.AreEqual(1, s.OwnedRivals.Count);
+            Assert.AreEqual(E.rivalMaxLevel, s.OwnedRivals[E.rivals[0].id]);
+        }
+
+        [Test]
+        public void ManualScanRejectsCustomerOutsideQueue()
+        {
+            var s = StoreSimulation.NewGame(E);
+            var fake = new Customer { Phase = CustomerPhase.Queued, BagValue = 999 };
+            Assert.IsFalse(s.ManualScan(fake));
+            Assert.AreEqual(E.startingCash, s.Cash);
+        }
+
+        [Test]
+        public void InvalidOfflineDurationDoesNotCreateEarnings()
+        {
+            var s = StoreSimulation.NewGame(E);
+            Assert.AreEqual(0, s.ComputeOffline(double.NaN).Total);
+            Assert.AreEqual(0, s.ComputeOffline(-3600).Total);
+        }
+
+        [Test]
         public void OfflineEarningsNeedACashierAndAreCapped()
         {
             var s = StoreSimulation.NewGame(E, new SystemRandom(9));
@@ -123,7 +159,7 @@ namespace RetailBaron.Tests
             s.Cash = 10000;
             s.TryBuyUpgrade(UpgradeId.Cashier);
             s.TryBuyUpgrade(UpgradeId.Stocker);
-            var twoHours = s.ComputeOffline(2 * 3600).Total;
+            var twoHours = s.ComputeOffline(E.maxOfflineMins * 60 + 3600).Total; // just past the offline cap
             var tenHours = s.ComputeOffline(10 * 3600).Total;
             Assert.Greater(twoHours, 0);
             Assert.AreEqual(twoHours, tenHours, "offline time is capped at maxOfflineMins");
@@ -144,6 +180,33 @@ namespace RetailBaron.Tests
             s.Cash = 0;
             Assert.IsFalse(s.CanRestockAny);
             Assert.IsFalse(s.TryRestockAll());
+        }
+
+        [Test]
+        public void EmptyInsolventStoreCanRecoverButCannotStockpileFreeSamples()
+        {
+            var s = StoreSimulation.NewGame(E);
+            foreach (var shelf in s.Shelves) shelf.Stock = 0;
+            s.Cash = 0;
+            Assert.IsTrue(s.CanEmergencyRestock);
+            Assert.IsTrue(s.CanRestockAny);
+            Assert.IsTrue(s.TryRestockAll());
+            Assert.AreEqual(1, s.Shelves.Sum(x => x.Stock));
+            Assert.IsFalse(s.CanEmergencyRestock);
+            Assert.IsFalse(s.TryRestockAll());
+            Assert.AreEqual(0, s.Cash);
+        }
+
+        [Test]
+        public void OfflineAutomationCannotSellStockItCannotAfford()
+        {
+            var s = StoreSimulation.NewGame(E);
+            s.Cash = 10000;
+            s.TryBuyUpgrade(UpgradeId.Cashier);
+            s.TryBuyUpgrade(UpgradeId.Stocker);
+            foreach (var shelf in s.Shelves) shelf.Stock = 0;
+            s.Cash = 0;
+            Assert.AreEqual(0, s.ComputeOffline(3600).StoreProfit);
         }
 
         [Test]
@@ -187,7 +250,7 @@ namespace RetailBaron.Tests
             Assert.NotNull(f);
             Assert.AreEqual(1, f.Franchises);
             Assert.AreEqual(1, f.Tier);
-            Assert.AreEqual(60 + 150, f.Cash);
+            Assert.AreEqual(E.startingCash + E.franchise.cashBonus, f.Cash);
             Assert.AreEqual(2, f.OwnedRivals["voltage"]);
             Assert.AreEqual((int)Math.Round(9 * 1.25), f.PriceOf(E.products[0]));
         }

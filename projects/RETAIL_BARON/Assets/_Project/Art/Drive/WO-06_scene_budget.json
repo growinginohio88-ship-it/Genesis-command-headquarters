@@ -1,0 +1,12 @@
+{
+  "scene": "Voltage interior, 11m footprint, 3x3 fixture grid as rendered, TV wall, neon sign, checkout desk, LED strips, dark floor (raw tiles) + wall panels, rival staff + 2 shoppers for scale. Full crowd would add shopper tris as in WO-04/05 budget.",
+  "fixtures_3x3_grid": 20058,
+  "tv_wall": 1728,
+  "neon_sign": 1220,
+  "checkout_desk": 1828,
+  "led_strips_5": 240,
+  "floor_raw_25_tiles": 2100,
+  "wall_panels_11": 660,
+  "staff_and_2_shoppers": 16020,
+  "total_as_rendered": 43854
+}

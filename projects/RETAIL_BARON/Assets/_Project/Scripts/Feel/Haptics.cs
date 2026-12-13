@@ -5,9 +5,9 @@ namespace RetailBaron.Feel
     /// <summary>Player options kept in PlayerPrefs: sound, music, haptics.</summary>
     public static class Settings
     {
-        public static bool Sound { get => PlayerPrefs.GetInt("rb_sound", 1) == 1; set => PlayerPrefs.SetInt("rb_sound", value ? 1 : 0); }
-        public static bool Music { get => PlayerPrefs.GetInt("rb_music", 1) == 1; set => PlayerPrefs.SetInt("rb_music", value ? 1 : 0); }
-        public static bool HapticsOn { get => PlayerPrefs.GetInt("rb_haptics", 1) == 1; set => PlayerPrefs.SetInt("rb_haptics", value ? 1 : 0); }
+        public static bool Sound { get => PlayerPrefs.GetInt("rb_sound", 1) == 1; set { PlayerPrefs.SetInt("rb_sound", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool Music { get => PlayerPrefs.GetInt("rb_music", 1) == 1; set { PlayerPrefs.SetInt("rb_music", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool HapticsOn { get => PlayerPrefs.GetInt("rb_haptics", 1) == 1; set { PlayerPrefs.SetInt("rb_haptics", value ? 1 : 0); PlayerPrefs.Save(); } }
     }
 
     /// <summary>

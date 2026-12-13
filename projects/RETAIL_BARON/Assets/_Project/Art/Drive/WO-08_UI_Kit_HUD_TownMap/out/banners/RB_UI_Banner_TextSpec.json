@@ -1,0 +1,41 @@
+{
+ "font": "Fredoka Bold (OFL)",
+ "size_px_1x": 30,
+ "baseline_y_1x": 82,
+ "centre_x_1x": 212,
+ "max_width_1x": 196,
+ "fit": "shrink uniformly to max width",
+ "per_banner": {
+  "GoalComplete": {
+   "text": "Goal Complete",
+   "fill": "#0B1120",
+   "stroke": null,
+   "stroke_px": 0
+  },
+  "RushHour": {
+   "text": "Rush Hour",
+   "fill": "#FFFFFF",
+   "stroke": "#7F1D1D",
+   "stroke_px": 6
+  },
+  "DepartmentUnlocked": {
+   "text": "Department Unlocked",
+   "fill": "#FFFFFF",
+   "stroke": "#14532D",
+   "stroke_px": 6
+  },
+  "BuyoutComplete": {
+   "text": "Buyout Complete",
+   "fill": "#FACC15",
+   "stroke": "#0B1120",
+   "stroke_px": 6
+  },
+  "FranchiseOpened": {
+   "text": "Franchise Opened",
+   "fill": "#FFFFFF",
+   "stroke": "#3B0764",
+   "stroke_px": 6
+  }
+ },
+ "animation": "scale 0.6->1.08->1.0 easeOutBack 0.35 s, hold 1.6 s, fade 0.25 s; pair with WO-09 VFX + WO-10 sting"
+}

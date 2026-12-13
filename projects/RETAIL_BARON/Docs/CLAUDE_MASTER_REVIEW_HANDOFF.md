@@ -1,3 +1,8 @@
+> **Read this first (added 2026-12-12).** This brief was written for the old browser / Capacitor build.
+> The game is now a **Unity** project: ignore the Capacitor, WebView, KTX2 and `sensorLandscape` instructions.
+> Use it only as the art and style reference (palette, lighting, juice spec, WO-07 offsets). Its triangle,
+> draw-call and FPS figures are estimates, not measurements from a device. See `Docs/REVIEW_2026-12-12_MERGED.md`.
+
 # Retail Baron — Claude Master Review & Android APK Integration Brief
 
 **Project:** Retail Baron (v5.2 3D / Android Capacitor Build)  

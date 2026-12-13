@@ -1,0 +1,260 @@
+{
+ "validator": "Khronos glTF-Validator",
+ "files": 36,
+ "errors": 0,
+ "warnings": 0,
+ "results": [
+  {
+   "file": "bs/LOD1/RB_RIV_BS_BucketBench_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Plant_FiddleFig_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Plant_HangingFern_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Plant_Palm_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Sign_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Lavender_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Lily_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Orchid_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Rose_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Sunflower_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_Stem_Tulip_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/LOD1/RB_RIV_BS_WrapCounter_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_BucketBench.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Plant_FiddleFig.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Plant_HangingFern.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Plant_Palm.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Sign.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Lavender.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Lily.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Orchid.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Rose.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Sunflower.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_Stem_Tulip.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "bs/RB_RIV_BS_WrapCounter.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "pq/LOD1/RB_RIV_PQ_Counter_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "pq/LOD1/RB_RIV_PQ_DisplayTable_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "pq/LOD1/RB_RIV_PQ_DoubleBookcase_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "pq/LOD1/RB_RIV_PQ_ReadingNook_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "pq/LOD1/RB_RIV_PQ_WallBookcase_LOD1.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "pq/RB_RIV_PQ_Counter.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "pq/RB_RIV_PQ_DisplayTable.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "pq/RB_RIV_PQ_DoubleBookcase.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "pq/RB_RIV_PQ_ReadingNook.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 1,
+   "messages": []
+  },
+  {
+   "file": "pq/RB_RIV_PQ_WallBookcase.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "scenes/RB_RIV_BS_Store_Assembled.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  },
+  {
+   "file": "scenes/RB_RIV_PQ_Store_Assembled.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "messages": []
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+VFX-01 RB_VFX_CoinBurst             {"sale_norm":0}  pool  23  peak   8  last visible 1.03s  PASS
+VFX-01 RB_VFX_CoinBurst             {"sale_norm":1}  pool  23  peak  22  last visible 1.03s  PASS
+VFX-02 RB_VFX_ComboFlare            {"combo":1}      pool  19  peak   8  last visible 0.55s  PASS
+VFX-02 RB_VFX_ComboFlare            {"combo":6}      pool  19  peak  19  last visible 0.60s  PASS
+VFX-03 RB_VFX_RestockSparkle        {}               pool  12  peak  12  last visible 0.87s  PASS
+VFX-04 RB_VFX_SoldOut               {}               pool   5  peak   5  last visible 0.97s  PASS
+VFX-05 RB_VFX_WalkoutStorm          {}               pool  22  peak  12  last visible 1.12s  PASS
+VFX-06 RB_VFX_GoalConfetti          {}               pool  68  peak  68  last visible 1.12s  PASS
+VFX-07 RB_VFX_TierUpFireworks       {}               pool 177  peak 164  last visible 1.13s  PASS
+VFX-08 RB_VFX_RushHour              {}               pool   4  peak   4  last visible loop  PASS
+VFX-09 RB_VFX_BuyoutStamp           {}               pool  18  peak  16  last visible 1.12s  PASS
+heap delta after 10k updates: 65.3 KB
+ALL PASS

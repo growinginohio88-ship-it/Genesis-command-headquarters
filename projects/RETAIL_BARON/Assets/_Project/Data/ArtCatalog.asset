@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcc01db84e739a1f5a357f1dfca4ee60, type: 3}
+  m_Name: ArtCatalog
+  m_EditorClassIdentifier: RetailBaron.Game::RetailBaron.Data.ArtCatalog
+  gondolaPerDepartment:
+  - {fileID: 6339829374178371377, guid: 0b1411468d5f55814814bebf632b2572, type: 3}
+  - {fileID: 3499611776229569238, guid: dab60a9c47cbcee7c813eafdd0befdd6, type: 3}
+  - {fileID: 2220244784192781731, guid: 261a25df5efe368599094158d9ee1dd8, type: 3}
+  - {fileID: 2062349406227114427, guid: 4f710e5ea60dbb2acba0c0386c9bba18, type: 3}
+  register: {fileID: 4730085367465302684, guid: 0cd10dd34cadaf3f29cbee5b97afaaef, type: 3}
+  floorTilePerTier:
+  - {fileID: 7465686487677444549, guid: 24f5ac8b15e131d5da8f9f8ff4f6f99d, type: 3}
+  - {fileID: -3354553504553449641, guid: 17b05433eda7166ffaecc61ca942ba3e, type: 3}
+  - {fileID: -438503990285992148, guid: d15aea8fc5784e509ba2852ac954d681, type: 3}
+  - {fileID: -761040628189057917, guid: 1cd866596562994be9fd7f7d95124c5a, type: 3}
+  - {fileID: -6966222441568072183, guid: 5a8bd6408e58bb97eaea9d015cb83949, type: 3}
+  floorTileSize: 2
+  lowStockMarker: {fileID: -637713965173516948, guid: 81818e7ad8f1cfcbf8972721f4f77608, type: 3}
+  patienceGreen: {fileID: -7586782696697599289, guid: 4520a922f0256deb591de1e520507113, type: 3}
+  patienceYellow: {fileID: -6411062966072050676, guid: 87a26244fc44811b1a803fb10e651a98, type: 3}
+  patienceRed: {fileID: 330653155882693254, guid: 6d92d63ce9d572fc69ba91762ed8faee, type: 3}
+  shelfBoardHeights:
+  - 0.42
+  - 0.82
+  shelfUsableWidth: 1.3
+  shelfFrontZ: 0.22
+  baron: {fileID: 76932923332143673, guid: b17be91621beedfceabbcef4b938873a, type: 3}
+  shoppers:
+  - {fileID: 8515746683837683381, guid: 071621f8c56aebd839c5b51fb61efc42, type: 3}
+  - {fileID: 6288275683593807389, guid: 36d1ac83060de3040b1a8ab67d1d7303, type: 3}
+  - {fileID: 7592521345088452400, guid: 7b3fe785805957ee79a08f0c632cfce4, type: 3}
+  - {fileID: -5965799000926430364, guid: 3136381eef77c13a8bd70b3aa85ce539, type: 3}
+  - {fileID: 7971149461548595036, guid: 907bf39675e9cd929ab71a9024d96bc6, type: 3}
+  - {fileID: 9223141826519479958, guid: 228e5a8f74ff64535b0be373d976abfe, type: 3}
+  - {fileID: -5404951762936959330, guid: 0b66988312a173a3a8ebe48f1d8a4f4c, type: 3}
+  - {fileID: -2288218249192511209, guid: 91aeb37bdc80f5532885a68bebdd9b9d, type: 3}
+  - {fileID: 2550808586200857151, guid: 2bf8ab1b820ee6c7faf0c2699f46f618, type: 3}
+  - {fileID: -151965272337817169, guid: 97cadc4e86f79afe5844e091133acb3e, type: 3}
+  - {fileID: 631040086148452054, guid: b557b9a6f551d6ecbbc4a25a406d983a, type: 3}
+  - {fileID: -1566155822971931262, guid: 38e590210767864b29bb0d34a5c740ea, type: 3}
+  - {fileID: 2332140016449367088, guid: f52d1a6fd01ed810584c547cbd69e2a4, type: 3}
+  - {fileID: -8791264388707755947, guid: be685e2b33c9e0cdb9804853eb8d22b0, type: 3}
+  - {fileID: 7698356386423676979, guid: fe5de65957c292d3b9b3cf82211f6053, type: 3}
+  - {fileID: 5084849426390419800, guid: 0fb9426d5cf4a12aeb893fb63fa7f796, type: 3}
+  - {fileID: 6019286838165198580, guid: 737967b9bf7826be186c1ac148f8b9e8, type: 3}
+  - {fileID: 1257882167736795802, guid: f4e7b71a4c869de509c3a5c407d7fee1, type: 3}
+  - {fileID: 7182830569169731665, guid: 4e1fc146bea2611f5a4373c6ea0c6590, type: 3}
+  - {fileID: 3238709669763373371, guid: 1b3864a8061a74ac196300f1f66dce0a, type: 3}
+  cashier: {fileID: 9062126773655197586, guid: 08edac73015247f0b9adb652671e8624, type: 3}
+  stocker: {fileID: 9004373453736326940, guid: 8c2990e18cc72b9e19b6817f3f481813, type: 3}
+  basketProp: {fileID: -153503599723888945, guid: 077faf57128aad55eaf4bf0bfe03cbe8, type: 3}
+  products:
+  - productId: apples
+    prefab: {fileID: 7053429886730232112, guid: 932ae8673890d462ca6f5be6a11cc227, type: 3}
+  - productId: greens
+    prefab: {fileID: 756059318116924928, guid: 67eb89a19e3048cdf866a17ec1827794, type: 3}
+  - productId: berries
+    prefab: {fileID: 7987388755269571651, guid: 1ec880c13c45898fd9e9855640611813, type: 3}
+  - productId: soda
+    prefab: {fileID: -2337704399869664691, guid: 6566068a79d5150ef8b09d780d71f4f9, type: 3}
+  - productId: cereal
+    prefab: {fileID: -6998808216306788702, guid: 9b086b43d5ed16e5da32ba11f174db6f, type: 3}
+  - productId: pasta
+    prefab: {fileID: 6540250188594445042, guid: d1e6b840bb5e191368ef74dd5e83aa36, type: 3}
+  - productId: bread
+    prefab: {fileID: -3629995391253420154, guid: c0a30b178a42fff3da3b83ef169980ae, type: 3}
+  - productId: pastry
+    prefab: {fileID: -15026324899080632, guid: 922b3a05a97854467bd12077622bf15e, type: 3}
+  - productId: cake
+    prefab: {fileID: 1912977909738465952, guid: 7eba012239c3bcc68a76107e506a363a, type: 3}
+  - productId: honey
+    prefab: {fileID: -59826024873482497, guid: a4443c6903684aa65bfbabe567b4d7ea, type: 3}
+  - productId: nectar
+    prefab: {fileID: 7236612965814703410, guid: b094e0c3c0fcc028580af506bb1d0025, type: 3}
+  - productId: cheese
+    prefab: {fileID: -6628188647823795588, guid: 15bf6b968e482b355b05bb2f09943bbc, type: 3}
