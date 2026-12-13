@@ -1,3 +1,4 @@
+import { airSuperiorityCap, orbitalSupremacyCap, modernizationsOf } from '../sim/modernization.js';
 
 import {renderOverheadField} from './battle_overhead.js';
 import {cues,sfxUrl,commandUrl} from './bc06_assets.js';
@@ -46,11 +47,17 @@ export function createCommandScreen(root,lab,{advance,close,reset,isDone}){
   const title=side==='blue'?'BLUE FORCE':'RED FORCE';
   const entries=roster(f),strength=lab.domain==='orbital'?(initial[side].effective?100*snap.effective/initial[side].effective:0):initial[side][kind]?100*remaining/initial[side][kind]:0;
   const stat=(k,v)=>'<div class="bl-stat"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
+  const id=side==='blue'?lab.playerId:lab.enemyId,prefix=side==='blue'?'attacker':'defender';
+  const round=latest()?.trace||E()?.lastRound;
+  const delta=v=>{const n=Math.round(100*(v-1));return (n>0?'+':'')+n+'%';};
+  const orbit=round?.[prefix+'Orbit'],orbitPower=(round?.attackerOrbitalPower||0)+(round?.defenderOrbitalPower||0);
+  const extra=(ERA_BY_ID[lab.era]?.index??0)>=5?stat('Platform refits',modernizationsOf(S(),id).length)+(lab.domain==='air'?stat('Sky ceiling',airSuperiorityCap(S(),id)+'%'):lab.domain==='orbital'?stat('Orbital ceiling',orbitalSupremacyCap(S(),id)+'%'):orbitPower>0&&Number.isFinite(orbit)?stat('Orbital support',delta(orbit)):''):'';
+
   return '<aside class="bl-side '+side+'"><div class="bl-side-head">'+(gp?'<img src="'+esc(portraitArt(gp,c))+'" alt="">':'')+'<div><b>'+title+'</b><small>'+esc(gp?.name||(isSiege?'City garrison':'No commander'))+'</small></div></div>'+
    '<div class="bl-stat"><span>'+esc(lab.domain==='air'?'Aircraft':lab.domain==='orbital'?'Formations':lab.domain==='naval'?'Crew':'Personnel')+'</span>'+countHtml(remaining+(loss?.round||0),remaining)+'</div>'+meter(strength)+ '<div class="bl-loss"><span>LOSSES</span><b data-prefix="−" data-from="'+Math.max(0,(loss?.total||0)-(loss?.round||0))+'" data-to="'+(loss?.total||0)+'">−'+fmt(loss?.total||0)+'</b><small>'+(loss?.round?'−'+fmt(loss.round)+' last round':'No new losses')+'</small></div>'+
    (isSiege?stat('Walls',fmt(S().cities[lab.target]?.wallHp??100)+'%')+meter(S().cities[lab.target]?.wallHp??100)+stat('Food stores',fmt(S().cities[lab.target]?.foodStore)):field()||ground()?stat('Fighting spirit',fmt(f?.combatResolve??(f?85:0)))+meter(f?.combatResolve??(f?85:0))+
     stat('Morale / fatigue',fmt(f?.morale??0)+' / '+fmt(f?.fatigue??0))+stat(lab.domain==='trench'&&side==='red'?'Trenches':'Supply',lab.domain==='trench'&&side==='red'?'LV '+fmt(S().territories[lab.target]?.fieldWorks?.trenches||0):f?.lowSupply?'LOW':f?'READY':'—'):(stat(lab.domain==='orbital'?'Hull readiness':'Fighter power',lab.domain==='orbital'?fmt(strength)+'%':fmt(snap.power))+stat(lab.domain==='orbital'?'Fleet stacks':'Active wings',fmt(snap.stacks))))+
-   '<div class="bl-roster">'+(entries.map(([id,n])=>{const cap=lab.initialFormations?.[side]?.units?.[id]||n,ready=Math.max(0,Math.min(1,f?.hp?.[id]??1));return '<div class="bl-unit" data-unit="'+esc(id)+'"><img src="'+esc(art(id,f))+'" alt=""><span title="'+esc(UNIT_BY_ID[id]?.name||id)+'">'+esc(UNIT_BY_ID[id]?.name||id)+'<i class="bl-unit-strength" style="--unit-strength:'+pct(100*n*ready/cap)+'%"></i></span><b>'+fmt(n)+'</b></div>';}).join('')||'<span class="bl-detail">No units remaining</span>')+'</div></aside>';
+   extra+'<div class="bl-roster">'+(entries.map(([id,n])=>{const cap=lab.initialFormations?.[side]?.units?.[id]||n,ready=Math.max(0,Math.min(1,f?.hp?.[id]??1));return '<div class="bl-unit" data-unit="'+esc(id)+'"><img src="'+esc(art(id,f))+'" alt=""><span title="'+esc(UNIT_BY_ID[id]?.name||id)+'">'+esc(UNIT_BY_ID[id]?.name||id)+'<i class="bl-unit-strength" style="--unit-strength:'+pct(100*n*ready/cap)+'%"></i></span><b>'+fmt(n)+'</b></div>';}).join('')||'<span class="bl-detail">No units remaining</span>')+'</div></aside>';
  }
  function phases(){
   const e=E(),r=R(),domain=lab.domain;
