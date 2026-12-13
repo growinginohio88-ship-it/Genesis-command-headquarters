@@ -929,6 +929,20 @@ export class GameUI {
     const p=this.panel,t=this.tab,rt=t.realm||'overview',a=this.st.armies?.[this.selArmy];
     const kind=p==='realm'?({overview:'realm',ambitions:'missions',decisions:'laws'}[rt]||rt):p==='military'?(t.military==='fleet'?'navy':t.military==='air'?'air':'military'):p==='army'?(t.army==='cmd'?'army-organization':t.army==='orders'?(a&&isFleet(a)?'navy':a&&isAirGroup(a)?'air':'army-orders'):'army-roster'):p||'realm';
     el.style.setProperty('--phase9-era-header','url("'+phase102Header(kind,this.player().eraId)+'")');
+    const era=this.player().eraId;
+    const fonts={ancient:'Georgia,serif',bronze:'Georgia,serif',iron:'Palatino,Georgia,serif',medieval:'Palatino,Georgia,serif',renaissance:'Baskerville,Georgia,serif',industrial:'Georgia,serif',modern:'Arial,sans-serif',future:'Arial,sans-serif'};
+    el.dataset.era=era;
+    el.style.backgroundImage='linear-gradient(90deg,rgba(12,15,18,.88),rgba(12,15,18,.30),rgba(12,15,18,.78)),var(--phase9-era-header)';
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='center';
+    el.style.minHeight='54px';
+    const title=this.$('sheet-title');
+    title.style.fontFamily=fonts[era]||fonts.ancient;
+    title.style.fontSize='clamp(17px,2.7vw,23px)';
+    title.style.fontWeight='700';
+    title.style.letterSpacing=era==='future'?'0.10em':'0.035em';
+    title.style.textShadow='0 2px 4px #000';
+    title.style.color='#fff4d7';
   }
   renderSheet() {
     if (this.panel === 'cityview') { this.rerenderCity?.(); return; }
@@ -3239,7 +3253,7 @@ export class GameUI {
     const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b class="flag-inline">${data.civ?flagSvg(data.civ,'sm'):''}${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} ${engagement.naval?'crew':'soldiers'} <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Fighting spirit <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
     const m = document.createElement('div'); m.className = 'modal';
     m.innerHTML = `<style>
-      .engagement-modal{max-width:920px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
+      .engagement-modal{width:min(96vw,1100px);max-width:1100px;max-height:94vh;overflow:auto;border:1px solid #a68a55;background:linear-gradient(145deg,#26343b,#11191f);box-shadow:0 12px 40px #0009}.engagement-modal h2{font-family:Georgia,serif;font-size:clamp(17px,2.6vw,24px);letter-spacing:.05em;color:#f3d8a0}.engagement-modal .hoe-tactical-visual svg{max-height:36vh!important}.engagement-modal .eng-phase-rail{display:flex;gap:5px}.engagement-modal .eng-phase-step{flex:1;min-width:0;padding:6px;border:1px solid #53616a;border-radius:4px}.engagement-modal .eng-phase-step.current{border-color:#d5b478;background:#5c482d}.engagement-modal .eng-phase-step small,.engagement-modal .eng-phase-step b{display:block}.engagement-modal .eng-phase-step b{font-size:12px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
       .eng-stage .eng-sprite{width:38%;min-width:0;overflow:hidden}.eng-stage .eng-sprite .army-strip{display:flex;overflow:hidden;max-width:100%;gap:4px}.eng-stage .eng-sprite.left{animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .eng-sprite.right{animation:engAdvanceR 1.8s ease-in-out infinite alternate}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}.eng-plan-row{border-top:1px solid #334155;padding:8px 0}.eng-plan-row>b{display:block;margin-bottom:3px}.eng-plan-row .acts{gap:5px;flex-wrap:wrap}
       @keyframes engAdvance{from{transform:translateX(-8px)}to{transform:translateX(10px)}}@keyframes engAdvanceR{from{transform:translateX(8px)}to{transform:translateX(-10px)}}@keyframes engFlash{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
       .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
@@ -3249,6 +3263,7 @@ export class GameUI {
       ${phaseRail}
       <div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>
       ${renderTacticalVisual(st, engagement, attacker.armies, defender.armies, !this.prefs.motion && !document.body.classList.contains("no-motion") && !(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches))}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:13px;color:#f3d8a0"><div>Attacker losses · ${Math.max(0,attacker.deployed-attacker.remaining).toLocaleString()}</div><div>Defender losses · ${Math.max(0,defender.deployed-defender.remaining).toLocaleString()}</div></div>
       <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
       ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
       ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}
