@@ -28,8 +28,9 @@ export function modernizationEffects(state, civId) {
   const hit = CACHE.get(list);
   if (hit) return hit;
   const out = {};
-  for (const id of list) {
-    const m = MODERNIZATION_BY_ID[id]; if (!m) continue;
+  for (const id of new Set(list)) {
+    if(!Object.hasOwn(MODERNIZATION_BY_ID,id))continue;
+    const m = MODERNIZATION_BY_ID[id];
     const e = out[m.cls] ??= {};
     for (const [k, v] of Object.entries(m.effects)) {
       if (v && typeof v === 'object') { e[k] ??= {}; for (const [kk, vv] of Object.entries(v)) e[k][kk] = (e[k][kk] || 0) + vv; }
@@ -48,8 +49,8 @@ export function unitModernization(state, civId, unit) {
 
 /** Why a refit cannot be bought yet, or true. Refits follow their track in order. */
 export function modernizationLockReason(state, civId, id) {
+  if(typeof id!=='string'||!Object.hasOwn(MODERNIZATION_BY_ID,id)) return 'Unknown refit';
   const m = MODERNIZATION_BY_ID[id];
-  if (!m) return 'Unknown refit';
   if (hasModernization(state, civId, id)) return 'Already fitted';
   const prev = MODERNIZATIONS.find(x => x.cls === m.cls && x.step === m.step - 1);
   if (prev && !hasModernization(state, civId, prev.id)) return `Fit ${prev.name} first`;
@@ -100,7 +101,7 @@ export function modernizationOrbitalPowerPct(state, civId) { return modernizatio
 export function orbitalSupremacyMultipliers(attackerPower, defenderPower, attackerCap = ORBITAL_SUPREMACY.base, defenderCap = ORBITAL_SUPREMACY.base) {
   const a = Math.max(0, Number(attackerPower) || 0), d = Math.max(0, Number(defenderPower) || 0);
   if (a + d <= 0) return { attacker: 1, defender: 1 };
-  const cap = (a >= d ? attackerCap : defenderCap) / 100;
+  const cap = Math.max(0,Math.min(ORBITAL_SUPREMACY.max,Number(a>=d?attackerCap:defenderCap)||0))/100;
   const lead = 1 + cap * Math.abs(a - d) / (a + d);
   return a >= d ? { attacker: lead, defender: 1 / lead } : { attacker: 1 / lead, defender: lead };
 }
