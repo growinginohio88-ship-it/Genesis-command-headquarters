@@ -6,7 +6,7 @@
 | Status | Ready to Assign |
 | Requested by | Mark (CEO), 2026-12-13 |
 | Prepared by | Claude, tactical battle review |
-| Depends on | PR #168 (technology overmatch, `OVERMATCH` table, `vsCivId` plumbing). Merge #168 first. |
+| Depends on | PR #168 (technology overmatch, `OVERMATCH` table, `vsCivId` plumbing). Merged 2026-12-13. |
 | Reference prototype | `work-orders/code/CODE-WO-031_reference_prototype.patch`. A partial, untested draft that applies on top of #168. It is a starting point, not a finished delivery. See section 9. |
 | Out of scope | Tactical battle presentation (`ui/tactical_visual.js`), Great People portraits, unit art. |
 
@@ -186,7 +186,7 @@ All research ids and resource ids above were checked against `data/rules.js` and
 - AI purchase step (section 8).
 - Air Force ceiling line; Galactic Command presence and ceiling text; battle report "Orbit" line.
 - Tests (section 10).
-- The full test suite has not been run with the draft.
+- With the draft applied on top of #168, the existing suite passes 681/681 (`tests/*.test.mjs` + `tests/military/*.test.mjs`, 2026-12-13). No new tests cover the feature yet.
 - Save compatibility: `civ.modernization` defaults to `[]`, so old saves need no migration. Confirm with a save/load round trip.
 
 ## 10. Acceptance criteria and tests
