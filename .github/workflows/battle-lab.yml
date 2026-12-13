@@ -41,7 +41,7 @@ jobs:
             assert.ok(box.y>=0 && box.y+box.height<=360,'Next round must be in the initial viewport');
             assert.equal(await cmd.locator('.bl-main').count(),1);
             assert.equal(await cmd.locator('.bl-loss').count(),2);
-            assert.ok(await cmd.locator('.ov-map svg').isVisible());
+            assert.ok(await cmd.locator('.ov-map > svg').isVisible());
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'planned');
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
             await cmd.locator('[data-cmd="symbols"]').click();
@@ -58,7 +58,7 @@ jobs:
             await next.click();
             assert.ok(await cmd.isVisible());
             assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'resolved');
-            assert.ok(await cmd.locator('.ov-map svg').isVisible());
+            assert.ok(await cmd.locator('.ov-map > svg').isVisible());
             assert.ok(!(await page.locator('#status').getAttribute('class')).includes('error'));
             assert.ok(await next.isDisabled(),'Round playback locks advance');
             await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
