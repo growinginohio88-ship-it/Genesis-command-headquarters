@@ -16,7 +16,7 @@ export function platformClassOf(unit) {
 }
 
 const known = (state, civId, techId) => (state.research?.[civId]?.known || []).includes(techId);
-export const modernizationsOf = (state, civId) => state.civilizations?.[civId]?.modernization || [];
+export const modernizationsOf = (state, civId) => Array.isArray(state.civilizations?.[civId]?.modernization)?state.civilizations[civId].modernization:[];
 export const hasModernization = (state, civId, id) => modernizationsOf(state, civId).includes(id);
 
 const EMPTY = Object.freeze({});
@@ -126,8 +126,7 @@ export function fleetRoleShares(units, byId) {
 }
 
 /** AI: the next refit worth buying: a track whose machines the nation fields, cheapest first. */
-export function aiModernizationPick(state, civId, fielded) {
-  const stock=state.resources?.[civId]||{};
+export function aiModernizationPick(state, civId, fielded, stock=state.resources?.[civId]||{}) {
   const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space) && (stock.gold||0)>=3*m.cost.gold && Object.entries(m.cost).every(([k,v])=>(stock[k]||0)>=v));
   return options.sort((x, y) => (x.cost.gold || 0) - (y.cost.gold || 0))[0] || null;
 }
