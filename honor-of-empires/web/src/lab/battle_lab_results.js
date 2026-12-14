@@ -1,6 +1,7 @@
 
 import {UNIT_BY_ID} from '../data/rules.js';
-import {aircraftPerWing,airRoleProfile} from '../sim/military_industry.js';
+import { aircraftRemaining } from '../sim/air_attrition.js';
+import {airRoleProfile} from '../sim/military_industry.js';
 import {orbitalFleetPower} from '../sim/galactic_war.js';
 import {airBases} from '../sim/systems.js';
 import {AIR_MISSIONS} from '../sim/warfare_24.js';
@@ -22,7 +23,7 @@ export function forceSnapshot(lab,side){
  const entries=Object.entries(holder?.units||{}).filter(([,n])=>n>0);
  const stacks=entries.reduce((n,[,v])=>n+v,0);
  const effective=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1)),0);
- const aircraft=entries.reduce((n,[u,v])=>n+Math.min(v*aircraftPerWing(UNIT_BY_ID[u]),holder?.labAircraft?.[u]??v*aircraftPerWing(UNIT_BY_ID[u])),0);
+ const aircraft=entries.reduce((n,[u])=>n+aircraftRemaining(holder,u),0);
  const fighters=entries.reduce((n,[u,v])=>n+v*Math.max(0,Math.min(1,holder?.hp?.[u]??1))*(airRoleProfile(UNIT_BY_ID[u]).fighter||0),0);
  let power=0;
  if(lab.domain==='orbital')power=orbitalFleetPower(s,id);

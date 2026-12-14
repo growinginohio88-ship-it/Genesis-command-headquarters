@@ -62,3 +62,12 @@ test('starting a World Wonder charges its resources exactly once', () => {
   assert.equal(state.resources.c.stone, 10);
   assert.equal(state.wonders.inProgress[wonder.id].length, 1);
 });
+
+
+test('army merge tolerates a removed commander and preserves units', () => {
+ const state={civilizations:{c:{id:'c',alive:true,eraId:'industrial'}},resources:{c:{}},research:{c:{known:[]}},greatPeople:{},armies:{a:{id:'a',owner:'c',generalId:'missing',units:{spearman:2}},b:{id:'b',owner:'c',generalId:null,units:{spearman:3}}}};
+ applyOrder(state,{type:'merge_armies',civId:'c',armyId:'a',intoArmyId:'b'},{news(){}});
+ assert.equal(state.armies.a,undefined);
+ assert.equal(state.armies.b.generalId,null);
+ assert.equal(state.armies.b.units.spearman,5);
+});

@@ -44,7 +44,6 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  }
  const settings={startEra:era,difficulty:'Classic',aiDensity:'Low',startingResources:'Sandbox'};
  const s=createInitialState({seed,settings,playerName:'Blue Force',people:'Coastal People',homelandId:home,world:{civs:{},owners:new Map(),playerTerritories:[home]}});
- if(domain==='air')s.battleLabPrecisionAir=true;
  const p=s.civilizations[PID], enemy=structuredClone(p);
  enemy.id=EID;enemy.displayName='Red Force';enemy.isPlayer=false;enemy.capitalId=target;enemy.color={h:5,s:75,l:48};enemy.leaderGpId=null;enemy.automationPolicy={military:false,cities:false};
  s.civilizations[EID]=enemy;
