@@ -3324,11 +3324,11 @@ export class GameUI {
       const supply = armies.filter(army => !army.lowSupply).length;
       const pct = deployed > 0 ? Math.max(0, Math.min(100, Math.round(remaining / deployed * 100))) : 0;
       const own = armies.filter(army => army.owner === pid);
-      const roster = armies.slice(0, 2).map(army => {
+      const roster = armies.map(army => {
         const general = army.generalId ? st.greatPeople?.[army.generalId] : null;
         const art = armyUnitStripHtml(army.units, civ, UNIT_BY_ID, (unitId) => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
         return `<div class="eng-army"><b>${esc(army.name)}</b><span>${unitCount(army.units)} unit stacks · ${countArmiesMen([army]).toLocaleString()} ${engagement.naval?'crew':'soldiers'}${general ? ' · '+esc(general.name) : ''}</span>${personRankDisplay(general,civ,militaryBranch(army,UNIT_BY_ID),'commander')}<div>${art}</div></div>`;
-      }).join('') + (armies.length > 2 ? `<p class="note">+ ${armies.length - 2} additional armies in this force</p>` : '');
+      }).join('');
       return { armies, own, civ, name: civ?.displayName || civId, deployed, remaining, resolve, morale, fatigue, supply, pct, roster };
     };
     const attacker = side(engagement.attackerArmyIds, engagement.attackerId, true);
@@ -3349,79 +3349,36 @@ export class GameUI {
       const owner = st.civilizations[army.owner];
       return armyUnitStripHtml(army.units, owner, UNIT_BY_ID, unitId => uniqueUnitFor(st, army.owner, unitId), army, menPerUnit);
     };
-    const renderSide = (data, label) => `<div class="eng-side"><div class="eng-side-head"><span>${label}</span><b class="flag-inline">${data.civ?flagSvg(data.civ,'sm'):''}${esc(data.name)}</b></div><div class="eng-forcebar"><i style="width:${data.pct}%"></i></div><div class="eng-force-meta"><b>${data.remaining.toLocaleString()}</b> / ${data.deployed.toLocaleString()} ${engagement.naval?'crew':'soldiers'} <span>${data.pct}% remaining</span></div><div class="eng-condition"><span>Fighting spirit <b>${data.resolve}</b></span><span>Morale <b>${data.morale}</b></span><span>Fatigue <b>${data.fatigue}</b></span><span>Supply <b>${data.supply}/${data.armies.length}</b></span></div>${data.roster}</div>`;
     const battleView=campaignBattleView(st,engagement,attacker.armies,defender.armies,pid);
     const motionAllowed=!this.prefs.motion&&!document.body.classList.contains('no-motion')&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     this.lastBattleReplay??=new Map();
     const animate=motionAllowed&&battleView.canReplay&&this.lastBattleReplay.get(engagementKey)!==engagement.rounds;
     if(animate){this.lastBattleReplay.set(engagementKey,engagement.rounds);if(this.lastBattleReplay.size>64)this.lastBattleReplay.delete(this.lastBattleReplay.keys().next().value);}
     let battleMode='regiments';
-    const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = `<style>
-      .engagement-modal{width:min(96vw,1100px);max-width:1100px;max-height:94vh;overflow:auto;border:1px solid #a68a55;background:linear-gradient(145deg,#26343b,#11191f);box-shadow:0 12px 40px #0009}.engagement-modal h2{font-family:Georgia,serif;font-size:clamp(17px,2.6vw,24px);letter-spacing:.05em;color:#f3d8a0}.engagement-modal .hoe-tactical-visual svg{max-height:36vh!important}.engagement-modal .eng-phase-rail{display:flex;gap:5px}.engagement-modal .eng-phase-step{flex:1;min-width:0;padding:6px;border:1px solid #53616a;border-radius:4px}.engagement-modal .eng-phase-step.current{border-color:#d5b478;background:#5c482d}.engagement-modal .eng-phase-step small,.engagement-modal .eng-phase-step b{display:block}.engagement-modal .eng-phase-step b{font-size:12px}.eng-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 10px;margin:12px 0;border-radius:10px;background:linear-gradient(110deg,#1e293b,#111827 50%,#1e293b);overflow:hidden}
-      .eng-stage .eng-sprite{width:38%;min-width:0;overflow:hidden}.eng-stage .eng-sprite .army-strip{display:flex;overflow:hidden;max-width:100%;gap:4px}.eng-stage .eng-sprite.left{animation:engAdvance 1.8s ease-in-out infinite alternate}.eng-stage .eng-sprite.right{animation:engAdvanceR 1.8s ease-in-out infinite alternate}.eng-stage .clash{font-size:30px;animation:engFlash 1.1s ease-in-out infinite alternate}.eng-plan-row{border-top:1px solid #334155;padding:8px 0}.eng-plan-row>b{display:block;margin-bottom:3px}.eng-plan-row .acts{gap:5px;flex-wrap:wrap}
-      @keyframes engAdvance{from{transform:translateX(-8px)}to{transform:translateX(10px)}}@keyframes engAdvanceR{from{transform:translateX(8px)}to{transform:translateX(-10px)}}@keyframes engFlash{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.15)}}
-      .eng-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eng-side{border:1px solid #475569;border-radius:9px;padding:10px;min-width:0}.eng-side-head{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}.eng-side-head span{font-size:10px;letter-spacing:1px;color:#94a3b8}.eng-side-head b{font-size:15px}.eng-forcebar{height:8px;border-radius:8px;background:#334155;overflow:hidden}.eng-forcebar i{display:block;height:100%;background:linear-gradient(90deg,#60a5fa,#f59e0b)}.eng-force-meta{font-size:12px;margin-top:5px}.eng-force-meta span{float:right;color:#94a3b8}.eng-condition{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0;font-size:11px;color:#cbd5e1}.eng-army{border-top:1px solid #334155;padding:7px 0;display:flex;flex-direction:column;gap:3px}.eng-army span{font-size:11px;color:#94a3b8}
-      @media(max-width:600px) and (orientation:portrait){.eng-sides{grid-template-columns:1fr}.eng-stage{padding:10px}.eng-stage .force{font-size:25px}} .engagement-modal .act{min-height:40px}.eng-force-meta{display:flex;flex-wrap:wrap;gap:3px}.eng-force-meta span{float:none}
-    </style><div class="card engagement-modal"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : battleView.domain==='trench'?'TRENCH BATTLE · LV '+Math.min(3,st.territories[engagement.territoryId]?.fieldWorks?.trenches||0):'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
-      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)} fighting</div>
-      ${phaseRail}
-      <div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>
-      <section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top"><span>BLUE · ATTACKER / RED · DEFENDER</span><div class="acts"><button class="act sm" data-engage-visual="regiments" aria-pressed="true">REGIMENTS</button><button class="act sm" data-engage-visual="symbols" aria-pressed="false">SYMBOLS</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div><div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">Select a formation to inspect its recorded stacks. Strength share, not territory control.</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:13px;color:#f3d8a0"><div>Attacker losses · ${Math.max(0,attacker.deployed-attacker.remaining).toLocaleString()}</div><div>Defender losses · ${Math.max(0,defender.deployed-defender.remaining).toLocaleString()}</div></div>
-      <div class="eng-sides">${renderSide(attacker, 'ATTACKER')}${renderSide(defender, 'DEFENDER')}</div>
-      ${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}
-      ${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}
-      <div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
+
+    const share=Math.max(0,Math.min(100,battleView.share));
+    const pressure='<div class="deck-pressure"><span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span></div>';
+    const deckBtn=(label,key)=>'<button type="button" class="act sm" data-deck-panel="'+key+'">'+label+'</button>';
+    const compactSide=(data,label,key)=>{
+      const gp=st.greatPeople?.[data.armies[0]?.generalId],snapshot=battleView.lab.state.armies['lab-'+key],units=Object.entries(snapshot?.units||{}).filter(([,n])=>n>0);
+      const preview=units.slice(0,2).map(([id,n])=>'<div class="deck-unit"><img src="'+esc(unitCardArt(UNIT_BY_ID[id],data.civ,null))+'" alt=""><span>'+esc(UNIT_BY_ID[id]?.name||id)+'</span><b>'+n+'</b></div>').join('');
+      return '<aside class="eng-side deck-'+key+'"><div class="eng-side-head '+(gp?'deck-has-portrait':'')+'">'+(gp?'<img class="deck-portrait" src="'+esc(portraitArt(gp,data.civ))+'" alt="">':'')+'<span>'+label+'</span><b class="flag-inline">'+(data.civ?flagSvg(data.civ,'sm'):'')+esc(data.name)+'</b><small class="deck-commander">'+esc(gp?.name||'No commander')+'</small></div><div class="eng-forcebar"><i style="width:'+data.pct+'%"></i></div><div class="eng-force-meta"><b>'+data.remaining.toLocaleString()+'</b> / '+data.deployed.toLocaleString()+' '+(engagement.naval?'crew':'soldiers')+'</div><div class="deck-loss">LOSSES · '+Math.max(0,data.deployed-data.remaining).toLocaleString()+'</div><div class="eng-condition"><span>Spirit <b>'+data.resolve+'</b></span><span>Morale <b>'+data.morale+'</b></span><span>Fatigue <b>'+data.fatigue+'</b></span><span>Supply <b>'+data.supply+'/'+data.armies.length+'</b></span></div><div class="deck-roster-summary">'+data.armies.length+' formations · '+units.reduce((n,[,count])=>n+count,0)+' stacks</div><div class="deck-unit-preview">'+preview+'</div>'+deckBtn('FORCES','forces')+'</aside>';
+    };
+    const forceRecords=[attacker,defender].map(data=>'<section class="deck-force-record"><h3>'+esc(data.name)+'</h3>'+data.roster+'</section>').join('');
+    const m=document.createElement('div');m.className='modal hoe-battle-overlay';
+    m.innerHTML=`<div class="card engagement-modal hoe-combat-deck" data-era="${esc(battleView.lab.era)}" data-domain="${battleView.domain}"><header class="deck-header"><div class="deck-title"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : battleView.domain==='trench'?'TRENCH BATTLE · LV '+Math.min(3,st.territories[engagement.territoryId]?.fieldWorks?.trenches||0):'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
+      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)} fighting</div></div><button class="act sm" data-engage-close>CLOSE</button></header>${phaseRail}<main class="deck-main">${compactSide(attacker,"ATTACKER","blue")}<section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top"><span>BLUE · ATTACKER / RED · DEFENDER</span><div class="acts"><button class="act sm" data-engage-visual="regiments" aria-pressed="true">REGIMENTS</button><button class="act sm" data-engage-visual="symbols" aria-pressed="false">SYMBOLS</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div>${pressure}<div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">Tap a formation · strength share</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>${compactSide(defender,"DEFENDER","red")}</main><footer class="deck-footer">${deckBtn(engagement.naval?"FLEET ORDERS":"TACTICS","orders")}${deckBtn("FORCES","forces")}${deckBtn("BATTLE LOG","records")}<button class="act primary deck-advance" data-engage-advance>REVIEW NEXT TURN</button></footer><section class="deck-drawer" role="dialog" aria-label="Battle details" hidden><header class="deck-drawer-head"><b data-deck-title>BATTLE ORDERS</b>${deckBtn("CLOSE","close")}</header><div class="deck-drawer-body"><div data-deck-pane="orders" hidden>${optionHelp('Battle commands', 'Each completed turn advances one combat round. Contested battles continue until collapse, morale failure, withdrawal or peace. Direct orders override delegation. Observe retains standing orders without prompts.')}${optionHelp(nextPhase.name, nextPhase.text)}<div class="sec">COMMAND YOUR FORCES</div><div class="acts">${attacker.own.concat(defender.own).map(army => `<button class="act primary" data-engage-manage="${army.id}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('') || '<p class="note">No player-controlled army is part of this engagement.</p>'}</div>
       ${engagement.naval?'<div class="sec">FLEET ORDERS FOR THE NEXT ROUND</div>':'<div class="sec">ORDERS FOR THE NEXT COMBAT ROUND</div>'}
       ${engagement.naval?'<p class="note">Set naval tactics below. Land battle plans do not apply at sea.</p>':attacker.own.concat(defender.own).map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><span class="note">${esc(engagementControlOf(st,army).toUpperCase())} · Standing plan: ${esc(BATTLE_PLANS[army.battlePlan]?.requires && !knows(st, pid, BATTLE_PLANS[army.battlePlan].requires) ? 'Standard' : BATTLE_PLANS[army.battlePlan]?.name || 'Standard')}</span><div class="acts">${Object.values(BATTLE_PLANS).filter(plan=>!plan.requires||knows(st,pid,plan.requires)).map(plan => `<span class="tactic-action"><button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" data-engage-plan="${army.id}" data-plan="${plan.id}" ${plan.requires && !knows(st, pid, plan.requires) ? 'disabled' : ''}>${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc)}</span>`).join('')}</div></div>`).join('') || '<p class="note">No player-controlled force can receive orders in this engagement.</p>'}
-      <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
-      <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
-    </div>`;
-
-    // Full-screen command deck: preserve the existing real campaign actions, moving
-    // detailed controls and records into tap-open drawers rather than a scrolling page.
-    m.classList.add('hoe-battle-overlay');
-    const deck=m.querySelector('.engagement-modal');
-    deck.classList.add('hoe-combat-deck');deck.dataset.era=battleView.lab.era;deck.dataset.domain=battleView.domain;
-    const node=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
-    const deckBtn=(label,key)=>{const b=node('button','act sm');b.type='button';b.textContent=label;b.dataset.deckPanel=key;return b;};
-    const oldSides=deck.querySelector('.eng-sides'),oldLoss=oldSides.previousElementSibling;
-    const sides=Array.from(oldSides.children);
-    const top=node('header','deck-header'),title=deck.querySelector('h2'),roundText=deck.querySelector('.yr');
-    const titleBox=node('div','deck-title');titleBox.append(title,roundText);top.append(titleBox);
-    const closeBtn=node('button','act sm');closeBtn.textContent='CLOSE';closeBtn.dataset.engageClose='';top.append(closeBtn);
-    const phaseRow=deck.querySelector('.eng-phase-rail'),brief=deck.querySelector('.eng-phase-brief');
-    const theater=deck.querySelector('.campaign-bc06');
-    const pressure=node('div','deck-pressure');
-    const share=Math.max(0,Math.min(100,battleView.share));
-    pressure.innerHTML='<span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span>';
-    theater.insertBefore(pressure,theater.querySelector('[data-engage-overhead]'));
-    const formationHint=theater.querySelector('[data-engage-formation]');formationHint.textContent='Tap a formation · strength share';
-    const records=node('div','deck-pane');records.dataset.deckPane='records';records.append(brief,oldLoss);
-    const orders=node('div','deck-pane');orders.dataset.deckPane='orders';
-    const units=node('div','deck-pane');units.dataset.deckPane='forces';
-    [attacker,defender].forEach((data,i)=>{
-      const sideNode=sides[i];sideNode.classList.add(i?'deck-red':'deck-blue');
-      const gp=st.greatPeople?.[data.armies[0]?.generalId],sideHead=sideNode.querySelector('.eng-side-head');
-      if(gp){const photo=node('img','deck-portrait');photo.src=portraitArt(gp,data.civ);photo.alt=gp.name;sideHead.prepend(photo);const n=node('small','deck-commander');n.textContent=gp.name;sideHead.append(n);}
-      const losses=node('div','deck-loss');losses.textContent='LOSSES · '+Math.max(0,data.deployed-data.remaining).toLocaleString();sideNode.append(losses);
-      const section=node('section','deck-force-record');const label=node('h3');label.textContent=data.name;section.append(label);
-      sideNode.querySelectorAll('.eng-army').forEach(el=>section.append(el));
-      const summary=node('div','deck-roster-summary');summary.textContent=data.armies.length+' formations · '+data.armies.reduce((n,a)=>n+unitCount(a.units),0)+' stacks';sideNode.append(summary,deckBtn('FORCES','forces'));units.append(section);
-    });
-    const grid=node('main','deck-main');grid.append(sides[0],theater,sides[1]);oldSides.remove();
-    const advanceBtn=deck.querySelector('[data-engage-advance]');advanceBtn.classList.add('deck-advance');
-    const bottom=node('footer','deck-footer');bottom.append(deckBtn(engagement.naval?'FLEET ORDERS':'TACTICS','orders'),deckBtn('FORCES','forces'),deckBtn('BATTLE LOG','records'),advanceBtn);
-    deck.querySelector('[data-engage-close]')?.remove();
-    for(const child of Array.from(deck.children)){if(child.matches('details')&&!child.classList.contains('eng-plan-row'))records.append(child);else orders.append(child);}
-    const drawer=node('section','deck-drawer');drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-label','Battle details');
-    const drawerHead=node('header','deck-drawer-head');const drawerTitle=node('b');drawerHead.append(drawerTitle,deckBtn('CLOSE','close'));
-    const drawerBody=node('div','deck-drawer-body');drawerBody.append(orders,units,records);drawer.append(drawerHead,drawerBody);
-    deck.append(top,phaseRow,grid,bottom,drawer);
-    const showDeckPane=key=>{drawer.hidden=key==='close';deck.dataset.openPane=drawer.hidden?'':key;drawerTitle.textContent=key==='orders'?'BATTLE ORDERS':key==='forces'?'FORCE RECORDS':'BATTLE RECORD';drawerBody.querySelectorAll('[data-deck-pane]').forEach(el=>el.hidden=el.dataset.deckPane!==key);};
-    m.addEventListener('click',event=>{const b=event.target.closest('[data-deck-panel]');if(b)showDeckPane(b.dataset.deckPanel);});
-
+      <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}<div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button></div></div><div data-deck-pane="forces" hidden>${forceRecords}</div><div data-deck-pane="records" hidden><div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}</div></div></section></div>`;
+    const showDeckPane=key=>{
+      const deck=m.querySelector('.hoe-combat-deck'),drawer=deck.querySelector('.deck-drawer');
+      drawer.hidden=key==='close';deck.dataset.openPane=drawer.hidden?'':key;
+      drawer.querySelector('[data-deck-title]').textContent=key==='orders'?'BATTLE ORDERS':key==='forces'?'FORCE RECORDS':'BATTLE RECORD';
+      drawer.querySelectorAll('[data-deck-pane]').forEach(el=>el.hidden=el.dataset.deckPane!==key);
+    };
+    m.addEventListener('click',event=>{const btn=event.target.closest('[data-deck-panel]');if(btn)showDeckPane(btn.dataset.deckPanel);});
+    if(animate)this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});
     // Changing a standing order must not throw the player back to the top.
     const reopenAtCurrentPosition = () => {
       const panel = m.querySelector('.engagement-modal');
@@ -3435,7 +3392,7 @@ export class GameUI {
       if(openPane)next.querySelector('[data-deck-panel="'+openPane+'"]')?.click();
       const nextDrawer=next.querySelector('.deck-drawer-body');if(nextDrawer)nextDrawer.scrollTop=scrollTop;
     };
-    const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');};
+    const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');detail.title=detail.textContent;};
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
     m.addEventListener('click', e => {
       const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]');

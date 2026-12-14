@@ -9,11 +9,11 @@ for(const domain of ['land','naval','trench','siege','air','orbital']){
  const lab=createBattleLab({domain,era:domain==='orbital'?'future':'industrial'});let markup='';
  const u=Object.create(GameUI.prototype);Object.assign(u,{s:{state:lab.state,playerId:lab.playerId,pending:[],commitImmediate:fn=>fn(lab.state)},root:{append(el){markup=el.innerHTML}},prefs:{motion:false},setPlay(){},playCue(){},shakeMap(){},toast(){}});
  assert.equal(lab.state.battleLabPrecisionAir,undefined);
- if(lab.key){u.openEngagementModal(lab.key);assert.match(markup,/engagement-modal/);assert.match(markup,/hoe-tactical-visual/);}
+ if(lab.key){u.openEngagementModal(lab.key);assert.match(markup,/engagement-modal/);assert.match(markup,/hoe-combat-deck/);assert.match(markup,/ov-map/);assert.match(markup,/data-deck-panel="orders"/);assert.match(markup,/data-engage-advance/);}
  stepBattleLab(lab);assert.equal(lab.state.turn,1);
  if(lab.key){u.openEngagementModal(lab.key);assert.match(markup,/Round 1/);}
  else if(domain==='siege'){markup=siegeBox(lab.state,lab.state.cities[lab.target],lab.state.territories[lab.target]);assert.match(markup,/BESIEGED/);}
- else{u.onSheetClick({target:{closest:()=>({dataset:{a:'domain-report',domain,idx:'0'}})}});assert.match(markup,/hoe-event-modal/);assert.match(markup,/combat power/);}
+ else{u.onSheetClick({target:{closest:()=>({dataset:{a:'domain-report',domain,idx:'0'}})}});assert.match(markup,/deck-domain-report/);assert.match(markup,/COMBAT POWER/);}
  console.log(domain+' PASS: production renderer '+markup.length+' characters');
 }
 const ui=readFileSync(new URL('../honor-of-empires/web/src/lab/battle_lab_ui.js',import.meta.url),'utf8');assert.match(ui,/GameUI/);assert.doesNotMatch(ui,/createCommandScreen|battle_overhead/);

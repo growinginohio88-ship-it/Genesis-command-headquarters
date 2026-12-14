@@ -52,3 +52,17 @@ test('BC06 old saves without formation records remain viewable without invented 
  assert.match(html,/Stand-off Fire/);
  assert.ok(!html.includes('class="ov-marching"'));
 });
+
+test('assigned fronts and built defender trenches are rendered only from the real campaign state',()=>{
+ const lab=createBattleLab({era:'industrial',domain:'land',seed:104}),s=lab.state,e=s.activeEngagements[lab.key],a=s.armies['lab-blue'],d=s.armies['lab-red'];
+ const draw=()=>renderCampaignBattle(campaignBattleView(s,e,[a],[d],lab.playerId));
+ assert.doesNotMatch(draw(),/ov-assigned-front/);
+ s.fronts.test={owner:lab.enemyId,line:[lab.target],armies:[d.id]};
+ assert.match(draw(),/ov-assigned-front/);
+ s.territories[lab.target].fieldWorks={trenches:2};
+ const view=campaignBattleView(s,e,[a],[d],lab.playerId);
+ assert.equal(view.domain,'trench');
+ assert.match(renderCampaignBattle(view),/stroke="#c2ac83"/);
+ delete s.fronts.test;delete s.territories[lab.target].fieldWorks;
+ assert.doesNotMatch(draw(),/ov-assigned-front/);
+});
