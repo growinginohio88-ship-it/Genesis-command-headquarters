@@ -31,3 +31,6 @@ scoring tests (`tests/`), photo accuracy harness (`tools/`), docs. `source/` is 
 - Existing flow, scoring, camera, journal and offline architecture retained. No new payment SDK or advertisements.
 - Paid-download launch price approved by CEO: USD 1.99; actual pricing and payment onboarding remain in Play Console.
 - Requires new CI result, visual approval on real devices, release signing and remaining compliance gates before publishing. Reference photo rights remain open; no accuracy claim has been validated.
+
+## v3.7.1 startup compatibility hotfix
+CEO reported an issue on launch of v3.7.0; no device trace was supplied. Remove newly introduced native window/darkening API calls, restore v3.6-style insets, retain light theme and approved icon, and load start URL if WebView restoration returns null. Pending CI and physical-device confirmation; root cause not yet proven.

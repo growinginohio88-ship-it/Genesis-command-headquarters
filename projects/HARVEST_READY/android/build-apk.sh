@@ -17,8 +17,8 @@ ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-36/android.jar"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 PKG=com.genesisentertainment.harvestready
-VERSION_CODE=370
-VERSION_NAME=3.7.0
+VERSION_CODE=371
+VERSION_NAME=3.7.1
 OUT=build/manual
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/stage"
