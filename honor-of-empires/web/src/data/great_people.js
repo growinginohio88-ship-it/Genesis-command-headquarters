@@ -1,3 +1,4 @@
+import { LEGEND_MANIFEST } from './legend_manifest.js';
 /**
  * R02 — Great People talent pool, careers and identity data (Claude, 5 Dec 2026).
  *
@@ -128,6 +129,10 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').rep
 export const HISTORICAL_TRAIT_BY_NAME = (() => {
   const out = new Map();
   for (const [trait, list] of Object.entries(T)) for (const n of list.split('|')) if (n && !out.has(norm(n))) out.set(norm(n), trait);
+  for(const row of LEGEND_MANIFEST){
+    const key=norm(row.name);
+    if(row.trait&&(row.traitBasis.startsWith('editorial')||!out.has(key)))out.set(key,row.trait);
+  }
   return out;
 })();
 export const normalizeFigureName = norm;

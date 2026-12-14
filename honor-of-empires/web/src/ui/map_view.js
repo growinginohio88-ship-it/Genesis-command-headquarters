@@ -1402,7 +1402,7 @@ export class MapView {
     const list = armyStatuses(st, a), bs = 15;
     list.forEach((q, i) => this.drawStatus(ctx, q, b.x - b.r - bs * 0.8, b.y - b.r * 0.4 + i * (bs + 2), bs, a.territoryId));
   }
-  drawCommander(ctx,civ,gp,x,y,h){if(!gp?.alive)return;const key=portraitArt(gp,civ);let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src=key;commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
+  drawCommander(ctx,civ,gp,x,y,h){if(!gp?.alive)return;const key=portraitArt(gp,civ);let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src=key;commanderCache.set(key,img);while(commanderCache.size>64)commanderCache.delete(commanderCache.keys().next().value);}else{commanderCache.delete(key);commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
   drawPhase101Flag(ctx,civ,x,y){
     const markup=flagSvg(civ,'sm'); if(!markup)return;
     let img=phase101FlagCache.get(markup);

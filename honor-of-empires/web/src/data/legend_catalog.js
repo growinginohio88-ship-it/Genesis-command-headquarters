@@ -20,7 +20,7 @@ export const canonicalLegendName=name=>legendFor(name)?.name||name;
 export const legendKey=name=>norm(canonicalLegendName(name));
 export function legendTrait(row){
  if(!row)return null;
- const explicit=row.traitBasis==='editorial_override'?row.trait:null;
+ const explicit=row.traitBasis?.startsWith('editorial')?row.trait:null;
  const historical=HISTORICAL_TRAIT_BY_NAME.get(norm(row.name));
  const trait=explicit||historical||row.trait;
  return TRACK_OF_TRAIT[trait]?trait:null;

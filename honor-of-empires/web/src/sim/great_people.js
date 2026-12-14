@@ -123,7 +123,7 @@ function pruneLegends(state,civId) {
  const T=talentOf(state,civId);
  for(const [serial,name] of Object.entries(T.legends)){
    const row=legendFor(name);
-   if(!legendEraEligible(row,eraIdOf(state,civId))){delete T.legends[serial];continue;}
+   if(!T.pool.includes(Number(serial))||!legendEraEligible(row,eraIdOf(state,civId))||state.recruitedLegendIds?.[row?.id]){delete T.legends[serial];continue;}
    T.legends[serial]=row.name;
  }
 }
@@ -462,7 +462,7 @@ export function recordLegacy(state, gp) {
   if (!gp || !(gp.historical || careerTier(gp) >= 4 || (gp.stats?.wins || 0) >= 5)) return;
   state.gpLegacy ??= {};
   const list = state.gpLegacy[gp.civId] ??= [];
-  list.push({ id: gp.id, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
+  list.push({ id: gp.id, portraitId:gp.portraitId, legendId:gp.legendId, portraitName:gp.portraitName, portraitEra:gp.portraitEra, portraitPresentation:gp.portraitPresentation, portraitCultureGroup:gp.portraitCultureGroup, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
   if (list.length > 60) list.splice(0, list.length - 60);
 }
 
