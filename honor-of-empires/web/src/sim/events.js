@@ -9,6 +9,9 @@ import { canLearn, learnTech } from './tech.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
 import { pairKey } from './util.js';
+import { validateOrder, applyOrder, orderCost, pay } from './orders.js';
+import { canForgeClaim, startForge, forgeCost } from './claims.js';
+import { terr } from './world.js';
 
 export function ensureHistEvents(state) {
   if (!state.histEvents) state.histEvents = { pending: {}, seen: [], lastTurn: {}, activeMods: {} };
@@ -45,6 +48,20 @@ function treatyPartner(state, civId) {
   }).sort((a, b) => opinionOf(state, civId, b) - opinionOf(state, civId, a) || a.localeCompare(b))[0] || null;
 }
 
+// Only real adjacent provinces that pass the ordinary claim rules are eligible.
+function borderClaimTarget(state, civId) {
+  if (!(state.research?.[civId]?.known || []).includes('code_of_laws') || state.claimForge?.[civId]) return null;
+  const candidates = new Set();
+  for (const t of Object.values(state.territories || {})) if (t.owner === civId) for (const id of [...(terr(t.id)?.adj || []), ...(terr(t.id)?.sea || [])]) candidates.add(id);
+  return [...candidates].sort().find(id => {
+    const owner = state.territories?.[id]?.owner;
+    const rel = owner && state.diplomacy?.[pairKey(civId, owner)];
+    return owner && rel?.status === 'peace' && canForgeClaim(state, civId, id) === true;
+  }) || null;
+}
+
+function governmentOrder(civId, govId) { return { type: 'set_government', civId, govId }; }
+
 /** Why a choice cannot be taken right now, or null when it can. */
 export function choiceLockReason(state, civId, choice, enforceCosts = false, targetId = state.histEvents?.pending?.[civId]?.targetId) {
   const req = choice?.requires || {};
@@ -60,6 +77,17 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
     const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
     if (!target?.alive || target.isPlayer || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
     if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
+  }
+  if (choice?.government) {
+    const result = validateOrder(governmentOrder(civId, choice.government), state, []);
+    if (result !== true) return result;
+  }
+  if (choice?.forgeClaim) {
+    if (!targetId || state.territories?.[targetId]?.owner !== state.histEvents?.pending?.[civId]?.targetOwner && state.histEvents?.pending?.[civId]?.targetOwner) return 'The border dispute has changed';
+    const result = canForgeClaim(state, civId, targetId);
+    if (result !== true) return result;
+    const cost = forgeCost(state, civId).influence;
+    if ((r.influence || 0) < cost) return `Needs ${cost} influence`;
   }
   if (choice?.grantTech) {
     const tech = TECH_BY_ID[choice.grantTech];
@@ -80,13 +108,13 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
 }
 
 function pendingView(state, civId, ev, chainId, turn, targetId = null) {
-  const targetName = state.civilizations?.[targetId]?.displayName || 'the other realm';
+  const targetName = state.civilizations?.[targetId]?.displayName || state.cities?.[targetId]?.name || terr(targetId)?.name || 'the other realm';
   return {
-    id: ev.id, chainId, turn, ...(targetId ? { targetId } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? ev.text.replaceAll('{partner}', targetName) : ev.text,
+    id: ev.id, chainId, turn, ...(targetId ? { targetId, ...(ev.condition === 'claim_border' ? { targetOwner: state.territories?.[targetId]?.owner } : {}) } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? ev.text.replaceAll('{partner}', targetName) : ev.text,
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
-      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
@@ -147,6 +175,7 @@ function isInDebt(state, civId) {
 
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
+  if (event.condition === 'claim_border') return !!borderClaimTarget(state, civId);
   if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
   if (event.condition === 'stability_low') return (civ.stability ?? 60) < 40;
   if (event.condition === 'faith_divided') return hasDividedFaith(state, civId);
@@ -182,7 +211,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   if (E.pending[pid]) {
     const pending = E.pending[pid];
     const ev = EVENT_BY_ID[pending.id];
-    if (ev?.tree) E.pending[pid] = pendingView(state, pid, ev, pending.chainId, pending.turn, pending.targetId);
+    if (ev?.tree) E.pending[pid] = { ...pendingView(state, pid, ev, pending.chainId, pending.turn, pending.targetId), ...(pending.targetOwner ? { targetOwner: pending.targetOwner } : {}) };
     return;
   }
 
@@ -227,7 +256,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const total = candidates.reduce((n, ev) => n + (ev.weight || 1), 0);
   let roll = rng() * total, pick = candidates[candidates.length - 1];
   for (const ev of candidates) { roll -= ev.weight || 1; if (roll < 0) { pick = ev; break; } }
-  E.pending[pid] = pendingView(state, pid, pick, pick.id, state.turn + 1, pick.condition === 'treaty_partner' ? treatyPartner(state, pid) : null);
+  E.pending[pid] = pendingView(state, pid, pick, pick.id, state.turn + 1, pick.condition === 'treaty_partner' ? treatyPartner(state, pid) : pick.condition === 'claim_border' ? borderClaimTarget(state, pid) : null);
   E.lastTurn[pid] = state.turn;
   if (addNews) addNews({ kind: 'event', text: `Historical Event: ${pick.title} — ${pick.subtitle}.`, civIds: [pid], importance: 2, eventId: pick.id, eventTitle: pick.title, eventSubtitle: pick.subtitle, eventStage: 'triggered' });
 }
@@ -263,6 +292,11 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
+  if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });
+  if (ch.forgeClaim) {
+    pay(state, civId, forgeCost(state, civId));
+    startForge(state, civId, pend.targetId, addNews);
+  }
   if (ch.diplomacy) {
     const target = pend.targetId;
     const rel = state.diplomacy[pairKey(civId, target)];
