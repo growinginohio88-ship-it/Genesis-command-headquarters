@@ -5,6 +5,8 @@
  */
 import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
 import { wondersOf } from './wonders.js';
+import { canLearn, learnTech } from './tech.js';
+import { TECH_BY_ID } from '../data/rules.js';
 
 export function ensureHistEvents(state) {
   if (!state.histEvents) state.histEvents = { pending: {}, seen: [], lastTurn: {}, activeMods: {} };
@@ -41,6 +43,14 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false) {
   if (req.minInfluence && (r.influence || 0) < req.minInfluence) return `Needs ${req.minInfluence} influence`;
   if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
+  if (req.buildingWonder && !isBuildingWonder(state, civId)) return 'Needs a wonder under construction';
+  if (choice?.grantTech) {
+    const tech = TECH_BY_ID[choice.grantTech];
+    // Story rewards must use the normal unlock rules and cannot skip an era.
+    if (!tech || tech.breakthrough || tech.endgame || tech.repeatable || !canLearn(state, civId, tech.id)) {
+      return `Cannot learn ${tech?.name || 'this technology'} yet`;
+    }
+  }
   // Tree costs cannot be silently reduced to the available balance.
   // Standalone legacy events keep their original penalty semantics.
   if (enforceCosts) {
@@ -232,6 +242,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (inst.stability && civ) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
+  if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (inst.wonderBoost && state.wonders?.inProgress) {
     for (const list of Object.values(state.wonders.inProgress)) {
       for (const x of list) {
