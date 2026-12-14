@@ -590,7 +590,7 @@ export const EVENT_TREES = [
   // EV-01: contextual trees with actual research and construction outcomes.
   ...tree('tree_records', 'The First Written Records', 'ancient', [
     {
-      id: 'tree_records_tablets', minTurn: 12, weight: 2, reqTech: 'mysticism',
+      id: 'tree_records_tablets', aiLocal: true, minTurn: 12, weight: 2, reqTech: 'mysticism',
       title: 'Marks on Clay', subtitle: 'The Birth of Writing',
       text: 'Storehouse keepers need a way to record grain, debts and trade. A group of scribes proposes a system of signs that can preserve words.',
       history: 'Early writing in Mesopotamia developed in part from record-keeping for goods and administration.',
@@ -602,7 +602,7 @@ export const EVENT_TREES = [
       ],
     },
     {
-      id: 'tree_records_access', chainOnly: true,
+      id: 'tree_records_access', aiLocal: true, chainOnly: true,
       title: 'Who May Read?', subtitle: 'Knowledge and Power',
       text: 'Merchants and families petition to learn from the scribes. Officials fear losing their privileged position.',
       history: 'Literacy in many early states was largely restricted to specialists, officials and religious institutions.',
@@ -615,7 +615,7 @@ export const EVENT_TREES = [
   ]),
   ...tree('tree_monuments', 'The Master Builders', 'ancient', [
     {
-      id: 'tree_monuments_craft', minTurn: 12, weight: 2, condition: 'building_wonder', reqTech: 'masonry',
+      id: 'tree_monuments_craft', aiLocal: true, minTurn: 12, weight: 2, condition: 'building_wonder', reqTech: 'masonry',
       title: 'A Monument for the Ages', subtitle: 'The Builders Petition',
       text: 'The builders of your great monument need supplies and skilled hands. Their overseers promise faster work if you fund them.',
       history: 'Early monumental buildings depended on organized labor, supplies and specialized crafts.',
@@ -626,7 +626,7 @@ export const EVENT_TREES = [
       ],
     },
     {
-      id: 'tree_monuments_legacy', chainOnly: true,
+      id: 'tree_monuments_legacy', aiLocal: true, chainOnly: true,
       title: 'The Builders’ Legacy', subtitle: 'Skills Beyond the Monument',
       text: 'The craftsmen ask to pass their skills to local apprentices. Their methods could benefit ordinary builders.',
       history: 'Large building projects supported specialist crafts and the transmission of practical skills.',
@@ -639,7 +639,7 @@ export const EVENT_TREES = [
   ]),
   ...tree('tree_print', 'The Printed Word', 'renaissance', [
     {
-      id: 'tree_print_pamphlets', minTurn: 10, weight: 2, reqTech: 'printing_press',
+      id: 'tree_print_pamphlets', aiLocal: true, minTurn: 10, weight: 2, reqTech: 'printing_press',
       title: 'A Thousand Voices', subtitle: 'The Printing Revolution',
       text: 'Printed books and pamphlets spread rapidly. Scholars celebrate, but officials fear criticism and false rumors.',
       history: 'Printing helped spread religious debates, scientific knowledge and political arguments throughout early modern Europe.',
@@ -651,7 +651,7 @@ export const EVENT_TREES = [
       ],
     },
     {
-      id: 'tree_print_debate', chainOnly: true,
+      id: 'tree_print_debate', aiLocal: true, chainOnly: true,
       title: 'The Scholars Assemble', subtitle: 'A New Public Debate',
       text: 'Scholars call for a public forum where observations and discoveries can be tested and discussed.',
       history: 'Scientific societies and printed publications helped researchers exchange and examine new ideas.',
@@ -660,6 +660,33 @@ export const EVENT_TREES = [
         { label: 'Found an Open Academy', note: 'Costs 60 gold. +20% research for 20 turns.', requires: { flags: ['print_open'], lockedNote: 'Needs independent printing' }, instant: { gold: -60 }, mod: { turns: 20, effects: { researchPct: 20 } }, setFlags: ['print_academy'] },
         { label: 'Support a Royal Society', note: 'Costs 35 gold. +12% research for 15 turns.', historical: true, instant: { gold: -35 }, mod: { turns: 15, effects: { researchPct: 12 } } },
         { label: 'Let Local Guilds Decide', note: '+10% trade for 12 turns.', mod: { turns: 12, effects: { tradePct: 10 } } },
+      ],
+    },
+  ]),
+
+  ...tree('tree_border_treaty', 'A Treaty Between Neighbours', 'bronze', [
+    {
+      id: 'tree_border_envoys', minTurn: 12, weight: 2, aiLocal: true, reqTech: 'currency', condition: 'treaty_partner',
+      title: 'Envoys at the Gate', subtitle: 'A Chance for Peace',
+      text: 'Delegates from {partner} arrive to discuss safer trade and mutual protection. Your council must decide how far to trust them.',
+      history: 'Bronze Age states exchanged envoys, gifts and written agreements to maintain diplomatic ties.',
+      whatIf: 'Could old competitors build a lasting partnership?',
+      choices: [
+        { label: 'Exchange Gifts and Promises', note: 'Costs 25 gold. Both realms gain 20 opinion toward each other.', instant: { gold: -25 }, diplomacy: { opinion: 20 }, setFlags: ['border_treaty_goodwill'], next: 'tree_border_pact', delay: 5, historical: true },
+        { label: 'Keep Talks Informal', note: '+4 stability. No commitment.', instant: { stability: 4 }, next: 'tree_border_pact', delay: 5 },
+        { label: 'Dismiss the Envoys', note: '+10 influence. Both realms lose 10 opinion.', instant: { influence: 10 }, diplomacy: { opinion: -10 } },
+      ],
+    },
+    {
+      id: 'tree_border_pact', chainOnly: true, aiLocal: true,
+      title: 'A Pact of Protection', subtitle: 'From Words to Action',
+      text: 'The council reviews its earlier talks with {partner}. A formal alliance is possible if both sides still have enough shared interests.',
+      history: 'Diplomatic treaties in the ancient Near East sometimes included promises of mutual assistance.',
+      whatIf: 'Would mutual protection be worth the obligations?',
+      choices: [
+        { label: 'Ratify a Defensive Alliance', note: 'Costs 15 influence. Forms a real alliance with {partner}, if they qualify and consent.', requires: { flags: ['border_treaty_goodwill'], lockedNote: 'Needs earlier diplomatic goodwill' }, instant: { influence: -15 }, diplomacy: { alliance: true, opinion: 10 }, setFlags: ['border_treaty_allied'], historical: true },
+        { label: 'Keep Friendly Relations', note: '+10 mutual opinion with {partner}. No alliance.', diplomacy: { opinion: 10 } },
+        { label: 'Remain Independent', note: '+5 stability. No new obligation.', instant: { stability: 5 } },
       ],
     },
   ]),
