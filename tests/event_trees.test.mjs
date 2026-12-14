@@ -158,3 +158,30 @@ test('every tree node has at least one affordable unconditional route at zero re
     assert.ok(ev.choices.some(c => !c.requires && !choiceLockReason(s, 'p', c, true)), ev.id);
   }
 });
+
+
+test('writing tree grants real Writing only when normal requirements are met', () => {
+  const s = state('ancient', 30, { gold: 45 });
+  const ev = EVENT_BY_ID.tree_records_tablets;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(s.resources.p.gold, 45);
+  s.research.p.known.push('mysticism');
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.ok(s.research.p.known.includes('writing'));
+  assert.equal(s.resources.p.gold, 0);
+  assert.equal(s.civilizations.p.eraId, 'ancient');
+});
+
+test('monument event speeds only the realm’s own active wonder projects', () => {
+  const s = state('ancient', 30, { gold: 35, food: 25 });
+  const ev = EVENT_BY_ID.tree_monuments_craft;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  s.wonders.inProgress = { monument: [{ civId: 'p', turnsLeft: 2 }, { civId: 'rival', turnsLeft: 6 }] };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.wonders.inProgress.monument[0].turnsLeft, 1);
+  assert.equal(s.wonders.inProgress.monument[1].turnsLeft, 6);
+  assert.equal(s.resources.p.gold, 0);
+  assert.equal(s.resources.p.food, 0);
+});
