@@ -25,12 +25,65 @@ export function ensureHistEvents(state) {
   if (!state.histEvents.paths) state.histEvents.paths = {};
   if (!state.histEvents.eraEntry) state.histEvents.eraEntry = {};
   if (!state.histEvents.turningPoints) state.histEvents.turningPoints = {};
+  if (!state.histEvents.worldConflicts) state.histEvents.worldConflicts = { active: [], history: [], next: 1 };
   return state.histEvents;
 }
 
 /** Story flags a civ has set through event-tree choices (flag → turn set). */
 export function eventFlags(state, civId) {
   return state.histEvents?.flags?.[civId] || {};
+}
+
+/** Observe real, connected wars among industrial-or-later major nations.
+ * A shared record describes the conflict; it never creates declarations of war.
+ * Overlapping groups inherit one record deterministically; merged records close.
+ */
+export function observeWorldConflicts(state, addNews) {
+  const W = ensureHistEvents(state).worldConflicts;
+  W.active ??= []; W.history ??= []; W.next ??= 1;
+  const eligible = id => {
+    const civ = state.civilizations?.[id];
+    return civ?.alive && !civ.isTribe && ['industrial','modern','future'].includes(civ.eraId);
+  };
+  const graph = new Map();
+  for (const [key, rel] of Object.entries(state.diplomacy || {})) {
+    if (rel.status !== 'war') continue;
+    const [a,b] = key.split('|');
+    if (a === b || !eligible(a) || !eligible(b)) continue;
+    if (!graph.has(a)) graph.set(a,new Set());
+    if (!graph.has(b)) graph.set(b,new Set());
+    graph.get(a).add(b); graph.get(b).add(a);
+  }
+  const seen = new Set(), groups = [];
+  for (const id of [...graph.keys()].sort()) {
+    if (seen.has(id)) continue;
+    const group = [], queue = [id]; seen.add(id);
+    while (queue.length) {
+      const n = queue.pop(); group.push(n);
+      for (const other of graph.get(n)) if (!seen.has(other)) { seen.add(other); queue.push(other); }
+    }
+    if (group.length >= 4) groups.push(group.sort());
+  }
+  const old = W.active, used = new Set(), active = [];
+  for (const participants of groups) {
+    const overlap = x => x.participants.filter(id => participants.includes(id)).length;
+    const previous = old.filter(x => !used.has(x.id) && overlap(x) >= 2)
+      .sort((a,b) => overlap(b)-overlap(a) || a.id-b.id)[0];
+    if (previous) {
+      used.add(previous.id);
+      active.push({ ...previous, participants, allParticipants: [...new Set([...(previous.allParticipants || previous.participants), ...participants])].sort() });
+    } else {
+      const record = { id: W.next++, started: state.turn, participants, allParticipants: [...participants] };
+      active.push(record);
+      addNews?.({ kind: 'event', text: 'A regional war has grown into a multi-nation conflict.', civIds: participants, importance: 3, public: true });
+    }
+  }
+  for (const record of old) if (!used.has(record.id)) {
+    W.history.push({ ...record, ended: state.turn });
+    addNews?.({ kind: 'event', text: 'A major multi-nation conflict is no longer active at its former scale.', civIds: record.allParticipants || record.participants, importance: 2, public: true });
+  }
+  W.active = active;
+  return W;
 }
 
 function flagsMatch(flags, cond = {}) {
@@ -79,6 +132,7 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
   if (req.minGold && (r.gold || 0) < req.minGold) return `Needs ${req.minGold} gold`;
   if (req.minInfluence && (r.influence || 0) < req.minInfluence) return `Needs ${req.minInfluence} influence`;
   if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
+  if (req.worldConflict && !state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId))) return 'Requires an active multi-nation conflict';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
   if (req.buildingWonder && !isBuildingWonder(state, civId)) return 'Needs a wonder under construction';
   if (choice?.diplomacy) {
@@ -193,6 +247,7 @@ function isInDebt(state, civId) {
 
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
+  if (event.condition === 'world_conflict') return !!state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId));
   if (event.condition === 'claim_border') return !!borderClaimTarget(state, civId);
   if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
   if (event.condition === 'stability_low') return (civ.stability ?? 60) < 40;
@@ -207,6 +262,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
   if (mode === 'Off') return;
   const E = ensureHistEvents(state);
+  observeWorldConflicts(state, addNews);
   advanceAiHistoricalEvents(state, addNews);
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
