@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/event_trees.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
-import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle, observeWorldConflicts } from '../honor-of-empires/web/src/sim/events.js';
+import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle, observeWorldConflicts, eventEffects } from '../honor-of-empires/web/src/sim/events.js';
 import { ERAS, TECH_BY_ID, GOVERNMENT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { claimsTurn, claimOn, forgeCost } from '../honor-of-empires/web/src/sim/claims.js';
@@ -468,4 +468,26 @@ test('all event cards resolve a free route and cannot be resolved twice', () => 
     assert.equal(applyEventChoice(s,'p',n.id,i,null),false,n.id);
     assert.equal(s.histEvents.pending.p,undefined,n.id);
   }
+});
+
+
+test('event bonus overlap stays bounded and expired effects disappear', () => {
+  const s=state('industrial',60);
+  s.histEvents.activeMods.p=[{until:80,effects:{researchPct:40}},{until:80,effects:{researchPct:35}},{until:60,effects:{goldPct:50}}];
+  assert.equal(eventEffects(s,'p').researchPct,60);
+  assert.equal(eventEffects(s,'p').goldPct,undefined);
+  s.turn=80;
+  assert.deepEqual(eventEffects(s,'p'),{});
+});
+test('invalid choice indexes cannot consume an event', () => {
+  const s=state('ancient');const ev=EVENT_BY_ID.tree_h_obsidian_start;
+  s.histEvents.pending.p={id:ev.id,chainId:ev.id};
+  for(const idx of [-1,0.5,'0','__proto__',999])assert.equal(applyEventChoice(s,'p',ev.id,idx,null),false);
+  assert.equal(s.histEvents.pending.p.id,ev.id);
+});
+test('missing and outdated pending events do not block new era scheduling', () => {
+  const s=state('bronze',30);s.histEvents.pending.p={id:'tree_h_obsidian_start',chainId:'x'};
+  advanceHistoricalEvents(s,()=>0.99,null);assert.equal(s.histEvents.pending.p,undefined);
+  s.histEvents.pending.p={id:'removed-event',chainId:'x'};
+  advanceHistoricalEvents(s,()=>0.99,null);assert.equal(s.histEvents.pending.p,undefined);
 });
