@@ -118,3 +118,17 @@ These are in priority order. None are built yet beyond what is listed above.
 - Frontier petitions select an actual adjacent province and initiate the existing claim-forging process. They validate the target owner, peaceful relationship, technology, and full influence cost again at resolution.
 - Munich and the alternate 1930s branch now run in Industrial, gated by the Great War outcome. Modern starts no longer replay Munich; reconstruction or a peaceful alternate order leads to a conditional missile-crisis follow-up. Existing queued missile-crisis events remain readable by their original ID. This is era-level placement, not a guarantee of exact calendar years or actual global war simulation.
 - Added three more trees and regression cases for these mechanics. Global war state/participant coordination, exact historical calendar triggers, Great People effects, event artwork, and Android acceptance remain outstanding.
+
+
+## Future-era original space-opera expansion
+
+Six additional trees (18 event nodes, 44 choices) take thematic inspiration from familiar science fiction without using franchise characters, named factions, designs or dialogue:
+
+- The Solar Crown: emergency power, representation and a peacekeeping fellowship (imperial space opera).
+- The Wandering Convoy: refugee ships, civilian leadership and the Generation Ark (survival fleet stories).
+- The Red Sands Compact: Martian water rights, resource politics and real colony shield construction (desert-world political fiction).
+- Beyond the Inner Worlds: asteroid mining contracts, shipping rights and representation.
+- The Long Forecast: prediction, knowledge preservation and political uncertainty.
+- The Silent Relay: mysterious interstellar contact and responsible exploration.
+
+All roots require existing technologies; four also require arrived colonies. Space-project choices use the existing order cost, validation and execution paths. The convoy may start an actual Generation Ark project, and the Mars tree can commission actual colony defenses. Choices continue to have no-cost alternatives. The additional tests have been committed, but passing CI and device validation must be confirmed. Dedicated art remains a production requirement.
