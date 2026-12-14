@@ -103,6 +103,18 @@ export function artCulture(civ, territoryId) {
   return ART_CULTURE[c] || 'european';
 }
 
+/** Real-world art culture for page banners: like artCulture, but ignores the six founding-people
+ *  identities so a nation is matched by its actual culture (or its capital's land). */
+export function bannerCulture(civ) {
+  if (NEW_CULTURES.has(civ?.cultureId)) return civ.cultureId;
+  const geo = MAP.byId.get(civ?.capitalId);
+  let c = civ?.cultureId;
+  if (!c || c === 'player' || !ART_CULTURE[c]) c = geo?.cultureId;
+  if (geo && SLAVIC.has(geo.country)) return geo.terrain === 'arctic' ? 'circumpolar' : 'slavic';
+  if (c === 'oceanian' && geo) return OCEANIAN_BY_COUNTRY[geo.country] || (Math.abs(geo.lon ?? 0) > 110 || (geo.lat ?? 0) < -10 ? 'austronesian_pacific' : 'middle_eastern');
+  return ART_CULTURE[c] || '';
+}
+
 /* ---------- loading ---------- */
 /* D14 route decision: retain the legacy atlas route for legacy art-culture groups while the
  * six foundational peoples and eight expansion cultures use direct per-people files. One master

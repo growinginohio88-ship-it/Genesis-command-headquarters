@@ -59,7 +59,8 @@ try{
   const body=advisor.locator('img');
   await body.evaluate(img=>img.decode());
   const expected=await page.evaluate(async()=>{const {advisorAsset}=await import('./src/ui/advisor.js');return advisorAsset(window.__ui.player(),'body');});
-  assert.equal(await body.getAttribute('src'),expected);
+  // The advisor defringes the portrait into a PNG data URL; data-source keeps the original asset path.
+  assert.equal(await body.evaluate(img=>img.dataset.source||img.getAttribute('src')),expected);
   assert.equal(await body.evaluate(img=>img.naturalWidth),512);
   await page.screenshot({path:'opening-screens/'+tag+'-advisor-welcome.png'});
   if(era==='ancient'){

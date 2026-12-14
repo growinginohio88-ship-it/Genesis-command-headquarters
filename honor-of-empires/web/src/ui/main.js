@@ -362,6 +362,7 @@ async function launch(session, fresh) {
   const root = $('game'); root.hidden = false; root.innerHTML = '';
   game?.destroy();
   game = new GameUI(root, session, { storage, saveRepository: repository, prefs, onExitToMenu: exitToMenu, onLoadSlot: loadSlot });
+  import('./ui_v6.js').then(m => m.installV6(root)).catch(() => {});
   applyOrientation();
   root.classList.remove('opening-map');
   if (fresh) {

@@ -1,4 +1,5 @@
 import { phase102Assets } from './phase102_asset_index.js';
+import { cultureBannerKey } from './culture_banners.js';
 /** Original Phase 10.2 illustrated engravings. All vector source, no recycled imagery or human placeholders. */
 const eras=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 const colors=[['#26190f','#7c5632','#d9ae73','#f7e2b7'],['#27211c','#835a37','#db9e69','#fce0ac'],['#2b1b1c','#763f36','#d7a46a','#ffe5b4'],['#162a20','#48654f','#c9b176','#f4e5bd'],['#22263a','#505779','#d7ad71','#f9dfad'],['#222b2b','#5b6960','#b5bca6','#f1eed8'],['#112a40','#416477','#a4c7d2','#e5f8f7'],['#0b2137','#245d7b','#8bdae8','#ebfcff']];
@@ -84,8 +85,10 @@ function productionArt(family,era,key){
  const rel=family+'/'+(era?era+'/':'')+key+'.webp';
  return phase102Assets.has(rel)?new URL('../assets/phase102/'+rel,import.meta.url).href:null;
 }
-export function phase102Banner(k,era,gov=''){
+export function phase102Banner(k,era,gov='',culture=''){
  const key=k==='council'&&gov?'council-'+gov:k;
+ const match=culture&&cultureBannerKey(k,era,culture);
+ if(match)return new URL('../assets/phase102/'+match+'.webp',import.meta.url).href;
  return productionArt('heroes',era,key)||fallbackBanner(k,era,gov);
 }
 export function phase102Header(k,era){
