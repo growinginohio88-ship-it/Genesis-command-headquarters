@@ -341,7 +341,7 @@ export function emblemSvg(entity, size = 'sm') {
 }
 
 export function portraitArt(gp, civ) {
-  if (!gp) return `${A}portraits/woodland_01.webp`;
+  if (!gp) return `${A}great_people/vacant.svg`;
   return forgedPortraitFor(gp, civ).src;
 }
 
