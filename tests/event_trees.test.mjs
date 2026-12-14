@@ -185,3 +185,53 @@ test('monument event speeds only the realm’s own active wonder projects', () =
   assert.equal(s.resources.p.gold, 0);
   assert.equal(s.resources.p.food, 0);
 });
+
+
+test('treaty event uses a persistent real partner and forms an eligible alliance', () => {
+  const s = state('bronze', 30);
+  s.civilizations.q = { id: 'q', alive: true, eraId: 'bronze', displayName: 'Partner' };
+  s.diplomacy['p|q'] = { status: 'peace', trade: true, opinion: 25 };
+  const ev = EVENT_BY_ID.tree_border_envoys;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, targetId: 'q', choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.diplomacy['p|q'].opinion, 45);
+  s.turn = 35;
+  advanceHistoricalEvents(s, () => 0.99, null);
+  assert.equal(s.histEvents.pending.p.targetId, 'q');
+  assert.match(s.histEvents.pending.p.text, /Partner/);
+  assert.equal(applyEventChoice(s, 'p', 'tree_border_pact', 0, null), true);
+  assert.equal(s.diplomacy['p|q'].status, 'alliance');
+  assert.equal(s.resources.p.influence, 185);
+});
+
+test('event treaty cannot force an alliance with a human or hostile realm', () => {
+  const s = state('bronze', 30);
+  s.civilizations.q = { id: 'q', alive: true, isPlayer: true, eraId: 'bronze' };
+  s.diplomacy['p|q'] = { status: 'peace', trade: true, opinion: 80 };
+  s.histEvents.flags = { p: { border_treaty_goodwill: 20 } };
+  const ev = EVENT_BY_ID.tree_border_pact;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, targetId: 'q', choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  s.civilizations.q.isPlayer = false;
+  s.diplomacy['p|q'].status = 'war';
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(s.resources.p.influence, 200);
+  assert.equal(applyEventChoice(s, 'p', ev.id, 2, null), true);
+});
+
+test('AI resolves local trees independently, without consuming the player event', () => {
+  const s = state('ancient', 32);
+  s.civilizations.q = { id: 'q', alive: true, eraId: 'ancient', displayName: 'Scholar Realm', aiArchetype: 'scientific' };
+  s.resources.q = { gold: 200, food: 200, influence: 100 };
+  s.research.q = { known: ['mysticism'] };
+  const news = [];
+  advanceHistoricalEvents(s, () => 0.99, n => news.push(n));
+  assert.equal(s.histEvents.pending.q.id, 'tree_records_tablets');
+  s.turn = 33;
+  advanceHistoricalEvents(s, () => 0.99, n => news.push(n));
+  assert.ok(s.research.q.known.includes('writing'));
+  assert.equal(s.histEvents.seen.includes('tree_records_tablets'), false);
+  assert.equal(s.histEvents.paths.q.tree_records.length, 1);
+  assert.ok(news.some(n => n.public && n.eventId === 'tree_records_tablets' && n.eventStage === 'resolved'));
+  assert.equal(s.histEvents.paths.p, undefined);
+});
