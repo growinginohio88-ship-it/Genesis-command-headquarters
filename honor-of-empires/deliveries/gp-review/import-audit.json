@@ -1,0 +1,17 @@
+{
+  "standard": 1296,
+  "supplied_named": 646,
+  "existing_required": 15,
+  "legend_profiles": 661,
+  "era_mismatch_quarantined": 208,
+  "provisional_era_profiles": 362,
+  "editorial_roles": 131,
+  "unique_supplied_hashes": 1942,
+  "supplied_bytes": 14381748,
+  "runtime_portraits": 1749,
+  "quarantined_portraits": 208,
+  "all_preserved_portraits": 1957,
+  "runtime_bytes": 12969710,
+  "removed_old_runtime_files": 162,
+  "legacy_recovered": 15
+}
