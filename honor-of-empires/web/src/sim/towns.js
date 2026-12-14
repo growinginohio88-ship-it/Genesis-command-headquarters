@@ -100,7 +100,7 @@ export function townTradeRoutes(state, civId) {
 export const townName = (tid, site) => townSites(tid)[site]?.n ?? `${terr(tid).name} ${site + 1}`;
 
 /* ---------- orders ---------- */
-export const TOWN_ORDERS = { found_town: 2, upgrade_town: 2, set_town_focus: 1 };
+export { TOWN_ORDERS } from '../data/order_phases.js';
 export function townOrderCost(state, o) {
   if (o.type === 'found_town') return foundTownCost(state, o.civId);
   if (o.type === 'upgrade_town') { const t = townAt(state, o.territoryId, o.site); return t ? upgradeTownCost(state, o.civId, t.level + 1) : {}; }
