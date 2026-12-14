@@ -13,6 +13,8 @@ on:
       - "honor-of-empires/native/**"
       - "tests/**"
       - ".github/workflows/build-honor-apk.yml"
+      - ".github/workflows/build-battle-lab.yml"
+      - ".github/workflows/import-honor-of-empires-source.yml"
   pull_request:
     branches: ["main"]
     paths:
@@ -28,10 +30,14 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: hoe-canonical-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
-  VERSION_CODE: "7"
+  VERSION_CODE: ${{ github.run_number }}
   VERSION_NAME: "1.1-beta"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'
@@ -72,6 +78,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build:web
+          # The standalone lab has its own package and entry point, never ship it in the campaign.
+          rm -rf www/src/lab www/battle-lab.html
           if [ "$HOE_BETA_COMPACT" = 1 ]; then /tmp/hoe-media/bin/python tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
@@ -103,6 +111,20 @@ jobs:
           grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }
           for f in android/app/src/main/assets/public/index.html android/app/src/main/assets/capacitor.config.json android/app/src/main/assets/capacitor.plugins.json; do test -f "$f" || { echo "missing $f"; exit 1; }; done
           cat android/app/src/main/assets/capacitor.plugins.json
+
+      - name: Restore persistent test signing key when configured
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TEST_KEYSTORE: ${{ secrets.HOE_TEST_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$TEST_KEYSTORE" ]; then
+            install -d -m 700 "$HOME/.android"
+            printf %s "$TEST_KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          else
+            echo "::warning::Persistent test signing secret missing; Android may reject updates over earlier test builds."
+          fi
 
       - name: Gradle build (Play bundle + test APK)
         working-directory: honor-of-empires/native/android
@@ -136,7 +158,12 @@ jobs:
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/phase8_sprite_manifest.js | cmp - honor-of-empires/web/src/ui/phase8_sprite_manifest.js
           grep -q 'phase7.css' honor-of-empires/web/index.html
           grep -q 'imperial_art_v4.css' honor-of-empires/web/index.html
-          echo "V5 stylesheet and game entry point exactly match the APK" >> "$GITHUB_STEP_SUMMARY"
+          for f in src/ui/main.js src/ui/game_ui.js src/ui/tactical_visual.js src/ui/bottom_nav_emblems.js src/sim/systems.js src/sim/galactic_war.js; do
+            unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" "assets/public/$f" | cmp - "honor-of-empires/web/$f"
+          done
+          unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/build_info.js | grep -F "$GITHUB_SHA"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "HonorOfEmpires-${VERSION_NAME}-test.apk" | grep "package: name='com.honorofempires.game'"
+          echo "Canonical campaign modules and source revision exactly match the APK" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record reproducible build manifest
         working-directory: honor-of-empires/native/android
@@ -347,3 +374,37 @@ jobs:
           name: HonorOfEmpires-Beta-source-part-07
           path: backup-parts/HonorOfEmpires-Beta-source.zip.part-07
           compression-level: 0
+
+  publish-current-test:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, package-size-gate, emulator-test, live-visual-review]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HonorOfEmpires-Beta-build
+      - name: Publish only the current validated main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "Superseded build; refusing to publish."
+            exit 0
+          fi
+          apk="HonorOfEmpires-${VERSION_NAME}-test.apk"
+          test -f "$apk"
+          grep -Fx "Commit: $GITHUB_SHA" HonorOfEmpires-build-manifest.txt
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Honor of Empires current test" --notes "Validated canonical main test APK."
+          fi
+          gh release upload "$RELEASE_TAG" "$apk" HonorOfEmpires-build-manifest.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes "Current test APK: $GITHUB_SHA. Build $GITHUB_RUN_NUMBER. Automated size, emulator and visual checks passed. The release tag is a distribution channel; the build manifest identifies the exact source."
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | while IFS= read -r asset; do
+            case "$asset" in
+              *.apk) if [ "$asset" != "$apk" ]; then gh release delete-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes; fi ;;
+            esac
+          done
