@@ -34,6 +34,18 @@ if (!existsSync(titlePath) || (await stat(titlePath)).size === 0) throw new Erro
 const excludedMusic = musicFiles.filter(name => !selectedMusic.has(name));
 const excludedBytes = (await Promise.all(excludedMusic.map(name => stat(path.join(sourceMusic, name))))).reduce((sum, info) => sum + info.size, 0);
 
+// Preserve original art in Git; stage only the active map-art generation.
+const retiredMapArt = relative => /^(?:src\/assets\/map_sprites\/(?:hoe-city-culture-atlas\.webp|towns\/town_[^/]+\.webp|cultures\/[^/]+\/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)|src\/assets\/map_armies\/(?:friendly|enemy)_[^/]+\.png)$/.test(relative);
+const retired = [];
+async function collectRetired(dir) {
+ for(const e of await readdir(dir,{withFileTypes:true})){
+  const file=path.join(dir,e.name),relative=path.relative(source,file).split(path.sep).join('/');
+  if(e.isDirectory())await collectRetired(file);
+  else if(e.isFile()&&retiredMapArt(relative))retired.push({path:relative,bytes:(await stat(file)).size});
+ }
+}
+await collectRetired(path.join(source,'src/assets/map_sprites'));
+await collectRetired(path.join(source,'src/assets/map_armies'));
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
 await cp(source, destination, {
@@ -42,11 +54,15 @@ await cp(source, destination, {
   preserveTimestamps: true,
   filter: (entry) => {
     if (['.DS_Store', 'Thumbs.db'].includes(path.basename(entry))) return false;
+    if(retiredMapArt(path.relative(source,entry).split(path.sep).join('/')))return false;
     if (path.dirname(entry) === sourceMusic && /\.webm$/i.test(entry)) return selectedMusic.has(path.basename(entry));
     return true;
   },
 });
 
+for(const {path:relative} of retired)if(existsSync(path.join(destination,relative)))throw Error('Retired map art leaked into staging: '+relative);
+for(const f of ['src/assets/map_armies/hoe-army-culture-atlas.webp',...['woodland','mountain','plains','coastal','desert','arctic','structures'].map(c=>'src/assets/map_sprites/phase8/'+c+'.bin')])if(!existsSync(path.join(destination,f)))throw Error('Canonical map art missing: '+f);
+console.log('Retired map-art runtime exclusions: '+retired.length+' files / '+retired.reduce((n,f)=>n+f.bytes,0)+' source bytes; original source retained.');
 const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
 if (packagedMusic.length !== 24 || packagedMusic.some(name => !selectedMusic.has(name)) || !existsSync(path.join(destination, 'src/audio', menuMatch[1]))) {
   throw new Error('Packaged audio does not match the approved 25-track set');

@@ -7,10 +7,9 @@ import { MAP } from '../sim/world.js';
 import { peopleOfLand } from '../sim/transform.js';
 import { ATLAS } from './map_atlas.js';
 import { ARMY_ATLAS_PATH, composeArmyFormation } from './army_formations.js';
-import { CITY_ATLAS_PATH, cutCitySprite } from './city_visuals.js';
 import { phase8SpritePath } from './phase8_sprite_manifest.js';
 import { isPhase8PackPath, phase8SpriteURL } from './phase8_sprite_pack.js';
-import { townCulture, townSpritePath, townBadgePath, townOverlayPath } from './town_art.js';
+import { townCulture, townEra, townTier, townBadgePath, townOverlayPath } from './town_art.js';
 
 const DIR = './src/assets/map_sprites/';
 const FOUNDATIONAL_PEOPLE = {
@@ -141,13 +140,14 @@ function sheetImage(sheet) {
 }
 const FILES = new Map();
 function fileSprite(path) {
+  if(!path)return null;
   let rec = FILES.get(path);
   if (!rec) {
     const img = new Image(); rec = { img, ready: false }; img.spriteKey = path;
     img.onload = () => { rec.ready = true; notifySpriteLoad(); };
-    img.onerror = () => { rec.failed = true; notifySpriteLoad(); };
+    img.onerror = () => { rec.failed = true; console.warn('Map artwork failed to decode:',path); notifySpriteLoad(); };
     FILES.set(path, rec);
-    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;notifySpriteLoad();}});
+    if (isPhase8PackPath(path)) phase8SpriteURL(path).then(url=>{if(url)img.src=url;else{rec.failed=true;console.warn('Map artwork pack failed to load:',path);notifySpriteLoad();}});
     else img.src = path;
   }
   return rec.ready ? rec.img : null;
@@ -274,21 +274,18 @@ export function expansionSpritePath(sheet, culture, type, opts = {}) {
   if (!file) file = eraFile || 'era_01_ancient';
   return `${DIR}cultures/${culture}/${file}_${subject}.webp`;
 }
-function newCultureSprite(sheet, culture, type, opts) {
-  const path = expansionSpritePath(sheet, culture, type, opts);
-  if (!path) return sprite(sheet, OLD_LOOK[culture], type, opts);
-  const direct = fileSprite(path);
-  if (direct) return direct;
-  // A load failure must not make an improvement disappear. Preserve legacy compatibility.
-  if (FILES.get(path)?.failed) return sprite(sheet, OLD_LOOK[culture], type, opts);
-  return null;
+function newCultureSprite(sheet,culture,type,opts) {
+  const path=expansionSpritePath(sheet,culture,type,opts);
+  return path?fileSprite(path):sprite(sheet,OLD_LOOK[culture],type,opts);
 }
 export function sprite(sheet, culture, type, opts = {}) {
-  if (FOUNDATION_OLD_LOOK[culture]) {
-    // Keep the late-quarry key intact so six-people art can select its industrial quarry file.
-    const direct = foundationalSprite(sheet, culture, type, opts);
-    if (direct) return direct;
-    return sprite(sheet, FOUNDATION_OLD_LOOK[culture], type, opts);
+  const era=opts.eraId||Object.keys(ERA_SHEET).find(id=>ERA_SHEET[id]===sheet)||'ancient';
+  if(type==='city')return fileSprite(phase8SpritePath('city',townEra(era),townCulture(culture),Math.max(1,Math.min(5,Math.trunc(Number(opts.level))||1))));
+  if(['army_small','army_medium','army_large'].includes(type))return composeArmyFormation(fileSprite(ARMY_ATLAS_PATH),townEra(era),townCulture(culture),['army_small','army_medium','army_large'].indexOf(type));
+  if(FOUNDATION_OLD_LOOK[culture]){
+    // Unmapped wonder subjects retain one established atlas route, not a loading fallback.
+    if(type==='great_wonder'&&!foundationalWonderSpritePath(culture,opts.wonderId))return sprite(sheet,FOUNDATION_OLD_LOOK[culture],type,opts);
+    return foundationalSprite(sheet,culture,type,opts);
   }
   // All eight expansion cultures have direct late-quarry cutouts; keep legacy fallback on failure.
   if (NEW_CULTURES.has(culture)) return newCultureSprite(sheet, culture, type, opts);
@@ -314,39 +311,9 @@ export function emblem(type, palette) {
 const eraSheet = (eraId) => ERA_SHEET[eraId] || 'era_01_ancient';
 const eraIdx = (eraId) => ERA_INDEX[eraId] ?? 0;
 
-/** Army formation: small (1–3), medium (4–7, support sheet), large (8+). */
-/* ART-WO-014 v2: RTK13 army formations. Missing/unloaded files retain the atlas fallback. */
-const RTK13_ARMY_CACHE = new Map();
-const RTK13_ERAS = new Set(['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'world_wars', 'modern', 'future']);
-function rtk13ArmySprite(civ, tier, relation) {
-  const era = civ?.eraId === 'world_wars' ? 'industrial' : (RTK13_ERAS.has(civ?.eraId) ? civ.eraId : 'ancient');
-  const side = relation === 'enemy' ? 'enemy' : 'friendly';
-  const size = tier === 2 ? 'large' : tier === 1 ? 'medium' : 'small';
-  const path = `./src/assets/map_armies/${side}_${era}_${size}.png`;
-  let rec = RTK13_ARMY_CACHE.get(path);
-  if (!rec) {
-    const img = new Image();
-    rec = { img, ready: false, failed: false };
-    img.spriteKey = path;
-    img.isRTK13Army = true;
-    img.onload = () => { rec.ready = true; notifySpriteLoad(); };
-    img.onerror = () => { rec.failed = true; };
-    img.src = path;
-    RTK13_ARMY_CACHE.set(path, rec);
-  }
-  return rec.ready ? rec.img : null;
-}
-
-/** Army formation: small (1–3), medium (4–7), large (8+). RTK13 art takes priority when staged. */
-export function armySprite(civ, territoryId, tier, relation = 'friendly') {
-  const atlas = fileSprite(ARMY_ATLAS_PATH);
-  const massed = composeArmyFormation(atlas, civ?.eraId, townArtCulture(civ, territoryId), tier, relation);
-  if (massed) return massed;
-  const rtk13 = rtk13ArmySprite(civ, tier, relation);
-  if (rtk13) return rtk13;
-  const cul = artCulture(civ, territoryId);
-  if (tier === 1) return NEW_CULTURES.has(cul) ? sprite(eraSheet(civ.eraId), cul, 'army_medium') : sprite('exp_09_nodes_support', cul, 'army_medium');
-  return sprite(eraSheet(civ.eraId), cul, tier === 2 ? 'army_large' : 'army_small');
+/** One canonical formation atlas. Strategic symbols remain the normal zoom/loading representation. */
+export function armySprite(civ,territoryId,tier,relation='friendly'){
+ return composeArmyFormation(fileSprite(ARMY_ATLAS_PATH),townEra(civ?.eraId),townArtCulture(civ,territoryId),tier,relation);
 }
 /** Fleet: oared ships to the Middle Ages, sail in the Renaissance, steel from the Industrial era. */
 export function fleetSprite(civ, territoryId, army) {
@@ -359,18 +326,16 @@ export function fleetSprite(civ, territoryId, army) {
   else if (e >= 4 || /caravel|carrack|frigate|galleon|man_of_war|ship_of_the_line/.test(keys)) type = 'naval_sail';
   return sprite('exp_04_naval', cul, type, {eraId:civ?.eraId});
 }
-/** A city: the owner's era and culture; burning while besieged, rubble when razed. */
-export function citySprite(civ, territoryId, city) {
-  const cul = artCulture(civ, territoryId);
-  if (city.ruins) return sprite('exp_06_damage_siege', cul, 'city_ruins');
-  if (city.siege) return sprite('exp_06_damage_siege', cul, 'city_damaged');
-  const culture = townArtCulture(civ, territoryId);
-  const capital = civ?.capitalId === territoryId && phase8SpritePath('city', civ?.eraId, culture, 'capital');
-  const approved = phase8SpritePath('city', civ?.eraId, culture, city?.level);
-  const upgraded = (capital && fileSprite(capital)) || (approved && fileSprite(approved));
-  if (upgraded) return upgraded;
-  const miniature = cutCitySprite(fileSprite(CITY_ATLAS_PATH), civ?.eraId, townArtCulture(civ, territoryId));
-  return miniature || sprite(eraSheet(civ?.eraId), cul, 'city', { level: city?.level });
+/** Phase 8 is the sole normal city artwork. Siege and ruin art is intentionally distinct. */
+export function primaryCitySpritePath(civ,territoryId,city){
+ const level=Math.max(1,Math.min(5,Math.trunc(Number(city?.level))||1));
+ return phase8SpritePath('city',townEra(civ?.eraId),townArtCulture(civ,territoryId),civ?.capitalId===territoryId?'capital':level);
+}
+export function citySprite(civ,territoryId,city){
+ const cul=artCulture(civ,territoryId);
+ if(city.ruins)return sprite('exp_06_damage_siege',cul,'city_ruins');
+ if(city.siege)return sprite('exp_06_damage_siege',cul,'city_damaged');
+ return fileSprite(primaryCitySpritePath(civ,territoryId,city));
 }
 export function siegeCampSprite(civ, territoryId) { return sprite('exp_06_damage_siege', artCulture(civ, territoryId), 'siege_camp', { eraId: civ?.eraId, territoryId }); }
 
@@ -384,8 +349,7 @@ export function improvementSprites(civ, territoryId, city, ctx = {}, max = 4) {
     if (out.length >= max) return;
     const approved = phase8SpritePath('improvement', civ?.eraId, townArtCulture(civ, territoryId), type);
     const replacement=closeoutSpritePath(cul,type,civ?.eraId);
-    const replacementImage=replacement&&fileSprite(replacement);
-    const img = (replacementImage && (FOUNDATION_OLD_LOOK[cul]?trimmedSprite(replacementImage):replacementImage)) || (approved && fileSprite(approved)) || sprite(sheet, cul, type, { eraId: civ?.eraId, territoryId, terrain: MAP.byId.get(territoryId)?.terrain, ...extra });
+    const img=replacement?(FOUNDATION_OLD_LOOK[cul]?trimmedSprite(fileSprite(replacement)):fileSprite(replacement)):approved?fileSprite(approved):sprite(sheet,cul,type,{eraId:civ?.eraId,territoryId,terrain:MAP.byId.get(territoryId)?.terrain,...extra});
     out.push({ sheet, type, ids, img });
   };
   const WALLS = ['palisade', 'stone_walls', 'fortress_walls', 'castle', 'star_fort', 'fortified_line', 'shield_generator'];
@@ -570,18 +534,19 @@ export function townArtCulture(civ, tid) {
   const inferred = land ? FOUNDATIONAL_PEOPLE[peopleOfLand(land)] : null;
   return townCulture(art, inferred);
 }
-export function townArtPaths(civ, tid, town, status = null, distant = false) {
-  const culture = townArtCulture(civ, tid);
-  const approved = phase8SpritePath('town', civ?.eraId, culture, town?.level);
-  const packed = approved && fileSprite(approved);
-  return { base: packed?.src || townSpritePath(civ?.eraId, culture, town?.level),
-    badge: townBadgePath(town?.focus), overlay: status ? townOverlayPath(status, town?.level, distant) : null };
+export function primaryTownSpritePath(civ,tid,town){
+ return phase8SpritePath('town',townEra(civ?.eraId),townArtCulture(civ,tid),townTier(town?.level));
 }
-export function townArtImages(civ, tid, town, status = null, distant = false) {
-  const culture=townArtCulture(civ,tid);
-  const approved=phase8SpritePath('town',civ?.eraId,culture,town?.level);
-  const badge=townBadgePath(town?.focus),overlay=status?townOverlayPath(status,town?.level,distant):null;
-  return { base:(approved&&fileSprite(approved))||fileSprite(townSpritePath(civ?.eraId,culture,town?.level)),
-    badge:badge?fileSprite(badge):null,overlay:overlay?fileSprite(overlay):null };
+export function townArtPaths(civ,tid,town,status=null,distant=false){
+ const packedPath=primaryTownSpritePath(civ,tid,town),packed=fileSprite(packedPath);
+ if(!packed&&typeof document!=='undefined'&&packedPath)phase8SpriteURL(packedPath).then(url=>{
+   if(!url)return;
+   for(const image of document.querySelectorAll('img[data-packed-town]'))if(image.dataset.packedTown===packedPath)image.src=url;
+ });
+ return {base:packed?.src||null,packedPath,badge:townBadgePath(town?.focus),overlay:status?townOverlayPath(status,town?.level,distant):null};
+}
+export function townArtImages(civ,tid,town,status=null,distant=false){
+ const badge=townBadgePath(town?.focus),overlay=status?townOverlayPath(status,town?.level,distant):null;
+ return {base:fileSprite(primaryTownSpritePath(civ,tid,town)),badge:badge?fileSprite(badge):null,overlay:overlay?fileSprite(overlay):null};
 }
 export function townFocusBadgePath(focus) { return townBadgePath(focus); }

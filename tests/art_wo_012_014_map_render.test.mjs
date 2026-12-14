@@ -2,35 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { armySprite, drawRoadPaths } from '../honor-of-empires/web/src/ui/map_sprites.js';
 
-test('RTK13 army resolver retains all 48 legacy assets when the new atlas is unavailable', () => {
-  const previous = globalThis.Image;
-  const created = [];
-  globalThis.Image = class {
-    constructor() { this.complete = false; this.naturalWidth = 0; created.push(this); }
-    set src(value) { this._src = value; this.complete = true; if (value.endsWith('hoe-army-culture-atlas.webp')) { this.onerror?.(); return; } this.naturalWidth = 128; this.onload?.(); }
-    get src() { return this._src; }
-  };
-  try {
-    const eras = ['ancient', 'bronze', 'iron', 'medieval', 'renaissance', 'industrial', 'modern', 'future'];
-    const sides = ['friendly', 'enemy'];
-    const tiers = [0, 1, 2];
-    for (const era of eras) for (const side of sides) for (const tier of tiers) {
-      const img = armySprite({ eraId: era, cultureId: 'italic' }, 'test-territory', tier, side);
-      const size = tier === 2 ? 'large' : tier === 1 ? 'medium' : 'small';
-      assert.ok(img, `missing image object for ${side} ${era} ${size}`);
-      assert.equal(img.src, `./src/assets/map_armies/${side}_${era}_${size}.png`);
-      assert.equal(img.isRTK13Army, true);
-    }
-    const ww2 = armySprite({ eraId: 'world_wars', cultureId: 'italic' }, 'test-territory', 0, 'enemy');
-    assert.equal(ww2.src, './src/assets/map_armies/enemy_industrial_small.png');
-    assert.equal(created.length, 49, 'one atlas attempt plus the 48 legacy fallback files');
-    assert.equal(created.filter(img => img.src.endsWith('hoe-army-culture-atlas.webp')).length, 1);
-  } finally {
-    if (previous === undefined) delete globalThis.Image;
-    else globalThis.Image = previous;
-  }
+test('missing army atlas never loads retired army art',()=>{
+ const previous=globalThis.Image,created=[];
+ globalThis.Image=class{constructor(){created.push(this);}set src(v){this._src=v;this.onerror?.();}get src(){return this._src;}};
+ try{
+ for(const era of ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'])for(const side of ['friendly','enemy'])for(const tier of [0,1,2])assert.equal(armySprite({eraId:era,cultureId:'italic'},'test-territory',tier,side),null);
+ assert.equal(created.length,1);assert.ok(created[0].src.endsWith('hoe-army-culture-atlas.webp'));
+ }finally{if(previous===undefined)delete globalThis.Image;else globalThis.Image=previous;}
 });
-
 test('new army atlas is preferred and produces all era/culture/size formations', async () => {
   const previousImage=globalThis.Image, previousDocument=globalThis.document;
   const created=[];

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PHASE8_PACK_INDEX } from '../honor-of-empires/web/src/ui/phase8_sprite_pack.js';
 
-import { citySprite, siegeCampSprite } from '../honor-of-empires/web/src/ui/map_sprites.js';
+import { citySprite, siegeCampSprite, primaryCitySpritePath, primaryTownSpritePath } from '../honor-of-empires/web/src/ui/map_sprites.js';
 
 const PEOPLE = [
   ['Woodland People', 'woodland'],
@@ -34,22 +35,19 @@ test('normal city art routes through exactly six foundational people across all 
     },
   };
   try {
-    for (const [people, culture] of PEOPLE) {
-      for (const [eraId, sheet] of ERAS) {
-        for (const [level, tier] of LEVELS) {
-          citySprite({ people, eraId, capitalId: null }, 'missing-territory', { level });
-          const expected = `./src/assets/map_sprites/cultures/${culture}/${sheet}_${tier}.webp`;
-          assert.ok(requested.includes(expected), `missing six-people city route: ${expected}`);
-        }
+    for(const [people,culture] of PEOPLE)for(const [eraId] of ERAS){
+      const civ={people,eraId,capitalId:'capital'};
+      for(const level of [1,2,3,4,5]){
+        const route=primaryCitySpritePath(civ,'normal',{level});
+        assert.ok(route.includes(eraId+'_'+culture+'_'),route);
+        assert.ok(Object.hasOwn(PHASE8_PACK_INDEX,route.split('/phase8/')[1]),route);
       }
+      const capital=primaryCitySpritePath(civ,'capital',{level:1});
+      assert.ok(capital.endsWith('_capital.webp'));
+      assert.ok(Object.hasOwn(PHASE8_PACK_INDEX,capital.split('/phase8/')[1]));
+      for(const level of [1,2,3])assert.ok(Object.hasOwn(PHASE8_PACK_INDEX,primaryTownSpritePath(civ,'normal',{level}).split('/phase8/')[1]));
     }
-    assert.equal(new Set(PEOPLE.map(([, culture]) => culture)).size, 6);
-    assert.equal(requested.filter(path => path.includes('/cultures/')).length, 144,
-      'each of the 6 × 8 × 3 combinations should request one unique people-specific city asset');
-    assert.equal(requested.some(path => path.endsWith('/era_01_ancient.webp')), false,
-      'normal city art must not request the legacy shared atlas when direct people-specific files are present');
-    assert.equal(requested.some(path => /cultures\/(european|nordic|greco_roman|middle_eastern|east_asian|mesoamerican)\//.test(path)), false,
-      'normal city art must not route through regional/subculture asset folders');
+    assert.equal(requested.length,0,'pure current-art routes must not request legacy art');
     citySprite({ people: 'Arctic People', eraId: 'modern' }, 'missing-territory', { level: 3, siege: true });
     citySprite({ people: 'Desert People', eraId: 'medieval' }, 'missing-territory', { level: 2, ruins: true });
     siegeCampSprite({ people: 'Coastal People' }, 'missing-territory');
