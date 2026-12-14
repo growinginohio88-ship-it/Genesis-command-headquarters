@@ -1,0 +1,484 @@
+diff --git a/honor-of-empires/web/src/data/modernization.js b/honor-of-empires/web/src/data/modernization.js
+new file mode 100644
+index 0000000..1091c2e
+--- /dev/null
++++ b/honor-of-empires/web/src/data/modernization.js
+@@ -0,0 +1,76 @@
++/** Platform modernization: national upgrade tracks for machines (tanks, guns, aircraft, warships and
++ *  orbital craft). Like the tank, ship and plane designers of grand strategy games, but simplified for a
++ *  phone: each track is a short ladder of refits bought once for the whole nation, opened by research and
++ *  paid for in gold and the strategic resource the machines run on. A refit helps every machine of its
++ *  class, new or old, so it rewards a nation that keeps its arsenal current. No imports: rules.js
++ *  consumers read this table directly.
++ *
++ *  Effects (all percentages):
++ *  - atkPct / defPct: the class's attack or defence.
++ *  - vsPct: { role: pct } extra strength against that share of the enemy force (by role).
++ *  - roughIgnore: the class keeps its full strength on broken ground.
++ *  - phasePct: { stage: pct } extra strength in that battle stage.
++ *  - airCap: raises the ceiling of air superiority (percentage points).
++ *  - casPct: extra close air support when your side owns the sky.
++ *  - airDefIgnorePct: shrinks enemy air defence against your aircraft.
++ *  - fleetAirDefPct: the fleet's own air defence (shrinks enemy air superiority at sea).
++ *  - subPct / screenVsSubPct / carrierPct / standoffPct: fleet-role strength at sea.
++ *  - shoreBombardPct: extra land attack from ships off the coast.
++ *  - orbitalCap: raises the ceiling of orbital supremacy; orbitalPower: flat orbital presence;
++ *    orbitalPowerPct: orbital presence of your craft.
++ */
++export const MODERNIZATION_CLASSES = {
++  armor: { id: 'armor', name: 'Armour', icon: '⛟', branch: 'army', text: 'Tanks and armoured vehicles.' },
++  artillery: { id: 'artillery', name: 'Artillery', icon: '✸', branch: 'army', text: 'Guns, howitzers and rocket batteries.' },
++  air: { id: 'air', name: 'Air Power', icon: '✈', branch: 'air', text: 'Fighters, bombers, drones and attack helicopters.' },
++  naval: { id: 'naval', name: 'Warships', icon: '⚓', branch: 'fleet', text: 'Surface ships, submarines and carriers.' },
++  orbital: { id: 'orbital', name: 'Orbital', icon: '☄', branch: 'air', text: 'Satellites, orbital craft and the high ground above the battle.' },
++};
++
++const M = (cls, step, id, name, requires, cost, effects, text) => ({ id, cls, step, name, requires, cost, effects, text });
++
++export const MODERNIZATIONS = [
++  // Armour: from radio-equipped tank platoons to hover drives.
++  M('armor', 1, 'armor_radio', 'Radio-Equipped Tanks', 'electronics', { gold: 220, iron: 4 }, { atkPct: 8, phasePct: { maneuver: 8 } }, 'Every tank carries a radio, so platoons move and strike together. +8% armour attack, +8% more in the maneuver and exploitation phases.'),
++  M('armor', 2, 'armor_sloped', 'Sloped Welded Armour', 'mechanized_warfare', { gold: 320, iron: 6 }, { defPct: 12, vsPct: { at: 10 } }, 'Welded, sloped plates deflect shot. +12% armour defence, +10% against anti-tank troops.'),
++  M('armor', 3, 'armor_composite', 'Composite Armour', 'composite_armour', { gold: 460, iron: 6, oil: 3 }, { defPct: 15, vsPct: { at: 20 } }, 'Layered ceramic armour defeats shaped charges. +15% armour defence, +20% against anti-tank troops.'),
++  M('armor', 4, 'armor_aps', 'Active Protection Systems', 'smart_munitions', { gold: 560, oil: 4 }, { atkPct: 10, vsPct: { gunship: 25, at: 10 } }, 'Radar-guided interceptors shoot down incoming missiles. +10% armour attack, +25% against attack helicopters, +10% against anti-tank troops.'),
++  M('armor', 5, 'armor_hover', 'Hover Drive Retrofit', 'hover_vehicles', { gold: 720, helium3: 2 }, { atkPct: 12, roughIgnore: true }, 'Repulsor drives carry tanks over forest, swamp and mountain. +12% armour attack and no penalty on broken ground.'),
++
++  // Artillery: from rifled barrels to guided shells.
++  M('artillery', 1, 'art_rifled', 'Rifled Barrels', 'rifled_artillery', { gold: 180, iron: 3 }, { atkPct: 10 }, 'Rifled, breech-loading guns reach further and hit harder. +10% artillery attack.'),
++  M('artillery', 2, 'art_fdc', 'Fire Direction Centres', 'telegraph', { gold: 240, coal: 2 }, { phasePct: { opening: 15 } }, 'Telephone lines and plotting tables mass the fire of every battery. +15% artillery strength in the opening barrage.'),
++  M('artillery', 3, 'art_selfpropelled', 'Self-Propelled Chassis', 'mobile_warfare', { gold: 380, oil: 3 }, { defPct: 12, roughIgnore: true }, 'Guns on tracks shoot and move before the enemy answers. +12% artillery defence and no penalty on broken ground.'),
++  M('artillery', 4, 'art_counterbattery', 'Counter-Battery Radar', 'radar', { gold: 420, oil: 2 }, { vsPct: { art: 25, siege: 15 } }, 'Radar tracks incoming shells back to their guns. +25% against enemy artillery, +15% against siege guns.'),
++  M('artillery', 5, 'art_guided', 'Guided Shells', 'precision_munitions', { gold: 520, oil: 3 }, { atkPct: 15 }, 'Satellite-guided rounds land within metres. +15% artillery attack.'),
++
++  // Air power: Mark's ruling: air superiority may reach 40% with the right technology and improvements.
++  M('air', 1, 'air_droptanks', 'Drop Tanks & Radios', 'aviation', { gold: 200, oil: 2 }, { atkPct: 10, defPct: 10 }, 'Longer patrols and squadron radios. +10% to every air wing.'),
++  M('air', 2, 'air_gci', 'Ground-Controlled Interception', 'radar', { gold: 360, oil: 3 }, { airCap: 5 }, 'Radar stations steer fighters onto raiders. Air superiority ceiling +5%.'),
++  M('air', 3, 'air_cas', 'Forward Air Controllers', 'precision_munitions', { gold: 420, oil: 3 }, { casPct: 8 }, 'Controllers on the ground call strikes onto the enemy line. +8% close air support when your side owns the sky.'),
++  M('air', 4, 'air_awacs', 'AWACS & Datalinks', 'computers', { gold: 520, oil: 4 }, { airCap: 5 }, 'Airborne radar and datalinks share one picture of the sky. Air superiority ceiling +5%.'),
++  M('air', 5, 'air_stealth', 'Stealth Coatings', 'stealth', { gold: 640, oil: 4 }, { airDefIgnorePct: 35, atkPct: 8 }, 'Radar-absorbent skins hide wings from air defence. Enemy air defence −35% against your aircraft, +8% to every air wing.'),
++
++  // Warships: each era of naval warfare brings its own capability.
++  M('naval', 1, 'naval_firecontrol', 'Director Fire Control', 'dreadnoughts', { gold: 260, coal: 3 }, { atkPct: 10, standoffPct: 8 }, 'Rangefinders and fire-control tables aim a whole broadside. +10% warship attack, +8% for battleships and cruisers.'),
++  M('naval', 2, 'naval_sonar', 'Sonar & Depth Charges', 'submarines', { gold: 300, iron: 4 }, { screenVsSubPct: 25 }, 'Escorts hear and hunt submarines. Destroyers and frigates +25% against submarines.'),
++  M('naval', 3, 'naval_radar', 'Radar Gunnery & Flak', 'radar', { gold: 380, oil: 3 }, { defPct: 10, fleetAirDefPct: 30 }, 'Radar-laid guns and proximity-fused flak. +10% warship defence; enemy air superiority over the fleet is cut by 30%.'),
++  M('naval', 4, 'naval_airwing', 'Carrier Air Wings', 'carrier_groups', { gold: 460, oil: 4 }, { carrierPct: 20, casPct: 5 }, 'Integrated carrier air groups strike far beyond the gun line. Carriers +20%; +5% close air support from the sea.'),
++  M('naval', 5, 'naval_vls', 'Vertical-Launch Missiles', 'guided_missiles', { gold: 520, oil: 4 }, { standoffPct: 15, shoreBombardPct: 10 }, 'Missile cells strike ships and shore targets over the horizon. Battleships and cruisers +15%; shore bombardment +10%.'),
++  M('naval', 6, 'naval_nuclear', 'Nuclear Propulsion', 'nuclear_navy', { gold: 600, uranium: 2 }, { subPct: 20, carrierPct: 10 }, 'Reactors give submarines and carriers unlimited endurance. Submarines +20%, carriers +10%.'),
++  M('naval', 7, 'naval_aegis', 'Aegis Combat System', 'smart_munitions', { gold: 640, oil: 4 }, { defPct: 12, fleetAirDefPct: 40 }, 'Phased-array radar defends the whole fleet. +12% warship defence; enemy air superiority over the fleet is cut by 40%.'),
++
++  // Orbital: the high ground above the battle, a second sky above the air war.
++  M('orbital', 1, 'orb_satellites', 'Reconnaissance Satellites', 'satellite_recon', { gold: 420, oil: 2 }, { orbitalPower: 40 }, 'Spy satellites watch every road and port. Adds orbital presence, so a modern nation can contest the high ground before it has warships in orbit.'),
++  M('orbital', 2, 'orb_gps', 'Navigation & Targeting Constellation', 'precision_munitions', { gold: 480, oil: 2 }, { orbitalPower: 40, orbitalCap: 3 }, 'A satellite constellation guides every unit and shell. More orbital presence; orbital supremacy ceiling +3%.'),
++  M('orbital', 3, 'orb_kinetic', 'Kinetic Strike Targeting', 'orbital_bombardment', { gold: 640, helium3: 2 }, { orbitalCap: 4 }, 'Orbital craft drop tungsten rods on command. Orbital supremacy ceiling +4%.'),
++  M('orbital', 4, 'orb_shields', 'Shielded Orbital Hulls', 'energy_shields', { gold: 700, helium3: 2 }, { orbitalPowerPct: 20 }, 'Energy shields keep orbital craft fighting. Orbital presence +20%.'),
++  M('orbital', 5, 'orb_logistics', 'Orbital Command Network', 'orbital_logistics', { gold: 760, helium3: 3 }, { orbitalCap: 3, orbitalPower: 60 }, 'A command network ties every orbital asset to the ground war. More orbital presence; orbital supremacy ceiling +3%.'),
++];
++export const MODERNIZATION_BY_ID = Object.fromEntries(MODERNIZATIONS.map(m => [m.id, m]));
++
++/** Air superiority ceilings (percentage points). Base 25, up to 40 with radar interception, AWACS and
++ *  an airfield network (an improvement: 3+ airfields or launch complexes). */
++export const AIR_SUPERIORITY = { base: 25, max: 40, airfieldNetwork: { count: 3, cap: 5 } };
++/** Orbital supremacy: a second sky above the air war. Base ceiling 10, up to 20. */
++export const ORBITAL_SUPREMACY = { base: 10, max: 20 };
+diff --git a/honor-of-empires/web/src/data/rules.js b/honor-of-empires/web/src/data/rules.js
+index eaa50ad..50d1bc4 100644
+--- a/honor-of-empires/web/src/data/rules.js
++++ b/honor-of-empires/web/src/data/rules.js
+@@ -567,6 +567,10 @@ export const TACTICS = {
+   boarding: { name: 'Boarding Action', naval: true, through: 4, group: 'Assault', atkPct: 12, beats: 'escort_screen', text: 'Close to boarding range. Adds 12% attacking strength and counters Escort Screen.' },
+   escort_screen: { name: 'Escort Screen', naval: true, group: 'Defense', defPct: 14, beats: 'standoff_fire', text: 'Screen the fleet. Adds 14% defending strength and counters Stand-off Fire.' },
+   standoff_fire: { name: 'Stand-off Fire', naval: true, from: 5, group: 'Assault', atkPct: 14, beats: 'boarding', text: 'Engage from long range. Adds 14% attacking strength and counters Boarding Action.' },
++  wolfpack: { name: 'Wolfpack', naval: true, from: 5, group: 'Assault', subPct: 30, beats: 'carrier_strike', text: 'Submarines hunt in packs beneath the fleet. Adds up to 30% strength according to the share of submarines, and counters Carrier Strike.' },
++  asw_hunt: { name: 'Hunter-Killer Screen', naval: true, from: 5, group: 'Defense', defPct: 8, screenPct: 20, beats: 'wolfpack', text: 'Escorts sweep ahead with sonar and depth charges. Adds 8% defending strength, up to 20% more according to the share of escorts, and counters Wolfpack.' },
++  carrier_strike: { name: 'Carrier Strike', naval: true, from: 6, group: 'Assault', carrierPct: 30, beats: 'escort_screen', text: 'Air wings strike the enemy fleet beyond gun range. Adds up to 30% strength according to the share of carriers, and saturates an Escort Screen.' },
++  missile_salvo: { name: 'Missile Salvo', naval: true, from: 6, group: 'Assault', standoffPct: 24, beats: 'asw_hunt', text: 'Cruisers launch massed missiles over the horizon. Adds up to 24% strength according to the share of cruisers and battleships, and counters a Hunter-Killer Screen.' },
+ };
+ export const TACTIC_RULES = { win: 25, lose: -15, mountedCharge: 20, rangedSkirmish: 20, holdDefending: 10 };
+ export const AIR = { superiorityMax: 25, bombDamage: 8, bombDevastation: 15, bomberLoss: 0.1, fighterLoss: 0.06 };
+diff --git a/honor-of-empires/web/src/sim/combat_operations.js b/honor-of-empires/web/src/sim/combat_operations.js
+index d61706d..254a848 100644
+--- a/honor-of-empires/web/src/sim/combat_operations.js
++++ b/honor-of-empires/web/src/sim/combat_operations.js
+@@ -12,6 +12,7 @@
+ import { ERA_BY_ID, UNIT_BY_ID, PEOPLES } from '../data/rules.js';
+ import { terr } from './world.js';
+ import { navalRole } from './military_industry.js';
++import { modernizationEffects } from './modernization.js';
+ import { isVisibleToCiv } from './intelligence.js';
+ import { GREAT_PERSON_TRAITS } from '../data/cultures.js';
+ 
+@@ -374,6 +375,13 @@ export function domainPhaseModifier(state,civId,own,enemy,phase,domain='land',op
+     if(k.has('computers') && phase==='network_contest') bonus+=.18*Math.min(1,n(a.network)*3)*n(b.unmanned);
+     if(k.has('neural_networks') && ['precision_strike','multi_domain_maneuver'].includes(phase)) bonus+=.14*Math.min(1,n(a.network)*3);
+   }
++  // Machine refits that pay off in one stage of the battle (tank radios in the maneuver, fire direction
++  // centres in the opening barrage), weighted by the share of the force they equip.
++  const refits=modernizationEffects(state,civId), stage=phaseStage(phase);
++  if(domain!=='naval'){
++    bonus+=n(refits.armor?.phasePct?.[stage])/100*n(a.armor);
++    bonus+=n(refits.artillery?.phasePct?.[stage])/100*n(a.artillery);
++  }
+   if(options.lowSupply) bonus*=.45;
+   return 1+clamp(bonus,0,.25);
+ }
+diff --git a/honor-of-empires/web/src/sim/effects.js b/honor-of-empires/web/src/sim/effects.js
+index c45040f..49f2c7e 100644
+--- a/honor-of-empires/web/src/sim/effects.js
++++ b/honor-of-empires/web/src/sim/effects.js
+@@ -6,7 +6,8 @@ import { territoryTownEffects, townTradeRoutes } from './towns.js';
+ import { fieldWorkDefensePct } from './field_works.js';
+ import { religionEffects } from './religion.js';
+ import { governanceEffects } from './governance.js';
+-import { GALACTIC_DOCTRINES, hasOrbitalSupremacy } from './galactic_war.js';
++import { GALACTIC_DOCTRINES } from './galactic_war.js';
++import { unitModernization, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
+ import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
+ import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
+ import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
+@@ -566,6 +567,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
+   const civ = state.civilizations[civId];
+   const vsShares = vs ? roleShares(vs) : null;
+   const vsAges = vs && !air ? overmatchProfile(vs, { naval }) : null;
++  const vsFleet = vs && naval ? fleetRoleShares(vs, UNIT_BY_ID) : null;
+   const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
+   let s = 0;
+   for (const [u, n] of Object.entries(units || {})) {
+@@ -588,11 +590,18 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
+     }
+     if (siege && d.siege) v *= d.siege;
+     if (vsAges) v *= overmatchMult(d, vsAges); // older troops against a later age's weapons
++    const refit = unitModernization(state, civId, d); // national machine refits (tanks, guns, ships…)
++    if (refit) {
++      let rPct = (attacking ? refit.atkPct : refit.defPct) || 0;
++      if (refit.vsPct && vsShares) for (const [role, pctVs] of Object.entries(refit.vsPct)) rPct += pctVs * (vsShares[role] || 0);
++      if (naval) rPct += navalRoleModernizationPct(refit, d, vsFleet);
++      if (rPct) v *= 1 + rPct / 100;
++    }
+     if (d.fuel && civ?.shortages && Object.keys(d.fuel).some(k => civ.shortages[k])) v *= RES.shortageMult; // out of fuel
+     if (!naval && !air) {
+       if (d.role === 'support') v *= SUPPORT.combatShare;
+       else if (vsShares && !siege) v *= counterMult(d.role, vsShares);
+-      if (rough && ROUGH_PENALTY[d.role]) v *= 1 - ROUGH_PENALTY[d.role] * rough;
++      if (rough && ROUGH_PENALTY[d.role] && !refit?.roughIgnore) v *= 1 - ROUGH_PENALTY[d.role] * rough;
+       if (rough && d.rough) v *= 1 + 0.25 * rough;
+       if (siege && !d.siege && d.role !== 'inf' && d.role !== 'support') v *= 0.7; // horses and guns cannot climb walls
+     }
+@@ -622,7 +631,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
+   if (doc.pct) pct += doc.pct;
+   if (army && !naval && !air && isEncircled(state, army, terr)) pct -= 25 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
+   if (army && !naval && !air && army.lowSupply) pct -= 20 * Math.min(1,Math.max(0.33,(army.supplyCutTurns??3)/3));
+-  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15;
++  if (attacking && !naval && !air && (battleTerrain || terrainId) && hasShoreBombardment(state, civId, battleTerrain || terrainId)) pct += 15 + (modernizationEffectsOf(state, civId).naval?.shoreBombardPct || 0);
+   if (attacking && !naval && !air && army?.lastTransportTurn === state.turn && army?.lastTransportFleetId) {
+     pct += PEOPLES[civ?.people]?.effects?.amphibiousAttackPct || 0;
+   }
+@@ -643,8 +652,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
+       const gdoc = GALACTIC_DOCTRINES[civ.galacticDoctrine];
+       if (gdoc && Object.keys(units || {}).some(uid => units[uid] > 0 && UNIT_BY_ID[uid] && gdoc.unitMatch(UNIT_BY_ID[uid]))) pct += gdoc.unitBonusPct || 0;
+     }
+-    // Orbital supremacy is held over the enemy in this battle, so two space powers cannot both claim it.
+-    if (hasOrbitalSupremacy(state, civId, vsCivId)) pct += 15;
++    // Orbital supremacy is fought out as its own layer above the air war (sim/modernization.js).
+   }
+   return s * Math.max(0.15,1 + pct / 100) * battlePlanStrengthMultiplier(state, army, units, { attacking, siege, naval, air });
+ }
+diff --git a/honor-of-empires/web/src/sim/modernization.js b/honor-of-empires/web/src/sim/modernization.js
+new file mode 100644
+index 0000000..0bc5def
+--- /dev/null
++++ b/honor-of-empires/web/src/sim/modernization.js
+@@ -0,0 +1,132 @@
++/** Platform modernization (see data/modernization.js): national refits for tanks, guns, aircraft,
++ *  warships and orbital craft, plus the air and orbital supremacy ceilings they raise. */
++import { MODERNIZATIONS, MODERNIZATION_BY_ID, MODERNIZATION_CLASSES, AIR_SUPERIORITY, ORBITAL_SUPREMACY } from '../data/modernization.js';
++import { orbitalPlatform, navalRole } from './military_industry.js';
++
++const ARMOR_ID = /tank|armou?red|walker|hover_tank/;
++/** The machine class a unit is refitted under, or null for soldiers, horses and support troops. */
++export function platformClassOf(unit) {
++  if (!unit) return null;
++  if (orbitalPlatform(unit)) return 'orbital';
++  if (unit.air || unit.role === 'gunship') return 'air';
++  if (unit.naval) return 'naval';
++  if (unit.role === 'armor' || (ARMOR_ID.test(unit.id) && unit.role !== 'at' && unit.role !== 'inf')) return 'armor';
++  if (unit.role === 'art' && ['industrial', 'modern', 'future'].includes(unit.era)) return 'artillery';
++  if (unit.siege && unit.role === 'siege' && ['industrial', 'modern', 'future'].includes(unit.era)) return 'artillery';
++  return null;
++}
++
++const known = (state, civId, techId) => (state.research?.[civId]?.known || []).includes(techId);
++export const modernizationsOf = (state, civId) => state.civilizations?.[civId]?.modernization || [];
++export const hasModernization = (state, civId, id) => modernizationsOf(state, civId).includes(id);
++
++const EMPTY = Object.freeze({});
++const CACHE = new WeakMap();
++/** Combined refit effects of a nation, by class: { armor: { atkPct, vsPct: {…}, … }, … }. */
++export function modernizationEffects(state, civId) {
++  const list = modernizationsOf(state, civId);
++  if (!list.length) return EMPTY;
++  const hit = CACHE.get(list);
++  if (hit) return hit;
++  const out = {};
++  for (const id of list) {
++    const m = MODERNIZATION_BY_ID[id]; if (!m) continue;
++    const e = out[m.cls] ??= {};
++    for (const [k, v] of Object.entries(m.effects)) {
++      if (v && typeof v === 'object') { e[k] ??= {}; for (const [kk, vv] of Object.entries(v)) e[k][kk] = (e[k][kk] || 0) + vv; }
++      else if (typeof v === 'boolean') e[k] = e[k] || v;
++      else e[k] = (e[k] || 0) + v;
++    }
++  }
++  CACHE.set(list, out);
++  return out;
++}
++/** The refit effects that apply to one unit of a nation (null when it has none). */
++export function unitModernization(state, civId, unit) {
++  const cls = platformClassOf(unit);
++  return cls ? modernizationEffects(state, civId)[cls] || null : null;
++}
++
++/** Why a refit cannot be bought yet, or true. Refits follow their track in order. */
++export function modernizationLockReason(state, civId, id) {
++  const m = MODERNIZATION_BY_ID[id];
++  if (!m) return 'Unknown refit';
++  if (hasModernization(state, civId, id)) return 'Already fitted';
++  const prev = MODERNIZATIONS.find(x => x.cls === m.cls && x.step === m.step - 1);
++  if (prev && !hasModernization(state, civId, prev.id)) return `Fit ${prev.name} first`;
++  if (!known(state, civId, m.requires)) return `Requires technology: ${m.requires.replace(/_/g, ' ')}`;
++  return true;
++}
++/** Every track with its refits and their state, for the Armory. */
++export function modernizationTracks(state, civId) {
++  return Object.values(MODERNIZATION_CLASSES).map(c => ({
++    ...c,
++    items: MODERNIZATIONS.filter(m => m.cls === c.id).map(m => ({ ...m, owned: hasModernization(state, civId, m.id), lock: modernizationLockReason(state, civId, m.id) })),
++  }));
++}
++export function applyModernization(state, civId, id) {
++  const civ = state.civilizations?.[civId];
++  if (!civ || modernizationLockReason(state, civId, id) !== true) return false;
++  civ.modernization = [...(civ.modernization || []), id];
++  return true;
++}
++
++const countBuildings = (state, civId, ids) => {
++  let n = 0;
++  for (const c of Object.values(state.cities || {})) {
++    if (c.ruins || state.territories?.[c.territoryId]?.owner !== civId) continue;
++    for (const b of c.buildings || []) if (ids.includes(b)) n++;
++  }
++  return n;
++};
++/** The air superiority ceiling of a nation (percentage points): base 25, +5 per interception and
++ *  AWACS refit, +5 for an airfield network of three or more airfields or launch complexes; at most 40. */
++export function airSuperiorityCap(state, civId) {
++  let cap = AIR_SUPERIORITY.base + (modernizationEffects(state, civId).air?.airCap || 0);
++  if (countBuildings(state, civId, ['airfield', 'launch_complex']) >= AIR_SUPERIORITY.airfieldNetwork.count) cap += AIR_SUPERIORITY.airfieldNetwork.cap;
++  return Math.min(AIR_SUPERIORITY.max, cap);
++}
++/** The orbital supremacy ceiling of a nation: base 10, raised by orbital refits; at most 20. */
++export function orbitalSupremacyCap(state, civId) {
++  return Math.min(ORBITAL_SUPREMACY.max, ORBITAL_SUPREMACY.base + (modernizationEffects(state, civId).orbital?.orbitalCap || 0));
++}
++/** Orbital presence that comes from refits (satellites and networks) rather than craft. */
++export function modernizationOrbitalPower(state, civId) { return modernizationEffects(state, civId).orbital?.orbitalPower || 0; }
++export function modernizationOrbitalPowerPct(state, civId) { return modernizationEffects(state, civId).orbital?.orbitalPowerPct || 0; }
++
++/**
++ * The high ground: two nations' orbital presence sets a bounded bonus like air superiority, a second
++ * sky above it. The side ahead gains up to its own ceiling; the other side loses the reciprocal.
++ */
++export function orbitalSupremacyMultipliers(attackerPower, defenderPower, attackerCap = ORBITAL_SUPREMACY.base, defenderCap = ORBITAL_SUPREMACY.base) {
++  const a = Math.max(0, Number(attackerPower) || 0), d = Math.max(0, Number(defenderPower) || 0);
++  if (a + d <= 0) return { attacker: 1, defender: 1 };
++  const cap = (a >= d ? attackerCap : defenderCap) / 100;
++  const attacker = 1 + cap * (a - d) / (a + d);
++  return { attacker, defender: 1 / attacker };
++}
++
++/** Fleet strength from refits that depend on the fleet's role at sea. */
++export function navalRoleModernizationPct(effects, unit, enemyShares) {
++  if (!effects || !unit?.naval) return 0;
++  const role = navalRole(unit);
++  let pct = 0;
++  if (role === 'submarine') pct += effects.subPct || 0;
++  if (role === 'carrier') pct += effects.carrierPct || 0;
++  if (role === 'capital' || role === 'cruiser') pct += effects.standoffPct || 0;
++  if (role === 'screen' && enemyShares) pct += (effects.screenVsSubPct || 0) * (enemyShares.submarine || 0);
++  return pct;
++}
++/** Share of a fleet by naval role, by unit count. */
++export function fleetRoleShares(units, byId) {
++  const out = {}; let n = 0;
++  for (const [id, c] of Object.entries(units || {})) { const r = navalRole(byId[id]); if (!r || c <= 0) continue; out[r] = (out[r] || 0) + c; n += c; }
++  if (n) for (const k of Object.keys(out)) out[k] /= n;
++  return out;
++}
++
++/** AI: the next refit worth buying: a track whose machines the nation fields, cheapest first. */
++export function aiModernizationPick(state, civId, fielded) {
++  const options = MODERNIZATIONS.filter(m => modernizationLockReason(state, civId, m.id) === true && (fielded[m.cls] || m.cls === 'orbital' && fielded.space));
++  return options.sort((x, y) => (x.cost.gold || 0) - (y.cost.gold || 0))[0] || null;
++}
+diff --git a/honor-of-empires/web/src/sim/systems.js b/honor-of-empires/web/src/sim/systems.js
+index e49d34e..4bbe125 100644
+--- a/honor-of-empires/web/src/sim/systems.js
++++ b/honor-of-empires/web/src/sim/systems.js
+@@ -1,4 +1,4 @@
+-import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing } from './military_industry.js';
++import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
+ import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
+ import { stabilityBreakdown } from './administration.js';
+ import { applyVictoryCheck, victoryRace } from './victory.js';
+@@ -10,11 +10,12 @@ import { recordBattleStats, promoteJuniorIfGeneralLost, staffAiCommands, staffFr
+ import { GOLD_SKILLS, updateWarDepthTurn, addBattleWarExhaustion, archiveFallenHero, isArmyInSupply, refreshArmySupply } from './war_depth.js';
+ import { applyCombatOutcome, advanceCombatReadiness, advanceFrontOperations, combatReadinessMultiplier, withdrawalCapabilityForArmy, engagementShouldCollapse, airCombatLossShare, engagementPhaseIntensity, sharedCombatProfile, combatPhases, domainForceProfile, domainPhaseModifier, battleTempo, battleDurationLabel, battleRound, phaseStage, assessEngagement, commanderSkill } from './combat_operations.js';
+ import { prepareBattleRound, clearBattleRound, phaseArmyMultiplier, generalsWithdraw, engagementControlOf, withdrawalTerms, recordWithdrawal, averageMorale, logBattleRound } from './battle_command.js';
+-import { ROUGH } from '../data/combat.js';
++import { ROUGH, OVERMATCH } from '../data/combat.js';
++import { modernizationEffects, airSuperiorityCap, orbitalSupremacyCap, orbitalSupremacyMultipliers, modernizationOrbitalPower, modernizationOrbitalPowerPct } from './modernization.js';
+ import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
+ import { advancePiracy } from './piracy.js';
+ import { buildFieldWork, quoteFieldWork } from './field_works.js';
+-import { setGalacticDoctrine, resolveOrbitalEngagements } from './galactic_war.js';
++import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
+ import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
+ import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
+ import { purchaseStrategic } from './resource_market.js';
+@@ -249,8 +250,14 @@ function dismissLevies(s) {
+ /* ---------- Modern: air power ---------- */
+ let AIRMAP = new Map();
+ /** Air bases: every city garrison and army holding aircraft projects its power over its radius. */
++/** Air-to-air weight of an airframe's age: industrial 1, modern 1/0.85, future 1/0.65 (OVERMATCH steps). */
++function airAgeFactor(d) {
++  const gap = Math.max(0, (ERA_BY_ID[d?.era]?.index ?? 5) - 5);
++  return 1 / OVERMATCH.byGap[Math.min(gap, OVERMATCH.byGap.length - 1)];
++}
+ export function airBases(s) {
+   const map = new Map(),atBase=new Map();
++  const refitCache=new Map(),airRefit=civ=>{if(!refitCache.has(civ))refitCache.set(civ,modernizationEffects(s,civ).air||null);return refitCache.get(civ);};
+   // Only operational, technology-legal aircraft stationed at their own base consume its sortie capacity.
+   const operationalBase=(civ,id)=>{const c=s.cities?.[id];return !!(c&&!c.ruins&&!c.siege&&s.territories?.[id]?.owner===civ);};
+   const countWings=(civ,units)=>Object.entries(units||{}).reduce((n,[id,c])=>{const d=UNIT_BY_ID[id];return n+(d?.air&&(!d.requires||knows(s,civ,d.requires))?Math.max(0,c):0);},0);
+@@ -264,8 +271,10 @@ export function airBases(s) {
+       const role=airRoleProfile(d),hp=sourceArmyId?(s.armies[sourceArmyId]?.hp?.[u]??1):1;
+       const fuel=Object.keys(d.fuel||{}).some(k=>s.civilizations[civ]?.shortages?.[k]) ? .65 : 1;
+       const variant=uniqueUnitFor(s,civ,u),baseFactor=operationalBase(civ,id)?airBaseReadiness(s.cities?.[id],atBase.get(id)||0):0;
+-      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+(variant?.attackPct||0)/100);
+-      if(role.fighter){fight+=power*role.fighter;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter,radius:d.radius,unmanned:isDroneUnit(u)});}
++      const power=d.attack*n*Math.max(0,Math.min(1,hp))*fuel*baseFactor*(1+((variant?.attackPct||0)+(airRefit(civ)?.atkPct||0))/100);
++      // Air-to-air, newer airframes outclass older ones (the same age steps as technology overmatch on land).
++      const age=airAgeFactor(d);
++      if(role.fighter){fight+=power*role.fighter*age;radius=Math.max(radius,d.radius);fighterBands.push({power:power*role.fighter*age,radius:d.radius,unmanned:isDroneUnit(u)});}
+       if(role.bomb){bomb+=power*role.bomb;bradius=Math.max(bradius,d.radius);bomberBands.push({power:power*role.bomb,radius:d.radius});}
+       if(role.land||role.sea)strikeBands.push({land:power*role.land,sea:power*role.sea,radius:d.radius});
+     }
+@@ -331,15 +340,28 @@ export function airAt(s, civId, tid, bases = AIRMAP, detail = false) {
+   return detail?{power:sum,unmanned}:sum;
+ }
+ /** Symmetric air modifiers respect each nation's currently technology-legal mission. */
++/** Orbital presence in a battle: orbital craft (strengthened by shielded hulls) plus satellites and
++ *  command networks from refits. */
++export function orbitalPresence(s, civId) {
++  return orbitalPower(s, civId) * (1 + modernizationOrbitalPowerPct(s, civId) / 100) + modernizationOrbitalPower(s, civId);
++}
++/** The second sky: orbital supremacy between two nations, a bounded bonus like air superiority. */
++export function orbitalSkyMults(s, a, b) {
++  const pa = orbitalPresence(s, a), pb = orbitalPresence(s, b);
++  return { ...orbitalSupremacyMultipliers(pa, pb, orbitalSupremacyCap(s, a), orbitalSupremacyCap(s, b)), attackerPower: Math.round(pa), defenderPower: Math.round(pb) };
++}
+ function airCombatMults(s, tid, a, b, au = null, bu = null, naval = false) {
+   const aa=s.territories?.[tid]?.fieldWorks?.aa_nest?60:0;
+   const owner=s.territories?.[tid]?.owner;
+   const aAir=airAt(s,a,tid,AIRMAP,true), bAir=airAt(s,b,tid,AIRMAP,true);
+-  const A = aAir.power / (1 + ((bu ? supportOf(bu).airDefPct : 0)+(owner===b?aa:0)) / 100);
+-  const B = bAir.power / (1 + ((au ? supportOf(au).airDefPct : 0)+(owner===a?aa:0)) / 100);
++  // Enemy air defence (support troops, AA nests and, at sea, refitted fleet flak), less what stealth slips past.
++  const ra=modernizationEffects(s,a), rb=modernizationEffects(s,b);
++  const airDef=(units,ownerOf,refits)=>(units?supportOf(units).airDefPct:0)+(owner===ownerOf?aa:0)+(naval?(refits.naval?.fleetAirDefPct||0):0);
++  const A = aAir.power / (1 + airDef(bu,b,rb)*(1-(ra.air?.airDefIgnorePct||0)/100) / 100);
++  const B = bAir.power / (1 + airDef(au,a,ra)*(1-(rb.air?.airDefIgnorePct||0)/100) / 100);
+   const mission = id => naval && effectiveAirMission(s,id)==='cas' ? 'superiority' : effectiveAirMission(s,id);
+   const strike=id=>{const p=isZone(tid)?{x:ZONES.get(tid).cx,y:ZONES.get(tid).cy}:{x:terr(tid).lx,y:terr(tid).ly};let total=0;for(const [owner,bases] of AIRMAP)if(owner===id||allied(s,owner,id))for(const base of bases)for(const band of base.strikeBands||[])if(Math.hypot(base.x-p.x,base.y-p.y)<=band.radius)total+=naval?band.sea:band.land;return total;};
+-  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax),sa=strike(a),sb=strike(b);
++  const result=airMissionCombatMultipliers(A,B,mission(a),mission(b),AIR.superiorityMax,{attackerCap:airSuperiorityCap(s,a),defenderCap:airSuperiorityCap(s,b),attackerCasPct:(ra.air?.casPct||0)+(ra.naval?.casPct||0),defenderCasPct:(rb.air?.casPct||0)+(rb.naval?.casPct||0)}),sa=strike(a),sb=strike(b);
+   result.attacker*=1+Math.min(.15,sa/(sa+B+40)*.15);result.defender*=1+Math.min(.15,sb/(sb+A+40)*.15);
+   return {...result, attackerPower: A, defenderPower: B, attackerUnmanned:aAir.unmanned, defenderUnmanned:bAir.unmanned, attackerMission:mission(a), defenderMission:mission(b)};
+ }
+@@ -1508,11 +1530,12 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
+   const aEnc = !naval && att.some(a => isEncircled(s, a, terr));
+   const dEnc = !naval && def.some(d => isEncircled(s, d, terr));
+   const sky = airCombatMults(s, tid, aCiv, dCiv, au, du, naval);
++  const orbit = orbitalSkyMults(s, aCiv, dCiv);
+   const aProfile = domainForceProfile(s,aCiv,au), dProfile = domainForceProfile(s,dCiv,du);
+   const aDomain = domainPhaseModifier(s,aCiv,aProfile,dProfile,phase,domain,{lowSupply:att.every(a=>a.lowSupply)});
+   const dDomain = domainPhaseModifier(s,dCiv,dProfile,aProfile,phase,domain,{lowSupply:def.every(a=>a.lowSupply)});
+-  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, vsCivId: dCiv, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * (naval ? navalCompositionModifier(au, du, UNIT_BY_ID) : 1) * aDomain * combatReadinessMultiplier(s, att);
+-  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def);
++  const aS = armyGroupStrength(s, aCiv, att, { attacking: true, naval, vs: du, vsCivId: dCiv, battleTerrain: tid, opposingArmies: def, phase }) * r.range(0.85, 1.15) * diffMult(s, aCiv) * sky.attacker * orbit.attacker * (naval ? navalCompositionModifier(au, du, UNIT_BY_ID) : 1) * aDomain * combatReadinessMultiplier(s, att);
++  const dS = armyGroupStrength(s, dCiv, def, { attacking: false, terrainId: tid, naval, vs: au, vsCivId: aCiv, opposingArmies: att, defending: true, phase }) * r.range(0.85, 1.15) * diffMult(s, dCiv) * (def.some(d => d.order?.stance === "defend") ? 1.15 : 1) * sky.defender * orbit.defender * (naval ? navalCompositionModifier(du, au, UNIT_BY_ID) : 1) * dDomain * combatReadinessMultiplier(s, def);
+   const attackerAhead = aS >= dS;
+   const ratio = attackerAhead ? dS / Math.max(1, aS) : aS / Math.max(1, dS);
+   // Per-turn losses are intentionally smaller than the old one-turn battle resolver; each phase scales them.
+@@ -1573,7 +1596,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
+   engagement.attackerRemaining = countArmiesMen(att);
+   engagement.defenderRemaining = countArmiesMen(def);
+   engagement.attackerPressure = Math.round((aS / Math.max(1, dS)) * 100);
+-  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
++  engagement.lastRound = { phase, attackerStrength: Math.round(aS), defenderStrength: Math.round(dS), attackerAir: sky.attacker, defenderAir: sky.defender, attackerAirPower:sky.attackerPower, defenderAirPower:sky.defenderPower, attackerUnmanned:sky.attackerUnmanned, defenderUnmanned:sky.defenderUnmanned, attackerAirMission:sky.attackerMission, defenderAirMission:sky.defenderMission, attackerOrbit:orbit.attacker, defenderOrbit:orbit.defender, attackerOrbitalPower:orbit.attackerPower, defenderOrbitalPower:orbit.defenderPower, attackerDomain: aDomain, defenderDomain: dDomain, attackerSupply: att.filter(a => !a.lowSupply).length, defenderSupply: def.filter(a => !a.lowSupply).length };
+   engagement.visualCues = {naval, trenches:trenchLv, artillery:aProfile.artillery>0||dProfile.artillery>0, armor:aProfile.armor>0||dProfile.armor>0, unmanned:aProfile.unmanned>0||dProfile.unmanned>0, electronic:aProfile.network>0||dProfile.network>0, ranged:Object.keys({...au,...du}).some(id=>UNIT_BY_ID[id]?.ranged), energy:[...Object.entries(au).map(([id,n])=>[aCiv,id,n]),...Object.entries(du).map(([id,n])=>[dCiv,id,n])].some(([c,id,n])=>n>0 && /laser|plasma|railgun|ion_|antimatter/.test(id) && UNIT_BY_ID[id] && (!UNIT_BY_ID[id].requires||knows(s,c,UNIT_BY_ID[id].requires)))};
+   engagement.updatedTurn = s.turn;
+   const plans = armies => [...new Set(armies.map(army => battlePlanOf(s, army).id))];
+@@ -1717,6 +1740,11 @@ export function tacticMult(mine, theirs, units, defending) {
+   let pct = (defending ? tactic.defPct : tactic.atkPct) || 0;
+   pct += (tactic.rangedPct || 0) * shareOf(units, d => d.ranged);
+   pct += (tactic.armorPct || 0) * shareOf(units, d => d.role === 'armor');
++  // Naval tactics of the steam, missile and carrier ages scale with the fleet's make-up.
++  if (tactic.subPct) pct += tactic.subPct * shareOf(units, d => navalRole(d) === 'submarine');
++  if (tactic.screenPct) pct += tactic.screenPct * shareOf(units, d => navalRole(d) === 'screen');
++  if (tactic.carrierPct) pct += tactic.carrierPct * shareOf(units, d => navalRole(d) === 'carrier');
++  if (tactic.standoffPct) pct += tactic.standoffPct * shareOf(units, d => ['capital', 'cruiser'].includes(navalRole(d)));
+   if (theirs && tactic.beats === theirs) pct += TACTIC_RULES.win;
+   if (theirs && TACTICS[theirs]?.beats === mine) pct += TACTIC_RULES.lose;
+   if (mine === 'charge') pct += TACTIC_RULES.mountedCharge * shareOf(units, d => d.mounted);
+@@ -1804,7 +1832,7 @@ function siegeTurn(s, t, city, besiegers, r) {
+     const stores = clamp((city.foodStore ?? foodStoreCap(city)) / Math.max(1, foodStoreCap(city)), 0, 1);
+     const hunger = stores < SIEGE.hungryStores ? 0.85 + 0.15 * stores / SIEGE.hungryStores : 1;
+     const gS = (unitsStrength(s, t.owner, city.garrison, { attacking: false, terrainId: t.id, walls: w, vs: merge(besiegers), vsCivId: att }) + unitsStrength(s, t.owner, levy, { attacking: false, walls: w }) * 0.5 + 1 + city.level) * hunger;
+-    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison, vsCivId: t.owner }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2 * combatReadinessMultiplier(s, besiegers);
++    const aS = armyGroupStrength(s, att, besiegers, { attacking: true, siege: true, vs: city.garrison, vsCivId: t.owner }) * (standing ? SIEGE.stormPenalty : 1) * airCombatMults(s, t.id, att, t.owner).attacker ** 2 * orbitalSkyMults(s, att, t.owner).attacker * combatReadinessMultiplier(s, besiegers);
+     const need = walled ? (standing ? 1 : 0.9) : 1.1;
+     const attDep = countArmiesMen(besiegers), defDep = countUnitsMen(city.garrison) + countUnitsMen(levy);
+     const aRoll = aS * r.range(0.85, 1.15), dRoll = gS * need;
+diff --git a/honor-of-empires/web/src/sim/warfare_24.js b/honor-of-empires/web/src/sim/warfare_24.js
+index e2982bd..28fbf59 100644
+--- a/honor-of-empires/web/src/sim/warfare_24.js
++++ b/honor-of-empires/web/src/sim/warfare_24.js
+@@ -45,18 +45,24 @@ export const AIR_MISSIONS = {
+  * Resolve each side's air mission independently; CAS is additive to the sky-control modifier.
+  * Missions are technology-gated by the caller before they reach this calculation.
+  */
+-export function airMissionCombatMultipliers(attackerPower, defenderPower, attackerMissionId = 'superiority', defenderMissionId = 'superiority', superiorityMax = 25) {
++export function airMissionCombatMultipliers(attackerPower, defenderPower, attackerMissionId = 'superiority', defenderMissionId = 'superiority', superiorityMax = 25, options = {}) {
+   const a = Math.max(0, Number(attackerPower) || 0);
+   const d = Math.max(0, Number(defenderPower) || 0);
+   const total = a + d;
+-  const ceiling = Math.max(0, Number(superiorityMax) || 0) / 100;
++  // The side that holds the sky uses its own ceiling (raised by radar interception, AWACS and airfields).
++  const { attackerCap = superiorityMax, defenderCap = superiorityMax, attackerCasPct = 0, defenderCasPct = 0 } = options || {};
++  const ceiling = Math.max(0, Number(a >= d ? attackerCap : defenderCap) || 0) / 100;
+   const attackerSky = total > 0 ? 1 + ceiling * (a - d) / total : 1;
+   const defenderSky = attackerSky > 0 ? 1 / attackerSky : 1;
+   const attackerMission = AIR_MISSIONS[attackerMissionId] || AIR_MISSIONS.superiority;
+   const defenderMission = AIR_MISSIONS[defenderMissionId] || AIR_MISSIONS.superiority;
+   const attackerCAS = a > 0 ? Math.max(0, Number(attackerMission.casBonus) || 0) * contestedAirSupportMultiplier(a,d) : 0;
+   const defenderCAS = d > 0 ? Math.max(0, Number(defenderMission.casBonus) || 0) * contestedAirSupportMultiplier(d,a) : 0;
+-  return { attacker: attackerSky + attackerCAS, defender: defenderSky + defenderCAS };
++  // Refitted close air support (forward air controllers, carrier wings) adds only while that side holds the sky.
++  const lead = (own, enemy) => own > enemy ? Math.min(1, 2 * (own - enemy) / Math.max(1, own + enemy)) : 0;
++  const attackerExtra = attackerMission.casBonus ? Math.max(0, Number(attackerCasPct) || 0) / 100 * lead(a, d) : 0;
++  const defenderExtra = defenderMission.casBonus ? Math.max(0, Number(defenderCasPct) || 0) / 100 * lead(d, a) : 0;
++  return { attacker: attackerSky + attackerCAS + attackerExtra, defender: defenderSky + defenderCAS + defenderExtra };
+ }
+ 
+ /** CAS is constrained by contested skies. Equal air power retains existing baseline. */
