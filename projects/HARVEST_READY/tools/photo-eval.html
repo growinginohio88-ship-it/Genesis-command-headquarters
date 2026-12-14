@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harvest Ready — photo accuracy harness</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:980px;color:#1d2a1f}
+h1{font-size:1.4rem}code{background:#eef2ea;padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;margin:10px 0 18px}td,th{border:1px solid #c9d3c4;padding:5px 9px;text-align:center}
+th{background:#eef2ea}.diag{background:#d7ecd5;font-weight:700}.box{background:#f6f8f3;border:1px solid #d8e0d3;border-radius:8px;padding:12px 16px;margin:12px 0}
+.bad{color:#9a2a10}.good{color:#1f6b33}
+</style>
+</head>
+<body>
+<h1>Harvest Ready — photo accuracy harness</h1>
+<div class="box">
+<p>Runs the app's exact photo analysis (<code>assets/scoring.js</code>, same centre crop) over a folder of
+<b>labelled</b> photos and reports how often it agrees with ground truth. Nothing is uploaded; it runs in this page.</p>
+<p><b>Folder layout</b> — label is the parent folder name:</p>
+<pre>trich/clear/*.jpg   trich/cloudy/*.jpg   trich/mix/*.jpg   trich/amber/*.jpg
+bud/white/*.jpg     bud/half/*.jpg       bud/mostly/*.jpg  bud/almost/*.jpg</pre>
+<p>Ground truth for <code>trich</code> = what a 60×+ loupe or microscope showed on the same bud the same day.
+For <code>bud</code> = share of pistils turned (white &lt;25%, half 25–60%, mostly 60–90%, almost &gt;90%).
+Add phone model and light to file names (e.g. <code>pixel8_daylight_042.jpg</code>) to break results down.</p>
+<p><input type="file" id="pick" webkitdirectory multiple /> or drop images with paths.</p>
+</div>
+<div id="out"></div>
+<canvas id="c" width="192" height="192" hidden></canvas>
+<script src="../assets/scoring.js"></script>
+<script>
+"use strict";
+var TRICH=["clear","cloudy","mix","amber"],BUD=["white","half","mostly","almost"];
+function trichBucket(r){if(r.amberRatio===null)return "unreadable";return r.amberRatio>=0.5?"amber":r.amberRatio>=0.18?"mix":"pale"}
+function trichTruth(l){return l==="clear"||l==="cloudy"?"pale":l}
+function budBucket(r){if(r.pistilEst===null)return "unreadable";var p=r.pistilEst;return p>=90?"almost":p>=60?"mostly":p>=25?"half":"white"}
+function load(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=u})}
+function analyse(im,type){
+  var S=192,c=document.getElementById("c"),x=c.getContext("2d",{willReadFrequently:true});
+  var w=im.naturalWidth,h=im.naturalHeight,side=Math.min(w,h);
+  x.drawImage(im,(w-side)/2,(h-side)/2,side,side,0,0,S,S);
+  return HRScore.analysePixels(x.getImageData(0,0,S,S).data,S,type);
+}
+document.getElementById("pick").addEventListener("change",async function(){
+  var rows=[];
+  for(var f of this.files){
+    var parts=(f.webkitRelativePath||f.name).split("/");if(parts.length<3)continue;
+    var label=parts[parts.length-2].toLowerCase(),type=parts[parts.length-3].toLowerCase();
+    if(!(type==="trich"&&TRICH.includes(label))&&!(type==="bud"&&BUD.includes(label)))continue;
+    try{var r=analyse(await load(f),type);
+      rows.push({file:parts.join("/"),type:type,label:label,truth:type==="trich"?trichTruth(label):label,
+        out:type==="trich"?trichBucket(r):budBucket(r),quality:r.quality,focus:r.focusShare.toFixed(2),
+        value:type==="trich"?(r.amberRatio===null?"":r.amberRatio.toFixed(3)):(r.pistilEst===null?"":r.pistilEst),reasons:r.qReasons.join("; ")});
+    }catch(e){rows.push({file:parts.join("/"),type:type,label:label,truth:label,out:"error",quality:"",focus:"",value:"",reasons:String(e)})}
+  }
+  report(rows);
+});
+function report(rows){
+  var html="";
+  [["trich",["pale","mix","amber"]],["bud",BUD]].forEach(function(t){
+    var rs=rows.filter(function(r){return r.type===t[0]});if(!rs.length)return;
+    var cols=t[1].concat(["unreadable"]),readable=rs.filter(function(r){return r.out!=="unreadable"&&r.out!=="error"});
+    var agree=readable.filter(function(r){return r.out===r.truth}).length;
+    /* safety: how often the photo claims MORE ripeness than truth (the costly error) */
+    var rank=function(v){return t[1].indexOf(v)};
+    var over=readable.filter(function(r){return rank(r.out)>rank(r.truth)}).length;
+    html+="<h2>"+t[0]+" photos ("+rs.length+")</h2><p>Readable: <b>"+readable.length+"/"+rs.length+"</b> ("+Math.round(100*readable.length/rs.length)+"%) · "+
+      "Agreement when readable: <b class='"+(agree/Math.max(1,readable.length)>=0.8?"good":"bad")+"'>"+Math.round(100*agree/Math.max(1,readable.length))+"%</b> · "+
+      "Reads riper than truth: <b class='"+(over/Math.max(1,readable.length)<=0.05?"good":"bad")+"'>"+Math.round(100*over/Math.max(1,readable.length))+"%</b></p>";
+    html+="<table><tr><th>truth \\ app</th>"+cols.map(function(c){return"<th>"+c+"</th>"}).join("")+"</tr>";
+    t[1].forEach(function(tr){
+      if(!rs.some(function(r){return r.truth===tr}))return;
+      html+="<tr><th>"+tr+"</th>"+cols.map(function(c){var n=rs.filter(function(r){return r.truth===tr&&r.out===c}).length;return"<td"+(c===tr?" class='diag'":"")+">"+n+"</td>"}).join("")+"</tr>";
+    });
+    html+="</table>";
+  });
+  var csv="file,type,label,truth,app,quality,focus,value,reasons\n"+rows.map(function(r){return[r.file,r.type,r.label,r.truth,r.out,r.quality,r.focus,r.value,'"'+r.reasons+'"'].join(",")}).join("\n");
+  html+="<p><a download='harvest-ready-eval.csv' href='data:text/csv;charset=utf-8,"+encodeURIComponent(csv)+"'>Download per-photo CSV</a></p>";
+  document.getElementById("out").innerHTML=html||"<p>No labelled photos found. Check the folder layout above.</p>";
+}
+</script>
+</body>
+</html>

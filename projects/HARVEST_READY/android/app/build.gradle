@@ -1,0 +1,34 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.genesisentertainment.harvestready"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.genesisentertainment.harvestready"
+        minSdk 24
+        targetSdk 36
+        versionCode 360
+        versionName "3.6.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The web app lives in ../../assets (single source of truth).
+// Sync it into the APK assets on every build.
+tasks.register("syncWebAssets", Sync) {
+    from "../../assets"
+    into "src/main/assets"
+}
+preBuild.dependsOn "syncWebAssets"
