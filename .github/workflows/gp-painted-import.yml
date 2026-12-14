@@ -1,44 +1,10 @@
-name: Great People guarded import
+name: Retired Honor of Empires gp-painted-import.yml
 on:
-  push:
-    branches: [gp-painted-library-replacement]
-    paths:
-      - '.github/workflows/gp-painted-import.yml'
-      - 'honor-of-empires/deliveries/gp-import/**'
-      - 'honor-of-empires/tools/import_painted_people.py'
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  import:
-    if: github.ref == 'refs/heads/gp-painted-library-replacement'
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: gp-painted-library-replacement
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install pillow==11.3.0
-      - name: Reconstruct exact uploaded archive and verify SHA-256
-        run: |
-          cat honor-of-empires/deliveries/gp-import/part-*.bin > /tmp/gp-library.zip
-          echo '80fe2029fb324c19536555be64019e5045a5baf8343d91de1e40b2a13f626bac  /tmp/gp-library.zip' | sha256sum -c -
-          python honor-of-empires/tools/import_painted_people.py /tmp/gp-library.zip --verify-only
-      - name: Install actual portraits and remove only obsolete Great People files
-        run: python honor-of-empires/tools/import_painted_people.py /tmp/gp-library.zip
-      - name: Test painted library, live recruitment, migration, UI and culture naming
-        run: |
-          node --experimental-default-type=module --test tests/painted_people_integration.test.mjs tests/great_person_portrait_presentation.test.mjs tests/great_people_r02.test.mjs honor-of-empires/tests/painted_people.test.mjs
-      - name: Commit only the verified import to the review branch
-        run: |
-          git config user.name 'Genesis portrait import'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -r honor-of-empires/deliveries/gp-import
-          git add honor-of-empires/web/src/assets/great_people honor-of-empires/web/src/assets/portraits honor-of-empires/web/src/assets/phase104 honor-of-empires/web/src/data/portrait_manifest.js honor-of-empires/web/src/data/legend_manifest.js honor-of-empires/deliveries/gp-review
-          git commit -m 'Import verified painted Great People library; archive incorrect-era portraits and remove obsolete art'
-          git push origin HEAD:gp-painted-library-replacement
+      - run: echo 'Retired. Use canonical main build and Battle Lab workflow.'
