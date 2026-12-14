@@ -268,58 +268,6 @@ export function flagSvg(entity, size = 'sm') {
   return `<span class="hoe-flag ${size}" title="${name.replace(/"/g, '&quot;')}"><svg viewBox="0 0 36 24" aria-hidden="true">${field}${charge}${clothFinish(seed)}${border}</svg></span>`;
 }
 
-/* ── Great People Portraits (18 oil portraits across eras & cultures) ── */
-const PORTRAIT_BY_TRAIT = {
-  administrator: 'senator',
-  scholar: 'scholar',
-  tactician: 'strategist',
-  unifier: 'queen',
-  builder: 'architect',
-  horselord: 'khan',
-  defender: 'samurai',
-  merchant: 'merchant_prince',
-  agrarian: 'ruler',
-  zealot: 'philosopher',
-};
-const ALL_PORTRAITS = [
-  'senator', 'scholar', 'strategist', 'queen', 'architect', 'khan', 'samurai', 'admiral', 'ruler',
-  'pharaoh', 'jarl', 'philosopher', 'maharaja', 'merchant_prince', 'field_marshal', 'scientist', 'statesman', 'space_commander'
-];
-
-const CULTURE_POOLS = {
-  nile: ['pharaoh', 'desert_queen', 'african_queen', 'scholar', 'african_general'],
-  african: ['african_king', 'african_queen', 'african_general', 'pharaoh', 'desert_queen'],
-  mesoamerican: ['meso_emperor', 'aztec_priestess', 'andean_noble'],
-  andean: ['andean_noble', 'meso_emperor', 'aztec_priestess'],
-  sinitic: ['chinese_emperor', 'chinese_scholar', 'east_asian_empress', 'strategist'],
-  east_asian: ['samurai', 'east_asian_empress', 'chinese_scholar', 'chinese_emperor'],
-  indic: ['maharaja', 'indian_rani', 'indian_sage'],
-  middle_east: ['persian_shah', 'arab_general', 'desert_queen', 'scholar'],
-  steppe: ['khan', 'arab_general', 'strategist'],
-  nordic: ['jarl', 'shieldmaiden', 'ruler', 'admiral'],
-  mediterranean: ['senator', 'philosopher', 'strategist', 'merchant_prince', 'architect', 'queen'],
-  european: ['ruler', 'queen', 'merchant_prince', 'architect', 'admiral', 'statesman', 'field_marshal'],
-  modern: ['statesman', 'field_marshal', 'scientist', 'admiral', 'queen'],
-  future: ['space_commander', 'scientist', 'statesman', 'admiral'],
-};
-
-function culturePoolKey(civ) {
-  const c = (civ?.cultureId || '').toLowerCase();
-  const nm = `${civ?.displayName || ''} ${civ?.people || ''} ${civ?.cultureGroup || ''}`.toLowerCase();
-  if (c === 'nile' || /egypt|nubia|kush|nile/.test(nm)) return 'nile';
-  if (/mali|songhai|ethiop|aksum|kongo|yoruba|benin|zulu|ghana|african|sahara/.test(nm)) return 'african';
-  if (c === 'mesoamerican' || /maya|aztec|mexica|olmec|mesoamerican/.test(nm)) return 'mesoamerican';
-  if (c === 'andean' || /inca|andean|quechua|tawantinsuyu|chavin/.test(nm)) return 'andean';
-  if (c === 'sinitic' || /china|chinese|han|tang|ming|qing|zhou|sino/.test(nm)) return 'sinitic';
-  if (c === 'east_asian' || /japan|yamato|edo|korea|joseon|viet/.test(nm)) return 'east_asian';
-  if (c === 'indic' || /india|maurya|gupta|mughal|vedic|bharat|bengal|hindu/.test(nm)) return 'indic';
-  if (['mesopotamian', 'levantine', 'iranian', 'berber'].includes(c) || /persia|iran|arab|ottoman|babylon|sumer|assyria|islam|caliph/.test(nm)) return 'middle_east';
-  if (c === 'steppe' || /mongol|steppe|turk|scyth|horde|kazakh/.test(nm)) return 'steppe';
-  if (c === 'germanic' || /norse|viking|nordic|swed|norway|denmark|arctic|inuit/.test(nm)) return 'nordic';
-  if (c === 'italic' || c === 'aegean' || /rome|roman|greece|athen|sparta|carthage|phoenic/.test(nm)) return 'mediterranean';
-  return 'european';
-}
-
 /** Exact Ancient shield-emblem asset path; empty string keeps non-Ancient fallback behavior. */
 export function ancientEmblemArt(entity) {
   if (!entity) return '';
@@ -646,7 +594,7 @@ const PEOPLE_DOSSIERS = {
   },
   'Plains People': {
     subtitle: 'Horse Lords, Breadbaskets & Continental Empires',
-    imgs: [`${A}units/horse_archer.webp`, `${A}units/winged_hussar.webp`, `${A}portraits/khan.webp`],
+    imgs: [`${A}units/horse_archer.webp`, `${A}units/winged_hussar.webp`, `${A}great_people/gp_medieval_plains_m01.webp`],
     paths: ['Mongols', 'Scythians', 'Poland', 'Russia', 'China', 'France', 'United States'],
     badges: ['Rapid Growth', 'Cavalry Traditions', 'Open Fronts'],
   },
@@ -658,13 +606,13 @@ const PEOPLE_DOSSIERS = {
   },
   'Desert People': {
     subtitle: 'Oasis Kingdoms, Caravan Routes & Scholars',
-    imgs: [`${A}units/nubian_archer.webp`, `${A}units/mamluk.webp`, `${A}portraits/pharaoh.webp`],
+    imgs: [`${A}units/nubian_archer.webp`, `${A}units/mamluk.webp`, `${A}great_people/gp_ancient_desert_m01.webp`],
     paths: ['Egypt', 'Kush', 'Sumer', 'Babylon', 'Arabia', 'Ottomans', 'Mali'],
     badges: ['Caravan Gold', 'Desert Endurance', 'Ancient Wisdom'],
   },
   'Arctic People': {
     subtitle: 'Hardy Seafarers & Iron-Willed Northerners',
-    imgs: [`${A}units/viking.webp`, `${A}portraits/jarl.webp`, `${A}ships/caravel.webp`],
+    imgs: [`${A}units/viking.webp`, `${A}great_people/gp_medieval_arctic_m01.webp`, `${A}ships/caravel.webp`],
     paths: ['Norse', 'Sweden', 'Norway', 'Novgorod', 'Inuit', 'Finland', 'Canada'],
     badges: ['Winter Attrition', 'Coastal Raiders', 'Unbroken Will'],
   },
