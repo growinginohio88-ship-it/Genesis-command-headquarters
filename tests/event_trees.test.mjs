@@ -59,25 +59,33 @@ test('every link points at a real node, every node has a free choice, every requ
   }
 });
 
+/** Every event that can open for the realm right now, found by sweeping the pick roll. */
+function openable(s) {
+  const out = new Set();
+  for (let i = 0; i < 200; i++) {
+    const t = structuredClone(s);
+    t.histEvents.lastTurn = {};
+    delete t.histEvents.pending.p;
+    advanceHistoricalEvents(t, seq(0, i / 200), null);
+    if (t.histEvents.pending.p) out.add(t.histEvents.pending.p.id);
+  }
+  return out;
+}
+
 test('the historical WW1 path leads into Munich; a generous peace leads to a world without the dictator', () => {
   const hist = state('industrial');
   play(hist, 'tree_greatwar_sarajevo', historical);
   assert.ok(eventFlags(hist, 'p').versailles_harsh != null);
-  hist.civilizations.p.eraId = 'industrial';
-  hist.histEvents.lastTurn = {};
-  advanceHistoricalEvents(hist, seq(0, 0.999), null);
-  const modernRoots = Object.values(EVENT_TREE_INDEX).find(t => t.id === 'tree_ww2').roots;
-  // The first roll passes the event chance; 0.999 then picks the last eligible candidate, the WW2 opener.
-  assert.equal(hist.histEvents.pending.p.id, 'tree_ww2_munich');
-  assert.ok(modernRoots.includes('tree_ww2_republic'));
+  const histOpen = openable(hist);
+  assert.ok(histOpen.has('tree_ww2_munich'), 'Munich can open after a harsh peace');
+  assert.ok(!histOpen.has('tree_ww2_republic'), 'the republic path stays closed after a harsh peace');
 
   const alt = state('industrial');
   play(alt, 'tree_greatwar_sarajevo', ev => ev.id === 'tree_greatwar_peace' ? 1 : historical(ev));
   assert.ok(eventFlags(alt, 'p').versailles_lenient != null);
-  alt.civilizations.p.eraId = 'industrial';
-  alt.histEvents.lastTurn = {};
-  advanceHistoricalEvents(alt, seq(0, 0.999), null);
-  assert.equal(alt.histEvents.pending.p.id, 'tree_ww2_republic');
+  const altOpen = openable(alt);
+  assert.ok(altOpen.has('tree_ww2_republic'), 'a generous peace opens The Republic Endures');
+  assert.ok(!altOpen.has('tree_ww2_munich'), 'and keeps the dictator from rising');
 });
 
 test('locked choices explain themselves and cannot be chosen', () => {
