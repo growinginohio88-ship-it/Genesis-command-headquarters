@@ -82,11 +82,11 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
 function pendingView(state, civId, ev, chainId, turn, targetId = null) {
   const targetName = state.civilizations?.[targetId]?.displayName || 'the other realm';
   return {
-    id: ev.id, chainId, turn, ...(targetId ? { targetId } : {}), title: ev.title, subtitle: ev.subtitle, text: ev.text.replaceAll('{partner}', targetName),
+    id: ev.id, chainId, turn, ...(targetId ? { targetId } : {}), title: ev.title, subtitle: ev.subtitle, text: typeof ev.text === 'string' ? ev.text.replaceAll('{partner}', targetName) : ev.text,
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
-      return { label: c.label, note: c.note.replaceAll('{partner}', targetName), ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
