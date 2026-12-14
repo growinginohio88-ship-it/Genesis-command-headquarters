@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private static final int REQ_CAMERA_PERMISSION = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
     private static final int REQ_CAMERA_FOR_CAPTURE = 1003;
-    private static final int BG_COLOR = 0xFF0D1A12;
+    private static final int BG_COLOR = 0xFFF8F6EF;
 
     private WebView webView;
     private PermissionRequest pendingPermissionRequest;
@@ -62,16 +62,33 @@ public class MainActivity extends Activity {
             CaptureProvider.clearCaptures(this);
         }
 
+        // Keep the approved light theme even when Android is in dark mode.
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            android.view.WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsAppearance(
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        }
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG_COLOR);
         webView = new WebView(this);
+        webView.setBackgroundColor(BG_COLOR);
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        applySystemBarInsets(root);
+        if (Build.VERSION.SDK_INT >= 30) applySystemBarInsets(root);
 
         WebSettings settings = webView.getSettings();
+        if (Build.VERSION.SDK_INT >= 29) settings.setForceDark(WebSettings.FORCE_DARK_OFF);
+        if (Build.VERSION.SDK_INT >= 33) settings.setAlgorithmicDarkeningAllowed(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
@@ -150,6 +167,7 @@ public class MainActivity extends Activity {
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
+        root.requestApplyInsets();
     }
 
     private WebResourceResponse serveAsset(String assetPath) {

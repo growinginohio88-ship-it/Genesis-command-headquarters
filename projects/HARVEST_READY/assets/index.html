@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="brand/harvest-ready.png" type="image/png" />
+<meta name="theme-color" content="#f8f6ef" />
 <title>Harvest Ready — Is It Ready to Harvest?</title>
 <style>
 @font-face{font-family:'Archivo';font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/Archivo-Variable.woff2) format('woff2')}
@@ -13,8 +14,8 @@
 @font-face{font-family:'IBM Plex Mono';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/IBMPlexMono-600.woff2) format('woff2')}
 </style>
 <style>
-:root{color-scheme:light dark;--bg:#f4f1e6;--bg-raise:#fbf9f1;--panel:#fffdf7;--ink:#1d2b1f;--ink-soft:#3f5040;--ink-faint:#55654f;--line:#ddd8c4;--line-strong:#b9c6a6;--green:#245c36;--green-deep:#173d23;--green-soft:#e2ecda;--amber:#a66a12;--amber-solid:#e0a32e;--amber-ink:#2a1d05;--amber-soft:#f7ecd4;--gold-dark:#6b4e0e;--rust:#8f3a1a;--rust-soft:#f9e3d8;--shadow:0 12px 32px rgba(35,55,32,.13);--radius:16px}
-@media (prefers-color-scheme:dark){:root{--bg:#0e130c;--bg-raise:#141b11;--panel:#182114;--ink:#e9efdf;--ink-soft:#c0cfb4;--ink-faint:#9db08f;--line:#2e3b27;--line-strong:#48573d;--green:#8fce9f;--green-deep:#b7e3c0;--green-soft:#24351f;--amber:#e5ac45;--amber-solid:#e0a32e;--amber-ink:#2a1d05;--amber-soft:#38300f;--gold-dark:#e8c877;--rust:#ef9a72;--rust-soft:#3d2115;--shadow:0 12px 32px rgba(0,0,0,.5)}}
+:root{color-scheme:light;--bg:#f4f1e6;--bg-raise:#fbf9f1;--panel:#fffdf7;--ink:#1d2b1f;--ink-soft:#3f5040;--ink-faint:#55654f;--line:#ddd8c4;--line-strong:#b9c6a6;--green:#245c36;--green-deep:#173d23;--green-soft:#e2ecda;--amber:#a66a12;--amber-solid:#e0a32e;--amber-ink:#2a1d05;--amber-soft:#f7ecd4;--gold-dark:#6b4e0e;--rust:#8f3a1a;--rust-soft:#f9e3d8;--shadow:0 12px 32px rgba(35,55,32,.13);--radius:16px}
+
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -28,7 +29,7 @@ img{max-width:100%;display:block}button,input{font:inherit}
 .card p{color:var(--ink-soft);margin:0 0 14px}.card p strong{color:var(--ink)}
 .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--green);margin:0 0 8px}
 .btn{appearance:none;border:1px solid var(--green);background:var(--green);color:#fff;font-weight:700;border-radius:12px;padding:14px 20px;cursor:pointer;min-height:56px;width:100%;font-size:1.05rem;display:block;text-align:center}
-@media (prefers-color-scheme:dark){.btn{color:#0e150c}}
+
 .btn:active{transform:translateY(1px)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--green)}
 .btn.quiet{background:var(--bg-raise);color:var(--ink);border-color:var(--line-strong)}
@@ -84,7 +85,7 @@ fieldset.field{border:none;margin:0 0 24px;padding:0}
 .pills input{position:absolute;opacity:0;inset:0;cursor:pointer}
 .pills span{display:inline-flex;align-items:center;min-height:48px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:99px;background:var(--bg-raise);color:var(--ink);font-weight:600;font-size:.95rem;cursor:pointer}
 .pills input:checked+span{background:var(--green);border-color:var(--green);color:#fff;box-shadow:inset 0 0 0 2px var(--panel)}
-@media (prefers-color-scheme:dark){.pills input:checked+span{color:#0e150c}}
+
 .pills input:focus-visible+span{outline:3px solid var(--amber-solid);outline-offset:2px}
 .need{font-size:.9rem;color:var(--ink-faint);text-align:center;margin:0 0 10px}
 .result-hero{border-radius:12px;overflow:hidden;margin:-6px -6px 16px;display:none}
@@ -96,7 +97,7 @@ fieldset.field{border:none;margin:0 0 24px;padding:0}
 .v-check{background:var(--amber-soft);color:var(--gold-dark);border:2px dashed var(--amber)}
 .v-window{background:var(--amber-solid);color:var(--amber-ink);box-shadow:0 10px 26px rgba(224,163,46,.4)}
 .v-past{background:var(--rust-soft);color:var(--rust);border:2px solid var(--rust)}
-@media (prefers-color-scheme:dark){.v-close{background:#2e3312;color:#d5dc8a}}
+
 .advice{border:1px solid var(--line-strong);border-left:5px solid var(--amber-solid);background:var(--bg-raise);border-radius:10px;padding:13px 15px;font-size:1rem;color:var(--ink);margin:0 0 6px;font-weight:600}
 .meter-wrap{margin:18px 0 4px}
 .meter{position:relative;height:14px;border-radius:99px;background:var(--green-soft)}
@@ -115,7 +116,7 @@ fieldset.field{border:none;margin:0 0 24px;padding:0}
 .chip-ripe{background:var(--amber-solid);color:var(--amber-ink)}
 .chip-late{background:var(--rust-soft);color:var(--rust)}
 .chip-none{background:var(--bg-raise);color:var(--ink-faint);border:1px solid var(--line)}
-@media (prefers-color-scheme:dark){.chip-turning{background:#2e3312;color:#d5dc8a}}
+
 .reasons{margin:12px 0 4px;padding:0;list-style:none}
 .reasons li{padding:8px 0 8px 24px;position:relative;border-top:1px solid var(--line);font-size:.95rem;color:var(--ink-soft)}
 .reasons li::before{content:"";position:absolute;left:2px;top:16px;width:9px;height:9px;border-radius:50%;background:var(--green)}
@@ -189,7 +190,7 @@ fieldset.field{border:none;margin:0 0 24px;padding:0}
 /* ===== v3 visual-first professional ===== */
 :root{--radius:20px;--shadow:0 18px 44px rgba(23,45,26,.16)}
 body{background:linear-gradient(180deg,#e9e4d2 0,var(--bg) 340px)}
-@media (prefers-color-scheme:dark){body{background:linear-gradient(180deg,#16210f 0,var(--bg) 340px)}}
+
 .wrap{max-width:560px;padding-left:16px;padding-right:16px}
 .card{border:none;padding:22px 20px}
 .card h1{font-size:2.1rem}.card h2{font-size:1.65rem}
@@ -280,7 +281,7 @@ details.why[open] summary::after{content:"▴"}
 .spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,80px);background:var(--green-deep);color:#f4f1e6;font-weight:700;padding:13px 22px;border-radius:99px;box-shadow:var(--shadow);opacity:0;transition:all .3s ease;z-index:80;pointer-events:none;max-width:90vw;text-align:center}
-@media (prefers-color-scheme:dark){.toast{background:#e9efdf;color:#14210f}}
+
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .conf-pill{display:inline-block;background:var(--green-soft);color:var(--green-deep);font-weight:800;border-radius:99px;padding:4px 13px;margin-right:8px;font-size:.85rem}
 .ref-card{position:relative}
@@ -359,10 +360,7 @@ details.why[open] summary::after{content:"▴"}
 .v-not{background:linear-gradient(150deg,var(--green-soft),#dfe8d2);color:var(--green-deep)}
 .v-close{background:linear-gradient(150deg,#eef0d8,#f3e3b3);color:var(--gold-dark)}
 .v-check{background:var(--amber-soft);color:var(--gold-dark);border:2px dashed var(--amber)}
-@media (prefers-color-scheme:dark){
-  .v-not{background:linear-gradient(150deg,#22331d,#2b4023);color:#e9efdf}
-  .v-close{background:linear-gradient(150deg,#33351c,#4a3d16);color:#f3d98b}
-}
+
 .meter-wrap{display:none}
 
 /* ===== one-screen layout v3.5 ===== */
@@ -422,6 +420,76 @@ details.why summary{min-height:34px}
 .stage .dot{width:38px;height:38px}
 .guide-card{padding:16px 18px}
 #btnRefStart{margin-bottom:10px}
+
+/* HR-UI-001: approved light botanical production styling. */
+:root{color-scheme:light;--bg:#f8f6ef;--bg-raise:#f5f7ef;--panel:#fffefa;--ink:#26352a;--ink-soft:#3f5445;--ink-faint:#53634f;--line:#deded0;--line-strong:#a5b89d;--green:#28573b;--green-deep:#204831;--green-soft:#e4ecdd;--amber:#97651c;--amber-soft:#faf0d9;--gold-dark:#765313;--radius:20px;--shadow:0 5px 18px rgba(36,64,41,.09)}
+html,body{min-height:100%;width:100%;margin:0;background:#f8f6ef}
+body{min-height:100vh;min-height:100dvh;background:linear-gradient(150deg,#f8f6ef 0%,#edf2e7 100%);line-height:1.5}
+.wrap{width:100%;max-width:840px;min-height:100vh;min-height:100dvh;padding:14px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left))}
+.screen.active{min-width:0}
+.card,.ref-card,.guide-drop,.j-entry,.last-check{border:1px solid var(--line);box-shadow:var(--shadow);background:var(--panel)}
+.card{padding:clamp(14px,4vw,22px)}
+.card h1,.card h2{color:var(--green-deep);letter-spacing:-.025em;line-height:1.2}
+.brand{gap:13px;margin:2px 0 16px;padding:4px 2px}
+.brand-emblem{width:64px;height:64px;border-radius:14px;border:1px solid #bc9b54;box-shadow:0 4px 12px #284b2e20}
+.brand .name{color:var(--green-deep);font-size:clamp(1.2rem,5vw,1.6rem);letter-spacing:.025em}
+.brand .tag{color:#765313;font-size:.8rem}
+.hero{border:1px solid #b8c7a8;border-radius:20px;box-shadow:var(--shadow)}
+.hero img{height:clamp(145px,28vh,238px);height:clamp(145px,28dvh,238px)}
+.hero .cap{font-size:clamp(1.2rem,5vw,1.6rem);padding:32px 15px 14px;background:linear-gradient(transparent,rgba(14,40,24,.86))}
+.btn{min-height:54px;border:1px solid #28573b;border-radius:14px;padding:12px 16px;line-height:1.25;background:linear-gradient(160deg,#326b46,#28573b);color:#fff;font-weight:750;box-shadow:0 4px 9px #28573b26;white-space:normal;overflow-wrap:anywhere}
+.btn.ghost{background:#fffefa;color:#28573b;border:1.5px solid #8ca88c;box-shadow:none}
+.btn.quiet{background:#e4ecdd;color:#204831;border:1px solid #b7c9ae;box-shadow:none}
+.btn.danger{background:#fff5ef;color:var(--rust);border:1px solid #c58e76;box-shadow:none}
+.btn:disabled{opacity:.52;box-shadow:none;transform:none}
+.btn:active,.pills label:active span{transform:scale(.985)}
+.text-btn{color:var(--green);min-height:44px;text-decoration:none;font-weight:700}
+.text-btn:hover{text-decoration:underline}
+.back-row .text-btn{padding:9px 14px;border:1px solid #bdcbb4;border-radius:12px;background:#f8faf3}
+.home-nav,.action-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-nav .btn,.action-row .btn{white-space:normal;font-size:.98rem;line-height:1.3;padding:12px 8px}
+.steps-strip{gap:8px}
+.step-tile{min-width:0;border:1px solid var(--line);border-top:3px solid #b99a53;box-shadow:0 3px 12px #284b2e10;background:#fffefa}
+.step-tile span{font-size:.77rem}
+.progress-bar i{height:9px;background:#e4ecdd}
+.progress-bar i.on{background:#326b46}
+.pills span{border:1.5px solid #a5b89d;background:#f7faf3;min-height:54px;box-shadow:none}
+.pills input:checked+span{background:#28573b;border-color:#28573b;color:white;box-shadow:0 3px 9px #28573b25}
+.pills input:checked+span small{color:#f1f6eb!important}
+.pills label{min-width:0}
+#weekPills{grid-template-columns:repeat(4,minmax(0,1fr))}
+#weekPills span{padding:10px 3px}
+.photo-hero{border:1px solid #b9c6a6}
+.photo-hero img{height:clamp(145px,24vh,205px)}
+.camera-card{padding:0!important;overflow:hidden}
+.viewfinder{max-height:58vh;max-height:58dvh;width:100%;background:#15261b}
+.cam-controls{padding:14px;background:#fffefa}
+.cam-side{min-width:0}
+.cam-side button{background:#e4ecdd;border-color:#b7c9ae;color:#204831}
+.shutter{border-color:#28573b}
+.shutter::after{background:#28573b}
+.zoom-view{background:#f8f6ef}
+.zoom-bar,.zoom-bar button,.zoom-legend{color:#204831}
+.zoom-keys button{border-color:#8ca88c;color:#204831;background:#fffefa}
+.zoom-keys button.on{background:#28573b;color:#fff}
+.zoom-legend{flex-wrap:wrap}
+.verdict-badge{border-radius:18px;box-shadow:0 5px 16px rgba(36,64,41,.12)}
+.v-window{box-shadow:0 6px 18px #28573b26}
+.v-title{font-size:clamp(1.42rem,6vw,1.85rem)}
+.advice{background:#f5f7ef;border-color:#b7c9ae;border-left-color:#bd8a35}
+.conf{font-size:.93rem;line-height:1.4}
+.conf-pill{background:#e4ecdd;color:#204831}
+#screen-results .btn{min-height:50px}
+details.why summary,.guide-drop>summary{min-height:44px}
+.j-entry{padding:12px}
+.j-entry h3{font-size:1.05rem}
+.j-entry p,.j-date{overflow-wrap:anywhere}
+.name-input{background:#fffefa;border-color:#a5b89d}
+.modal{border-radius:22px;border-color:#d3dec9}
+.footer-note{font-size:.82rem;color:#53634f}
+@media(max-width:360px){.wrap{padding-left:10px;padding-right:10px}.card{padding:14px}.brand-emblem{width:54px;height:54px}.home-nav .btn,.action-row .btn{font-size:.91rem}.save-row #btnSave{padding-inline:12px}.step-tile{padding-inline:3px}.stage-scale{gap:3px}.stage b{font-size:.78rem}}
+@media(max-height:460px) and (orientation:landscape){.viewfinder{max-height:47vh;max-height:47dvh}.hero img{height:150px}.photo-hero img{height:140px}}
+@media(prefers-reduced-motion:reduce){.btn,.pills span,.screen.active,.screen.active .card{transition:none;animation:none}}
 </style>
 </head>
 <body>
@@ -429,7 +497,7 @@ details.why summary{min-height:34px}
 <div class="sr-only" role="status" aria-live="polite" id="liveRegion"></div>
 <section class="screen active" id="screen-age" aria-labelledby="ageTitle">
   <div class="brand">
-    <img class="brand-emblem" src="brand/genesis-emblem.webp" alt="The Genesis Cultivator emblem — seedling, cross and roots over a fossil" />
+    <img class="brand-emblem" src="brand/harvest-ready.png" alt="Harvest Ready emblem" />
     <div><div class="name">HARVEST READY</div><div class="tag">by The Genesis Cultivator</div></div>
   </div>
   <div class="hero"><img src="samples/sample_1.webp" alt="" style="object-position:center 62%" />
@@ -453,7 +521,7 @@ details.why summary{min-height:34px}
 
 <section class="screen" id="screen-home" aria-labelledby="homeTitle">
   <div class="brand">
-    <img class="brand-emblem" src="brand/genesis-emblem.webp" alt="The Genesis Cultivator emblem — seedling, cross and roots over a fossil" />
+    <img class="brand-emblem" src="brand/harvest-ready.png" alt="Harvest Ready emblem" />
     <div><div class="name">HARVEST READY</div><div class="tag">by The Genesis Cultivator</div></div>
   </div>
   <div class="resume" id="resumeBox">
@@ -480,7 +548,7 @@ details.why summary{min-height:34px}
       <button type="button" class="text-btn" id="btnDisclaimerHome">Disclaimer · 21+</button>
     </div>
   </div>
-  <p class="footer-note">Harvest Ready v3.6 · by The Genesis Cultivator<br>Growing Faith · Exploring Creation</p>
+  <p class="footer-note">Harvest Ready v3.7 · by The Genesis Cultivator<br>Growing Faith · Exploring Creation</p>
 </section>
 
 <section class="screen" id="screen-photo" aria-labelledby="photoTitle">
