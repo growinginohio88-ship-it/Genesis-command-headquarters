@@ -91,17 +91,13 @@ function record(state, civId) {
 }
 export function authorizeAutomationOrder(state, civId, order, cost = {}, sourceSeat = null, sourceTerritory = null) {
   if (civId !== state.playerCivilizationId) return true;
-<<<<<<< HEAD
+  if (!activeSource(state,civId,{sourceSeat,sourceTerritory,payload:order})) return false;
   let category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
   // Explicitly chosen spending settings constrain all automatic paid orders.
   // Old campaigns without a chosen slider retain their existing approval behavior.
   const configured=state.civilizations?.[civId]?.automationPolicy?.spending != null;
   const reserveBlocked=configured&&!automationKeepsReserve(state,civId,cost);
   if (!category && reserveBlocked) category='spending:'+keyPart(order.type);
-=======
-  if (!activeSource(state,civId,{sourceSeat,sourceTerritory,payload:order})) return false;
-  const category = automationCategory(order, cost, state.resources?.[civId], state.automationIncome?.[civId] || {});
->>>>>>> origin/work/hoe-final-integration
   if (!category) return true;
   const a = record(state, civId);
   if (a.permissions[category] === true && !reserveBlocked) return true;
