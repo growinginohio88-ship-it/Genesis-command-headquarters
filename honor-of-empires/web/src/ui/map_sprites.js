@@ -35,7 +35,7 @@ export const ERA_INDEX = { ancient: 0, bronze: 1, iron: 2, medieval: 3, renaissa
 
 /** Game culture → one of the six art cultures. */
 const ART_CULTURE = {
-  celtic: 'european', iberian: 'european', germanic: 'nordic', arctic: 'nordic',
+  celtic: 'european', iberian: 'european', germanic: 'nordic',
   italic: 'greco_roman', aegean: 'greco_roman', anatolian: 'greco_roman', balkan: 'greco_roman',
   nile: 'middle_eastern', mesopotamian: 'middle_eastern', levantine: 'middle_eastern', iranian: 'middle_eastern',
   berber: 'middle_eastern', sinitic: 'east_asian', east_asian: 'east_asian', mesoamerican: 'mesoamerican',

@@ -67,8 +67,8 @@ for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
 after_sprites=total()
 # Individually addressed artwork only. Keep original pixel dimensions, alpha,
 # filenames, and all atlas/advisor/WO-026 manifest-verified assets untouched.
-def compact_still(p):
-    if p.stat().st_size<12000:return
+def compact_still(p,min_bytes=12000):
+    if p.stat().st_size<min_bytes:return
     tmp=p.with_name(p.stem+".compact.webp")
     try:
         with Image.open(p) as im:
@@ -84,6 +84,9 @@ def compact_still(p):
         tmp.unlink(missing_ok=True)
 for folder in ("cards","tech","events","portraits","buildings","wonders","combat"):
     for p in sorted((ASSETS/folder).rglob("*.webp")):compact_still(p)
+# Great People portraits (1,700+ small RGB stills, most under 12 KB) were outside the
+# allowlist. Same AVIF/WebP smaller-wins profile as other stills; dimensions are verified.
+for p in sorted((ASSETS/"great_people").rglob("*.webp")):compact_still(p,min_bytes=4000)
 # Flags and emblems are small in-game. Lossless PNG optimization first,
 # followed by indexed PNG only for the staged copies if it actually saves bytes.
 for folder in ("flags","emblems"):
@@ -124,8 +127,8 @@ for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")) + sorted((ASSETS/"ph
     with Image.open(p) as im:
         if getattr(im,"n_frames",1)!=1:continue
         rgba=im.convert("RGBA")
-        data=smallest(rgba,dict(quality=82,method=6,alpha_quality=100),65)
-        accept_extra(p,data,rgba,"high-quality still; exact alpha")
+        data=smallest(rgba,dict(quality=76,method=6,alpha_quality=100),55)
+        accept_extra(p,data,rgba,"still (WebP q76 or AVIF q55); exact alpha")
 # Preserve every decoded pixel for small PNG sprites; never quantize these.
 for folder in ("map_armies","map_ships"):
     for p in sorted((ASSETS/folder).rglob("*.png")):
@@ -164,6 +167,9 @@ if manifest.exists():
         for filename,key in [(x["clip"],"clip_sha256"),(x["poster"],"poster_sha256")]:
             assert hashlib.sha256((manifest.parent/filename).read_bytes()).hexdigest()==x[key],filename
 for p in (ASSETS/"cinematics").rglob("*.mp4"):compress_video(p)
+# Cinematic posters are ordinary stills. Compact them only after the original hashes were
+# verified above; the manifest below records the staged poster hashes.
+for p in sorted((ASSETS/"cinematics").rglob("*.webp")):compact_still(p)
 if manifest.exists():
     for x in m["clips"]:
         p=manifest.parent/x["clip"]

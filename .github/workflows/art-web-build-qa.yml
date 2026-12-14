@@ -43,8 +43,11 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
           root = Path("honor-of-empires")
+          # Mirrors prepare_www.mjs: superseded city-tier and army-stack art stays in Git but is not packaged.
+          retired = re.compile(r"^src/assets/map_sprites/(?:hoe-city-culture-atlas\.webp|towns/town_[^/]+\.webp|cultures/[^/]+/(?:[^/]+_city_tier[123]|(?:[^/]+_)?army_stack)\.webp)$")
           source = root / "web/src/assets"
           packaged = root / "native/www"
           checks = [
@@ -59,6 +62,10 @@ jobs:
               for file in files:
                   rel = file.relative_to(root / "web")
                   target = packaged / rel
+                  if retired.match(rel.as_posix()):
+                      if target.exists():
+                          raise SystemExit(f"Retired art leaked into offline runtime: {rel}")
+                      continue
                   if not target.is_file():
                       raise SystemExit(f"Packaged runtime missing {rel}")
               print(f"PASS {label}: {len(files)} source files; all copied into offline runtime")

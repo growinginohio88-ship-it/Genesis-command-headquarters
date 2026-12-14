@@ -1715,7 +1715,7 @@ export class GameUI {
   }
   /** Build 3.9: Tech-evolving Organization & Junior Officers panel inside the army drawer. */
   armyOrganizationHtml(a, org, jrs) {
-    const st = this.st, pid = this.s.playerId;
+    const st = this.st, pid = this.s.playerId, civ = st.civilizations[a.owner] || {};
     const tot = unitCount(a.units);
     const availJrs = org.jrCap > 0 ? Object.values(st.greatPeople || {}).filter(g => g.civId === pid && g.alive && (!g.role||g.role==='none') && g.id !== a.generalId && !(a.juniorIds || []).includes(g.id)) : [];
     let out = '';

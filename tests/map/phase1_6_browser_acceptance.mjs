@@ -76,7 +76,7 @@ try{
    assert.equal(await page.locator('.engagement-modal .eng-phase-step').count(),expected.count);
    assert.ok((await page.locator('.engagement-modal .eng-phase-step.current').innerText()).includes(expected.label));
    assert.ok((await page.locator('.engagement-modal .eng-phase-brief').innerText()).includes(expected.next));
-   const assets=await page.locator('.engagement-modal .hoe-tactical-visual svg image').evaluateAll(async els=>Promise.all(els.map(async el=>{const url=el.getAttribute('href'),img=new Image();img.src=url;try{await img.decode();return {url,ok:img.naturalWidth>0};}catch{return {url,ok:false};}})));
+   const assets=await page.locator('.engagement-modal [data-engage-overhead] svg image').evaluateAll(async els=>Promise.all(els.map(async el=>{const url=el.getAttribute('href'),img=new Image();img.src=url;try{await img.decode();return {url,ok:img.naturalWidth>0};}catch{return {url,ok:false};}})));
    assert.ok(assets.length&&assets.every(a=>a.ok),JSON.stringify(assets));
    await shot('battle-'+profile);
    await page.locator('[data-engage-close]').click();
