@@ -2524,7 +2524,7 @@ export class GameUI {
   /* ---------- sheet events ---------- */
   onSheetClick(e) {
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-    const a = b.dataset.a, st = this.st;
+    const a = b.dataset.a, st = this.st, pid = this.s.playerId;
     if(a==='expand-city'){this.expandedCities ||= new Set();const id=b.dataset.t;if(this.expandedCities.has(id))this.expandedCities.delete(id);else this.expandedCities.add(id);this.renderSheet();return;}
     if(a==='tech-help'){this.modal('TECHNOLOGY TREE','',this.phase7TechHelp||'', [['CLOSE',null]],{informational:true,returnFocus:b});return;}
     if(a==='rec-dest'){this.recruitDestination=b.dataset.id||'';this.rerenderCity?.();return;}
