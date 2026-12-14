@@ -3360,7 +3360,6 @@ export class GameUI {
       <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
-<<<<<<< HEAD
     // Changing a standing order must not throw the player back to the top.
     const reopenAtCurrentPosition = () => {
       const panel = m.querySelector('.engagement-modal');
@@ -3372,10 +3371,8 @@ export class GameUI {
       Array.from(next.querySelectorAll('details')).forEach((el, i) => { if (expanded[i] !== undefined) el.open = expanded[i]; });
       next.scrollTop = scrollTop;
     };
-=======
     const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');};
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
->>>>>>> origin/work/hoe-final-integration
     m.addEventListener('click', e => {
       const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]');
       if(viewButton||replay){if(viewButton)battleMode=viewButton.dataset.engageVisual;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:!!replay&&motionAllowed,mode:battleMode});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));return;}
