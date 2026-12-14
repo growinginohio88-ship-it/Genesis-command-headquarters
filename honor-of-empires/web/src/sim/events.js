@@ -10,7 +10,14 @@ import { TECH_BY_ID } from '../data/rules.js';
 import { SPACE_BODY_BY_ID } from '../data/future.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
 import { pairKey } from './util.js';
-import { validateOrder, applyOrder, orderCost, pay } from './orders.js';
+// orders.js imports this module, so it hands its order functions over here instead of being imported
+// (a static import back into orders.js creates a load-order cycle through future.js and effects.js).
+let ORDERS = null;
+export function registerOrderApi(api) { ORDERS = api; }
+const validateOrder = (...a) => ORDERS ? ORDERS.validateOrder(...a) : 'Government changes are unavailable';
+const applyOrder = (...a) => ORDERS?.applyOrder(...a);
+const orderCost = (...a) => ORDERS ? ORDERS.orderCost(...a) : {};
+const pay = (...a) => ORDERS?.pay(...a);
 import { canForgeClaim, startForge, forgeCost } from './claims.js';
 import { terr } from './world.js';
 import { canGainGreatPerson, listCandidates, recruitCandidate, recruitCost } from './great_people.js';
@@ -451,7 +458,10 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
       E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + ((branch?.delay ?? ch.delay) || 1), chainId: pend.chainId || eventId, ...(pend.targetId ? { targetId: pend.targetId } : {}) });
     }
   }
-  if (civId === state.playerCivilizationId && !E.seen.includes(ev.id)) E.seen.push(ev.id);
+  // AI realms keep their own stories; only the player's choices retire an event from the shared pool.
+  // States without a recorded player id (older saves and fixtures) keep the original behaviour.
+  const playerChoice = !state.playerCivilizationId || civId === state.playerCivilizationId;
+  if (playerChoice && !E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
     const turnTag = ev.tree && ev.era !== 'future' ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';

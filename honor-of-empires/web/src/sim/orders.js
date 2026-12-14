@@ -29,7 +29,7 @@ import { futureCost, validateFuture, applyFuture } from './future.js';
 import { FUTURE_ORDERS, TOWN_ORDERS } from '../data/order_phases.js';
 import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
-import { validateEventChoice, applyEventChoice } from './events.js';
+import { validateEventChoice, applyEventChoice, registerOrderApi } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
 import { COUNCIL_SEAT_BY_ID, isSeatUnlocked, assignCouncilSeat, promoteVeteranFromArmy, maxGreatPeopleCap } from './council.js';
 import { recruitCost, canGainGreatPerson, clergyPosts } from './great_people.js';
@@ -1062,3 +1062,5 @@ export function nextQid(state) { state.meta.nextIds.q = (state.meta.nextIds.q ||
 export function greatPersonCost(state, civId, serial = null) {
   return recruitCost(state, civId, serial);
 }
+
+registerOrderApi({ validateOrder, applyOrder, orderCost, pay });
