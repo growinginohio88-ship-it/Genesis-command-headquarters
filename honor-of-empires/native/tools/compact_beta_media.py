@@ -100,6 +100,41 @@ for folder in ("flags","emblems"):
             if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
         finally:
             tmp.unlink(missing_ok=True)
+# Additional Phase 10 artwork was missed by the original compaction allowlist.
+# No dimensions, transparency, original source files or runtime paths may change.
+# Protect sharp UI emblems/headers and portrait replacements from aggressive recoding.
+import io
+from PIL import ImageChops
+extra_optimizations=[]
+def accept_extra(p, data, original, method, exact_pixels=False):
+    if len(data)>=p.stat().st_size:return
+    with Image.open(io.BytesIO(data)) as check:
+        if check.size!=original.size or getattr(check,"n_frames",1)!=1:return
+        decoded=check.convert("RGBA")
+        if ImageChops.difference(original.getchannel("A"),decoded.getchannel("A")).getbbox():return
+        if exact_pixels and any(channel.getbbox() for channel in ImageChops.difference(original,decoded).split()):return
+    old=p.stat().st_size
+    p.write_bytes(data)
+    extra_optimizations.append({"path":p.relative_to(ROOT).as_posix(),"before":old,"after":len(data),"method":method})
+
+# Large illustrated page heroes only; retain original sharp small symbols and
+# all Phase 10.4 portraits until the new Great People rollout is verified.
+for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")):
+    if p.stat().st_size<12000:continue
+    with Image.open(p) as im:
+        if getattr(im,"n_frames",1)!=1:continue
+        rgba=im.convert("RGBA")
+        data=smallest(rgba,dict(quality=82,method=6,alpha_quality=100),65)
+        accept_extra(p,data,rgba,"high-quality still; exact alpha")
+# Preserve every decoded pixel for small PNG sprites; never quantize these.
+for folder in ("map_armies","map_ships"):
+    for p in sorted((ASSETS/folder).rglob("*.png")):
+        with Image.open(p) as im:
+            if getattr(im,"n_frames",1)!=1:continue
+            rgba=im.convert("RGBA")
+            if im.info.get("icc_profile") or im.info.get("gamma") or im.info.get("srgb") is not None:continue
+            out=io.BytesIO();im.save(out,"PNG",optimize=True)
+            accept_extra(p,out.getvalue(),rgba,"pixel-identical PNG",exact_pixels=True)
 after_stills=total()
 # Retain every cinematic and its poster and keep the original timing. Clips play in small panels,
 # so anything wider than 640 px is scaled to 640 px wide at the same aspect (CEO-approved prototype).
@@ -158,5 +193,10 @@ report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px indep
 report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
 report["staged_avif_images"]=len(avif_paths)
 report["staged_audio_bytes"]=sum(p.stat().st_size for p in (ROOT/"src/audio").rglob("*") if p.is_file())
+# Auditable source/staged inventory, with conservative reference hints only.
+from runtime_asset_audit import inventory
+report["extra_optimizations"]=extra_optimizations
+report["extra_saved_bytes"]=sum(x["before"]-x["after"] for x in extra_optimizations)
+report["inventory"]=inventory(ROOT.parent.parent/"web",ROOT)
 REPORT.write_text(json.dumps(report,indent=2)+"\n")
 print(json.dumps(report,indent=2))
