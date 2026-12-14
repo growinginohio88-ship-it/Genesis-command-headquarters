@@ -1,4 +1,5 @@
 import { attributeFactor, seatAttribute } from './person_attributes.js';
+import { cancelSeatAutomationRequests, cancelTerritoryAutomationRequests, cancelArmyAutomationRequests } from './automation_approval.js';
 /**
  * State Council & Growing Great People Pool Simulation (Build 1.4).
  * Handles era-gated council seat unlocks, minister bonuses scaled by Great Person level & trait match,
@@ -87,6 +88,7 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
       state.greatPeople[oldId].assignment = null;
     }
     delete c[seatId];
+    cancelSeatAutomationRequests(state,civId,seatId);
     return true;
   }
   if (!isSeatUnlocked(state, civId, seatDef(state, civId, seatId))) return false;
@@ -94,16 +96,17 @@ export function assignCouncilSeat(state, civId, seatId, gpId) {
   if (!gp || !gp.alive || gp.civId !== civId) return false;
   // Clear previous seat if this GP held one
   for (const [sid, cur] of Object.entries(c)) {
-    if (cur === gpId) delete c[sid];
+    if (cur === gpId && sid!==seatId) {delete c[sid];cancelSeatAutomationRequests(state,civId,sid);}
   }
-  // Clear previous occupant of target seat
-  if (c[seatId] && state.greatPeople?.[c[seatId]]) {
+  // Outstanding proposals belong to the previous appointment.
+  if(c[seatId]!==gpId)cancelSeatAutomationRequests(state,civId,seatId);
+  if (c[seatId] && c[seatId]!==gpId && state.greatPeople?.[c[seatId]]) {
     state.greatPeople[c[seatId]].role = 'none';
     state.greatPeople[c[seatId]].assignment = null;
   }
   // Clear prior field/governor role if reassigned to council
-  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) old.automation = false; }
-  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer){old.auto=false;old.battleControl='command';if(old.order?.delegatedCommand&&old.order.stance!=='retreat')old.order=null;for(const f of Object.values(state.fronts||{}))if(f.delegated&&f.owner===old.owner&&f.armies.includes(old.id)){f.armies=f.armies.filter(id=>id!==old.id);if(old.order?.stance!=='retreat')old.order=null;}} }
+  if (gp.role === 'governor' && state.territories?.[gp.assignment]?.governorId === gp.id) { const old = state.territories[gp.assignment]; old.governorId = null; if (state.civilizations[old.owner]?.isPlayer) {old.automation = false;cancelTerritoryAutomationRequests(state,old.owner,old.id);} }
+  if (gp.role === 'general' && state.armies?.[gp.assignment]?.generalId === gp.id) { const old=state.armies[gp.assignment]; old.generalId=null; if(state.civilizations[old.owner]?.isPlayer){old.auto=false;cancelArmyAutomationRequests(state,old.owner,old.id);old.battleControl='command';if(old.order?.delegatedCommand&&old.order.stance!=='retreat')old.order=null;for(const f of Object.values(state.fronts||{}))if(f.delegated&&f.owner===old.owner&&f.armies.includes(old.id)){f.armies=f.armies.filter(id=>id!==old.id);if(old.order?.stance!=='retreat')old.order=null;}} }
   if (gp.role === 'leader' && state.civilizations?.[civId]?.leaderGpId === gp.id) state.civilizations[civId].leaderGpId = null;
   gp.role = 'council';
   gp.assignment = seatId;

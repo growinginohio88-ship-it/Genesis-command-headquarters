@@ -53,7 +53,17 @@ export function adminCapacity(state, civId, cm = civMods(state, civId)) {
     const l = territoryLoad(state, t); load += l;
     if (t.colony) colonies++; else if (t.roads > 0) roads++;
     if ((t.autonomyUntil || 0) > (state.turn || 0)) autonomous++;
+<<<<<<< HEAD
     if (t.governorId && !countedGovernors.has(t.governorId)) { const gp = state.greatPeople?.[t.governorId]; if (gp && gp.alive !== false && gp.civId === civId) { countedGovernors.add(t.governorId); gov += ADMIN.governor + (ADMIN.governorTrait[gp.trait] || 0); } }
+=======
+    if (t.governorId) {
+      const gp = state.greatPeople?.[t.governorId];
+      if (gp && gp.alive !== false && gp.civId === civId && !countedGovernors.has(t.governorId)) {
+        countedGovernors.add(t.governorId);
+        gov += ADMIN.governor + (ADMIN.governorTrait[gp.trait] || 0);
+      }
+    }
+>>>>>>> origin/work/hoe-final-integration
     const c = state.cities[t.id]; if (c && !c.ruins && (c.level || 1) >= ADMIN.cityLevel) cities += ADMIN.perCity;
   }
   push('Governors', Math.min(ADMIN.governorCap, gov));

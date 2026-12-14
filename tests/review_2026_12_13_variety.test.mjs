@@ -105,3 +105,13 @@ test('medieval AI governments no longer collapse onto the republic', () => {
   assert.ok(Object.keys(firsts).length >= 3, JSON.stringify(firsts));
   assert.ok((firsts.republic || 0) < 30, JSON.stringify(firsts));
 });
+
+test('due event follow-ups are chronological and publish a structured trigger',()=>{
+ const s=eventState(),news=[];
+ s.histEvents.followUps=[{civId:'p',eventId:'chain_faith_council',dueTurn:12,chainId:'later'},{civId:'p',eventId:'chain_unrest_reform',dueTurn:5,chainId:'earlier'}];
+ advanceHistoricalEvents(s,()=>1,n=>news.push(n));
+ assert.equal(s.histEvents.pending.p.chainId,'earlier');
+ assert.equal(news[0].eventId,'chain_unrest_reform');
+ assert.equal(news[0].eventStage,'triggered');
+ assert.equal(s.histEvents.followUps.length,1);
+});

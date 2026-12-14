@@ -1,0 +1,47 @@
+name: Honor of Empires WO-031 modernization acceptance
+on:
+  pull_request:
+    paths:
+      - 'honor-of-empires/web/src/**'
+      - 'tests/wo031_modernization*'
+      - '.github/workflows/wo031-modernization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wo031-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module --test tests/wo031_modernization.test.mjs tests/military/air_combat_progression.test.mjs tests/battle_balance_overmatch.test.mjs tests/combat_balance_context.test.mjs tests/campaign_battle_view.test.mjs tests/battle_lab.test.mjs
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: f6d1006419dbb0c6217e93eeebf92b40afc394e4
+          path: wo031-baseline
+          sparse-checkout: honor-of-empires/web/src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          set -o pipefail
+          node --experimental-default-type=module tests/wo031_modernization_campaign.mjs wo031-baseline baseline | tee baseline.log
+          node --experimental-default-type=module tests/wo031_modernization_campaign.mjs . candidate | tee candidate.log
+          node --input-type=module -e 'import fs from "node:fs"; const last=p=>JSON.parse(fs.readFileSync(p,"utf8").trim().split("\n").at(-1));const base=last("baseline.log"),candidate=last("candidate.log"),ratio=candidate.medianMs/base.medianMs;console.log(JSON.stringify({baselineMedianMs:base.medianMs,candidateMedianMs:candidate.medianMs,ratio,threshold:1.05}));if(ratio>1.05)process.exit(1)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wo031-calibration
+          path: |
+            baseline.log
+            candidate.log

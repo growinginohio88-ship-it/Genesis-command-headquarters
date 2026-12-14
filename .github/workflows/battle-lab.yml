@@ -1,0 +1,181 @@
+name: Honor of Empires — standalone Battle Lab
+on:
+  push:
+    branches: ["prototype/battle-lab"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.integrate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: integrate
+        name: Verify and apply BC-06 runtime package
+        run: |
+          set -euo pipefail
+          if [ ! -d .bc06-transfer ]; then
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import pathlib, json, base64, hashlib, tempfile, subprocess
+          root=pathlib.Path('.bc06-transfer')
+          seen=set(); total=0
+          with tempfile.TemporaryDirectory() as d:
+              out=pathlib.Path(d)
+              for part in sorted(root.glob('*.jsonl')):
+                  for line in part.read_text().splitlines():
+                      r=json.loads(line); path=pathlib.PurePosixPath(r['path'])
+                      assert not path.is_absolute() and '..' not in path.parts and str(path) not in seen, path
+                      assert str(path) in ('apply_bc06.py','bc06_assets.js') or path.parts[0]=='assets', path
+                      data=base64.b64decode(r['base64'],validate=True)
+                      assert len(data)==r['size'] and hashlib.sha1(data).hexdigest()==r['sha1'], path
+                      dest=out/path; dest.parent.mkdir(parents=True,exist_ok=True); dest.write_bytes(data)
+                      seen.add(str(path)); total+=len(data)
+              assert len(seen)==185, len(seen)
+              print(f'Verified {len(seen)} files, {total} bytes, all SHA-1 hashes matched.')
+              subprocess.run(['python3',str(out/'apply_bc06.py'),str(pathlib.Path.cwd())],check=True)
+          PY
+          node --experimental-default-type=module --test tests/battle_lab.test.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add honor-of-empires/web/src/lab honor-of-empires/web/src/assets/combat/bc06
+          git rm -r .bc06-transfer
+          git commit -m 'Integrate verified BC-06 production combat runtime assets'
+          git push origin HEAD:refs/heads/prototype/battle-lab
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  test:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --experimental-default-type=module --test tests/battle_lab.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise real engagement buttons on a phone-sized viewport
+        run: |
+          python3 -m http.server 8765 --directory honor-of-empires/web >/tmp/battle-lab-http.log 2>&1 &
+          mkdir -p battle-lab-evidence
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true});
+          const page=await browser.newPage({viewport:{width:780,height:360}});
+          const errors=[];page.on('pageerror',e=>errors.push(e.message));
+          await page.goto('http://127.0.0.1:8765/battle-lab.html');
+          await page.locator('#era option').last().waitFor({state:'attached'});
+          assert.equal(await page.locator('#era option').count(),8);
+          for(const domain of ['land','naval','trench','air','orbital','siege']){
+            await page.selectOption('#era',domain==='orbital'?'future':'industrial');
+            await page.selectOption('#domain',domain);
+            await page.click('#start');
+            const cmd=page.locator('#lab-command');
+            await cmd.waitFor();
+            const next=cmd.locator('[data-cmd="advance"]');
+            assert.ok(await next.isVisible());
+            const box=await next.boundingBox();
+            assert.ok(box.y>=0 && box.y+box.height<=360,'Next round must be in the initial viewport');
+            assert.equal(await cmd.locator('.bl-main').count(),1);
+            assert.equal(await cmd.locator('.bl-loss').count(),2);
+            assert.ok(await cmd.locator('.ov-map > svg').isVisible());
+            assert.ok(await cmd.locator('.bc06-token').count()>0,'Production sprite tokens must render');
+            assert.ok(await cmd.locator('.bc06-command').count()>0,'Production command icons must render');
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'planned');
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-opening.png'});
+            await cmd.locator('[data-cmd="symbols"]').click();
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'symbols');
+            await cmd.locator('[data-cmd="sound"]').click();
+            assert.equal(await cmd.locator('[data-cmd="sound"]').getAttribute('aria-pressed'),'false');
+            await cmd.locator('[data-cmd="view"]').click();
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-mode'),'regiments');
+            await cmd.locator('[data-cmd="orders"]').click();
+            assert.ok(await cmd.locator('.bl-popbuttons').isVisible());
+            const action=cmd.locator('[data-action]:not([disabled])').first();
+            if(await action.count())await action.click();
+            if(await cmd.locator('[data-cmd="dismiss"]').count())await cmd.locator('[data-cmd="dismiss"]').click();
+            await next.click();
+            assert.ok(await cmd.isVisible());
+            assert.equal(await cmd.locator('.ov-map').getAttribute('data-view'),'resolved');
+            assert.ok(await cmd.locator('.ov-map > svg').isVisible());
+            assert.ok(!(await page.locator('#status').getAttribute('class')).includes('error'));
+            assert.ok(await next.isDisabled(),'Round playback locks advance');
+            await page.screenshot({path:'battle-lab-evidence/'+domain+'-resolved.png'});
+            await next.waitFor({state:'visible'});
+            await page.waitForFunction(()=>!document.querySelector('#lab-command [data-cmd="advance"]').disabled,{},{timeout:10000});
+            if(['air','orbital'].includes(domain)){for(let n=0;n<8&&!(await next.textContent()).includes('REPLAY');n++){await next.click();await cmd.locator('[data-cmd="skip"]').click();}assert.ok((await next.textContent()).includes('REPLAY'),'Engagement must conclude');}
+            await cmd.locator('[data-cmd="close"]').click();
+          }
+          await page.setViewportSize({width:360,height:780});
+          await page.selectOption('#era','industrial');await page.selectOption('#domain','land');await page.click('#start');
+          const portraitNext=await page.locator('#lab-command [data-cmd="advance"]').boundingBox();
+          assert.ok(portraitNext.y+portraitNext.height<=780,'Portrait next round stays visible');
+          await page.screenshot({path:'battle-lab-evidence/portrait-land.png'});
+          assert.deepEqual(errors,[]);
+          await browser.close();
+          JS
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Battle-Lab-visual-evidence
+          path: battle-lab-evidence/
+          if-no-files-found: warn
+  apk:
+    needs: [prepare, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+      - name: Create separate battle-only Android app
+        working-directory: honor-of-empires/native
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:web
+          cp www/battle-lab.html www/index.html
+          rm -rf www/src/audio/music
+          node -e "const fs=require('fs');const p='capacitor.config.json';const c=JSON.parse(fs.readFileSync(p));c.appId='com.honorofempires.battlelab';c.appName='HoE Battle Lab';fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          npx cap add android
+          cp android-templates/variables.gradle android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
+          npx cap sync android
+          test -f android/app/src/main/assets/public/src/lab/battle_lab_ui.js
+          test -f android/app/src/main/assets/public/src/lab/bc06_assets.js
+          test -d android/app/src/main/assets/public/src/assets/combat/bc06
+          grep -q 'BATTLE LAB' android/app/src/main/assets/public/index.html
+      - name: Compile signed debug APK
+        working-directory: honor-of-empires/native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HoE-Battle-Lab-test.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$GITHUB_WORKSPACE/HoE-Battle-Lab-test.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoE-Battle-Lab-APK
+          path: HoE-Battle-Lab-test.apk
+          compression-level: 0
+          if-no-files-found: error

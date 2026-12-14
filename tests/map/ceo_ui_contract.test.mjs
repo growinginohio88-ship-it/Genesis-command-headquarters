@@ -7,3 +7,48 @@ test('military domains are gated and city manage links exist',()=>{assert.match(
 test('recruitment, city expansion and rename acceptance',()=>{assert.doesNotMatch(src,/<select id="rec-destination"/);assert.match(src,/rec-support-list/);assert.match(src,/a==='rec-dest'/);assert.match(src,/a==='city-expansion'/);assert.match(src,/\['assign_gp','assign_council','rename','set_army_auto'\]/);assert.doesNotMatch(src,/VICTORY PATHS · GRADE/);});
 
 test('army cards expose automation, clickable commander and confirmed disband; three detail tabs',()=>{assert.match(src,/phase6-army-command[\s\S]*?autoBox\(this,'army',a.id\)[\s\S]*?data-a="choose-commander"/);assert.match(src,/\['roster','ROSTER'\],\['cmd','ORGANIZATION'\],\['orders','ORDERS'\]/);assert.doesNotMatch(src,/<select id="roster-train-unit"/);assert.match(src,/data-a="roster-recruit-menu"/);assert.match(src,/a==='roster-recruit-menu'/);});
+
+import { PAGE_HELP,pageHelpFor } from '../../honor-of-empires/web/src/ui/page_help.js';
+test('every registered page has its own nonempty how-to guide and resolves correctly',()=>{
+ for(const [key,entry] of Object.entries(PAGE_HELP)){
+   const [panel,tab,sub]=key.split(':');
+   const context=panel==='cityview'?{cityPage:tab}:panel==='army'&&tab==='foreign'?{foreign:true}:sub?{domain:tab}:panel==='diplomacy'&&tab==='nation'?{selectedNation:true}:{};
+   const tabs={[panel]:sub?'orders':tab==='nation'?'all':tab};
+   const actual=pageHelpFor(panel,tabs,context);
+   assert.equal(actual?.key,key);assert.equal(actual?.text,entry[1]);assert.ok(entry[1].length>60);
+ }
+ assert.equal(new Set(Object.values(PAGE_HELP).map(x=>x[1])).size,Object.keys(PAGE_HELP).length);
+ assert.equal(pageHelpFor('unknown'),null);
+ assert.match(src,/data-city-help-page/);
+});
+test('literal sheet buttons have a dispatch route',()=>{
+ const handler=src.slice(src.indexOf('  onSheetClick(e)'),src.indexOf('  onSheetChange(e)'));
+ for(const [,action] of src.matchAll(/data-a=["']([a-z][\w-]*)["']/g))assert.ok(handler.includes("'"+action+"'")||handler.includes('"'+action+'"'),'Missing handler: '+action);
+});
+
+test('map taps consume the first dismissal before picking land or units, except during targeting',async()=>{
+ const {MapView}=await import('../../honor-of-empires/web/src/ui/map_view.js');
+ let picked=0,closed=0,selected=0;
+ const map={pop:{hidden:false},hideInfo(){this.pop.hidden=true;closed++},onBeforeTap(){closed++;return true},pickAt(){picked++;return {territoryId:'x'}},clearCityFocus(){},onTap(){selected++},isTargeting:()=>false};
+ MapView.prototype.handleTap.call(map,1,1);assert.equal(closed,1);assert.equal(picked,0);
+ MapView.prototype.handleTap.call(map,1,1);assert.equal(closed,2);assert.equal(picked,0);
+ map.isTargeting=()=>true;MapView.prototype.handleTap.call(map,1,1);assert.equal(picked,1);assert.equal(selected,1);
+});
+test('backdrop closes only a safe action and never confirms a historical decision',async()=>{
+ const {GameUI}=await import('../../honor-of-empires/web/src/ui/game_ui.js');let safe=0;
+ const fn=GameUI.prototype.dismissModalOutside;
+ assert.equal(fn.call({}, {classList:{contains:()=>true},dismissOutside(){safe++}}),false);
+ assert.equal(fn.call({}, {classList:{contains:()=>false},querySelector:()=>null}),false);
+ assert.equal(fn.call({}, {classList:{contains:()=>false},dismissOutside(){safe++}}),true);
+ assert.equal(safe,1);
+});
+
+test('outside map tap returns to the map without selecting a new target',async()=>{
+ const {GameUI}=await import('../../honor-of-empires/web/src/ui/game_ui.js');
+ let closed=0,cleared=0,redrawn=0;
+ const ui={panel:'realm',root:{querySelector:()=>null},clearMapCommand(){cleared++},closeSheet(){this.panel=null;closed++},map:{selected:'p',selectedArmy:'a',invalidate(){redrawn++}}};
+ assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),true);
+ assert.equal(closed,1);assert.equal(cleared,1);assert.equal(redrawn,1);assert.equal(ui.map.selected,null);assert.equal(ui.map.selectedArmy,null);
+ assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),false);
+ ui.targeting={};ui.panel='army';assert.equal(GameUI.prototype.dismissMapOverlays.call(ui),false);assert.equal(ui.panel,'army');
+});
