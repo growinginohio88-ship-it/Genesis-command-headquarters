@@ -83,7 +83,10 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
     if (result !== true) return result;
   }
   if (choice?.forgeClaim) {
-    if (!targetId || state.territories?.[targetId]?.owner !== state.histEvents?.pending?.[civId]?.targetOwner && state.histEvents?.pending?.[civId]?.targetOwner) return 'The border dispute has changed';
+    const owner = state.territories?.[targetId]?.owner;
+    const originalOwner = state.histEvents?.pending?.[civId]?.targetOwner;
+    if (!targetId || !owner || (originalOwner && owner !== originalOwner)) return 'The border dispute has changed';
+    if (state.diplomacy?.[pairKey(civId, owner)]?.status !== 'peace') return 'Requires a peaceful frontier';
     const result = canForgeClaim(state, civId, targetId);
     if (result !== true) return result;
     const cost = forgeCost(state, civId).influence;
