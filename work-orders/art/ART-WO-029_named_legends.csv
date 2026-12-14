@@ -1,0 +1,662 @@
+name,nation,nation_era,culture_group,people,priority,has_portrait
+"Qajaa","Paleoeskimo (Saqqaq)",ancient,"Paleo-Arctic","Arctic People",batch1,no
+"Sila-Inuk","Paleoeskimo (Saqqaq)",ancient,"Paleo-Arctic","Arctic People",batch2,no
+"Lemminkäinen","Proto-Uralic (Kunda)",ancient,"Finno-Ugric","Arctic People",batch1,no
+"Kullervo","Proto-Uralic (Kunda)",ancient,"Finno-Ugric","Arctic People",batch2,no
+"Buret","Proto-Siberian (Mal'ta-Buret')",ancient,"Paleo-Siberian","Arctic People",batch1,no
+"Angara","Proto-Siberian (Mal'ta-Buret')",ancient,"Paleo-Siberian","Arctic People",batch2,no
+"Naddodd","Proto-Norse (Fosna-Hensbacka)",ancient,"North Germanic","Arctic People",batch1,no
+"Skadi","Proto-Norse (Fosna-Hensbacka)",ancient,"North Germanic","Arctic People",batch2,no
+"Tuniit","Pre-Dorset (Independence I)",ancient,"Paleo-Inuit","Arctic People",batch1,no
+"Nanook","Pre-Dorset (Independence I)",ancient,"Paleo-Inuit","Arctic People",batch2,no
+"Amirani","Proto-Caucasian (Shulaveri)",ancient,"Caucasian","Mountain People",batch1,no
+"Kura","Proto-Caucasian (Shulaveri)",ancient,"Caucasian","Mountain People",batch2,no
+"Enmerkar","Zagros Highlanders (Jarmo)",ancient,"Elamo-Zagros","Mountain People",batch1,no
+"Lullu","Zagros Highlanders (Jarmo)",ancient,"Elamo-Zagros","Mountain People",batch2,no
+"Arica","Proto-Andean (Chinchorro)",ancient,"Andean","Mountain People",batch1,no
+"Apu-Kuntur","Proto-Andean (Chinchorro)",ancient,"Andean","Mountain People",batch2,no
+"Nyatri","Proto-Tibetan (Karuo)",ancient,"Tibeto-Burman","Mountain People",batch1,no
+"Karuo","Proto-Tibetan (Karuo)",ancient,"Tibeto-Burman","Mountain People",batch2,no
+"Kubaba","Anatolian Highlanders (Çatalhöyük)",ancient,"Anatolian","Mountain People",batch1,no
+"Mellaart","Anatolian Highlanders (Çatalhöyük)",ancient,"Anatolian","Mountain People",batch2,no
+"Botai-Khan","Botai Horse-Tamers",ancient,"Proto-Turkic / Steppe","Plains People",batch1,no
+"Tengri-Böke","Botai Horse-Tamers",ancient,"Proto-Turkic / Steppe","Plains People",batch2,no
+"Dyēus","Yamnaya Ancestors (Sredny Stog)",ancient,"Proto-Indo-European","Plains People",batch1,no
+"Manu","Yamnaya Ancestors (Sredny Stog)",ancient,"Proto-Indo-European","Plains People",batch2,no
+"Niuheliang","Proto-Mongolic (Hongshan)",ancient,"Mongolic-Manchu","Plains People",batch1,no
+"Bayan","Proto-Mongolic (Hongshan)",ancient,"Mongolic-Manchu","Plains People",batch2,no
+"Nebelivka","Cucuteni-Trypillia",ancient,"Old European","Plains People",batch1,no
+"Berehynia","Cucuteni-Trypillia",ancient,"Old European","Plains People",batch2,no
+"Anzick","Great Plains Clovis",ancient,"Paleo-Amerindian","Plains People",batch1,no
+"Tatanka","Great Plains Clovis",ancient,"Paleo-Amerindian","Plains People",batch2,no
+"Narmer-Ra","Badarian Nile Folk",ancient,"Proto-Egyptian","Desert People",batch1,no
+"Isis-Nefret","Badarian Nile Folk",ancient,"Proto-Egyptian","Desert People",batch2,no
+"Ain-Mallaha","Natufian Oasis Clans",ancient,"Proto-Semitic","Desert People",batch1,no
+"Qadesh","Natufian Oasis Clans",ancient,"Proto-Semitic","Desert People",batch2,no
+"Tin-Hinan","Tassili Saharan Pastoralists",ancient,"Proto-Berber","Desert People",batch1,no
+"Amazigh","Tassili Saharan Pastoralists",ancient,"Proto-Berber","Desert People",batch2,no
+"Alulim","Proto-Sumerian (Ubaid)",ancient,"Mesopotamian","Desert People",batch1,no
+"Enki-Du","Proto-Sumerian (Ubaid)",ancient,"Mesopotamian","Desert People",batch2,no
+"Mehrgarh","Mehrgarh Indus Pioneers",ancient,"Proto-Dravidian","Desert People",batch1,no
+"Sarasvati","Mehrgarh Indus Pioneers",ancient,"Proto-Dravidian","Desert People",batch2,no
+"Sannai","Jōmon Sea-Foragers",ancient,"Japonic","Coastal People",batch1,no
+"Wadatsumi","Jōmon Sea-Foragers",ancient,"Japonic","Coastal People",batch2,no
+"Lapita","Proto-Austronesian (Dapenkeng)",ancient,"Austronesian","Coastal People",batch1,no
+"Tangaroa","Proto-Austronesian (Dapenkeng)",ancient,"Austronesian","Coastal People",batch2,no
+"Tybrind","Ertebølle Baltic Fishers",ancient,"Proto-Germanic","Coastal People",batch1,no
+"Njord","Ertebølle Baltic Fishers",ancient,"Proto-Germanic","Coastal People",batch2,no
+"Caral","Norte Chico (Caral-Supe)",ancient,"Coastal Andean","Coastal People",batch1,no
+"Supe","Norte Chico (Caral-Supe)",ancient,"Coastal Andean","Coastal People",batch2,no
+"Keros","Cycladic Island Clans",ancient,"Proto-Hellenic","Coastal People",batch1,no
+"Thalassa","Cycladic Island Clans",ancient,"Proto-Hellenic","Coastal People",batch2,no
+"Bylany","Linearbandkeramik (LBK)",ancient,"Old European","Woodland People",batch1,no
+"Silvanus","Linearbandkeramik (LBK)",ancient,"Old European","Woodland People",batch2,no
+"Bayou","Eastern Woodland (Poverty Point)",ancient,"Proto-Algonquian/Muskogean","Woodland People",batch1,no
+"Nanabozho","Eastern Woodland (Poverty Point)",ancient,"Proto-Algonquian/Muskogean","Woodland People",batch2,no
+"Esus","Proto-Celtic (Urnfield Ancestors)",ancient,"Celtic","Woodland People",batch1,no
+"Velleda","Proto-Celtic (Urnfield Ancestors)",ancient,"Celtic","Woodland People",batch2,no
+"Shennong","Yangshao Forest-Farmers",ancient,"Sino-Tibetan","Woodland People",batch1,no
+"Leizu","Yangshao Forest-Farmers",ancient,"Sino-Tibetan","Woodland People",batch2,no
+"Nok","Proto-Bantu (Nok Ancestors)",ancient,"Niger-Congo","Woodland People",batch1,no
+"Ogun","Proto-Bantu (Nok Ancestors)",ancient,"Niger-Congo","Woodland People",batch2,no
+"Tuniit-Elder","Dorset Arctic Clans",bronze,"Paleo-Inuit","Arctic People",batch1,no
+"Kiviuq","Dorset Arctic Clans",bronze,"Paleo-Inuit","Arctic People",batch2,no
+"Väinämöinen","Finnic Forest-Tundra",bronze,"Finno-Ugric","Arctic People",batch1,no
+"Ilmarinen","Finnic Forest-Tundra",bronze,"Finno-Ugric","Arctic People",batch2,no
+"Trundholm","Nordic Bronze Kingdom",bronze,"North Germanic","Arctic People",batch1,no
+"Odin-Wanderer","Nordic Bronze Kingdom",bronze,"North Germanic","Arctic People",batch2,no
+"Kutkh","Chukchi-Bering Sea Folk",bronze,"Paleo-Siberian","Arctic People",batch1,no
+"Uelen","Chukchi-Bering Sea Folk",bronze,"Paleo-Siberian","Arctic People",batch2,no
+"Num-Torum","Samoyedic Reindeer Clans",bronze,"Uralic","Arctic People",batch1,no
+"Nga","Samoyedic Reindeer Clans",bronze,"Uralic","Arctic People",batch2,no
+"Suppiluliuma","Hittite Empire",bronze,"Anatolian","Mountain People",batch1,no
+"Hattusili","Hittite Empire",bronze,"Anatolian","Mountain People",batch2,no
+"Untash-Napirisha","Elam",bronze,"Elamo-Zagros","Mountain People",batch1,no
+"Shutruk","Elam",bronze,"Elamo-Zagros","Mountain People",batch2,no
+"Sarduri I","Urartu (Ararat)",bronze,"Caucasian","Mountain People",batch1,no
+"Argishti","Urartu (Ararat)",bronze,"Caucasian","Mountain People",batch2,no
+"Chavín-Huántar","Chavín Highlanders",bronze,"Andean","Mountain People",batch1,no
+"Lanzón","Chavín Highlanders",bronze,"Andean","Mountain People",batch2,no
+"Qiang-Fu","Qiang Highland Clans",bronze,"Tibeto-Burman","Mountain People",batch1,no
+"Wuyi","Qiang Highland Clans",bronze,"Tibeto-Burman","Mountain People",batch2,no
+"Arkaim","Sintashta Charioteers",bronze,"Indo-Iranian","Plains People",batch1,no
+"Zoroaster-Elder","Sintashta Charioteers",bronze,"Indo-Iranian","Plains People",batch2,no
+"Wu Ding","Shang Dynasty",bronze,"Sinitic","Plains People",done,yes
+"Fu Hao","Shang Dynasty",bronze,"Sinitic","Plains People",done,yes
+"Sudas","Vedic Aryans (Kuru)",bronze,"Indo-Aryan","Plains People",batch1,no
+"Vyasa","Vedic Aryans (Kuru)",bronze,"Indo-Aryan","Plains People",batch2,no
+"Khyan","Hyksos Steppe-Lords",bronze,"Semitic-Steppe","Plains People",batch1,no
+"Apepi","Hyksos Steppe-Lords",bronze,"Semitic-Steppe","Plains People",batch2,no
+"Karasuk-Beg","Karasuk Steppe Clans",bronze,"Proto-Turkic / Yeniseian","Plains People",batch1,no
+"Tagar","Karasuk Steppe Clans",bronze,"Proto-Turkic / Yeniseian","Plains People",batch2,no
+"Ramesses II","Old & New Kingdom Egypt",bronze,"Egyptian","Desert People",batch1,no
+"Imhotep","Old & New Kingdom Egypt",bronze,"Egyptian","Desert People",batch2,no
+"Hammurabi","Babylon (Old Babylonian)",bronze,"Mesopotamian","Desert People",batch1,no
+"Marduk-Priests","Babylon (Old Babylonian)",bronze,"Mesopotamian","Desert People",batch2,no
+"Tiglath-Pileser I","Assyria (Old/Middle)",bronze,"Mesopotamian","Desert People",batch1,no
+"Shamshi-Adad","Assyria (Old/Middle)",bronze,"Mesopotamian","Desert People",batch2,no
+"Mohenjo-Builder","Indus Valley (Harappa)",bronze,"Dravidian","Desert People",batch1,no
+"Meluhha","Indus Valley (Harappa)",bronze,"Dravidian","Desert People",batch2,no
+"Piye-Ancestor","Kingdom of Kush (Kerma)",bronze,"Nubian","Desert People",batch1,no
+"Kerma","Kingdom of Kush (Kerma)",bronze,"Nubian","Desert People",batch2,no
+"Minos","Minoan Crete",bronze,"Aegean","Coastal People",batch1,no
+"Daedalus","Minoan Crete",bronze,"Aegean","Coastal People",batch2,no
+"Agamemnon","Mycenaean Greece",bronze,"Hellenic","Coastal People",batch1,no
+"Achilles","Mycenaean Greece",bronze,"Hellenic","Coastal People",batch2,no
+"Hiram","Phoenicia (Early Tyre/Byblos)",bronze,"Canaanite","Coastal People",batch1,no
+"Cadmus","Phoenicia (Early Tyre/Byblos)",bronze,"Canaanite","Coastal People",batch2,no
+"Maui-Tiki","Lapita Seafarers",bronze,"Austronesian","Coastal People",batch1,no
+"Kupe","Lapita Seafarers",bronze,"Austronesian","Coastal People",batch2,no
+"Himiko-Ancestor","Yayoi Japan",bronze,"Japonic","Coastal People",batch1,no
+"Jimmu","Yayoi Japan",bronze,"Japonic","Coastal People",batch2,no
+"Hallstatt-Lord","Hallstatt Proto-Celts",bronze,"Celtic","Woodland People",batch1,no
+"Lugus","Hallstatt Proto-Celts",bronze,"Celtic","Woodland People",batch2,no
+"San Lorenzo","Olmec",bronze,"Mesoamerican","Woodland People",batch1,no
+"La Venta","Olmec",bronze,"Mesoamerican","Woodland People",batch2,no
+"Duke of Zhou","Zhou Dynasty",bronze,"Sinitic","Woodland People",batch1,no
+"Jiang Ziya","Zhou Dynasty",bronze,"Sinitic","Woodland People",batch2,no
+"Nebra-Seer","Únětice Bronze Clans",bronze,"Proto-Germanic / Slavic","Woodland People",batch1,no
+"Únětice","Únětice Bronze Clans",bronze,"Proto-Germanic / Slavic","Woodland People",batch2,no
+"Grave Creek","Adena Mound-Builders",bronze,"Eastern Woodland","Woodland People",batch1,no
+"Scioto","Adena Mound-Builders",bronze,"Eastern Woodland","Woodland People",batch2,no
+"Sedna-Shaman","Thule Inuit",iron,"Inuit","Arctic People",batch1,no
+"Qulliq","Thule Inuit",iron,"Inuit","Arctic People",batch2,no
+"Beaivi","Sámi Reindeer Clans",iron,"Finno-Ugric","Arctic People",batch1,no
+"Noaidi","Sámi Reindeer Clans",iron,"Finno-Ugric","Arctic People",batch2,no
+"Beowulf","Vendel Proto-Norse",iron,"North Germanic","Arctic People",batch1,no
+"Rolf Kraki","Vendel Proto-Norse",iron,"North Germanic","Arctic People",batch2,no
+"Calgacus","Picts (Caledonia)",iron,"Celtic-Arctic","Arctic People",batch1,no
+"Bridei","Picts (Caledonia)",iron,"Celtic-Arctic","Arctic People",batch2,no
+"Komi-Elder","Permians (Bjarmaland)",iron,"Uralic","Arctic People",batch1,no
+"Jomali","Permians (Bjarmaland)",iron,"Uralic","Arctic People",batch2,no
+"Cyrus the Great","Achaemenid Persia",iron,"Iranian","Mountain People",batch1,no
+"Darius I","Achaemenid Persia",iron,"Iranian","Mountain People",batch2,no
+"Tigranes the Great","Kingdom of Armenia",iron,"Armenian","Mountain People",batch1,no
+"Artaxias","Kingdom of Armenia",iron,"Armenian","Mountain People",batch2,no
+"Decebalus","Dacia",iron,"Dacian-Thracian","Mountain People",batch1,no
+"Burebista","Dacia",iron,"Dacian-Thracian","Mountain People",batch2,no
+"Lord of Sipán","Moche / Nazca",iron,"Andean","Mountain People",batch1,no
+"Cahuachi","Moche / Nazca",iron,"Andean","Mountain People",batch2,no
+"Ezana","Aksumite Empire",iron,"Ethio-Semitic","Mountain People",batch1,no
+"Endubis","Aksumite Empire",iron,"Ethio-Semitic","Mountain People",batch2,no
+"Tomyris","Scythian Empire",iron,"Iranian Steppe","Plains People",batch1,no
+"Ateas","Scythian Empire",iron,"Iranian Steppe","Plains People",batch2,no
+"Modu Chanyu","Xiongnu Confederacy",iron,"Mongolic-Turkic","Plains People",batch1,no
+"Laoshang","Xiongnu Confederacy",iron,"Mongolic-Turkic","Plains People",batch2,no
+"Attila","Hunnic Empire",iron,"Hunnic-Turkic","Plains People",batch1,no
+"Bleda","Hunnic Empire",iron,"Hunnic-Turkic","Plains People",batch2,no
+"Amage","Sarmatians",iron,"Iranian Steppe","Plains People",batch1,no
+"Spargapises","Sarmatians",iron,"Iranian Steppe","Plains People",batch2,no
+"Mithridates I","Parthia (Arsacid)",iron,"Iranian","Plains People",batch1,no
+"Surena","Parthia (Arsacid)",iron,"Iranian","Plains People",batch2,no
+"Cleopatra VII","Ptolemaic Egypt",iron,"Greco-Egyptian","Desert People",batch1,no
+"Ptolemy I","Ptolemaic Egypt",iron,"Greco-Egyptian","Desert People",batch2,no
+"Aretas IV","Nabataean Kingdom (Petra)",iron,"Arab","Desert People",batch1,no
+"Obodas","Nabataean Kingdom (Petra)",iron,"Arab","Desert People",batch2,no
+"Zenobia","Palmyrene Empire",iron,"Aramaic-Arab","Desert People",batch1,no
+"Odaenathus","Palmyrene Empire",iron,"Aramaic-Arab","Desert People",batch2,no
+"Jarma","Garamantes",iron,"Berber","Desert People",batch1,no
+"Matelmas","Garamantes",iron,"Berber","Desert People",batch2,no
+"Chandragupta","Mauryan Empire",iron,"Indo-Aryan","Desert People",done,yes
+"Ashoka","Mauryan Empire",iron,"Indo-Aryan","Desert People",done,yes
+"Julius Caesar","Roman Republic / Empire",iron,"Italic-Latin","Coastal People",batch1,no
+"Augustus","Roman Republic / Empire",iron,"Italic-Latin","Coastal People",batch2,no
+"Hannibal Barca","Carthage",iron,"Punic-Phoenician","Coastal People",batch1,no
+"Hamilcar","Carthage",iron,"Punic-Phoenician","Coastal People",batch2,no
+"Pericles","Athens / Sparta (Hellenic League)",iron,"Hellenic","Coastal People",done,yes
+"Leonidas","Athens / Sparta (Hellenic League)",iron,"Hellenic","Coastal People",batch2,no
+"Prince Shōtoku","Yamato Japan",iron,"Japonic","Coastal People",batch1,no
+"Yamato Takeru","Yamato Japan",iron,"Japonic","Coastal People",batch2,no
+"Karikala Chola","Chola Kingdom (Early)",iron,"Dravidian","Coastal People",batch1,no
+"Thiruvalluvar","Chola Kingdom (Early)",iron,"Dravidian","Coastal People",batch2,no
+"Vercingetorix","Gaul / Celtic Confederation",iron,"Celtic","Woodland People",batch1,no
+"Brennus","Gaul / Celtic Confederation",iron,"Celtic","Woodland People",batch2,no
+"Arminius","Germania (Suebi / Cherusci)",iron,"Germanic","Woodland People",batch1,no
+"Ariovistus","Germania (Suebi / Cherusci)",iron,"Germanic","Woodland People",batch2,no
+"Emperor Wu","Han Dynasty",iron,"Sinitic","Woodland People",batch1,no
+"Zhang Qian","Han Dynasty",iron,"Sinitic","Woodland People",batch2,no
+"Pacal the Great","Classic Maya",iron,"Mesoamerican","Woodland People",batch1,no
+"Lady Six Sky","Classic Maya",iron,"Mesoamerican","Woodland People",batch2,no
+"Samo","Early Slavs (Venedi)",iron,"Slavic","Woodland People",batch1,no
+"Perun-Priest","Early Slavs (Venedi)",iron,"Slavic","Woodland People",batch2,no
+"Leif Erikson","Norse / Vikings",medieval,"North Germanic","Arctic People",batch1,no
+"Ragnar Lothbrok","Norse / Vikings",medieval,"North Germanic","Arctic People",batch2,no
+"Vladimir the Great","Kievan Rus",medieval,"East Slavic-Norse","Arctic People",batch1,no
+"Yaroslav the Wise","Kievan Rus",medieval,"East Slavic-Norse","Arctic People",batch2,no
+"Alexander Nevsky","Novgorod Republic",medieval,"East Slavic","Arctic People",batch1,no
+"Marfa Boretskaya","Novgorod Republic",medieval,"East Slavic","Arctic People",batch2,no
+"Robert the Bruce","Kingdom of Scotland",medieval,"Celtic-Scots","Arctic People",batch1,no
+"William Wallace","Kingdom of Scotland",medieval,"Celtic-Scots","Arctic People",batch2,no
+"Qilaluk","Inuit / Thule Expansion",medieval,"Inuit","Arctic People",batch2,no
+"Songtsen Gampo","Tibetan Empire",medieval,"Tibeto-Burman","Mountain People",done,yes
+"Trisong Detsen","Tibetan Empire",medieval,"Tibeto-Burman","Mountain People",batch2,no
+"Pachacuti","Inca Empire",medieval,"Andean","Mountain People",batch1,no
+"Huayna Capac","Inca Empire",medieval,"Andean","Mountain People",batch2,no
+"Queen Tamar","Georgian Kingdom",medieval,"Caucasian","Mountain People",batch1,no
+"David IV","Georgian Kingdom",medieval,"Caucasian","Mountain People",batch2,no
+"William Tell","Old Swiss Confederacy",medieval,"Germanic-Alpine","Mountain People",batch1,no
+"Arnold von Winkelried","Old Swiss Confederacy",medieval,"Germanic-Alpine","Mountain People",batch2,no
+"Lalibela","Kingdom of Abyssinia (Ethiopia)",medieval,"Ethio-Semitic","Mountain People",done,yes
+"Yekuno Amlak","Kingdom of Abyssinia (Ethiopia)",medieval,"Ethio-Semitic","Mountain People",batch2,no
+"Genghis Khan","Mongol Empire",medieval,"Mongolic","Plains People",batch1,no
+"Subutai","Mongol Empire",medieval,"Mongolic","Plains People",batch2,no
+"Bumin Qaghan","Göktürk Khaganate",medieval,"Turkic","Plains People",batch1,no
+"Tonyukuk","Göktürk Khaganate",medieval,"Turkic","Plains People",batch2,no
+"Batu Khan","Golden Horde",medieval,"Mongol-Turkic","Plains People",batch1,no
+"Uzbeg Khan","Golden Horde",medieval,"Mongol-Turkic","Plains People",batch2,no
+"Árpád","Magyar / Kingdom of Hungary",medieval,"Finno-Ugric / Hungarian","Plains People",batch1,no
+"Stephen I","Magyar / Kingdom of Hungary",medieval,"Finno-Ugric / Hungarian","Plains People",batch2,no
+"Timur (Tamerlane)","Timurid Empire",medieval,"Turco-Mongol","Plains People",batch1,no
+"Ulugh Beg","Timurid Empire",medieval,"Turco-Mongol","Plains People",done,yes
+"Saladin","Arab Caliphate (Rashidun / Abbasid)",medieval,"Arab","Desert People",batch1,no
+"Al-Khwarizmi","Arab Caliphate (Rashidun / Abbasid)",medieval,"Arab","Desert People",done,yes
+"Mansa Musa","Mali Empire",medieval,"Mandé","Desert People",batch1,no
+"Sundiata Keita","Mali Empire",medieval,"Mandé","Desert People",batch2,no
+"Yusuf ibn Tashfin","Almoravid / Almohad Caliphate",medieval,"Berber","Desert People",batch1,no
+"Ibn Khaldun","Almoravid / Almohad Caliphate",medieval,"Berber","Desert People",done,yes
+"Baibars","Mamluk Sultanate",medieval,"Circassian-Turkic","Desert People",batch1,no
+"Qutuz","Mamluk Sultanate",medieval,"Circassian-Turkic","Desert People",batch2,no
+"Alp Arslan","Sultanate of Rum / Seljuk",medieval,"Turkic","Desert People",batch1,no
+"Rumi","Sultanate of Rum / Seljuk",medieval,"Turkic","Desert People",batch2,no
+"Justinian I","Byzantine Empire",medieval,"Greco-Roman","Coastal People",done,yes
+"Basil II","Byzantine Empire",medieval,"Greco-Roman","Coastal People",batch2,no
+"Enrico Dandolo","Republic of Venice",medieval,"Italic","Coastal People",batch1,no
+"Marco Polo","Republic of Venice",medieval,"Italic","Coastal People",batch2,no
+"Minamoto no Yoritomo","Kamakura / Ashikaga Japan",medieval,"Japonic","Coastal People",batch1,no
+"Miyamoto Musashi","Kamakura / Ashikaga Japan",medieval,"Japonic","Coastal People",batch2,no
+"Rajaraja I","Chola Empire (Imperial)",medieval,"Dravidian","Coastal People",batch1,no
+"Rajendra I","Chola Empire (Imperial)",medieval,"Dravidian","Coastal People",batch2,no
+"Gajah Mada","Majapahit Empire",medieval,"Javanese-Austronesian","Coastal People",batch1,no
+"Hayam Wuruk","Majapahit Empire",medieval,"Javanese-Austronesian","Coastal People",batch2,no
+"Richard the Lionheart","Kingdom of England",medieval,"Anglo-Saxon / Norman","Woodland People",batch1,no
+"Henry V","Kingdom of England",medieval,"Anglo-Saxon / Norman","Woodland People",batch2,no
+"Charlemagne","Kingdom of France",medieval,"Frankish-French","Woodland People",batch1,no
+"Joan of Arc","Kingdom of France",medieval,"Frankish-French","Woodland People",batch2,no
+"Otto I","Holy Roman Empire",medieval,"Germanic","Woodland People",batch1,no
+"Frederick Barbarossa","Holy Roman Empire",medieval,"Germanic","Woodland People",batch2,no
+"Moctezuma I","Aztec Empire (Mexica)",medieval,"Mesoamerican","Woodland People",batch1,no
+"Nezahualcoyotl","Aztec Empire (Mexica)",medieval,"Mesoamerican","Woodland People",batch2,no
+"Emperor Taizong","Tang / Song Dynasty",medieval,"Sinitic","Woodland People",batch1,no
+"Shen Kuo","Tang / Song Dynasty",medieval,"Sinitic","Woodland People",batch2,no
+"Ivan the Terrible","Tsardom of Russia",renaissance,"East Slavic","Arctic People",batch1,no
+"Peter the Great","Tsardom of Russia",renaissance,"East Slavic","Arctic People",batch2,no
+"Christian IV","Kingdom of Denmark-Norway",renaissance,"North Germanic","Arctic People",batch1,no
+"Tycho Brahe","Kingdom of Denmark-Norway",renaissance,"North Germanic","Arctic People",batch2,no
+"James VI/I","Great Britain",renaissance,"British","Arctic People",batch1,no
+"Isaac Newton","Great Britain",renaissance,"British","Arctic People",batch2,no
+"Kuchum Khan","Siberian Khanate",renaissance,"Turkic-Siberian","Arctic People",batch1,no
+"Yermak","Siberian Khanate",renaissance,"Turkic-Siberian","Arctic People",batch2,no
+"Henry Hudson","Hudson / Arctic Trappers",renaissance,"Inuit / Indigenous-Arctic","Arctic People",batch1,no
+"Kallihirua","Hudson / Arctic Trappers",renaissance,"Inuit / Indigenous-Arctic","Arctic People",batch2,no
+"Ismail I","Safavid Empire",renaissance,"Iranian","Mountain People",batch1,no
+"Abbas the Great","Safavid Empire",renaissance,"Iranian","Mountain People",batch2,no
+"Akbar the Great","Mughal Empire",renaissance,"Indo-Persian","Mountain People",batch1,no
+"Babur","Mughal Empire",renaissance,"Indo-Persian","Mountain People",batch2,no
+"Victor Amadeus II","Kingdom of Piedmont-Sardinia",renaissance,"Italic-Alpine","Mountain People",batch1,no
+"Camillo Cavour","Kingdom of Piedmont-Sardinia",renaissance,"Italic-Alpine","Mountain People",batch2,no
+"Túpac Amaru I","Inca Neo-State (Vilcabamba)",renaissance,"Andean","Mountain People",batch1,no
+"Manco Inca","Inca Neo-State (Vilcabamba)",renaissance,"Andean","Mountain People",batch2,no
+"5th Dalai Lama","Tibetan Ganden Phodrang",renaissance,"Tibeto-Burman","Mountain People",batch1,no
+"Lobsang Gyatso","Tibetan Ganden Phodrang",renaissance,"Tibeto-Burman","Mountain People",batch2,no
+"Jan III Sobieski","Polish-Lithuanian Commonwealth",renaissance,"Polish-Lithuanian","Plains People",batch1,no
+"Nicolaus Copernicus","Polish-Lithuanian Commonwealth",renaissance,"Polish-Lithuanian","Plains People",done,yes
+"Galdan Boshugtu","Dzungar Khanate",renaissance,"Oirat-Mongol","Plains People",batch1,no
+"Tsewang Rabtan","Dzungar Khanate",renaissance,"Oirat-Mongol","Plains People",batch2,no
+"Bohdan Khmelnytsky","Cossack Hetmanate",renaissance,"East Slavic-Steppe","Plains People",batch1,no
+"Ivan Mazepa","Cossack Hetmanate",renaissance,"East Slavic-Steppe","Plains People",batch2,no
+"Iron Jacket","Comanche / Plains Confederacy",renaissance,"Plains Amerindian","Plains People",batch1,no
+"Quanah Parker","Comanche / Plains Confederacy",renaissance,"Plains Amerindian","Plains People",batch2,no
+"Kangxi Emperor","Qing Dynasty (Early)",renaissance,"Manchu","Plains People",batch1,no
+"Nurhaci","Qing Dynasty (Early)",renaissance,"Manchu","Plains People",batch2,no
+"Suleiman the Magnificent","Ottoman Empire",renaissance,"Turkic-Anatolian","Desert People",batch1,no
+"Mimar Sinan","Ottoman Empire",renaissance,"Turkic-Anatolian","Desert People",batch2,no
+"Ahmad al-Mansur","Moroccan Sultanate (Saadi/Alaouite)",renaissance,"Berber-Arab","Desert People",batch1,no
+"Ismail Ibn Sharif","Moroccan Sultanate (Saadi/Alaouite)",renaissance,"Berber-Arab","Desert People",batch2,no
+"Askia the Great","Songhai Empire",renaissance,"Songhai","Desert People",batch1,no
+"Sonni Ali","Songhai Empire",renaissance,"Songhai","Desert People",batch2,no
+"Sultan bin Saif","Omani Empire",renaissance,"Arab","Desert People",batch1,no
+"Sayyid Said","Omani Empire",renaissance,"Arab","Desert People",batch2,no
+"Shivaji Maharaj","Maratha Empire",renaissance,"Marathi","Desert People",batch1,no
+"Baji Rao I","Maratha Empire",renaissance,"Marathi","Desert People",batch2,no
+"Hernán Cortés","Spanish Empire",renaissance,"Castilian-Spanish","Coastal People",batch1,no
+"Charles V","Spanish Empire",renaissance,"Castilian-Spanish","Coastal People",batch2,no
+"Vasco da Gama","Portuguese Maritime Empire",renaissance,"Portuguese","Coastal People",batch1,no
+"Afonso de Albuquerque","Portuguese Maritime Empire",renaissance,"Portuguese","Coastal People",batch2,no
+"Michiel de Ruyter","Dutch Republic",renaissance,"Dutch","Coastal People",batch1,no
+"William of Orange","Dutch Republic",renaissance,"Dutch","Coastal People",batch2,no
+"Tokugawa Ieyasu","Tokugawa Shogunate",renaissance,"Japonic","Coastal People",batch1,no
+"Date Masamune","Tokugawa Shogunate",renaissance,"Japonic","Coastal People",batch2,no
+"Prince Henry","Lusophone Atlantic Syndicate",renaissance,"Lusophone / Atlantic","Coastal People",batch1,no
+"Luís de Camões","Lusophone Atlantic Syndicate",renaissance,"Lusophone / Atlantic","Coastal People",batch2,no
+"Louis XIV","Kingdom of France (Bourbon)",renaissance,"French","Woodland People",batch1,no
+"Cardinal Richelieu","Kingdom of France (Bourbon)",renaissance,"French","Woodland People",done,yes
+"Gustavus Adolphus","Swedish Empire",renaissance,"North Germanic","Woodland People",batch1,no
+"Charles XII","Swedish Empire",renaissance,"North Germanic","Woodland People",batch2,no
+"Frederick the Great","Kingdom of Prussia",renaissance,"Germanic","Woodland People",batch1,no
+"Hohenzollern","Kingdom of Prussia",renaissance,"Germanic","Woodland People",batch2,no
+"Yongle Emperor","Ming Dynasty",renaissance,"Sinitic","Woodland People",batch1,no
+"Qi Jiguang","Ming Dynasty",renaissance,"Sinitic","Woodland People",batch2,no
+"Deganawida","Iroquois Confederacy (Haudenosaunee)",renaissance,"Iroquoian","Woodland People",batch1,no
+"Joseph Brant","Iroquois Confederacy (Haudenosaunee)",renaissance,"Iroquoian","Woodland People",batch2,no
+"Georgy Zhukov","Russian Empire / Soviet Union",industrial,"East Slavic","Arctic People",batch1,no
+"Dmitri Mendeleev","Russian Empire / Soviet Union",industrial,"East Slavic","Arctic People",batch2,no
+"Winston Churchill","British Empire",industrial,"British","Arctic People",batch1,no
+"Ernest Shackleton","British Empire",industrial,"British","Arctic People",batch2,no
+"Roald Amundsen","United Kingdoms of Sweden & Norway",industrial,"North Germanic","Arctic People",batch1,no
+"Fridtjof Nansen","United Kingdoms of Sweden & Norway",industrial,"North Germanic","Arctic People",batch2,no
+"Arthur Currie","Dominion of Canada",industrial,"Anglo-Canadian / Arctic","Arctic People",batch1,no
+"Vil Stefansson","Dominion of Canada",industrial,"Anglo-Canadian / Arctic","Arctic People",batch2,no
+"Carl Gustaf Mannerheim","Finnish Republic (Winter War)",industrial,"Finno-Ugric","Arctic People",batch1,no
+"Simo Häyhä","Finnish Republic (Winter War)",industrial,"Finno-Ugric","Arctic People",batch2,no
+"Giuseppe Garibaldi","Kingdom of Italy (Risorgimento)",industrial,"Italic","Mountain People",batch1,no
+"Henri Guisan","Swiss Neutral Republic",industrial,"Swiss-Alpine","Mountain People",batch1,no
+"Louis Chevrolet","Swiss Neutral Republic",industrial,"Swiss-Alpine","Mountain People",batch2,no
+"José de San Martín","Republic of Peru / Andes",industrial,"Andean","Mountain People",batch1,no
+"Ramón Castilla","Republic of Peru / Andes",industrial,"Andean","Mountain People",batch2,no
+"Reza Shah","Qajar / Pahlavi Iran",industrial,"Iranian","Mountain People",batch1,no
+"Amir Kabir","Qajar / Pahlavi Iran",industrial,"Iranian","Mountain People",batch2,no
+"Prithvi Narayan Shah","Kingdom of Nepal / Himalayas",industrial,"Indo-Aryan / Tibeto-Burman","Mountain People",batch1,no
+"Bir Shamsher","Kingdom of Nepal / Himalayas",industrial,"Indo-Aryan / Tibeto-Burman","Mountain People",batch2,no
+"Abraham Lincoln","United States of America",industrial,"American","Plains People",batch1,no
+"Dwight D. Eisenhower","United States of America",industrial,"American","Plains People",batch2,no
+"Otto von Bismarck","German Empire / German Reich",industrial,"Germanic","Plains People",batch1,no
+"Heinz Guderian","German Empire / German Reich",industrial,"Germanic","Plains People",batch2,no
+"Sun Yat-sen","Republic of China / Beiyang",industrial,"Sinitic","Plains People",batch1,no
+"Chiang Kai-shek","Republic of China / Beiyang",industrial,"Sinitic","Plains People",batch2,no
+"Józef Piłsudski","Second Polish Republic",industrial,"Polish","Plains People",batch1,no
+"Marie Curie","Second Polish Republic",industrial,"Polish","Plains People",done,yes
+"Domingo Sarmiento","Argentine Republic (Pampas)",industrial,"Rioplatense","Plains People",batch2,no
+"Mustafa Kemal Atatürk","Republic of Turkey",industrial,"Turkic-Anatolian","Desert People",batch1,no
+"Ismet İnönü","Republic of Turkey",industrial,"Turkic-Anatolian","Desert People",batch2,no
+"Muhammad Ali Pasha","Kingdom of Egypt (Modernizing)",industrial,"Egyptian","Desert People",batch1,no
+"Talaat Harb","Kingdom of Egypt (Modernizing)",industrial,"Egyptian","Desert People",batch2,no
+"Abdulaziz Al Saud","Kingdom of Hejaz & Nejd (Saudi)",industrial,"Arab","Desert People",batch1,no
+"Lawrence-Ally","Kingdom of Hejaz & Nejd (Saudi)",industrial,"Arab","Desert People",batch2,no
+"Mahatma Gandhi","British Raj (India)",industrial,"Indo-Aryan / Dravidian","Desert People",batch1,no
+"Jawaharlal Nehru","British Raj (India)",industrial,"Indo-Aryan / Dravidian","Desert People",batch2,no
+"Abd el-Krim","Maghreb / Atlas Protectorate",industrial,"Berber-Arab","Desert People",batch1,no
+"Mohammed V","Maghreb / Atlas Protectorate",industrial,"Berber-Arab","Desert People",batch2,no
+"Isoroku Yamamoto","Empire of Japan",industrial,"Japonic","Coastal People",batch1,no
+"Heihachiro Togo","Empire of Japan",industrial,"Japonic","Coastal People",batch2,no
+"Miguel de Unamuno","Kingdom of Spain",industrial,"Spanish","Coastal People",batch1,no
+"Santiago Ramón y Cajal","Kingdom of Spain",industrial,"Spanish","Coastal People",batch2,no
+"António de Spínola","Kingdom of Portugal & Overseas",industrial,"Portuguese","Coastal People",batch1,no
+"Egas Moniz","Kingdom of Portugal & Overseas",industrial,"Portuguese","Coastal People",batch2,no
+"Hendrik Lorentz","Kingdom of the Netherlands",industrial,"Dutch","Coastal People",batch1,no
+"Johannes van der Waals","Kingdom of the Netherlands",industrial,"Dutch","Coastal People",batch2,no
+"John Monash","Commonwealth of Australia",industrial,"Australian","Coastal People",batch1,no
+"Douglas Mawson","Commonwealth of Australia",industrial,"Australian","Coastal People",batch2,no
+"Ferdinand Foch","French Third Republic",industrial,"French","Woodland People",batch1,no
+"Charles de Gaulle","French Third Republic",industrial,"French","Woodland People",batch2,no
+"Mao Zedong","Socialist China (PRC Foundation)",industrial,"Sinitic","Woodland People",batch1,no
+"Zhu De","Socialist China (PRC Foundation)",industrial,"Sinitic","Woodland People",batch2,no
+"Duke of Caxias","Empire of Brazil",industrial,"Luso-Brazilian","Woodland People",batch1,no
+"Santos-Dumont","Empire of Brazil",industrial,"Luso-Brazilian","Woodland People",batch2,no
+"Alfred Nobel","Industrial Kingdom of Sweden",industrial,"North Germanic","Woodland People",batch1,no
+"Anders Celsius","Industrial Kingdom of Sweden",industrial,"North Germanic","Woodland People",batch2,no
+"Ely S. Parker","Haudenosaunee Woodland League",industrial,"Iroquoian / Woodland","Woodland People",batch1,no
+"Deskaheh","Haudenosaunee Woodland League",industrial,"Iroquoian / Woodland","Woodland People",batch2,no
+"Andrei Sakharov","Russian Federation",modern,"East Slavic","Arctic People",batch1,no
+"Sergei Korolev","Russian Federation",modern,"East Slavic","Arctic People",batch2,no
+"Alan Turing","United Kingdom",modern,"British","Arctic People",batch1,no
+"Tim Berners-Lee","United Kingdom",modern,"British","Arctic People",batch2,no
+"Chris Hadfield","Canada",modern,"Anglo-Canadian / Arctic","Arctic People",batch1,no
+"Donna Strickland","Canada",modern,"Anglo-Canadian / Arctic","Arctic People",batch2,no
+"Jens Stoltenberg","Nordic Council / Norway",modern,"North Germanic","Arctic People",batch1,no
+"May-Britt Moser","Nordic Council / Norway",modern,"North Germanic","Arctic People",batch2,no
+"Linus Torvalds","Republic of Finland",modern,"Finno-Ugric","Arctic People",batch1,no
+"Bengt Holmström","Republic of Finland",modern,"Finno-Ugric","Arctic People",batch2,no
+"Mario Vargas Llosa","Republic of Peru",modern,"Andean","Mountain People",batch1,no
+"Pedro Paulet","Republic of Peru",modern,"Andean","Mountain People",batch2,no
+"Albert Hofmann","Swiss Confederation",modern,"Swiss-Alpine","Mountain People",batch1,no
+"Fabiola Gianotti","Swiss Confederation",modern,"Swiss-Alpine","Mountain People",batch2,no
+"Maryam Mirzakhani","Islamic Republic of Iran",modern,"Iranian","Mountain People",done,yes
+"Mahmoud Hessabi","Islamic Republic of Iran",modern,"Iranian","Mountain People",batch2,no
+"Tenzing Norgay","Federal Democratic Republic of Nepal",modern,"Indo-Aryan / Tibeto-Burman","Mountain People",batch1,no
+"Pasang Lhamu","Federal Democratic Republic of Nepal",modern,"Indo-Aryan / Tibeto-Burman","Mountain People",batch2,no
+"Abebe Bikila","Federal Democratic Republic of Ethiopia",modern,"Ethio-Semitic","Mountain People",batch1,no
+"Gebisa Ejeta","Federal Democratic Republic of Ethiopia",modern,"Ethio-Semitic","Mountain People",batch2,no
+"Neil Armstrong","United States",modern,"American","Plains People",batch1,no
+"Grace Hopper","United States",modern,"American","Plains People",batch2,no
+"Angela Merkel","Federal Republic of Germany",modern,"Germanic","Plains People",batch1,no
+"Konrad Zuse","Federal Republic of Germany",modern,"Germanic","Plains People",batch2,no
+"Tu Youyou","People's Republic of China",modern,"Sinitic","Plains People",batch1,no
+"Yang Liwei","People's Republic of China",modern,"Sinitic","Plains People",done,yes
+"Abai Kunanbayuly","Republic of Kazakhstan",modern,"Turkic-Steppe","Plains People",batch1,no
+"Toktar Aubakirov","Republic of Kazakhstan",modern,"Turkic-Steppe","Plains People",batch2,no
+"César Milstein","Argentine Republic",modern,"Rioplatense","Plains People",batch1,no
+"René Favaloro","Argentine Republic",modern,"Rioplatense","Plains People",batch2,no
+"A. P. J. Abdul Kalam","Republic of India",modern,"Indo-Aryan / Dravidian","Desert People",batch1,no
+"Rakesh Sharma","Republic of India",modern,"Indo-Aryan / Dravidian","Desert People",batch2,no
+"Sultan bin Salman","Kingdom of Saudi Arabia",modern,"Arab","Desert People",batch1,no
+"Omar Yaghi","Kingdom of Saudi Arabia",modern,"Arab","Desert People",batch2,no
+"Ahmed Zewail","Arab Republic of Egypt",modern,"Egyptian","Desert People",batch1,no
+"Magdi Yacoub","Arab Republic of Egypt",modern,"Egyptian","Desert People",batch2,no
+"Sultan Al Neyadi","United Arab Emirates / Gulf Bloc",modern,"Arab","Desert People",batch1,no
+"Fatima Al Kaabi","United Arab Emirates / Gulf Bloc",modern,"Arab","Desert People",batch2,no
+"Hicham El Guerrouj","Kingdom of Morocco",modern,"Berber-Arab","Desert People",batch1,no
+"Rachid Yazami","Kingdom of Morocco",modern,"Berber-Arab","Desert People",batch2,no
+"Akira Yoshino","Japan",modern,"Japonic","Coastal People",batch1,no
+"Koichi Wakata","Japan",modern,"Japonic","Coastal People",batch2,no
+"Kim Yu-na","Republic of Korea",modern,"Korean","Coastal People",batch1,no
+"Yi So-yeon","Republic of Korea",modern,"Korean","Coastal People",batch2,no
+"Severo Ochoa","Spain (Atlantic / EU Power)",modern,"Spanish","Coastal People",batch1,no
+"Sara García Alonso","Spain (Atlantic / EU Power)",modern,"Spanish","Coastal People",batch2,no
+"Gerard 't Hooft","Netherlands (Delta Technocracy)",modern,"Dutch","Coastal People",batch1,no
+"André Kuipers","Netherlands (Delta Technocracy)",modern,"Dutch","Coastal People",batch2,no
+"Michelle Simmons","Commonwealth of Australia",modern,"Australian","Coastal People",batch1,no
+"Paul Keating","Commonwealth of Australia",modern,"Australian","Coastal People",batch2,no
+"Alain Aspect","French Republic",modern,"French","Woodland People",batch1,no
+"Thomas Pesquet","French Republic",modern,"French","Woodland People",batch2,no
+"Marcos Pontes","Federative Republic of Brazil",modern,"Luso-Brazilian","Woodland People",batch1,no
+"Carlos Chagas","Federative Republic of Brazil",modern,"Luso-Brazilian","Woodland People",batch2,no
+"Christer Fuglesang","Kingdom of Sweden (Nordic Welfare State)",modern,"North Germanic","Woodland People",batch1,no
+"Anne L'Huillier","Kingdom of Sweden (Nordic Welfare State)",modern,"North Germanic","Woodland People",batch2,no
+"Miroslaw Hermaszewski","Republic of Poland",modern,"Polish","Woodland People",batch1,no
+"Andrzej Udalski","Republic of Poland",modern,"Polish","Woodland People",batch2,no
+"Rachel Carson","Woodland / Cascadia Bio-Bloc",modern,"Cascadian / Woodland","Woodland People",batch1,no
+"Wangari Maathai","Woodland / Cascadia Bio-Bloc",modern,"Cascadian / Woodland","Woodland People",batch2,no
+"Dr. Soren Lindqvist","Boreal Super-Grid Union",future,"Pan-Arctic / Nordic-Canadian","Arctic People",batch1,no
+"Aputik","Boreal Super-Grid Union",future,"Pan-Arctic / Nordic-Canadian","Arctic People",batch2,no
+"Grand Admiral Volkov","Hyperborean Imperial Hegemony",future,"Slavic-Arctic","Arctic People",batch1,no
+"Kira Morozova","Hyperborean Imperial Hegemony",future,"Slavic-Arctic","Arctic People",batch2,no
+"Aino-AI Core","Cryo-Vault Technocracy",future,"Finno-Ugric / AI-Guided","Arctic People",batch1,no
+"Mikael Koskinen","Cryo-Vault Technocracy",future,"Finno-Ugric / AI-Guided","Arctic People",batch2,no
+"Director Vance","Polar Space-Elevator Consortium",future,"Anglo-Arctic / Corporate","Arctic People",batch1,no
+"Elena Rostova","Polar Space-Elevator Consortium",future,"Anglo-Arctic / Corporate","Arctic People",batch2,no
+"Nanuq-Prime","Inuit-Thule Ice-World Clan",future,"Neo-Inuit","Arctic People",batch1,no
+"Talia Qamaniq","Inuit-Thule Ice-World Clan",future,"Neo-Inuit","Arctic People",batch2,no
+"Sapa-Inca Mateo","Andean Sky-Tether Empire",future,"Neo-Incan / Andean","Mountain People",batch1,no
+"Valeria Quispe","Andean Sky-Tether Empire",future,"Neo-Incan / Andean","Mountain People",batch2,no
+"Chancellor Keller","Alpine Citadel Directorate",future,"Neo-Swiss / European","Mountain People",batch1,no
+"Dr. Luca Bernasconi","Alpine Citadel Directorate",future,"Neo-Swiss / European","Mountain People",batch2,no
+"Cyrus-IX","Zagros-Persis Star-Empire",future,"Neo-Persian","Mountain People",batch1,no
+"Darius-Prime","Zagros-Persis Star-Empire",future,"Neo-Persian","Mountain People",batch2,no
+"Grand Master Tenzin","Himalayan Monastery-Order",future,"Tibeto-Himalayan","Mountain People",batch1,no
+"Bodhi-Seer","Himalayan Monastery-Order",future,"Tibeto-Himalayan","Mountain People",batch2,no
+"Negus Dawit","Abyssinian Orbital Rift-Lords",future,"Neo-Ethiopian","Mountain People",batch1,no
+"Selamawit","Abyssinian Orbital Rift-Lords",future,"Neo-Ethiopian","Mountain People",batch2,no
+"Admiral Marcus Vance","Sol Concordance (Americas)",future,"Neo-American","Plains People",batch1,no
+"Dr. Elena Vance","Sol Concordance (Americas)",future,"Neo-American","Plains People",batch2,no
+"Void-Khan Temujin","Neo-Mongol Void-Horde",future,"Neo-Mongolic / Steppe","Plains People",batch1,no
+"Subutai-AI","Neo-Mongol Void-Horde",future,"Neo-Mongolic / Steppe","Plains People",batch2,no
+"Director Weber","Central European Machine-Union",future,"Neo-Germanic","Plains People",batch1,no
+"Klara-09","Central European Machine-Union",future,"Neo-Germanic","Plains People",batch2,no
+"Premier Chen","Celestial Sino-Steppe Mandate",future,"Neo-Sinitic","Plains People",batch1,no
+"Dr. Lin Wei","Celestial Sino-Steppe Mandate",future,"Neo-Sinitic","Plains People",batch2,no
+"Dr. Sofia Alvarez","Pampas Agro-Bio Republic",future,"Neo-Rioplatense","Plains People",batch1,no
+"Mateo Rossi","Pampas Agro-Bio Republic",future,"Neo-Rioplatense","Plains People",batch2,no
+"Muad'Dib-Al-Rashid","Qadira Spice Compact",future,"Neo-Arab / Berber","Desert People",batch1,no
+"Navigator Zayd","Qadira Spice Compact",future,"Neo-Arab / Berber","Desert People",batch2,no
+"Pharaoh-Regent Tariq","Solar-Caliphate of New Cairo",future,"Neo-Egyptian / Arab","Desert People",batch1,no
+"Dr. Nadia Mansour","Solar-Caliphate of New Cairo",future,"Neo-Egyptian / Arab","Desert People",batch2,no
+"Dr. Vikram Sarabhai-II","Bharat Star-Republic",future,"Neo-Indian","Desert People",batch1,no
+"Priya Nair","Bharat Star-Republic",future,"Neo-Indian","Desert People",batch2,no
+"Sheikh Khalid","Gulf Quantum-Emirate",future,"Neo-Gulf / Corporate","Desert People",batch1,no
+"Astra-AI","Gulf Quantum-Emirate",future,"Neo-Gulf / Corporate","Desert People",batch2,no
+"Commander Demir","Anatolian Star-Portal Republic",future,"Neo-Turkish","Desert People",batch1,no
+"Aylin Kaya","Anatolian Star-Portal Republic",future,"Neo-Turkish","Desert People",batch2,no
+"Shogun Kenji Sato","Neo-Edo Cyber-Shogunate",future,"Neo-Japonic","Coastal People",batch1,no
+"Dr. Haruka Tanaka","Neo-Edo Cyber-Shogunate",future,"Neo-Japonic","Coastal People",batch2,no
+"Admiral Kai","Pacifica Oceania Coalition",future,"Neo-Australian / Austronesian","Coastal People",batch1,no
+"Dr. Maya Patel","Pacifica Oceania Coalition",future,"Neo-Australian / Austronesian","Coastal People",batch2,no
+"Admiral Mateo Silva","Iberian-Atlantic Star-Armada",future,"Neo-Spanish / Portuguese","Coastal People",batch1,no
+"Isabela-IX","Iberian-Atlantic Star-Armada",future,"Neo-Spanish / Portuguese","Coastal People",batch2,no
+"Director Park","Neo-Joseon Cyber-Republic",future,"Neo-Korean","Coastal People",batch1,no
+"Seo-Yeon","Neo-Joseon Cyber-Republic",future,"Neo-Korean","Coastal People",batch2,no
+"Jan van Dijk","Dutch Sea-Wall Technocracy",future,"Neo-Dutch","Coastal People",batch1,no
+"Eva De Vries","Dutch Sea-Wall Technocracy",future,"Neo-Dutch","Coastal People",batch2,no
+"Dr. Gabriel Costa","Amazonia Bio-Sovereignty",future,"Neo-Brazilian","Woodland People",batch1,no
+"Yara-Prime","Amazonia Bio-Sovereignty",future,"Neo-Brazilian","Woodland People",batch2,no
+"President Moreau","Carolingian / Neo-Frankish Union",future,"Neo-French","Woodland People",batch1,no
+"Dr. Camille Laurent","Carolingian / Neo-Frankish Union",future,"Neo-French","Woodland People",batch2,no
+"Warden Rowan","Cascadia-Elderwood Grove Syndicate",future,"Neo-Cascadian / Woodland","Woodland People",batch1,no
+"Aiyana","Cascadia-Elderwood Grove Syndicate",future,"Neo-Cascadian / Woodland","Woodland People",batch2,no
+"Dr. Astrid Holm","Nordic Bio-Timber Collective",future,"Neo-Swedish / Baltic","Woodland People",batch1,no
+"Lukas Berg","Nordic Bio-Timber Collective",future,"Neo-Swedish / Baltic","Woodland People",batch2,no
+"Marshal Kowalski","Vistula-Slavic Cyber-Commonwealth",future,"Neo-Polish / Slavic","Woodland People",batch1,no
+"Dr. Zofia Nowak","Vistula-Slavic Cyber-Commonwealth",future,"Neo-Polish / Slavic","Woodland People",batch2,no
+"Syagrius","Gallic-Roman Realm",medieval,"Roman Republic / Empire Offshoot","Woodland People",batch1,no
+"Sidonius Apollinaris","Gallic-Roman Realm",medieval,"Roman Republic / Empire Offshoot","Woodland People",batch2,no
+"Alaric I","Visigothic Kingdom",medieval,"Roman Republic / Empire Offshoot","Plains People",batch1,no
+"Leovigild","Visigothic Kingdom",medieval,"Roman Republic / Empire Offshoot","Plains People",batch2,no
+"Theodoric the Great","Ostrogothic Kingdom",medieval,"Roman Republic / Empire Offshoot","Coastal People",batch1,no
+"Cassiodorus","Ostrogothic Kingdom",medieval,"Roman Republic / Empire Offshoot","Coastal People",batch2,no
+"Alexios I Komnenos","Empire of Trebizond",medieval,"Byzantine Empire Offshoot","Mountain People",batch1,no
+"Bessarion","Empire of Trebizond",medieval,"Byzantine Empire Offshoot","Mountain People",batch2,no
+"Maximilian I","Archduchy of Austria (Habsburg)",renaissance,"Holy Roman Empire Offshoot","Mountain People",batch1,no
+"Prince Eugene","Archduchy of Austria (Habsburg)",renaissance,"Holy Roman Empire Offshoot","Mountain People",batch2,no
+"Jan Žižka","Kingdom of Bohemia",renaissance,"Holy Roman Empire Offshoot","Woodland People",batch1,no
+"Charles IV","Kingdom of Bohemia",renaissance,"Holy Roman Empire Offshoot","Woodland People",batch2,no
+"Maximilian I of Bavaria","Duchy of Bavaria",renaissance,"Holy Roman Empire Offshoot","Woodland People",batch1,no
+"Tilly","Duchy of Bavaria",renaissance,"Holy Roman Empire Offshoot","Woodland People",batch2,no
+"Hinrich Castorp","Hanseatic League",renaissance,"Holy Roman Empire Offshoot","Coastal People",batch1,no
+"Lübeck-Syndic","Hanseatic League",renaissance,"Holy Roman Empire Offshoot","Coastal People",batch2,no
+"Helmuth von Moltke","North German Confederation",industrial,"Kingdom of Prussia Offshoot","Plains People",batch2,no
+"Hulagu Khan","Ilkhanate",medieval,"Mongol Empire Offshoot","Desert People",batch1,no
+"Rashid al-Din","Ilkhanate",medieval,"Mongol Empire Offshoot","Desert People",batch2,no
+"Chagatai Khan","Chagatai Khanate",medieval,"Mongol Empire Offshoot","Plains People",batch1,no
+"Qaidu","Chagatai Khanate",medieval,"Mongol Empire Offshoot","Plains People",batch2,no
+"Kublai Khan","Yuan Dynasty",medieval,"Mongol Empire Offshoot","Plains People",batch1,no
+"Guo Shoujing","Yuan Dynasty",medieval,"Mongol Empire Offshoot","Plains People",batch2,no
+"Antonio de Mendoza","New Spain / Viceroyalty",renaissance,"Spanish Empire Offshoot","Mountain People",batch1,no
+"Sor Juana","New Spain / Viceroyalty",renaissance,"Spanish Empire Offshoot","Mountain People",batch2,no
+"Simón Bolívar","Gran Colombia",industrial,"Spanish Empire Offshoot","Mountain People",batch1,no
+"Antonio José de Sucre","Gran Colombia",industrial,"Spanish Empire Offshoot","Mountain People",batch2,no
+"George Washington","Thirteen Colonies",renaissance,"Great Britain Offshoot","Coastal People",batch1,no
+"Benjamin Franklin","Thirteen Colonies",renaissance,"Great Britain Offshoot","Coastal People",batch2,no
+"Ottar Vendelkråka","Svear (Uppsala Kings)",iron,"North Germanic","Arctic People",batch1,no
+"Ingjald","Svear (Uppsala Kings)",iron,"North Germanic","Arctic People",batch2,no
+"Harald Fairhair","Kingdom of Norway",medieval,"North Germanic","Arctic People",batch1,no
+"Olaf II","Kingdom of Norway",medieval,"North Germanic","Arctic People",batch2,no
+"Snorri Sturluson","Icelandic Commonwealth",medieval,"North Germanic","Arctic People",batch1,no
+"Cnut the Great","North Sea Empire (Cnut)",medieval,"North Germanic","Arctic People",batch1,no
+"Sweyn Forkbeard","North Sea Empire (Cnut)",medieval,"North Germanic","Arctic People",batch2,no
+"Margaret I","Kalmar Union",renaissance,"North Germanic","Arctic People",batch1,no
+"Eric of Pomerania","Kalmar Union",renaissance,"North Germanic","Arctic People",batch2,no
+"Big Bear","Cree Nation (Nehiyawak)",renaissance,"Algonquian","Arctic People",batch1,no
+"Poundmaker","Cree Nation (Nehiyawak)",renaissance,"Algonquian","Arctic People",batch2,no
+"Vigdís Finnbogadóttir","Republic of Iceland",modern,"North Germanic","Arctic People",batch1,no
+"Halldór Laxness","Republic of Iceland",modern,"North Germanic","Arctic People",batch2,no
+"Cocijo-Priest","Zapotec Civilization",iron,"Oto-Manguean","Mountain People",batch1,no
+"Zaachila","Zapotec Civilization",iron,"Oto-Manguean","Mountain People",batch2,no
+"Topiltzin Quetzalcoatl","Toltec Empire",medieval,"Nahua","Mountain People",batch1,no
+"Mixcoatl","Toltec Empire",medieval,"Nahua","Mountain People",batch2,no
+"Mutota","Great Zimbabwe",medieval,"Shona","Mountain People",batch1,no
+"Nyatsimba Mutapa","Great Zimbabwe",medieval,"Shona","Mountain People",batch2,no
+"Stefan Dušan","Serbian Empire",medieval,"South Slavic","Mountain People",batch1,no
+"Saint Sava","Serbian Empire",medieval,"South Slavic","Mountain People",batch2,no
+"Tomislav","Kingdom of Croatia",medieval,"South Slavic","Mountain People",batch1,no
+"Petar Krešimir IV","Kingdom of Croatia",medieval,"South Slavic","Mountain People",batch2,no
+"Wang Geon","Goryeo",medieval,"Korean","Mountain People",batch1,no
+"Gang Gam-chan","Goryeo",medieval,"Korean","Mountain People",batch2,no
+"Sejong the Great","Joseon",renaissance,"Korean","Mountain People",batch1,no
+"Yi Sun-sin","Joseon",renaissance,"Korean","Mountain People",batch2,no
+"Ahmad Shah Durrani","Durrani Empire",renaissance,"Pashtun","Mountain People",batch1,no
+"Timur Shah","Durrani Empire",renaissance,"Pashtun","Mountain People",batch2,no
+"Sacagawea","Shoshone",renaissance,"Numic","Mountain People",batch1,no
+"Washakie","Shoshone",renaissance,"Numic","Mountain People",batch2,no
+"Gojong","Korean Empire",industrial,"Korean","Mountain People",batch1,no
+"An Jung-geun","Korean Empire",industrial,"Korean","Mountain People",batch2,no
+"Sequoyah","Cherokee Nation",industrial,"Iroquoian","Mountain People",batch1,no
+"John Ross","Cherokee Nation",industrial,"Iroquoian","Mountain People",batch2,no
+"Bernardo O'Higgins","Republic of Chile",industrial,"Hispanic-Andean","Mountain People",batch1,no
+"Arturo Prat","Republic of Chile",industrial,"Hispanic-Andean","Mountain People",batch2,no
+"Benito Juárez","Mexican Republic",industrial,"Hispanic-Mesoamerican","Mountain People",batch1,no
+"Miguel Hidalgo","Mexican Republic",industrial,"Hispanic-Mesoamerican","Mountain People",batch2,no
+"Lázaro Cárdenas","United Mexican States",modern,"Hispanic-Mesoamerican","Mountain People",batch1,no
+"Frida Kahlo","United Mexican States",modern,"Hispanic-Mesoamerican","Mountain People",batch2,no
+"Lars Porsena","Etruscans",bronze,"Italic","Plains People",batch1,no
+"Tarquin","Etruscans",bronze,"Italic","Plains People",batch2,no
+"Alexander the Great","Kingdom of Macedon",iron,"Hellenic","Plains People",batch1,no
+"Philip II","Kingdom of Macedon",iron,"Hellenic","Plains People",batch2,no
+"Bulan","Khazar Khaganate",medieval,"Turkic","Plains People",batch1,no
+"Joseph","Khazar Khaganate",medieval,"Turkic","Plains People",batch2,no
+"Krum","First Bulgarian Empire",medieval,"Bulgar-Slavic","Plains People",batch1,no
+"Simeon the Great","First Bulgarian Empire",medieval,"Bulgar-Slavic","Plains People",batch2,no
+"Isabella I","Crown of Castile",medieval,"Iberian","Plains People",batch1,no
+"El Cid","Crown of Castile",medieval,"Iberian","Plains People",batch2,no
+"Naresuan","Ayutthaya Kingdom (Siam)",renaissance,"Tai","Plains People",batch1,no
+"Ramathibodi I","Ayutthaya Kingdom (Siam)",renaissance,"Tai","Plains People",batch2,no
+"Abiodun","Oyo Empire",renaissance,"Yoruba","Plains People",batch1,no
+"Shango","Oyo Empire",renaissance,"Yoruba","Plains People",batch2,no
+"Krishnadevaraya","Vijayanagara Empire",renaissance,"Dravidian","Plains People",batch1,no
+"Harihara I","Vijayanagara Empire",renaissance,"Dravidian","Plains People",batch2,no
+"Alauddin Husain Shah","Bengal Sultanate",renaissance,"Bengali","Plains People",batch1,no
+"Ilyas Shah","Bengal Sultanate",renaissance,"Bengali","Plains People",batch2,no
+"Shaka","Zulu Kingdom",industrial,"Nguni","Plains People",batch1,no
+"Cetshwayo","Zulu Kingdom",industrial,"Nguni","Plains People",batch2,no
+"Sitting Bull","Lakota Nation",industrial,"Siouan","Plains People",batch1,no
+"Crazy Horse","Lakota Nation",industrial,"Siouan","Plains People",batch2,no
+"Ranjit Singh","Sikh Empire",industrial,"Punjabi","Plains People",batch1,no
+"Hari Singh Nalwa","Sikh Empire",industrial,"Punjabi","Plains People",batch2,no
+"Leopold I","Kingdom of Belgium",industrial,"Low Countries","Plains People",batch1,no
+"King Albert I","Kingdom of Belgium",industrial,"Low Countries","Plains People",batch2,no
+"Jan Smuts","Union of South Africa",industrial,"Afrikaner-British","Plains People",batch1,no
+"Louis Botha","Union of South Africa",industrial,"Afrikaner-British","Plains People",batch2,no
+"Alcide De Gasperi","Italian Republic",modern,"Italic","Plains People",batch1,no
+"Enrico Fermi","Italian Republic",modern,"Italic","Plains People",batch2,no
+"Chulalongkorn","Kingdom of Thailand",modern,"Tai","Plains People",batch1,no
+"Bhumibol","Kingdom of Thailand",modern,"Tai","Plains People",batch2,no
+"Taras Shevchenko","Ukraine",modern,"East Slavic","Plains People",batch1,no
+"Damdin Sükhbaatar","Mongolia",modern,"Mongolic","Plains People",batch1,no
+"Zanabazar","Mongolia",modern,"Mongolic","Plains People",batch2,no
+"David","Kingdom of Israel & Judah",iron,"Hebrew","Desert People",batch1,no
+"Solomon","Kingdom of Israel & Judah",iron,"Hebrew","Desert People",batch2,no
+"Chandragupta II","Gupta Empire",medieval,"Indo-Aryan","Desert People",batch1,no
+"Aryabhata","Gupta Empire",medieval,"Indo-Aryan","Desert People",batch2,no
+"Kaya Maghan Cissé","Ghana Empire (Wagadu)",medieval,"Mande","Desert People",batch1,no
+"Tunka Manin","Ghana Empire (Wagadu)",medieval,"Mande","Desert People",batch2,no
+"Idris Alooma","Kanem-Bornu Empire",medieval,"Kanuri","Desert People",batch1,no
+"Dunama Dabbalemi","Kanem-Bornu Empire",medieval,"Kanuri","Desert People",batch2,no
+"al-Muizz","Fatimid Caliphate",medieval,"Arab","Desert People",batch1,no
+"Jawhar al-Siqilli","Fatimid Caliphate",medieval,"Arab","Desert People",batch2,no
+"Abd al-Rahman III","Caliphate of Córdoba",medieval,"Arab-Andalusi","Desert People",batch1,no
+"Averroes","Caliphate of Córdoba",medieval,"Arab-Andalusi","Desert People",batch2,no
+"Minchançaman","Chimú Kingdom",medieval,"Coastal Andean","Desert People",batch1,no
+"Taycanamo","Chimú Kingdom",medieval,"Coastal Andean","Desert People",batch2,no
+"Geronimo","Apache & Navajo (Diné)",renaissance,"Athabaskan","Desert People",batch1,no
+"Manuelito","Apache & Navajo (Diné)",renaissance,"Athabaskan","Desert People",batch2,no
+"David Ben-Gurion","State of Israel",modern,"Hebrew","Desert People",batch1,no
+"Golda Meir","State of Israel",modern,"Hebrew","Desert People",batch2,no
+"Muhammad Ali Jinnah","Islamic Republic of Pakistan",modern,"Indo-Iranian","Desert People",batch1,no
+"Allama Iqbal","Islamic Republic of Pakistan",modern,"Indo-Iranian","Desert People",batch2,no
+"Dutugemunu","Anuradhapura (Sri Lanka)",iron,"Sinhala","Coastal People",batch1,no
+"Devanampiya Tissa","Anuradhapura (Sri Lanka)",iron,"Sinhala","Coastal People",batch2,no
+"Ali ibn al-Hassan","Swahili Coast (Kilwa)",medieval,"Swahili","Coastal People",batch1,no
+"Ibn Battuta (guest)","Swahili Coast (Kilwa)",medieval,"Swahili","Coastal People",batch2,no
+"Lakandula","Rajahnate of Tondo (Philippines)",medieval,"Austronesian","Coastal People",batch1,no
+"Sulayman","Rajahnate of Tondo (Philippines)",medieval,"Austronesian","Coastal People",batch2,no
+"William the Conqueror","Duchy of Normandy",medieval,"Norman","Coastal People",batch1,no
+"Robert Guiscard","Duchy of Normandy",medieval,"Norman","Coastal People",batch2,no
+"Che Bong Nga","Champa",medieval,"Chamic","Coastal People",batch1,no
+"Jaya Indravarman","Champa",medieval,"Chamic","Coastal People",batch2,no
+"Ahoʻeitu","Tuʻi Tonga Empire",medieval,"Polynesian","Coastal People",batch1,no
+"Takalaua","Tuʻi Tonga Empire",medieval,"Polynesian","Coastal People",batch2,no
+"James I the Conqueror","Crown of Aragon",medieval,"Iberian","Coastal People",batch1,no
+"Roger de Lauria","Crown of Aragon",medieval,"Iberian","Coastal People",batch2,no
+"Sho Hashi","Ryukyu Kingdom",renaissance,"Ryukyuan","Coastal People",batch1,no
+"Sho Shin","Ryukyu Kingdom",renaissance,"Ryukyuan","Coastal People",batch2,no
+"Hongi Hika","Māori (Aotearoa)",renaissance,"Polynesian","Coastal People",batch1,no
+"Te Rauparaha","Māori (Aotearoa)",renaissance,"Polynesian","Coastal People",batch2,no
+"Kamehameha I","Kingdom of Hawaii",industrial,"Polynesian","Coastal People",batch1,no
+"Liliʻuokalani","Kingdom of Hawaii",industrial,"Polynesian","Coastal People",batch2,no
+"Toussaint Louverture","Republic of Haiti",industrial,"Caribbean","Coastal People",batch1,no
+"Jean-Jacques Dessalines","Republic of Haiti",industrial,"Caribbean","Coastal People",batch2,no
+"Theodoros Kolokotronis","Kingdom of Greece",industrial,"Hellenic","Coastal People",batch1,no
+"Eleftherios Venizelos","Kingdom of Greece",industrial,"Hellenic","Coastal People",batch2,no
+"José Rizal","Republic of the Philippines",modern,"Austronesian","Coastal People",batch1,no
+"Andrés Bonifacio","Republic of the Philippines",modern,"Austronesian","Coastal People",batch2,no
+"Sukarno","Republic of Indonesia",modern,"Austronesian","Coastal People",batch1,no
+"Mohammad Hatta","Republic of Indonesia",modern,"Austronesian","Coastal People",batch2,no
+"Brian Boru","High Kingship of Ireland",medieval,"Gaelic","Woodland People",batch1,no
+"Saint Patrick","High Kingship of Ireland",medieval,"Gaelic","Woodland People",batch2,no
+"Jayavarman VII","Khmer Empire",medieval,"Khmer","Woodland People",batch1,no
+"Suryavarman II","Khmer Empire",medieval,"Khmer","Woodland People",batch2,no
+"Trần Hưng Đạo","Đại Việt",medieval,"Vietnamese","Coastal People",batch1,no
+"Lê Lợi","Đại Việt",medieval,"Vietnamese","Coastal People",batch2,no
+"Anawrahta","Pagan Kingdom (Burma)",medieval,"Bamar","Woodland People",batch1,no
+"Kyansittha","Pagan Kingdom (Burma)",medieval,"Bamar","Woodland People",batch2,no
+"Ewuare the Great","Kingdom of Benin",medieval,"Edo","Woodland People",batch1,no
+"Idia","Kingdom of Benin",medieval,"Edo","Woodland People",batch2,no
+"Vytautas the Great","Grand Duchy of Lithuania",medieval,"Baltic","Woodland People",batch1,no
+"Gediminas","Grand Duchy of Lithuania",medieval,"Baltic","Woodland People",batch2,no
+"Hong Taiji","Later Jin (Manchu)",renaissance,"Mongolic-Manchu","Woodland People",batch2,no
+"Osei Tutu","Ashanti Empire",renaissance,"Akan","Woodland People",batch1,no
+"Yaa Asantewaa","Ashanti Empire",renaissance,"Akan","Woodland People",batch2,no
+"Lautaro","Mapuche (Araucanía)",renaissance,"Mapudungun","Woodland People",batch1,no
+"Caupolicán","Mapuche (Araucanía)",renaissance,"Mapudungun","Woodland People",batch2,no
+"Ghezo","Kingdom of Dahomey",industrial,"Fon","Coastal People",batch1,no
+"Agaja","Kingdom of Dahomey",industrial,"Fon","Coastal People",batch2,no
+"Mutesa I","Kingdom of Buganda",industrial,"Bantu","Woodland People",batch1,no
+"Kintu","Kingdom of Buganda",industrial,"Bantu","Woodland People",batch2,no
+"Tecumseh","Shawnee Confederacy",industrial,"Algonquian","Woodland People",batch1,no
+"Tenskwatawa","Shawnee Confederacy",industrial,"Algonquian","Woodland People",batch2,no
+"Franz Joseph","Austria-Hungary",industrial,"Germanic-Magyar","Woodland People",batch1,no
+"Empress Elisabeth","Austria-Hungary",industrial,"Germanic-Magyar","Woodland People",batch2,no
+"Hồ Chí Minh","Socialist Republic of Vietnam",modern,"Vietnamese","Coastal People",batch1,no
+"Võ Nguyên Giáp","Socialist Republic of Vietnam",modern,"Vietnamese","Coastal People",batch2,no
+"Nnamdi Azikiwe","Federal Republic of Nigeria",modern,"Niger-Congo","Woodland People",batch1,no
+"Chinua Achebe","Federal Republic of Nigeria",modern,"Niger-Congo","Woodland People",batch2,no
+"Michael Collins","Republic of Ireland",modern,"Gaelic","Woodland People",batch1,no
+"W. B. Yeats","Republic of Ireland",modern,"Gaelic","Woodland People",batch2,no
