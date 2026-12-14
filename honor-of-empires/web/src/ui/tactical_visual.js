@@ -117,11 +117,15 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
  const displayed={1:[],'-1':[]};
  for(const [units,dir,color] of [[aUnits,1,colors[0]],[dUnits,-1,colors[1]]]){
    const total=units.reduce((sum,u)=>sum+u.count,0),limit=12;
-   const stacks=[];for(const u of units)for(let j=0;j<Math.min(u.count,limit)&&stacks.length<limit;j++)stacks.push(u);
+   // Take one stack from each unit type in turn, so a large infantry contingent cannot hide the cavalry,
+   // artillery or ships that the battle effects below refer to.
+   const stacks=[],left=units.map(u=>u.count);
+   while(stacks.length<limit&&left.some(n=>n>0))units.forEach((u,k)=>{if(left[k]>0&&stacks.length<limit){stacks.push(u);left[k]--;}});
    stacks.forEach((u,i)=>{
      const col=Math.floor(i/4),row=i%4,x=dir===1?64+col*76:576-col*76,y=57+row*39;
      const type=unitStyle(u,naval);
      displayed[dir].push({x,y,type});
+     if(naval)content+='<path d="M'+(x-dir*24)+' '+(y+12)+'h'+(-dir*30)+'" stroke="#b9d5d6" stroke-width="1.5" opacity=".65"/>';
      const movement=motion&&r.phase?'<animateTransform attributeName="transform" type="translate" values="0 0;'+(dir*8)+' 0;0 0" keyTimes="0;.65;1" dur="2.8s" begin="'+(i*.09)+'s" repeatCount="1"/>':'';
      content+='<g>'+movement+'<title>'+safe(UNIT_BY_ID[u.id]?.name||u.id)+'</title><rect x="'+(x-31)+'" y="'+(y-17)+'" width="62" height="34" rx="4" fill="#142129" fill-opacity=".72" stroke="'+color+'" stroke-opacity=".7"/><g transform="translate('+x+' '+y+') scale(.65) translate('+(-x)+' '+(-y)+')">'+fieldPiece(type,[u],state,x,y,dir,color,naval)+'</g></g>';
    });
