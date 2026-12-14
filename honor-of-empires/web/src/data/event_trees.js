@@ -781,6 +781,105 @@ export const EVENT_TREES = [
       ],
     },
   ]),
+
+  ...tree('tree_scholars', 'The House of Learning', 'medieval', [
+    {
+      id: 'tree_scholars_patron', minTurn: 12, weight: 2, aiLocal: true,
+      title: 'A Scholar Seeks a Patron', subtitle: 'Knowledge Across Borders',
+      text: 'Traveling scholars arrive with books and new ideas. Your court can invite a learned candidate already known to your people into its service.',
+      history: 'Medieval courts, religious institutions and centers of learning supported scholars and translations across cultures.',
+      whatIf: 'Could a sustained tradition of scholarship change your realm?',
+      choices: [
+        { label: 'Invite a Scholar into Service', note: 'Costs {cost} influence. Recruits an eligible scholar from your existing Great People pool.', recruitTrack: 'scholar', setFlags: ['scholars_patron'], next: 'tree_scholars_exchange', delay: 6 },
+        { label: 'Support Local Teachers', note: 'Costs 35 gold. +12% research for 15 turns.', instant: { gold: -35 }, mod: { turns: 15, effects: { researchPct: 12 } }, next: 'tree_scholars_exchange', delay: 6 },
+        { label: 'Protect Existing Institutions', note: '+5 stability.', instant: { stability: 5 } },
+      ],
+    },
+    {
+      id: 'tree_scholars_exchange', chainOnly: true, aiLocal: true,
+      title: 'The Exchange of Knowledge', subtitle: 'Books and Ideas',
+      text: 'Teachers petition to translate foreign works. Some officials worry the project will undermine established institutions.',
+      history: 'Translation movements helped transmit mathematics, medicine and philosophy across medieval societies.',
+      whatIf: 'Would an open exchange of ideas strengthen your institutions?',
+      choices: [
+        { label: 'Fund the Translators', note: 'Costs 45 gold. +18% research for 20 turns.', instant: { gold: -45 }, mod: { turns: 20, effects: { researchPct: 18 } }, setFlags: ['scholars_translations'] },
+        { label: 'Focus on Local Records', note: '+12 influence and +3 stability.', instant: { influence: 12, stability: 3 } },
+      ],
+    },
+  ]),
+  ...tree('tree_industrial_engineers', 'The Age of Engineers', 'industrial', [
+    {
+      id: 'tree_engineers_foundry', minTurn: 12, weight: 2, aiLocal: true,
+      title: 'The Engineering Society', subtitle: 'Industry Needs Skilled Hands',
+      text: 'Industrial workshops and public projects compete for skilled workers. A professional society proposes recruiting talent to serve the nation.',
+      history: 'Industrialization increased the importance of engineers, skilled trades and professional technical education.',
+      whatIf: 'Could a stronger domestic engineering tradition accelerate development?',
+      choices: [
+        { label: 'Recruit a Commercial Specialist', note: 'Costs {cost} influence. Recruits an eligible builder, engineer, merchant or other commercial candidate.', recruitTrack: 'commerce', setFlags: ['engineers_patron'], next: 'tree_engineers_training', delay: 6 },
+        { label: 'Fund Technical Schools', note: 'Costs 60 gold. +15% research for 18 turns.', instant: { gold: -60 }, mod: { turns: 18, effects: { researchPct: 15 } }, next: 'tree_engineers_training', delay: 6 },
+        { label: 'Leave Training to Local Firms', note: '+10% gold for 12 turns.', mod: { turns: 12, effects: { goldPct: 10 } } },
+      ],
+    },
+    {
+      id: 'tree_engineers_training', chainOnly: true, aiLocal: true,
+      title: 'Skills for a New Century', subtitle: 'The Training Question',
+      text: 'Employers and workers seek different training priorities. The council can support broad education or concentrate on immediate industrial output.',
+      history: 'Vocational schools, engineering colleges and apprenticeships helped industrial economies develop skilled workforces.',
+      whatIf: 'Would broad technical education produce a stronger economy over time?',
+      choices: [
+        { label: 'Expand Technical Education', note: 'Costs 45 gold. +15% research for 20 turns.', instant: { gold: -45 }, mod: { turns: 20, effects: { researchPct: 15 } } },
+        { label: 'Support Factory Apprentices', note: '+12% gold for 15 turns.', mod: { turns: 15, effects: { goldPct: 12 } } },
+      ],
+    },
+  ]),
+  ...tree('tree_coalition_war', 'The Coalition Conflict', 'industrial', [
+    {
+      id: 'tree_coalition_mobilization', minTurn: 12, weight: 3, aiLocal: true, condition: 'world_conflict',
+      title: 'A War of Many Nations', subtitle: 'The Conflict Widens',
+      text: 'Your realm is involved in an active conflict connecting at least four major powers. Your council must balance military demands against the needs of civilians.',
+      history: 'Coalition wars placed sustained pressure on economies, armies and civilian institutions.',
+      whatIf: 'Can your nation withstand a prolonged conflict without sacrificing its future?',
+      choices: [
+        { label: 'Prioritize National Defense', note: 'Costs 40 gold. +12% defense for 15 turns, while the conflict is active when chosen.', requires: { worldConflict: true }, instant: { gold: -40 }, mod: { turns: 15, effects: { defensePct: 12 } }, next: 'tree_coalition_homefront', delay: 6 },
+        { label: 'Protect Civilian Supplies', note: '+8% food for 15 turns and +4 stability.', instant: { stability: 4 }, mod: { turns: 15, effects: { foodPct: 8 } }, next: 'tree_coalition_homefront', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_coalition_homefront', chainOnly: true, aiLocal: true,
+      title: 'The Home Front', subtitle: 'A Nation Under Pressure',
+      text: 'The recent multi-nation crisis has strained households and public finances. The council reviews how best to protect the country.',
+      history: 'Major wars forced governments to balance production, public finance and civilian welfare.',
+      whatIf: 'Could a stronger civilian economy help your people recover?',
+      choices: [
+        { label: 'Fund Recovery Programs', note: 'Costs 50 gold. +8 stability and +10% gold for 15 turns.', instant: { gold: -50, stability: 8 }, mod: { turns: 15, effects: { goldPct: 10 } } },
+        { label: 'Maintain Essential Services', note: '+4 stability.', instant: { stability: 4 } },
+      ],
+    },
+  ]),
+  ...tree('tree_future_archive', 'The Memory of Earth', 'future', [
+    {
+      id: 'tree_archive_found', minTurn: 14, weight: 2, aiLocal: true,
+      title: 'The Memory Vault', subtitle: 'Preserving Civilization',
+      text: 'Archivists propose a distributed record of humanity’s languages, history and scientific knowledge. They disagree about who should be allowed to access it.',
+      history: 'Fictional future scenario, inspired by real efforts to preserve cultural and scientific records.',
+      whatIf: 'Could a shared record outlast the political divisions of its creators?',
+      choices: [
+        { label: 'Create a Public Archive', note: 'Costs 60 gold. +12% research for 20 turns.', instant: { gold: -60 }, mod: { turns: 20, effects: { researchPct: 12 } }, setFlags: ['archive_open'], next: 'tree_archive_dispute', delay: 7 },
+        { label: 'Create a Protected Archive', note: '+6 stability and +12 influence.', instant: { stability: 6, influence: 12 }, next: 'tree_archive_dispute', delay: 7 },
+      ],
+    },
+    {
+      id: 'tree_archive_dispute', chainOnly: true, aiLocal: true,
+      title: 'Who Owns the Past?', subtitle: 'Competing Memories',
+      text: 'Communities challenge the archive’s interpretation of old conflicts. Its trustees ask whether to preserve competing accounts or choose one official version.',
+      history: 'Fictional future scenario. Historical archives often preserve conflicting accounts of the same events.',
+      whatIf: 'Could preserving disagreement make a civilization more resilient?',
+      choices: [
+        { label: 'Preserve Multiple Accounts', note: '+10 influence and +10% research for 15 turns.', instant: { influence: 10 }, mod: { turns: 15, effects: { researchPct: 10 } } },
+        { label: 'Maintain an Official Record', note: '+5 stability.', instant: { stability: 5 } },
+      ],
+    },
+  ]),
 ];
 
 /** Tree metadata for menus and the chronicle: id → { name, era, roots, nodes }. */
