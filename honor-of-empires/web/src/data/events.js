@@ -412,7 +412,9 @@ export const HISTORICAL_EVENTS = [
     ]
   },
   ...EVENT_CHAINS,
+  ...EVENT_TREES,
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(HISTORICAL_EVENTS.map(e => [e.id, e]));
 import { EVENT_CHAINS } from './event_chains.js';
+import { EVENT_TREES } from './event_trees.js';

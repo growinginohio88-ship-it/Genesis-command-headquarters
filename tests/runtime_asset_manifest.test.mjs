@@ -59,7 +59,8 @@ test('legacy regional map-sprite files remain intact while normal cities use the
 });
 
 test('every historical and chain event resolves to a valid local still', () => {
-  const ids = Object.keys(EVENT_BY_ID);
+  // Branching event trees use era banners until illustrated (see tests/event_trees.test.mjs).
+  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree);
   assert.equal(ids.length, 55);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   assert.equal(new Set(ids).size, ids.length);

@@ -35,6 +35,7 @@ import { rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp }
 import { maxJuniorCommanders, maxArmyUnits, maxSupportUnits, organizationCapabilities, armySizeTier, assignJuniorCommander, removeJuniorCommander, intelTierFor, formationLabel, recruitFormation, commandGroups, armyPersonnel, officerForceShare, frontCommander, frontCommandCapacity, recruitDisplayName } from '../sim/command_structure.js';
 import { renderNewspaperHtml } from './newspaper.js';
 import { EVENT_BY_ID } from '../data/events.js';
+import { choiceLockReason } from '../sim/events.js';
 import { eventStillSrc } from './event_art.js';
 import { battleClipId, cityClipId, clipMedia, videoAllowed, eraKey } from './wo025_cinematics.js';
 import { futureSceneHtml, futureBattleKind, futureCityKind, spaceArtThumb } from './future_visuals.js';
@@ -3245,8 +3246,15 @@ export class GameUI {
     m.innerHTML = `<div class="card">
       <div class="modal-banner cine-stage ev-stage"><img onerror="this.style.display='none'" class="cine-art kenburns" src="${eraBannerArt(curEra)}" alt=""><div class="cine-vignette"></div><div class="cine-kicker">${esc((ev.subtitle || 'HISTORICAL EVENT').toUpperCase())} · TURN ${ev.turn}</div></div>
       <h2>${esc(ev.title.toUpperCase())}</h2>
+      ${ev.treeName ? `<div class="ev-tree-name">${esc(ev.treeName.toUpperCase())}</div>` : ''}
       <p class="note">${esc(ev.text)}</p>
-      <div class="event-choices">${ev.choices.map((c, i) => `<div class="row event-choice" data-ch="${i}"><div class="main"><b>${esc(c.label)}</b></div>${optionHelp(c.label, c.note)}<button class="act sm primary">CHOOSE</button></div>`).join('')}</div>
+      ${ev.whatIf ? `<p class="ev-whatif">${esc(ev.whatIf)}</p>` : ''}
+      ${ev.history ? `<details class="ev-history"><summary>${EVENT_BY_ID[ev.id]?.era === 'future' ? 'Story background' : 'In our history'}</summary><p>${esc(ev.history)}</p></details>` : ''}
+      <div class="event-choices">${ev.choices.map((c, i) => {
+        const lock = choiceLockReason(this.st, this.s.playerId, EVENT_BY_ID[ev.id]?.choices?.[i], !!ev.tree, ev.targetId);
+        const tag = ev.tree && EVENT_BY_ID[ev.id]?.era !== 'future' && EVENT_BY_ID[ev.id]?.choices?.some(x=>x.historical) ? (c.historical ? '<span class="ev-tag ev-hist">AS IN HISTORY</span>' : '<span class="ev-tag ev-alt">ALTERNATE HISTORY</span>') : '';
+        return `<div class="row event-choice${lock ? ' locked' : ''}" ${lock ? '' : `data-ch="${i}"`}><div class="main"><b>${esc(c.label)}</b>${tag}${lock ? `<span class="ev-lock">🔒 ${esc(lock)}</span>` : ''}</div>${optionHelp(c.label, c.note)}<button class="act sm primary"${lock ? ' disabled' : ''}>CHOOSE</button></div>`;
+      }).join('')}</div>
     </div>`;
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-ch]'); if (!b) return;
