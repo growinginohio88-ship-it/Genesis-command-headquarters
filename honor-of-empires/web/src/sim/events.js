@@ -284,6 +284,11 @@ function isInDebt(state, civId) {
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
   if (event.reqColony && !hasEventColony(state,civId,event.reqColony)) return false;
+  if (event.condition === 'at_war') return isAtWar(state,civId);
+  if (event.condition === 'at_peace') return !isAtWar(state,civId);
+  if (event.condition === 'rich') return (state.resources?.[civId]?.gold || 0) >= 220;
+  if (event.condition === 'building_wonder') return isBuildingWonder(state,civId);
+  if (event.cultureMatch && !event.cultureMatch.test(`${civ.displayName || ''} ${civ.people || ''} ${civ.cultureGroup || ''}`)) return false;
   if (event.condition === 'world_conflict') return !!state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId));
   if (event.condition === 'claim_border') return !!borderClaimTarget(state, civId);
   if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
@@ -334,23 +339,12 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   if (!slotDue && !ordinaryRoll) return;
 
   const known = state.research[pid]?.known || [];
-  const gold = state.resources[pid]?.gold || 0;
-  const war = isAtWar(state, pid);
-  const bWonder = isBuildingWonder(state, pid);
 
   let candidates = HISTORICAL_EVENTS.filter(ev => {
     if (E.seen.includes(ev.id)) return false;
     if (ev.era && ev.era !== civ.eraId) return false;
     if (ev.minTurn && state.turn < ev.minTurn) return false;
     if (ev.reqTech && !known.includes(ev.reqTech)) return false;
-    if (ev.cultureMatch) {
-      const label = `${civ.displayName || ''} ${civ.people || ''} ${civ.cultureGroup || ''}`;
-      if (!ev.cultureMatch.test(label)) return false;
-    }
-    if (ev.condition === 'at_war' && !war) return false;
-    if (ev.condition === 'at_peace' && war) return false;
-    if (ev.condition === 'rich' && gold < 220) return false;
-    if (ev.condition === 'building_wonder' && !bWonder) return false;
     if (!conditionMatches(state, pid, ev)) return false;
     if (ev.chainOnly) return false;
     if (!rootAllowedByFlags(state, pid, ev)) return false;
@@ -482,6 +476,16 @@ function advanceFollowUps(state, civId, addNews) {
   const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
   if (!ev) return;
+  // Do not replay a previous era's story after advancement. Explicitly later-era nodes wait.
+  if (ev.era && ev.era !== state.civilizations[civId]?.eraId) {
+    const eraOrder = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
+    if (eraOrder.indexOf(ev.era) > eraOrder.indexOf(state.civilizations[civId]?.eraId)) {
+      E.followUps.push({...f,dueTurn:state.turn+1});
+    } else {
+      addNews?.({kind:'event',text:`The story of ${ev.treeName || ev.title} has ended as the realm enters a new era.`,civIds:[civId],importance:1});
+    }
+    return;
+  }
   E.pending[civId] = pendingView(state, civId, ev, f.chainId, state.turn, f.targetId);
   E.lastTurn[civId]=state.turn;
   addNews?.({kind:'event',text:`Historical Event: ${ev.title} — ${ev.subtitle}.`,civIds:[civId],importance:2,eventId:ev.id,eventTitle:ev.title,eventSubtitle:ev.subtitle,eventStage:'triggered'});
@@ -525,10 +529,13 @@ function advanceAiHistoricalEvents(state, addNews) {
   if (E.pending[id] || E.followUps.some(f => f.civId === id) || state.turn - (E.lastTurn[id] ?? -99) < 20) return;
   const civ = state.civilizations[id];
   const known = state.research?.[id]?.known || [];
-  const root = HISTORICAL_EVENTS.find(ev => ev.aiLocal && !ev.chainOnly && ev.era === civ.eraId
+  const roots = HISTORICAL_EVENTS.filter(ev => ev.aiLocal && !ev.chainOnly && ev.era === civ.eraId
     && (!ev.minTurn || state.turn >= ev.minTurn) && (!ev.reqTech || known.includes(ev.reqTech))
     && conditionMatches(state,id,ev) && rootAllowedByFlags(state,id,ev));
-  if (!root) return;
+  if (!roots.length) return;
+  // Rotate the eligible pool deterministically instead of always picking the first catalog entry.
+  const roll = [...id].reduce((n,ch)=>((n*31+ch.charCodeAt(0))>>>0),state.turn>>>0);
+  const root = roots[roll % roots.length];
   E.pending[id] = pendingView(state,id,root,root.id,state.turn,root.condition === 'treaty_partner' ? treatyPartner(state,id) : null);
   E.lastTurn[id] = state.turn;
 }
