@@ -3675,7 +3675,7 @@ export class GameUI {
 
 
 function unitList(units) { return Object.entries(units || {}).filter(([, n]) => n > 0).map(([u, n]) => `${n} ${UNIT_BY_ID[u]?.name ?? u}`).join(', '); }
-function siegeBox(st, city, t) {
+export function siegeBox(st, city, t) {
   const by = st.civilizations[city.siege.by];
   const hp = Math.round(city.wallHp ?? 100);
   const supplied = hasHarbor(st, t.id) && !t.blockadedBy;

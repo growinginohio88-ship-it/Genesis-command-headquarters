@@ -1,0 +1,111 @@
+name: Honor of Empires — standalone Battle Lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/web/**'
+      - 'honor-of-empires/native/**'
+      - 'tests/battle_lab*'
+      - '.github/workflows/build-battle-lab.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'honor-of-empires/web/src/lab/**'
+      - 'honor-of-empires/web/battle-lab.html'
+      - 'honor-of-empires/native/tools/prepare_battle_lab.mjs'
+      - 'tests/battle_lab*'
+      - '.github/workflows/build-battle-lab.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-default-type=module tests/battle_lab_production.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil python3-venv
+          python3 -m venv /tmp/hoe-media
+          /tmp/hoe-media/bin/pip install -q 'pillow==11.3.0'
+      - name: Stage same game assets, then switch entry and package ID
+        working-directory: honor-of-empires/native
+        env:
+          VERSION_NAME: '1.1-lab'
+        run: |
+          export VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          npm ci --no-audit --no-fund
+          npm run build:web
+          /tmp/hoe-media/bin/python tools/compact_beta_media.py
+          node tools/prepare_battle_lab.mjs
+          npx cap add android
+          npx capacitor-assets generate --android
+          /usr/bin/python3 tools/install_approved_icon.py
+          cp android-templates/variables.gradle android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
+          npx cap sync android
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
+          grep -Eq 'applicationId[[:space:]]+"com\.honorofempires\.battlelab"' android/app/build.gradle
+      - name: Build, verify and enforce size
+        working-directory: honor-of-empires/native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk" | grep "package: name='com.honorofempires.battlelab'"
+          test "$(stat -c %s "$GITHUB_WORKSPACE/HoE-Battle-Lab.apk")" -lt 100000000
+      - name: Verify shared code byte-for-byte
+        run: |
+          for f in src/ui/game_ui.js src/ui/tactical_visual.js src/sim/systems.js src/sim/galactic_war.js src/lab/battle_lab_ui.js; do
+            unzip -p HoE-Battle-Lab.apk "assets/public/$f" | cmp - "honor-of-empires/web/$f"
+          done
+          unzip -p HoE-Battle-Lab.apk assets/public/index.html > /tmp/battle-lab-index.html
+          grep -q 'src/lab/battle_lab_ui.js' /tmp/battle-lab-index.html
+          printf 'Source: %s\n' "$GITHUB_SHA" > battle-lab-build.txt
+          sha256sum HoE-Battle-Lab.apk >> battle-lab-build.txt
+      - name: Browser test actual APK content
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/battle-lab-apk
+          unzip -q HoE-Battle-Lab.apk 'assets/public/*' -d /tmp/battle-lab-apk
+          node tests/battle_lab_browser.mjs /tmp/battle-lab-apk/assets/public
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu software -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -memory 2048 -cores 2
+          script: |
+            adb install HoE-Battle-Lab.apk
+            adb shell monkey -p com.honorofempires.battlelab -c android.intent.category.LAUNCHER 1
+            sleep 12
+            adb shell pidof com.honorofempires.battlelab
+            adb exec-out screencap -p > battle-lab-evidence/android-launch.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HoE-Battle-Lab-APK
+          path: |
+            HoE-Battle-Lab.apk
+            battle-lab-build.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoE-Battle-Lab-evidence
+          path: battle-lab-evidence/
+          if-no-files-found: warn
