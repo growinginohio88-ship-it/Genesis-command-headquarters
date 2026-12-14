@@ -1,3 +1,4 @@
+import { assignPortrait, migratePortraits } from '../data/portrait_library.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
 /**
  * R02 — Great People: talent pool, unified cap, careers, culture names and automation (Claude, 5 Dec 2026).
@@ -270,6 +271,7 @@ function postMatches(gp) {
 
 /** One turn of service: experience, tier-ups (which lengthen service), and news for the player's notable promotions. */
 export function careerTick(state, pushNews) {
+  migratePortraits(state);
   for (const gp of Object.values(state.greatPeople || {})) {
     if (!gp.alive) continue;
     const before = careerTier(gp);
@@ -337,6 +339,8 @@ export function recruitCandidate(state, civId, serial = null) {
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
+  migratePortraits(state,civId);
+  assignPortrait(gp,state.civilizations[civId],aliveOf(state,civId));
   state.greatPeople[id] = gp;
   if (BATCH?.state === state) { if (!BATCH.gp.has(civId)) BATCH.gp.set(civId, []); BATCH.gp.get(civId).push(gp); }
   return gp;
