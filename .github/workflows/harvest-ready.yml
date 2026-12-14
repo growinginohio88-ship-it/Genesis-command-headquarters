@@ -25,6 +25,11 @@ jobs:
         run: node --test tests/scoring.test.mjs
       - name: Script syntax
         run: node --check assets/scoring.js
+      - name: Verify owner-supplied reference assets
+        run: sha256sum -c docs/reference-photos.sha256
+      - name: Check inline app script syntax
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const html=fs.readFileSync("assets/index.html","utf8");for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){new Function(m[1]);}'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,3 +47,11 @@ jobs:
         with:
           name: harvest-ready-debug-apk
           path: projects/HARVEST_READY/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build unsigned release App Bundle
+        working-directory: projects/HARVEST_READY/android
+        run: ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harvest-ready-unsigned-release-aab
+          path: projects/HARVEST_READY/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
