@@ -880,6 +880,759 @@ export const EVENT_TREES = [
       ],
     },
   ]),
+
+  // Original future fiction: thematic homages, not licensed franchise characters or settings.
+  ...tree("tree_solar_crown", "The Solar Crown", 'future', [
+    {
+      "id": "tree_solar_crown_assembly",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "planetary_governance",
+      "title": "The Emergency Mandate",
+      "subtitle": "A Vote That Changes Everything",
+      "text": "The central assembly asks for sweeping emergency powers. Provincial delegates warn that temporary authority could become permanent.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can a united civilization remain free?",
+      "choices": [
+        {
+          "label": "Establish a Central Hegemony",
+          "note": "Costs {cost} influence. Adopts the existing planetary government and its transition penalties.",
+          "government": "planetary_hegemony",
+          "setFlags": [
+            "solar_crown"
+          ],
+          "next": "tree_solar_crown_resistance",
+          "delay": 8
+        },
+        {
+          "label": "Protect the Civilian Assembly",
+          "note": "+8 stability and +12 influence.",
+          "instant": {
+            "stability": 8,
+            "influence": 12
+          },
+          "setFlags": [
+            "solar_assembly"
+          ],
+          "next": "tree_solar_crown_resistance",
+          "delay": 8
+        },
+        {
+          "label": "Leave Powers with the Provinces",
+          "note": "+12% trade for 20 turns.",
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "tradePct": 12
+            }
+          },
+          "setFlags": [
+            "solar_decentralized"
+          ],
+          "next": "tree_solar_crown_resistance",
+          "delay": 8
+        }
+      ]
+    },
+    {
+      "id": "tree_solar_crown_resistance",
+      "chainOnly": true,
+      "title": "Voices from the Rim",
+      "subtitle": "The Price of Unity",
+      "text": "Delegates from distant settlements demand representation. Security officials warn that neglecting them may deepen political divisions.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can the center earn the loyalty of distant worlds?",
+      "choices": [
+        {
+          "label": "Negotiate a Charter of Rights",
+          "note": "Costs 100 gold. +10 stability and +20 influence.",
+          "instant": {
+            "gold": -100,
+            "stability": 10,
+            "influence": 20
+          },
+          "setFlags": [
+            "solar_charter"
+          ],
+          "next": "tree_solar_crown_guardians",
+          "delay": 7
+        },
+        {
+          "label": "Keep Authority Centralized",
+          "note": "+15% defense and −8% trade for 18 turns.",
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "defensePct": 15,
+              "tradePct": -8
+            }
+          },
+          "setFlags": [
+            "solar_security"
+          ],
+          "next": "tree_solar_crown_guardians",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_solar_crown_guardians",
+      "chainOnly": true,
+      "title": "The Order of the Beacon",
+      "subtitle": "Power and Responsibility",
+      "text": "An independent fellowship of pilots, diplomats and teachers offers to mediate between the council and the outer settlements.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Should those who safeguard peace answer to the state?",
+      "choices": [
+        {
+          "label": "Invite a Diplomatic Specialist",
+          "note": "Costs {cost} influence. Recruits an eligible civil Great Person.",
+          "recruitTrack": "civil",
+          "setFlags": [
+            "beacon_envoys"
+          ]
+        },
+        {
+          "label": "Support Independent Mediators",
+          "note": "+18 influence and +5 stability.",
+          "instant": {
+            "influence": 18,
+            "stability": 5
+          }
+        },
+        {
+          "label": "Reject Outside Authority",
+          "note": "+10% defense for 15 turns.",
+          "mod": {
+            "turns": 15,
+            "effects": {
+              "defensePct": 10
+            }
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_wandering_convoy", "The Wandering Convoy", 'future', [
+    {
+      "id": "tree_wandering_convoy_signal",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "terraforming",
+      "reqColony": "mars",
+      "title": "The Last Transmission",
+      "subtitle": "A Fleet Without a Home",
+      "text": "A distant convoy broadcasts a plea for sanctuary. Its crews say a failed network destroyed their home habitats. They need food, shelter and a place to begin again.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Is protecting strangers worth the burden?",
+      "choices": [
+        {
+          "label": "Send Food and Supplies",
+          "note": "Costs 100 food and 150 gold. +20 influence.",
+          "instant": {
+            "food": -100,
+            "gold": -150,
+            "influence": 20
+          },
+          "setFlags": [
+            "convoy_aid"
+          ],
+          "next": "tree_wandering_convoy_divided",
+          "delay": 6
+        },
+        {
+          "label": "Offer a Limited Refuge",
+          "note": "+5 stability. Begin talks.",
+          "instant": {
+            "stability": 5
+          },
+          "next": "tree_wandering_convoy_divided",
+          "delay": 6
+        },
+        {
+          "label": "Decline the Request",
+          "note": "+8 influence. No commitment.",
+          "instant": {
+            "influence": 8
+          },
+          "setFlags": [
+            "convoy_refused"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_wandering_convoy_divided",
+      "chainOnly": true,
+      "title": "A Fleet Divided",
+      "subtitle": "The Civilian Council",
+      "text": "The convoy's civilian delegates and security officers disagree over who should lead them. Both ask for your help.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "What makes a government legitimate during a crisis?",
+      "choices": [
+        {
+          "label": "Recognize Civilian Delegates",
+          "note": "+15 influence and +10% trade for 18 turns.",
+          "instant": {
+            "influence": 15
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "tradePct": 10
+            }
+          },
+          "setFlags": [
+            "convoy_civil"
+          ],
+          "next": "tree_wandering_convoy_home",
+          "delay": 8
+        },
+        {
+          "label": "Focus on Safety and Supplies",
+          "note": "+6 stability.",
+          "instant": {
+            "stability": 6
+          },
+          "next": "tree_wandering_convoy_home",
+          "delay": 8
+        }
+      ]
+    },
+    {
+      "id": "tree_wandering_convoy_home",
+      "chainOnly": true,
+      "title": "A Home Among the Stars",
+      "subtitle": "The Long Voyage",
+      "text": "Engineers propose a long-duration vessel to carry settlers beyond the solar system. The convoy has made the need for a second home clear.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Will humanity's survival depend on a single world?",
+      "choices": [
+        {
+          "label": "Commission the Generation Ark",
+          "note": "Costs {projectCost}. Starts the real Generation Ark megaproject.",
+          "futureOrder": {
+            "type": "build_megaproject",
+            "projectId": "generation_ark"
+          },
+          "setFlags": [
+            "convoy_ark"
+          ]
+        },
+        {
+          "label": "Support Existing Settlements",
+          "note": "+10% research for 20 turns and +5 stability.",
+          "instant": {
+            "stability": 5
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "researchPct": 10
+            }
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_red_sands", "The Red Sands Compact", 'future', [
+    {
+      "id": "tree_red_sands_water",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "fusion_drive",
+      "reqColony": "mars",
+      "title": "Water Before Gold",
+      "subtitle": "The Dustbound Settlements",
+      "text": "Settlers on Mars discover a rich deposit of catalytic minerals beneath a vital water reserve. Mining firms and local communities dispute access.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Who should control the resources that keep a colony alive?",
+      "choices": [
+        {
+          "label": "Recognize Local Water Rights",
+          "note": "+7 stability and +12% trade for 20 turns.",
+          "instant": {
+            "stability": 7
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "tradePct": 12
+            }
+          },
+          "setFlags": [
+            "sands_local"
+          ],
+          "next": "tree_red_sands_compact",
+          "delay": 6
+        },
+        {
+          "label": "Grant a Mining Charter",
+          "note": "+15% gold for 20 turns and −5 stability.",
+          "instant": {
+            "stability": -5
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "goldPct": 15
+            }
+          },
+          "setFlags": [
+            "sands_charter"
+          ],
+          "next": "tree_red_sands_compact",
+          "delay": 6
+        },
+        {
+          "label": "Suspend the Extraction",
+          "note": "+10 influence.",
+          "instant": {
+            "influence": 10
+          },
+          "next": "tree_red_sands_compact",
+          "delay": 6
+        }
+      ]
+    },
+    {
+      "id": "tree_red_sands_compact",
+      "chainOnly": true,
+      "title": "The Houses of Dust",
+      "subtitle": "A Settlement of Interests",
+      "text": "Local councils, shipping firms and research guilds offer competing agreements. The colony asks for a policy that will not leave it dependent on one faction.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can competing interests share a scarce resource?",
+      "choices": [
+        {
+          "label": "Create a Shared Resource Compact",
+          "note": "Costs 120 gold. +10 stability.",
+          "instant": {
+            "gold": -120,
+            "stability": 10
+          },
+          "requires": {
+            "flags": [
+              "sands_local"
+            ],
+            "lockedNote": "Needs the earlier water-rights agreement"
+          },
+          "setFlags": [
+            "sands_compact"
+          ],
+          "next": "tree_red_sands_storm",
+          "delay": 8
+        },
+        {
+          "label": "Permit Independent Contracts",
+          "note": "+10% trade for 15 turns.",
+          "mod": {
+            "turns": 15,
+            "effects": {
+              "tradePct": 10
+            }
+          },
+          "next": "tree_red_sands_storm",
+          "delay": 8
+        }
+      ]
+    },
+    {
+      "id": "tree_red_sands_storm",
+      "chainOnly": true,
+      "title": "The Red Storm",
+      "subtitle": "A Colony Tests Its Resolve",
+      "text": "A fierce dust season exposes weaknesses in the colony's protective infrastructure. Engineers ask for support.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can wealth be turned into lasting protection?",
+      "choices": [
+        {
+          "label": "Fund Martian Shield Construction",
+          "note": "Costs {projectCost}. Starts real Mars colony defense construction.",
+          "requires": {
+            "colony": "mars"
+          },
+          "futureOrder": {
+            "type": "fortify_colony",
+            "bodyId": "mars"
+          },
+          "setFlags": [
+            "sands_protected"
+          ]
+        },
+        {
+          "label": "Support Emergency Shelters",
+          "note": "Costs 100 gold. +8 stability.",
+          "instant": {
+            "gold": -100,
+            "stability": 8
+          }
+        },
+        {
+          "label": "Ration Supplies",
+          "note": "+3 stability.",
+          "instant": {
+            "stability": 3
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_belt_charter", "Beyond the Inner Worlds", 'future', [
+    {
+      "id": "tree_belt_charter_strike",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "fusion_drive",
+      "reqColony": "asteroids",
+      "title": "The Belt Petition",
+      "subtitle": "Life in the Mining Habitats",
+      "text": "Workers in the asteroid settlements ask for safer habitats and more control over their contracts. Earth-based investors object.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Do distant workers owe loyalty to a world they barely know?",
+      "choices": [
+        {
+          "label": "Recognize the Workers' Charter",
+          "note": "+7 stability and +10% trade for 20 turns.",
+          "instant": {
+            "stability": 7
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "tradePct": 10
+            }
+          },
+          "setFlags": [
+            "belt_rights"
+          ],
+          "next": "tree_belt_charter_routes",
+          "delay": 6
+        },
+        {
+          "label": "Protect Production Contracts",
+          "note": "+15% gold and −5% trade for 18 turns.",
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "goldPct": 15,
+              "tradePct": -5
+            }
+          },
+          "next": "tree_belt_charter_routes",
+          "delay": 6
+        }
+      ]
+    },
+    {
+      "id": "tree_belt_charter_routes",
+      "chainOnly": true,
+      "title": "The Transfer Window",
+      "subtitle": "Open Routes or Private Toll Roads",
+      "text": "Commercial pilots propose common rules for shipping between habitats. A private consortium offers to finance the network in return for exclusive access.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Who should control the lanes between worlds?",
+      "choices": [
+        {
+          "label": "Support Open Shipping",
+          "note": "Costs 120 gold. +16% trade for 20 turns.",
+          "instant": {
+            "gold": -120
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "tradePct": 16
+            }
+          },
+          "setFlags": [
+            "belt_open"
+          ],
+          "next": "tree_belt_charter_council",
+          "delay": 7
+        },
+        {
+          "label": "Accept Private Investment",
+          "note": "+100 gold and −4 stability.",
+          "instant": {
+            "gold": 100,
+            "stability": -4
+          },
+          "next": "tree_belt_charter_council",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_belt_charter_council",
+      "chainOnly": true,
+      "title": "The Outer Council",
+      "subtitle": "A Voice Far From Earth",
+      "text": "Representatives of the habitats seek permanent representation in your government.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can the frontier remain part of a larger civilization?",
+      "choices": [
+        {
+          "label": "Invite a Commercial Specialist",
+          "note": "Costs {cost} influence. Recruits a commerce Great Person.",
+          "recruitTrack": "commerce"
+        },
+        {
+          "label": "Create an Advisory Forum",
+          "note": "+20 influence and +4 stability.",
+          "instant": {
+            "influence": 20,
+            "stability": 4
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_long_forecast", "The Long Forecast", 'future', [
+    {
+      "id": "tree_long_forecast_model",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "global_network",
+      "title": "The Thousand-Year Model",
+      "subtitle": "A Warning from the Scholars",
+      "text": "Researchers build a model predicting political and economic collapse over centuries. They warn that predictions become less reliable when people change their behavior.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Should leaders trust a forecast about a future they can still change?",
+      "choices": [
+        {
+          "label": "Establish an Independent Research Office",
+          "note": "Costs {cost} influence. Recruits an eligible scholar.",
+          "recruitTrack": "scholar",
+          "setFlags": [
+            "forecast_open"
+          ],
+          "next": "tree_long_forecast_repository",
+          "delay": 8
+        },
+        {
+          "label": "Publish the Uncertainty",
+          "note": "+15 influence and +5 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 5
+          },
+          "setFlags": [
+            "forecast_open"
+          ],
+          "next": "tree_long_forecast_repository",
+          "delay": 8
+        },
+        {
+          "label": "Treat It as One Opinion",
+          "note": "+3 stability.",
+          "instant": {
+            "stability": 3
+          },
+          "next": "tree_long_forecast_repository",
+          "delay": 8
+        }
+      ]
+    },
+    {
+      "id": "tree_long_forecast_repository",
+      "chainOnly": true,
+      "title": "The Quiet Repository",
+      "subtitle": "Knowledge Against Collapse",
+      "text": "The model's authors propose distributing vital knowledge among independent archives, preventing any one failure from destroying it.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can knowledge survive even if institutions fail?",
+      "choices": [
+        {
+          "label": "Fund a Distributed Archive",
+          "note": "Costs 150 gold. +15% research for 24 turns.",
+          "instant": {
+            "gold": -150
+          },
+          "mod": {
+            "turns": 24,
+            "effects": {
+              "researchPct": 15
+            }
+          },
+          "setFlags": [
+            "forecast_archive"
+          ],
+          "next": "tree_long_forecast_revision",
+          "delay": 9
+        },
+        {
+          "label": "Maintain Existing Libraries",
+          "note": "+10 influence.",
+          "instant": {
+            "influence": 10
+          },
+          "next": "tree_long_forecast_revision",
+          "delay": 9
+        }
+      ]
+    },
+    {
+      "id": "tree_long_forecast_revision",
+      "chainOnly": true,
+      "title": "The Prediction Changes",
+      "subtitle": "The Future Is Not Fixed",
+      "text": "New information contradicts the original forecast. Some officials want the model concealed to avoid embarrassment.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can a civilization change course when its experts change their minds?",
+      "choices": [
+        {
+          "label": "Release the Revised Forecast",
+          "note": "+8 stability and +12 influence.",
+          "instant": {
+            "stability": 8,
+            "influence": 12
+          }
+        },
+        {
+          "label": "Fund Better Models",
+          "note": "Costs 90 gold. +12% research for 18 turns.",
+          "instant": {
+            "gold": -90
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "researchPct": 12
+            }
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_silent_relay", "The Silent Relay", 'future', [
+    {
+      "id": "tree_silent_relay_relay",
+      "minTurn": 12,
+      "weight": 2,
+      "reqTech": "hyperspace_navigation",
+      "reqColony": "interstellar",
+      "title": "The Signal Beyond the Frontier",
+      "subtitle": "A Message Across the Void",
+      "text": "Your interstellar explorers detect an ancient relay emitting a mathematical pattern. No one knows who built it or whether its makers still exist.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Should humanity answer an unknown signal?",
+      "choices": [
+        {
+          "label": "Send an Open Message",
+          "note": "+20 influence. Signals peaceful intent.",
+          "instant": {
+            "influence": 20
+          },
+          "setFlags": [
+            "relay_open"
+          ],
+          "next": "tree_silent_relay_reply",
+          "delay": 8
+        },
+        {
+          "label": "Study the Signal Privately",
+          "note": "Costs 120 gold. +15% research for 18 turns.",
+          "instant": {
+            "gold": -120
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "researchPct": 15
+            }
+          },
+          "setFlags": [
+            "relay_private"
+          ],
+          "next": "tree_silent_relay_reply",
+          "delay": 8
+        },
+        {
+          "label": "Leave the Relay Undisturbed",
+          "note": "+5 stability.",
+          "instant": {
+            "stability": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "tree_silent_relay_reply",
+      "chainOnly": true,
+      "title": "An Answer in Numbers",
+      "subtitle": "The Unknown Network",
+      "text": "A second pattern appears. It describes a set of distant systems, but gives no indication of whether they are safe or inhabited.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "What should explorers do when evidence is incomplete?",
+      "choices": [
+        {
+          "label": "Share the Discovery with Scientists",
+          "note": "+12% research for 20 turns and +10 influence.",
+          "instant": {
+            "influence": 10
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "researchPct": 12
+            }
+          },
+          "setFlags": [
+            "relay_shared"
+          ],
+          "next": "tree_silent_relay_watch",
+          "delay": 8
+        },
+        {
+          "label": "Adopt Cautious Navigation Rules",
+          "note": "+7 stability.",
+          "instant": {
+            "stability": 7
+          },
+          "next": "tree_silent_relay_watch",
+          "delay": 8
+        }
+      ]
+    },
+    {
+      "id": "tree_silent_relay_watch",
+      "chainOnly": true,
+      "title": "The Watch Beyond the Stars",
+      "subtitle": "Preparation Without Panic",
+      "text": "An expedition requests a long-term safety policy for encounters with unknown civilizations.",
+      "history": "Fictional future scenario, not a prediction or a historical event.",
+      "whatIf": "Can explorers remain curious without becoming reckless?",
+      "choices": [
+        {
+          "label": "Research Containment Fields",
+          "note": "Costs 150 gold. Learns real Containment Fields if eligible.",
+          "instant": {
+            "gold": -150
+          },
+          "grantTech": "containment_fields"
+        },
+        {
+          "label": "Maintain Civilian Exploration",
+          "note": "+15 influence and +5 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 5
+          }
+        },
+        {
+          "label": "Establish a Defensive Watch",
+          "note": "+12% defense for 20 turns.",
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "defensePct": 12
+            }
+          }
+        }
+      ]
+    }
+  ]),
 ];
 
 /** Tree metadata for menus and the chronicle: id → { name, era, roots, nodes }. */
