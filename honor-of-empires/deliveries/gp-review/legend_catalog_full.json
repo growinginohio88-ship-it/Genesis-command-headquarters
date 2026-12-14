@@ -1819,12 +1819,13 @@
     "trait": "conqueror",
     "traitBasis": "editorial_override",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Oracle-bone inscription tradition: his reign is documented in contemporary inscriptions, no portrait; Shang royal dress reconstructed, features invented specifically.",
     "sourceExplanation": "",
     "portraitFile": "legend_bronze_plains_wu_ding.webp",
-    "legacyFile": "gp01_wu_ding_512x683.webp"
+    "legacyFile": "gp01_wu_ding_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_bronze_plains_fu_hao",
@@ -1842,12 +1843,13 @@
     "trait": "tactician",
     "traitBasis": "editorial_override",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Oracle-bone inscriptions and her intact tomb at Anyang attest her; no portrait, Shang royal dress from tomb goods, features invented specifically.",
     "sourceExplanation": "",
     "portraitFile": "legend_bronze_plains_fu_hao.webp",
-    "legacyFile": "gp02_fu_hao_512x683.webp"
+    "legacyFile": "gp02_fu_hao_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_bronze_plains_bimbisara",
@@ -3493,12 +3495,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later Indian portrait tradition; attested in Greek (Megasthenes) and Indian sources.",
     "sourceExplanation": "Name fixed to Chandragupta Maurya to distinguish from Chandragupta II (Medieval).",
     "portraitFile": "legend_iron_desert_chandragupta_maurya.webp",
-    "legacyFile": "gp03_chandragupta_maurya_512x683.webp"
+    "legacyFile": "gp03_chandragupta_maurya_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_iron_desert_ashoka",
@@ -3516,12 +3519,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later Buddhist art tradition; Ashoka attested by his own edicts/inscriptions.",
     "sourceExplanation": "",
     "portraitFile": "legend_iron_desert_ashoka.webp",
-    "legacyFile": "gp04_ashoka_512x683.webp"
+    "legacyFile": "gp04_ashoka_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_iron_coastal_julius_caesar",
@@ -3627,12 +3631,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Bust tradition (Kresilas type, helmet pushed back) after lost contemporary statue.",
     "sourceExplanation": "",
     "portraitFile": "legend_iron_coastal_pericles.webp",
-    "legacyFile": "gp05_pericles_512x683.webp"
+    "legacyFile": "gp05_pericles_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_iron_coastal_leonidas_i",
@@ -4178,12 +4183,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later Tibetan thangka/statue tradition; attested in Tibetan/Chinese records.",
     "sourceExplanation": "",
     "portraitFile": "legend_medieval_mountain_songtsen_gampo.webp",
-    "legacyFile": "gp06_songtsen_gampo_512x683.webp"
+    "legacyFile": "gp06_songtsen_gampo_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_mountain_trisong_detsen",
@@ -4355,12 +4361,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later Ethiopian church painting tradition; Lalibela attested in Ethiopian chronicles.",
     "sourceExplanation": "",
     "portraitFile": "legend_medieval_mountain_lalibela.webp",
-    "legacyFile": "gp07_lalibela_512x683.webp"
+    "legacyFile": "gp07_lalibela_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_mountain_yekuno_amlak",
@@ -4598,12 +4605,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Miniature tradition; Ulugh Beg attested in Timurid sources.",
     "sourceExplanation": "",
     "portraitFile": "legend_medieval_plains_ulugh_beg.webp",
-    "legacyFile": "gp08_ulugh_beg_512x683.webp"
+    "legacyFile": "gp08_ulugh_beg_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_desert_saladin",
@@ -4643,12 +4651,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later miniature tradition; attested in Abbasid biographical records.",
     "sourceExplanation": "Culture corrected Arab to Persian: al-Khwarizmi was a Khwarazmian Persian scholar at the Abbasid court.",
     "portraitFile": "legend_medieval_desert_al_khwarizmi.webp",
-    "legacyFile": "gp09_al_khwarizmi_512x683.webp"
+    "legacyFile": "gp09_al_khwarizmi_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_desert_mansa_musa",
@@ -4732,12 +4741,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "No contemporary likeness survives; features invented once, attire/regalia from period evidence and later tradition. Later portrait tradition; attested by his own Muqaddimah/autobiography.",
     "sourceExplanation": "Culture_group specified/corrected to Arab-Berber for this person/nation/era.",
     "portraitFile": "legend_medieval_desert_ibn_khaldun.webp",
-    "legacyFile": "gp10_ibn_khaldun_512x683.webp"
+    "legacyFile": "gp10_ibn_khaldun_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_desert_baibars",
@@ -4843,12 +4853,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Mosaic tradition (San Vitale, Ravenna) — contemporary imperial type; features follow mosaic.",
     "sourceExplanation": "",
     "portraitFile": "legend_medieval_coastal_justinian_i.webp",
-    "legacyFile": "gp11_justinian_i_512x683.webp"
+    "legacyFile": "gp11_justinian_i_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_medieval_coastal_basil_ii",
@@ -5746,12 +5757,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Near-contemporary portrait tradition (Toruń portrait type).",
     "sourceExplanation": "",
     "portraitFile": "legend_renaissance_plains_nicolaus_copernicus.webp",
-    "legacyFile": "gp12_nicolaus_copernicus_512x683.webp"
+    "legacyFile": "gp12_nicolaus_copernicus_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_renaissance_plains_galdan_boshugtu",
@@ -6407,12 +6419,13 @@
     "trait": "administrator",
     "traitBasis": "description_role",
     "eraBasis": "source_era_provisional",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Contemporary or near-contemporary painted portrait tradition. (Champaigne).",
     "sourceExplanation": "",
     "portraitFile": "legend_renaissance_woodland_cardinal_richelieu.webp",
-    "legacyFile": "gp13_cardinal_richelieu_512x683.webp"
+    "legacyFile": "gp13_cardinal_richelieu_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_renaissance_woodland_gustavus_adolphus",
@@ -7178,12 +7191,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Photographic record; features from photographs, rendered as commissioned portrait, not a copied photograph.",
     "sourceExplanation": "",
     "portraitFile": "legend_industrial_plains_marie_curie.webp",
-    "legacyFile": "gp14_marie_curie_512x683.webp"
+    "legacyFile": "gp14_marie_curie_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_industrial_plains_domingo_sarmiento",
@@ -8191,12 +8205,13 @@
     "trait": "scholar",
     "traitBasis": "editorial_override",
     "eraBasis": "editorial_override",
-    "artEligible": true,
+    "artEligible": false,
     "reviewed": false,
     "likenessBasis": "Photographic record; features from well-known photographs/portraits, original composition, no copied photograph",
     "sourceExplanation": "",
     "portraitFile": "legend_modern_mountain_maryam_mirzakhani.webp",
-    "legacyFile": "gp15_maryam_mirzakhani_512x683.webp"
+    "legacyFile": "gp15_maryam_mirzakhani_512x683.webp",
+    "artRetirementReason": "CEO-directed retirement of all old portraits; new era/culture pool until replacement painting exists"
   },
   {
     "id": "legend_modern_mountain_mahmoud_hessabi",

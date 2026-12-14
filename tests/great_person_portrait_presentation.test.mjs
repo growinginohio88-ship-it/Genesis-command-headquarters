@@ -49,5 +49,7 @@ test('new fictional portraits match authored presentation and persist across ren
   }
  }
  const historical={name:'Renamed',portraitName:'Marie Curie',portraitEra:'industrial',historical:true};
- assert.equal(forgedPortraitFor(historical,{}).src,'./src/assets/great_people/legend_industrial_plains_marie_curie.webp');
+ const replacement=forgedPortraitFor(historical,{}); 
+ assert.match(replacement.src,/great_people\/gp_industrial_plains_f\d+\.webp$/);
+ assert.equal(replacement.named,false);
 });

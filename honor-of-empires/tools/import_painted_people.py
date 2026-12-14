@@ -37,7 +37,7 @@ def check_image(data, size):
 
 def legacy_cleanup_plan(root):
     src=root/'web/src'; assets=src/'assets'; old=assets/'portraits'; phase=assets/'phase104'
-    remove=[p for p in old.glob('*.webp') if re.fullmatch(r'(?:woodland|mountain|plains|coastal|desert|arctic)_\d{2}\.webp|wo002_\w+\.webp|gp\d{2}_.+\.webp',p.name)]
+    remove=list(old.glob('*.webp'))
     remove+=list(phase.glob('commander_*_*.webp'))
     if not remove:return []
     names={p.name for p in remove}; blockers=[]
@@ -86,18 +86,12 @@ def run(archive, verify_only=False):
     rows,catalog,assets,hashes=load(archive)
     summary={'standard':1296,'supplied_named':646,'existing_required':15,'legend_profiles':len(catalog),'era_mismatch_quarantined':sum(not r['artEligible'] for r in catalog),'provisional_era_profiles':sum(r['eraBasis']=='source_era_provisional' for r in catalog),'editorial_roles':sum(r['traitBasis'].startswith('editorial') for r in catalog),'unique_supplied_hashes':len(hashes),'supplied_bytes':sum(map(len,assets.values()))}
     if verify_only:print(json.dumps(summary,indent=2));return
-    # Validate and re-encode the fifteen legacy images before touching the old directory.
-    byid={r['id']:r for r in rows}; legacy_root=ROOT/'web/src/assets/portraits'
+    # Retire the fifteen old portraits permanently; keep the historical profiles.
+    byid={r['id']:r for r in rows}
     for row in catalog:
         if row.get('legacyFile'):
-            old=legacy_root/row['legacyFile']; raw=old.read_bytes();check_image(raw,None)
-            with Image.open(io.BytesIO(raw)) as im:
-                if abs(im.width/im.height-0.75)>0.02:raise ValueError('legacy crop '+row['name'])
-                buf=io.BytesIO();im.convert('RGB').resize((240,320),Image.Resampling.LANCZOS).save(buf,format='WEBP',quality=75,method=6)
-            data=buf.getvalue(); sha=check_image(data,(240,320));
-            if sha in hashes:raise ValueError('duplicate legacy face '+row['name'])
-            hashes.add(sha);assets[row['id']]=data
-            byid[row['id']]={'id':row['id'],'file':row['id']+'.webp','era':row['artEra'],'culture':row['artGroup'],'presentation':row['presentation'],'named':row['name'],'bytes':len(data),'sha256':sha}
+            row['artEligible']=False
+            row['artRetirementReason']='CEO-directed retirement; new era/culture pool until replacement painting exists'
     dest=ROOT/'web/src/assets/great_people'; dest.mkdir(parents=True,exist_ok=True)
     manifest=[]; quarantine=[]; cat_by_id={r['id']:r for r in catalog}
     for k,data in assets.items():
@@ -116,8 +110,8 @@ def run(archive, verify_only=False):
     (ROOT/'web/src/data/legend_manifest.js').write_text('export const LEGEND_MANIFEST = '+json.dumps(runtime_catalog,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf8')
     removal=legacy_cleanup_plan(ROOT)
     for p in removal:p.unlink()
-    summary.update({'runtime_portraits':len(manifest),'quarantined_portraits':len(quarantine),'all_preserved_portraits':len(assets),'runtime_bytes':sum(r['bytes'] for r in manifest),'removed_old_runtime_files':len(removal),'legacy_recovered':15})
-    assert summary['all_preserved_portraits']==1957 and summary['runtime_portraits']+len(quarantine)==1957
+    summary.update({'runtime_portraits':len(manifest),'quarantined_portraits':len(quarantine),'all_preserved_portraits':len(assets),'runtime_bytes':sum(r['bytes'] for r in manifest),'removed_old_runtime_files':len(removal),'legacy_recovered':0,'legacy_retired':15})
+    assert summary['all_preserved_portraits']==1942 and summary['runtime_portraits']+len(quarantine)==1942
     (delivery/'import-audit.json').write_text(json.dumps(summary,indent=2)+'\n',encoding='utf8');print(json.dumps(summary,indent=2))
 
 if __name__=='__main__':
