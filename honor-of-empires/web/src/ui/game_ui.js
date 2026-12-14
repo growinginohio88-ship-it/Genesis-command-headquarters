@@ -3249,10 +3249,10 @@ export class GameUI {
       ${ev.treeName ? `<div class="ev-tree-name">${esc(ev.treeName.toUpperCase())}</div>` : ''}
       <p class="note">${esc(ev.text)}</p>
       ${ev.whatIf ? `<p class="ev-whatif">${esc(ev.whatIf)}</p>` : ''}
-      ${ev.history ? `<details class="ev-history"><summary>In our history</summary><p>${esc(ev.history)}</p></details>` : ''}
+      ${ev.history ? `<details class="ev-history"><summary>${EVENT_BY_ID[ev.id]?.era === 'future' ? 'Story background' : 'In our history'}</summary><p>${esc(ev.history)}</p></details>` : ''}
       <div class="event-choices">${ev.choices.map((c, i) => {
-        const lock = choiceLockReason(this.st, this.s.playerId, EVENT_BY_ID[ev.id]?.choices?.[i]);
-        const tag = ev.tree ? (c.historical ? '<span class="ev-tag ev-hist">AS IN HISTORY</span>' : '<span class="ev-tag ev-alt">ALTERNATE HISTORY</span>') : '';
+        const lock = choiceLockReason(this.st, this.s.playerId, EVENT_BY_ID[ev.id]?.choices?.[i], !!ev.tree, ev.targetId);
+        const tag = ev.tree && EVENT_BY_ID[ev.id]?.era !== 'future' ? (c.historical ? '<span class="ev-tag ev-hist">AS IN HISTORY</span>' : '<span class="ev-tag ev-alt">ALTERNATE HISTORY</span>') : '';
         return `<div class="row event-choice${lock ? ' locked' : ''}" ${lock ? '' : `data-ch="${i}"`}><div class="main"><b>${esc(c.label)}</b>${tag}${lock ? `<span class="ev-lock">🔒 ${esc(lock)}</span>` : ''}</div>${optionHelp(c.label, c.note)}<button class="act sm primary"${lock ? ' disabled' : ''}>CHOOSE</button></div>`;
       }).join('')}</div>
     </div>`;
