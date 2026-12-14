@@ -701,7 +701,7 @@ export const EVENT_TREES = [
       whatIf: 'Could your realm achieve stability by sharing power?',
       choices: [
         { label: 'Establish a Republic', note: 'Costs {cost} influence. Adopts the Republic government with its normal transition penalties.', government: 'republic', setFlags: ['charter_republic'], next: 'tree_charter_settlement', delay: 6 },
-        { label: 'Establish a Monarchy', note: 'Costs {cost} influence. Adopts Monarchy with its normal transition penalties.', government: 'monarchy', setFlags: ['charter_monarchy'], next: 'tree_charter_settlement', delay: 6 },
+        { label: 'Establish a Feudal Monarchy', note: 'Costs {cost} influence. Adopts Feudal Monarchy if its normal requirements are met.', government: 'feudal_monarchy', setFlags: ['charter_monarchy'], next: 'tree_charter_settlement', delay: 6 },
         { label: 'Keep the Present Government', note: '+5 stability. No change of constitution.', instant: { stability: 5 }, next: 'tree_charter_settlement', delay: 6 },
       ],
     },
