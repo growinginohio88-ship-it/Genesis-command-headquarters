@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/event_trees.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
 import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle, observeWorldConflicts } from '../honor-of-empires/web/src/sim/events.js';
-import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
+import { ERAS, TECH_BY_ID, GOVERNMENT_BY_ID } from '../honor-of-empires/web/src/data/rules.js';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { claimsTurn, claimOn, forgeCost } from '../honor-of-empires/web/src/sim/claims.js';
 import { orderCost } from '../honor-of-empires/web/src/sim/orders.js';
@@ -154,6 +154,7 @@ test('reserved turning point bypasses unlucky rolls but respects Off and pending
   advanceHistoricalEvents(s, () => 0.99, null);
   assert.equal(s.histEvents.pending.p, undefined);
   s.settings.eventsMode = 'Rich';
+  s.histEvents.seen = Object.values(EVENT_BY_ID).filter(e=>e.id!=='tree_kadesh_battle').map(e=>e.id);
   s.histEvents.lastTurn.p = 37;
   advanceHistoricalEvents(s, () => 0.99, null);
   assert.equal(s.histEvents.pending.p.id, 'tree_kadesh_battle');
@@ -236,6 +237,7 @@ test('AI resolves local trees independently, without consuming the player event'
   s.civilizations.q = { id: 'q', alive: true, eraId: 'ancient', displayName: 'Scholar Realm', aiArchetype: 'scientific' };
   s.resources.q = { gold: 200, food: 200, influence: 100 };
   s.research.q = { known: ['mysticism'] };
+  s.histEvents.paths = { q: Object.fromEntries(EVENT_TREES.filter(e=>e.aiLocal && e.era==='ancient' && e.tree!=='tree_records').map(e=>[e.tree, [{eventId:e.id,turn:1}]])) };
   const news = [];
   advanceHistoricalEvents(s, () => 0.99, n => news.push(n));
   assert.equal(s.histEvents.pending.q.id, 'tree_records_tablets');
@@ -436,4 +438,34 @@ test('Ancient trade tradition survives the era change and unlocks a Bronze choic
   assert.equal(applyEventChoice(saved,'p',node.id,i,null),true);
   const fresh=state('bronze',60);fresh.histEvents.pending.p={id:node.id,chainId:'tree_h_tin_start',choices:node.choices};
   assert.equal(applyEventChoice(fresh,'p',node.id,i,null),false);
+});
+
+
+test('full event catalog has 10 trees per historical era, valid IDs, legal technology and government references', () => {
+  for(const era of ERAS) assert.equal(Object.values(EVENT_TREE_INDEX).filter(t=>t.era===era.id).length,era.id==='future'?15:10,era.id);
+  assert.equal(new Set(EVENT_TREES.map(n=>n.id)).size,EVENT_TREES.length);
+  const reached=new Set();
+  const visit=id=>{if(reached.has(id))return;reached.add(id);const n=EVENT_BY_ID[id];assert.ok(n,id);for(const ch of n.choices)for(const next of [ch.next,...(ch.branches||[]).map(b=>b.next)].filter(Boolean))visit(next);};
+  for(const n of EVENT_TREES.filter(n=>!n.chainOnly))visit(n.id);
+  assert.equal(reached.size,EVENT_TREES.length);
+  for(const n of EVENT_TREES){
+    assert.ok(n.choices.length>=2&&n.choices.length<=3,n.id);
+    if(n.reqTech)assert.ok(TECH_BY_ID[n.reqTech],n.id);
+    for(const ch of n.choices){
+      if(ch.grantTech)assert.ok(TECH_BY_ID[ch.grantTech],n.id);
+      if(ch.government)assert.ok(GOVERNMENT_BY_ID[ch.government]?.eras.includes(n.era),n.id);
+      if(n.aiLocal)for(const id of [ch.next,...(ch.branches||[]).map(b=>b.next)].filter(Boolean))assert.ok(EVENT_BY_ID[id].aiLocal,n.id);
+    }
+  }
+});
+test('all event cards resolve a free route and cannot be resolved twice', () => {
+  for(const n of EVENT_TREES){
+    const s=state(n.era,60,{gold:0,food:0,stone:0,influence:0});
+    s.histEvents.pending.p={id:n.id,chainId:n.id};
+    const i=n.choices.findIndex(ch=>!ch.requires&&!choiceLockReason(s,'p',ch,true));
+    assert.ok(i>=0,n.id);
+    assert.equal(applyEventChoice(s,'p',n.id,i,null),true,n.id);
+    assert.equal(applyEventChoice(s,'p',n.id,i,null),false,n.id);
+    assert.equal(s.histEvents.pending.p,undefined,n.id);
+  }
 });
