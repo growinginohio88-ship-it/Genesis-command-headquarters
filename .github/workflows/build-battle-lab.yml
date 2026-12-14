@@ -8,6 +8,8 @@ on:
       - 'honor-of-empires/native/**'
       - 'tests/battle_lab*'
       - '.github/workflows/build-battle-lab.yml'
+      - '.github/workflows/build-honor-apk.yml'
+      - '.github/workflows/import-honor-of-empires-source.yml'
   pull_request:
     branches: [main]
     paths:
@@ -18,6 +20,9 @@ on:
       - '.github/workflows/build-battle-lab.yml'
 permissions:
   contents: read
+concurrency:
+  group: hoe-battle-lab-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -55,6 +60,19 @@ jobs:
           npx cap sync android
           sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
           grep -Eq 'applicationId[[:space:]]+"com\.honorofempires\.battlelab"' android/app/build.gradle
+      - name: Restore persistent standalone test signing key when configured
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          TEST_KEYSTORE: ${{ secrets.HOE_TEST_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$TEST_KEYSTORE" ]; then
+            install -d -m 700 "$HOME/.android"
+            printf %s "$TEST_KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          else
+            echo "::warning::Persistent test signing secret missing; Android may reject updates over previous tester builds."
+          fi
       - name: Build, verify and enforce size
         working-directory: honor-of-empires/native/android
         run: |
@@ -71,6 +89,8 @@ jobs:
           done
           unzip -p HoE-Battle-Lab.apk assets/public/index.html > /tmp/battle-lab-index.html
           grep -q 'src/lab/battle_lab_ui.js' /tmp/battle-lab-index.html
+          if grep -q 'src/ui/main.js' /tmp/battle-lab-index.html; then echo 'Campaign entry leaked into standalone tester'; exit 1; fi
+          unzip -p HoE-Battle-Lab.apk assets/public/src/ui/build_info.js | grep -F "$GITHUB_SHA"
           printf 'Source: %s\n' "$GITHUB_SHA" > battle-lab-build.txt
           sha256sum HoE-Battle-Lab.apk >> battle-lab-build.txt
       - name: Browser test actual APK content
@@ -103,6 +123,8 @@ jobs:
           path: |
             HoE-Battle-Lab.apk
             battle-lab-build.txt
+          if-no-files-found: error
+          compression-level: 0
       - if: always()
         uses: actions/upload-artifact@v4
         with:
