@@ -34,3 +34,8 @@ scoring tests (`tests/`), photo accuracy harness (`tools/`), docs. `source/` is 
 
 ## v3.7.1 startup compatibility hotfix
 CEO reported an issue on launch of v3.7.0; no device trace was supplied. Remove newly introduced native window/darkening API calls, restore v3.6-style insets, retain light theme and approved icon, and load start URL if WebView restoration returns null. Pending CI and physical-device confirmation; root cause not yet proven.
+
+## v3.7.2 full-screen camera
+- Camera preview occupies the entire available Android content viewport, with accessible overlay controls, measured control clearance, zoom, torch, gallery and phone camera retained. Prevent stale camera streams after leaving/backgrounding, and enable capture once the video has loaded. Scoring logic and native startup unchanged.
+- v3.7.1 CI passed; v3.7.2 requires CI and phone verification.
+- Reference photo rights remain OPEN. Current active sample credits identify Essential & Pure, Dutchie, Overgrow and Herbie's Head Shop. Earlier Muse package documents mention four sample images but no verified CEO-owned replacements; do not certify rights until original files and ownership are confirmed.
