@@ -47,6 +47,7 @@ def legacy_cleanup_plan(root):
         for i,l in enumerate(s.splitlines(),1):
             refs=[n for n in names if n in l]
             # Refuse dynamic legacy resolvers as well as literal references.
+            # Generated provenance metadata is not a runtime resolver.
             if refs or 'phase104/commander_' in l or (f.name != 'portrait_manifest.js' and 'portraits/' in l and not re.search(r'portraits/(?:khan|pharaoh|jarl|samurai|desert_queen)\.webp',l)):
                 blockers.append(f'{f.relative_to(root)}:{i} {str(refs)[:200]}')
     if blockers: raise RuntimeError('Legacy assets still referenced:\n'+'\n'.join(blockers[:50]))
