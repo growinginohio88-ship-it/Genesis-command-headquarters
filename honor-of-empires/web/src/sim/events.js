@@ -6,6 +6,7 @@
 import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
 import { wondersOf } from './wonders.js';
 import { canLearn, learnTech } from './tech.js';
+import { invalidateMods } from './effects.js';
 import { TECH_BY_ID } from '../data/rules.js';
 import { SPACE_BODY_BY_ID } from '../data/future.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
@@ -168,7 +169,7 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
   if (choice?.diplomacy) {
     const target = state.civilizations?.[targetId];
     const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
-    if (!target?.alive || target.isPlayer || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
+    if (!target?.alive || target.isTribe || target.isPlayer || targetId === civId || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
     if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
   }
   if (choice?.futureOrder) {
@@ -243,7 +244,7 @@ export function eventTreeChronicle(state, civId) {
   const paths = state.histEvents?.paths?.[civId] || {};
   return Object.entries(paths).map(([treeId, steps]) => ({
     treeId, treeName: EVENT_BY_ID[steps[0]?.eventId]?.treeName || treeId, steps,
-    divergences: steps.filter(x => !x.historical && EVENT_BY_ID[x.eventId]?.era !== 'future').length,
+    divergences: steps.filter(x => !x.historical && EVENT_BY_ID[x.eventId]?.era !== 'future' && EVENT_BY_ID[x.eventId]?.choices?.some(ch=>ch.historical)).length,
   }));
 }
 
@@ -284,11 +285,11 @@ function isInDebt(state, civId) {
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
   if (event.reqColony && !hasEventColony(state,civId,event.reqColony)) return false;
+  if (event.cultureMatch && !event.cultureMatch.test(`${civ.displayName || ''} ${civ.people || ''} ${civ.cultureGroup || ''}`)) return false;
   if (event.condition === 'at_war') return isAtWar(state,civId);
   if (event.condition === 'at_peace') return !isAtWar(state,civId);
   if (event.condition === 'rich') return (state.resources?.[civId]?.gold || 0) >= 220;
   if (event.condition === 'building_wonder') return isBuildingWonder(state,civId);
-  if (event.cultureMatch && !event.cultureMatch.test(`${civ.displayName || ''} ${civ.people || ''} ${civ.cultureGroup || ''}`)) return false;
   if (event.condition === 'world_conflict') return !!state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId));
   if (event.condition === 'claim_border') return !!borderClaimTarget(state, civId);
   if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
@@ -304,6 +305,12 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
   if (mode === 'Off') return;
   const E = ensureHistEvents(state);
+  // Retire corrupt/obsolete pending cards and dead-realm queues, including from old saves.
+  for (const [id,pending] of Object.entries(E.pending)) {
+    const civ = state.civilizations?.[id], ev = EVENT_BY_ID[pending?.id];
+    if (!civ?.alive || !ev || (ev.era && ev.era !== civ.eraId)) delete E.pending[id];
+  }
+  E.followUps = E.followUps.filter(f => state.civilizations?.[f.civId]?.alive && EVENT_BY_ID[f.eventId]);
   observeWorldConflicts(state, addNews);
   advanceAiHistoricalEvents(state, addNews);
   const pid = state.playerCivilizationId;
@@ -320,7 +327,9 @@ export function advanceHistoricalEvents(state, rng, addNews) {
 
   // Prune expired modifiers
   for (const [cid, list] of Object.entries(E.activeMods)) {
-    E.activeMods[cid] = (list || []).filter(m => m.until > state.turn);
+    const active = (list || []).filter(m => m.until > state.turn);
+    if (active.length !== (list || []).length) invalidateMods(cid);
+    E.activeMods[cid] = active;
   }
 
   // Don't stack multiple pending events for the player
@@ -371,7 +380,7 @@ export function validateEventChoice(state, civId, eventId, choiceIdx) {
   const pend = state.histEvents?.pending?.[civId];
   if (!pend || pend.id !== eventId) return 'No matching active event';
   const ev = EVENT_BY_ID[eventId];
-  if (!ev || !ev.choices[choiceIdx]) return 'Invalid choice';
+  if (!ev || !Number.isInteger(choiceIdx) || !ev.choices[choiceIdx]) return 'Invalid choice';
   const locked = choiceLockReason(state, civId, ev.choices[choiceIdx], !!ev.tree);
   if (locked) return locked;
   return true;
@@ -436,6 +445,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     const flags = (E.flags[civId] ??= {});
     for (const f of ch.setFlags) flags[f] = state.turn;
   }
+  invalidateMods(civId);
   if (ev.tree) {
     if (!ev.chainOnly) (E.turningPoints[civId] ??= {})[ev.era] ??= state.turn;
     const paths = (E.paths[civId] ??= {});
@@ -458,7 +468,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (playerChoice && !E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
-    const turnTag = ev.tree && ev.era !== 'future' ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
+    const turnTag = ev.tree && ev.era !== 'future' && ev.choices.some(c=>c.historical) ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
     addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, ...(civId !== state.playerCivilizationId ? { public: true } : {}), eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
   }
   return true;
