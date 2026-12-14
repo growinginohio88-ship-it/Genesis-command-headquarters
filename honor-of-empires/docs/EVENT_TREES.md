@@ -132,3 +132,12 @@ Six additional trees (18 event nodes, 44 choices) take thematic inspiration from
 - The Silent Relay: mysterious interstellar contact and responsible exploration.
 
 All roots require existing technologies; four also require arrived colonies. Space-project choices use the existing order cost, validation and execution paths. The convoy may start an actual Generation Ark project, and the Mars tree can commission actual colony defenses. Choices continue to have no-cost alternatives. The additional tests have been committed, but passing CI and device validation must be confirmed. Dedicated art remains a production requirement.
+
+
+## Historical variety expansion — 35 trees
+
+Five contextual stories per historical era, 77 event nodes and 202 choices. Seven trees have a separate decision-dependent follow-up. Earlier trade, scholarship, market and science traditions unlock later choices through persistent story flags. Every new node has two or three choices and a no-cost unconditional escape route (static catalog check); AI-local stories use the existing scheduler. These scenarios are historical analogues, not claims that the player's nation necessarily experienced the source episode. Some choices remain temporary modifiers, rather than new physical world systems.
+
+Historical reference examples: Institute of Nautical Archaeology, Uluburun shipwreck (https://nauticalarch.org/projects/uluburun-late-bronze-age-shipwreck-excavation/); Metropolitan Museum of Art, Western and Central Sudan (https://www.metmuseum.org/toah/ht/07/afu.html); London Museum, Great Exhibition (https://www.londonmuseum.org.uk/collections/london-stories/what-was-great-exhibition-1851/); NASA Apollo program (https://www.nasa.gov/the-apollo-program/); WHO smallpox (https://www.who.int/health-topics/smallpox).
+
+Regression tests cover per-era coverage, affordable options and cross-era flag persistence. CI and Android playtesting remain release gates. Dedicated event artwork is still required.
