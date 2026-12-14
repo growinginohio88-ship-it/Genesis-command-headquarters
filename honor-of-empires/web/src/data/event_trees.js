@@ -776,8 +776,8 @@ export const EVENT_TREES = [
       history: 'During the Cold War, military rivalry coexisted with diplomacy, scientific cooperation and efforts at arms control.',
       whatIf: 'Could trusted channels of communication reduce the risk of escalation?',
       choices: [
-        { label: 'Maintain Diplomatic Channels', note: '+15 influence and +5 stability.', historical: true, instant: { influence: 15, stability: 5 }, setFlags: ['modern_dialogue'] },
-        { label: 'Invest in Civilian Science', note: 'Costs 40 gold. +15% research for 20 turns.', instant: { gold: -40 }, mod: { turns: 20, effects: { researchPct: 15 } }, setFlags: ['modern_science'] },
+        { label: 'Maintain Diplomatic Channels', note: '+15 influence and +5 stability.', historical: true, instant: { influence: 15, stability: 5 }, setFlags: ['modern_dialogue'], branches: [{ if: { notFlags: ['no_ww2', 'no_bomb'] }, next: 'tree_ww2_cuba', delay: 8 }] },
+        { label: 'Invest in Civilian Science', note: 'Costs 40 gold. +15% research for 20 turns.', instant: { gold: -40 }, mod: { turns: 20, effects: { researchPct: 15 } }, setFlags: ['modern_science'], branches: [{ if: { notFlags: ['no_ww2', 'no_bomb'] }, next: 'tree_ww2_cuba', delay: 8 }] },
       ],
     },
   ]),
