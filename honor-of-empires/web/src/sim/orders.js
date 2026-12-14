@@ -25,8 +25,9 @@ import { researchPath, validateResearchPlan, setResearch, techEraAvailable, brea
 import { canTransform, applyTransformation } from './transform.js';
 import { TRANSFORMATION_BY_ID } from '../data/transformations.js';
 import { STRATEGIC_IDS } from '../data/resources.js';
-import { FUTURE_ORDERS, futureCost, validateFuture, applyFuture } from './future.js';
-import { TOWN_ORDERS, townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
+import { futureCost, validateFuture, applyFuture } from './future.js';
+import { FUTURE_ORDERS, TOWN_ORDERS } from '../data/order_phases.js';
+import { townOrderCost, validateTownOrder, applyTownOrder } from './towns.js';
 import { WONDER_BY_ID, validateWonderOrder, startWonder } from './wonders.js';
 import { validateEventChoice, applyEventChoice } from './events.js';
 import { EQUIP_TIERS, cityEquipTier, cityStartRank, transferArmyUnitProgression } from './military_xp.js';
