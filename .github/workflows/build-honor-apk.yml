@@ -79,7 +79,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build:web
           # The standalone lab has its own package and entry point, never ship it in the campaign.
-          rm -rf www/src/lab www/battle-lab.html
+          rm -f www/src/lab/battle_lab_ui.js www/battle-lab.html
           if [ "$HOE_BETA_COMPACT" = 1 ]; then /tmp/hoe-media/bin/python tools/compact_beta_media.py; fi
           npm run verify
           npx cap add android
