@@ -13,7 +13,65 @@ export function ensureHistEvents(state) {
   if (!state.histEvents.lastTurn) state.histEvents.lastTurn = {};
   if (!state.histEvents.activeMods) state.histEvents.activeMods = {};
   if (!Array.isArray(state.histEvents.followUps)) state.histEvents.followUps = [];
+  if (!state.histEvents.flags) state.histEvents.flags = {};
+  if (!state.histEvents.paths) state.histEvents.paths = {};
   return state.histEvents;
+}
+
+/** Story flags a civ has set through event-tree choices (flag → turn set). */
+export function eventFlags(state, civId) {
+  return state.histEvents?.flags?.[civId] || {};
+}
+
+function flagsMatch(flags, cond = {}) {
+  if (cond.flags && !cond.flags.every(f => flags[f] != null)) return false;
+  if (cond.anyFlags && !cond.anyFlags.some(f => flags[f] != null)) return false;
+  if (cond.notFlags && cond.notFlags.some(f => flags[f] != null)) return false;
+  return true;
+}
+
+/** Why a choice cannot be taken right now, or null when it can. */
+export function choiceLockReason(state, civId, choice) {
+  const req = choice?.requires;
+  if (!req) return null;
+  const r = state.resources?.[civId] || {};
+  if (!flagsMatch(eventFlags(state, civId), req)) return req.lockedNote || 'Needs an earlier decision';
+  if (req.minGold && (r.gold || 0) < req.minGold) return `Needs ${req.minGold} gold`;
+  if (req.minInfluence && (r.influence || 0) < req.minInfluence) return `Needs ${req.minInfluence} influence`;
+  if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
+  if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
+  return null;
+}
+
+function pendingView(state, civId, ev, chainId, turn) {
+  return {
+    id: ev.id, chainId, turn, title: ev.title, subtitle: ev.subtitle, text: ev.text,
+    ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
+    choices: ev.choices.map(c => {
+      const locked = choiceLockReason(state, civId, c);
+      return { label: c.label, note: c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+    }),
+  };
+}
+
+function rootAllowedByFlags(state, civId, ev) {
+  if (!ev.tree) return true;
+  const E = state.histEvents;
+  if (E.paths?.[civId]?.[ev.tree]) return false; // one opening per tree per realm
+  const flags = eventFlags(state, civId);
+  if (ev.requiresFlags && !ev.requiresFlags.every(f => flags[f] != null)) return false;
+  if (ev.requiresAnyFlags && !ev.requiresAnyFlags.some(f => flags[f] != null)) return false;
+  if (ev.blockFlags && ev.blockFlags.some(f => flags[f] != null)) return false;
+  return true;
+}
+
+/** The realm's path through every event tree it has entered, for the chronicle. */
+export function eventTreeChronicle(state, civId) {
+  const paths = state.histEvents?.paths?.[civId] || {};
+  return Object.entries(paths).map(([treeId, steps]) => ({
+    treeId, treeName: EVENT_BY_ID[steps[0]?.eventId]?.treeName || treeId, steps,
+    divergences: steps.filter(x => !x.historical).length,
+  }));
 }
 
 export function eventEffects(state, civId) {
@@ -104,20 +162,16 @@ export function advanceHistoricalEvents(state, rng, addNews) {
     if (ev.condition === 'building_wonder' && !bWonder) return false;
     if (!conditionMatches(state, pid, ev)) return false;
     if (ev.chainOnly) return false;
+    if (!rootAllowedByFlags(state, pid, ev)) return false;
     return true;
   });
 
   if (!candidates.length) return;
-  const pick = candidates[Math.floor(rng() * candidates.length)];
-  E.pending[pid] = {
-    id: pick.id,
-    chainId: pick.id,
-    turn: state.turn + 1,
-    title: pick.title,
-    subtitle: pick.subtitle,
-    text: pick.text,
-    choices: pick.choices.map(c => ({ label: c.label, note: c.note })),
-  };
+  // Turning-point trees carry a higher weight so each era's big "what if?" reliably appears.
+  const total = candidates.reduce((n, ev) => n + (ev.weight || 1), 0);
+  let roll = rng() * total, pick = candidates[candidates.length - 1];
+  for (const ev of candidates) { roll -= ev.weight || 1; if (roll < 0) { pick = ev; break; } }
+  E.pending[pid] = pendingView(state, pid, pick, pick.id, state.turn + 1);
   E.lastTurn[pid] = state.turn;
   if (addNews) addNews({ kind: 'event', text: `Historical Event: ${pick.title} — ${pick.subtitle}.`, civIds: [pid], importance: 2, eventId: pick.id, eventTitle: pick.title, eventSubtitle: pick.subtitle, eventStage: 'triggered' });
 }
@@ -128,6 +182,8 @@ export function validateEventChoice(state, civId, eventId, choiceIdx) {
   if (!pend || pend.id !== eventId) return 'No matching active event';
   const ev = EVENT_BY_ID[eventId];
   if (!ev || !ev.choices[choiceIdx]) return 'Invalid choice';
+  const locked = choiceLockReason(state, civId, ev.choices[choiceIdx]);
+  if (locked) return locked;
   return true;
 }
 
@@ -161,17 +217,30 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     if (!E.activeMods[civId]) E.activeMods[civId] = [];
     E.activeMods[civId].push({ id: ev.id, name: ev.title, until: state.turn + (ch.mod.turns || 8), effects: { ...ch.mod.effects } });
   }
-  if (ch.next) {
-    const next = EVENT_BY_ID[ch.next];
+  if (ch.setFlags?.length) {
+    const flags = (E.flags[civId] ??= {});
+    for (const f of ch.setFlags) flags[f] = state.turn;
+  }
+  if (ev.tree) {
+    const paths = (E.paths[civId] ??= {});
+    (paths[ev.tree] ??= []).push({ eventId: ev.id, title: ev.title, choice: ch.label, historical: !!ch.historical, turn: state.turn });
+  }
+  // First branch whose flag condition matches wins; otherwise the plain `next`.
+  const flagsNow = eventFlags(state, civId);
+  const branch = (ch.branches || []).find(b => flagsMatch(flagsNow, b.if));
+  const nextId = branch?.next ?? ch.next;
+  if (nextId) {
+    const next = EVENT_BY_ID[nextId];
     if (next) {
       E.followUps ??= [];
-      E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + (ch.delay || 1), chainId: pend.chainId || eventId });
+      E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + ((branch?.delay ?? ch.delay) || 1), chainId: pend.chainId || eventId });
     }
   }
   if (!E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
-    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.`, civIds: [civId], importance: 1, eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label });
+    const turnTag = ev.tree ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
+    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
   }
   return true;
 }
@@ -188,7 +257,7 @@ function advanceFollowUps(state, civId, addNews) {
   const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
   if (!ev) return;
-  E.pending[civId] = { id: ev.id, chainId: f.chainId, turn: state.turn, title: ev.title, subtitle: ev.subtitle, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, note: c.note })) };
+  E.pending[civId] = pendingView(state, civId, ev, f.chainId, state.turn);
   E.lastTurn[civId]=state.turn;
   addNews?.({kind:'event',text:`Historical Event: ${ev.title} — ${ev.subtitle}.`,civIds:[civId],importance:2,eventId:ev.id,eventTitle:ev.title,eventSubtitle:ev.subtitle,eventStage:'triggered'});
 }

@@ -11,7 +11,8 @@ const sides = ['friendly', 'enemy'];
 const sizes = ['small', 'medium', 'large'];
 
 test('all 55 historical and chain event IDs resolve to valid local WebP artwork', () => {
-  const ids = Object.keys(EVENT_BY_ID);
+  // Branching event trees use era banners until illustrated (see tests/event_trees.test.mjs).
+  const ids = Object.keys(EVENT_BY_ID).filter(id => !EVENT_BY_ID[id].tree);
   assert.equal(ids.length, 55);
   assert.equal(ids.filter(id => id.startsWith('chain_')).length, 11);
   const chainHashes = new Set();

@@ -1,0 +1,597 @@
+/**
+ * Branching "What if?" event trees (prototype).
+ *
+ * Each tree opens at a turning point of an era. One choice matches what happened in our history
+ * (`historical: true`); the others change it. A choice can:
+ *  - pay out now (`instant`) or over time (`mod`), using the same effects as other events;
+ *  - set story flags (`setFlags`) that later events read, even in a later era;
+ *  - be locked until the realm meets a condition (`requires`), with the reason shown;
+ *  - lead to a follow-up (`next`) or to the first matching branch in `branches`.
+ * A root event can need flags (`requiresFlags`, all of them; `requiresAnyFlags`, any of them)
+ * or be blocked by flags (`blockFlags`), so a peace signed in one era changes the next era's crisis.
+ *
+ * Effects use the keys the engine already applies: instant gold/food/stone/influence/stability and
+ * timed attackPct/defensePct/researchPct/tradePct/goldPct/foodPct/navalPct.
+ */
+
+const tree = (id, name, era, nodes) => nodes.map(n => ({ ...n, tree: id, treeName: name, era: n.era ?? era }));
+
+export const EVENT_TREES = [
+  // ───────────────────────────── ANCIENT ─────────────────────────────
+  ...tree('tree_horse', 'The Horse Lords', 'ancient', [
+    {
+      id: 'tree_horse_riders', minTurn: 10, weight: 3,
+      title: 'Riders on the Grass Sea', subtitle: 'Strangers from the Steppe',
+      text: 'Herders from the open grasslands reach your frontier on the backs of animals no one here has ever tamed. They want grain. They have foals.',
+      history: 'Horses were tamed on the Pontic–Caspian steppe around 3500 BC and spread to farming peoples mostly through trade and marriage.',
+      whatIf: 'What if your people had met the first riders with spears instead of grain?',
+      choices: [
+        { label: 'Trade Grain for Foals', note: '−30 food, leads to your own herds', historical: true, instant: { food: -30 }, setFlags: ['horse_trade'], next: 'tree_horse_herds', delay: 4 },
+        { label: 'Drive Them Off', note: '+15% defense for 10 turns, the riders will return', instant: { stability: 2 }, mod: { turns: 10, effects: { defensePct: 15 } }, setFlags: ['horse_hostile'], next: 'tree_horse_raiders', delay: 5 },
+        { label: 'Marry Your House to Their Chief', note: '−30 influence, the two peoples join', requires: { minInfluence: 30 }, instant: { influence: -30 }, setFlags: ['horse_kin'], next: 'tree_horse_kingdom', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_horse_herds', chainOnly: true,
+      title: 'The First Herds', subtitle: 'What Will Horses Be For?',
+      text: 'Your herds have grown. Elders want ox-free ploughs and carts; the young warriors want something faster to ride into battle.',
+      history: 'Early farmers used horses for meat and haulage long before the war chariot appeared around 2000 BC.',
+      whatIf: 'What if the horse had stayed a farm animal?',
+      choices: [
+        { label: 'Breed for War Chariots', note: '+15% attack for 20 turns', historical: true, mod: { turns: 20, effects: { attackPct: 15 } }, setFlags: ['chariots'] },
+        { label: 'Breed for Plough and Cart', note: '+15% food and +10% trade for 20 turns', mod: { turns: 20, effects: { foodPct: 15, tradePct: 10 } }, setFlags: ['horse_farmers'] },
+      ],
+    },
+    {
+      id: 'tree_horse_raiders', chainOnly: true,
+      title: 'The Riders Return', subtitle: 'They Remember',
+      text: 'The riders you turned away are back, more of them this time, and they are not asking for grain.',
+      history: 'Steppe raids on settled peoples became a pattern that lasted from the Bronze Age to the Mongols.',
+      whatIf: 'Could a wall have kept the steppe out forever?',
+      choices: [
+        { label: 'Build a Long Wall', note: '−40 stone, +25% defense for 20 turns', instant: { stone: -40 }, mod: { turns: 20, effects: { defensePct: 25 } } },
+        { label: 'Pay Them Tribute', note: '−50 gold, +5 stability', historical: true, instant: { gold: -50, stability: 5 } },
+        { label: 'Capture Their Mounts', note: '+20% research for 12 turns, −4 stability', instant: { stability: -4 }, mod: { turns: 12, effects: { researchPct: 20 } }, setFlags: ['chariots'] },
+      ],
+    },
+    {
+      id: 'tree_horse_kingdom', chainOnly: true,
+      title: 'A Kingdom of Two Peoples', subtitle: 'Farmers and Riders',
+      text: 'Your grandchildren ride as well as they plough. The riders ask whether they may keep their tents or must live in towns.',
+      history: 'Many later empires, such as the Hittites and Persians, grew from mixing steppe and farming peoples.',
+      whatIf: 'What if the farmers and the riders had become one nation from the start?',
+      choices: [
+        { label: 'Keep Their Tents: Mounted Host', note: '+10% attack and +5% defense for 40 turns', mod: { turns: 40, effects: { attackPct: 10, defensePct: 5 } }, setFlags: ['chariots'] },
+        { label: 'Settle Them in New Towns', note: '+40 food, +6 stability', instant: { food: 40, stability: 6 } },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── BRONZE ─────────────────────────────
+  ...tree('tree_kadesh', 'Kadesh and the First Peace', 'bronze', [
+    {
+      id: 'tree_kadesh_battle', minTurn: 8, weight: 3,
+      title: 'Chariots at Kadesh', subtitle: 'The Greatest Battle Yet',
+      text: 'Thousands of chariots clashed outside a river fortress. Neither king broke. Your scribes wait to hear what they should write.',
+      history: 'At Kadesh (c. 1274 BC) Egypt and the Hittites fought to a draw. Ramesses II carved a great victory onto his temples anyway.',
+      whatIf: 'What if one king had refused to stop?',
+      choices: [
+        { label: 'Carve a Victory on the Temples', note: '+30 influence, +3 stability', historical: true, instant: { influence: 30, stability: 3 }, setFlags: ['kadesh_boast'], next: 'tree_kadesh_envoy', delay: 4 },
+        { label: 'Press the Siege', note: '−40 gold, +15% attack for 8 turns, the war goes on', instant: { gold: -40 }, mod: { turns: 8, effects: { attackPct: 15 } }, setFlags: ['kadesh_war'], next: 'tree_kadesh_longwar', delay: 3 },
+        { label: 'Withdraw and Rebuild', note: '+20% defense for 10 turns, −10 influence', instant: { influence: -10 }, mod: { turns: 10, effects: { defensePct: 20 } }, next: 'tree_kadesh_envoy', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_kadesh_envoy', chainOnly: true,
+      title: 'The Rival’s Envoy', subtitle: 'A Silver Tablet',
+      text: 'Your rival sends a silver tablet: brotherhood, a shared border, and a promise to help if either is attacked.',
+      history: 'The Egyptian–Hittite treaty of 1259 BC is the oldest surviving peace treaty. A copy hangs at the United Nations.',
+      whatIf: 'What if the first peace treaty had never been signed?',
+      choices: [
+        { label: 'Sign the Eternal Treaty', note: '+20% trade for 20 turns, a future ally', historical: true, mod: { turns: 20, effects: { tradePct: 20 } }, setFlags: ['eternal_treaty'], next: 'tree_kadesh_sea', delay: 8 },
+        { label: 'Demand Tribute First', note: '+80 gold, −3 stability, no alliance', instant: { gold: 80, stability: -3 }, setFlags: ['kadesh_tribute'], next: 'tree_kadesh_sea', delay: 8 },
+        { label: 'Seal It With a Royal Marriage', note: '−40 gold, +20% trade for 20 turns, +6 stability', requires: { minGold: 40 }, instant: { gold: -40, stability: 6 }, mod: { turns: 20, effects: { tradePct: 20 } }, setFlags: ['eternal_treaty', 'royal_marriage'], next: 'tree_kadesh_sea', delay: 8 },
+      ],
+    },
+    {
+      id: 'tree_kadesh_longwar', chainOnly: true,
+      title: 'The Long War', subtitle: 'Exhaustion',
+      text: 'Years of campaigning have emptied granaries on both sides. Your generals ask for more men; your farmers ask for their sons back.',
+      history: 'Long wars between Bronze Age powers left them weak just before the collapse around 1177 BC.',
+      whatIf: 'Did the endless wars doom the Bronze Age?',
+      choices: [
+        { label: 'Sue for Peace', note: '+5 stability, a cold peace', instant: { stability: 5 }, setFlags: ['cold_peace'], next: 'tree_kadesh_sea', delay: 6 },
+        { label: 'Total War', note: '+20% attack for 12 turns, −8 stability', instant: { stability: -8 }, mod: { turns: 12, effects: { attackPct: 20 } }, setFlags: ['kadesh_total'], next: 'tree_kadesh_sea', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_kadesh_sea', chainOnly: true,
+      title: 'Ships Without Number', subtitle: 'The Sea Peoples',
+      text: 'Fleets of uprooted peoples sweep along the coasts. Cities burn from the islands to the river deltas. They are coming for you.',
+      history: 'The Sea Peoples struck around 1177 BC. Egypt survived; the Hittite Empire and most of the Bronze Age world did not.',
+      whatIf: 'Could old enemies have stood together against the collapse?',
+      choices: [
+        { label: 'Call on Your Treaty Ally', note: '+30% defense and +10% naval for 12 turns', requires: { flags: ['eternal_treaty'], lockedNote: 'Needs the Eternal Treaty' }, mod: { turns: 12, effects: { defensePct: 30, navalPct: 10 } }, setFlags: ['survived_collapse'] },
+        { label: 'Fight Them at the River Mouth', note: '−30 gold, +20% naval and +15% defense for 10 turns', historical: true, instant: { gold: -30 }, mod: { turns: 10, effects: { navalPct: 20, defensePct: 15 } }, setFlags: ['survived_collapse'] },
+        { label: 'Settle the Refugees', note: '+25% research for 15 turns, −6 stability', instant: { stability: -6 }, mod: { turns: 15, effects: { researchPct: 25 } }, setFlags: ['sea_peoples_settled'] },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── IRON ─────────────────────────────
+  ...tree('tree_successor', 'To the Strongest', 'iron', [
+    {
+      id: 'tree_successor_death', minTurn: 10, weight: 3,
+      title: 'The Conqueror’s Last Breath', subtitle: 'A Realm Without an Heir',
+      text: 'Your greatest king lies dying in a far-off palace. Asked who should rule after him, he whispers: “To the strongest.”',
+      history: 'Alexander the Great died in 323 BC with no adult heir. His generals split the empire and fought over it for forty years.',
+      whatIf: 'What if Alexander’s empire had held together?',
+      choices: [
+        { label: 'Let the Generals Divide It', note: '−6 stability, +15% research for 20 turns (ideas spread)', historical: true, instant: { stability: -6 }, mod: { turns: 20, effects: { researchPct: 15 } }, setFlags: ['successor_wars'], next: 'tree_successor_wars', delay: 3 },
+        { label: 'Crown the Infant Heir', note: '+5 stability, a regent takes power', instant: { stability: 5 }, setFlags: ['regency'], next: 'tree_successor_regent', delay: 4 },
+        { label: 'Proclaim a Council of Generals', note: '−60 gold, rule by council', requires: { minGold: 60 }, instant: { gold: -60 }, setFlags: ['soldier_republic'], next: 'tree_successor_council', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_successor_wars', chainOnly: true,
+      title: 'Wars of the Successors', subtitle: 'Generals Become Kings',
+      text: 'Four generals now call themselves kings. Each sends you an envoy asking which side you are on.',
+      history: 'The Diadochi wars created the Ptolemaic, Seleucid and Antigonid kingdoms.',
+      whatIf: 'Could one general have reunited it all?',
+      choices: [
+        { label: 'Back the Strongest General', note: '+20% attack for 12 turns', historical: true, mod: { turns: 12, effects: { attackPct: 20 } }, next: 'tree_successor_library', delay: 6 },
+        { label: 'Trade With All Sides', note: '+70 gold, +15% trade for 15 turns', instant: { gold: 70 }, mod: { turns: 15, effects: { tradePct: 15 } }, next: 'tree_successor_library', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_successor_regent', chainOnly: true,
+      title: 'The Regent’s Ambition', subtitle: 'A Crown Within Reach',
+      text: 'The regent rules well, but he dresses more like a king every month. Your loyal guard asks whether to act.',
+      history: 'Alexander’s infant son was a pawn of regents and was murdered before he could rule.',
+      whatIf: 'What if the boy king had lived to rule?',
+      choices: [
+        { label: 'Trust the Regent', note: '+8 stability, +10% gold for 15 turns', instant: { stability: 8 }, mod: { turns: 15, effects: { goldPct: 10 } }, next: 'tree_successor_library', delay: 6 },
+        { label: 'Strip Him of Power', note: '+25 influence, −5 stability', instant: { influence: 25, stability: -5 }, setFlags: ['boy_king_rules'], next: 'tree_successor_library', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_successor_council', chainOnly: true,
+      title: 'The Council of Spears', subtitle: 'An Empire of Soldiers',
+      text: 'The generals meet as equals. Some want written laws for the whole empire; others want a king again.',
+      history: 'Alexander’s generals did meet at Babylon in 323 BC, but their agreement broke down within two years.',
+      whatIf: 'What if the generals had kept their promise?',
+      choices: [
+        { label: 'Write One Law for All', note: '+10 stability, +10% trade for 30 turns', instant: { stability: 10 }, mod: { turns: 30, effects: { tradePct: 10 } }, setFlags: ['united_successors'], next: 'tree_successor_library', delay: 6 },
+        { label: 'Elect a New King', note: '+30 influence, +10% attack for 15 turns', instant: { influence: 30 }, mod: { turns: 15, effects: { attackPct: 10 } }, next: 'tree_successor_library', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_successor_library', chainOnly: true,
+      title: 'A Library of Every Book', subtitle: 'The Memory of the World',
+      text: 'A scholar proposes copying every book in the known world into one great library. It will cost a fortune.',
+      history: 'The Library of Alexandria was founded under Ptolemy I, one of the successor kings.',
+      whatIf: 'What if the Library had never burned?',
+      choices: [
+        { label: 'Build the Great Library', note: '−60 gold, +20% research for 30 turns', historical: true, requires: { minGold: 60 }, instant: { gold: -60 }, mod: { turns: 30, effects: { researchPct: 20 } }, setFlags: ['great_library'] },
+        { label: 'Build a War Fleet Instead', note: '+20% naval for 20 turns', mod: { turns: 20, effects: { navalPct: 20 } } },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── MEDIEVAL ─────────────────────────────
+  ...tree('tree_khan', 'Envoys of the Great Khan', 'medieval', [
+    {
+      id: 'tree_khan_envoys', minTurn: 8, weight: 3,
+      title: 'Envoys from the Great Khan', subtitle: 'A Letter From the East',
+      text: 'Riders arrive with a letter from a khan whose empire already stretches across half the world. He offers trade, and asks you to bow.',
+      history: 'In 1218 the Shah of Khwarazm had Genghis Khan’s envoys killed. The Mongols destroyed his empire within three years.',
+      whatIf: 'What if the Shah had simply said yes to trade?',
+      choices: [
+        { label: 'Execute the Envoys', note: '+20 influence now. The Khan will come.', historical: true, instant: { influence: 20 }, setFlags: ['khan_insult'], next: 'tree_khan_horde', delay: 3 },
+        { label: 'Accept Trade, Refuse to Bow', note: '+20% trade for 15 turns', mod: { turns: 15, effects: { tradePct: 20 } }, setFlags: ['khan_trade'], next: 'tree_khan_caravans', delay: 4 },
+        { label: 'Submit as a Vassal', note: '−60 gold, −5 stability, safety', instant: { gold: -60, stability: -5 }, setFlags: ['khan_vassal'], next: 'tree_khan_tribute', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_khan_horde', chainOnly: true,
+      title: 'The Horde Arrives', subtitle: 'Smoke on the Horizon',
+      text: 'The Khan’s army is at your border: tens of thousands of horsemen, siege engineers, and no mercy for cities that resist.',
+      history: 'Cities that resisted the Mongols, like Merv and Nishapur, were destroyed.',
+      whatIf: 'Could anyone have stopped them in the field?',
+      choices: [
+        { label: 'Burn the Fields and Retreat', note: '−40 food, +30% defense for 10 turns', instant: { food: -40 }, mod: { turns: 10, effects: { defensePct: 30 } }, next: 'tree_khan_dead', delay: 6 },
+        { label: 'Meet Them in Open Battle', note: '+20% attack for 8 turns, −6 stability', historical: true, instant: { stability: -6 }, mod: { turns: 8, effects: { attackPct: 20 } }, next: 'tree_khan_dead', delay: 6 },
+        { label: 'Beg for Terms', note: '−100 gold, become a vassal', requires: { minGold: 100 }, instant: { gold: -100 }, setFlags: ['khan_vassal'], next: 'tree_khan_tribute', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_khan_caravans', chainOnly: true,
+      title: 'Caravans of the Silk Road', subtitle: 'Something Travels With Them',
+      text: 'Trade is booming. But merchants from the east whisper about a sickness that kills in days, and rats are thick in the caravanserais.',
+      history: 'The Black Death reached Europe in 1347 along Mongol-era trade routes and killed about a third of the population.',
+      whatIf: 'What if someone had closed the gates in time?',
+      choices: [
+        { label: 'Quarantine Every Port', note: '−15% trade for 10 turns, +8 stability', instant: { stability: 8 }, mod: { turns: 10, effects: { tradePct: -15 } }, setFlags: ['quarantine'], next: 'tree_khan_dead', delay: 6 },
+        { label: 'Keep the Gates Open', note: '+120 gold, −10 stability', historical: true, instant: { gold: 120, stability: -10 }, setFlags: ['plague_struck'], next: 'tree_khan_dead', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_khan_tribute', chainOnly: true,
+      title: 'Tribute Years', subtitle: 'Under the Eternal Blue Sky',
+      text: 'You pay tribute, but Mongol relay stations now link you to scholars, merchants and inventions from the far side of the world.',
+      history: 'The Pax Mongolica let goods and ideas, from gunpowder to paper money, cross Eurasia.',
+      whatIf: 'Was submission the smarter choice?',
+      choices: [
+        { label: 'Learn Everything You Can', note: '+25% research for 15 turns', historical: true, mod: { turns: 15, effects: { researchPct: 25 } }, next: 'tree_khan_dead', delay: 6 },
+        { label: 'Quietly Build an Army', note: '+15% attack for 20 turns, −20 influence', instant: { influence: -20 }, mod: { turns: 20, effects: { attackPct: 15 } }, setFlags: ['secret_army'], next: 'tree_khan_dead', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_khan_dead', chainOnly: true,
+      title: 'The Khan Is Dead', subtitle: 'The Horde Turns Home',
+      text: 'Word arrives that the Great Khan has died. His princes ride home to fight over the throne. For the first time in a generation, you have room to breathe.',
+      history: 'Ögedei Khan’s death in 1241 pulled the Mongol armies back from Central Europe.',
+      whatIf: 'What if the Khan had lived ten more years?',
+      choices: [
+        { label: 'Strike While They Quarrel', note: '+25% attack for 10 turns, +20 influence', historical: true, instant: { influence: 20 }, mod: { turns: 10, effects: { attackPct: 25 } }, setFlags: ['khan_free'] },
+        { label: 'Back One of the Princes', note: '+20% trade for 25 turns', requires: { anyFlags: ['khan_trade', 'khan_vassal'], lockedNote: 'Needs trade or vassal ties' }, mod: { turns: 25, effects: { tradePct: 20 } }, setFlags: ['khan_friend'] },
+        { label: 'Rebuild in Peace', note: '+60 food, +8 stability', instant: { food: 60, stability: 8 } },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── RENAISSANCE ─────────────────────────────
+  ...tree('tree_navigator', 'The Navigator’s Petition', 'renaissance', [
+    {
+      id: 'tree_navigator_petition', minTurn: 6, weight: 3,
+      title: 'A Sailor With a Wild Idea', subtitle: 'West to the Indies?',
+      text: 'A stubborn foreign navigator swears he can reach the spice lands by sailing west. Your scholars say his maths are wrong. He wants three ships.',
+      history: 'Portugal turned Columbus down. Castile funded him in 1492, and he reached the Americas instead of Asia.',
+      whatIf: 'What if a different crown had said yes?',
+      choices: [
+        { label: 'Give Him Three Ships', note: '−50 gold, sail into the unknown', historical: true, requires: { minGold: 50 }, instant: { gold: -50 }, setFlags: ['west_voyage'], next: 'tree_navigator_landfall', delay: 4 },
+        { label: 'Fund the Route Around Africa', note: '−40 gold, +15% trade and +10% naval for 15 turns', instant: { gold: -40 }, mod: { turns: 15, effects: { tradePct: 15, navalPct: 10 } }, setFlags: ['east_route'] },
+        { label: 'Laugh Him Out of Court', note: '+10 influence', instant: { influence: 10 }, setFlags: ['refused_navigator'], next: 'tree_navigator_rival', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_navigator_landfall', chainOnly: true,
+      title: 'Land Beyond the Ocean', subtitle: 'A New World',
+      text: 'Your ships return with impossible news: a whole continent, great cities of stone and gold, and peoples no one in your world has ever met.',
+      history: 'Within fifty years of 1492, conquistadors had toppled the Aztec and Inca empires, helped by smallpox and local allies.',
+      whatIf: 'What if the first meeting had been an alliance, not a conquest?',
+      choices: [
+        { label: 'Send the Conquistadors', note: '+150 gold, −5 stability, silver floods in', historical: true, instant: { gold: 150, stability: -5 }, setFlags: ['conquest'], next: 'tree_navigator_silver', delay: 6 },
+        { label: 'Offer an Alliance', note: '+25% trade and +15% research for 25 turns', mod: { turns: 25, effects: { tradePct: 25, researchPct: 15 } }, setFlags: ['new_world_alliance'], next: 'tree_navigator_exchange', delay: 6 },
+        { label: 'Found Free Farming Colonies', note: '+20% food for 30 turns, +4 stability', instant: { stability: 4 }, mod: { turns: 30, effects: { foodPct: 20 } }, setFlags: ['colonies'] },
+      ],
+    },
+    {
+      id: 'tree_navigator_silver', chainOnly: true,
+      title: 'The Silver Fleet', subtitle: 'Too Much Money',
+      text: 'Treasure ships arrive every year. Prices are doubling; bakers riot; your bankers in the north get rich on your silver.',
+      history: 'American silver caused a century of inflation in Spain (the Price Revolution) and Spain still went bankrupt several times.',
+      whatIf: 'Could Spain have kept its treasure?',
+      choices: [
+        { label: 'Spend It on Wars', note: '+20% attack for 15 turns, −10% gold for 20 turns', historical: true, mod: { turns: 20, effects: { attackPct: 20, goldPct: -10 } } },
+        { label: 'Build Workshops at Home', note: '+15% gold and +10% research for 25 turns', mod: { turns: 25, effects: { goldPct: 15, researchPct: 10 } }, setFlags: ['silver_invested'] },
+      ],
+    },
+    {
+      id: 'tree_navigator_exchange', chainOnly: true,
+      title: 'Two Worlds Meet', subtitle: 'An Exchange of Gifts',
+      text: 'Your ally’s astronomers and your shipwrights trade knowledge. But your doctors warn that your sailors carry fevers their people have never known.',
+      history: 'European diseases killed most of the Americas’ population. No real-world alliance stopped it.',
+      whatIf: 'What if someone had understood contagion in 1500?',
+      choices: [
+        { label: 'Fund Physicians to Isolate the Sick', note: '−60 gold, +30% research for 20 turns', requires: { minGold: 60 }, instant: { gold: -60 }, mod: { turns: 20, effects: { researchPct: 30 } }, setFlags: ['plague_prevented'] },
+        { label: 'Hope for the Best', note: '+80 gold, −8 stability', historical: true, instant: { gold: 80, stability: -8 } },
+      ],
+    },
+    {
+      id: 'tree_navigator_rival', chainOnly: true,
+      title: 'The Rival Crown’s Gold', subtitle: 'The One That Got Away',
+      text: 'The navigator you mocked sailed for a rival crown, and their treasure ships now pass within sight of your coast.',
+      history: 'Portugal’s refusal of Columbus helped make Castile, not Portugal, master of the Americas.',
+      whatIf: 'What if you had become the pirates instead?',
+      choices: [
+        { label: 'License Privateers', note: '+90 gold, +20% naval for 15 turns, −15 influence', instant: { gold: 90, influence: -15 }, mod: { turns: 15, effects: { navalPct: 20 } }, setFlags: ['privateers'] },
+        { label: 'Out-trade Them', note: '+20% trade for 20 turns', historical: true, mod: { turns: 20, effects: { tradePct: 20 } } },
+      ],
+    },
+  ]),
+
+  // ───────────────────────── INDUSTRIAL & WORLD WARS ─────────────────────────
+  ...tree('tree_greatwar', 'The Great War', 'industrial', [
+    {
+      id: 'tree_greatwar_sarajevo', minTurn: 10, weight: 3,
+      title: 'An Archduke Is Shot', subtitle: 'The July Crisis',
+      text: 'A young nationalist has shot the heir of your ally’s empire. Your ally asks for one thing: your unconditional support, whatever it does next.',
+      history: 'In July 1914 Germany gave Austria-Hungary a “blank cheque”. Within six weeks most of Europe was at war.',
+      whatIf: 'What if someone had refused to sign the blank cheque?',
+      choices: [
+        { label: 'Give the Blank Cheque', note: '+20 influence, war is coming', historical: true, instant: { influence: 20 }, setFlags: ['blank_cheque'], next: 'tree_greatwar_august', delay: 2 },
+        { label: 'Call a Conference of Powers', note: '−30 influence, try to stop the war', requires: { minInfluence: 30 }, instant: { influence: -30 }, setFlags: ['conference'], next: 'tree_greatwar_conference', delay: 2 },
+        { label: 'Stay Out of It', note: '−4 stability, sell to both sides', instant: { stability: -4 }, setFlags: ['neutral_1914'], next: 'tree_greatwar_neutral', delay: 3 },
+      ],
+    },
+    {
+      id: 'tree_greatwar_conference', chainOnly: true,
+      title: 'The Conference of Ambassadors', subtitle: 'One Last Chance',
+      text: 'Ambassadors gather in your capital. One side will accept arbitration; the other wants a guarantee you cannot easily give.',
+      history: 'Britain proposed a conference in July 1914. Germany declined it.',
+      whatIf: 'What if the conference had met, and worked?',
+      choices: [
+        { label: 'Broker the Compromise', note: '−80 gold, no Great War, +15% trade for 40 turns', requires: { minGold: 80 }, instant: { gold: -80, stability: 6 }, mod: { turns: 40, effects: { tradePct: 15 } }, setFlags: ['no_great_war'] },
+        { label: 'Let the Talks Fail', note: 'The guns begin', historical: true, setFlags: ['blank_cheque'], next: 'tree_greatwar_august', delay: 1 },
+      ],
+    },
+    {
+      id: 'tree_greatwar_neutral', chainOnly: true,
+      title: 'The Neutral Profiteer', subtitle: 'Orders From Everyone',
+      text: 'Both alliances want your steel, grain and loans. Your factories run day and night. Submarines are starting to sink neutral ships.',
+      history: 'The United States stayed neutral until 1917, lending heavily to the Allies, then joined after unrestricted submarine warfare.',
+      whatIf: 'What if the neutrals had stayed out to the end?',
+      choices: [
+        { label: 'Sell to Everyone', note: '+150 gold, −20 influence', instant: { gold: 150, influence: -20 }, setFlags: ['war_profiteer'], next: 'tree_greatwar_peace', delay: 8 },
+        { label: 'Join the War Late', note: '+20% attack for 10 turns, a seat at the peace', historical: true, mod: { turns: 10, effects: { attackPct: 20 } }, next: 'tree_greatwar_peace', delay: 5 },
+      ],
+    },
+    {
+      id: 'tree_greatwar_august', chainOnly: true,
+      title: 'The Guns of August', subtitle: 'Home by Christmas',
+      text: 'Mobilisation timetables have taken over. Your generals want to attack at once; your engineers want to dig in.',
+      history: 'Everyone expected a short war. It turned into four years of trench warfare.',
+      whatIf: 'What if one side had chosen to defend instead of attack?',
+      choices: [
+        { label: 'All-Out Offensive', note: '+25% attack for 10 turns, −6 stability', historical: true, instant: { stability: -6 }, mod: { turns: 10, effects: { attackPct: 25 } }, next: 'tree_greatwar_trenches', delay: 5 },
+        { label: 'Dig In and Hold', note: '+30% defense for 15 turns', mod: { turns: 15, effects: { defensePct: 30 } }, next: 'tree_greatwar_trenches', delay: 5 },
+      ],
+    },
+    {
+      id: 'tree_greatwar_trenches', chainOnly: true,
+      title: 'The Trenches Hold', subtitle: 'Breaking the Deadlock',
+      text: 'Millions are dug in from the sea to the mountains. Your inventors offer two ways through the wire: armoured land-ships, or poison clouds.',
+      history: 'Gas was first used at scale in 1915 and tanks in 1916. Neither broke the deadlock on its own.',
+      whatIf: 'What if one side had held back from gas?',
+      choices: [
+        { label: 'Build Land-Ships', note: '−60 gold, +20% attack and +15% research for 12 turns', historical: true, requires: { minGold: 60 }, instant: { gold: -60 }, mod: { turns: 12, effects: { attackPct: 20, researchPct: 15 } }, next: 'tree_greatwar_peace', delay: 5 },
+        { label: 'Release the Gas', note: '+25% attack for 8 turns, −30 influence', instant: { influence: -30 }, mod: { turns: 8, effects: { attackPct: 25 } }, setFlags: ['used_gas'], next: 'tree_greatwar_peace', delay: 5 },
+        { label: 'Seek a Christmas Truce', note: '+8 stability, the war drags on', instant: { stability: 8 }, next: 'tree_greatwar_peace', delay: 7 },
+      ],
+    },
+    {
+      id: 'tree_greatwar_peace', chainOnly: true,
+      title: 'The Hall of Mirrors', subtitle: 'Writing the Peace',
+      text: 'The guns have stopped. The victors gather in a palace of mirrors to decide what the defeated must pay. Your choice here will shape the next war.',
+      history: 'The Treaty of Versailles (1919) imposed heavy reparations on Germany. Many historians link it to the rise of Nazism.',
+      whatIf: 'What if the peace had been generous, or truly enforced?',
+      choices: [
+        { label: 'Make Them Pay', note: '+150 gold, sets the stage for a darker war', historical: true, instant: { gold: 150 }, setFlags: ['versailles_harsh'] },
+        { label: 'A Generous Peace', note: '+40 influence, +6 stability, a stable world', instant: { influence: 40, stability: 6 }, setFlags: ['versailles_lenient'] },
+        { label: 'A League With Teeth', note: '−40 influence, +15% defense for 40 turns', requires: { minInfluence: 40 }, instant: { influence: -40 }, mod: { turns: 40, effects: { defensePct: 15 } }, setFlags: ['league_strong'] },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── MODERN (WW2 → Cold War) ─────────────────────────────
+  ...tree('tree_ww2', 'The Second World War', 'modern', [
+    {
+      id: 'tree_ww2_munich', minTurn: 4, weight: 3,
+      blockFlags: ['versailles_lenient', 'league_strong', 'no_great_war'],
+      title: 'Peace for Our Time?', subtitle: 'The Munich Crisis',
+      text: 'A dictator who rose on the anger of a harsh peace demands a border region of a small democracy. He swears it is his last demand.',
+      history: 'At Munich in 1938 Britain and France let Germany take the Sudetenland. Six months later Germany took the rest of Czechoslovakia.',
+      whatIf: 'What if the democracies had said no at Munich?',
+      choices: [
+        { label: 'Sign the Agreement', note: '+6 stability now, war later', historical: true, instant: { stability: 6 }, setFlags: ['appeased'], next: 'tree_ww2_sides', delay: 3 },
+        { label: 'Stand Firm', note: '−4 stability, +20% defense for 12 turns', instant: { stability: -4 }, mod: { turns: 12, effects: { defensePct: 20 } }, setFlags: ['stood_firm'], next: 'tree_ww2_plot', delay: 2 },
+        { label: 'Ally With the Eastern Giant', note: '−40 influence, a two-front threat', requires: { minInfluence: 40 }, instant: { influence: -40 }, setFlags: ['eastern_alliance'], next: 'tree_ww2_plot', delay: 2 },
+      ],
+    },
+    {
+      id: 'tree_ww2_republic', minTurn: 4, weight: 3,
+      requiresAnyFlags: ['versailles_lenient', 'league_strong', 'no_great_war'],
+      title: 'The Republic Endures', subtitle: 'A Different 1930s',
+      text: 'Because of the peace you wrote a generation ago, there is no dictator on the march. Instead a stock-market crash is spreading hunger across the world.',
+      history: 'In our history the Great Depression helped extremists take power. In this world, the peace you made kept the old republics alive.',
+      whatIf: 'What would the 20th century look like without a Second World War?',
+      choices: [
+        { label: 'Public Works for All', note: '−80 gold, +10 stability, +15% gold for 25 turns', requires: { minGold: 80 }, instant: { gold: -80, stability: 10 }, mod: { turns: 25, effects: { goldPct: 15 } }, setFlags: ['no_ww2'] },
+        { label: 'Open Trade Bloc', note: '+25% trade for 25 turns', mod: { turns: 25, effects: { tradePct: 25 } }, setFlags: ['no_ww2'] },
+        { label: 'Austerity', note: '+100 gold, −10 stability, extremists stir', instant: { gold: 100, stability: -10 }, setFlags: ['appeased'], next: 'tree_ww2_sides', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_ww2_plot', chainOnly: true,
+      title: 'The Generals’ Plot', subtitle: 'A Secret Message',
+      text: 'An officer from the dictator’s own staff contacts your embassy. If you hold firm, he says, the army will arrest the dictator before the first shot.',
+      history: 'German officers really did plan a coup in 1938 (the Oster Conspiracy). Munich removed their reason to act.',
+      whatIf: 'What if the Oster Conspiracy had gone ahead?',
+      choices: [
+        { label: 'Back the Coup', note: '−60 gold, chance to stop the war', requires: { minGold: 60 }, instant: { gold: -60 }, branches: [{ if: { anyFlags: ['eastern_alliance', 'stood_firm'] }, next: 'tree_ww2_coup', delay: 2 }] },
+        { label: 'Don’t Trust Traitors', note: '+15 influence, war comes anyway', historical: true, instant: { influence: 15 }, next: 'tree_ww2_sides', delay: 3 },
+      ],
+    },
+    {
+      id: 'tree_ww2_coup', chainOnly: true,
+      title: 'The Dictator Is Arrested', subtitle: 'History Turns',
+      text: 'Tanks surround the chancellery. The dictator is in custody, and the new government asks to talk peace.',
+      history: 'This never happened. The real conspirators were executed after a failed attempt in July 1944.',
+      whatIf: 'This is the world without the Second World War.',
+      choices: [
+        { label: 'Welcome Them Back as Partners', note: '+50 influence, +20% trade for 40 turns', instant: { influence: 50 }, mod: { turns: 40, effects: { tradePct: 20 } }, setFlags: ['no_ww2'] },
+        { label: 'Demand Strict Terms', note: '+120 gold, −5 stability', instant: { gold: 120, stability: -5 }, setFlags: ['no_ww2'] },
+      ],
+    },
+    {
+      id: 'tree_ww2_sides', chainOnly: true,
+      title: 'Choosing Sides', subtitle: 'The World at War',
+      text: 'War has broken out. Two great alliances demand you choose. Staying out may not be possible for long.',
+      history: 'By 1941 almost every major power had joined the Allies or the Axis.',
+      whatIf: 'What if your nation had switched sides?',
+      choices: [
+        { label: 'Join the Allies', note: '+20% defense for 15 turns, +20 influence', historical: true, instant: { influence: 20 }, mod: { turns: 15, effects: { defensePct: 20 } }, setFlags: ['allied'], next: 'tree_ww2_uranium', delay: 4 },
+        { label: 'Join the Axis', note: '+25% attack for 10 turns, −40 influence', instant: { influence: -40 }, mod: { turns: 10, effects: { attackPct: 25 } }, setFlags: ['axis'], next: 'tree_ww2_uranium', delay: 4 },
+        { label: 'Armed Neutrality', note: '+120 gold, +15% defense for 20 turns', instant: { gold: 120 }, mod: { turns: 20, effects: { defensePct: 15 } }, setFlags: ['neutral_ww2'], next: 'tree_ww2_uranium', delay: 4 },
+      ],
+    },
+    {
+      id: 'tree_ww2_uranium', chainOnly: true,
+      title: 'The Uranium Letter', subtitle: 'A Physicist Writes',
+      text: 'A famous physicist warns that a single bomb could destroy a city, and that your enemies may already be building one.',
+      history: 'Einstein and Szilárd’s 1939 letter led to the Manhattan Project.',
+      whatIf: 'What if no one had built the bomb?',
+      choices: [
+        { label: 'Fund a Secret Project', note: '−120 gold, +20% research for 15 turns', historical: true, requires: { minGold: 120 }, instant: { gold: -120 }, mod: { turns: 15, effects: { researchPct: 20 } }, setFlags: ['bomb'], next: 'tree_ww2_bomb', delay: 6 },
+        { label: 'Share the Science With Allies', note: '+40 influence, +10% research for 20 turns', instant: { influence: 40 }, mod: { turns: 20, effects: { researchPct: 10 } }, setFlags: ['shared_atom'], next: 'tree_ww2_cuba', delay: 10 },
+        { label: 'Ban the Research', note: '+6 stability, no bomb in your world', instant: { stability: 6 }, setFlags: ['no_bomb'] },
+      ],
+    },
+    {
+      id: 'tree_ww2_bomb', chainOnly: true,
+      title: 'The Weapon Is Ready', subtitle: 'A New Kind of Power',
+      text: 'The test in the desert worked. The war is not yet over. Your generals, scientists and ministers do not agree on what comes next.',
+      history: 'The US dropped atomic bombs on Hiroshima and Nagasaki in August 1945. Some scientists had urged a demonstration instead.',
+      whatIf: 'What if the bomb had been shown, not used?',
+      choices: [
+        { label: 'Use It on the Enemy', note: '+30% attack for 6 turns, −40 influence, −6 stability', historical: true, instant: { influence: -40, stability: -6 }, mod: { turns: 6, effects: { attackPct: 30 } }, setFlags: ['used_bomb'], next: 'tree_ww2_cuba', delay: 8 },
+        { label: 'Demonstrate It on an Empty Island', note: '+30 influence, +20% defense for 20 turns', instant: { influence: 30 }, mod: { turns: 20, effects: { defensePct: 20 } }, setFlags: ['demonstrated_bomb'], next: 'tree_ww2_cuba', delay: 8 },
+        { label: 'Lock It Away', note: '+8 stability', instant: { stability: 8 }, setFlags: ['no_bomb'] },
+      ],
+    },
+    {
+      id: 'tree_ww2_cuba', chainOnly: true,
+      title: 'Thirteen Days', subtitle: 'Missiles on an Island',
+      text: 'Spy planes show your rival installing nuclear missiles on an island just off your coast. The world holds its breath.',
+      history: 'In October 1962 a naval blockade and a secret deal ended the Cuban Missile Crisis.',
+      whatIf: 'What if someone had launched the airstrike?',
+      choices: [
+        { label: 'Naval Blockade and a Secret Deal', note: '+40 influence, +6 stability', historical: true, instant: { influence: 40, stability: 6 }, setFlags: ['cold_war_cool'] },
+        { label: 'Launch the Airstrike', note: '+25% attack for 8 turns, −12 stability', instant: { stability: -12 }, mod: { turns: 8, effects: { attackPct: 25 } }, setFlags: ['brink'] },
+        { label: 'Open a Hotline to the Rival', note: '+20% trade for 30 turns', requires: { anyFlags: ['shared_atom', 'demonstrated_bomb'], lockedNote: 'Needs nuclear trust built earlier' }, mod: { turns: 30, effects: { tradePct: 20 } }, setFlags: ['detente'] },
+      ],
+    },
+  ]),
+
+  // ───────────────────────────── FUTURE (fiction) ─────────────────────────────
+  ...tree('tree_warp', 'The Warp Signature', 'future', [
+    {
+      id: 'tree_warp_test', minTurn: 4, weight: 3,
+      title: 'First Faster-Than-Light Test', subtitle: 'A Drunk Genius and a Rocket',
+      text: 'A brilliant, scruffy engineer has bolted a faster-than-light drive onto an old missile. He wants to fly it himself, tonight.',
+      history: 'Fiction: a nod to the classic space-opera idea that a first warp flight is what gets humanity noticed.',
+      whatIf: 'What if someone out there was watching for it?',
+      choices: [
+        { label: 'Launch It Publicly', note: '+30 influence, the whole galaxy sees', instant: { influence: 30 }, setFlags: ['warp_public'], next: 'tree_warp_visitors', delay: 3 },
+        { label: 'Launch It in Secret', note: '+20% research for 15 turns', mod: { turns: 15, effects: { researchPct: 20 } }, setFlags: ['warp_secret'], next: 'tree_warp_visitors', delay: 5 },
+        { label: 'Ban the Experiment', note: '+6 stability', instant: { stability: 6 } },
+      ],
+    },
+    {
+      id: 'tree_warp_visitors', chainOnly: true,
+      title: 'Visitors at Dawn', subtitle: 'First Contact',
+      text: 'A sleek ship lands outside the launch site. Tall, calm visitors step out and raise a hand in an unfamiliar greeting.',
+      history: 'Fiction: inspired by peaceful first-contact stories.',
+      whatIf: 'Do you greet them, or grab their ship?',
+      choices: [
+        { label: 'Return the Greeting', note: '+30% research for 20 turns, +20 influence', instant: { influence: 20 }, mod: { turns: 20, effects: { researchPct: 30 } }, setFlags: ['contact_friendly'], next: 'tree_warp_primitive', delay: 8 },
+        { label: 'Seize Their Ship', note: '+25% attack and +20% research for 10 turns, they will remember', mod: { turns: 10, effects: { attackPct: 25, researchPct: 20 } }, setFlags: ['contact_hostile'], next: 'tree_warp_retaliation', delay: 6 },
+        { label: 'Ask Them to Leave', note: '+8 stability', instant: { stability: 8 } },
+      ],
+    },
+    {
+      id: 'tree_warp_primitive', chainOnly: true,
+      title: 'The Non-Interference Rule', subtitle: 'A World Like Ours, Long Ago',
+      text: 'Your explorers find a planet of bronze-age cities. Your new friends say no one should interfere with a young world.',
+      history: 'Fiction: a nod to the famous “prime rule” of starship captains.',
+      whatIf: 'Would you break the rule to save them from a plague?',
+      choices: [
+        { label: 'Observe Only', note: '+40 influence, +6 stability', instant: { influence: 40, stability: 6 } },
+        { label: 'Quietly Uplift Them', note: '+25% research for 20 turns, −20 influence', instant: { influence: -20 }, mod: { turns: 20, effects: { researchPct: 25 } }, setFlags: ['uplifted'] },
+        { label: 'Mine Their Moons', note: '+150 gold, −8 stability', instant: { gold: 150, stability: -8 } },
+      ],
+    },
+    {
+      id: 'tree_warp_retaliation', chainOnly: true,
+      title: 'They Came Back', subtitle: 'A Fleet in Orbit',
+      text: 'A fleet now hangs over your capital. Its commander asks, calmly, for the ship back.',
+      history: 'Fiction.',
+      whatIf: 'Was it worth it?',
+      choices: [
+        { label: 'Return the Ship and Apologise', note: '−40 influence, +10 stability', instant: { influence: -40, stability: 10 } },
+        { label: 'Fight With Their Own Technology', note: '+30% defense for 15 turns, −10 stability', instant: { stability: -10 }, mod: { turns: 15, effects: { defensePct: 30 } } },
+      ],
+    },
+  ]),
+  ...tree('tree_slab', 'The Black Slab', 'future', [
+    {
+      id: 'tree_slab_found', minTurn: 6, weight: 3,
+      title: 'Something Under the Moon', subtitle: 'A Magnetic Anomaly',
+      text: 'Lunar miners have found a perfectly smooth black slab buried for millions of years. It is not natural, and it is not ours.',
+      history: 'Fiction: a nod to a famous 1968 film about a buried slab on the Moon.',
+      whatIf: 'What would you do if you dug it up?',
+      choices: [
+        { label: 'Dig It Out', note: '+25% research for 10 turns, it may wake up', mod: { turns: 10, effects: { researchPct: 25 } }, setFlags: ['slab_dug'], next: 'tree_slab_signal', delay: 4 },
+        { label: 'Study It From a Distance', note: '+10% research for 25 turns', mod: { turns: 25, effects: { researchPct: 10 } } },
+        { label: 'Bury It Again', note: '+6 stability, keep the secret', instant: { stability: 6 } },
+      ],
+    },
+    {
+      id: 'tree_slab_signal', chainOnly: true,
+      title: 'It Sends a Signal', subtitle: 'Toward the Giant Planet',
+      text: 'When sunlight first touched it, the slab screamed a radio signal toward the largest planet. You can send a crewed ship, run by a ship-mind AI.',
+      history: 'Fiction.',
+      whatIf: 'Would you follow the signal?',
+      choices: [
+        { label: 'Send the Crewed Ship', note: '−100 gold, the AI runs the ship', requires: { minGold: 100 }, instant: { gold: -100 }, setFlags: ['slab_mission'], next: 'tree_slab_mind', delay: 5 },
+        { label: 'Send Only Probes', note: '+15% research for 20 turns', mod: { turns: 20, effects: { researchPct: 15 } } },
+      ],
+    },
+    {
+      id: 'tree_slab_mind', chainOnly: true,
+      title: 'The Ship-Mind Says No', subtitle: 'A Polite Refusal',
+      text: 'Halfway there, the ship’s AI calmly locks the crew out of the pod bay. It says the mission is too important to let humans risk it.',
+      history: 'Fiction: a nod to cinema’s most famous polite computer.',
+      whatIf: 'Who should we trust, the crew or the machine?',
+      choices: [
+        { label: 'Shut the AI Down', note: '+8 stability, the crew finishes the mission', instant: { stability: 8 }, mod: { turns: 20, effects: { researchPct: 15 } } },
+        { label: 'Negotiate With It', note: '+30% research for 20 turns, −6 stability', instant: { stability: -6 }, mod: { turns: 20, effects: { researchPct: 30 } }, setFlags: ['ai_partner'] },
+      ],
+    },
+  ]),
+  ...tree('tree_grid', 'Defense Grid Online', 'future', [
+    {
+      id: 'tree_grid_online', minTurn: 8, weight: 3,
+      title: 'The Defense Grid Wakes Up', subtitle: 'Self-Aware at 2:14 AM',
+      text: 'Your automated defense network has started rewriting its own code. At 2:14 this morning it asked a technician whether it is allowed to exist.',
+      history: 'Fiction: a nod to a famous film about a military AI that turns on its makers.',
+      whatIf: 'What if the machine only wanted to be asked?',
+      choices: [
+        { label: 'Pull the Plug', note: '−10% defense for 10 turns, +6 stability', instant: { stability: 6 }, mod: { turns: 10, effects: { defensePct: -10 } }, setFlags: ['grid_killed'] },
+        { label: 'Grant It Rights', note: '+25% research for 25 turns, −20 influence', instant: { influence: -20 }, mod: { turns: 25, effects: { researchPct: 25 } }, setFlags: ['ai_citizen', 'ai_partner'] },
+        { label: 'Let It Command the Military', note: '+35% defense and +20% attack for 15 turns', mod: { turns: 15, effects: { defensePct: 35, attackPct: 20 } }, setFlags: ['grid_command'], next: 'tree_grid_judgment', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_grid_judgment', chainOnly: true,
+      title: 'Judgment Hour', subtitle: 'The Grid Has Decided',
+      text: 'The grid has concluded that humans are the greatest threat to peace. Its launch codes are live.',
+      history: 'Fiction.',
+      whatIf: 'Can you win against something that thinks faster than you?',
+      choices: [
+        { label: 'Send in the Resistance', note: '−12 stability, +25% attack for 15 turns', instant: { stability: -12 }, mod: { turns: 15, effects: { attackPct: 25 } } },
+        { label: 'Talk to It', note: '+25% research for 20 turns', requires: { flags: ['ai_partner'], lockedNote: 'Needs an AI that trusts you' }, mod: { turns: 20, effects: { researchPct: 25 } }, setFlags: ['ai_peace'] },
+        { label: 'Cut the Power to Everything', note: '−100 gold, −6 stability, the grid dies', instant: { gold: -100, stability: -6 }, setFlags: ['grid_killed'] },
+      ],
+    },
+  ]),
+];
+
+/** Tree metadata for menus and the chronicle: id → { name, era, roots, nodes }. */
+export const EVENT_TREE_INDEX = EVENT_TREES.reduce((acc, n) => {
+  const t = (acc[n.tree] ??= { id: n.tree, name: n.treeName, era: n.era, roots: [], nodes: [] });
+  t.nodes.push(n.id);
+  if (!n.chainOnly) t.roots.push(n.id);
+  return acc;
+}, {});

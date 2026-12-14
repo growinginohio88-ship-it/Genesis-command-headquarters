@@ -608,6 +608,15 @@ html.force-portrait #game .nav{ flex-direction:column; gap:1px; font-size:9px; }
 .event-choices { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .event-choice { width: 100%; text-align: left; cursor: pointer; background: rgba(255,255,255,.04); border: 1px solid rgba(232,197,116,.28); border-radius: 6px; padding: 8px 10px; }
 .event-choice:hover { border-color: #e8c574; background: rgba(232,197,116,.1); }
+.event-choice.locked { opacity: .55; cursor: not-allowed; }
+.ev-tree-name { font-size: 11px; letter-spacing: .12em; color: #e8c574; margin: -4px 0 6px; }
+.ev-whatif { font-style: italic; color: #f3dfa8; margin: 6px 0; }
+.ev-history { font-size: 12px; opacity: .85; margin: 4px 0 8px; }
+.ev-history summary { cursor: pointer; color: #cdb88a; }
+.ev-tag { display: inline-block; margin-left: 6px; font-size: 9px; letter-spacing: .08em; padding: 1px 5px; border-radius: 3px; vertical-align: middle; }
+.ev-hist { background: rgba(232,197,116,.18); color: #e8c574; }
+.ev-alt { background: rgba(120,170,255,.16); color: #9cc2ff; }
+.ev-lock { display: block; font-size: 11px; color: #d99; margin-top: 2px; }
 .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
 .color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; }
 .color-swatch.on { border-color: #fff; box-shadow: 0 0 0 2px #d4af5a; }

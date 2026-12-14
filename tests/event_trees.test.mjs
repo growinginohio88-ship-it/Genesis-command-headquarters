@@ -1,0 +1,120 @@
+// Branching "What if?" event trees: structure, flags across eras, locks and branches.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/event_trees.js';
+import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
+import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle } from '../honor-of-empires/web/src/sim/events.js';
+import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
+
+function state(eraId, turn = 30, res = {}) {
+  return {
+    turn, playerCivilizationId: 'p', settings: { eventsMode: 'Rich' },
+    civilizations: { p: { id: 'p', alive: true, isPlayer: true, eraId, displayName: 'Realm', stability: 60 } },
+    research: { p: { known: [] } }, resources: { p: { gold: 500, food: 200, stone: 200, influence: 200, ...res } },
+    diplomacy: {}, wonders: { inProgress: {} }, histEvents: { pending: {}, seen: [], lastTurn: {}, activeMods: {} },
+  };
+}
+
+/** Deliver a chosen root, then keep picking choice `pick(node)` until the tree ends. */
+function play(s, rootId, pick) {
+  s.histEvents.pending.p = { id: rootId, chainId: rootId, choices: EVENT_BY_ID[rootId].choices };
+  const visited = [];
+  for (let guard = 0; guard < 20; guard++) {
+    const pend = s.histEvents.pending.p;
+    if (!pend) {
+      if (!s.histEvents.followUps.length) break;
+      s.turn = s.histEvents.followUps[0].dueTurn;
+      advanceHistoricalEvents(s, () => 0.99, null);
+      continue;
+    }
+    visited.push(pend.id);
+    assert.equal(applyEventChoice(s, 'p', pend.id, pick(EVENT_BY_ID[pend.id]), null), true, pend.id);
+  }
+  return visited;
+}
+const seq = (...v) => { let i = 0; return () => v[Math.min(i++, v.length - 1)]; };
+const historical = ev => Math.max(0, ev.choices.findIndex(c => c.historical));
+
+test('every playable era has at least one event tree', () => {
+  const eras = new Set(Object.values(EVENT_TREE_INDEX).map(t => t.era));
+  for (const e of ERAS) assert.ok(eras.has(e.id), `no tree for ${e.id}`);
+});
+
+test('every link points at a real node, every node has a free choice, every required flag can be set', () => {
+  const ids = new Set(EVENT_TREES.map(n => n.id));
+  const settable = new Set(EVENT_TREES.flatMap(n => n.choices.flatMap(c => c.setFlags || [])));
+  for (const n of EVENT_TREES) {
+    assert.equal(EVENT_BY_ID[n.id], n, `${n.id} is registered`);
+    assert.ok(n.history && n.whatIf, `${n.id} has history and a what-if line`);
+    assert.ok(n.choices.some(c => !c.requires), `${n.id} always has an open choice`);
+    for (const c of n.choices) {
+      for (const t of [c.next, ...(c.branches || []).map(b => b.next)].filter(Boolean)) assert.ok(ids.has(t), `${n.id} → ${t}`);
+      for (const f of [...(c.requires?.flags || []), ...(c.requires?.anyFlags || [])]) assert.ok(settable.has(f), `${n.id} needs unsettable ${f}`);
+    }
+    for (const f of [...(n.requiresFlags || []), ...(n.requiresAnyFlags || []), ...(n.blockFlags || [])]) assert.ok(settable.has(f), `${n.id} root flag ${f}`);
+  }
+});
+
+test('the historical WW1 path leads into Munich; a generous peace leads to a world without the dictator', () => {
+  const hist = state('industrial');
+  play(hist, 'tree_greatwar_sarajevo', historical);
+  assert.ok(eventFlags(hist, 'p').versailles_harsh != null);
+  hist.civilizations.p.eraId = 'modern';
+  hist.histEvents.lastTurn = {};
+  advanceHistoricalEvents(hist, seq(0, 0.999), null);
+  const modernRoots = Object.values(EVENT_TREE_INDEX).find(t => t.id === 'tree_ww2').roots;
+  // The first roll passes the event chance; 0.999 then picks the last eligible candidate, the WW2 opener.
+  assert.equal(hist.histEvents.pending.p.id, 'tree_ww2_munich');
+  assert.ok(modernRoots.includes('tree_ww2_republic'));
+
+  const alt = state('industrial');
+  play(alt, 'tree_greatwar_sarajevo', ev => ev.id === 'tree_greatwar_peace' ? 1 : historical(ev));
+  assert.ok(eventFlags(alt, 'p').versailles_lenient != null);
+  alt.civilizations.p.eraId = 'modern';
+  alt.histEvents.lastTurn = {};
+  advanceHistoricalEvents(alt, seq(0, 0.999), null);
+  assert.equal(alt.histEvents.pending.p.id, 'tree_ww2_republic');
+});
+
+test('locked choices explain themselves and cannot be chosen', () => {
+  const s = state('bronze', 30, { gold: 0 });
+  const sea = EVENT_BY_ID.tree_kadesh_sea;
+  assert.equal(choiceLockReason(s, 'p', sea.choices[0]), 'Needs the Eternal Treaty');
+  s.histEvents.pending.p = { id: sea.id, chainId: 'x', choices: sea.choices };
+  assert.equal(applyEventChoice(s, 'p', sea.id, 0, null), false);
+  s.histEvents.flags = { p: { eternal_treaty: 1 } };
+  assert.equal(choiceLockReason(s, 'p', sea.choices[0]), null);
+  assert.equal(applyEventChoice(s, 'p', sea.id, 0, null), true);
+});
+
+test('the full WW2 tree can run from Munich to the missile crisis and records divergences', () => {
+  const s = state('modern');
+  const visited = play(s, 'tree_ww2_munich', historical);
+  assert.deepEqual(visited, ['tree_ww2_munich', 'tree_ww2_sides', 'tree_ww2_uranium', 'tree_ww2_bomb', 'tree_ww2_cuba']);
+  const [chron] = eventTreeChronicle(s, 'p');
+  assert.equal(chron.steps.length, 5);
+  assert.equal(chron.divergences, 0);
+
+  const coup = state('modern');
+  const path = play(coup, 'tree_ww2_munich', ev => ev.id === 'tree_ww2_munich' ? 1 : 0);
+  assert.deepEqual(path, ['tree_ww2_munich', 'tree_ww2_plot', 'tree_ww2_coup']);
+  assert.ok(eventFlags(coup, 'p').no_ww2 != null);
+});
+
+test('a tree opens only once per realm', () => {
+  const s = state('modern');
+  play(s, 'tree_ww2_munich', historical);
+  s.histEvents.lastTurn = {};
+  s.histEvents.seen = s.histEvents.seen.filter(id => id !== 'tree_ww2_munich');
+  for (let i = 0; i < 30; i++) {
+    delete s.histEvents.pending.p; s.histEvents.lastTurn = {};
+    advanceHistoricalEvents(s, () => (i % 10) / 10, null);
+    assert.notEqual(s.histEvents.pending.p?.tree, 'tree_ww2');
+  }
+});
+
+test('tree events fall back to their era banner until illustrated', async () => {
+  const { eventStillSrc } = await import('../honor-of-empires/web/src/ui/event_art.js');
+  const { eraBannerArt } = await import('../honor-of-empires/web/src/ui/art.js');
+  for (const n of EVENT_TREES) assert.equal(eventStillSrc(n.id, 'ancient'), eraBannerArt(n.era));
+});
