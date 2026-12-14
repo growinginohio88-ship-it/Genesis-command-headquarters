@@ -110,3 +110,11 @@ These are in priority order. None are built yet beyond what is listed above.
 - Technology grants use the existing learning API and cannot bypass breakthroughs, prerequisites or era restrictions. Wonder acceleration acts on existing construction.
 - Global wars, nation-specific historical roles, calendar-correct WW2 placement, shared world flags, claims and government changes remain outstanding; the original global trees are not enabled for AI. Dedicated artwork and Android testing remain outstanding.
 - New regression cases cover affordability, reserved slots, technology, wonders, diplomatic consent and independent AI paths. CI results must be checked before merge.
+
+
+## EV-02 second checkpoint
+
+- Constitutional reform uses the ordinary government order validator, cost and execution path (including council remapping and invalid-law removal).
+- Frontier petitions select an actual adjacent province and initiate the existing claim-forging process. They validate the target owner, peaceful relationship, technology, and full influence cost again at resolution.
+- Munich and the alternate 1930s branch now run in Industrial, gated by the Great War outcome. Modern starts no longer replay Munich; reconstruction or a peaceful alternate order leads to a conditional missile-crisis follow-up. Existing queued missile-crisis events remain readable by their original ID. This is era-level placement, not a guarantee of exact calendar years or actual global war simulation.
+- Added three more trees and regression cases for these mechanics. Global war state/participant coordination, exact historical calendar triggers, Great People effects, event artwork, and Android acceptance remain outstanding.
