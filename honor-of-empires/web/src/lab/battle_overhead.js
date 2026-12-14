@@ -9,6 +9,7 @@ import {GALACTIC_DOCTRINES} from '../sim/galactic_war.js';
 import {tacticOf} from '../sim/systems.js';
 import {engagementControlOf} from '../sim/battle_command.js';
 import {terr} from '../sim/world.js';
+import {builtTrenchLevel} from '../sim/tactics.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const C={blue:'#85c4f5',red:'#f69b8d'};
@@ -123,7 +124,7 @@ function formation(initial,before,after,side,domain,era,front,order,animate,mode
 function backdrop(domain,terrain,wall,trenches,era){
  const land=!['air','orbital','naval'].includes(domain);
  const palette=domain==='naval'?['#123847','#1e5663']:domain==='air'?['#263c58','#395774']:domain==='orbital'?['#101827','#26324c']:terrain==='desert'?['#5c4f39','#82704e']:terrain==='arctic'?['#405660','#76888e']:['#354638','#627052'];
- let h='<rect width="640" height="260" fill="url(#ov-ground)"/><image href="'+combatBackground(domain==='trench'||domain==='siege'?'land':domain,era,terrain,false)+'" width="640" height="260" preserveAspectRatio="xMidYMid slice" opacity=".32"/><rect width="640" height="260" fill="url(#ov-grid)" opacity=".12"/>';
+ let h='<rect width="640" height="260" fill="url(#ov-ground)"/><image href="'+combatBackground(domain==='trench'||domain==='siege'?'land':domain,era,terrain,false)+'" width="640" height="260" preserveAspectRatio="xMidYMid slice" opacity=".72"/><rect width="640" height="260" fill="url(#ov-grid)" opacity=".12"/>';
  if(land){
   h+='<g fill="none" stroke="#d8d4a5" stroke-opacity=".12" stroke-width="1.5">';
   for(let i=0;i<7;i++)h+='<path d="M-20 '+(35+i*34)+'Q120 '+(4+i*36)+' 260 '+(40+i*31)+'T660 '+(22+i*34)+'"/>';
@@ -136,7 +137,7 @@ function backdrop(domain,terrain,wall,trenches,era){
   h+='<ellipse cx="320" cy="132" rx="260" ry="104" fill="none" stroke="#a8b2ed" stroke-dasharray="6 10" opacity=".3"/><ellipse cx="320" cy="132" rx="210" ry="72" fill="none" stroke="#a8b2ed" opacity=".18"/>';
   for(let i=0;i<35;i++)h+='<circle cx="'+((i*97+17)%640)+'" cy="'+((i*53+13)%260)+'" r="'+(i%4===0?1.4:.65)+'" fill="#dce5ff" opacity=".45"/>';
  }
- if(domain==='trench'){
+ if((land||domain==='air')&&trenches>0){
   for(let i=0;i<Math.max(0,Math.min(3,Number(trenches)||0));i++)h+='<path d="M'+(407+i*24)+' 41l-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18" stroke="#292921" stroke-width="10" fill="none"/><path d="M'+(407+i*24)+' 41l-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18" stroke="#c2ac83" stroke-width="2" fill="none"/>';
  }
  if(domain==='siege'){
@@ -165,7 +166,10 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const s=lab.state,d=lab.domain,last=lab.roundHistory.at(-1),orders=fieldOrders(lab,{resolved}),city=s.cities[lab.target],meta=terr(lab.target);
  const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
  const front=clamp(320+(share-50)*1.3,260,380);
- const terrain=backdrop(d,meta?.terrain,city?.wallHp??100,s.territories[lab.target]?.fieldWorks?.trenches,lab.era);
+ const trenches=(d==='naval'||d==='orbital')?0:builtTrenchLevel(s,lab.target,lab.enemyId);
+ const terrain=backdrop(d,meta?.terrain,city?.wallHp??100,trenches,lab.era);
+ const activeFronts=d==='naval'||d==='orbital'?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
+ const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#201916" stroke-width="7" fill="none"/><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#f2c870" stroke-width="3" fill="none" stroke-dasharray="7 3"/><text x="'+front+'" y="46" text-anchor="middle" fill="#fff4d0" font-size="10" font-weight="bold" paint-order="stroke" stroke="#151515" stroke-width="2">ASSIGNED FRONT</text></g>':'';
  const color=terrain.palette;
  const lastLoss=last?.losses;const form=side=>{const current=(side==='blue'?blue:red),after=current?.units||{},before=resolved&&animate?(last?.formations?.before?.[side]?.units||after):after;return formation(lab.initialFormations?.[side]?.units||after,before,after,side,d,lab.era,front,orders[side],animate,mode,current?.hp||{},resolved&&animate?(last?.formations?.before?.[side]?.hp||{}):current?.hp||{});};
  const impacts=animate&&resolved?['blue','red'].map(side=>{
@@ -177,7 +181,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  }).join(''):'';
  const label=resolved?'LAST RESOLVED ORDERS':'NEXT ORDERS';
  const ordersStrip='<div class="ov-orders-strip"><div class="blue"><b>BLUE</b> '+esc(orders.blue.label)+'</div><div class="red"><b>RED</b> '+esc(orders.red.label)+'</div></div>';
- return '<div class="ov-map" data-mode="'+mode+'" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+
+ return '<div class="ov-map" data-mode="'+mode+'" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+frontOverlay+
  (d==='air'||d==='orbital'?'<ellipse cx="320" cy="132" rx="70" ry="76" fill="none" stroke="#d4e6ed" stroke-dasharray="5 9" opacity=".45"/>':d==='naval'?'<path d="M240 206Q320 126 400 58" stroke="#c9e4de" stroke-width="1.4" stroke-dasharray="7 8" fill="none" opacity=".55"/>':'<path d="M'+front+' 42V220" stroke="#f2ddab" stroke-width="1.4" stroke-dasharray="5 6" opacity=".65"/>')+
  form('blue')+form('red')+
  arrow('blue',orders.blue.kind,front,d,animate)+arrow('red',orders.red.kind,front,d,animate)+impacts+

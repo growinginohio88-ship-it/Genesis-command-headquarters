@@ -2686,7 +2686,17 @@ export class GameUI {
       const names=[r.attackerId,r.defenderId].map(id=>esc(st.civilizations[id]?.displayName||id));
       const loss=domain==='air'?`Aircraft losses: ${r.attackerLost} / ${r.defenderLost} · Unmanned: ${r.attackerUnmannedLost||0} / ${r.defenderUnmannedLost||0}`:`Fleet losses: ${Math.round(r.attackerLossShare*100)}% / ${Math.round(r.defenderLossShare*100)}%`;
       this.playCue('battle',domain==='orbital'?'future':(r.attackerEra||r.defenderEra||this.player().eraId),{...r,domain});
-      this.modal(domain==='air'?'AIR OPERATIONS':'ORBITAL ENGAGEMENT','Campaign turn '+r.turn,renderDomainReportVisual(r,domain,motion)+`<p class="note">${names[0]} vs ${names[1]} · ${r.attackerPower} / ${r.defenderPower} combat power</p><p class="note">${loss}</p><p class="note">Schematic replay of recorded results, not a simulation of individual craft.</p>`,[['CLOSE',null]]);
+
+      const modal=document.createElement('div');modal.className='modal hoe-battle-overlay';
+      const reportEra=domain==='orbital'?'future':([r.attackerEra,r.defenderEra,st.civilizations[r.attackerId]?.eraId,st.civilizations[r.defenderId]?.eraId].filter(x=>ERA_BY_ID[x]).sort((x,y)=>ERA_BY_ID[y].index-ERA_BY_ID[x].index)[0]||'industrial');
+      const reportShare=(r.attackerPower+r.defenderPower)>0?100*r.attackerPower/(r.attackerPower+r.defenderPower):50;
+      const reportSide=(id,name,power,lost,side)=>'<aside class="deck-report-side '+side+'"><div class="deck-report-flag">'+(st.civilizations[id]?flagSvg(st.civilizations[id],'lg'):'')+'</div><h3>'+name+'</h3><small>COMBAT POWER</small><b>'+Math.round(power||0).toLocaleString()+'</b><small>'+ (domain==='air'?'AIRCRAFT LOST':'FLEET LOSS SHARE')+'</small><b class="deck-loss">'+lost+'</b></aside>';
+      const lostA=domain==='air'?String(r.attackerLost??0):Math.round((r.attackerLossShare||0)*100)+'%';
+      const lostD=domain==='air'?String(r.defenderLost??0):Math.round((r.defenderLossShare||0)*100)+'%';
+      modal.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(reportEra)+'" data-domain="'+domain+'"><header class="deck-header"><div class="deck-title"><h2>'+(domain==='air'?'AIR BATTLE':'ORBITAL BATTLE')+'</h2><div class="yr">Campaign turn '+esc(r.turn)+' · recorded engagement</div></div><button class="act sm" data-report-close>CLOSE</button></header><main class="deck-main">'+reportSide(r.attackerId,names[0],r.attackerPower,lostA,'deck-blue')+'<section class="deck-report-field"><div class="deck-pressure"><span>'+Math.round(reportShare)+'%</span><div class="deck-tug"><i style="width:'+reportShare+'%"></i></div><span>'+Math.round(100-reportShare)+'%</span></div>'+renderDomainReportVisual(r,domain,motion)+'</section>'+reportSide(r.defenderId,names[1],r.defenderPower,lostD,'deck-red')+'</main><footer class="deck-footer"><button class="act" data-report-replay '+(!motion?'disabled':'')+'>REPLAY</button><div class="deck-report-note">'+esc(loss)+'</div><button class="act" data-report-close>CLOSE</button></footer></div>';
+      modal.addEventListener('click',event=>{if(event.target.closest('[data-report-close]'))modal.remove();if(event.target.closest('[data-report-replay]')&&motion){const field=modal.querySelector('.deck-report-field');const old=field.querySelector('.hoe-tactical-visual');if(old)old.outerHTML=renderDomainReportVisual(r,domain,true);this.playCue('battle',reportEra,{...r,domain});}});
+      this.root.append(modal);
+
       return;
     }
     if (a === 'set-air-mission') {
@@ -3368,16 +3378,62 @@ export class GameUI {
       <div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${attacker.own.concat(defender.own).map(army => `<details class="eng-plan-row"><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')}
       <div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button><button class="act primary" data-engage-advance>REVIEW NEXT TURN</button><button class="act" data-engage-close>CLOSE</button></div>
     </div>`;
+
+    // Full-screen command deck: preserve the existing real campaign actions, moving
+    // detailed controls and records into tap-open drawers rather than a scrolling page.
+    m.classList.add('hoe-battle-overlay');
+    const deck=m.querySelector('.engagement-modal');
+    deck.classList.add('hoe-combat-deck');deck.dataset.era=battleView.lab.era;deck.dataset.domain=battleView.domain;
+    const node=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
+    const deckBtn=(label,key)=>{const b=node('button','act sm');b.type='button';b.textContent=label;b.dataset.deckPanel=key;return b;};
+    const oldSides=deck.querySelector('.eng-sides'),oldLoss=oldSides.previousElementSibling;
+    const sides=Array.from(oldSides.children);
+    const top=node('header','deck-header'),title=deck.querySelector('h2'),roundText=deck.querySelector('.yr');
+    const titleBox=node('div','deck-title');titleBox.append(title,roundText);top.append(titleBox);
+    const closeBtn=node('button','act sm');closeBtn.textContent='CLOSE';closeBtn.dataset.engageClose='';top.append(closeBtn);
+    const phaseRow=deck.querySelector('.eng-phase-rail'),brief=deck.querySelector('.eng-phase-brief');
+    const theater=deck.querySelector('.campaign-bc06');
+    const pressure=node('div','deck-pressure');
+    const share=Math.max(0,Math.min(100,battleView.share));
+    pressure.innerHTML='<span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span>';
+    theater.insertBefore(pressure,theater.querySelector('[data-engage-overhead]'));
+    const formationHint=theater.querySelector('[data-engage-formation]');formationHint.textContent='Tap a formation · strength share';
+    const records=node('div','deck-pane');records.dataset.deckPane='records';records.append(brief,oldLoss);
+    const orders=node('div','deck-pane');orders.dataset.deckPane='orders';
+    const units=node('div','deck-pane');units.dataset.deckPane='forces';
+    [attacker,defender].forEach((data,i)=>{
+      const sideNode=sides[i];sideNode.classList.add(i?'deck-red':'deck-blue');
+      const gp=st.greatPeople?.[data.armies[0]?.generalId],sideHead=sideNode.querySelector('.eng-side-head');
+      if(gp){const photo=node('img','deck-portrait');photo.src=portraitArt(gp,data.civ);photo.alt=gp.name;sideHead.prepend(photo);const n=node('small','deck-commander');n.textContent=gp.name;sideHead.append(n);}
+      const losses=node('div','deck-loss');losses.textContent='LOSSES · '+Math.max(0,data.deployed-data.remaining).toLocaleString();sideNode.append(losses);
+      const section=node('section','deck-force-record');const label=node('h3');label.textContent=data.name;section.append(label);
+      sideNode.querySelectorAll('.eng-army').forEach(el=>section.append(el));
+      const summary=node('div','deck-roster-summary');summary.textContent=data.armies.length+' formations · '+data.armies.reduce((n,a)=>n+unitCount(a.units),0)+' stacks';sideNode.append(summary,deckBtn('FORCES','forces'));units.append(section);
+    });
+    const grid=node('main','deck-main');grid.append(sides[0],theater,sides[1]);oldSides.remove();
+    const advanceBtn=deck.querySelector('[data-engage-advance]');advanceBtn.classList.add('deck-advance');
+    const bottom=node('footer','deck-footer');bottom.append(deckBtn(engagement.naval?'FLEET ORDERS':'TACTICS','orders'),deckBtn('FORCES','forces'),deckBtn('BATTLE LOG','records'),advanceBtn);
+    deck.querySelector('[data-engage-close]')?.remove();
+    for(const child of Array.from(deck.children)){if(child.matches('details')&&!child.classList.contains('eng-plan-row'))records.append(child);else orders.append(child);}
+    const drawer=node('section','deck-drawer');drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-label','Battle details');
+    const drawerHead=node('header','deck-drawer-head');const drawerTitle=node('b');drawerHead.append(drawerTitle,deckBtn('CLOSE','close'));
+    const drawerBody=node('div','deck-drawer-body');drawerBody.append(orders,units,records);drawer.append(drawerHead,drawerBody);
+    deck.append(top,phaseRow,grid,bottom,drawer);
+    const showDeckPane=key=>{drawer.hidden=key==='close';deck.dataset.openPane=drawer.hidden?'':key;drawerTitle.textContent=key==='orders'?'BATTLE ORDERS':key==='forces'?'FORCE RECORDS':'BATTLE RECORD';drawerBody.querySelectorAll('[data-deck-pane]').forEach(el=>el.hidden=el.dataset.deckPane!==key);};
+    m.addEventListener('click',event=>{const b=event.target.closest('[data-deck-panel]');if(b)showDeckPane(b.dataset.deckPanel);});
+
     // Changing a standing order must not throw the player back to the top.
     const reopenAtCurrentPosition = () => {
       const panel = m.querySelector('.engagement-modal');
-      const scrollTop = panel?.scrollTop || 0;
+      const scrollTop = panel?.querySelector('.deck-drawer-body')?.scrollTop || 0;
+      const openPane=panel?.dataset.openPane;
       const expanded = Array.from(panel?.querySelectorAll('details') || [], el => el.open);
       m.remove(); this.refresh(); this.openEngagementModal(engagementKey);
       const next = Array.from(document.querySelectorAll('.engagement-modal')).at(-1);
       if (!next) return;
       Array.from(next.querySelectorAll('details')).forEach((el, i) => { if (expanded[i] !== undefined) el.open = expanded[i]; });
-      next.scrollTop = scrollTop;
+      if(openPane)next.querySelector('[data-deck-panel="'+openPane+'"]')?.click();
+      const nextDrawer=next.querySelector('.deck-drawer-body');if(nextDrawer)nextDrawer.scrollTop=scrollTop;
     };
     const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');};
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});

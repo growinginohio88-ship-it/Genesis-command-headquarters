@@ -24,3 +24,80 @@
 @keyframes bc06-hit{0%{opacity:.15;scale:.65}40%{opacity:1;scale:1.12}100%{opacity:.9;scale:1}}
 @media(prefers-reduced-motion:reduce){.campaign-bc06 *{animation:none!important;transition:none!important}}
 .no-motion .campaign-bc06 *{animation:none!important;transition:none!important}
+
+/* CEO-approved compact command deck: all core actions remain on-screen. */
+[data-era="ancient"]{--deck-bg:#29251b;--deck-surface:#4b3d28;--deck-metal:#d4b37a;--deck-accent:#f0d3a0}
+[data-era="bronze"]{--deck-bg:#241a14;--deck-surface:#503121;--deck-metal:#bc824a;--deck-accent:#f2c68b}
+[data-era="iron"]{--deck-bg:#221712;--deck-surface:#4c2720;--deck-metal:#ba914b;--deck-accent:#f6dba0}
+[data-era="medieval"]{--deck-bg:#171b1a;--deck-surface:#344039;--deck-metal:#b5a277;--deck-accent:#f1dcb0}
+[data-era="renaissance"]{--deck-bg:#242019;--deck-surface:#4c3927;--deck-metal:#d2aa63;--deck-accent:#fae0b5}
+[data-era="industrial"]{--deck-bg:#20251f;--deck-surface:#374035;--deck-metal:#a49d7e;--deck-accent:#ebe5ca}
+[data-era="modern"]{--deck-bg:#121e29;--deck-surface:#283d4b;--deck-metal:#849faf;--deck-accent:#e0edf4}
+[data-era="future"]{--deck-bg:#0c1425;--deck-surface:#252d4c;--deck-metal:#8d9fc9;--deck-accent:#dcf1ff}
+
+/* Campaign and sortie report command deck. The battlefield is never a scrolling card. */
+.modal.hoe-battle-overlay{position:fixed;inset:0;padding:0;z-index:60;align-items:stretch;justify-content:stretch}
+.modal .card.hoe-combat-deck{position:relative;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;margin:0;padding:4px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));border:1px solid var(--deck-metal,#a98c55);border-radius:0;overflow:hidden!important;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:4px;background:radial-gradient(ellipse at top,var(--deck-surface,#30342e),var(--deck-bg,#131d25) 70%);color:var(--deck-accent,#f0dfbd);zoom:1;box-shadow:none}
+.modal .card.hoe-combat-deck *{box-sizing:border-box}
+.hoe-combat-deck .deck-header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;background:linear-gradient(var(--deck-surface),var(--deck-bg));border:1px solid var(--deck-metal);padding:3px 6px}
+.hoe-combat-deck .deck-title{min-width:0}
+.hoe-combat-deck .deck-title h2{font:700 clamp(14px,2.4vw,23px)/1.1 Georgia,serif;letter-spacing:.04em;color:var(--deck-accent);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hoe-combat-deck .deck-title .yr{font-size:11px;margin:1px 0 0;color:var(--deck-accent)}
+.hoe-combat-deck .act{min-height:34px;min-width:0;font-size:11px;padding:4px 6px;border:1px solid var(--deck-metal);background:linear-gradient(var(--deck-surface),var(--deck-bg));color:var(--deck-accent);white-space:normal}
+.hoe-combat-deck .eng-phase-rail{min-height:0;margin:0;gap:3px}
+.hoe-combat-deck .eng-phase-rail .eng-phase-step{padding:2px 3px;text-align:center;background:var(--deck-bg);border-color:var(--deck-metal)}
+.hoe-combat-deck .eng-phase-rail .eng-phase-step.current{background:var(--deck-surface);color:var(--deck-accent);border:1px solid var(--deck-accent)}
+.hoe-combat-deck .eng-phase-step small{font-size:8px}.hoe-combat-deck .eng-phase-step b{font-size:10px}
+.hoe-combat-deck .deck-main{min-height:0;min-width:0;display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2.8fr) minmax(110px,1fr);gap:4px;overflow:hidden}
+.hoe-combat-deck .eng-side,.hoe-combat-deck .deck-report-side{margin:0;padding:5px;border:1px solid var(--deck-metal);border-radius:3px;background:linear-gradient(160deg,var(--deck-surface),var(--deck-bg));min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.hoe-combat-deck .eng-side-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:0}
+.hoe-combat-deck .eng-side-head:has(.deck-portrait){grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center}
+.hoe-combat-deck .deck-portrait{width:40px;height:52px;object-fit:cover;object-position:top;border:2px solid var(--deck-metal);grid-row:1/4;grid-column:1}
+.hoe-combat-deck .eng-side-head:has(.deck-portrait)>:not(img){grid-column:2;min-width:0}
+.hoe-combat-deck .deck-red .eng-side-head:has(.deck-portrait){grid-template-columns:minmax(0,1fr) 40px;text-align:right}
+.hoe-combat-deck .deck-red .eng-side-head:has(.deck-portrait)>:not(img){grid-column:1}
+.hoe-combat-deck .deck-red .deck-portrait{grid-column:2}
+.hoe-combat-deck .eng-side-head b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b5dbff}
+.hoe-combat-deck .deck-red .eng-side-head b{color:#ffb7a4}
+.hoe-combat-deck .deck-commander{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hoe-combat-deck .eng-side-head span{font-size:9px}
+.hoe-combat-deck .eng-force-meta{font-size:10px;margin:0;display:flex;flex-wrap:wrap;gap:2px}
+.hoe-combat-deck .eng-forcebar{height:5px}
+.hoe-combat-deck .eng-condition{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0;font-size:10px}
+.hoe-combat-deck .eng-condition span{min-width:0;overflow-wrap:anywhere}
+.hoe-combat-deck .deck-loss{font-weight:bold;color:#ffb49e;font-size:12px}
+.hoe-combat-deck .deck-roster-summary{font-size:11px;color:var(--deck-accent)}
+.hoe-combat-deck .eng-side>[data-deck-panel]{margin-top:auto;min-height:25px;font-size:10px;flex-shrink:0}
+.hoe-combat-deck .campaign-bc06,.hoe-combat-deck .deck-report-field{margin:0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:3px;padding:3px;border:1px solid var(--deck-metal);background:var(--deck-bg);overflow:hidden}
+.hoe-combat-deck .campaign-bc06-top{flex:none;flex-wrap:nowrap;gap:3px;font-size:9px}
+.hoe-combat-deck .campaign-bc06-top .acts{flex-wrap:nowrap;gap:2px}
+.hoe-combat-deck .campaign-bc06-top button{min-height:26px;font-size:9px;padding:2px 4px}
+.hoe-combat-deck [data-engage-overhead]{flex:1;min-height:0;overflow:hidden;display:flex}
+.hoe-combat-deck .ov-map{height:100%;min-height:0;width:100%;display:flex;flex-direction:column;gap:1px}
+.hoe-combat-deck .ov-map>svg{display:block;width:100%;height:100%;flex:1;min-height:0;max-height:none}
+.hoe-combat-deck .ov-orders-strip{flex:none;font-size:10px;padding:2px}
+.hoe-combat-deck [data-engage-formation]{font-size:10px;margin:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.hoe-combat-deck .campaign-bc06>p.note:not([data-engage-formation]){font-size:9px;margin:0}
+.hoe-combat-deck .deck-pressure{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;font:bold 12px Georgia,serif;flex:none;color:var(--deck-accent)}
+.hoe-combat-deck .deck-tug{height:12px;border:1px solid var(--deck-metal);background:repeating-linear-gradient(135deg,#9a4941 0 8px,#af6254 8px 14px);overflow:hidden}
+.hoe-combat-deck .deck-tug i{display:block;height:100%;background:repeating-linear-gradient(45deg,#315d87 0 8px,#5783ab 8px 14px);border-right:2px solid #f6dd9c}
+.hoe-combat-deck .deck-footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+.hoe-combat-deck .deck-footer .act{width:100%;min-height:37px}
+.hoe-combat-deck .deck-advance{background:linear-gradient(var(--deck-accent),var(--deck-metal));color:#171b20}
+.hoe-combat-deck .deck-drawer{position:absolute;inset:35px 5px 44px;z-index:5;border:1px solid var(--deck-metal);background:var(--deck-bg);padding:6px;display:flex;flex-direction:column;gap:6px;min-height:0;box-shadow:0 8px 20px #000c}
+.hoe-combat-deck [hidden]{display:none!important}
+.hoe-combat-deck .deck-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:4px;flex:none}
+.hoe-combat-deck .deck-drawer-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.hoe-combat-deck .deck-force-record{padding:6px;border:1px solid var(--deck-metal);margin-bottom:5px}
+.hoe-combat-deck .deck-domain-report{grid-template-rows:auto minmax(0,1fr) auto}
+.hoe-combat-deck.deck-domain-report{grid-template-rows:auto minmax(0,1fr) auto}
+.hoe-combat-deck .deck-report-side h3{font:700 16px Georgia;margin:0;overflow-wrap:anywhere}
+.hoe-combat-deck .deck-report-side b{font-size:16px}
+.hoe-combat-deck .deck-report-side small{font-size:10px}
+.hoe-combat-deck .deck-report-flag svg{max-width:100%;height:auto;max-height:45px}
+.hoe-combat-deck .deck-report-field .hoe-tactical-visual{min-height:0;flex:1;display:flex;flex-direction:column;margin:0}
+.hoe-combat-deck .deck-report-field .hoe-tactical-visual svg{width:100%;height:100%;max-height:none!important;min-height:0;flex:1}
+.hoe-combat-deck.deck-domain-report .deck-footer{grid-template-columns:1fr 2fr 1fr}
+.hoe-combat-deck .deck-report-note{font-size:11px;align-self:center;text-align:center}
+@media(max-height:420px) and (orientation:landscape){.hoe-combat-deck .eng-side{padding:3px;gap:3px}.hoe-combat-deck .deck-portrait{height:45px}.hoe-combat-deck .eng-condition{font-size:9px}.hoe-combat-deck .deck-roster-summary{font-size:10px}.hoe-combat-deck .deck-header .act{min-height:28px}.hoe-combat-deck .eng-phase-rail .eng-phase-step{padding:1px 2px}.hoe-combat-deck .deck-title .yr{font-size:10px}}
+@media(max-width:550px) and (orientation:portrait){.hoe-combat-deck .deck-main{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.hoe-combat-deck .campaign-bc06,.hoe-combat-deck .deck-report-field{grid-column:1/-1;grid-row:1}.hoe-combat-deck .eng-side,.hoe-combat-deck .deck-report-side{grid-row:2}.hoe-combat-deck .deck-footer .act{min-height:44px;font-size:10px}.hoe-combat-deck .deck-title h2{font-size:14px}}
