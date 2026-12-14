@@ -339,3 +339,50 @@ test('scholar patronage recruits a real candidate with normal cost and no duplic
   assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
   assert.equal(Object.keys(s.greatPeople).length, 1);
 });
+
+
+test('new future trees have real technology requirements and colony-gated roots', () => {
+  const roots = EVENT_TREES.filter(n => !n.chainOnly && ['tree_solar_crown','tree_wandering_convoy','tree_red_sands','tree_belt_charter','tree_long_forecast','tree_silent_relay'].includes(n.tree));
+  assert.equal(roots.length, 6);
+  assert.ok(roots.every(n => n.era === 'future' && n.reqTech));
+  const s = state('future', 60);
+  s.research.p.known = ['fusion_drive'];
+  s.histEvents.seen = EVENT_TREES.filter(n => n.id !== 'tree_red_sands_water').map(n => n.id);
+  // Exclude legacy roots too, to isolate the colony gate.
+  s.histEvents.seen.push(...Object.values(EVENT_BY_ID).filter(n => !n.tree).map(n => n.id));
+  s.space = { p: { colonies: [{ body: 'mars', arriveTurn: 61, level: 2 }], done: [], project: null } };
+  advanceHistoricalEvents(s, () => 0, null);
+  assert.equal(s.histEvents.pending.p, undefined);
+  s.turn = 61;
+  advanceHistoricalEvents(s, () => 0, null);
+  assert.equal(s.histEvents.pending.p.id, 'tree_red_sands_water');
+});
+
+test('Mars defense event starts the real paid shield project and cannot duplicate it', () => {
+  const s = state('future', 60, { gold: 1000, stone: 500 });
+  s.research.p.known = ['fusion_drive','orbital_mechanics','planetary_shield'];
+  s.space = { p: { colonies: [{ body: 'mars', arriveTurn: 55, level: 2, defenseLevel: 0 }], done: [], project: null } };
+  const ev = EVENT_BY_ID.tree_red_sands_storm;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  const cost = orderCost(s, { type: 'fortify_colony', civId: 'p', bodyId: 'mars', expectedDefense: 0 });
+  s.resources.p.gold = cost.gold - 1;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(s.space.p.colonies[0].militaryProject, undefined);
+  s.resources.p.gold = 1000;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.resources.p.gold, 1000 - cost.gold);
+  assert.equal(s.resources.p.stone, 500 - cost.stone);
+  assert.equal(s.space.p.colonies[0].militaryProject.kind, 'defense');
+  assert.equal(s.space.p.colonies[0].militaryProject.targetLevel, 1);
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+});
+
+test('the red sands compact honors earlier choices and still has a free route', () => {
+  const s = state('future', 60);
+  const ev = EVENT_BY_ID.tree_red_sands_compact;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  s.histEvents.flags = { p: { sands_local: 55 } };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(eventFlags(s, 'p').sands_compact, 60);
+});
