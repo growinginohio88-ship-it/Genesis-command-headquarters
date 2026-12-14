@@ -125,8 +125,16 @@ function futureEventOrder(civId, action) {
   if (!action || !['fortify_colony','build_megaproject','sponsor_treaty'].includes(action.type)) return null;
   return { ...action, civId };
 }
+function preparedFutureEventOrder(state,civId,action) {
+  const o = futureEventOrder(civId,action);
+  if (o?.type === 'fortify_colony') {
+    const col = state.space?.[civId]?.colonies?.find(c => c.body === o.bodyId);
+    o.expectedDefense = col?.defenseLevel || 0;
+  }
+  return o;
+}
 function futureEventCostText(state, civId, action) {
-  const o = futureEventOrder(civId, action);
+  const o = preparedFutureEventOrder(state,civId,action);
   return o ? Object.entries(orderCost(state,o)).filter(([,v])=>v>0).map(([k,v])=>`${v} ${k}`).join(', ') : '—';
 }
 
@@ -157,7 +165,7 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
     if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
   }
   if (choice?.futureOrder) {
-    const o = futureEventOrder(civId, choice.futureOrder);
+    const o = preparedFutureEventOrder(state,civId,choice.futureOrder);
     if (!o) return 'Unknown future project';
     const result = validateOrder(o,state,[]);
     if (result !== true) return result;
@@ -398,7 +406,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   }
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });
-  if (ch.futureOrder) applyOrder(state, futureEventOrder(civId, ch.futureOrder), { news: addNews || (() => {}) });
+  if (ch.futureOrder) applyOrder(state, preparedFutureEventOrder(state,civId,ch.futureOrder), { news: addNews || (() => {}) });
   if (ch.forgeClaim) {
     pay(state, civId, forgeCost(state, civId));
     startForge(state, civId, pend.targetId, addNews);
