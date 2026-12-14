@@ -101,3 +101,12 @@ These are in priority order. None are built yet beyond what is listed above.
      a world that might be a simulation; bringing extinct animals back
 10. **Use the preview as a test bench.** The playable page built from `event_trees.js` lets writers
     click through every branch before a build.
+
+
+## EV-02 implementation checkpoint
+
+- Realm-local AI stories are explicitly opted in using `aiLocal: true` on every node. AI realms resolve affordable choices using existing archetype and stability; at most one new AI root is scheduled every four turns. AI paths are independent of the player's legacy seen list.
+- The Bronze Age treaty tree binds a real existing peaceful AI contact at the root; the same target persists in follow-up records. Diplomatic rewards use directional opinion and the normal alliance eligibility check. A player-controlled nation cannot be enlisted by an AI event. A no-commitment choice is always available.
+- Technology grants use the existing learning API and cannot bypass breakthroughs, prerequisites or era restrictions. Wonder acceleration acts on existing construction.
+- Global wars, nation-specific historical roles, calendar-correct WW2 placement, shared world flags, claims and government changes remain outstanding; the original global trees are not enabled for AI. Dedicated artwork and Android testing remain outstanding.
+- New regression cases cover affordability, reserved slots, technology, wonders, diplomatic consent and independent AI paths. CI results must be checked before merge.
