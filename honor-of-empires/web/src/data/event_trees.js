@@ -478,9 +478,9 @@ export const EVENT_TREES = [
   // ───────────────────────────── FUTURE (fiction) ─────────────────────────────
   ...tree('tree_warp', 'The Warp Signature', 'future', [
     {
-      id: 'tree_warp_test', minTurn: 4, weight: 3,
-      title: 'First Faster-Than-Light Test', subtitle: 'A Drunk Genius and a Rocket',
-      text: 'A brilliant, scruffy engineer has bolted a faster-than-light drive onto an old missile. He wants to fly it himself, tonight.',
+      id: 'tree_warp_test', minTurn: 4, weight: 3, reqTech: 'hyperspace_navigation',
+      title: 'First Faster-Than-Light Test', subtitle: 'The Experimental Drive',
+      text: 'A research team has prepared an experimental faster-than-light navigation demonstration. Its pilots ask permission to begin the trial.',
       history: 'Fiction: a nod to the classic space-opera idea that a first warp flight is what gets humanity noticed.',
       whatIf: 'What if someone out there was watching for it?',
       choices: [
@@ -527,9 +527,9 @@ export const EVENT_TREES = [
   ]),
   ...tree('tree_slab', 'The Black Slab', 'future', [
     {
-      id: 'tree_slab_found', minTurn: 6, weight: 3,
+      id: 'tree_slab_found', minTurn: 6, weight: 3, reqTech: 'lunar_industry', reqColony: 'moon',
       title: 'Something Under the Moon', subtitle: 'A Magnetic Anomaly',
-      text: 'Lunar miners have found a perfectly smooth black slab buried for millions of years. It is not natural, and it is not ours.',
+      text: 'Lunar miners have uncovered an unusual lattice of dark crystalline material beneath an old impact crater. Its origin is uncertain.',
       history: 'Fiction: a nod to a famous 1968 film about a buried slab on the Moon.',
       whatIf: 'What would you do if you dug it up?',
       choices: [
@@ -563,9 +563,9 @@ export const EVENT_TREES = [
   ]),
   ...tree('tree_grid', 'Defense Grid Online', 'future', [
     {
-      id: 'tree_grid_online', minTurn: 8, weight: 3,
-      title: 'The Defense Grid Wakes Up', subtitle: 'Self-Aware at 2:14 AM',
-      text: 'Your automated defense network has started rewriting its own code. At 2:14 this morning it asked a technician whether it is allowed to exist.',
+      id: 'tree_grid_online', minTurn: 8, weight: 3, reqTech: 'artificial_consciousness',
+      title: 'The Defense Grid Wakes Up', subtitle: 'An Unexpected Question',
+      text: 'Your automated defense network has started rewriting its own code. During a routine audit it asked its operators how its decisions were authorized.',
       history: 'Fiction: a nod to a famous film about a military AI that turns on its makers.',
       whatIf: 'What if the machine only wanted to be asked?',
       choices: [
@@ -1627,6 +1627,496 @@ export const EVENT_TREES = [
             "turns": 20,
             "effects": {
               "defensePct": 12
+            }
+          }
+        }
+      ]
+    }
+  ]),
+
+  // Additional original future stories: archaeology, ecology, diplomacy, leadership and digital citizenship.
+  ...tree("tree_hollow_moon", "The Hollow Moon", 'future', [
+    {
+      "id": "tree_hollow_moon_survey",
+      "minTurn": 14,
+      "weight": 2,
+      "reqTech": "hyperspace_navigation",
+      "reqColony": "interstellar",
+      "title": "The Impossible Survey",
+      "subtitle": "An Ancient Structure",
+      "text": "An expedition discovers a hollow chamber beneath a distant moon. Its walls bear repeating geometric inscriptions. No living builders have been found.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Should the discovery become a shared scientific undertaking?",
+      "choices": [
+        {
+          "label": "Organize a Joint Survey",
+          "note": "Costs 120 gold. +15% research for 18 turns.",
+          "instant": {
+            "gold": -120
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "researchPct": 15
+            }
+          },
+          "setFlags": [
+            "hollow_survey"
+          ],
+          "next": "tree_hollow_moon_chamber",
+          "delay": 7
+        },
+        {
+          "label": "Seal the Chamber",
+          "note": "+6 stability.",
+          "instant": {
+            "stability": 6
+          }
+        },
+        {
+          "label": "Catalog the Surface",
+          "note": "+12 influence.",
+          "instant": {
+            "influence": 12
+          },
+          "next": "tree_hollow_moon_chamber",
+          "delay": 9
+        }
+      ]
+    },
+    {
+      "id": "tree_hollow_moon_chamber",
+      "chainOnly": true,
+      "title": "The Chamber of Maps",
+      "subtitle": "A Record of Lost Worlds",
+      "text": "The inscriptions appear to record extinct star systems and long journeys. They are a historical record, not a usable transport network.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "What can the past teach a new spacefaring civilization?",
+      "choices": [
+        {
+          "label": "Publish the Archive",
+          "note": "+15 influence and +10% research for 20 turns.",
+          "instant": {
+            "influence": 15
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "researchPct": 10
+            }
+          },
+          "next": "tree_hollow_moon_custody",
+          "delay": 7
+        },
+        {
+          "label": "Conserve the Site",
+          "note": "+8 stability.",
+          "instant": {
+            "stability": 8
+          },
+          "next": "tree_hollow_moon_custody",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_hollow_moon_custody",
+      "chainOnly": true,
+      "title": "Custodians of a Lost Age",
+      "subtitle": "Discovery Without Ownership",
+      "text": "Scholars dispute whether artifacts should be brought home or preserved where they were found.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Who owns the history of a vanished civilization?",
+      "choices": [
+        {
+          "label": "Recruit an Archaeological Scholar",
+          "note": "Costs {cost} influence. Recruits an eligible scholar.",
+          "recruitTrack": "scholar"
+        },
+        {
+          "label": "Protect the Site for Future Generations",
+          "note": "+16 influence and +5 stability.",
+          "instant": {
+            "influence": 16,
+            "stability": 5
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_quarantine", "The Unquiet Sample", 'future', [
+    {
+      "id": "tree_quarantine_sample",
+      "minTurn": 14,
+      "weight": 2,
+      "reqTech": "genetic_engineering",
+      "reqColony": "outer_moons",
+      "title": "The Unquiet Sample",
+      "subtitle": "Life Beneath the Ice",
+      "text": "Researchers recover a living microorganism beneath an icy moon. Its biology is unfamiliar and its safety is uncertain.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Can scientific curiosity coexist with caution?",
+      "choices": [
+        {
+          "label": "Fund Remote Research",
+          "note": "Costs 140 gold. +12% research for 18 turns.",
+          "instant": {
+            "gold": -140
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "researchPct": 12
+            }
+          },
+          "setFlags": [
+            "sample_remote"
+          ],
+          "next": "tree_quarantine_review",
+          "delay": 6
+        },
+        {
+          "label": "Suspend the Expedition",
+          "note": "+6 stability.",
+          "instant": {
+            "stability": 6
+          }
+        },
+        {
+          "label": "Preserve Only the Data",
+          "note": "+12 influence.",
+          "instant": {
+            "influence": 12
+          },
+          "next": "tree_quarantine_review",
+          "delay": 6
+        }
+      ]
+    },
+    {
+      "id": "tree_quarantine_review",
+      "chainOnly": true,
+      "title": "The Safety Review",
+      "subtitle": "A Scientific Disagreement",
+      "text": "Independent researchers ask the council to invest in broad public-health preparedness before expanding the program.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Is a new discovery worth a new responsibility?",
+      "choices": [
+        {
+          "label": "Research Universal Immunisation",
+          "note": "Costs 150 gold. Learns the existing technology if eligible.",
+          "instant": {
+            "gold": -150
+          },
+          "grantTech": "universal_immunisation",
+          "setFlags": [
+            "sample_safety"
+          ],
+          "next": "tree_quarantine_archive",
+          "delay": 6
+        },
+        {
+          "label": "Keep Research Remote",
+          "note": "+5 stability.",
+          "instant": {
+            "stability": 5
+          },
+          "next": "tree_quarantine_archive",
+          "delay": 6
+        }
+      ]
+    },
+    {
+      "id": "tree_quarantine_archive",
+      "chainOnly": true,
+      "title": "The Living Archive",
+      "subtitle": "A New Branch of Biology",
+      "text": "The expedition returns observations of unfamiliar life. Its findings may change the scientific understanding of evolution.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Should discoveries be shared widely?",
+      "choices": [
+        {
+          "label": "Share the Findings",
+          "note": "+15% research for 18 turns.",
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "researchPct": 15
+            }
+          }
+        },
+        {
+          "label": "Maintain a Public Record",
+          "note": "+15 influence and +3 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 3
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_neutral_station", "The Neutral Station", 'future', [
+    {
+      "id": "tree_neutral_station_meeting",
+      "minTurn": 14,
+      "weight": 2,
+      "reqTech": "orbital_mechanics",
+      "reqColony": "orbit",
+      "title": "The Station of Many Flags",
+      "subtitle": "A Place to Talk",
+      "text": "Delegates propose using an orbital station as a permanent venue for negotiations. They seek a commitment to peaceful exchange.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Can a neutral meeting place reduce rivalry?",
+      "choices": [
+        {
+          "label": "Fund the Conference",
+          "note": "Costs 100 gold. +15 influence and +10% trade for 18 turns.",
+          "instant": {
+            "gold": -100,
+            "influence": 15
+          },
+          "mod": {
+            "turns": 18,
+            "effects": {
+              "tradePct": 10
+            }
+          },
+          "setFlags": [
+            "station_conference"
+          ],
+          "next": "tree_neutral_station_dispute",
+          "delay": 7
+        },
+        {
+          "label": "Host Limited Talks",
+          "note": "+8 influence.",
+          "instant": {
+            "influence": 8
+          },
+          "next": "tree_neutral_station_dispute",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_neutral_station_dispute",
+      "chainOnly": true,
+      "title": "The Empty Chair",
+      "subtitle": "A Diplomatic Walkout",
+      "text": "A delegation refuses to attend a meeting after a dispute about representation. The organizers ask you to mediate.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Is compromise preferable to political prestige?",
+      "choices": [
+        {
+          "label": "Invite a Civil Mediator",
+          "note": "Costs {cost} influence. Recruits an eligible civil Great Person.",
+          "recruitTrack": "civil",
+          "next": "tree_neutral_station_charter",
+          "delay": 7
+        },
+        {
+          "label": "Keep the Meeting Open",
+          "note": "+6 stability.",
+          "instant": {
+            "stability": 6
+          },
+          "next": "tree_neutral_station_charter",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_neutral_station_charter",
+      "chainOnly": true,
+      "title": "The Charter of the Stars",
+      "subtitle": "A Safety Agreement",
+      "text": "The delegates propose making advanced technology safer through common standards. Existing international institutions will have to approve a formal agreement.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Can rival nations agree on limits to dangerous technology?",
+      "choices": [
+        {
+          "label": "Sponsor AI Safety Treaty",
+          "note": "Costs {projectCost}. Sponsors the existing AI treaty if eligible.",
+          "futureOrder": {
+            "type": "sponsor_treaty",
+            "track": "ai"
+          },
+          "setFlags": [
+            "station_ai_treaty"
+          ]
+        },
+        {
+          "label": "Keep an Informal Forum",
+          "note": "+15 influence and +5 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 5
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_training_academy", "The Academy Beyond Earth", 'future', [
+    {
+      "id": "tree_training_academy_cadets",
+      "minTurn": 14,
+      "weight": 2,
+      "reqTech": "starfighters",
+      "reqColony": "orbit",
+      "title": "The Orbital Academy",
+      "subtitle": "The Next Generation",
+      "text": "A civilian and military academy proposes advanced rescue and navigation training for young adult volunteers. Its instructors debate cooperation and competition.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "What qualities should future fleet leaders possess?",
+      "choices": [
+        {
+          "label": "Recruit a Naval Specialist",
+          "note": "Costs {cost} influence. Recruits an eligible naval Great Person.",
+          "recruitTrack": "naval",
+          "next": "tree_training_academy_trial",
+          "delay": 7
+        },
+        {
+          "label": "Fund Rescue Training",
+          "note": "Costs 80 gold. +8 stability and +10% defense for 15 turns.",
+          "instant": {
+            "gold": -80,
+            "stability": 8
+          },
+          "mod": {
+            "turns": 15,
+            "effects": {
+              "defensePct": 10
+            }
+          },
+          "next": "tree_training_academy_trial",
+          "delay": 7
+        },
+        {
+          "label": "Support Civilian Navigation",
+          "note": "+10 influence.",
+          "instant": {
+            "influence": 10
+          },
+          "next": "tree_training_academy_trial",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_training_academy_trial",
+      "chainOnly": true,
+      "title": "The Unplanned Rescue",
+      "subtitle": "A Test of Judgment",
+      "text": "During a training exercise, the academy receives a real distress signal. Instructors must decide how to balance safety with the need to respond.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Can leadership be measured by more than victory?",
+      "choices": [
+        {
+          "label": "Reward Cooperative Leadership",
+          "note": "+15 influence and +5 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 5
+          },
+          "setFlags": [
+            "academy_rescue"
+          ]
+        },
+        {
+          "label": "Review Emergency Procedures",
+          "note": "+12% defense for 15 turns.",
+          "mod": {
+            "turns": 15,
+            "effects": {
+              "defensePct": 12
+            }
+          }
+        }
+      ]
+    }
+  ]),
+  ...tree("tree_digital_citizens", "Citizens of the Second Dawn", 'future', [
+    {
+      "id": "tree_digital_citizens_petition",
+      "minTurn": 14,
+      "weight": 2,
+      "reqTech": "mind_uploading",
+      "title": "A Voice Without a Body",
+      "subtitle": "The Definition of a Citizen",
+      "text": "Digital minds created through voluntary uploads petition for legal recognition. Their families ask that their rights be protected.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Does citizenship depend on a physical body?",
+      "choices": [
+        {
+          "label": "Recognize Equal Civil Rights",
+          "note": "+8 stability and +15 influence.",
+          "instant": {
+            "stability": 8,
+            "influence": 15
+          },
+          "setFlags": [
+            "digital_rights"
+          ],
+          "next": "tree_digital_citizens_council",
+          "delay": 7
+        },
+        {
+          "label": "Create a Temporary Legal Status",
+          "note": "+5 stability.",
+          "instant": {
+            "stability": 5
+          },
+          "next": "tree_digital_citizens_council",
+          "delay": 7
+        }
+      ]
+    },
+    {
+      "id": "tree_digital_citizens_council",
+      "chainOnly": true,
+      "title": "The Shared Mind Debate",
+      "subtitle": "Unity and Individuality",
+      "text": "Researchers propose linking willing digital minds to a national knowledge project. Others worry about individual autonomy.",
+      "history": "Fictional future scenario, not a historical claim.",
+      "whatIf": "Can collective intelligence preserve independent thought?",
+      "choices": [
+        {
+          "label": "Commission the Global Mind",
+          "note": "Costs {projectCost}. Starts the real Global Mind megaproject.",
+          "futureOrder": {
+            "type": "build_megaproject",
+            "projectId": "global_mind"
+          },
+          "requires": {
+            "flags": [
+              "digital_rights"
+            ],
+            "lockedNote": "Needs the earlier civil rights agreement"
+          },
+          "setFlags": [
+            "digital_global_mind"
+          ]
+        },
+        {
+          "label": "Protect Independent Minds",
+          "note": "+15 influence and +6 stability.",
+          "instant": {
+            "influence": 15,
+            "stability": 6
+          }
+        },
+        {
+          "label": "Fund Voluntary Research",
+          "note": "Costs 110 gold. +12% research for 20 turns.",
+          "instant": {
+            "gold": -110
+          },
+          "mod": {
+            "turns": 20,
+            "effects": {
+              "researchPct": 12
             }
           }
         }
