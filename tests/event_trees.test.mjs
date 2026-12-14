@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/event_trees.js';
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
-import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle } from '../honor-of-empires/web/src/sim/events.js';
+import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle, observeWorldConflicts } from '../honor-of-empires/web/src/sim/events.js';
 import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
 import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
 import { claimsTurn, claimOn, forgeCost } from '../honor-of-empires/web/src/sim/claims.js';
 import { orderCost } from '../honor-of-empires/web/src/sim/orders.js';
+import { listCandidates, recruitCost } from '../honor-of-empires/web/src/sim/great_people.js';
 
 function state(eraId, turn = 30, res = {}) {
   return {
@@ -287,4 +288,54 @@ test('frontier event starts the normal claim process, with real cost and delay',
   s.turn = s.claimForge.p.done;
   claimsTurn(s, null);
   assert.equal(claimOn(s, 'p', neighbor)?.kind, 'forged');
+});
+
+
+test('multi-nation conflict record follows actual connected wars, survives saves and does not force war', () => {
+  const s = state('industrial', 30);
+  for (const id of ['q','r','s','t']) s.civilizations[id] = { id, alive: true, eraId: 'industrial' };
+  s.diplomacy = { 'p|q': { status: 'war' }, 'q|r': { status: 'war' }, 'r|s': { status: 'war' }, 's|t': { status: 'peace' } };
+  const news = [];
+  const w = observeWorldConflicts(s, n => news.push(n));
+  assert.equal(w.active.length, 1);
+  assert.deepEqual(w.active[0].participants, ['p','q','r','s']);
+  const id = w.active[0].id;
+  const restored = JSON.parse(JSON.stringify(s));
+  restored.turn++;
+  assert.equal(observeWorldConflicts(restored, n => news.push(n)).active[0].id, id);
+  assert.equal(news.length, 1);
+  assert.equal(restored.diplomacy['s|t'].status, 'peace');
+  restored.diplomacy['r|s'].status = 'peace';
+  const ended = observeWorldConflicts(restored, n => news.push(n));
+  assert.equal(ended.active.length, 0);
+  assert.equal(ended.history[0].id, id);
+  assert.equal(ended.history[0].ended, 31);
+  assert.equal(news.length, 2);
+});
+
+test('scholar patronage recruits a real candidate with normal cost and no duplicate reward', () => {
+  const s = state('medieval', 30, { influence: 5000 });
+  s.meta = { seed: 41, nextIds: { gp: 1 } };
+  s.greatPeople = {};
+  s.territories = {};
+  s.cities = {};
+  s.armies = {};
+  s.councils = {};
+  s.talent = { p: { pool: Array.from({length: 120}, (_,i) => i+1), next: 121, acc: 0, legends: {} } };
+  const candidates = listCandidates(s,'p').filter(c => c.track === 'scholar').sort((a,b) => b.tier-a.tier || a.serial-b.serial);
+  assert.ok(candidates.length);
+  const chosen = candidates[0];
+  const cost = recruitCost(s, 'p', chosen.serial);
+  const ev = EVENT_BY_ID.tree_scholars_patron;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  s.resources.p.influence = cost - 1;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(Object.keys(s.greatPeople).length, 0);
+  s.resources.p.influence = cost;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.resources.p.influence, 0);
+  assert.equal(Object.values(s.greatPeople)[0].track, 'scholar');
+  assert.equal(s.talent.p.pool.includes(chosen.serial), false);
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(Object.keys(s.greatPeople).length, 1);
 });
