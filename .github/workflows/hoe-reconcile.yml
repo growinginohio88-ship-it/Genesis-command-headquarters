@@ -1,0 +1,63 @@
+name: Honor of Empires — branch reconciliation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hoe-reconcile.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reconcile actual Git trees without overwriting conflicts
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/reconcile-report
+          git checkout -b reconcile/hoe-complete
+          for target in work/hoe-final-integration 73588f4ac38bc98c4250fac144c2ccab0ebea5b8 aaa-production-refinement fa77464e737ff1f55866555940296d2aa600efa2; do
+            if git rev-parse "origin/$target" >/dev/null 2>&1; then ref="origin/$target"; else ref="$target"; fi
+            label=$(echo "$target" | tr / _)
+            git rev-parse "$ref" >> /tmp/reconcile-report/revisions.txt
+            git merge-tree --write-tree HEAD "$ref" > "/tmp/reconcile-report/$label.merge-tree.txt" || true
+            git diff --stat "$(git merge-base HEAD "$ref")" "$ref" > "/tmp/reconcile-report/$label.diffstat.txt"
+            # Older review branches are inspected, not imported over production.
+            case "$target" in aaa-production-refinement|fa77464*) continue;; esac
+            if git merge --no-ff --no-commit "$ref"; then
+              git commit -m "Integrate verified branch $target"
+            else
+              git diff --name-only --diff-filter=U > "/tmp/reconcile-report/$label.conflicts.txt"
+              while IFS= read -r p; do
+                mkdir -p "/tmp/reconcile-report/$label/$(dirname "$p")"
+                for stage in 1 2 3; do
+                  git show ":$stage:$p" > "/tmp/reconcile-report/$label/$p.stage$stage" 2>/dev/null || true
+                done
+                if [ -f "$p" ]; then cp "$p" "/tmp/reconcile-report/$label/$p.conflict"; fi
+              done < "/tmp/reconcile-report/$label.conflicts.txt"
+              # Preserve the canonical tester entry, not the prototype's duplicate entry.
+              while IFS= read -r p; do
+                case "$p" in
+                  honor-of-empires/web/battle-lab.html|honor-of-empires/web/src/lab/battle_lab_model.js|honor-of-empires/web/src/lab/battle_lab_results.js|honor-of-empires/web/src/lab/battle_lab_ui.js)
+                    git checkout --ours -- "$p"; git add "$p";;
+                esac
+              done < "/tmp/reconcile-report/$label.conflicts.txt"
+              # Never mark unresolved semantic conflicts as accepted. Keep them in an explicit review-only branch.
+              git diff --name-only --diff-filter=U > "/tmp/reconcile-report/$label.remaining.txt"
+              while IFS= read -r p; do
+                if [ -f "$p" ]; then git add -- "$p"; else git rm -- "$p"; fi
+              done < "/tmp/reconcile-report/$label.remaining.txt"
+              git commit -m "REVIEW ONLY: integrate $target with unresolved conflict markers for manual reconciliation"
+            fi
+          done
+          git push origin HEAD:refs/heads/reconcile/hoe-complete
+          git rev-parse HEAD > /tmp/reconcile-report/candidate.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hoe-reconciliation-report
+          path: /tmp/reconcile-report/
