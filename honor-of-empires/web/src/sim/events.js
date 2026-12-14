@@ -12,6 +12,7 @@ import { pairKey } from './util.js';
 import { validateOrder, applyOrder, orderCost, pay } from './orders.js';
 import { canForgeClaim, startForge, forgeCost } from './claims.js';
 import { terr } from './world.js';
+import { canGainGreatPerson, listCandidates, recruitCandidate, recruitCost } from './great_people.js';
 
 export function ensureHistEvents(state) {
   if (!state.histEvents) state.histEvents = { pending: {}, seen: [], lastTurn: {}, activeMods: {} };
@@ -62,6 +63,14 @@ function borderClaimTarget(state, civId) {
 
 function governmentOrder(civId, govId) { return { type: 'set_government', civId, govId }; }
 
+// Recruit only from the real realm's eligible candidate pool. Do not manufacture
+// legendary identities or bypass the shared active-person cap.
+function eventCandidate(state, civId, track) {
+  if (!state.talent?.[civId]?.pool?.length || !canGainGreatPerson(state, civId)) return null;
+  return listCandidates(state, civId).filter(c => c.track === track && (!c.legendId || !state.recruitedLegendIds?.[c.legendId]))
+    .sort((a,b) => Number(b.historical)-Number(a.historical) || b.tier-a.tier || a.serial-b.serial)[0] || null;
+}
+
 /** Why a choice cannot be taken right now, or null when it can. */
 export function choiceLockReason(state, civId, choice, enforceCosts = false, targetId = state.histEvents?.pending?.[civId]?.targetId) {
   const req = choice?.requires || {};
@@ -77,6 +86,12 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
     const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
     if (!target?.alive || target.isPlayer || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
     if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
+  }
+  if (choice?.recruitTrack) {
+    const candidate = eventCandidate(state, civId, choice.recruitTrack);
+    if (!candidate) return 'Needs an eligible candidate and an open Great Person slot';
+    const cost = recruitCost(state, civId, candidate.serial);
+    if ((r.influence || 0) < cost) return `Needs ${cost} influence`;
   }
   if (choice?.government) {
     const result = validateOrder(governmentOrder(civId, choice.government), state, []);
@@ -117,7 +132,7 @@ function pendingView(state, civId, ev, chainId, turn, targetId = null) {
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
-      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
@@ -285,6 +300,15 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   const r = state.resources[civId];
   const civ = state.civilizations[civId];
   const inst = ch.instant || {};
+  if (ch.recruitTrack) {
+    const candidate = eventCandidate(state, civId, ch.recruitTrack);
+    if (!candidate) return false;
+    const cost = recruitCost(state, civId, candidate.serial);
+    const person = recruitCandidate(state, civId, candidate.serial);
+    if (!person) return false;
+    pay(state, civId, { influence: cost });
+    addNews?.({ kind: 'greatperson', text: `${person.name} enters the service of ${civ.displayName}.`, civIds: [civId], importance: 2, public: true });
+  }
   if (r) {
     if (inst.gold) r.gold = Math.max(0, (r.gold || 0) + inst.gold);
     if (inst.food) r.food = Math.max(0, (r.food || 0) + inst.food);
@@ -393,6 +417,7 @@ function advanceAiHistoricalEvents(state, addNews) {
         + (effects.tradePct || 0) * (arch === 'economic' ? 1.4 : 0.4)
         + (effects.attackPct || 0) * (arch === 'militaristic' ? 1.2 : 0.3)
         + (ch.grantTech ? (arch === 'scientific' ? 30 : 12) : 0)
+        + (ch.recruitTrack ? 18 : 0)
         + (ch.diplomacy?.alliance ? (arch === 'diplomatic' ? 40 : 8) : 0);
     };
     affordable.sort((a,b) => score(b.ch)-score(a.ch) || a.i-b.i);
