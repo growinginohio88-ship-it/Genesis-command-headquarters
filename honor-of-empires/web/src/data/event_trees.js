@@ -690,6 +690,56 @@ export const EVENT_TREES = [
       ],
     },
   ]),
+
+  ...tree('tree_constitution', 'A Charter for the Realm', 'iron', [
+    {
+      id: 'tree_charter_assembly', minTurn: 12, weight: 2, reqTech: 'statecraft',
+      title: 'The Assembly Demands a Charter', subtitle: 'Who Shall Govern?',
+      text: 'Merchants, soldiers and landowners petition for a written constitution. Some favor a republic, others a hereditary crown.',
+      history: 'Classical republics and monarchies developed different ways to distribute political authority.',
+      whatIf: 'Could your realm achieve stability by sharing power?',
+      choices: [
+        { label: 'Establish a Republic', note: 'Costs {cost} influence. Adopts the Republic government with its normal transition penalties.', government: 'republic', setFlags: ['charter_republic'], next: 'tree_charter_settlement', delay: 6 },
+        { label: 'Establish a Monarchy', note: 'Costs {cost} influence. Adopts Monarchy with its normal transition penalties.', government: 'monarchy', setFlags: ['charter_monarchy'], next: 'tree_charter_settlement', delay: 6 },
+        { label: 'Keep the Present Government', note: '+5 stability. No change of constitution.', instant: { stability: 5 }, next: 'tree_charter_settlement', delay: 6 },
+      ],
+    },
+    {
+      id: 'tree_charter_settlement', chainOnly: true,
+      title: 'A Settlement with the Estates', subtitle: 'A Realm United',
+      text: 'The estates ask for reassurance that their rights and obligations will survive the political settlement.',
+      history: 'Ancient political settlements often depended on bargains among powerful groups.',
+      whatIf: 'Can a written settlement prevent renewed unrest?',
+      choices: [
+        { label: 'Fund Public Works', note: 'Costs 45 gold. +7 stability and +10% food for 15 turns.', instant: { gold: -45, stability: 7 }, mod: { turns: 15, effects: { foodPct: 10 } } },
+        { label: 'Convene the Estates', note: '+15 influence and +3 stability.', instant: { influence: 15, stability: 3 } },
+      ],
+    },
+  ]),
+  ...tree('tree_frontier_claim', 'The Disputed Frontier', 'iron', [
+    {
+      id: 'tree_frontier_petition', minTurn: 12, weight: 2, reqTech: 'code_of_laws', condition: 'claim_border',
+      title: 'The Frontier Petition', subtitle: 'A Disputed Province',
+      text: 'Officials present a petition concerning {partner}, an adjacent province under another realm. They ask the chancery to prepare a formal claim.',
+      history: 'Border disputes and competing claims to land were common among ancient states.',
+      whatIf: 'Would you settle the dispute through diplomacy or pursue a legal claim?',
+      choices: [
+        { label: 'Prepare the Claim', note: 'Costs {cost} influence. Starts normal claim fabrication on {partner}; the holder resents it.', forgeClaim: true, setFlags: ['frontier_claim_started'], next: 'tree_frontier_council', delay: 5 },
+        { label: 'Respect the Border', note: '+5 stability. No territorial claim.', instant: { stability: 5 }, next: 'tree_frontier_council', delay: 5 },
+      ],
+    },
+    {
+      id: 'tree_frontier_council', chainOnly: true,
+      title: 'The Frontier Council', subtitle: 'Trade or Tension',
+      text: 'The border communities ask for a clear policy. The council weighs commercial exchange against the need to maintain defenses.',
+      history: 'Trade and military preparations frequently coexisted along the borders of rival states.',
+      whatIf: 'Can prosperity reduce pressure for conflict?',
+      choices: [
+        { label: 'Support Border Markets', note: '+12% trade for 15 turns.', mod: { turns: 15, effects: { tradePct: 12 } } },
+        { label: 'Support Local Defenses', note: 'Costs 25 gold. +12% defense for 15 turns.', instant: { gold: -25 }, mod: { turns: 15, effects: { defensePct: 12 } } },
+      ],
+    },
+  ]),
 ];
 
 /** Tree metadata for menus and the chronicle: id → { name, era, roots, nodes }. */
