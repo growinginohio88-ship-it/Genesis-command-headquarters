@@ -5,6 +5,9 @@ import { EVENT_TREES, EVENT_TREE_INDEX } from '../honor-of-empires/web/src/data/
 import { EVENT_BY_ID } from '../honor-of-empires/web/src/data/events.js';
 import { advanceHistoricalEvents, applyEventChoice, choiceLockReason, eventFlags, eventTreeChronicle } from '../honor-of-empires/web/src/sim/events.js';
 import { ERAS } from '../honor-of-empires/web/src/data/rules.js';
+import { MAP, terr } from '../honor-of-empires/web/src/sim/world.js';
+import { claimsTurn, claimOn, forgeCost } from '../honor-of-empires/web/src/sim/claims.js';
+import { orderCost } from '../honor-of-empires/web/src/sim/orders.js';
 
 function state(eraId, turn = 30, res = {}) {
   return {
@@ -59,7 +62,7 @@ test('the historical WW1 path leads into Munich; a generous peace leads to a wor
   const hist = state('industrial');
   play(hist, 'tree_greatwar_sarajevo', historical);
   assert.ok(eventFlags(hist, 'p').versailles_harsh != null);
-  hist.civilizations.p.eraId = 'modern';
+  hist.civilizations.p.eraId = 'industrial';
   hist.histEvents.lastTurn = {};
   advanceHistoricalEvents(hist, seq(0, 0.999), null);
   const modernRoots = Object.values(EVENT_TREE_INDEX).find(t => t.id === 'tree_ww2').roots;
@@ -70,7 +73,7 @@ test('the historical WW1 path leads into Munich; a generous peace leads to a wor
   const alt = state('industrial');
   play(alt, 'tree_greatwar_sarajevo', ev => ev.id === 'tree_greatwar_peace' ? 1 : historical(ev));
   assert.ok(eventFlags(alt, 'p').versailles_lenient != null);
-  alt.civilizations.p.eraId = 'modern';
+  alt.civilizations.p.eraId = 'industrial';
   alt.histEvents.lastTurn = {};
   advanceHistoricalEvents(alt, seq(0, 0.999), null);
   assert.equal(alt.histEvents.pending.p.id, 'tree_ww2_republic');
@@ -87,22 +90,22 @@ test('locked choices explain themselves and cannot be chosen', () => {
   assert.equal(applyEventChoice(s, 'p', sea.id, 0, null), true);
 });
 
-test('the full WW2 tree can run from Munich to the missile crisis and records divergences', () => {
-  const s = state('modern');
+test('the Industrial WW2 tree can run from Munich to the bomb and records divergences', () => {
+  const s = state('industrial');
   const visited = play(s, 'tree_ww2_munich', historical);
-  assert.deepEqual(visited, ['tree_ww2_munich', 'tree_ww2_sides', 'tree_ww2_uranium', 'tree_ww2_bomb', 'tree_ww2_cuba']);
+  assert.deepEqual(visited, ['tree_ww2_munich', 'tree_ww2_sides', 'tree_ww2_uranium', 'tree_ww2_bomb']);
   const [chron] = eventTreeChronicle(s, 'p');
-  assert.equal(chron.steps.length, 5);
+  assert.equal(chron.steps.length, 4);
   assert.equal(chron.divergences, 0);
 
-  const coup = state('modern');
+  const coup = state('industrial');
   const path = play(coup, 'tree_ww2_munich', ev => ev.id === 'tree_ww2_munich' ? 1 : 0);
   assert.deepEqual(path, ['tree_ww2_munich', 'tree_ww2_plot', 'tree_ww2_coup']);
   assert.ok(eventFlags(coup, 'p').no_ww2 != null);
 });
 
 test('a tree opens only once per realm', () => {
-  const s = state('modern');
+  const s = state('industrial');
   play(s, 'tree_ww2_munich', historical);
   s.histEvents.lastTurn = {};
   s.histEvents.seen = s.histEvents.seen.filter(id => id !== 'tree_ww2_munich');
@@ -234,4 +237,54 @@ test('AI resolves local trees independently, without consuming the player event'
   assert.equal(s.histEvents.paths.q.tree_records.length, 1);
   assert.ok(news.some(n => n.public && n.eventId === 'tree_records_tablets' && n.eventStage === 'resolved'));
   assert.equal(s.histEvents.paths.p, undefined);
+});
+
+
+test('Modern starts do not replay Munich; conditional postwar branches preserve alternate outcomes', () => {
+  const s = state('modern');
+  advanceHistoricalEvents(s, seq(0, 0.999), null);
+  assert.equal(s.histEvents.pending.p.id, 'tree_modern_reconstruction');
+  const historicalPath = play(s, 'tree_modern_reconstruction', historical);
+  assert.deepEqual(historicalPath, ['tree_modern_reconstruction', 'tree_modern_rivalry', 'tree_ww2_cuba']);
+  const alt = state('modern');
+  alt.histEvents.flags = { p: { no_ww2: 22 } };
+  advanceHistoricalEvents(alt, seq(0, 0.999), null);
+  assert.equal(alt.histEvents.pending.p.id, 'tree_modern_peace');
+  assert.deepEqual(play(alt, 'tree_modern_peace', historical), ['tree_modern_peace', 'tree_modern_rivalry']);
+});
+
+test('constitutional event uses normal government cost, technology and stability transition', () => {
+  const s = state('iron', 30);
+  s.civilizations.p.government = 'tribal_council';
+  s.territories = {};
+  const ev = EVENT_BY_ID.tree_charter_assembly;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  s.research.p.known.push('statecraft');
+  const cost = orderCost(s, { type: 'set_government', civId: 'p', govId: 'republic' }).influence;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.civilizations.p.government, 'republic');
+  assert.equal(s.resources.p.influence, 200 - cost);
+  assert.equal(s.civilizations.p.stability, 50);
+  assert.equal(s.civilizations.p.lastGovernmentChangeTurn, 30);
+});
+
+test('frontier event starts the normal claim process, with real cost and delay', () => {
+  const s = state('iron', 30);
+  const tid = MAP.ids.find(id => terr(id)?.adj?.length);
+  const neighbor = terr(tid).adj[0];
+  s.territories = { [tid]: { id: tid, owner: 'p' }, [neighbor]: { id: neighbor, owner: 'q' } };
+  s.civilizations.q = { id: 'q', alive: true, displayName: 'Rival', eraId: 'iron' };
+  s.diplomacy['p|q'] = { status: 'peace', opinion: 0 };
+  s.research.p.known.push('code_of_laws');
+  const ev = EVENT_BY_ID.tree_frontier_petition;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, targetId: neighbor, targetOwner: 'q', choices: ev.choices };
+  const cost = forgeCost(s, 'p').influence;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.resources.p.influence, 200 - cost);
+  assert.equal(s.claimForge.p.tid, neighbor);
+  assert.equal(s.claims?.p?.[neighbor], undefined);
+  s.turn = s.claimForge.p.done;
+  claimsTurn(s, null);
+  assert.equal(claimOn(s, 'p', neighbor)?.kind, 'forged');
 });
