@@ -410,3 +410,30 @@ test('new science fiction roots and legacy first contact require researched capa
     assert.ok(EVENT_BY_ID[id].reqTech,id);
   }
 });
+
+
+test('historical variety expansion has five new trees in every historical era and no resource dead ends', () => {
+  const roots = EVENT_TREES.filter(n=>n.id.startsWith('tree_h_') && !n.chainOnly);
+  for(const era of ERAS.filter(e=>e.id!=='future')) assert.equal(roots.filter(n=>n.era===era.id).length,5,era.id);
+  const newNodes=EVENT_TREES.filter(n=>n.id.startsWith('tree_h_'));
+  assert.equal(newNodes.length,77);
+  for(const n of newNodes) {
+    const s=state(n.era,60,{gold:0,food:0,stone:0,influence:0});
+    assert.ok(n.choices.length>=2 && n.choices.length<=3,n.id);
+    assert.ok(n.choices.some(c=>!choiceLockReason(s,'p',c,true)),n.id+' no affordable path');
+  }
+});
+test('Ancient trade tradition survives the era change and unlocks a Bronze choice', () => {
+  const s=state('ancient',30);
+  const path=play(s,'tree_h_obsidian_start',()=>0);
+  assert.deepEqual(path,['tree_h_obsidian_start','tree_h_obsidian_special']);
+  assert.ok(eventFlags(s,'p').ancient_trade_tradition!=null);
+  const saved=JSON.parse(JSON.stringify(s));saved.civilizations.p.eraId='bronze';
+  const node=EVENT_BY_ID.tree_h_tin_outcome;
+  const i=node.choices.findIndex(c=>c.requires?.flags?.includes('ancient_trade_tradition'));
+  assert.ok(i>=0);
+  saved.histEvents.pending.p={id:node.id,chainId:'tree_h_tin_start',choices:node.choices};
+  assert.equal(applyEventChoice(saved,'p',node.id,i,null),true);
+  const fresh=state('bronze',60);fresh.histEvents.pending.p={id:node.id,chainId:'tree_h_tin_start',choices:node.choices};
+  assert.equal(applyEventChoice(fresh,'p',node.id,i,null),false);
+});
