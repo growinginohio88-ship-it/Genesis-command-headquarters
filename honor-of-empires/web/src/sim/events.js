@@ -7,6 +7,8 @@ import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
 import { wondersOf } from './wonders.js';
 import { canLearn, learnTech } from './tech.js';
 import { TECH_BY_ID } from '../data/rules.js';
+import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
+import { pairKey } from './util.js';
 
 export function ensureHistEvents(state) {
   if (!state.histEvents) state.histEvents = { pending: {}, seen: [], lastTurn: {}, activeMods: {} };
@@ -34,8 +36,17 @@ function flagsMatch(flags, cond = {}) {
   return true;
 }
 
+// Only existing, peaceful, independent AI contacts qualify. Never auto-enlist the player.
+function treatyPartner(state, civId) {
+  return Object.keys(state.civilizations || {}).filter(id => {
+    const c = state.civilizations[id];
+    const rel = state.diplomacy?.[pairKey(civId, id)];
+    return id !== civId && id !== state.playerCivilizationId && c.alive && !c.isTribe && !c.isPlayer && rel?.status === 'peace' && !rel.overlord;
+  }).sort((a, b) => opinionOf(state, civId, b) - opinionOf(state, civId, a) || a.localeCompare(b))[0] || null;
+}
+
 /** Why a choice cannot be taken right now, or null when it can. */
-export function choiceLockReason(state, civId, choice, enforceCosts = false) {
+export function choiceLockReason(state, civId, choice, enforceCosts = false, targetId = state.histEvents?.pending?.[civId]?.targetId) {
   const req = choice?.requires || {};
   const r = state.resources?.[civId] || {};
   if (!flagsMatch(eventFlags(state, civId), req)) return req.lockedNote || 'Needs an earlier decision';
@@ -44,6 +55,12 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false) {
   if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
   if (req.buildingWonder && !isBuildingWonder(state, civId)) return 'Needs a wonder under construction';
+  if (choice?.diplomacy) {
+    const target = state.civilizations?.[targetId];
+    const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
+    if (!target?.alive || target.isPlayer || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
+    if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
+  }
   if (choice?.grantTech) {
     const tech = TECH_BY_ID[choice.grantTech];
     // Story rewards must use the normal unlock rules and cannot skip an era.
@@ -62,13 +79,14 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false) {
   return null;
 }
 
-function pendingView(state, civId, ev, chainId, turn) {
+function pendingView(state, civId, ev, chainId, turn, targetId = null) {
+  const targetName = state.civilizations?.[targetId]?.displayName || 'the other realm';
   return {
-    id: ev.id, chainId, turn, title: ev.title, subtitle: ev.subtitle, text: ev.text,
+    id: ev.id, chainId, turn, ...(targetId ? { targetId } : {}), title: ev.title, subtitle: ev.subtitle, text: ev.text.replaceAll('{partner}', targetName),
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
-      const locked = choiceLockReason(state, civId, c, !!ev.tree);
-      return { label: c.label, note: c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
+      return { label: c.label, note: c.note.replaceAll('{partner}', targetName), ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
@@ -129,6 +147,7 @@ function isInDebt(state, civId) {
 
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
+  if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
   if (event.condition === 'stability_low') return (civ.stability ?? 60) < 40;
   if (event.condition === 'faith_divided') return hasDividedFaith(state, civId);
   if (event.condition === 'spy_exposed') return hasSpyExposure(state, civId);
@@ -141,6 +160,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const mode = state.settings?.eventsMode || 'Standard';
   if (mode === 'Off') return;
   const E = ensureHistEvents(state);
+  advanceAiHistoricalEvents(state, addNews);
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
   if (!civ?.alive) return;
@@ -162,7 +182,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   if (E.pending[pid]) {
     const pending = E.pending[pid];
     const ev = EVENT_BY_ID[pending.id];
-    if (ev?.tree) E.pending[pid] = pendingView(state, pid, ev, pending.chainId, pending.turn);
+    if (ev?.tree) E.pending[pid] = pendingView(state, pid, ev, pending.chainId, pending.turn, pending.targetId);
     return;
   }
 
@@ -207,7 +227,7 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const total = candidates.reduce((n, ev) => n + (ev.weight || 1), 0);
   let roll = rng() * total, pick = candidates[candidates.length - 1];
   for (const ev of candidates) { roll -= ev.weight || 1; if (roll < 0) { pick = ev; break; } }
-  E.pending[pid] = pendingView(state, pid, pick, pick.id, state.turn + 1);
+  E.pending[pid] = pendingView(state, pid, pick, pick.id, state.turn + 1, pick.condition === 'treaty_partner' ? treatyPartner(state, pid) : null);
   E.lastTurn[pid] = state.turn;
   if (addNews) addNews({ kind: 'event', text: `Historical Event: ${pick.title} — ${pick.subtitle}.`, civIds: [pid], importance: 2, eventId: pick.id, eventTitle: pick.title, eventSubtitle: pick.subtitle, eventStage: 'triggered' });
 }
@@ -243,6 +263,15 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     civ.eventStability = Math.max(-25, Math.min(25, (civ.eventStability || 0) + inst.stability));
   }
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
+  if (ch.diplomacy) {
+    const target = pend.targetId;
+    const rel = state.diplomacy[pairKey(civId, target)];
+    if (ch.diplomacy.opinion) mutualOpinion(state, civId, target, 'agreement', ch.diplomacy.opinion);
+    if (ch.diplomacy.alliance) {
+      rel.status = 'alliance'; rel.since = state.turn;
+      addNews?.({ kind: 'diplomacy', text: `${civ.displayName} and ${state.civilizations[target].displayName} form an alliance.`, civIds: [civId, target], importance: 2, public: true });
+    }
+  }
   if (inst.wonderBoost && state.wonders?.inProgress) {
     for (const list of Object.values(state.wonders.inProgress)) {
       for (const x of list) {
@@ -271,14 +300,14 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     const next = EVENT_BY_ID[nextId];
     if (next) {
       E.followUps ??= [];
-      E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + ((branch?.delay ?? ch.delay) || 1), chainId: pend.chainId || eventId });
+      E.followUps.push({ civId, eventId: next.id, dueTurn: state.turn + ((branch?.delay ?? ch.delay) || 1), chainId: pend.chainId || eventId, ...(pend.targetId ? { targetId: pend.targetId } : {}) });
     }
   }
-  if (!E.seen.includes(ev.id)) E.seen.push(ev.id);
+  if (civId === state.playerCivilizationId && !E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
     const turnTag = ev.tree ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
-    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
+    addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, ...(civId !== state.playerCivilizationId ? { public: true } : {}), eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
   }
   return true;
 }
@@ -295,7 +324,52 @@ function advanceFollowUps(state, civId, addNews) {
   const [f] = list.splice(idx, 1);
   const ev = EVENT_BY_ID[f.eventId];
   if (!ev) return;
-  E.pending[civId] = pendingView(state, civId, ev, f.chainId, state.turn);
+  E.pending[civId] = pendingView(state, civId, ev, f.chainId, state.turn, f.targetId);
   E.lastTurn[civId]=state.turn;
   addNews?.({kind:'event',text:`Historical Event: ${ev.title} — ${ev.subtitle}.`,civIds:[civId],importance:2,eventId:ev.id,eventTitle:ev.title,eventSubtitle:ev.subtitle,eventStage:'triggered'});
+}
+
+/** Realm-local trees only. Deterministic staggered schedule, at most one new AI tree per turn.
+ * Global war and space narratives remain player-only until shared world participants exist. */
+function advanceAiHistoricalEvents(state, addNews) {
+  const E = ensureHistEvents(state);
+  const ids = Object.keys(state.civilizations || {}).sort().filter(id => {
+    const c = state.civilizations[id];
+    return id !== state.playerCivilizationId && c.alive && !c.isPlayer && !c.isTribe && state.resources?.[id];
+  });
+  for (const id of ids) {
+    advanceFollowUps(state, id, addNews);
+    const pending = E.pending[id];
+    if (!pending) continue;
+    const ev = EVENT_BY_ID[pending.id];
+    if (!ev?.aiLocal) continue;
+    const civ = state.civilizations[id];
+    const affordable = ev.choices.map((ch, i) => ({ ch, i })).filter(({ ch }) => !choiceLockReason(state, id, ch, true));
+    // Prefer survival in unstable states, otherwise the realm's existing archetype.
+    const score = ch => {
+      const effects = ch.mod?.effects || {};
+      const inst = ch.instant || {};
+      const arch = civ.aiArchetype;
+      return (inst.stability || 0) * ((civ.stability ?? 60) < 40 ? 4 : 1)
+        + (inst.gold || 0) / 15 + (inst.influence || 0) / 12
+        + (effects.researchPct || 0) * (arch === 'scientific' ? 1.5 : 0.4)
+        + (effects.tradePct || 0) * (arch === 'economic' ? 1.4 : 0.4)
+        + (effects.attackPct || 0) * (arch === 'militaristic' ? 1.2 : 0.3)
+        + (ch.grantTech ? (arch === 'scientific' ? 30 : 12) : 0)
+        + (ch.diplomacy?.alliance ? (arch === 'diplomatic' ? 40 : 8) : 0);
+    };
+    affordable.sort((a,b) => score(b.ch)-score(a.ch) || a.i-b.i);
+    if (affordable.length) applyEventChoice(state, id, ev.id, affordable[0].i, addNews);
+  }
+  if (!ids.length || state.turn < 12 || state.turn % 4 !== 0) return;
+  const id = ids[Math.floor(state.turn / 4) % ids.length];
+  if (E.pending[id] || E.followUps.some(f => f.civId === id) || state.turn - (E.lastTurn[id] ?? -99) < 20) return;
+  const civ = state.civilizations[id];
+  const known = state.research?.[id]?.known || [];
+  const root = HISTORICAL_EVENTS.find(ev => ev.aiLocal && !ev.chainOnly && ev.era === civ.eraId
+    && (!ev.minTurn || state.turn >= ev.minTurn) && (!ev.reqTech || known.includes(ev.reqTech))
+    && conditionMatches(state,id,ev) && rootAllowedByFlags(state,id,ev));
+  if (!root) return;
+  E.pending[id] = pendingView(state,id,root,root.id,state.turn,root.condition === 'treaty_partner' ? treatyPartner(state,id) : null);
+  E.lastTurn[id] = state.turn;
 }
