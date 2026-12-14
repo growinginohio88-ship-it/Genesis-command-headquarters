@@ -118,3 +118,43 @@ test('tree events fall back to their era banner until illustrated', async () => 
   const { eraBannerArt } = await import('../honor-of-empires/web/src/ui/art.js');
   for (const n of EVENT_TREES) assert.equal(eventStillSrc(n.id, 'ancient'), eraBannerArt(n.era));
 });
+
+
+test('tree purchases require full resources and cannot be repeated', () => {
+  const s = state('ancient', 30, { food: 0 });
+  const ev = EVENT_BY_ID.tree_horse_riders;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+  assert.equal(s.resources.p.food, 0);
+  assert.equal(eventFlags(s, 'p').horse_trade, undefined);
+  s.resources.p.food = 30;
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
+  assert.equal(s.resources.p.food, 0);
+  assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), false);
+});
+
+test('reserved turning point bypasses unlucky rolls but respects Off and pending events', () => {
+  const s = state('bronze', 30);
+  advanceHistoricalEvents(s, () => 0.99, null);
+  assert.equal(s.histEvents.pending.p, undefined);
+  s.turn = 38;
+  s.settings.eventsMode = 'Off';
+  advanceHistoricalEvents(s, () => 0.99, null);
+  assert.equal(s.histEvents.pending.p, undefined);
+  s.settings.eventsMode = 'Rich';
+  s.histEvents.lastTurn.p = 37;
+  advanceHistoricalEvents(s, () => 0.99, null);
+  assert.equal(s.histEvents.pending.p.id, 'tree_kadesh_battle');
+  assert.equal(applyEventChoice(s, 'p', 'tree_kadesh_battle', 0, null), true);
+  assert.equal(s.histEvents.turningPoints.p.bronze, 38);
+  s.turn = 39;
+  advanceHistoricalEvents(s, () => 0.99, null);
+  assert.equal(s.histEvents.pending.p, undefined);
+});
+
+test('every tree node has at least one affordable unconditional route at zero resources', () => {
+  for (const ev of EVENT_TREES) {
+    const s = state(ev.era, 30, { gold: 0, food: 0, stone: 0, influence: 0 });
+    assert.ok(ev.choices.some(c => !c.requires && !choiceLockReason(s, 'p', c, true)), ev.id);
+  }
+});
