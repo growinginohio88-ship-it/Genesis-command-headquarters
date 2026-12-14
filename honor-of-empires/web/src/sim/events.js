@@ -257,6 +257,10 @@ export function eventEffects(state, civId) {
       if (typeof v === 'number') out[k] = (out[k] || 0) + v;
     }
   }
+  // Overlapping stories can reward a realm, but cannot indefinitely multiply its economy or armies.
+  for (const key of ['attackPct','defensePct','navalPct','goldPct','foodPct','tradePct','researchPct']) {
+    if (Object.hasOwn(out,key)) out[key] = Math.max(-50,Math.min(60,out[key]));
+  }
   return out;
 }
 
