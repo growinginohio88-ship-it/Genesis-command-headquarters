@@ -1,3 +1,4 @@
+# Revalidate the current monorepo head for CEO APK delivery; no game-source changes.
 name: Honor of Empires — canonical Beta
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
