@@ -7,6 +7,7 @@ import { HISTORICAL_EVENTS, EVENT_BY_ID } from '../data/events.js';
 import { wondersOf } from './wonders.js';
 import { canLearn, learnTech } from './tech.js';
 import { TECH_BY_ID } from '../data/rules.js';
+import { SPACE_BODY_BY_ID } from '../data/future.js';
 import { allianceEligibility, mutualOpinion, opinionOf } from './opinion.js';
 import { pairKey } from './util.js';
 import { validateOrder, applyOrder, orderCost, pay } from './orders.js';
@@ -115,6 +116,19 @@ function borderClaimTarget(state, civId) {
 }
 
 function governmentOrder(civId, govId) { return { type: 'set_government', civId, govId }; }
+function hasEventColony(state, civId, body) {
+  return (state.space?.[civId]?.colonies || []).some(c => c.arriveTurn <= state.turn &&
+    (body === 'interstellar' ? SPACE_BODY_BY_ID[c.body]?.interstellar : c.body === body));
+}
+function futureEventOrder(civId, action) {
+  // Only non-hostile production and safety projects may be offered by story cards.
+  if (!action || !['fortify_colony','build_megaproject','sponsor_treaty'].includes(action.type)) return null;
+  return { ...action, civId };
+}
+function futureEventCostText(state, civId, action) {
+  const o = futureEventOrder(civId, action);
+  return o ? Object.entries(orderCost(state,o)).filter(([,v])=>v>0).map(([k,v])=>`${v} ${k}`).join(', ') : '—';
+}
 
 // Recruit only from the real realm's eligible candidate pool. Do not manufacture
 // legendary identities or bypass the shared active-person cap.
@@ -131,6 +145,7 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
   if (!flagsMatch(eventFlags(state, civId), req)) return req.lockedNote || 'Needs an earlier decision';
   if (req.minGold && (r.gold || 0) < req.minGold) return `Needs ${req.minGold} gold`;
   if (req.minInfluence && (r.influence || 0) < req.minInfluence) return `Needs ${req.minInfluence} influence`;
+  if (req.colony && !hasEventColony(state,civId,req.colony)) return 'Requires an arrived colony at this destination';
   if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
   if (req.worldConflict && !state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId))) return 'Requires an active multi-nation conflict';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
@@ -140,6 +155,12 @@ export function choiceLockReason(state, civId, choice, enforceCosts = false, tar
     const rel = targetId && state.diplomacy?.[pairKey(civId, targetId)];
     if (!target?.alive || target.isPlayer || targetId === state.playerCivilizationId || rel?.status !== 'peace' || rel.overlord) return 'Needs a living peaceful partner';
     if (choice.diplomacy.alliance && allianceEligibility(state, targetId, civId) !== true) return 'Your partner is not ready for an alliance';
+  }
+  if (choice?.futureOrder) {
+    const o = futureEventOrder(civId, choice.futureOrder);
+    if (!o) return 'Unknown future project';
+    const result = validateOrder(o,state,[]);
+    if (result !== true) return result;
   }
   if (choice?.recruitTrack) {
     const candidate = eventCandidate(state, civId, choice.recruitTrack);
@@ -186,7 +207,7 @@ function pendingView(state, civId, ev, chainId, turn, targetId = null) {
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
       const locked = choiceLockReason(state, civId, c, !!ev.tree, targetId);
-      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
+      return { label: c.label, note: typeof c.note === 'string' ? c.note.replaceAll('{projectCost}', c.futureOrder ? futureEventCostText(state,civId,c.futureOrder) : '—').replaceAll('{partner}', targetName).replaceAll('{cost}', String(c.government ? (orderCost(state, governmentOrder(civId, c.government)).influence || 0) : c.forgeClaim ? forgeCost(state, civId).influence : c.recruitTrack ? (eventCandidate(state, civId, c.recruitTrack) ? recruitCost(state, civId, eventCandidate(state, civId, c.recruitTrack).serial) : '—') : 0)) : c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
 }
@@ -247,6 +268,7 @@ function isInDebt(state, civId) {
 
 function conditionMatches(state, civId, event) {
   const civ = state.civilizations[civId];
+  if (event.reqColony && !hasEventColony(state,civId,event.reqColony)) return false;
   if (event.condition === 'world_conflict') return !!state.histEvents?.worldConflicts?.active?.some(x => x.participants.includes(civId));
   if (event.condition === 'claim_border') return !!borderClaimTarget(state, civId);
   if (event.condition === 'treaty_partner') return !!treatyPartner(state, civId);
@@ -376,6 +398,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   }
   if (ch.grantTech) learnTech(state, civId, ch.grantTech, addNews);
   if (ch.government) applyOrder(state, governmentOrder(civId, ch.government), { news: addNews || (() => {}) });
+  if (ch.futureOrder) applyOrder(state, futureEventOrder(civId, ch.futureOrder), { news: addNews || (() => {}) });
   if (ch.forgeClaim) {
     pay(state, civId, forgeCost(state, civId));
     startForge(state, civId, pend.targetId, addNews);
