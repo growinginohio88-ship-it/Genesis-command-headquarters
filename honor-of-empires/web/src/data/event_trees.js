@@ -375,13 +375,14 @@ export const EVENT_TREES = [
   ]),
 
   // ───────────────────────────── MODERN (WW2 → Cold War) ─────────────────────────────
-  ...tree('tree_ww2', 'The Second World War', 'modern', [
+  ...tree('tree_ww2', 'The Second World War', 'industrial', [
     {
       id: 'tree_ww2_munich', minTurn: 4, weight: 3,
+      requiresFlags: ['versailles_harsh'],
       blockFlags: ['versailles_lenient', 'league_strong', 'no_great_war'],
       title: 'Peace for Our Time?', subtitle: 'The Munich Crisis',
       text: 'A dictator who rose on the anger of a harsh peace demands a border region of a small democracy. He swears it is his last demand.',
-      history: 'At Munich in 1938 Britain and France let Germany take the Sudetenland. Six months later Germany took the rest of Czechoslovakia.',
+      history: 'At Munich in 1938 Britain and France let Germany take the Sudetenland. Six months later Germany occupied the Czech lands; Slovakia became a separate state.',
       whatIf: 'What if the democracies had said no at Munich?',
       choices: [
         { label: 'Sign the Agreement', note: '+6 stability now, war later', historical: true, instant: { stability: 6 }, setFlags: ['appeased'], next: 'tree_ww2_sides', delay: 3 },
@@ -393,7 +394,7 @@ export const EVENT_TREES = [
       id: 'tree_ww2_republic', minTurn: 4, weight: 3,
       requiresAnyFlags: ['versailles_lenient', 'league_strong', 'no_great_war'],
       title: 'The Republic Endures', subtitle: 'A Different 1930s',
-      text: 'Because of the peace you wrote a generation ago, there is no dictator on the march. Instead a stock-market crash is spreading hunger across the world.',
+      text: 'In this alternate timeline, your earlier peace helped keep the republic in power. Now a severe economic crash is spreading hardship.',
       history: 'In our history the Great Depression helped extremists take power. In this world, the peace you made kept the old republics alive.',
       whatIf: 'What would the 20th century look like without a Second World War?',
       choices: [
@@ -417,7 +418,7 @@ export const EVENT_TREES = [
       id: 'tree_ww2_coup', chainOnly: true,
       title: 'The Dictator Is Arrested', subtitle: 'History Turns',
       text: 'Tanks surround the chancellery. The dictator is in custody, and the new government asks to talk peace.',
-      history: 'This never happened. The real conspirators were executed after a failed attempt in July 1944.',
+      history: 'The 1938 conspiracy never carried out its plan. A separate attempt to overthrow Hitler failed in July 1944.',
       whatIf: 'This is the world without the Second World War.',
       choices: [
         { label: 'Welcome Them Back as Partners', note: '+50 influence, +20% trade for 40 turns', instant: { influence: 50 }, mod: { turns: 40, effects: { tradePct: 20 } }, setFlags: ['no_ww2'] },
@@ -444,7 +445,7 @@ export const EVENT_TREES = [
       whatIf: 'What if no one had built the bomb?',
       choices: [
         { label: 'Fund a Secret Project', note: '−120 gold, +20% research for 15 turns', historical: true, requires: { minGold: 120 }, instant: { gold: -120 }, mod: { turns: 15, effects: { researchPct: 20 } }, setFlags: ['bomb'], next: 'tree_ww2_bomb', delay: 6 },
-        { label: 'Share the Science With Allies', note: '+40 influence, +10% research for 20 turns', instant: { influence: 40 }, mod: { turns: 20, effects: { researchPct: 10 } }, setFlags: ['shared_atom'], next: 'tree_ww2_cuba', delay: 10 },
+        { label: 'Share the Science With Allies', note: '+40 influence, +10% research for 20 turns', instant: { influence: 40 }, mod: { turns: 20, effects: { researchPct: 10 } }, setFlags: ['shared_atom'] },
         { label: 'Ban the Research', note: '+6 stability, no bomb in your world', instant: { stability: 6 }, setFlags: ['no_bomb'] },
       ],
     },
@@ -455,13 +456,13 @@ export const EVENT_TREES = [
       history: 'The US dropped atomic bombs on Hiroshima and Nagasaki in August 1945. Some scientists had urged a demonstration instead.',
       whatIf: 'What if the bomb had been shown, not used?',
       choices: [
-        { label: 'Use It on the Enemy', note: '+30% attack for 6 turns, −40 influence, −6 stability', historical: true, instant: { influence: -40, stability: -6 }, mod: { turns: 6, effects: { attackPct: 30 } }, setFlags: ['used_bomb'], next: 'tree_ww2_cuba', delay: 8 },
-        { label: 'Demonstrate It on an Empty Island', note: '+30 influence, +20% defense for 20 turns', instant: { influence: 30 }, mod: { turns: 20, effects: { defensePct: 20 } }, setFlags: ['demonstrated_bomb'], next: 'tree_ww2_cuba', delay: 8 },
+        { label: 'Use It on the Enemy', note: '+30% attack for 6 turns, −40 influence, −6 stability', historical: true, instant: { influence: -40, stability: -6 }, mod: { turns: 6, effects: { attackPct: 30 } }, setFlags: ['used_bomb'] },
+        { label: 'Demonstrate It on an Empty Island', note: '+30 influence, +20% defense for 20 turns', instant: { influence: 30 }, mod: { turns: 20, effects: { defensePct: 20 } }, setFlags: ['demonstrated_bomb'] },
         { label: 'Lock It Away', note: '+8 stability', instant: { stability: 8 }, setFlags: ['no_bomb'] },
       ],
     },
     {
-      id: 'tree_ww2_cuba', chainOnly: true,
+      id: 'tree_ww2_cuba', chainOnly: true, era: 'modern',
       title: 'Thirteen Days', subtitle: 'Missiles on an Island',
       text: 'Spy planes show your rival installing nuclear missiles on an island just off your coast. The world holds its breath.',
       history: 'In October 1962 a naval blockade and a secret deal ended the Cuban Missile Crisis.',
@@ -737,6 +738,46 @@ export const EVENT_TREES = [
       choices: [
         { label: 'Support Border Markets', note: '+12% trade for 15 turns.', mod: { turns: 15, effects: { tradePct: 12 } } },
         { label: 'Support Local Defenses', note: 'Costs 25 gold. +12% defense for 15 turns.', instant: { gold: -25 }, mod: { turns: 15, effects: { defensePct: 12 } } },
+      ],
+    },
+  ]),
+
+  // Modern starts in 1945: postwar events are distinct from the Industrial-era wars.
+  ...tree('tree_modern_order', 'The New World Order', 'modern', [
+    {
+      id: 'tree_modern_reconstruction', minTurn: 4, weight: 3,
+      blockFlags: ['no_ww2'],
+      title: 'Rebuilding a Broken World', subtitle: 'After the World War',
+      text: 'The great powers are rebuilding their economies. Their competing visions of peace threaten to split the world into rival camps.',
+      history: 'After 1945, reconstruction and the rivalry between the United States and Soviet Union shaped the international order.',
+      whatIf: 'Could cooperation have prevented a long Cold War?',
+      choices: [
+        { label: 'Support International Cooperation', note: '+15 influence and +12% trade for 20 turns.', historical: true, instant: { influence: 15 }, mod: { turns: 20, effects: { tradePct: 12 } }, setFlags: ['postwar_cooperation'], next: 'tree_modern_rivalry', delay: 8 },
+        { label: 'Build a Strong Defense', note: 'Costs 50 gold. +15% defense for 20 turns.', instant: { gold: -50 }, mod: { turns: 20, effects: { defensePct: 15 } }, setFlags: ['postwar_defense'], next: 'tree_modern_rivalry', delay: 8 },
+        { label: 'Remain Non-Aligned', note: '+5 stability and +8% gold for 20 turns.', instant: { stability: 5 }, mod: { turns: 20, effects: { goldPct: 8 } }, next: 'tree_modern_rivalry', delay: 8 },
+      ],
+    },
+    {
+      id: 'tree_modern_peace', minTurn: 4, weight: 3,
+      requiresFlags: ['no_ww2'],
+      title: 'A Century Without the Second World War', subtitle: 'A Fragile Peace',
+      text: 'Your alternate timeline avoided a second global war. Rival powers still compete for trade, influence and security.',
+      history: 'This is a fictional alternative to the post-1945 international order, not a claim that peace was inevitable.',
+      whatIf: 'Can the great powers continue to resolve their disputes without another global conflict?',
+      choices: [
+        { label: 'Expand International Trade', note: '+15% trade for 20 turns.', mod: { turns: 20, effects: { tradePct: 15 } }, setFlags: ['postwar_cooperation'], next: 'tree_modern_rivalry', delay: 8 },
+        { label: 'Maintain Strategic Independence', note: '+6 stability and +12% defense for 15 turns.', instant: { stability: 6 }, mod: { turns: 15, effects: { defensePct: 12 } }, next: 'tree_modern_rivalry', delay: 8 },
+      ],
+    },
+    {
+      id: 'tree_modern_rivalry', chainOnly: true,
+      title: 'A World of Rival Powers', subtitle: 'Competition or Cooperation',
+      text: 'Diplomats warn that rivalry is hardening. Scientists and traders urge you to maintain communication even when politics divides nations.',
+      history: 'During the Cold War, military rivalry coexisted with diplomacy, scientific cooperation and efforts at arms control.',
+      whatIf: 'Could trusted channels of communication reduce the risk of escalation?',
+      choices: [
+        { label: 'Maintain Diplomatic Channels', note: '+15 influence and +5 stability.', historical: true, instant: { influence: 15, stability: 5 }, setFlags: ['modern_dialogue'] },
+        { label: 'Invest in Civilian Science', note: 'Costs 40 gold. +15% research for 20 turns.', instant: { gold: -40 }, mod: { turns: 20, effects: { researchPct: 15 } }, setFlags: ['modern_science'] },
       ],
     },
   ]),
