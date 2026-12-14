@@ -15,7 +15,7 @@ for (const required of ['index.html', 'manifest.json', 'src/ui/main.js', 'src/ui
 }
 
 // A08: copy only the CEO-approved active music set into the Android web bundle.
-// Never remove or alter the source audio library or credits. Fail before copying if
+// Do not alter selected recordings or credits. Retired optional originals are recoverable from Git history. Fail before copying if
 // the playlist contract or a selected source file is missing.
 const musicSource = await readFile(path.join(source, 'src/ui/music.js'), 'utf8');
 const musicStart = musicSource.indexOf('const GROUP_ANCIENT_IRON');
@@ -51,7 +51,7 @@ const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), 
 if (packagedMusic.length !== 24 || packagedMusic.some(name => !selectedMusic.has(name)) || !existsSync(path.join(destination, 'src/audio', menuMatch[1]))) {
   throw new Error('Packaged audio does not match the approved 25-track set');
 }
-console.log('A08 music: 25 tracks packaged; excluded ' + excludedMusic.length + ' unused recordings (' + excludedBytes + ' source bytes). Masters retained.');
+console.log('A08 music: 25 tracks packaged; excluded ' + excludedMusic.length + ' unused recordings (' + excludedBytes + ' source bytes). Retired optional masters retained in Git history.');
 
 const [sourceIndex, copiedIndex] = await Promise.all([
   stat(path.join(source, 'index.html')),
