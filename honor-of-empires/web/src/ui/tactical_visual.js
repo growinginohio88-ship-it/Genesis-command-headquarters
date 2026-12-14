@@ -108,7 +108,7 @@ function wrap(content,domain){
 export function renderTacticalVisual(state,engagement,attackers,defenders,motion=true){
  const naval=!!engagement.naval,domain=naval?'naval':'land',r=engagement.lastRound||{};
  const tile=state.territories?.[engagement.territoryId];
- const trenchLevel=!naval&&tile?.owner===engagement.defenderId?Math.max(0,Math.min(3,Number(tile.fieldWorks?.trenches)||0)):0;
+ const trenchLevel=!naval&&tile&&tile.owner===engagement.defenderId?Math.max(0,Math.min(3,Number(tile.fieldWorks?.trenches)||0)):0;
  const cue={...(engagement.visualCues||{}),trenches:trenchLevel};
  const aUnits=legalFieldUnits(state,attackers,naval),dUnits=legalFieldUnits(state,defenders,naval);
  const a=formation(aUnits,naval),d=formation(dUnits,naval);
