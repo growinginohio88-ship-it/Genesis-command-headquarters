@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { PORTRAIT_MANIFEST } from '../honor-of-empires/web/src/data/portrait_manifest.js';
 import { WONDERS } from '../honor-of-empires/web/src/data/wonders.js';
 import { eraBannerArt, wonderArt } from '../honor-of-empires/web/src/ui/art.js';
 
@@ -35,17 +37,20 @@ test('all 32 legacy technology plates are referenced by the technology art resol
   }
 });
 
-test('the portrait catalog includes 102 forge faces, 16 historical portraits and five retained legacy files', () => {
-  const forge = readFileSync('honor-of-empires/web/src/ui/portrait_forge.js', 'utf8');
-  assert.ok(forge.includes('./src/assets/portraits/${group}_${pad}.webp'));
-  const files = readdirSync(`${ROOT}/portraits`).filter(file => file.endsWith('.webp')).sort();
-  const expected = PEOPLE.flatMap(group => [...Array.from({ length: 16 }, (_, i) => `${group}_${String(i + 1).padStart(2, '0')}.webp`), `wo002_${group}.webp`]);
-  for (const file of expected) assert.ok(files.includes(file), `missing active portrait: ${file}`);
-  const historical = files.filter(file => /^gp\d{2}_.*_512x683\.webp$/.test(file));
-  assert.equal(historical.length, 16);
-  for (const file of historical) assert.ok(forge.includes(file), `unused historical portrait: ${file}`);
-  const unassigned = files.filter(file => !expected.includes(file) && !historical.includes(file));
-  assert.deepEqual(unassigned, LEGACY_PORTRAITS);
+test('painted Great People catalog has real unique files and all era/culture/presentation pools', () => {
+  assert.ok(PORTRAIT_MANIFEST.length >= 1734, 'painted library must not shrink from integrated baseline');
+  const ids=new Set(), files=new Set(), pools=new Set();
+  for (const row of PORTRAIT_MANIFEST) {
+    assert.ok(!ids.has(row.id), 'duplicate portrait ID '+row.id); ids.add(row.id);
+    assert.ok(!files.has(row.file), 'duplicate portrait file '+row.file); files.add(row.file);
+    const data=readFileSync(`${ROOT}/great_people/${row.file}`);
+    assert.equal(data.length,row.bytes,row.file);
+    assert.equal(createHash('sha256').update(data).digest('hex'),row.sha256,row.file);
+    assert.equal(data.toString('ascii',8,12),'WEBP',row.file);
+    if(!row.named)pools.add([row.era,row.culture,row.presentation].join('|'));
+  }
+  for(const era of ERAS)for(const group of PEOPLE)for(const presentation of ['male','female'])
+    assert.ok(pools.has([era,group,presentation].join('|')), 'missing painted pool '+[era,group,presentation]);
 });
 
 test('all legacy unit, ship and map-ship images remain referenced by the art resolver', () => {

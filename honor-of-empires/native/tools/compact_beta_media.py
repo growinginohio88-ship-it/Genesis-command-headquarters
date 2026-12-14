@@ -41,10 +41,10 @@ def probe(p):
 def compress_music(p):
     old=probe(p)
     duration=float(old["format"]["duration"])
-    if p.stat().st_size<=duration*6000:return
+    if p.stat().st_size<=duration*4000:return
     tmp=p.with_name(p.stem+".compact.webm")
     try:
-        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","48k","-vbr","on","-compression_level","10",str(tmp)],check=True)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(p),"-map","0:a:0","-c:a","libopus","-b:a","32k","-vbr","on","-compression_level","10",str(tmp)],check=True)
         new=probe(tmp)
         old_audio=next(x for x in old["streams"] if x["codec_type"]=="audio")
         new_audio=next(x for x in new["streams"] if x["codec_type"]=="audio")
@@ -119,7 +119,7 @@ def accept_extra(p, data, original, method, exact_pixels=False):
 
 # Large illustrated page heroes only; retain original sharp small symbols and
 # all Phase 10.4 portraits until the new Great People rollout is verified.
-for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")):
+for p in sorted((ASSETS/"phase102/heroes").rglob("*.webp")) + sorted((ASSETS/"phase102/headers").rglob("*.webp")):
     if p.stat().st_size<12000:continue
     with Image.open(p) as im:
         if getattr(im,"n_frames",1)!=1:continue
@@ -188,7 +188,7 @@ if avif_paths:
     sample=min(avif_paths,key=lambda p:(p.stat().st_size,str(p)))
     guard.write_text(guard_text.replace(marker,"var probe = "+json.dumps("./"+sample.relative_to(ROOT).as_posix())+"; // HOE_AVIF_PROBE"),encoding="utf8")
 after=total()
-report={"profile":"25 offline tracks (staged Opus 48k when smaller), 320px independent map sprites, AVIF or WebP stills (smaller wins), H264 cinematics at most 640 px wide; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
+report={"profile":"25 offline tracks (staged Opus 32k when smaller), 320px independent map sprites, AVIF or WebP stills (smaller wins), H264 cinematics at most 640 px wide; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
 # Per-folder byte inventory makes any remaining packaging bottleneck measurable.
 report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
 report["staged_avif_images"]=len(avif_paths)

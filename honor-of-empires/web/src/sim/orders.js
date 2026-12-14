@@ -945,7 +945,10 @@ export function applyOrder(state, o, ctx) {
         if (a.hp?.[u] != null && b.hp) b.hp[u] = b.hp[u] != null ? Math.min(1, (b.hp[u] + a.hp[u]) / 2) : a.hp[u];
         if (a.xp?.[u] != null && b.xp) b.xp[u] = Math.max(b.xp[u] || 0, a.xp[u]);
       }
-      if (!b.generalId && a.generalId) { b.generalId = a.generalId; state.greatPeople[a.generalId].assignment = b.id; a.generalId = null; }
+      // A commander may have died or been removed after the AI queued its merge.
+      if (b.generalId && !state.greatPeople?.[b.generalId]?.alive) b.generalId = null;
+      const mergingGeneral = state.greatPeople?.[a.generalId];
+      if (!b.generalId && mergingGeneral?.alive && mergingGeneral.civId === b.owner && mergingGeneral.assignment === a.id) { b.generalId = mergingGeneral.id; mergingGeneral.assignment = b.id; a.generalId = null; }
       const jrCap = maxJuniorCommanders(state, o.civId);
       b.juniorIds = (b.juniorIds || []).filter(jid => state.greatPeople?.[jid]?.alive);
       for (const jid of (a.juniorIds || [])) {

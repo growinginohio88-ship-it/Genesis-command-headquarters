@@ -11,7 +11,8 @@ test('approved difficulty bonuses are small, no starting or economic advantage',
 });
 test('industrial Stock Exchange and later defensive doctrine',()=>{
  assert.equal(BUILDING_BY_ID.stock_exchange.requires,'stock_exchanges');assert.equal(TECH_BY_ID.stock_exchanges.era,'industrial');
- assert.ok(INDUSTRIAL_DOCTRINES.future_defense.effects.defensePct>INDUSTRIAL_DOCTRINES.trench_attrition.effects.defensePct);
+ assert.equal(INDUSTRIAL_DOCTRINES.future_defense.effects.defensePct,30);
+ assert.equal(INDUSTRIAL_DOCTRINES.trench_attrition.effects.defensePct??0,0,'trench defense is contextual, never a global bonus');
  assert.equal(INDUSTRIAL_DOCTRINES.future_defense.casualtyMult,0.85);
 });
 test('emerging tribes have bounded research catch-up, not free era skips',()=>{

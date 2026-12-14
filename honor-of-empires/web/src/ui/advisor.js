@@ -7,9 +7,9 @@ export const advisorLevel=v=>ADVISOR_LEVELS.includes(v)?v:'full';
 export const ADVISOR_CULTURES=['woodland','mountain','plains','coastal','desert','arctic'];
 export const advisorCulture=civ=>{const people=String(civ?.people||'').toLowerCase().trim().replace(/ people$/,'');const culture=String(civ?.cultureId||'').toLowerCase();return ADVISOR_CULTURES.includes(people)?people:ADVISOR_CULTURES.includes(culture)?culture:'woodland';};
 export const ADVISOR_ART={
- ancient:['woodland_02','#d4b277'],bronze:['desert_02','#c79a53'],iron:['coastal_09','#d2aa76'],
- medieval:['woodland_04','#bfa16e'],renaissance:['coastal_11','#d0aa72'],industrial:['coastal_14','#c7ab77'],
- modern:['arctic_13','#a6c4d4'],future:['woodland_14','#8bdce7']
+ ancient:['gp_ancient_woodland_f01','#d4b277'],bronze:['gp_bronze_desert_f01','#c79a53'],iron:['gp_iron_coastal_f01','#d2aa76'],
+ medieval:['gp_medieval_woodland_f01','#bfa16e'],renaissance:['gp_renaissance_coastal_f01','#d0aa72'],industrial:['gp_industrial_coastal_f01','#c7ab77'],
+ modern:['gp_modern_arctic_f01','#a6c4d4'],future:['gp_future_woodland_f01','#8bdce7']
 };
 export const DEDICATED_ADVISOR_ART=new Set(ADVISOR_CULTURES.flatMap(c=>Object.keys(ADVISOR_ART).map(e=>c+'_'+e)));
 export function advisorAsset(civ,view='face'){const era=Object.prototype.hasOwnProperty.call(ADVISOR_ART,civ?.eraId)?civ.eraId:'ancient';const stem=advisorCulture(civ)+'_'+era;return './src/assets/advisors/'+(view==='body'?'body':'face')+'/'+stem+'.webp';}

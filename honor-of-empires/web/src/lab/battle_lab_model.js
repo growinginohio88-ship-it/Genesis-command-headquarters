@@ -1,13 +1,11 @@
+import { MODERNIZATIONS } from '../data/modernization.js';
+import { applyModernization, modernizationLockReason } from '../sim/modernization.js';
 
 import {ERAS,ERA_BY_ID,TECHS,TECH_BY_ID,UNIT_BY_ID} from '../data/rules.js';
 import {createInitialState,createCity,terr,MAP} from '../sim/world.js';
 import {ZONES} from '../sim/sea.js';
-import {createSystems} from '../sim/systems.js';
-import {resolveOrbitalEngagements} from '../sim/galactic_war.js';
-import {sharedCombatProfile,combatPhases} from '../sim/combat_operations.js';
-import {countArmiesMen} from '../sim/battle_reports.js';
-const systems=createSystems();
-function initializeBattleLabEngagement(s,a,d,naval){const tid=a.territoryId,key=String(tid)+'|'+(naval?'naval':'land')+'|'+[a.owner,d.owner].sort().join('|');const profile=sharedCombatProfile(s,a.owner,d.owner,naval?'naval':'land'),phases=combatPhases(profile);s.activeEngagements[key]={key,territoryId:tid,naval,attackerId:a.owner,defenderId:d.owner,attackerArmyIds:[a.id],defenderArmyIds:[d.id],deployedAttacker:countArmiesMen([a]),deployedDefender:countArmiesMen([d]),unitStacksAttacker:Object.values(a.units).reduce((x,y)=>x+y,0),unitStacksDefender:Object.values(d.units).reduce((x,y)=>x+y,0),startedTurn:s.turn,rounds:0,elapsedYears:0,phase:phases[0],nextPhase:phases[0],phaseDepth:phases.length,combatProfile:profile,status:'active',attackerEncircled:false,defenderEncircled:false};return key;}
+import {initializeBattleLabEngagement,advanceBattleLab} from '../sim/systems.js';
+import {fieldOrders} from './battle_overhead.js';
 import {initialBattleMetrics,recordLabRound} from './battle_lab_results.js';
 export const ORBITAL_IDS=new Set(['starfighter_wing','stealth_starfighter','orbital_battlestation','void_dreadnought','carrier_dreadnought','aegis_orbital_ship','orbital_bomber','orbital_gunship','drone_swarm','hunter_drone_hives']);
 export const DOMAINS=['land','naval','air','orbital','siege','trench'];
@@ -31,7 +29,7 @@ export function defaultForce(era,domain){
  return Object.fromEntries(ranked.slice(0,Math.min(3,ranked.length)).map(u=>[u.id,domain==='air'?3:domain==='orbital'?5:domain==='naval'?8:12]));
 }
 const PID='civ-player', EID='civ-lab-enemy';
-export function createBattleLab({era='industrial',domain='land',seed=104,attacker=defaultForce(era,domain),defender=defaultForce(era,domain),trenchLevel=2}={}){
+export function createBattleLab({era='industrial',domain='land',seed=104,attacker=defaultForce(era,domain),defender=defaultForce(era,domain),trenchLevel=2,attackerRefits='none',defenderRefits='none'}={}){
  if(!domainAvailable(era,domain))throw Error('This domain is not unlocked in that era.');
  const allowed=new Set(unitOptions(era,domain).map(u=>u.id));
  const clean=units=>Object.fromEntries(Object.entries(units).filter(([id,n])=>allowed.has(id)&&Number.isInteger(n)&&n>0&&n<=200));
@@ -46,10 +44,20 @@ export function createBattleLab({era='industrial',domain='land',seed=104,attacke
  }
  const settings={startEra:era,difficulty:'Classic',aiDensity:'Low',startingResources:'Sandbox'};
  const s=createInitialState({seed,settings,playerName:'Blue Force',people:'Coastal People',homelandId:home,world:{civs:{},owners:new Map(),playerTerritories:[home]}});
+ if(domain==='air')s.battleLabPrecisionAir=true;
  const p=s.civilizations[PID], enemy=structuredClone(p);
  enemy.id=EID;enemy.displayName='Red Force';enemy.isPlayer=false;enemy.capitalId=target;enemy.color={h:5,s:75,l:48};enemy.leaderGpId=null;enemy.automationPolicy={military:false,cities:false};
  s.civilizations[EID]=enemy;
  s.resources[EID]=structuredClone(s.resources[PID]);s.lawsAndDecisions[EID]={laws:[]};s.research[EID]={known:fullTech(era),current:null,progress:0};s.research[PID]={known:fullTech(era),current:null,progress:0};
+ // The lab uses the real legal refit ladder. No refit is granted beyond the chosen era.
+ const fit=(id,selection)=>{
+  if(selection==='none')return;
+  const selected=selection==='all'?new Set(MODERNIZATIONS.map(m=>m.id)):Array.isArray(selection)?new Set(selection):null;
+  if(!selected)throw Error('Invalid modernization selection.');
+  for(const m of MODERNIZATIONS)if(selected.has(m.id)&&modernizationLockReason(s,id,m.id)===true)applyModernization(s,id,m.id);
+  if(Array.isArray(selection)&&selection.some(x=>!s.civilizations[id].modernization?.includes(x)))throw Error('A selected refit is unavailable in this era or missing an earlier step.');
+ };
+ fit(PID,attackerRefits);fit(EID,defenderRefits);
  s.territories[target].owner=EID;s.territories[target].integration=100;s.territories[target].automation=false;
  const c=createCity(s,target,Math.max(3,s.cities[home].level));
  for(const id of [home,target]){
@@ -78,4 +86,4 @@ export function formationSnapshot(lab){
   out[side]={units:{...(a?.units||{})},hp:{...(a?.hp||{})},aircraft:{...(a?.labAircraft||{})}};
  }return out;
 }
-export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab);lab.state.turn++;if(lab.domain==='orbital')resolveOrbitalEngagements(lab.state);else systems.militaryUpdates(lab.state);recordLabRound(lab,before);return lab.state;}
+export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab),beforeFormations=formationSnapshot(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.formations={before:beforeFormations,after:formationSnapshot(lab)};row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}
