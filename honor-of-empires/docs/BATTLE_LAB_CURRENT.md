@@ -1,0 +1,3 @@
+# Battle Lab — campaign-aligned build
+
+Campaign source: bd8da824f09e0de5a80afcf4b05be04e37e74c65. The standalone Android package remains com.honorofempires.battlelab. Six battle domains, eight eras, previous BC-06 presentation and controls; no campaign saves. Main production combat logic is unchanged except for the isolated adapter and trace hook on this branch. The legacy tester-only aircraft attrition algorithm and WO031 refit controls are not used because they are not present in the pinned campaign source. Previous Battle Lab remains in Git history at 1b15d953fd112038717019f83a90218fd301cf6f. Tests and mobile browser evidence must pass before APK publication.

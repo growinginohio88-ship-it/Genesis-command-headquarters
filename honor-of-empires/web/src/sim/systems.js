@@ -1587,6 +1587,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     attackerDelegated: commanded.some(a => att.includes(a)), defenderDelegated: commanded.some(a => def.includes(a)),
   };
   logBattleRound(engagement, roundEntry);
+  if(s.battleLabTrace)s.battleLabTrace.round={...structuredClone(roundEntry),attackerStrength:Math.round(aS),defenderStrength:Math.round(dS)};
   // The assessment weighs the whole cycle, so its pressure is tallied here rather than read back from the bounded log.
   if (engagement.cycleTally?.cycle !== engagement.cycle) engagement.cycleTally = { cycle: engagement.cycle, pressure: 0, rounds: 0 };
   engagement.cycleTally.pressure += engagement.attackerPressure;
@@ -2487,4 +2488,18 @@ function aiStatecraft(s, civ, st) {
     aiReligionR07(s, civ, say); // R07: missions, institutions, pilgrimages, blessings
   }
   // governance actions are taken by the AI in advanceGovernance (1.1 governance pass)
+}
+
+// Lab-only entry points; use the production military resolver without economy or AI turns.
+export function initializeBattleLabEngagement(s, attacker, defender, naval=false) {
+  const tid=attacker.territoryId,key=engagementKey(tid,naval,attacker.owner,defender.owner);
+  const profile=sharedCombatProfile(s,attacker.owner,defender.owner,naval?'naval':'land'),first=combatPhases(profile)[0];
+  s.activeEngagements??={};
+  s.activeEngagements[key]={key,territoryId:tid,naval,attackerId:attacker.owner,defenderId:defender.owner,attackerArmyIds:[attacker.id],defenderArmyIds:[defender.id],deployedAttacker:countArmiesMen([attacker]),deployedDefender:countArmiesMen([defender]),unitStacksAttacker:unitCount(attacker.units),unitStacksDefender:unitCount(defender.units),startedTurn:s.turn,rounds:0,elapsedYears:0,phase:first,nextPhase:first,phaseDepth:combatPhases(profile).length,combatProfile:profile,status:'active',attackerEncircled:false,defenderEncircled:false};
+  return key;
+}
+export function advanceBattleLab(s, domain) {
+  s.turn++;
+  if(domain==='orbital'){resolveOrbitalEngagements(s,news(s));return;}
+  militaryUpdates(s);
 }
