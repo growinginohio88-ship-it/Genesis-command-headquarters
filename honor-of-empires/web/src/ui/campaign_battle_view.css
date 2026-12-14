@@ -1,0 +1,26 @@
+/* BC-06 live campaign field: reuse the Lab's original miniature artwork. */
+.campaign-bc06{min-width:0;border:1px solid #9e8757;border-radius:6px;background:#101c2b;margin:8px 0;padding:6px}
+.campaign-bc06-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10px;letter-spacing:.04em;color:#e1cd9d}
+.campaign-bc06-top .acts{display:flex;gap:4px;flex-wrap:wrap}
+.campaign-bc06-top button[aria-pressed=true]{background:#d4bb79;color:#17212b}
+.campaign-bc06 .ov-map{display:flex;flex-direction:column;width:100%;gap:3px}
+.campaign-bc06 .ov-map>svg{display:block;width:100%;height:auto;max-height:36vh;overflow:hidden}
+.campaign-bc06 .ov-orders-strip{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;font-size:12px;line-height:1.25;color:#e9d7b1}
+.campaign-bc06 .ov-orders-strip .blue{color:#a9d8ff}.campaign-bc06 .ov-orders-strip .red{text-align:right;color:#ffc0b2}
+.campaign-bc06 .ov-count{font:700 9px system-ui;text-anchor:middle;paint-order:stroke;stroke:#0e1a24;stroke-width:1.5px}
+.campaign-bc06 .ov-losslabel{font:700 16px system-ui;text-anchor:middle;paint-order:stroke;stroke:#442b24;stroke-width:3px}
+.campaign-bc06 .ov-formation{cursor:pointer}.campaign-bc06 .ov-formation:focus{filter:drop-shadow(0 0 3px #f4dc98);outline:none}
+.campaign-bc06 .ov-marching{animation:bc06-march 3.8s var(--stagger,0s) both ease-in-out}
+.campaign-bc06[data-domain=naval] .ov-marching{animation-name:bc06-fleet}
+.campaign-bc06 .ov-casualty{animation:bc06-fall .8s var(--delay) both}
+.campaign-bc06 .ov-depleting{animation:bc06-drain 2.5s .8s both}
+.campaign-bc06 .ov-active .ov-arrow{animation:bc06-arrow 3.5s ease-in-out both}
+.campaign-bc06 .ov-impact{animation:bc06-hit 2.6s 1.1s both;transform-box:fill-box;transform-origin:center}
+@keyframes bc06-march{0%{transform:translate(calc(var(--dx)*-.55),calc(var(--dy)*-.5))}35%{transform:translate(var(--dx),var(--dy))}75%{transform:translate(calc(var(--dx)*.95),calc(var(--dy)*.9))}100%{transform:translate(0,0)}}
+@keyframes bc06-fleet{0%{transform:translate(calc(var(--dx)*-.7),0)}38%{transform:translate(var(--dx),var(--dy)) rotate(12deg)}65%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(-7deg)}100%{transform:translate(0,0)}}
+@keyframes bc06-fall{0%{opacity:1}45%{opacity:.5}100%{opacity:0}}
+@keyframes bc06-drain{from{width:var(--strength-before)}to{width:var(--strength-after)}}
+@keyframes bc06-arrow{0%{opacity:.2;stroke-dashoffset:35}50%{opacity:1}100%{opacity:.95;stroke-dashoffset:0}}
+@keyframes bc06-hit{0%{opacity:.15;scale:.65}40%{opacity:1;scale:1.12}100%{opacity:.9;scale:1}}
+@media(prefers-reduced-motion:reduce){.campaign-bc06 *{animation:none!important;transition:none!important}}
+.no-motion .campaign-bc06 *{animation:none!important;transition:none!important}

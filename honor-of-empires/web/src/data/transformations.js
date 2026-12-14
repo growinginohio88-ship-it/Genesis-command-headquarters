@@ -1,3 +1,4 @@
+import { canonicalLegendName } from './legend_catalog.js';
 import { abilityFor } from './nation_bonuses.js';
 /**
  * Nation Transformations (CEO request, 2026-11-25).
@@ -195,7 +196,7 @@ export function resolveUniqueUnit(raw) {
   return { name: raw.name, archetype, replaces, attackPct, defensePct, terrain, terrainBonusPct, siegeBonusPct, summary };
 }
 const uniqueUnitOf = (r) => resolveUniqueUnit(r.uniqueUnit);
-const rosterFields = (r) => ({ rosterId: r.rosterId, color: r.color, flag: r.flag, bundleGov: r.gov, faithId: r.faith, history: r.trigger, cultureGroup: r.cultureGroup, uniqueUnit: uniqueUnitOf(r), greatPeople: r.greatPeople });
+const rosterFields = (r) => ({ rosterId: r.rosterId, color: r.color, flag: r.flag, bundleGov: r.gov, faithId: r.faith, history: r.trigger, cultureGroup: r.cultureGroup, uniqueUnit: uniqueUnitOf(r), greatPeople: (r.greatPeople||[]).map(canonicalLegendName) });
 /* Core Build 0.32 review: put each historical line with the people of its heartland, keep a line in one people so it
  * can be followed era to era, and spread the famous nations across the six peoples. Names are roster or node names. */
 const PEOPLE_FIX = Object.fromEntries([

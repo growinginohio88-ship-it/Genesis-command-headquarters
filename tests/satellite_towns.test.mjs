@@ -127,6 +127,13 @@ test('the AI founds towns in a running game', async () => {
 test('a governor founds and grows towns on the player\'s land, by its priorities', () => {
   const { st, pid, tid } = workingState(newGame());
   const t = st.territories[tid]; t.priorities = { food: 0, growth: 0, industry: 0, wealth: 5, military: 0 };
+  // A real living, assigned governor is required for player automation.
+  t.governorId='test-town-governor';
+  st.greatPeople[t.governorId]={id:t.governorId,civId:pid,alive:true,role:'governor',assignment:tid,trait:'administrator',level:1};
+  t.automation=false;
+  T.governTowns(st, t, null);
+  assert.equal(T.townsOf(st, tid).length, 0, 'paused governor cannot spend');
+  t.automation=true;
   T.governTowns(st, t, null);
   assert.equal(T.townsOf(st, tid).length, 1);
   assert.equal(T.townsOf(st, tid)[0].focus, 'trade', 'a wealth-minded governor builds a market town');

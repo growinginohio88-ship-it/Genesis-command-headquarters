@@ -57,9 +57,16 @@ try{
   await page.locator('#stage-people [data-back="1"]').click();
   await page.locator('#era-slider').fill('0');
   await page.locator('#setup-next').click();
-  assert.equal(await page.locator('#people-grid .people:not([data-nation-id])').count(),6,'six founding peoples');
-  assert.ok(await page.locator('#people-grid .people[data-nation-id]').count()>0,'optional named Ancient realms listed');
+  // Phase 10.1 presents six founding cultures AND each named Ancient realm.
+  const founders=page.locator('#people-grid .people:not([data-nation-id])');
+  const named=page.locator('#people-grid .people[data-nation-id]');
+  assert.equal(await founders.count(),6);
+  assert.equal(await named.count(),30);
   assert.equal(await page.locator('#era-nation-select option').count(),37);
+  const cardIds=await named.evaluateAll(es=>es.map(e=>e.dataset.nationId).sort());
+  const optionIds=await page.locator('#era-nation-select optgroup[label="Optional named Ancient starts"] option').evaluateAll(es=>es.map(e=>e.value).sort());
+  assert.deepEqual(cardIds,optionIds);
+  assert.equal(new Set(cardIds).size,30);
   assert.equal(await page.locator('#people-next').isEnabled(),false);
   await page.locator('#people-grid .people').first().click();
   assert.match(await page.locator('#era-nation-select').inputValue(),/^people:/);

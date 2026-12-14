@@ -41,7 +41,7 @@ const mix=n=>{n=(n>>>0)^((n>>>0)>>>16);n=Math.imul(n,0x7feb352d);n^=n>>>15;n=Mat
 export function generatedPersonIdentity(cultureId,seed,presentation=null){
  const id=CULTURE_NAMES[cultureId]?cultureId:'oceanian',names=CULTURE_NAMES[id],f=FEMININE[id]||[];
  const female=f.filter(n=>names.given.includes(n)),male=names.given.filter(n=>!female.includes(n));
- const chosen=presentation==='female'||presentation==='male'?presentation:mix(seed^0x7ac34119)%100<10?'female':'male';
+ const chosen=presentation==='female'||presentation==='male'?presentation:mix(seed^0x7ac34119)%100<20?'female':'male';
  const actual=chosen==='female'&&female.length?'female':'male',pool=actual==='female'?female:male;
  const given=pool[mix(seed^0xa2c79b3d)%pool.length];
  const fam=names.family.filter(n=>actual==='male'?!/^(daughter of|ni )|dottir$/i.test(n):!/^(son of|mac |ap )|sson$/i.test(n));

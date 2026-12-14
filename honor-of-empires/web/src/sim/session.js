@@ -1,3 +1,4 @@
+import { migratePortraits } from '../data/portrait_library.js';
 /** Game session facade used by the UI: new game, load/save slots, orders, end turn. */
 import { GameCore, createSaveEnvelope, validateSaveEnvelope } from '../core/game_core_shell.js';
 import { ZONE_ALIASES } from '../data/sea_zones.js';
@@ -117,6 +118,7 @@ export class Session {
   }
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
+    migratePortraits(state);
     return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
   }
   static fromEnvelope(envelope) {
@@ -125,6 +127,7 @@ export class Session {
     if (!r.valid) return { session: null, error: r.reason, kind: r.kind };
     // Saves from before fog of war (0.29 and earlier) carry no intelligence: their world counts as already explored.
     const intel = envelope.intelligence && typeof envelope.intelligence === 'object' ? envelope.intelligence : null;
+    migratePortraits(r.state);
     const session = new Session(new GameCore({ initialState: r.state, systems: createSystems(), compareOrders }), intel, { legacy: !intel && r.state.turn > 0, playtimeMs: envelope.playtimeMs || 0 });
     session.advisorProgress = envelope.advisorProgress && typeof envelope.advisorProgress === 'object' ? envelope.advisorProgress : { finished: r.state.turn > 0 };
     // Orders queued before saving come back too (each is validated again; any that no longer fit are dropped).

@@ -100,14 +100,7 @@ export function eraWarfareBonus(state, civId, units, { attacking, vs = null, nav
     if (inf && arm && art) return { pct: 15, label: 'Combined Arms Doctrine (+15%)' };
   }
 
-  // Industrial Trench Warfare (entrenched defense countered by Tanks or Heavy Artillery)
-  if (!attacking && (known.includes('rifling') || known.includes('artillery'))) {
-    const enemyTanks = vsHas(d => ['armored_division', 'main_battle_tank', 'hover_tank', 'assault_walker'].includes(d.id));
-    const enemyHeavyArt = vsHas(d => (d.siege || 0) >= 14);
-    if (!enemyTanks && !enemyHeavyArt) return { pct: 28, label: 'Trench Warfare Entrenchment (+28% def)' };
-    if (!enemyTanks && enemyHeavyArt) return { pct: 12, label: 'Trench Line under Barrage (+12% def)' };
-    return { pct: 0, label: 'Trenches Breached by Armor' };
-  }
+  // Entrenchment is a constructed local field work, not a free rifle-era doctrine bonus.
 
   // Renaissance Musket Volley Fire
   if (attacking && known.includes('gunpowder') && has(d => ['musketeers', 'pike_and_shot'].includes(d.id))) {

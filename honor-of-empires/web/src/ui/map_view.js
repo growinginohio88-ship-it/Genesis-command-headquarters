@@ -202,7 +202,7 @@ export class MapView {
     for (const [tgt, ev, fn] of this.envHandlers || []) tgt.removeEventListener(ev, fn);
     this.envHandlers = []; this.offSpriteLoad?.(); this.offSpriteLoad = null; terrainListeners.delete(this.onTerrain); this.host.replaceChildren?.();
   }
-  constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting } = {}) {
+  constructor(host, { onTap, onArmyTap, onBattleTap, onZoomChange, onCityOpen, isTargeting, onBeforeTap } = {}) {
     this.host = host;
     this.wrap = document.createElement('div'); this.wrap.className = 'map-wrap';
     this.canvas = document.createElement('canvas'); this.canvas.className = 'map-canvas';
@@ -226,7 +226,7 @@ export class MapView {
     this.selected = null; this.selectedArmy = null; this.highlight = null; this.soft = null; this.good = null; this.dimOthers = false;
     this.preview = null; // {from, path, color}
     this.campaignPreview = null;
-    this.onTap = onTap; this.onCityOpen = onCityOpen; this.isTargeting = isTargeting; this.cityFocus = null; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
+    this.onTap = onTap; this.onBeforeTap=onBeforeTap; this.onCityOpen = onCityOpen; this.isTargeting = isTargeting; this.cityFocus = null; this.onArmyTap = onArmyTap; this.onBattleTap = onBattleTap; this.onZoomChange = onZoomChange;
     this.battleMarkers = []; this.activeBattleMarkers = []; this.basicCounters = false;   // Release 1.0: historic battle markers, basic counters option
     this.dirty = true; this.badges = []; this.hits = []; this.raf = null; this.lastFx = 0;
     this.pop = document.createElement('div'); this.pop.className = 'map-pop'; this.pop.hidden = true; host.append(this.pop);
@@ -525,6 +525,10 @@ export class MapView {
     this.cityFocus=null;this.invalidate();
   }
   handleTap(sx, sy) {
+    if(!this.isTargeting?.()){
+      if(this.pop&&!this.pop.hidden){this.hideInfo();return;}
+      if(this.onBeforeTap?.())return;
+    }
     const p = this.pickAt(sx, sy);
     if(p?.sprite&&this.isTargeting?.()){
       this.clearCityFocus();this.hideInfo();this.onTap?.(p.sprite.tid);return;
@@ -1402,7 +1406,7 @@ export class MapView {
     const list = armyStatuses(st, a), bs = 15;
     list.forEach((q, i) => this.drawStatus(ctx, q, b.x - b.r - bs * 0.8, b.y - b.r * 0.4 + i * (bs + 2), bs, a.territoryId));
   }
-  drawCommander(ctx,civ,gp,x,y,h){if(!gp?.alive)return;const key=portraitArt(gp,civ);let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src=key;commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
+  drawCommander(ctx,civ,gp,x,y,h){if(!gp?.alive)return;const key=portraitArt(gp,civ);let img=commanderCache.get(key);if(!img){img=new Image();img.onload=()=>this.invalidate();img.src=key;commanderCache.set(key,img);while(commanderCache.size>64)commanderCache.delete(commanderCache.keys().next().value);}else{commanderCache.delete(key);commanderCache.set(key,img);}if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-h*.38,y-h,h*.77,h);}
   drawPhase101Flag(ctx,civ,x,y){
     const markup=flagSvg(civ,'sm'); if(!markup)return;
     let img=phase101FlagCache.get(markup);

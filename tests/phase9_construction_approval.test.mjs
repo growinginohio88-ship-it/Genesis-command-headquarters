@@ -245,7 +245,10 @@ test('steward gives domestic conversion priority and proposes foreign missions w
  assert.deepEqual(state.resources.player,before);
  assert.equal(foreign.mission,undefined);
  state.councilAuto={player:{steward:false}};
- assert.ok(resolveAutomationRequest(state,'player',requests[0].id,false).ok);
+ // Pausing the source invalidates its proposal before any decision can be executed.
+ assert.equal(automationRequests(state,'player').length,0);
+ assert.equal(resolveAutomationRequest(state,'player',requests[0].id,true).ok,false);
+ assert.equal(resolveAutomationRequest(state,'player',requests[0].id,false).ok,false);
  state.turn+=6;
  runCouncilAutomation(state);
  assert.equal(automationRequests(state,'player').length,0);
