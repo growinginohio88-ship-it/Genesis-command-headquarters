@@ -100,7 +100,7 @@ test('generated people take culture-correct names from curated lists', () => {
   const st = s.state;
   for (const civ of Object.values(st.civilizations).filter(c => c.alive && !c.isTribe).slice(0, 10)) {
     for (const c of listCandidates(st, civ.id).filter(x => !x.historical).slice(0, 5)) {
-      const ok = Object.values(CULTURE_NAMES).some(L => L.given.some(g => c.name.includes(g)) && L.family.some(f => c.name.includes(f)));
+      const ok = Object.entries(CULTURE_NAMES).some(([culture,L]) => L.given.some(g => c.name.includes(g)) && L.family.some(f => c.name.includes(f) || (culture === 'italic' && c.portraitPresentation === 'female' && c.name.includes(f.replace(/us$/, 'a')))));
       assert.ok(ok, c.name);
     }
   }
