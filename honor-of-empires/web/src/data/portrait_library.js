@@ -1,6 +1,13 @@
 // Painted Great People library. All slots use the eight exact game eras.
 import { presentationForName } from './person_identity.js';
 import { legendFor, legendById } from './legend_catalog.js';
+import { normalizeFigureName } from './great_people.js';
+// Replacement roster names are not aliases for already recruited historical people.
+function savedLegend(gp){
+ const exact=legendById(gp?.legendId);if(exact)return exact;
+ const name=gp?.portraitName??gp?.name??'';const row=legendFor(name);
+ return row&&normalizeFigureName(row.name)===normalizeFigureName(name)?row:null;
+}
 import { PORTRAIT_MANIFEST } from './portrait_manifest.js';
 export const PORTRAIT_ERAS = ['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
 const GROUPS = ['woodland','mountain','plains','coastal','desert','arctic'];
@@ -32,7 +39,7 @@ function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.char
 function identity(gp,civ) {
  const culture=gp?.cultureId||civ?.cultureId||'';
  const name=gp?.portraitName??gp?.name??'';
- const legend=gp?.historical===true?(legendById(gp.legendId)||legendFor(name)):null;
+ const legend=gp?.historical===true?(savedLegend(gp)):null;
  const born=gp?.portraitEra||civ?.eraId||legend?.homeEra||'ancient';
  const home=legend?.homeEra;
  const validHome=home&&PORTRAIT_ERAS.indexOf(home)<=PORTRAIT_ERAS.indexOf(born);
@@ -66,7 +73,7 @@ export function assignPortrait(gp,civ,living=[],visible=[]){
 export function migratePortraits(state,civId=null){
   const groups=new Map();
   for(const g of Object.values(state.greatPeople||{})){
-    if(g.historical){const legend=legendById(g.legendId)||legendFor(g.portraitName||g.name);if(legend){state.recruitedLegendIds??={};state.recruitedLegendIds[legend.id]=true;}}
+    if(g.historical){const legend=savedLegend(g);if(legend){state.recruitedLegendIds??={};state.recruitedLegendIds[legend.id]=true;}}
     if(!g.alive||(civId!==null&&g.civId!==civId))continue;
     if(!groups.has(g.civId))groups.set(g.civId,[]);
     groups.get(g.civId).push(g);
