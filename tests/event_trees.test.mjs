@@ -386,3 +386,19 @@ test('the red sands compact honors earlier choices and still has a free route', 
   assert.equal(applyEventChoice(s, 'p', ev.id, 0, null), true);
   assert.equal(eventFlags(s, 'p').sands_compact, 60);
 });
+
+
+test('Future stories do not count fictional choices as historical divergences', () => {
+  const s = state('future', 60);
+  const ev = EVENT_BY_ID.tree_digital_citizens_petition;
+  s.histEvents.pending.p = { id: ev.id, chainId: ev.id, choices: ev.choices };
+  assert.equal(applyEventChoice(s,'p',ev.id,0,null),true);
+  assert.equal(eventTreeChronicle(s,'p').find(x=>x.treeId==='tree_digital_citizens').divergences,0);
+});
+
+test('new science fiction roots and legacy first contact require researched capability', () => {
+  for (const id of ['tree_hollow_moon_survey','tree_quarantine_sample','tree_neutral_station_meeting','tree_training_academy_cadets','tree_digital_citizens_petition','tree_warp_test','tree_slab_found','tree_grid_online']) {
+    assert.equal(EVENT_BY_ID[id].era,'future');
+    assert.ok(EVENT_BY_ID[id].reqTech,id);
+  }
+});
