@@ -236,7 +236,7 @@ export function eventTreeChronicle(state, civId) {
   const paths = state.histEvents?.paths?.[civId] || {};
   return Object.entries(paths).map(([treeId, steps]) => ({
     treeId, treeName: EVENT_BY_ID[steps[0]?.eventId]?.treeName || treeId, steps,
-    divergences: steps.filter(x => !x.historical).length,
+    divergences: steps.filter(x => !x.historical && EVENT_BY_ID[x.eventId]?.era !== 'future').length,
   }));
 }
 
@@ -454,7 +454,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
   if (civId === state.playerCivilizationId && !E.seen.includes(ev.id)) E.seen.push(ev.id);
   delete E.pending[civId];
   if (addNews && civ) {
-    const turnTag = ev.tree ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
+    const turnTag = ev.tree && ev.era !== 'future' ? (ch.historical ? ' History holds its course.' : ' History takes a different turn.') : '';
     addNews({ kind: 'event', text: `${civ.displayName} chose "${ch.label}" during ${ev.title}.${turnTag}`, civIds: [civId], importance: 1, ...(civId !== state.playerCivilizationId ? { public: true } : {}), eventId: ev.id, eventTitle: ev.title, eventSubtitle: ev.subtitle, eventStage: 'resolved', eventChoice: ch.label, ...(ev.tree ? { eventTree: ev.tree, historical: !!ch.historical } : {}) });
   }
   return true;
