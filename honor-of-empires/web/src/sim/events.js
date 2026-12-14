@@ -15,6 +15,8 @@ export function ensureHistEvents(state) {
   if (!Array.isArray(state.histEvents.followUps)) state.histEvents.followUps = [];
   if (!state.histEvents.flags) state.histEvents.flags = {};
   if (!state.histEvents.paths) state.histEvents.paths = {};
+  if (!state.histEvents.eraEntry) state.histEvents.eraEntry = {};
+  if (!state.histEvents.turningPoints) state.histEvents.turningPoints = {};
   return state.histEvents;
 }
 
@@ -31,15 +33,22 @@ function flagsMatch(flags, cond = {}) {
 }
 
 /** Why a choice cannot be taken right now, or null when it can. */
-export function choiceLockReason(state, civId, choice) {
-  const req = choice?.requires;
-  if (!req) return null;
+export function choiceLockReason(state, civId, choice, enforceCosts = false) {
+  const req = choice?.requires || {};
   const r = state.resources?.[civId] || {};
   if (!flagsMatch(eventFlags(state, civId), req)) return req.lockedNote || 'Needs an earlier decision';
   if (req.minGold && (r.gold || 0) < req.minGold) return `Needs ${req.minGold} gold`;
   if (req.minInfluence && (r.influence || 0) < req.minInfluence) return `Needs ${req.minInfluence} influence`;
   if (req.atWar && !isAtWar(state, civId)) return 'Only while at war';
   if (req.atPeace && isAtWar(state, civId)) return 'Only while at peace';
+  // Tree costs cannot be silently reduced to the available balance.
+  // Standalone legacy events keep their original penalty semantics.
+  if (enforceCosts) {
+    for (const key of ['gold', 'food', 'stone', 'influence']) {
+      const cost = -(choice?.instant?.[key] || 0);
+      if (cost > 0 && (r[key] || 0) < cost) return `Needs ${cost} ${key}`;
+    }
+  }
   return null;
 }
 
@@ -48,7 +57,7 @@ function pendingView(state, civId, ev, chainId, turn) {
     id: ev.id, chainId, turn, title: ev.title, subtitle: ev.subtitle, text: ev.text,
     ...(ev.tree ? { tree: ev.tree, treeName: ev.treeName, history: ev.history, whatIf: ev.whatIf } : {}),
     choices: ev.choices.map(c => {
-      const locked = choiceLockReason(state, civId, c);
+      const locked = choiceLockReason(state, civId, c, !!ev.tree);
       return { label: c.label, note: c.note, ...(c.historical ? { historical: true } : {}), ...(locked ? { locked } : {}) };
     }),
   };
@@ -125,6 +134,13 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   const pid = state.playerCivilizationId;
   const civ = state.civilizations[pid];
   if (!civ?.alive) return;
+  if (E.eraEntry[pid]?.era !== civ.eraId) E.eraEntry[pid] = { era: civ.eraId, turn: state.turn };
+  E.turningPoints[pid] ??= {};
+  // Restore the slot from saved paths when loading an older save.
+  for (const steps of Object.values(E.paths[pid] || {})) {
+    const root = EVENT_BY_ID[steps[0]?.eventId];
+    if (root?.tree && !root.chainOnly) E.turningPoints[pid][root.era] ??= steps[0].turn;
+  }
   advanceFollowUps(state, pid, addNews);
 
   // Prune expired modifiers
@@ -133,21 +149,26 @@ export function advanceHistoricalEvents(state, rng, addNews) {
   }
 
   // Don't stack multiple pending events for the player
-  if (E.pending[pid]) return;
+  if (E.pending[pid]) {
+    const pending = E.pending[pid];
+    const ev = EVENT_BY_ID[pending.id];
+    if (ev?.tree) E.pending[pid] = pendingView(state, pid, ev, pending.chainId, pending.turn);
+    return;
+  }
 
   const cooldown = mode === 'Rich' ? 5 : 9;
   const last = E.lastTurn[pid] ?? -99;
-  if (state.turn < 3 || state.turn - last < cooldown) return;
-
+  const slotDue = E.turningPoints[pid][civ.eraId] == null && state.turn - E.eraEntry[pid].turn >= 8;
   const chance = mode === 'Rich' ? 0.45 : 0.28;
-  if (rng() > chance) return;
+  const ordinaryRoll = state.turn >= 3 && state.turn - last >= cooldown && rng() <= chance;
+  if (!slotDue && !ordinaryRoll) return;
 
   const known = state.research[pid]?.known || [];
   const gold = state.resources[pid]?.gold || 0;
   const war = isAtWar(state, pid);
   const bWonder = isBuildingWonder(state, pid);
 
-  const candidates = HISTORICAL_EVENTS.filter(ev => {
+  let candidates = HISTORICAL_EVENTS.filter(ev => {
     if (E.seen.includes(ev.id)) return false;
     if (ev.era && ev.era !== civ.eraId) return false;
     if (ev.minTurn && state.turn < ev.minTurn) return false;
@@ -166,6 +187,11 @@ export function advanceHistoricalEvents(state, rng, addNews) {
     return true;
   });
 
+  if (slotDue) {
+    const turningPoints = candidates.filter(ev => ev.tree);
+    if (turningPoints.length) candidates = turningPoints;
+    else if (!ordinaryRoll) return;
+  }
   if (!candidates.length) return;
   // Turning-point trees carry a higher weight so each era's big "what if?" reliably appears.
   const total = candidates.reduce((n, ev) => n + (ev.weight || 1), 0);
@@ -182,7 +208,7 @@ export function validateEventChoice(state, civId, eventId, choiceIdx) {
   if (!pend || pend.id !== eventId) return 'No matching active event';
   const ev = EVENT_BY_ID[eventId];
   if (!ev || !ev.choices[choiceIdx]) return 'Invalid choice';
-  const locked = choiceLockReason(state, civId, ev.choices[choiceIdx]);
+  const locked = choiceLockReason(state, civId, ev.choices[choiceIdx], !!ev.tree);
   if (locked) return locked;
   return true;
 }
@@ -222,6 +248,7 @@ export function applyEventChoice(state, civId, eventId, choiceIdx, addNews) {
     for (const f of ch.setFlags) flags[f] = state.turn;
   }
   if (ev.tree) {
+    if (!ev.chainOnly) (E.turningPoints[civId] ??= {})[ev.era] ??= state.turn;
     const paths = (E.paths[civId] ??= {});
     (paths[ev.tree] ??= []).push({ eventId: ev.id, title: ev.title, choice: ch.label, historical: !!ch.historical, turn: state.turn });
   }
