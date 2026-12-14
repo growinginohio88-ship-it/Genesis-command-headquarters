@@ -586,6 +586,83 @@ export const EVENT_TREES = [
       ],
     },
   ]),
+
+  // EV-01: contextual trees with actual research and construction outcomes.
+  ...tree('tree_records', 'The First Written Records', 'ancient', [
+    {
+      id: 'tree_records_tablets', minTurn: 12, weight: 2, reqTech: 'mysticism',
+      title: 'Marks on Clay', subtitle: 'The Birth of Writing',
+      text: 'Storehouse keepers need a way to record grain, debts and trade. A group of scribes proposes a system of signs that can preserve words.',
+      history: 'Early writing in Mesopotamia developed in part from record-keeping for goods and administration.',
+      whatIf: 'What if written knowledge had been shared beyond the palace?',
+      choices: [
+        { label: 'Train a School of Scribes', note: 'Costs 45 gold. Learn Writing if its requirements are met.', historical: true, instant: { gold: -45 }, grantTech: 'writing', setFlags: ['records_school'], next: 'tree_records_access', delay: 5 },
+        { label: 'Keep Records in the Palace', note: '+15% gold for 12 turns. Keep knowledge under royal control.', mod: { turns: 12, effects: { goldPct: 15 } }, setFlags: ['records_palace'], next: 'tree_records_access', delay: 5 },
+        { label: 'Preserve Oral Traditions', note: '+5 stability and +10 influence.', instant: { stability: 5, influence: 10 }, setFlags: ['records_oral'] },
+      ],
+    },
+    {
+      id: 'tree_records_access', chainOnly: true,
+      title: 'Who May Read?', subtitle: 'Knowledge and Power',
+      text: 'Merchants and families petition to learn from the scribes. Officials fear losing their privileged position.',
+      history: 'Literacy in many early states was largely restricted to specialists, officials and religious institutions.',
+      whatIf: 'Could broader access to written knowledge transform your realm?',
+      choices: [
+        { label: 'Open Schools to Merchants', note: 'Costs 30 gold. +15% trade and +10% research for 18 turns.', instant: { gold: -30 }, mod: { turns: 18, effects: { tradePct: 15, researchPct: 10 } }, setFlags: ['records_public'] },
+        { label: 'Keep a Royal Scribe Corps', note: '+15 influence and +8% gold for 15 turns.', historical: true, instant: { influence: 15 }, mod: { turns: 15, effects: { goldPct: 8 } } },
+      ],
+    },
+  ]),
+  ...tree('tree_monuments', 'The Master Builders', 'ancient', [
+    {
+      id: 'tree_monuments_craft', minTurn: 12, weight: 2, condition: 'building_wonder', reqTech: 'masonry',
+      title: 'A Monument for the Ages', subtitle: 'The Builders Petition',
+      text: 'The builders of your great monument need supplies and skilled hands. Their overseers promise faster work if you fund them.',
+      history: 'Early monumental buildings depended on organized labor, supplies and specialized crafts.',
+      whatIf: 'What if monument building strengthened ordinary communities as well as the ruler?',
+      choices: [
+        { label: 'Fund Skilled Craftsmen', note: 'Costs 35 gold and 25 food. Advances your active wonders by 3 turns, leaving at least one turn.', historical: true, requires: { buildingWonder: true }, instant: { gold: -35, food: -25, wonderBoost: 3 }, setFlags: ['builders_patron'], next: 'tree_monuments_legacy', delay: 5 },
+        { label: 'Protect the Harvest', note: '+5 stability. Continue construction at its normal pace.', instant: { stability: 5 }, next: 'tree_monuments_legacy', delay: 5 },
+      ],
+    },
+    {
+      id: 'tree_monuments_legacy', chainOnly: true,
+      title: 'The Builders’ Legacy', subtitle: 'Skills Beyond the Monument',
+      text: 'The craftsmen ask to pass their skills to local apprentices. Their methods could benefit ordinary builders.',
+      history: 'Large building projects supported specialist crafts and the transmission of practical skills.',
+      whatIf: 'What if royal workshops became public centers of learning?',
+      choices: [
+        { label: 'Support Local Workshops', note: 'Costs 25 gold. +15% research for 15 turns.', instant: { gold: -25 }, mod: { turns: 15, effects: { researchPct: 15 } }, setFlags: ['builders_workshops'] },
+        { label: 'Keep the Royal Workshops', note: '+15 influence and +3 stability.', historical: true, instant: { influence: 15, stability: 3 } },
+      ],
+    },
+  ]),
+  ...tree('tree_print', 'The Printed Word', 'renaissance', [
+    {
+      id: 'tree_print_pamphlets', minTurn: 10, weight: 2, reqTech: 'printing_press',
+      title: 'A Thousand Voices', subtitle: 'The Printing Revolution',
+      text: 'Printed books and pamphlets spread rapidly. Scholars celebrate, but officials fear criticism and false rumors.',
+      history: 'Printing helped spread religious debates, scientific knowledge and political arguments throughout early modern Europe.',
+      whatIf: 'What if the state welcomed public debate instead of controlling it?',
+      choices: [
+        { label: 'Permit Independent Printers', note: '+15% research for 20 turns, −3 stability.', instant: { stability: -3 }, mod: { turns: 20, effects: { researchPct: 15 } }, setFlags: ['print_open'], next: 'tree_print_debate', delay: 5 },
+        { label: 'License the Printing Houses', note: '+10% gold for 18 turns, +3 stability.', historical: true, instant: { stability: 3 }, mod: { turns: 18, effects: { goldPct: 10 } }, setFlags: ['print_license'], next: 'tree_print_debate', delay: 5 },
+        { label: 'Restrict Political Pamphlets', note: '+6 stability, −10% research for 12 turns.', instant: { stability: 6 }, mod: { turns: 12, effects: { researchPct: -10 } }, setFlags: ['print_restricted'], next: 'tree_print_debate', delay: 5 },
+      ],
+    },
+    {
+      id: 'tree_print_debate', chainOnly: true,
+      title: 'The Scholars Assemble', subtitle: 'A New Public Debate',
+      text: 'Scholars call for a public forum where observations and discoveries can be tested and discussed.',
+      history: 'Scientific societies and printed publications helped researchers exchange and examine new ideas.',
+      whatIf: 'Could public institutions accelerate the exchange of useful knowledge?',
+      choices: [
+        { label: 'Found an Open Academy', note: 'Costs 60 gold. +20% research for 20 turns.', requires: { flags: ['print_open'], lockedNote: 'Needs independent printing' }, instant: { gold: -60 }, mod: { turns: 20, effects: { researchPct: 20 } }, setFlags: ['print_academy'] },
+        { label: 'Support a Royal Society', note: 'Costs 35 gold. +12% research for 15 turns.', historical: true, instant: { gold: -35 }, mod: { turns: 15, effects: { researchPct: 12 } } },
+        { label: 'Let Local Guilds Decide', note: '+10% trade for 12 turns.', mod: { turns: 12, effects: { tradePct: 10 } } },
+      ],
+    },
+  ]),
 ];
 
 /** Tree metadata for menus and the chronicle: id → { name, era, roots, nodes }. */
