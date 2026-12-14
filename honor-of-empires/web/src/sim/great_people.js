@@ -1,3 +1,5 @@
+import { legendFor, legendById, legendKey, legendEraEligible, eligibleLegends, legendCandidate } from '../data/legend_catalog.js';
+import { assignPortrait, migratePortraits, choosePortrait } from '../data/portrait_library.js';
 import { personAttributes, attributeFactor } from './person_attributes.js';
 /**
  * R02 — Great People: talent pool, unified cap, careers, culture names and automation (Claude, 5 Dec 2026).
@@ -108,32 +110,41 @@ export function talentOf(state, civId) {
 /** Names already in use anywhere (living or remembered), so a legend is never duplicated. */
 function usedNames(state) {
   if (BATCH?.state === state && BATCH.used) return BATCH.used;
-  const used = new Set(Object.values(state.greatPeople || {}).map(g => g.name));
-  for (const t of Object.values(state.talent || {})) for (const n of Object.values(t.legends || {})) used.add(n);
-  if (BATCH?.state === state) BATCH.used = used;
+  const used=new Set();
+  for(const g of Object.values(state.greatPeople||{}))if(g.historical)used.add(legendKey(g.portraitName||g.name));
+  for(const t of Object.values(state.talent||{}))for(const n of Object.values(t.legends||{}))used.add(legendKey(n));
+  for(const list of Object.values(state.gpLegacy||{}))for(const g of list)if(g.historical)used.add(legendKey(g.name));
+  state.recruitedLegendIds??={};
+  for(const id of Object.keys(state.recruitedLegendIds)){const g=legendById(id);if(g)used.add(legendKey(g.name));}
+  if(BATCH?.state===state)BATCH.used=used;
   return used;
 }
-
-function addCandidate(state, civId, used) {
-  const T = talentOf(state, civId);
-  const serial = T.next++;
-  const seed = state.meta?.seed ?? 0;
-  const h = h32(`cand:${seed}:${civId}:${serial}`);
-  if (unit(h) < GP_BALANCE.legendaryChance) {
-    const civ = state.civilizations[civId];
-    const culture = cultureOfGpCiv(state, civId);
-    const roster = (TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current]?.greatPeople || []).filter(n => !used.has(n));
-    const local = (culture?.people || []).filter(n => !used.has(n));
-    const src = roster.length && unit(h32(`r:${h}`)) < GP_BALANCE.rosterLegendaryShare ? roster : local.length ? local : roster;
-    if (src.length && civ) { const name = pickH(src, h32(`n:${h}`)); T.legends[serial] = name; used.add(name); }
-  }
-  T.pool.push(serial);
-  return serial;
+function pruneLegends(state,civId) {
+ const T=talentOf(state,civId);
+ for(const [serial,name] of Object.entries(T.legends)){
+   const row=legendFor(name);
+   if(!T.pool.includes(Number(serial))||!legendEraEligible(row,eraIdOf(state,civId))||state.recruitedLegendIds?.[row?.id]){delete T.legends[serial];continue;}
+   T.legends[serial]=row.name;
+ }
+}
+function addCandidate(state,civId,used,ordinary=false){
+ const T=talentOf(state,civId),serial=T.next++,seed=state.meta?.seed??0;
+ const h=h32(`cand:${seed}:${civId}:${serial}`);
+ if(!ordinary&&unit(h)<GP_BALANCE.legendaryChance){
+  const civ=state.civilizations[civId],culture=cultureOfGpCiv(state,civId);
+  const node=TRANSFORMATION_BY_ID[state.nationTransformations?.[civId]?.current];
+  const {roster,local}=eligibleLegends({era:eraIdOf(state,civId),cultureId:culture?.id,
+   nationNames:[node?.name,node?.rosterName,civ?.displayName],rosterNames:node?.greatPeople||[],used});
+  const src=roster.length&&unit(h32(`r:${h}`))<GP_BALANCE.rosterLegendaryShare?roster:local.length?local:roster;
+  if(src.length){const row=pickH(src,h32(`n:${h}`));T.legends[serial]=row.name;used.add(legendKey(row.name));}
+ }
+ T.pool.push(serial);return serial;
 }
 
 /** Grow the pool by this turn's talent rate; a full pool slowly refreshes (the longest-waiting ordinary candidate moves on). */
 export function growTalent(state, civId, years = 1) {
   const T = talentOf(state, civId);
+  pruneLegends(state,civId);
   const target = poolTarget(state, civId);
   T.acc += talentSources(state, civId).total * Math.max(0.25, Math.min(2, years / 5));
   const used = usedNames(state);
@@ -182,7 +193,7 @@ export function candidateOf(state, civId, serial, sources = null) {
   const h = h32(`cand:${seed}:${civId}:${serial}`);
   const legend = T?.legends?.[serial];
   const culture = cultureOfGpCiv(state, civId);
-  if (legend) return { serial, name: legend, trait: historicalTraitFor(legend), tier: 3, historical: true, track: TRACK_OF_TRAIT[historicalTraitFor(legend)] };
+  if(legend){const row=legendFor(legend);if(legendEraEligible(row,eraIdOf(state,civId)))return legendCandidate(row,serial);}
   const trait = generatedTrait(state, civId, h32(`t:${h}`));
   const schooling = Math.min(0.5, (sources ?? talentSources(state, civId)).rows.find(r => r.id === 'education')?.value / 3 || 0);
   const tier = unit(h32(`k:${h}`)) < 0.12 + schooling ? 2 : 1;
@@ -270,6 +281,7 @@ function postMatches(gp) {
 
 /** One turn of service: experience, tier-ups (which lengthen service), and news for the player's notable promotions. */
 export function careerTick(state, pushNews) {
+  migratePortraits(state);
   for (const gp of Object.values(state.greatPeople || {})) {
     if (!gp.alive) continue;
     const before = careerTier(gp);
@@ -318,8 +330,12 @@ export function bestCandidate(state, civId) {
 /** Turn a candidate into a serving Great Person (no cost is charged here: orders and the AI pay before calling). */
 export function recruitCandidate(state, civId, serial = null) {
   const T = talentOf(state, civId);
-  const c = serial != null && T.pool.includes(serial) ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
+  pruneLegends(state,civId);
+  if(serial!=null&&!T.pool.includes(serial))return null;
+  if(!canGainGreatPerson(state,civId))return null;
+  const c = serial != null ? candidateOf(state, civId, serial) : bestCandidate(state, civId);
   if (!c) return null;
+  if(c.historical&&state.recruitedLegendIds?.[c.legendId])return null;
   T.pool = T.pool.filter(s => s !== c.serial);
   delete T.legends[c.serial];
   state.meta.nextIds ??= {};
@@ -333,10 +349,13 @@ export function recruitCandidate(state, civId, serial = null) {
     for (let k = 1; taken.has(c.name) && k < 8; k++) c.name = generatedPersonIdentity(cultureOfGpCiv(state, civId).id, h32(`nm${k}:${lifeH}`),c.portraitPresentation).name;
   }
   const gp = {
-    id, civId, cultureId: cultureOfGpCiv(state,civId).id, portraitEra: state.civilizations[civId].eraId, portraitName:c.name, ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
+    id, civId, cultureId: c.cultureId||cultureOfGpCiv(state,civId).id, portraitEra: c.portraitEra||state.civilizations[civId].eraId, portraitName:c.name, ...(c.legendId?{legendId:c.legendId,portraitCultureGroup:c.portraitCultureGroup}:{}), ...(c.portraitPresentation?{portraitPresentation:c.portraitPresentation}:{}), name: c.name, trait: c.trait, historical: !!c.historical, role: 'none', assignment: null, alive: true,
     born: state.turn + 1, turnsServed: 0, lifespanTurns: 22 + (lifeH % 14) + (c.historical ? 8 : 0),
     track: TRACK_OF_TRAIT[c.trait], tier: c.tier, careerXp: GP_BALANCE.tierXp[c.tier - 1] || 0,
   };
+  gp.portraitSeed=h32(`portrait:${state.meta?.seed??0}:${civId}:${c.serial}`);
+  assignPortrait(gp,state.civilizations[civId],aliveOf(state,civId));
+  if(gp.legendId){state.recruitedLegendIds??={};state.recruitedLegendIds[gp.legendId]=true;}
   state.greatPeople[id] = gp;
   if (BATCH?.state === state) { if (!BATCH.gp.has(civId)) BATCH.gp.set(civId, []); BATCH.gp.get(civId).push(gp); }
   return gp;
@@ -414,6 +433,7 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
   T.seeded = true;
   state.greatPeople ??= {};
   const used = usedNames(state);
+  pruneLegends(state,civId);
   const poolTarget=civ.isPlayer?20:GP_BALANCE.startingPool;
   while (T.pool.length < poolTarget) addCandidate(state, civId, used);
   const [lo, hi] = civ.isPlayer?[8,10]:GP_BALANCE.startingPeople;
@@ -425,7 +445,7 @@ export function seedStartingPeople(state, civId, { assign = true } = {}) {
     const role = roles[i++ % roles.length];
     // starting people are basic, never ready-made legends: draw an ordinary candidate (adding one if needed)
     let serial = T.pool.find(sr => !T.legends[sr]);
-    if (serial == null) serial = addCandidate(state, civId, new Set([...used, ...Object.values(T.legends)]));
+    if (serial == null) serial = addCandidate(state, civId, used, true);
     if (T.legends[serial]) break;
     const gp = recruitCandidate(state, civId, serial);
     if (!gp) break;
@@ -442,7 +462,7 @@ export function recordLegacy(state, gp) {
   if (!gp || !(gp.historical || careerTier(gp) >= 4 || (gp.stats?.wins || 0) >= 5)) return;
   state.gpLegacy ??= {};
   const list = state.gpLegacy[gp.civId] ??= [];
-  list.push({ id: gp.id, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
+  list.push({ id: gp.id, portraitId:gp.portraitId, legendId:gp.legendId, portraitName:gp.portraitName, portraitEra:gp.portraitEra, portraitPresentation:gp.portraitPresentation, portraitCultureGroup:gp.portraitCultureGroup, served: gp.turnsServed || 0, role: gp.role, name: gp.name, trait: gp.trait, tier: careerTier(gp), historical: !!gp.historical, turn: state.turn, wins: gp.stats?.wins || 0 });
   if (list.length > 60) list.splice(0, list.length - 60);
 }
 

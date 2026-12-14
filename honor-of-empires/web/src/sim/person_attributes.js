@@ -12,7 +12,7 @@ const clamp=(n)=>Math.max(10,Math.min(100,Math.round(n)));
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;};
 export function personAttributes(gp){
  if(!gp)return Object.fromEntries(ATTRIBUTE_KEYS.map(k=>[k,50]));
- const base=PROFILES[gp.trait]||[50,50,50,50],id=String(gp.id??gp.serial??gp.name??gp.trait??'person');
+ const base=PROFILES[gp.trait]||[50,50,50,50],id=String(gp.historical?(gp.legendId??gp.portraitName??gp.name):(gp.portraitSeed??gp.id??gp.serial??gp.name??gp.trait??'person'));
  const tier=Math.max(1,Math.min(5,Number(gp.tier)||1)),xp=Math.max(0,Number(gp.careerXp)||0);
  const growth=(tier-1)*3+Math.min(8,Math.floor(xp/100));
  return Object.fromEntries(ATTRIBUTE_KEYS.map((k,i)=>[k,clamp(base[i]+(hash(id+'|'+k)%17-8)+growth)]));

@@ -1,0 +1,19 @@
+{
+  "standard": 1296,
+  "supplied_named": 646,
+  "existing_required": 15,
+  "legend_profiles": 661,
+  "era_mismatch_quarantined": 208,
+  "provisional_era_profiles": 362,
+  "editorial_roles": 131,
+  "unique_supplied_hashes": 1942,
+  "supplied_bytes": 14381748,
+  "runtime_portraits": 1734,
+  "quarantined_portraits": 208,
+  "all_preserved_portraits": 1942,
+  "runtime_bytes": 12821714,
+  "removed_old_runtime_files": 167,
+  "legacy_recovered": 0,
+  "legacy_retired": 15,
+  "retirement_note": "15 previously re-encoded legacy portraits removed; named identities remain, supplied era/culture portraits fill the gap. Original history preserved in Git."
+}
