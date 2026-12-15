@@ -9,12 +9,19 @@ const browser=await chromium.launch({headless:true});
 try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height] of [[780,360],[360,780]]){
  const page=await browser.newPage({viewport:{width,height}}), errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#blue .unitrow').first().waitFor();
+ assert.ok(await page.evaluate(()=>Array.from(document.styleSheets).some(s=>s.href?.endsWith('/campaign_battle_view.css'))),'Shared battle deck stylesheet must load in packaged Battle Lab');
+ async function verifyDeck(label){
+  const deck=page.locator('.hoe-combat-deck:visible');assert.equal(await deck.count(),1,label+' must render exactly one production deck');
+  const dims=await deck.evaluate(el=>{const r=el.getBoundingClientRect(),foot=el.querySelector('.deck-footer')?.getBoundingClientRect(),field=el.querySelector('.campaign-bc06,.deck-report-field')?.getBoundingClientRect(),style=getComputedStyle(el);return {x:r.x,y:r.y,width:r.width,height:r.height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,display:style.display,footer:foot?{top:foot.top,bottom:foot.bottom}:null,field:field?{width:field.width,height:field.height}:null};});
+  const detail=label+' '+JSON.stringify(dims);assert.equal(dims.display,'grid',detail);assert.ok(dims.x>=-1&&dims.y>=-1&&dims.x+dims.width<=width+1&&dims.y+dims.height<=height+1,detail);assert.ok(dims.scrollHeight<=dims.clientHeight+2&&dims.scrollWidth<=dims.clientWidth+2,detail);assert.ok(dims.footer&&dims.footer.top>=-1&&dims.footer.bottom<=height+1,detail);assert.ok(dims.field&&dims.field.width>50&&dims.field.height>50,detail);
+ }
+
  for(const domain of ['land','naval','trench','siege','air','orbital']){
   await page.locator('#era').selectOption(domain==='orbital'?'future':'industrial');await page.locator('#domain').selectOption(domain);await page.locator('#start').click();
-  if(await page.locator('[data-engage-advance]').count()){await page.locator('[data-deck-panel="orders"]').click();const firstPlan=page.locator('[data-engage-plan]:not([disabled]):visible').first();if(await firstPlan.count())await firstPlan.click();const drawerClose=page.locator('[data-deck-panel="close"]:visible');if(await drawerClose.count())await drawerClose.click();await page.locator('[data-engage-advance]:visible').click();}
+  if(await page.locator('[data-engage-advance]').count()){await verifyDeck(domain+' before advance');await page.locator('[data-deck-panel="orders"]').click();const firstPlan=page.locator('[data-engage-plan]:not([disabled]):visible').first();if(await firstPlan.count())await firstPlan.click();const drawerClose=page.locator('[data-deck-panel="close"]:visible');if(await drawerClose.count())await drawerClose.click();await page.locator('[data-engage-advance]:visible').click();}
   else await page.locator('#next').click();
   await page.locator('#game .modal h2').waitFor();assert.match(await page.locator('#status').innerText(),/Round 1|Battle concluded/);
-  const deck=page.locator('.hoe-combat-deck:visible');if(await deck.count()){const dims=await deck.evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth}));assert.ok(dims.width<=width+1&&dims.height<=height+1,JSON.stringify(dims));assert.ok(dims.scrollHeight<=dims.clientHeight+2&&dims.scrollWidth<=dims.clientWidth+2,JSON.stringify(dims));assert.ok(await page.locator('.deck-footer:visible').isVisible());}
+  if(['land','naval','trench','air','orbital'].includes(domain))await verifyDeck(domain+' after advance');
   await page.screenshot({path:'battle-lab-evidence/'+domain+'-'+width+'x'+height+'.png'});
   const close=page.locator('[data-engage-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
   console.log(domain,width,height,'PASS');
