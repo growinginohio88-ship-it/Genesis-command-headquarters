@@ -144,7 +144,7 @@ function backdrop(domain,terrain,wall,trenches,era){
   const breached=wall<=0;
   h+='<rect x="434" y="55" width="158" height="154" rx="5" fill="#332d24" stroke="#b9aa83" stroke-width="2"/><g stroke="#776a51" fill="#91836a">';
   for(const x of [455,495,535,575])for(const y of [78,113,148,183])h+='<rect x="'+(x-10)+'" y="'+(y-8)+'" width="20" height="16" rx="2"/>';
-  h+='</g><path d="M434 55H592V209H434V'+(breached?150:137)+'M434 '+(breached?110:137)+'V55" fill="none" stroke="#d4c2a0" stroke-width="8"/><path d="M429 115H441V145H429" fill="none" stroke="'+(breached?'#f08d66':'#5e412e')+'" stroke-width="5"/>';
+  h+='</g>';if(wall!==null)h+='<path d="M434 55H592V209H434V'+(breached?150:137)+'M434 '+(breached?110:137)+'V55" fill="none" stroke="#d4c2a0" stroke-width="8"/><path d="M429 115H441V145H429" fill="none" stroke="'+(breached?'#f08d66':'#5e412e')+'" stroke-width="5"/>';
  }
  return {h,palette};
 }
@@ -167,7 +167,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
  const front=clamp(320+(share-50)*1.3,260,380);
  const trenches=(d==='naval'||d==='orbital')?0:builtTrenchLevel(s,lab.target,lab.enemyId);
- const terrain=backdrop(d,meta?.terrain,city?.wallHp??100,trenches,lab.era);
+ const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),trenches,lab.era);
  const activeFronts=d==='naval'||d==='orbital'?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
  const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#201916" stroke-width="7" fill="none"/><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#f2c870" stroke-width="3" fill="none" stroke-dasharray="7 3"/><text x="'+front+'" y="46" text-anchor="middle" fill="#fff4d0" font-size="10" font-weight="bold" paint-order="stroke" stroke="#151515" stroke-width="2">ASSIGNED FRONT</text></g>':'';
  const color=terrain.palette;
