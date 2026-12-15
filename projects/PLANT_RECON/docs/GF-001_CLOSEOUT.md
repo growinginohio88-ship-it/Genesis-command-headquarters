@@ -1,7 +1,7 @@
-# GF-001 Closeout / Handoff — PARTIAL DELIVERY (in progress)
+# GF-001 Closeout — PARTIAL DELIVERY / acceptance gates outstanding
 
 **Status:** Partial. Real recognition is **BLOCKED** (no licensed model). The Android app has not yet
-compiled in CI (see below). Not merged; no PR opened yet. Handed off mid-work order on 2026-12-14.
+compiled in CI (see below). Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
 
 Branch: `plant-recon/gf-001-foundation` · Project path: `projects/PLANT_RECON/` ·
 CI: `.github/workflows/plant-recon.yml`
@@ -29,7 +29,7 @@ CI: `.github/workflows/plant-recon.yml`
 5. Open a **draft** PR (do not merge without CEO approval). Optionally add a row to the root README
    project table, `PROJECT_STATUS/PLANT_RECON.md` and a CHANGELOG entry (the CI scope check already
    allows these paths).
-6. Still to write: `docs/BUILD_AND_TEST.md` (commands are in the workflow and in `tools/`).
+6. `docs/BUILD_AND_TEST.md` is now present; includes reproducible build, smoke and competitive benchmark protocol.
 
 ## Implemented vs staged
 - **Implemented:**
@@ -87,3 +87,18 @@ accuracy. No accuracy claims are made.
 - **Play Billing.** Implement `EntitlementProvider`: verify, restore and cache offline.
 - **Ads.** Implement `AdsGateway` with no botanical data passed, failing closed offline.
 - **Physical-device testing**, then trademark clearance before publication.
+
+## GPT continuation — source changes committed
+- `ae5dd719`: only recognized species/group outcomes can enter the journal; saved journal photo receives a separate metadata-free copy so clearing the scan or removing another entry cannot delete it; save failures are visible.
+- `894bdb7b`: size report fails on missing/empty artifacts, malformed or absent device estimates; 75,000,000/100,000,000 byte gates.
+- `58b26f1b`: full-history CI scope check fails closed; Gradle cache setup, explicit API 36 check, retry/fail on bundletool download.
+- `9a34d0d`: executable paired competitor benchmark scorer (coverage and correct-answer denominator controls).
+- `0665fd0`: build/test and independent competitive benchmark instructions.
+- Original follow-up CI run 49460873932 passed scope, sample DB tests and bundled DB consistency before being cancelled by subsequent branch pushes (concurrency policy); engine/build/smoke/size remain unverified on the new head.
+- This environment has Java and Kotlin but no Android SDK, Gradle or adb, and cannot resolve github.com directly. Android build evidence must come from GitHub Actions. No APK or accuracy claim at this point.
+- T12 scoring harness and protocol delivered; no real competitor baseline or validation dataset. New code and changes require CI and manual tests.
+
+### Additional model candidate (evaluation only; not integrated)
+[Iris 9/10 model card](https://huggingface.co/brunopaiva15/iris/blob/main/README.md): author states CC BY 4.0 model licence with commercial use and attribution. Iris 9 is a roughly 9 MB float16-weight TFLite species classifier (1,569 outputs, float32 input, 320x320 RGB values 0–255); Iris 10 combines an encoder with the classifier and reference vectors (~37 MB, 1,567 species). The card reports loss of original per-image attribution records for Iris 9, acknowledges an untested legal position about CC BY-SA training images, and rules out foraging/medical decisions. Evaluate provenance, independent NA accuracy, open-set rejection, label mapping, preprocessing, distribution rights and actual package size before approving any deployment. Do not add downloaded binary or set coverage flags until validated; no fake model or invented non-plant class.
+- Candidate is a potential prototype path, not evidence of our target performance. Complete training/provenance under GF-002/GF-003 and revisit GF1-T03. The approved work order explicitly prevents closing GF-001 when actual local recognition is absent.
+- Preserve approved name/icon. Draft PR only; no merge or publication until CEO approval and gates.
