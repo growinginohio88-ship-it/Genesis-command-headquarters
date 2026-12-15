@@ -80,7 +80,12 @@ def evaluate(directory, holdout):
             if row["observation_id"] in observations:
                 raise ValueError("Duplicate observation")
             observations.add(row["observation_id"])
-            with Image.open(holdout.parent / row["path"]) as raw:
+            photo_path = (holdout.parent / row["path"]).resolve()
+            if not photo_path.is_relative_to(holdout.parent.resolve()):
+                raise ValueError("Photo path escapes holdout directory")
+            if row.get("sha256") and hashlib.sha256(photo_path.read_bytes()).hexdigest() != row["sha256"]:
+                raise ValueError("Holdout photo checksum mismatch")
+            with Image.open(photo_path) as raw:
                 im = ImageOps.exif_transpose(raw).convert("RGB")
                 side = min(im.size)
                 left, top = (im.width-side)//2, (im.height-side)//2
@@ -95,6 +100,23 @@ def evaluate(directory, holdout):
                 "in_catalog":row["scientific_name"] in names, "inference_ms_host":ms})
         report["holdout_results"] = results
         report["accuracy_status"] = "OBSERVED HOLDOUT ONLY; independence and labels require review"
+        def summary(items):
+            known = [x for x in items if x["in_catalog"]]
+            unknown = [x for x in items if not x["in_catalog"]]
+            # Publisher Iris 9 score rule is exploratory only; never a release threshold.
+            accepted = [x for x in items if x["top5"][0]["score"] >= .70 and
+                        x["top5"][0]["score"] - x["top5"][1]["score"] >= .25]
+            correct = lambda x: x["truth"] == x["top5"][0]["name"]
+            return {"count":len(items),"in_catalog":len(known),"out_of_catalog":len(unknown),
+                    "top1_correct_all":sum(map(correct,items)),
+                    "top1_correct_known":sum(map(correct,known)),
+                    "top5_correct_known":sum(any(y["name"]==x["truth"] for y in x["top5"]) for x in known),
+                    "exploratory_accepted":len(accepted),
+                    "exploratory_wrong_accepted":sum(not correct(x) for x in accepted),
+                    "exploratory_unknown_accepted":sum(not x["in_catalog"] for x in accepted)}
+        report["pilot_summary"] = summary(results)
+        report["by_stratum"] = {s:summary([x for x in results if x["stratum"]==s])
+                                for s in sorted({x["stratum"] for x in results})}
         report["top1_all"] = sum(x["truth"] == x["top5"][0]["name"] for x in results)/len(results)
     return report
 
