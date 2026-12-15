@@ -56,4 +56,55 @@ class ResearchPreviewTest {
         // Any erroneous suggestion is recorded; it cannot count as a validated identification.
         assertEquals("animal inputs must not yield species comparisons",0,negativeCompared)
     }
+    @Test fun actualJournalPersistsAndKeepsIndependentPhotos() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val container = AppContainer(ctx)
+        val entitlement = container.entitlements
+        val originalPremium = entitlement.entitlement.value.premium
+        val store = container.photos
+        val ids = mutableListOf<Long>()
+        val files = mutableListOf<String>()
+        val entryTime = System.currentTimeMillis()
+        val first = com.genesisentertainment.plantrecon.data.SqliteJournalStore(ctx)
+        try {
+            entitlement.setDebugPremium(false)
+            val free = entitlement.entitlement.value
+            assertFalse(com.genesisentertainment.plantrecon.policy.FeaturePolicy.isAllowed(com.genesisentertainment.plantrecon.policy.Feature.JOURNAL, free))
+            for (feature in com.genesisentertainment.plantrecon.policy.Feature.entries.filter { it.core }) {
+                assertTrue(com.genesisentertainment.plantrecon.policy.FeaturePolicy.isAllowed(feature, free))
+            }
+            entitlement.setDebugPremium(true)
+            assertTrue(com.genesisentertainment.plantrecon.policy.FeaturePolicy.isAllowed(com.genesisentertainment.plantrecon.policy.Feature.JOURNAL, entitlement.entitlement.value))
+            val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            try { files += store.saveCopy(bmp); files += store.saveCopy(bmp) } finally { bmp.recycle() }
+            assertNotEquals(files[0], files[1])
+            for (i in 0..1) ids += first.add(com.genesisentertainment.botanical.storage.JournalEntry(
+                createdAtEpochMs=entryTime+i,title="GF-001 test $i",taxonId=null,outcomeKind="test-only",
+                photoFile=files[i],modelVersion="test",dataVersion="test"))
+            first.close()
+            val reopened = com.genesisentertainment.plantrecon.data.SqliteJournalStore(ctx)
+            try {
+                val saved = reopened.list().filter { it.id in ids }
+                assertEquals(ids.reversed(),saved.map { it.id })
+                assertEquals(files[1],saved[0].photoFile)
+                assertTrue(reopened.delete(ids[0]))
+                assertFalse(File(ctx.filesDir,files[0]).exists())
+                assertTrue(File(ctx.filesDir,files[1]).exists())
+                assertTrue(reopened.list().any { it.id==ids[1] })
+                entitlement.setDebugPremium(false)
+                assertFalse(com.genesisentertainment.plantrecon.policy.FeaturePolicy.isAllowed(com.genesisentertainment.plantrecon.policy.Feature.JOURNAL, entitlement.entitlement.value))
+                entitlement.setDebugPremium(true)
+                assertTrue(reopened.list().any { it.id==ids[1] })
+            } finally {
+                ids.forEach { reopened.delete(it) }
+                reopened.close()
+            }
+        } finally {
+            first.close()
+            val cleanup = com.genesisentertainment.plantrecon.data.SqliteJournalStore(ctx)
+            try { ids.forEach { cleanup.delete(it) } } finally { cleanup.close() }
+            files.forEach { store.delete(it) }
+            entitlement.setDebugPremium(originalPremium)
+        }
+    }
 }
