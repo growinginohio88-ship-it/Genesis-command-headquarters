@@ -19,9 +19,11 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const domain=engagement.naval?'naval':trenches?'trench':'land';
  const pressure=Number(engagement.attackerPressure);
  const share=Number.isFinite(pressure)?100*Math.max(0,pressure)/(100+Math.max(0,pressure)):50;
+ const prior=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round<engagement.rounds&&Number.isFinite(x.pressure));
+ const priorShare=prior?100*Math.max(0,prior.pressure)/(100+Math.max(0,prior.pressure)):null;
  const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
- return {lab,domain,share,canReplay,resolved:!!latest};
+ return {lab,domain,share,priorShare,canReplay,resolved:!!latest};
 }
-export function renderCampaignBattle(view,{animate=false,mode='regiments'}={}){
- return renderOverheadField(view.lab,{resolved:view.resolved,animate:animate&&view.canReplay,share:view.share,mode});
+export function renderCampaignBattle(view,{animate=false,mode='regiments',resolved=view.resolved}={}){
+ return renderOverheadField(view.lab,{resolved,animate:resolved&&animate&&view.canReplay,share:view.share,mode});
 }
