@@ -22,7 +22,9 @@ class PhotoStore(private val context: Context) {
     fun decodeUri(uri: Uri, maxSide: Int = 2048): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        val boundsStream = resolver.openInputStream(uri) ?: return null
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+        // inJustDecodeBounds intentionally returns null; dimensions, not the return value, indicate success.
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
@@ -34,13 +36,20 @@ class PhotoStore(private val context: Context) {
         } catch (_: Exception) {
             0
         }
-        return rotate(bmp, rotation)
+        val rotated = rotate(bmp, rotation)
+        if (rotated !== bmp) bmp.recycle()
+        return rotated
     }
 
     /** Saves an app-owned, metadata-free JPEG and returns its path relative to filesDir. */
     fun saveCopy(bitmap: Bitmap): String {
         val f = File(dir, "${UUID.randomUUID()}.jpg")
-        f.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        try {
+            f.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)) { "JPEG encoding failed" } }
+        } catch (e: Exception) {
+            f.delete()
+            throw e
+        }
         return "photos/${f.name}"
     }
 
