@@ -158,7 +158,7 @@ class LoadedModel(
     val manifest: ModelManifest,
     val labelMap: LabelMap,
     val runtime: InferenceRuntime,
-    val gate: LoadedOrganismGate? = null,
+    val gate: OrganismGate? = null,
 ) {
     val info: ModelInfo
         get() = ModelInfo(manifest.modelId, manifest.modelVersion, labelMap.version, runtime.runtimeName, manifest.synthetic)
