@@ -1,0 +1,21 @@
+# GF-003 handoff — BLOCKED / not training-ready
+
+Do not train on this pending corpus. GF-002 acceptance remains partial.
+
+## Reproducible pipeline
+Use Python 3.12 and Pillow 11.3.0. All commands below are run from the project root. Restore source artifacts using their exact run/artifact IDs in GF-002_DATASET_CARD.md.
+1. Recover original source photos and manifests, plus pilot exclusion artifact and tranche plan. Validate archive and individual file SHA-256s. Preserve original folder structure under corpus/initial, corpus/expanded, corpus/objects.
+2. Run tools/gf002_combine_review.py --root corpus --pilot pilot_exclusions.csv --plan first_tranche_plan.csv --out combined. Review report.json, quarantine.csv and coverage.csv. Recover additional examples for deficits rather than padding with duplicates.
+3. Run tools/gf002_taxonomy_draft.py crosswalk_review.csv --out taxonomy. Reconcile all species and aliases, hierarchy, authority identifiers and source records. Resolve the two pending synonym decisions without silently changing taxonomic concepts; review and freeze canonical IDs.
+4. Run tools/gf002_review_packet.py --root corpus --index combined/combined_pending.csv --out packet. Qualified reviewers inspect original bytes and independently verify source/rights, canonical label and specimen/organ/quality metadata. Record actual decisions in packet/review_decisions.csv. No bulk approval from community ID or automated checks.
+5. Run tools/gf002_apply_review.py --root corpus --index combined/combined_pending.csv --decisions packet/review_decisions.csv --out reviewed. This preserves source evidence and writes approved.csv only when explicit approvals actually exist.
+6. Run tools/gf002_export_training.py --taxonomy taxonomy/taxa.csv --manifest reviewed/approved.csv --excluded pilot_exclusions.csv --exclusion-report pilot-audit-report.json --tranche reviewed-tranche.txt --out handoff. Require all gates and verify SHA256SUMS before training. Final independent test and negative cases must remain untouched by model fitting; lock their immutable manifests in approved storage.
+7. Verify GF-003 loader on the actual handoff using train_botanical_models.read_manifest before any model fit. Train gate and species heads only under GF-003 authorization. Do not ship raw photos or experimental weights.
+
+## Remaining decisions
+- Actual image acquisition and independent cross-batch audit must complete; coverage must reach 50 train, 10 calibration, 10 test approved observations per first-tranche species, plus negative and everyday-object minima.
+- Obtain real reviewer signoffs. Specialist required for hazardous/lookalike, final test and other difficult labels. Do not invent signoffs.
+- Establish durable approved research storage and lock final evaluation manifests outside expiring CI artifacts.
+- GF-004 can reuse pending catalog and proposed taxonomy as discovery leads only; original database safety content remains unchanged. No unsupported regional, care or safety facts.
+- GF-007 can reuse existing sourced hazard records and priority lookalike collection plan; no new reviewed safety assertions from this order.
+- GF-013 receives the historical pilot only as exploratory evidence, not final benchmark. See COMPETITIVE_BENCHMARK.md.
