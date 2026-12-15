@@ -99,12 +99,21 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
     val data = container.data
+    val speciesCount by produceState<Int?>(null, data) {
+        value = withContext(Dispatchers.IO) { data?.speciesCount() }
+    }
+    val catalogPreview = (container.content as? com.genesisentertainment.plantrecon.data.ContentDbState.Ready)
+        ?.info?.dataVersion?.contains("catalog-preview") == true
     val parsed: EncyclopediaQuery? = remember(submitted) { submitted.takeIf { it.isNotBlank() }?.let(QueryParser::parse) }
     val hits by produceState<List<SearchHit>?>(initialValue = null, parsed) {
         value = if (parsed == null || data == null) null else withContext(Dispatchers.IO) { data.search(parsed) }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenHeading("Encyclopedia", Modifier.padding(top = 20.dp)) }
+        item {
+            ScreenHeading("Encyclopedia", Modifier.padding(top = 20.dp))
+            speciesCount?.let { Text("$it species records · Offline", style = MaterialTheme.typography.bodySmall) }
+            if (catalogPreview) Text("Catalog preview: newly added names are not verified identification or safety profiles.", style = MaterialTheme.typography.bodySmall)
+        }
         item {
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -130,11 +139,11 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
                     examples.forEach { e -> AssistChip(onClick = { text = e; submitted = e }, label = { Text(e) }) }
                 }
             }
-            item { Text("Sample database: a small set of species for this prototype. All searches run on this device.", style = MaterialTheme.typography.bodySmall) }
+            item { Text("Search scientific names, common names or visible features. All searches run on this device.", style = MaterialTheme.typography.bodySmall) }
         } else {
             item { Text("Searching: ${describe(parsed)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             val list = hits
-            if (list != null && list.isEmpty()) item { Text("No species in the sample database match.") }
+            if (list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
             items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h) { onOpen(h.taxonId.value) } }
         }
         item { Row(Modifier.heightIn(min = 24.dp)) {} }
