@@ -11,9 +11,9 @@ say() { echo "$*" | tee -a "$LOG"; }
 pass() { say "PASS $*"; }
 fail() { say "FAIL $*"; FAIL=1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
-has() { dump; python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
-tap() { dump; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
+dump() { rm -f "$OUT/ui.xml"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1; }
+has() { dump && python3 -I "$HERE/ui.py" has "$OUT/ui.xml" "$1"; }
+tap() { dump || { fail "UI dump failed"; return 1; }; local xy; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "$1") || { fail "tap: '$1' not found"; return 1; }; adb shell input tap $xy; sleep 2; }
 alive() { adb shell pidof "$PKG" >/dev/null; }
 expect() { if has "$1"; then pass "$2"; else fail "$2 (missing '$1')"; fi; }
 
@@ -51,7 +51,12 @@ adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== T05 missing safety data"
 tap "Encyclopedia"
-dump; xy=$(python3 -I "$HERE/ui.py" find "$OUT/ui.xml" "Search names or describe what you want") && { adb shell input tap $xy; adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+if has "Clear search"; then tap "Clear search"; fi
+expect "Search names" "search field ready for a new query"
+# Use a fresh field and the visible submit control rather than appending to a restored query.
+tap "Search names or describe what you want" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+expect 'name "sugar maple"' "new query replaces previous query"
+expect "Sugar maple" "name lookup returns sugar maple"
 tap "Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
