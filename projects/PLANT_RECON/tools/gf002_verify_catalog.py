@@ -2,6 +2,7 @@
 """Verify real GF-002 catalog artifact against the original source DB and golden queries."""
 import argparse,hashlib,json,pathlib,sqlite3,sys,tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"tools"))
 sys.path.insert(0,str(ROOT/"data"/"tests"))
 sys.path.insert(0,str(ROOT/"data"))
 from test_sample_db import golden_cases
