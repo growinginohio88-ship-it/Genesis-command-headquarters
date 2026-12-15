@@ -6,7 +6,7 @@ Date: 2026-12-14. Status: authorized to plan; all work orders unassigned and ope
 Simple enough for young players, deep enough for adults, Android portrait first, original premium style (Gilded Toybox is not mandatory), meaningful business decisions, optional advanced controls, living competition, retained multi-store empire, collecting and creative freedom. Reuse good existing work; scale via data-driven systems rather than Honor of Empires-sized bespoke content.
 
 ## Execution sequence
-1. Foundation: RB-01 and early RB-11. Concept exploration from RB-08 can run in parallel; no large art batch before CEO style approval.
+1. Foundation: RB-01 and early RB-11. RB-08 visual direction is CEO-approved as of 2026-12-14; proceed with asset audit, art bible and a representative vertical slice before bulk production. See [approved visual direction](APPROVED_VISUAL_DIRECTION.md).
 2. Vertical slice: RB-02/03/05 with a single store, then RB-09 first-run and core interface; validate on device before large content expansion.
 3. Empire: RB-04/06/07, integrated staffing, logistics and world events; expand RB-08/09 only against stable schemas.
 4. Polish and beta: RB-08/09/11; RB-10 collections and optional monetization after CEO approval. Final release gate requires device and player evidence.
@@ -19,7 +19,7 @@ Simple enough for young players, deep enough for adults, Android portrait first,
 - [RB-05 — Employees, management and automation](RB-05_employees-management-and-automation.md) — P1; unassigned
 - [RB-06 — Career progression, multi-store empire and logistics](RB-06_career-progression-multi-store-empire-and-logistics.md) — P1; unassigned
 - [RB-07 — World events, missions and replayability](RB-07_world-events-missions-and-replayability.md) — P1; unassigned
-- [RB-08 — Original visual identity, environments and characters](RB-08_original-visual-identity-environments-and-characters.md) — P1; unassigned
+- [RB-08 — Original visual identity, environments and characters](RB-08_original-visual-identity-environments-and-characters.md) — P1; concept direction approved; production unassigned
 - [RB-09 — Mobile interface, accessibility, tutorial and feel](RB-09_mobile-interface-accessibility-tutorial-and-feel.md) — P1; unassigned
 - [RB-10 — Collections, customization and fair monetization](RB-10_collections-customization-and-fair-monetization.md) — P2; unassigned
 - [RB-11 — Performance, saves, testing and release quality](RB-11_performance-saves-testing-and-release-quality.md) — P0 ongoing; final P1; unassigned
