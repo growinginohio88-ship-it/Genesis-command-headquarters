@@ -28,7 +28,7 @@ def check(base,preview,catalog,out):
         got={r[0] for r in q(b,c["sql"],args)};want=set(filter(None,c.get("expect","").split(",")))
         assert want<=got,c["id"]
         # Candidate records have no new safety or trait claims, so compound queries cannot change.
-        if "hazard" in c["sql"] or "habitat" in c["sql"] or "trait" in c["sql"]:assert got==want,c["id"]
+        if c["id"].startswith("compound-"):assert got==want,c["id"]
     for name in ("sugar maple","poison hemlock","Polystichum","Cladonia","Sphagnum"):
         fts=" ".join(x+"*" for x in name.lower().split())
         assert q(b,"SELECT n.taxon_id FROM name_fts JOIN taxon_name n ON n.name_id=name_fts.docid WHERE name_fts MATCH ?",(fts,)),name
