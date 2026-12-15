@@ -1,10 +1,5 @@
 name: Plant Recon GF-002 negative metadata
 on:
-  push:
-    branches: [plant-recon/gf-002-dataset]
-    paths:
-      - 'projects/PLANT_RECON/tools/gf002_collect_negatives.py'
-      - '.github/workflows/plant-recon-gf002-negatives.yml'
   workflow_dispatch:
 permissions:
   contents: read
