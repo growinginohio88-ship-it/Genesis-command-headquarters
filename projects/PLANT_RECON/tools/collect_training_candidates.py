@@ -33,9 +33,18 @@ def main():
     rows=[];obs_ids=set();photo_ids=set();counts={}
     for candidate in chosen:
         name=candidate["scientific_name"];group=candidate["group"];ext=int(candidate["external_taxon_id"])
-        observed=fetch(dict(taxon_id=ext,quality_grade="research",rank="species",license="cc0,cc-by",photo_license="cc0,cc-by",
+        params=dict(taxon_id=ext,quality_grade="research",rank="species",license="cc0,cc-by",photo_license="cc0,cc-by",
             d2="2026-11-03",created_d2="2026-11-03T23:59:59Z",swlat=15,swlng=-168,nelat=72,nelng=-52,
-            per_page=100,order_by="id",order="desc"))
+            per_page=20,order_by="id",order="desc")
+        def observations():
+            # Bound response size and fetch further pages only if needed.
+            for page in range(1,11):
+                batch=fetch(dict(params,page=page))
+                if not batch: break
+                yield from batch
+                if len(batch)<params["per_page"]: break
+                time.sleep(1)
+        observed=observations()
         per=Counter();observers=set()
         for ob in observed:
             if sum(per.values())>=a.per_species:break
