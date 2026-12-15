@@ -1282,6 +1282,25 @@ export class GameUI {
   /** Rome: Total War style Battle Report modal with casualty/wounded/POW ledger and prisoner disposition. */
 
   /** Battle Theater: animated strength, front line, generals, casualty ledger and captive disposition. */
+  /** Live siege command deck; only actual campaign forces, walls and queued orders. */
+  openSiegeDeck(tid) {
+    const st=this.st,pid=this.s.playerId,city=st.cities[tid],t=st.territories[tid],siege=city?.siege;
+    if(!siege||!t||![siege.by,t.owner].includes(pid)){this.toast('No active siege to command.',true);return;}
+    const attackers=Object.values(st.armies||{}).filter(a=>a.owner===siege.by&&a.territoryId===tid&&!isFleet(a)&&!isAirGroup(a));
+    const defenders=[{owner:t.owner,units:city.garrison||{},hp:city.garrisonHp||{},name:city.name+' Garrison'}];
+    const view=campaignBattleView(st,{attackerId:siege.by,defenderId:t.owner,territoryId:tid,rounds:0},attackers,defenders,pid);
+    view.domain='siege';view.lab.domain='siege';
+    const wall=Math.max(0,Math.min(100,city.wallHp??100)),wallLabel=city.walls?(wall?'Walls '+Math.round(wall)+'%':'Walls breached'):'No walls';
+    const names=[siege.by,t.owner].map(id=>st.civilizations[id]?.displayName||id);
+    const sides=[attackers,defenders];
+    const force=(i)=>'<aside class="deck-report-side '+(i?'deck-red':'deck-blue')+'"><div class="deck-report-flag">'+(st.civilizations[i?t.owner:siege.by]?flagSvg(st.civilizations[i?t.owner:siege.by],'lg'):'')+'</div><h3>'+esc(names[i])+'</h3><small>'+(i?'CITY GARRISON':'BESIEGING FORCE')+'</small><b>'+countArmiesMen(sides[i]).toLocaleString()+'</b><small>'+(i?esc(wallLabel):'Siege turn '+esc(siege.turns??0))+'</small></aside>';
+    const assault=attackers.filter(a=>a.owner===pid).map(a=>{const o={type:'assault',armyId:a.id},legal=this.probe(o);return '<button class="act danger" data-siege-assault="'+esc(a.id)+'" '+(legal===true?'':'disabled title="'+esc(legal)+'"')+'>STORM · '+esc(a.name)+'</button>';}).join('');
+    const m=document.createElement('div');m.className='modal hoe-battle-overlay';
+    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Turn '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault?'disabled':'')+'>ORDERS</button><button class="act primary" data-siege-next>NEXT TURN</button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div></div></section></div>';
+    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){m.remove();this.reviewThenEnd();}else if(b.dataset.siegeAssault){const result=this.order({type:'assault',armyId:b.dataset.siegeAssault});if(result?.accepted){b.disabled=true;b.textContent='ASSAULT ORDERED';m.querySelector('.deck-drawer').hidden=true;}}});
+    this.setPlay(0);this.root.append(m);
+  }
+
   showBattleReport(battleId, onNext) {
     const st = this.st, pid = this.s.playerId;
     const rep = (st.battleReports || []).find(b => b.id === battleId);
@@ -2660,6 +2679,7 @@ export class GameUI {
     if(a==='council-seat'){this.pickLeader={kind:'council',id:b.dataset.seat,from:'realm',returnRealm:'council',appointmentOnly:true};this.tab.realm='people';this.openPanel('realm');return;}
     if (a === 'realm-sub') { const page={victory:'victory',chronicle:'history',ages:'era-map'}[b.dataset.sub];if(page){this.openPanel(page);return;}this.tab.realm = b.dataset.sub; this.renderSheet(); return; }
     if (a === 'open-engagement') { this.openEngagementModal(b.dataset.key); return; }
+    if (a === 'open-siege-deck') { this.openSiegeDeck(b.dataset.t); return; }
     if (a === 'army-details') { this.onArmyTap(b.dataset.id); return; }
     if (a === 'army-dossier') { const ar=st.armies[b.dataset.id]; if(ar?.owner===this.s.playerId)this.openArmyDetailsModal(ar.id);return; }
     if(a==='roster-tab'){this.tab.army=b.dataset.tab;this.renderSheet();return;}
@@ -3773,7 +3793,7 @@ export function siegeBox(st, city, t) {
   const by = st.civilizations[city.siege.by];
   const hp = Math.round(city.wallHp ?? 100);
   const supplied = hasHarbor(st, t.id) && !t.blockadedBy;
-  return `<div class="sec">SIEGE</div><div class="siege-banner"><span class="siege-emblem" aria-hidden="true">⚔</span><span>BESIEGED · TURN ${city.siege.turns}</span></div><dl class="kv"><dt>BESIEGER</dt><dd class="flag-inline">${by ? flagSvg(by, 'sm') : ''}${esc(by?.displayName)}</dd>${city.walls ? `<dt>WALLS</dt><dd>${WALL_NAME[city.walls]}<div class="bar"><i style="width:${hp}%"></i></div>${hp > 0 ? `${hp}% standing` : '<span class="why">BREACHED</span>'}</dd>` : '<dt>WALLS</dt><dd>None — the city can be stormed at once</dd>'}<dt>FOOD</dt><dd>${fmt(Math.max(0, city.foodStore ?? 0))} left${supplied ? ' · supplied by sea' : t.blockadedBy ? ' · <span class="why">blockaded</span>' : ''}</dd></dl>`;
+  return `<div class="sec">SIEGE</div><div class="acts"><button class="act primary" data-a="open-siege-deck" data-t="${esc(city.territoryId)}">BATTLE SCREEN</button></div><div class="siege-banner"><span class="siege-emblem" aria-hidden="true">⚔</span><span>BESIEGED · TURN ${city.siege.turns}</span></div><dl class="kv"><dt>BESIEGER</dt><dd class="flag-inline">${by ? flagSvg(by, 'sm') : ''}${esc(by?.displayName)}</dd>${city.walls ? `<dt>WALLS</dt><dd>${WALL_NAME[city.walls]}<div class="bar"><i style="width:${hp}%"></i></div>${hp > 0 ? `${hp}% standing` : '<span class="why">BREACHED</span>'}</dd>` : '<dt>WALLS</dt><dd>None — the city can be stormed at once</dd>'}<dt>FOOD</dt><dd>${fmt(Math.max(0, city.foodStore ?? 0))} left${supplied ? ' · supplied by sea' : t.blockadedBy ? ' · <span class="why">blockaded</span>' : ''}</dd></dl>`;
 }
 /** Automation state of a territory or army, as the player sees it: on (a leader runs it), pending (set this turn), or off. */
 function autoState(ui, kind, id) {
