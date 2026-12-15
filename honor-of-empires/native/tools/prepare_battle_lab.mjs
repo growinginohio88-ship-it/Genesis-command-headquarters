@@ -10,8 +10,11 @@ const head=game.match(/<head>([\s\S]*?)<\/head>/i)?.[1];
 const styles=lab.match(/<style>[\s\S]*?<\/style>/i)?.[0];
 const body=lab.match(/<body>([\s\S]*?)<\/body>/i)?.[1];
 const links=[...game.matchAll(/<link\s+rel="stylesheet"[^>]*>/gi)].map(x=>x[0]);
-if(!head||!styles||!body||links.length<5)throw Error('Cannot locate current production stylesheet/entry contract');
-const html='<!doctype html><html lang="en"><head>'+head.replace(/<title>[^<]*<\/title>/,'<title>Honor of Empires — Battle Lab</title>')+styles+'</head><body>'+body+'</body></html>';
+if(!head||!styles||!body||links.length<5||!links.some(link=>link.includes('/campaign_battle_view.css')))throw Error('Cannot locate current production stylesheet/entry contract');
+// The game loads its external styles near the end of body, not necessarily in head.
+// Preserve their source order and include each once, before the lab's local overrides.
+const sharedHead=head.replace(/<link\s+rel="stylesheet"[^>]*>/gi,'');
+const html='<!doctype html><html lang="en"><head>'+sharedHead.replace(/<title>[^<]*<\/title>/,'<title>Honor of Empires — Battle Lab</title>')+links.join('\n')+styles+'</head><body>'+body+'</body></html>';
 await writeFile(path.join(www,'index.html'),html);
 // Only campaign music is excluded: the lab never starts menuMusic/eraMusic,
  // and uses the production combat renderer, effects, portraits and data unchanged.
