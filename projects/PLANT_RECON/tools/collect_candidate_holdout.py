@@ -19,11 +19,19 @@ PANEL = [
     ("Amanita phalloides", "fungus_hazard"),
     ("Typha latifolia", "wetland"),
     ("Polystichum acrostichoides", "fern"),
+    ("Acer negundo", "tree_extra"),
+    ("Pilea pumila", "native_extra"),
+    ("Lobaria pulmonaria", "lichen"),
+    ("Cladonia rangiferina", "lichen"),
+    ("Danaus plexippus", "nonplant_animal"),
+    ("Sciurus carolinensis", "nonplant_animal"),
+    ("Cardinalis cardinalis", "nonplant_animal"),
+    ("Araneus diadematus", "nonplant_animal"),
 ]
 # Both observation and upload must postdate the pinned Nov 3 model revision.
 START = "2026-11-04"
 END = "2026-12-14"
-FIELDS = ["observation_id","path","scientific_name","stratum","source","license",
+FIELDS = ["observation_id","path","scientific_name","stratum","source","license","split",
           "attribution","photo_id","photo_url","sha256","observed_on","created_at"]
 def get(url, maximum):
     req = urllib.request.Request(url, headers={"User-Agent":"PlantRecon-research-pilot/0.1 (offline model evaluation)"})
@@ -39,7 +47,7 @@ def get(url, maximum):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--out", type=pathlib.Path, required=True)
-    p.add_argument("--per-species", type=int, default=3, choices=range(1,6))
+    p.add_argument("--per-species", type=int, default=6, choices=range(2,11))
     args=p.parse_args()
     root=args.out
     root.mkdir(parents=True,exist_ok=True)
@@ -47,7 +55,7 @@ def main():
     rows=[]; hashes=set(); observers=set(); photo_ids=set(); shortages=[]
     for name,stratum in PANEL:
         query={"taxon_name":name,"quality_grade":"research","rank":"species","photos":"true",
-               "photo_license":"cc0,cc-by","d1":START,"d2":END,"created_d1":START+"T00:00:00Z",
+               "photo_license":"cc0,cc-by","license":"cc0,cc-by","d1":START,"d2":END,"created_d1":START+"T00:00:00Z",
                "created_d2":END+"T23:59:59Z","swlat":15,"swlng":-168,"nelat":72,"nelng":-52,
                "per_page":60,"order_by":"id","order":"asc"}
         url="https://api.inaturalist.org/v1/observations?"+urllib.parse.urlencode(query)
@@ -55,7 +63,7 @@ def main():
         count=0
         for item in obs:
             if count>=args.per_species: break
-            if (item.get("taxon") or {}).get("name")!=name or item.get("quality_grade")!="research": continue
+            if (item.get("taxon") or {}).get("name")!=name or item.get("quality_grade")!="research" or item.get("license_code") not in ("cc0","cc-by"): continue
             observed=item.get("observed_on") or ""
             created=item.get("created_at") or ""
             if not START<=observed<=END or not START<=created[:10]<=END: continue
@@ -85,6 +93,7 @@ def main():
                 (root/filename).write_bytes(raw)
                 rows.append(dict(observation_id=str(item["id"]),path=filename,scientific_name=name,stratum=stratum,
                     source=f"https://www.inaturalist.org/observations/{item['id']}",license="CC0-1.0" if lic=="cc0" else "CC-BY-4.0",
+                    split="calibration" if count%2==0 else "test",
                     attribution=photo["attribution"],photo_id=photo["id"],photo_url=photo_url,sha256=digest,observed_on=observed,created_at=created))
                 hashes.add(digest); photo_ids.add(photo["id"]); observers.add(observer); count+=1
                 break
@@ -95,6 +104,7 @@ def main():
     (root/"sampling.json").write_text(json.dumps({"panel":PANEL,"observed_and_uploaded_between":[START,END],
         "source":"iNaturalist API v1; North American bounding box","retrieved":date.today().isoformat(),
         "per_species_target":args.per_species,"count":len(rows),"shortages":shortages,
+        "split":"Alternating by observation ID per taxon; distinct observers across both splits; pilot only",
         "limitations":"Research-grade community labels, not expert confirmation; geographically coarse, seasonal, convenience sample; dates reduce training leakage but do not exclude reposts. Pilot only."},indent=2))
     print(f"Collected {len(rows)} pilot photos; shortages: {shortages}")
     if not rows: raise SystemExit("No eligible pilot images")
