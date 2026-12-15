@@ -1,6 +1,6 @@
 # GF-001 Closeout — PARTIAL DELIVERY / acceptance gates outstanding
 
-**Status:** Partial. Android debug APK and unsigned release AAB/APK successfully compiled and passed unit tests, lint, size and permission audit on commit `80f2e5fb`. Emulator smoke now passes on commit `1d90743a` (see latest verified evidence). Real user-facing recognition is **BLOCKED** (no validated, integrated model). Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
+**Status:** Partial. Android debug APK and unsigned release AAB/APK successfully compiled and passed unit tests, lint, size and permission audit on commit `80f2e5fb`. Emulator smoke now passes on commit `1d90743a` (see latest verified evidence). Production recognition remains unapproved. A real offline research-model path is implemented in the debug-only preview; final device acceptance is outstanding. Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
 
 Branch: `plant-recon/gf-001-foundation` · Project path: `projects/PLANT_RECON/` ·
 CI: `.github/workflows/plant-recon.yml`
@@ -54,8 +54,8 @@ CI: `.github/workflows/plant-recon.yml`
   - themed monochrome icon;
   - licensed reference images.
 
-## Supported taxa
-- Recognition: **none** (all taxa `encyclopedia_only`).
+## Supported taxa (production)
+- Validated production recognition: **none** (all taxa `encyclopedia_only`). Research output labels are comparisons, not approved species support.
 - Encyclopedia sample: 13 species. Six are source-cited (Conium, Cicuta, Daucus, Toxicodendron,
   Amanita phalloides, tomato) and seven are labelled drafts.
 
@@ -154,3 +154,11 @@ Tested commit: `80f2e5fb0b483fa0fdc3340f666d0916766b08bc`.
 - `631014ab`, `07533f6d`, `4726f345`: compact int8 cosine reference index, approved same-encoder reference pack exporter, regression tests. Prior local synthetic checks passed, combined CI not yet verified. Requires real encoder and validated reference corpus.
 - `4aa7cc3`: encyclopedia now reports actual offline species count and clearly distinguishes the catalog preview. Not included in the previously compiled catalog APK.
 - Latest combined CI required; do not merge/publish. No independent competitive claim; real user-facing offline photo recognition still blocked on adequate model and reviewed data.
+
+## GF-001 final acceptance implementation — December 15
+The approved Rev 3 work order requires a working real local proof of concept, not completed GF-002/003 production training or the final competitive accuracy target. Do not confuse production approval with foundation acceptance; neither is asserted before real-photo evidence passes.
+- Run 49559137343: standard build/test, candidate evaluation, training-review collection, expanded catalog and emulator smoke passed. Real-photo path failed at RealPhotoPathTest.kt:93: gallery decode returned null. `d9d7d98c` fixes the actual Android inJustDecodeBounds defect (the bounds-only decoder intentionally returns null), validates JPEG writes and recycles rotated originals. This fixes an app defect, not a relaxation of acceptance.
+- Debug-only ResearchModelProvider integrates pinned Iris and Kindwise weights, checks model hashes and exact label-to-database mapping, uses the same EngineRecognizer and image quality/organism checks as the app, and renders all positive results as explicitly unconfirmed comparisons. Production build cannot use this provider. No release coverage or safety flags changed. Gallery and scan errors handled; model initialization off main UI. Research assets generated only in CI, with model cards and attribution. The separate research build has not yet passed.
+- Actual installed-app instrumentation uses a locked independent photo manifest, verifies the real gallery path, outputs, rejection and low-quality behavior. Additional Android test verifies premium boundary, SQLite reopen and independent photo copies. Standard release permission and experimental-asset audit retained. T12 standalone COMPETITIVE_BENCHMARK.md delivered; competitor baseline explicitly unmeasured.
+- Acceptance source commit `73629d7aab9b754f262845db81a556fcbaaa197c`; [final CI run 49561818185](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/49561818185) pending at the last check. The earlier run 49560484862 was active, so final acceptance queued without cancelling it. Longer candidate research is now manual; final proof uses digest-locked inputs from run 49555165554, artifact 16886376750. Documentation-only follow-up commits use skip-ci to avoid cancelling verification.
+- T03, actual T08 Android persistence, research APK size/hash and final source verification are outstanding. Do not mark GF-001 complete or merge until these have actual passing evidence; no prototype APK containing research models is yet verified. Production accuracy/coverage and clearance remain separate later work-order gates.
