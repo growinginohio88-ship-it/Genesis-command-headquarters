@@ -95,7 +95,7 @@ private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Org
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProfile: (String) -> Unit, onPremium: () -> Unit) {
+fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProfile: (String) -> Unit, onPremium: () -> Unit, onBrowseEvidence: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos by container.session.photos.collectAsState()
@@ -187,6 +187,40 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         }
         if (busy) Text("Working...", style = MaterialTheme.typography.bodyMedium)
         report?.let { ResultCard(container, it, onOpenProfile, onPremium) }
+        ManualEvidenceCard(onBrowseEvidence)
+    }
+}
+
+/** A photo-independent, local field key. Results are candidates to inspect, never an identification. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ManualEvidenceCard(onBrowse: (String) -> Unit) {
+    var type by remember { mutableStateOf("") }
+    var habitat by remember { mutableStateOf("") }
+    var flower by remember { mutableStateOf("") }
+    SectionCard("Identify by features") {
+        Text("Choose what you can see. Browse matching descriptions, even when a photo cannot be identified.")
+        Text("Plant type", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Any" to "", "Tree" to "tree", "Shrub" to "shrub", "Wildflower" to "wildflower", "Grass" to "grass", "Fern" to "fern", "Moss" to "moss", "Mushroom" to "mushroom", "Lichen" to "lichen", "Vine" to "vine", "Aquatic" to "aquatic").forEach { (label,value) ->
+                FilterChip(selected=type==value,onClick={type=value},label={Text(label)})
+            }
+        }
+        Text("Habitat", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Any" to "", "Woods" to "woodland", "Wetland" to "wetlands", "Field" to "field", "Garden" to "garden", "Grassland" to "grassland").forEach { (label,value) ->
+                FilterChip(selected=habitat==value,onClick={habitat=value},label={Text(label)})
+            }
+        }
+        Text("Flower color (if visible)", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("", "white","yellow","purple","pink","red","blue","green","orange","brown").forEach { value ->
+                FilterChip(selected=flower==value,onClick={flower=value},label={Text(if(value.isEmpty()) "Unknown" else value.replaceFirstChar { it.uppercase() })})
+            }
+        }
+        val query = listOf(type, habitat, if(flower.isEmpty()) "" else "$flower flowers").filter { it.isNotEmpty() }.joinToString(" ")
+        OutlinedButton(onClick={onBrowse(query)}, enabled=query.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text("Compare matching species") }
+        Text("These are database matches, not a confirmed identification. Missing records do not rule out a species or establish safety.",style=MaterialTheme.typography.bodySmall)
     }
 }
 
