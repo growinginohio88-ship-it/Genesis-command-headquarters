@@ -1,0 +1,60 @@
+name: Plant Recon GF-002 negative metadata
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_collect_negatives.py'
+      - '.github/workflows/plant-recon-gf002-negatives.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-negatives-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-training-review
+          path: frozen/training
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/current
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: frozen/locked
+      - name: Collect out-of-tranche and animal negative candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          catalog=$(find frozen/current -name candidate_taxa.csv -type f)
+          queue=$(find frozen/training -name training-review.csv -type f)
+          current=$(find frozen/current -name pilot-provenance.csv -type f)
+          locked=$(find frozen/locked -name pilot-provenance.csv -type f)
+          test -f "$catalog" && test -f "$queue" && test -f "$current" && test -f "$locked"
+          python -I projects/PLANT_RECON/tools/gf002_collect_negatives.py "$catalog" "$queue" --pilot "$current" --pilot "$locked" --out negatives
+          sha256sum negatives/*.csv negatives/*.json > negatives/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-negative-metadata
+          path: negatives/
+          if-no-files-found: error
+          retention-days: 14
