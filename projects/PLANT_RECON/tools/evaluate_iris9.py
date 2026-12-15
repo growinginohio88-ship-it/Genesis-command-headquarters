@@ -94,8 +94,14 @@ def evaluate(directory, holdout):
                     im = im.resize((448,448), Image.Resampling.BOX)
                 im = im.resize((366,366), Image.Resampling.BILINEAR).crop((23,23,343,343))
                 scores, ms = infer(np.asarray(im,dtype=np.float32)[None])
+            # Deterministic alternate view: crop the central 90% and resize. Agreement is a feature, not proof of identity.
+            alternate = im.crop((16,16,304,304)).resize((320,320), Image.Resampling.BILINEAR)
+            second_scores, _ = infer(np.asarray(alternate,dtype=np.float32)[None])
             ranked = np.argsort(scores)[::-1][:5]
+            entropy = float(-np.sum(scores * np.log(np.maximum(scores, 1e-12))) / np.log(len(scores)))
             results.append({"observation_id":row["observation_id"], "truth":row["scientific_name"],
+                "split":row.get("split","test"), "crop_agreement":bool(np.argmax(second_scores)==ranked[0]),
+                "alternate_top_score":float(second_scores[ranked[0]]), "normalized_entropy":entropy,
                 "stratum":row["stratum"], "top5":[{"name":names[i],"score":float(scores[i])} for i in ranked],
                 "in_catalog":row["scientific_name"] in names, "inference_ms_host":ms})
         report["holdout_results"] = results
