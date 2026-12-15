@@ -32,12 +32,16 @@ data class OrganismGateManifest(
     }
 }
 
+interface OrganismGate : AutoCloseable {
+    fun classify(image: RgbImage): OrganismKind
+}
+
 class LoadedOrganismGate(
     private val spec: OrganismGateManifest,
     private val inputManifest: ModelManifest,
     private val runtime: InferenceRuntime,
-) : AutoCloseable {
-    fun classify(image: RgbImage): OrganismKind {
+) : OrganismGate {
+    override fun classify(image: RgbImage): OrganismKind {
         val raw = runtime.infer(Preprocessor.toInput(image, inputManifest))
         val p = if (spec.activation == OutputActivation.LOGITS) Preprocessor.softmax(raw) else raw
         if (p.size != 4 || p.any { !it.isFinite() || it !in 0f..1f } || abs(p.sum() - 1f) > .01f) return OrganismKind.UNKNOWN
