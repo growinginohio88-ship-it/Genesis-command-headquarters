@@ -49,8 +49,10 @@ jobs:
 
       - name: Sample database tests (offline, stdlib only)
         run: python3 -I data/tests/test_sample_db.py
-      - name: Open-set calibration regression tests (offline, stdlib only)
-        run: python3 -I tools/test_open_set.py
+      - name: Open-set calibration and training manifest regression tests (offline, stdlib only)
+        run: |
+          python3 -I tools/test_open_set.py
+          python3 -I tools/test_training_manifest.py
 
       - name: Bundled database is current
         run: |
@@ -183,6 +185,9 @@ jobs:
         run: python -m pip install "ai-edge-litert==1.4.0" "numpy==1.26.4" "Pillow==12.0.0"
       - name: Evaluate pinned Iris 9 candidate on host
         run: python -I projects/PLANT_RECON/tools/evaluate_iris9.py --out candidate-report.json
+      - name: Discover broader North American candidate catalog
+        run: |
+          python -I projects/PLANT_RECON/tools/discover_taxa.py --out coverage-catalog
       - name: Collect post-publication field-photo pilot
         run: python -I projects/PLANT_RECON/tools/collect_candidate_holdout.py --out "$RUNNER_TEMP/iris-pilot"
       - name: Evaluate field-photo pilot
@@ -202,4 +207,5 @@ jobs:
             pilot-provenance.csv
             pilot-sampling.json
             open-set-report.json
+            coverage-catalog/
           if-no-files-found: warn
