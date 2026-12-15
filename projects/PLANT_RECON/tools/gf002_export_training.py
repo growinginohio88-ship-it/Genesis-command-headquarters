@@ -20,7 +20,11 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
         or len(pilots)<101 or any(not x.get("dhash") for x in pilots)
         or any(x["observation_id"].isdigit() and not x.get("observer_group") for x in pilots)):
         raise ValueError("independent pilot exclusions incomplete")
-    report=audit(taxonomy,manifests,excluded,tranche,out/"audit")
+    try:
+        report=audit(taxonomy,manifests,excluded,tranche,out/"audit")
+    except (ValueError,OSError,KeyError) as exc:
+        (out/"handoff.json").write_text(json.dumps({"ready_for_gf003":False,"blocking_reasons":[str(exc)]},indent=2)+"\n")
+        raise
     failures=[]
     if report["target_taxa"]!=TARGET_TAXA or report["ready_taxa"]!=TARGET_TAXA:failures.append("100 reviewed target taxa with all 50/10/10 split minima required")
     if not report["pilot_near_duplicate_audit_available"] or not report["pilot_observer_audit_available"]:failures.append("independent pilot audit unavailable")
@@ -35,12 +39,14 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
             if report["negative_counts"][kind][split]<n:failures.append(f"{kind} {split}: need {n} approved")
     for split,n in OBJECT_MINIMUM.items():
         if objects[split]<n:failures.append(f"everyday objects {split}: need {n} approved")
-    decision={"ready_for_gf003":not failures,"target_species":report["target_taxa"],
+    decision={"ready_for_gf003":False,"target_species":report["target_taxa"],
         "ready_species":report["ready_taxa"],"approved_training_inputs":len(approved),"approved_object_counts":dict(objects),
         "blocking_reasons":failures,"authority":"Explicit individual botanical and rights signoffs in supplied manifests; automated validation is not independent expert review.",
-        "production_recognition_approved":False}
+        "production_recognition_approved":False,
+        "pilot_exclusions_sha256":hashlib.sha256(excluded.read_bytes()).hexdigest(),
+        "pilot_exclusion_report_sha256":hashlib.sha256(exclusion_report.read_bytes()).hexdigest()}
     (out/"handoff.json").write_text(json.dumps(decision,indent=2)+"\n")
-    print(json.dumps(decision,indent=2))
+    if failures:print(json.dumps(decision,indent=2))
     if failures:raise SystemExit("GF-002 not ready: see handoff.json")
     # Copy only validated training/calibration/test assets; never mutate original source batches.
     (out/"images").mkdir()
@@ -52,6 +58,8 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
         if hashlib.sha256(dest.read_bytes()).hexdigest()!=row["sha256"]:raise ValueError("export copy hash mismatch")
         output.append(dict(row,path=str(dest.relative_to(out))))
     write(out/"training.csv",output,FIELDS)
+    decision["ready_for_gf003"]=True
+    (out/"handoff.json").write_text(json.dumps(decision,indent=2)+"\n")
     hashes={str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/"images").iterdir())}
     hashes["training.csv"]=hashlib.sha256((out/"training.csv").read_bytes()).hexdigest()
     hashes["handoff.json"]=hashlib.sha256((out/"handoff.json").read_bytes()).hexdigest()
