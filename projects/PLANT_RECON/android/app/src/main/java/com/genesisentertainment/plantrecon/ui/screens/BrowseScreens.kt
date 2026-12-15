@@ -103,7 +103,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
         value = withContext(Dispatchers.IO) { data?.speciesCount() }
     }
     val catalogPreview = (container.content as? com.genesisentertainment.plantrecon.data.ContentDbState.Ready)
-        ?.info?.dataVersion?.contains("catalog-preview") == true
+        ?.info?.dataVersion?.let { it.contains("catalog-preview") || it.contains("research-preview") } == true
     val parsed: EncyclopediaQuery? = remember(submitted) { submitted.takeIf { it.isNotBlank() }?.let(QueryParser::parse) }
     val hits by produceState<List<SearchHit>?>(initialValue = null, parsed) {
         value = if (parsed == null || data == null) null else withContext(Dispatchers.IO) { data.search(parsed) }
