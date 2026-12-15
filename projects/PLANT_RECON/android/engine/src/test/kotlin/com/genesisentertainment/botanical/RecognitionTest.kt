@@ -150,4 +150,34 @@ class RecognitionTest {
         val (b, _) = recognizer(s.copyOf())
         assertEquals(a.quickScan(EvidenceImage(checkerboard())).outcome, b.quickScan(EvidenceImage(checkerboard())).outcome)
     }
+    @Test fun malformedModelScoresNeverBecomeAnIdentification() {
+        for (scores in listOf(v(Float.NaN, 0.9f, 0f, 0f, 0f, 0f, 0.1f),
+            v(0f, 1.2f, 0f, 0f, 0f, 0f, -0.2f), v(0f, 0.9f, 0f, 0f, 0f, 0f, 0f))) {
+            val (r, _) = recognizer(scores)
+            val o = r.quickScan(EvidenceImage(checkerboard())).outcome
+            assertEquals(RecognitionOutcome.Inconclusive(emptyList()), o)
+        }
+    }
+
+    @Test fun deepScanCannotAverageAwayAnExplicitNegative() {
+        val (r, _) = recognizer(v(0f, 1f, 0f, 0f, 0f, 0f, 0f),
+            v(0f, 1f, 0f, 0f, 0f, 0f, 0f), v(0f, 0f, 0f, 0f, 0f, 1f, 0f))
+        val report = r.deepScan(EvidenceBundle(List(3) { EvidenceImage(checkerboard(cell = 4 + it)) }))
+        assertEquals(RecognitionOutcome.Inconclusive(emptyList()), report.outcome)
+        assertTrue(report.unusedEvidence.any { it.contains("same supported organism") })
+    }
+
+    @Test fun deepScanRejectsConflictingRecognizedSpecies() {
+        val (r, _) = recognizer(v(0f, 1f, 0f, 0f, 0f, 0f, 0f),
+            v(0f, 1f, 0f, 0f, 0f, 0f, 0f), v(0f, 0f, 0f, 1f, 0f, 0f, 0f))
+        val report = r.deepScan(EvidenceBundle(List(3) { EvidenceImage(checkerboard(cell = 4 + it)) }))
+        assertEquals(RecognitionOutcome.Inconclusive(emptyList()), report.outcome)
+    }
+
+    @Test fun combinedUnsupportedAndNonPlantMassPreventsSpeciesGuess() {
+        val (r, _) = recognizer(v(0f, 0.45f, 0f, 0f, 0.04f, 0.25f, 0.26f))
+        val o = r.quickScan(EvidenceImage(checkerboard())).outcome
+        assertEquals(RecognitionOutcome.Inconclusive(emptyList()), o)
+    }
+
 }
