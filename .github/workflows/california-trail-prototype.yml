@@ -3,7 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'The-California-Trail-1849/prototype/v0.2/**'
+      - 'The-California-Trail-1849/prototype/v0.2/android/**'
+      - 'The-California-Trail-1849/prototype/v0.3/**'
       - '.github/workflows/california-trail-prototype.yml'
 permissions:
   contents: read
@@ -17,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: The-California-Trail-1849/prototype/v0.2
+          sparse-checkout: |
+            The-California-Trail-1849/prototype/v0.2/android
+            The-California-Trail-1849/prototype/v0.3
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,12 +35,14 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
           mkdir -p app/src/main/assets
-          cp ../index.html app/src/main/assets/index.html
+          cp ../../v0.3/index.html app/src/main/assets/index.html
+          sed -i "s/versionCode 2; versionName '0.2-prototype'/versionCode 3; versionName '0.3-prototype'/" app/build.gradle
+          grep -q 'versionCode 3' app/build.gradle
       - name: Compile debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: California-Trail-1849-v0.2-debug
+          name: California-Trail-1849-v0.3-debug
           path: The-California-Trail-1849/prototype/v0.2/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
