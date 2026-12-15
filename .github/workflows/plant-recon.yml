@@ -27,18 +27,21 @@ jobs:
         working-directory: projects/PLANT_RECON
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Scope check (only Plant Recon paths changed vs main)
         run: |
-          git fetch --no-tags --depth=50 origin main
-          CHANGED=$(git diff --name-only FETCH_HEAD...HEAD || true)
+          git fetch --no-tags origin main
+          CHANGED=$(git diff --name-only FETCH_HEAD...HEAD)
           echo "$CHANGED" > scope.txt
           OUTSIDE=$(echo "$CHANGED" | grep -v -E '^(projects/PLANT_RECON/|\.github/workflows/plant-recon\.yml$|README\.md$|PROJECT_STATUS/PLANT_RECON\.md$|CHANGELOG/2026-12-14-plant-recon-gf-001\.md$)' | grep -v '^$' || true)
           if [ -n "$OUTSIDE" ]; then echo "Files outside Plant Recon scope:"; echo "$OUTSIDE"; exit 1; fi
@@ -52,6 +55,9 @@ jobs:
           python3 -I data/build_sample_db.py --out /tmp/dbcheck --print-logical-hash | tee /tmp/db_build.txt
           python3 -I -c "import sys; sys.path.insert(0,'data'); import build_sample_db as b; a=b.logical_dump('/tmp/dbcheck/plant_recon_content.db'); c=b.logical_dump('android/app/src/main/assets/db/plant_recon_content.db'); print(a, c); sys.exit(a!=c)"
 
+      - name: Verify Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
       - name: Engine unit tests
         working-directory: projects/PLANT_RECON/android
         run: ./gradlew --no-daemon :engine:test
@@ -78,7 +84,7 @@ jobs:
 
       - name: Size report (bundletool device estimates)
         run: |
-          curl -sSL -o /tmp/bundletool.jar "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          curl --fail --show-error --silent --location --retry 3 -o /tmp/bundletool.jar "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/app.apks --overwrite
           echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":33}' > /tmp/mid.json
