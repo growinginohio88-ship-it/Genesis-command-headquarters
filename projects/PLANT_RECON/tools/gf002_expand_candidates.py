@@ -8,18 +8,23 @@ from collections import Counter,defaultdict
 from collect_training_candidates import FIELDS,fetch,split_for
 from gf002_plan_tranche import choose,read
 TARGET={"train":65,"calibration":15,"test":15} # review buffer; approved minima are 50/10/10
-def collect(catalog,prior,pilots,out,shard,shards,max_pages):
+def collect(catalog,prior,pilots,out,shard,shards,max_pages,attempted=(),start_page=1,gaps_only=False):
     if out.exists():raise ValueError("output must be new")
     out.mkdir(parents=True)
     existing=read(prior)
     excluded=[row for p in pilots for row in read(p)]
-    obs_ids={x["observation_id"] for x in existing+excluded}
-    photo_ids={x["photo_id"] for x in existing+excluded if x.get("photo_id")}
+    previous=[row for p in attempted for row in read(p)]
+    obs_ids={x["observation_id"] for x in existing+excluded+previous}
+    photo_ids={x["photo_id"] for x in existing+excluded+previous if x.get("photo_id")}
     counts=Counter((x["scientific_name"],x["split"]) for x in existing if x["review"]=="pending")
     by_species=defaultdict(set)
-    for x in existing:by_species[x["scientific_name"]].add(x["observer_group"])
+    for x in existing+previous:
+        if x.get("observer_group"):by_species[x["scientific_name"]].add(x["observer_group"])
     blocked_observers={x["observer_group"] for x in excluded if x.get("observer_group")}
-    candidates=choose(read(catalog))[shard::shards]
+    candidates=choose(read(catalog))
+    if gaps_only:
+        candidates=[x for x in candidates if any(counts[(x["scientific_name"],s)]<n for s,n in {"train":50,"calibration":10,"test":10}.items())]
+    candidates=candidates[shard::shards]
     rows=[];gaps=[];failures=[]
     for taxon in candidates:
         name=taxon["scientific_name"];external_id=int(taxon["external_taxon_id"]);group=taxon["group"]
@@ -28,7 +33,7 @@ def collect(catalog,prior,pilots,out,shard,shards,max_pages):
             photo_license="cc0,cc-by",d2="2026-11-03",created_d2="2026-11-03T23:59:59Z",
             swlat=15,swlng=-168,nelat=72,nelng=-52,per_page=20,order_by="id",order="desc")
         try:
-            for page in range(1,max_pages+1):
+            for page in range(start_page,start_page+max_pages):
                 if all(counts[(name,s)]>=n for s,n in TARGET.items()):break
                 batch=fetch(dict(params,page=page))
                 if not batch:break
@@ -69,11 +74,12 @@ def collect(catalog,prior,pilots,out,shard,shards,max_pages):
         "note":"No image bytes or approved data. Metadata and observer-based split only; full image/specimen/rights audit required."}
     (out/"report.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="by_species"}))
-    if not rows:raise SystemExit("no additional observations collected")
+    if not rows and not gaps_only:raise SystemExit("no additional observations collected")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("catalog",type=pathlib.Path);p.add_argument("prior",type=pathlib.Path)
     p.add_argument("--pilot",action="append",type=pathlib.Path,required=True);p.add_argument("--out",type=pathlib.Path,required=True)
     p.add_argument("--shard",type=int,required=True);p.add_argument("--shards",type=int,default=4);p.add_argument("--max-pages",type=int,default=20)
+    p.add_argument("--attempted",type=pathlib.Path,action="append",default=[]);p.add_argument("--start-page",type=int,default=1);p.add_argument("--gaps-only",action="store_true")
     a=p.parse_args()
-    if not 1<=a.shards<=8 or not 0<=a.shard<a.shards or not 1<=a.max_pages<=30:p.error("invalid bounds")
-    collect(a.catalog,a.prior,a.pilot,a.out,a.shard,a.shards,a.max_pages)
+    if not 1<=a.shards<=8 or not 0<=a.shard<a.shards or not 1<=a.max_pages<=50 or not 1<=a.start_page<=100:p.error("invalid bounds")
+    collect(a.catalog,a.prior,a.pilot,a.out,a.shard,a.shards,a.max_pages,a.attempted,a.start_page,a.gaps_only)
