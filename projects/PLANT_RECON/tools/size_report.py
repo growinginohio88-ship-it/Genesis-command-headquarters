@@ -7,8 +7,8 @@ import hashlib
 import os
 import zipfile
 
-PREFERRED = 75 * 1024 * 1024
-CEILING = 100 * 1024 * 1024
+PREFERRED = 75_000_000
+CEILING = 100_000_000
 
 
 def sha(p):
@@ -36,25 +36,32 @@ ap.add_argument("--out", required=True)
 a = ap.parse_args()
 lines = ["# Plant Recon size report", "", "| Artifact | Bytes | MB | SHA-256 |", "|---|---:|---:|---|"]
 for label, p in (("debug APK (universal, unminified)", a.apk), ("release APK (unsigned, minified, universal)", a.release_apk), ("release AAB (unsigned)", a.aab)):
-    if p and os.path.exists(p):
+    if p:
+        if not os.path.isfile(p) or os.path.getsize(p) == 0:
+            raise SystemExit(f"Missing or empty artifact: {p}")
         s = os.path.getsize(p)
-        lines.append(f"| {label} | {s} | {s / 1048576:.2f} | `{sha(p)}` |")
+        lines.append(f"| {label} | {s} | {s / 1_000_000:.2f} | `{sha(p)}` |")
 max_download = None
 if a.apks_total_csv and os.path.exists(a.apks_total_csv):
     lines += ["", "## Estimated device download (bundletool get-size total, compressed)", "", "| Device spec | MIN bytes | MAX bytes |", "|---|---:|---:|"]
     with open(a.apks_total_csv) as f:
-        rows = [r for r in csv.reader(f) if len(r) == 3]
+        rows = list(csv.reader(f))
+    if not rows or any(len(row) != 3 for row in rows):
+        raise SystemExit("Missing or malformed device-size estimates")
     for label, mn, mx in rows:
+        lo, hi = int(mn), int(mx)
+        if not 0 < lo <= hi:
+            raise SystemExit(f"Invalid device estimate for {label}: {lo}, {hi}")
         lines.append(f"| {label} | {mn} | {mx} |")
-        max_download = max(max_download or 0, int(mx))
+        max_download = max(max_download or 0, hi)
 lines += ["", "## Release AAB composition (compressed / uncompressed bytes)", "", "| Group | Compressed | Uncompressed |", "|---|---:|---:|"]
 for k, (c, u) in sorted(breakdown(a.aab).items()):
     lines.append(f"| {k} | {c} | {u} |")
 status = "UNKNOWN (no device estimate)"
 if max_download is not None:
     status = ("PASS" if max_download <= PREFERRED else "WARN over 75 MB preference" if max_download <= CEILING else "FAIL over 100 MB ceiling")
-    lines += ["", f"Largest estimated download: {max_download} bytes ({max_download / 1048576:.2f} MB). Headroom to 75 MB: {(PREFERRED - max_download) / 1048576:.2f} MB; to 100 MB: {(CEILING - max_download) / 1048576:.2f} MB. Status: **{status}**"]
+    lines += ["", f"Largest estimated download: {max_download} bytes ({max_download / 1_000_000:.2f} MB). Headroom to 75 MB: {(PREFERRED - max_download) / 1_000_000:.2f} MB; to 100 MB: {(CEILING - max_download) / 1_000_000:.2f} MB. Status: **{status}**"]
 open(a.out, "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))
-if status.startswith("FAIL"):
+if max_download is None or status.startswith("FAIL"):
     raise SystemExit(1)
