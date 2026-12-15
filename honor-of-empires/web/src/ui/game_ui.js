@@ -3389,6 +3389,7 @@ export class GameUI {
       const next = Array.from(document.querySelectorAll('.engagement-modal')).at(-1);
       if (!next) return;
       Array.from(next.querySelectorAll('details')).forEach((el, i) => { if (expanded[i] !== undefined) el.open = expanded[i]; });
+      if(battleMode!=='regiments')next.querySelector('[data-engage-visual="'+battleMode+'"]')?.click();
       if(openPane)next.querySelector('[data-deck-panel="'+openPane+'"]')?.click();
       const nextDrawer=next.querySelector('.deck-drawer-body');if(nextDrawer)nextDrawer.scrollTop=scrollTop;
     };
@@ -3396,7 +3397,7 @@ export class GameUI {
     m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
     m.addEventListener('click', e => {
       const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]');
-      if(viewButton||replay){if(viewButton)battleMode=viewButton.dataset.engageVisual;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:!!replay&&motionAllowed,mode:battleMode});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));return;}
+      if(viewButton||replay){if(viewButton)battleMode=viewButton.dataset.engageVisual;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:!!replay&&motionAllowed,mode:battleMode});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));if(replay&&motionAllowed&&battleView.canReplay)this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});return;}
       const formation=e.target.closest('.ov-formation');if(formation){inspectFormation(formation);return;}
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
