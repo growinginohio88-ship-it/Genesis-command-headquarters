@@ -27,4 +27,8 @@ adb logcat -c
 adb shell am instrument -w -r -e class "$PKG.recognition.$TEST_CLASS" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrumentation.txt"
 adb logcat -d -s "$LOG_TAG:I" > "$OUT/observations.txt"
 grep -q 'SUMMARY cases=' "$OUT/observations.txt"
-grep -Eq 'OK \(1 test\)' "$OUT/instrumentation.txt"
+if [[ "$TEST_CLASS" == "ResearchPreviewTest" ]]; then
+  grep -Eq 'OK \(2 tests\)' "$OUT/instrumentation.txt"
+else
+  grep -Eq 'OK \(1 test\)' "$OUT/instrumentation.txt"
+fi
