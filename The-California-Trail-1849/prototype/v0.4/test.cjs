@@ -14,3 +14,15 @@ const T=TrailEngine;const cmd=(s,type,extra={})=>T.command(s,{type,...extra});
 T.routes.splice(2,0,{id:'test-camp',m:31,n:'Test camp',trade:true});T.events.push({id:'test-event',title:'Test event',desc:'Data-only test',choices:[{label:'Take gift',hint:'One food',effects:[['food',1]],need:{}}],when:{minMiles:31},kind:'fiction',weight:1});assert.equal(T.validateContent(),true);let s=T.newGame({seed:17});s=cmd(s,'stock');s=cmd(s,'depart');s.miles=31;assert.equal(T.tradeNode(s).id,'test-camp');s.pending='test-event';const before=s.inv.food;s=cmd(s,'resolve',{index:0});assert.equal(s.inv.food,before+1);T.routes.splice(2,1);T.events.pop();
 // Neglect all upkeep on hard difficulty: failure must remain possible; no auto rescue.
 let neglectFailures=0;for(let seed=101;seed<=125;seed++){let n=T.newGame({seed,difficulty:'Hard'});n=cmd(n,'stock');n=cmd(n,'depart');n=cmd(n,'set',{key:'pace',value:'Strenuous'});for(let i=0;i<250&&!n.ended;i++){if(n.pending){let e=T.events.find(e=>e.id===n.pending);let j=e.id==='river'?0:e.choices.findLastIndex((_,i)=>!T.blocked(n,e.id,i));n=cmd(n,'resolve',{index:j})}else n=cmd(n,'advance')}assert.ok(n.ended,'neglect policy stalled');if(n.miles<T.routes.at(-1).m)neglectFailures++}assert.ok(neglectFailures>0,'Neglect never fails');console.log('Data-only route/event extension passed; hard neglect failures: '+neglectFailures+'/25');
+
+let f=T.newGame({seed:555,profession:'Merchant'});f=cmd(f,'stock');f=cmd(f,'depart');const id='porter';assert.ok(T.nearby(f).some(g=>g.id===id));
+const initial=f.inv.food;f=cmd(f,'frontierHelp',{id});assert.equal(f.inv.food,initial-8);assert.equal(f.frontier.find(g=>g.id===id).trust,58);assert.equal(cmd(f,'frontierHelp',{id}),f);
+f=cmd(f,'recruit',{id:'r-anna'});assert.ok(f.party.some(p=>p.id==='r-anna'));assert.equal(f.party.length,6);assert.equal(cmd(f,'recruit',{id:'r-anna'}),f);
+f=cmd(f,'talk',{id:'r-anna'});assert.equal(f.relationships['p0:r-anna'],55);assert.equal(cmd(f,'talk',{id:'r-anna'}),f);
+f=cmd(f,'scout',{id:'p3'});assert.ok(f.scoutReport);assert.equal(f.party.find(p=>p.id==='p3').skills.Scout,1);
+let w=T.regional(f).wildlife;f=cmd(f,'hunt');assert.ok(T.regional(f).wildlife<w);
+f.miles=0;f=cmd(f,'dismiss',{id:'r-anna'});assert.ok(f.departedPeople.some(p=>p.id==='r-anna'));assert.ok(!f.party.some(p=>p.id==='r-anna'));
+let g=f.frontier.find(g=>g.id==='miller');g.miles=0;g.trust=70;const count=g.size;f=cmd(f,'mergeGroup',{id:'miller'});assert.equal(f.groups[0].count,count);assert.equal(f.frontier.find(g=>g.id==='miller').size,0);
+assert.deepEqual(T.restore(JSON.stringify(f)),f);
+let legacy=T.newGame({seed:12});legacy.version=2;delete legacy.frontier;delete legacy.regions;delete legacy.departedPeople;for(const p of legacy.party)delete p.skills;legacy=T.restore(legacy);assert.equal(legacy.version,3);assert.equal(legacy.frontier.length,3);
+console.log('CT-002 frontier: help, recruit, duplicate prevention, relationship, scout, wildlife, dismissal, group merge, save and v2 migration passed.');
