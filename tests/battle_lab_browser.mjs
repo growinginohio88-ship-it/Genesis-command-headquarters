@@ -21,9 +21,11 @@ try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height]
   if(await page.locator('[data-engage-advance]').count()){await verifyDeck(domain+' before advance');await page.locator('[data-engage-visual="symbols"]').click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true');await page.locator('[data-deck-panel="orders"]').click();const firstPlan=page.locator('[data-engage-plan]:not([disabled]):visible').first();if(await firstPlan.count()){await firstPlan.click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true','Order changes must preserve the tactical viewing mode');}const drawerClose=page.locator('[data-deck-panel="close"]:visible');if(await drawerClose.count())await drawerClose.click();await page.locator('[data-engage-advance]:visible').click();}
   else await page.locator('#next').click();
   await page.locator('#game .modal h2').waitFor();assert.match(await page.locator('#status').innerText(),/Round 1|Battle concluded/);
-  if(['land','naval','trench','air','orbital'].includes(domain))await verifyDeck(domain+' after advance');
+  if(['land','naval','trench','air','orbital'].includes(domain)||domain==='siege'&&await page.locator('[data-siege-next]').count())await verifyDeck(domain+' after advance');
+  if(domain==='siege')assert.ok(await page.locator('[data-siege-next]:visible,[data-bact="close"]:visible').count(),'Siege must open a live command deck or a completed battle report');
+  if(['air','orbital'].includes(domain)){await page.locator('[data-report-orders]:visible').click();assert.ok(await page.locator('[data-domain-order]:visible').count(),'Future mission/doctrine choices must be present');await page.locator('.deck-drawer [data-report-orders]:visible').click();}
   await page.screenshot({path:'battle-lab-evidence/'+domain+'-'+width+'x'+height+'.png'});
-  const close=page.locator('[data-engage-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
+  const close=page.locator('[data-engage-close]:visible, [data-siege-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
   console.log(domain,width,height,'PASS');
  }
  assert.deepEqual(errors,[]);await page.close();
