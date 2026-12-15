@@ -24,25 +24,37 @@ class AssetModelSource(private val assets: AssetManager, private val dir: String
 }
 
 /** The single on-device runtime (LiteRT). Prototype supports float32 NHWC input models only. */
-class LiteRtRuntime(manifest: ModelManifest, modelBytes: ByteArray) : InferenceRuntime {
+class LiteRtRuntime internal constructor(inputWidth: Int, inputHeight: Int, modelBytes: ByteArray) : InferenceRuntime {
+    constructor(manifest: ModelManifest, modelBytes: ByteArray) : this(manifest.inputWidth, manifest.inputHeight, modelBytes)
+
     private val interpreter: Interpreter
 
     init {
         val buffer = ByteBuffer.allocateDirect(modelBytes.size).order(ByteOrder.nativeOrder())
         buffer.put(modelBytes).rewind()
         interpreter = Interpreter(buffer, Interpreter.Options().setNumThreads(4))
-        val input = interpreter.getInputTensor(0)
-        require(input.dataType() == DataType.FLOAT32) { "Only float32 input models are supported in GF-001" }
-        val shape = input.shape()
-        require(shape.contentEquals(intArrayOf(1, manifest.inputHeight, manifest.inputWidth, 3))) {
-            "Model input shape ${shape.contentToString()} does not match manifest"
+        try {
+            require(interpreter.inputTensorCount == 1 && interpreter.outputTensorCount == 1) { "Expected one input and one output" }
+            val input = interpreter.getInputTensor(0)
+            require(input.dataType() == DataType.FLOAT32) { "Only float32 input models are supported in GF-001" }
+            val shape = input.shape()
+            require(shape.contentEquals(intArrayOf(1, inputHeight, inputWidth, 3))) {
+                "Model input shape ${shape.contentToString()} does not match manifest"
+            }
+            val output = interpreter.getOutputTensor(0)
+            require(output.dataType() == DataType.FLOAT32 && output.shape().size == 2 && output.shape()[0] == 1 && output.shape()[1] > 0) { "Expected float32 [1, classes] output" }
+        } catch (e: Exception) {
+            interpreter.close()
+            throw e
         }
     }
 
     override val runtimeName: String = "litert"
     override val outputSize: Int = interpreter.getOutputTensor(0).shape().last()
 
+    @Synchronized
     override fun infer(input: FloatArray): FloatArray {
+        require(input.size == interpreter.getInputTensor(0).numElements()) { "Incorrect input length" }
         val inBuf = ByteBuffer.allocateDirect(input.size * 4).order(ByteOrder.nativeOrder())
         inBuf.asFloatBuffer().put(input)
         val out = Array(1) { FloatArray(outputSize) }
@@ -50,6 +62,7 @@ class LiteRtRuntime(manifest: ModelManifest, modelBytes: ByteArray) : InferenceR
         return out[0]
     }
 
+    @Synchronized
     override fun close() = interpreter.close()
 
     companion object {
