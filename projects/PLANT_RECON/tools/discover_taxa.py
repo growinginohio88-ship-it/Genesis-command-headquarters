@@ -3,7 +3,8 @@
 Outputs priorities, never changes recognition-supported flags or asserts native status."""
 import argparse,csv,datetime,json,pathlib,time,urllib.parse,urllib.request
 # Prioritize neglected branches independently of popularity of flowering plants.
-GROUPS={"flowering_plants":47125,"conifers":136329,"ferns":121287,"mosses":311249,"fungi_lichens":47170}
+# Specific groups first: a broad flowering/fungal query must not crowd out specialists.
+GROUPS={"grasses":47434,"ferns":121943,"liverworts":64615,"lichens":54743,"conifers":136329,"mosses":311249,"flowering_plants":47125,"fungi_other":47170}
 def fetch(params):
     url="https://api.inaturalist.org/v1/observations/species_counts?"+urllib.parse.urlencode(params)
     req=urllib.request.Request(url,headers={"User-Agent":"PlantRecon-research-catalog/0.1"})
@@ -25,11 +26,14 @@ def main():
             license="cc0,cc-by",photo_license="cc0,cc-by",swlat=15,swlng=-168,nelat=72,nelng=-52,
             per_page=a.per_group,locale="en"))
         n=0
+        # Validate the source parent before trusting counts (a mistaken ID can yield an apparently valid catalog).
+        if not result.get("results"): raise ValueError("No results for taxon group "+group)
         for item in result.get("results",[]):
             t=item.get("taxon") or {}
             if t.get("rank")!="species" or t.get("is_active") is False or not t.get("name") or not t.get("id"): continue
             key=int(t["id"])
             if key in found: continue
+            if taxon_id not in (t.get("ancestor_ids") or []) and t.get("ancestor_ids"): continue
             found[key]={"external_taxon_id":key,"scientific_name":t["name"],"common_name":t.get("preferred_common_name") or "",
                 "group":group,"eligible_observation_count":int(item["count"]),"source":f"https://www.inaturalist.org/taxa/{key}",
                 "recognition_status":"not_trained","taxonomy_status":"candidate_needs_authoritative_reconciliation"}
