@@ -16,6 +16,10 @@ concurrency:
   group: plant-recon-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 env:
   BUNDLETOOL_VERSION: "1.17.2"
 
@@ -85,6 +89,7 @@ jobs:
               echo "Unexpected permission"; exit 1
             fi
           done
+          if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research/"; then echo "Experimental assets in release"; exit 1; fi
           "$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^(package|application-label|application-icon|sdkVersion|targetSdkVersion|native-code)" | tee ../badging.txt
 
       - name: Size report (bundletool device estimates)
@@ -174,6 +179,7 @@ jobs:
           path: smoke/
 
   candidate-model-evaluation:
+    if: github.event_name == 'workflow_dispatch'
     # Evaluation downloads are confined to a temporary folder, never bundled in APK/AAB.
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -219,7 +225,7 @@ jobs:
 
   catalog-preview:
     needs: [build-and-test, candidate-model-evaluation]
-    if: ${{ !cancelled() && needs.build-and-test.result == 'success' }}
+    if: github.event_name == 'workflow_dispatch' && needs.build-and-test.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -259,7 +265,7 @@ jobs:
 
   training-review-candidates:
     needs: candidate-model-evaluation
-    if: ${{ !cancelled() }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -280,8 +286,7 @@ jobs:
           if-no-files-found: error
 
   real-photo-path:
-    needs: [build-and-test, candidate-model-evaluation]
-    if: ${{ !cancelled() && needs.build-and-test.result == 'success' }}
+    needs: build-and-test
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -301,6 +306,12 @@ jobs:
         with:
           name: plant-recon-candidate-evaluation
           path: research
+          run-id: 49555165554
+          github-token: ${{ github.token }}
+      - name: Verify locked evaluation inputs
+        run: |
+          echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
+          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
       - name: Stage pinned held-out photographs and research models
         run: python -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
       - name: Enable KVM
@@ -326,7 +337,6 @@ jobs:
           if-no-files-found: warn
 
   research-preview:
-    needs: [build-and-test, candidate-model-evaluation]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -343,6 +353,12 @@ jobs:
         with:
           name: plant-recon-candidate-evaluation
           path: research
+          run-id: 49555165554
+          github-token: ${{ github.token }}
+      - name: Verify locked evaluation inputs
+        run: |
+          echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
+          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
       - name: Prepare private offline research variant with actual model weights
         run: |
           cd projects/PLANT_RECON
