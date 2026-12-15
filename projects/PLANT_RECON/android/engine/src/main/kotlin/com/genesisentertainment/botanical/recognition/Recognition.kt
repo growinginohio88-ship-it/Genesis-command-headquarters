@@ -131,6 +131,10 @@ class AbstentionPolicy(private val taxonomy: TaxonomyRepository) {
         val map = model.labelMap
         val th = model.manifest.thresholds
         require(scores.size == map.size) { "score vector size ${scores.size} != label map ${map.size}" }
+        // A damaged or unnormalized vector is not botanical evidence. Never turn it into a guess.
+        if (scores.any { !it.isFinite() || it < 0f || it > 1f } || kotlin.math.abs(scores.sum() - 1f) > 0.01f) {
+            return RecognitionOutcome.Inconclusive(emptyList())
+        }
 
         var nonPlant = 0f
         var unsupported = 0f
@@ -149,9 +153,13 @@ class AbstentionPolicy(private val taxonomy: TaxonomyRepository) {
 
         if (nonPlant >= th.nonPlantRejectScore && nonPlant >= topScore) return RecognitionOutcome.NotAPlant
         if (unsupported > topScore && unsupported >= th.possibilityMinScore) return RecognitionOutcome.Unsupported
+        // Unknown/non-plant mass must not be ignored just because it is split across classes.
+        if (nonPlant + unsupported >= topScore && nonPlant + unsupported >= th.possibilityMinScore) {
+            return RecognitionOutcome.Inconclusive(emptyList())
+        }
         if (top == null) return RecognitionOutcome.Inconclusive(emptyList())
 
-        val second = plant.getOrNull(1)?.rawScore ?: 0f
+        val second = max(plant.getOrNull(1)?.rawScore ?: 0f, max(nonPlant, unsupported))
         val topTaxon = taxonomy.taxon(top.taxonId)
         val speciesLevel = topTaxon != null && topTaxon.rank.depth >= Rank.SPECIES.depth
         if (speciesLevel && top.rawScore >= th.identifyMinScore && top.rawScore - second >= th.identifyMinMargin) {
@@ -201,7 +209,9 @@ class EngineRecognizer private constructor(
         val m = model ?: return ScanReport(ScanMode.QUICK, unavailable!!, listOf(q), null, null)
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
-        val scores = scoresFor(m, image)
+        val scores = try { scoresFor(m, image) } catch (_: Exception) {
+            return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
+        }
         val elapsed = clock() - start
         val outcome = annotate(policy.decide(scores, m), regionCode)
         return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed)
@@ -230,9 +240,20 @@ class EngineRecognizer private constructor(
         }
         val start = clock()
         val sum = FloatArray(m.labelMap.size)
+        val individual = ArrayList<RecognitionOutcome>()
         for (img in usable) {
-            val s = scoresFor(m, img)
+            val s = try { scoresFor(m, img) } catch (_: Exception) {
+                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
+            }
+            val decision = policy.decide(s, m)
+            individual += decision
             for (i in sum.indices) sum[i] += s[i]
+        }
+        // Do not let a valid-looking photo wash out a clear negative or conflicting species.
+        if (individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
+            individual.filterIsInstance<RecognitionOutcome.Identified>().map { it.primary.taxonId }.distinct().size > 1) {
+            return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.")
         }
         for (i in sum.indices) sum[i] /= usable.size
         val elapsed = clock() - start
@@ -247,7 +268,8 @@ class EngineRecognizer private constructor(
             OutputActivation.PROBABILITIES -> raw
             OutputActivation.LOGITS -> Preprocessor.softmax(raw)
         }
-        return FloatArray(probs.size) { max(0f, probs[it]) }
+        require(probs.all { it.isFinite() && it in 0f..1f } && kotlin.math.abs(probs.sum() - 1f) <= 0.01f) { "Invalid model scores" }
+        return probs
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {
