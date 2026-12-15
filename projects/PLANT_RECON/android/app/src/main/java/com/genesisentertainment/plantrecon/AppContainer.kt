@@ -24,6 +24,7 @@ import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.platform.createEntitlementProvider
 import com.genesisentertainment.plantrecon.recognition.AssetModelSource
 import com.genesisentertainment.plantrecon.recognition.LiteRtRuntime
+import com.genesisentertainment.plantrecon.recognition.ResearchModelProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One captured or imported photo held for the current identification session. */
@@ -55,7 +56,8 @@ class AppContainer(context: Context) {
                 InMemoryTaxonomy(emptyList()),
             )
         } else {
-            EngineRecognizer.create(ModelLoader.load(AssetModelSource(app.assets), d, ready.info, LiteRtRuntime.FACTORY), d, d)
+            ResearchModelProvider.create(app, d, ready.info)
+                ?: EngineRecognizer.create(ModelLoader.load(AssetModelSource(app.assets), d, ready.info, LiteRtRuntime.FACTORY), d, d)
         }
     }
 
