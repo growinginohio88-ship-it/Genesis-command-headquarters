@@ -1,0 +1,57 @@
+name: Plant Recon GF-002 review packet
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_review_packet.py'
+      - 'projects/PLANT_RECON/tools/gf002_apply_review.py'
+      - '.github/workflows/plant-recon-gf002-review-packet.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  packet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49568854632
+          name: plant-recon-gf002-review-batch
+          path: corpus/initial
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572081254
+          name: plant-recon-gf002-pilot-exclusions
+          path: frozen/audit
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49570707753
+          name: plant-recon-gf002-tranche-plan
+          path: frozen/plan
+      - name: Build visual review packet for actual first batch
+        run: |
+          set -euo pipefail
+          pilot=$(find frozen/audit -name pilot_exclusions.csv -type f)
+          plan=$(find frozen/plan -name first_tranche_plan.csv -type f)
+          python -I projects/PLANT_RECON/tools/gf002_combine_review.py --root corpus --pilot "$pilot" --plan "$plan" --out combined
+          python -I projects/PLANT_RECON/tools/gf002_review_packet.py --root corpus --index combined/combined_pending.csv --out packet
+          python -I projects/PLANT_RECON/tools/gf002_apply_review.py --root corpus --index combined/combined_pending.csv --decisions packet/review_decisions.csv --out dry-run
+          python -c 'import json; r=json.load(open("packet/report.json")); assert r["pending_photos"]==824 and r["approved"]==0; r=json.load(open("dry-run/report.json")); assert not r["approved_manifest_created"] and r["decisions"]["pending"]==824'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-gf002-first-batch-review-packet
+          path: |
+            packet/
+            combined/combined_pending.csv
+            combined/coverage.csv
+          if-no-files-found: error
+          retention-days: 90
