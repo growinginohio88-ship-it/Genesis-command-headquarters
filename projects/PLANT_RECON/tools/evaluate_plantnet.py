@@ -5,8 +5,8 @@ import argparse,csv,hashlib,json,pathlib,urllib.request
 from collections import defaultdict
 REPO="cpoisson/plantnet300k-mobilenetv3-small"
 REV="b7505ed"
-MODEL="plantnet_mobilenetv3_int8.onnx"
-SHA="8465496a364bf8b38ee760a3939882d4daf62dd6d3cb56ab852a593a084d18f4"
+MODEL="plantnet_mobilenetv3.onnx"
+SHA="6ffc56d953daec0c75c4cd0beefee0448ba28a2074d00933246a266b5a7df1c4"
 def fetch(name,limit):
     with urllib.request.urlopen(f"https://huggingface.co/{REPO}/resolve/{REV}/{name}",timeout=90) as response:
         raw=response.read(limit+1)
@@ -20,7 +20,7 @@ def main():
     p.add_argument("manifest",type=pathlib.Path);p.add_argument("--iris",type=pathlib.Path,required=True)
     p.add_argument("--router",type=pathlib.Path,required=True);p.add_argument("--out",type=pathlib.Path,required=True)
     a=p.parse_args()
-    raw=fetch(MODEL,4_000_000)
+    raw=fetch(MODEL,12_000_000)
     if hashlib.sha256(raw).hexdigest()!=SHA: raise ValueError("model checksum mismatch")
     labels=json.loads(fetch("plantnet300K_species_id_2_name.json",200_000))
     # ImageFolder uses lexical class-directory order. Reject unsupported label data rather than invent mapping.
@@ -65,7 +65,7 @@ def main():
             iris_top1=sum(r["truth"]==r["iris"]["name"] for r in rows),
             plantnet_top1_all=sum(r["truth"]==r["plantnet"][0]["name"] for r in rows),
             accepted=len(accepted),accepted_wrong=sum(r["truth"]!=r["plantnet"][0]["name"] for r in accepted))
-    report=dict(model=REPO,revision=REV,sha256=SHA,bytes=len(raw),published_license="OpenRAIL; terms/provenance review required",
+    report=dict(model=REPO,model_file=MODEL,quantization="float32",revision=REV,sha256=SHA,bytes=len(raw),published_license="OpenRAIL; terms/provenance review required",
         label_mapping="lexical dataset ID order; verify against training metadata before deployment",
         catalog_species=len(set(names)),summary={k:metrics([r for r in results if r["split"]==k]) for k in ("calibration","test")},
         rows=results,shipping_allowed=False)
