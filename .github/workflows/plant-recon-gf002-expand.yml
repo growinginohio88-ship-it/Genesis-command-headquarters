@@ -1,10 +1,5 @@
 name: Plant Recon GF-002 expanded metadata collection
 on:
-  push:
-    branches: [plant-recon/gf-002-dataset]
-    paths:
-      - 'projects/PLANT_RECON/tools/gf002_expand_candidates.py'
-      - '.github/workflows/plant-recon-gf002-expand.yml'
   workflow_dispatch:
 permissions:
   contents: read
