@@ -29,9 +29,14 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
     if report["target_taxa"]!=TARGET_TAXA or report["ready_taxa"]!=TARGET_TAXA:failures.append("100 reviewed target taxa with all 50/10/10 split minima required")
     if not report["pilot_near_duplicate_audit_available"] or not report["pilot_observer_audit_available"]:failures.append("independent pilot audit unavailable")
     objects=Counter();approved=[]
+    from gf002_apply_review import HAZARDS
     for manifest in manifests:
         for row in read(manifest):
             if row.get("review")!="approved" or row.get("split") not in MINIMUM:continue
+            if row.get("review_tier") not in ("trained_reviewer","qualified_specialist"):
+                failures.append("Missing qualified review tier for "+row["observation_id"])
+            if (row["split"]=="test" or row["scientific_name"] in HAZARDS or row["kind"]=="fungus_or_lichen") and row.get("review_tier")!="qualified_specialist":
+                failures.append("Specialist review required for "+row["observation_id"])
             if row["kind"]=="non_target" and row["canonical_id"]=="nonliving_object":objects[row["split"]]+=1
             approved.append((manifest,row))
     for kind in ("unknown","non_target"):
@@ -58,10 +63,15 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
         if hashlib.sha256(dest.read_bytes()).hexdigest()!=row["sha256"]:raise ValueError("export copy hash mismatch")
         output.append(dict(row,path=str(dest.relative_to(out))))
     write(out/"training.csv",output,FIELDS)
+    from train_botanical_models import read_manifest
+    if len(read_manifest(out/"training.csv"))!=len(output):raise ValueError("GF-003 loader count mismatch")
+    for split in MINIMUM:
+        write(out/(split+".csv"),[r for r in output if r["split"]==split],FIELDS)
+    write(out/"open_set.csv",[r for r in output if r["kind"] in ("unknown","non_target")],FIELDS)
     decision["ready_for_gf003"]=True
     (out/"handoff.json").write_text(json.dumps(decision,indent=2)+"\n")
     hashes={str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((out/"images").iterdir())}
-    hashes["training.csv"]=hashlib.sha256((out/"training.csv").read_bytes()).hexdigest()
+    for p in sorted(out.glob("*.csv")):hashes[p.name]=hashlib.sha256(p.read_bytes()).hexdigest()
     hashes["handoff.json"]=hashlib.sha256((out/"handoff.json").read_bytes()).hexdigest()
     (out/"SHA256SUMS").write_text("".join(f"{v}  {k}\n" for k,v in sorted(hashes.items())))
     (out/"NOTICE.txt").write_text("GF-003 research training inputs only. Individual attribution and license links are recorded in training.csv. No production recognition approval. Do not ship raw photos in Android assets.\n")
