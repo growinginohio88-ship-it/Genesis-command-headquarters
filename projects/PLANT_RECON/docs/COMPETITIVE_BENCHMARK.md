@@ -1,0 +1,21 @@
+# Plant Recon competitive benchmark — GF1-T12
+
+CEO directive: twice the practical identification reliability and simplicity of Plant Detective, with 75 MB preferred / 100 MB maximum compressed delivery, offline botanical functionality. This is a production target, not a measured prototype result.
+
+## Baseline
+**BASELINE NOT MEASURED.** The exact competitor Android version (package com.github.srad.plant_detective), device, reference catalog and licensed paired results are not available in this CI environment. Do not infer accuracy from advertised species count. Comparator testing belongs to GF-013 using the same cases and scoring tool. Record app version, device model, Android build, locale, airplane-mode state, install/download sizes, date, start screen and optional context used.
+
+## Reproducible case set
+Freeze a rights-cleared, independently verified manifest with observation/individual and source grouping, image hashes and canonical taxon IDs. Exclude training/calibration duplicates, including crops, near-duplicates and same observer sessions. Include common and less common North American taxa, shared-catalog taxa and European reference cases; flowering plants, grasses, trees, aquatic plants, ferns, mosses, lichens and fungi; leaves, flowers, stems, bark, fruit, roots, seeds and whole specimens; varied lighting, poor photos, lookalikes and non-target objects. Record unsupported truth as such; distinguish dangerous matches, no answer, group answers, crashes and species answers. Keep a locked test set separate from threshold selection. Report all inputs and the shared-catalog subset, macro species performance and per-stratum sample sizes; do not drop failures.
+
+## Procedure
+1. Fresh install both exact versions, airplane mode, no account or optional downloads. Use equivalent home start state and same photographs. Randomize application order and blind reviewers to app identity where feasible.
+2. Record case ID, stratum, canonical truth, app, outcome, canonical prediction, taps and elapsed seconds; count OS permission steps separately. For single-photo results use equivalent capture/gallery tasks. Capture top-k lists and warning behavior as separate raw evidence. Repeat with representative independent users. Record success rate; no-answer time is not a successful identification time.
+3. Run the paired tool from project root:
+   `python3 -I tools/competitive_benchmark.py paired-results.csv`
+   CSV: case_id,stratum,truth,app,outcome,prediction,taps,seconds. App: plant_recon / plant_detective. Outcome: species / abstain / group / unsupported / not_plant / crash. One row for each app and case, matched truth and stratum.
+4. Compare wrong species answers per issued species answer only at comparable or higher coverage, and correct species answers per total cases. Target at least 50% relative error reduction, higher correct yield and no reduction in coverage. Target half the interactions or completion time where irreducible workflow permits. Report uncertainty intervals clustered by observer/specimen/participant and error rates for hazardous cases. No group answer counts as a correct species match.
+5. Measure real delivered APK/device split download and installed storage separately, including model and database assets. Use bundletool device specs, offline cold start and per-case inference latency, p50/p95, peak PSS and representative phone battery/thermal observations. Do not call universal debug APK size the Play download estimate.
+
+## Existing exploratory evidence (not a competitor baseline)
+On run 49539431084, Iris 9: 101 field photos, 45 catalog matches; 27/45 top-1 and 37/45 top-5 among known, 27/101 correct across all. Exploratory thresholds accepted 39, of which 23 wrong, 20 out of catalog. No useful zero-error calibration rule. Independent router on same 50-image test split: 31/31 plant and 7/7 fungal category matches, 2/12 animals rejected and 10/12 abstained; no wrong categories, but no everyday objects. This is a limited convenience pilot with community labels, not expert-reviewed release accuracy. No superiority claims. The production threshold and dataset must be chosen under GF-002/003, then independently tested under GF-013.
