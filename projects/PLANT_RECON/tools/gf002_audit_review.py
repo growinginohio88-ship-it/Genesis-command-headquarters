@@ -2,6 +2,8 @@
 """GF-002 review gate. Never approves data; reports only already-reviewed and fully audited rows.
 Run locally with the reviewed image corpus, not in Android runtime."""
 import argparse,csv,datetime,hashlib,json,pathlib,re
+import sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from collections import Counter,defaultdict
 SPLITS=("train","calibration","test","reference")
 MINIMUM={"train":50,"calibration":10,"test":10}
