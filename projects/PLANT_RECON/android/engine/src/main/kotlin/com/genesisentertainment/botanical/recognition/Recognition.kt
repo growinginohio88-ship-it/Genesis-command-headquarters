@@ -80,24 +80,27 @@ object Preprocessor {
         val th = manifest.inputHeight
         val targetAspect = tw.toDouble() / th
         val srcAspect = image.width.toDouble() / image.height
-        val cropW: Double
-        val cropH: Double
+        var cropW: Double
+        var cropH: Double
         if (srcAspect > targetAspect) {
             cropH = image.height.toDouble(); cropW = cropH * targetAspect
         } else {
             cropW = image.width.toDouble(); cropH = cropW / targetAspect
         }
+        cropW *= manifest.cropFraction.toDouble()
+        cropH *= manifest.cropFraction.toDouble()
         val x0 = (image.width - cropW) / 2.0
         val y0 = (image.height - cropH) / 2.0
         val out = FloatArray(tw * th * 3)
         var o = 0
+        val channels = intArrayOf(16, 8, 0)
         for (y in 0 until th) {
             val sy = (y0 + (y + 0.5) * cropH / th - 0.5).coerceIn(0.0, image.height - 1.0)
             val yA = sy.toInt(); val yB = min(yA + 1, image.height - 1); val fy = sy - yA
             for (x in 0 until tw) {
                 val sx = (x0 + (x + 0.5) * cropW / tw - 0.5).coerceIn(0.0, image.width - 1.0)
                 val xA = sx.toInt(); val xB = min(xA + 1, image.width - 1); val fx = sx - xA
-                for (shift in intArrayOf(16, 8, 0)) {
+                for (shift in channels) {
                     fun c(px: Int, py: Int) = ((image.argb[py * image.width + px] shr shift) and 0xFF).toDouble()
                     val top = c(xA, yA) * (1 - fx) + c(xB, yA) * fx
                     val bottom = c(xA, yB) * (1 - fx) + c(xB, yB) * fx
@@ -105,6 +108,7 @@ object Preprocessor {
                     out[o++] = when (manifest.inputScaling) {
                         InputScaling.ZERO_TO_ONE -> v.toFloat()
                         InputScaling.MINUS_ONE_TO_ONE -> (v * 2.0 - 1.0).toFloat()
+                        InputScaling.ZERO_TO_255 -> (v * 255.0).toFloat()
                     }
                 }
             }
@@ -209,11 +213,13 @@ class EngineRecognizer private constructor(
         val m = model ?: return ScanReport(ScanMode.QUICK, unavailable!!, listOf(q), null, null)
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
+        val kind = gateKind(m, image)
+        gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
         val scores = try { scoresFor(m, image) } catch (_: Exception) {
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
         }
         val elapsed = clock() - start
-        val outcome = annotate(policy.decide(scores, m), regionCode)
+        val outcome = annotate(checkKingdom(policy.decide(scores, m), kind), regionCode)
         return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed)
     }
 
@@ -241,24 +247,57 @@ class EngineRecognizer private constructor(
         val start = clock()
         val sum = FloatArray(m.labelMap.size)
         val individual = ArrayList<RecognitionOutcome>()
+        val kinds = ArrayList<OrganismKind>()
         for (img in usable) {
+            val kind = gateKind(m, img)
+            if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                unused + "One photo could not be verified as a supported organism.")
+            kind?.let { kinds += it }
             val s = try { scoresFor(m, img) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
             }
-            val decision = policy.decide(s, m)
+            val rawDecision = policy.decide(s, m)
+            val decision = checkKingdom(rawDecision, kind)
+            if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused)
             individual += decision
             for (i in sum.indices) sum[i] += s[i]
         }
         // Do not let a valid-looking photo wash out a clear negative or conflicting species.
-        if (individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
+        if (kinds.distinct().size > 1 || individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
             individual.filterIsInstance<RecognitionOutcome.Identified>().map { it.primary.taxonId }.distinct().size > 1) {
             return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
                 unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.")
         }
         for (i in sum.indices) sum[i] /= usable.size
         val elapsed = clock() - start
-        val outcome = annotate(policy.decide(sum, m), bundle.context.regionCode)
+        val outcome = annotate(checkKingdom(policy.decide(sum, m), kinds.firstOrNull()), bundle.context.regionCode)
         return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused)
+    }
+
+    private fun gateKind(m: LoadedModel, image: EvidenceImage): OrganismKind? {
+        val gate = m.gate ?: return if (m.manifest.synthetic) null else OrganismKind.UNKNOWN
+        return try { gate.classify(image.image) } catch (_: Exception) { OrganismKind.UNKNOWN }
+    }
+
+    private fun gateRejection(kind: OrganismKind?): RecognitionOutcome? = when (kind) {
+        OrganismKind.NON_TARGET -> RecognitionOutcome.NotAPlant
+        OrganismKind.UNKNOWN -> RecognitionOutcome.Inconclusive(emptyList())
+        else -> null
+    }
+
+    private fun checkKingdom(outcome: RecognitionOutcome, kind: OrganismKind?): RecognitionOutcome {
+        if (kind == null) return outcome
+        fun agrees(id: TaxonId): Boolean = when (taxonomy.taxon(id)?.kingdom) {
+            com.genesisentertainment.botanical.taxonomy.Kingdom.PLANTAE -> kind == OrganismKind.PLANT
+            com.genesisentertainment.botanical.taxonomy.Kingdom.FUNGI -> kind == OrganismKind.FUNGUS_OR_LICHEN
+            else -> false
+        }
+        return when (outcome) {
+            is RecognitionOutcome.Identified -> if (agrees(outcome.primary.taxonId)) outcome.copy(alternatives = outcome.alternatives.filter { agrees(it.taxonId) }) else RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.GroupLevel -> if (agrees(outcome.group.id)) outcome.copy(contributors = outcome.contributors.filter { agrees(it.taxonId) }) else RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.Inconclusive -> outcome.copy(possibilities = outcome.possibilities.filter { agrees(it.taxonId) })
+            else -> outcome
+        }
     }
 
     private fun scoresFor(m: LoadedModel, image: EvidenceImage): FloatArray {
