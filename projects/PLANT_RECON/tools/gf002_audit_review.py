@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GF-002 review gate. Never approves data; exports only already-reviewed and fully audited rows.
+"""GF-002 review gate. Never approves data; reports only already-reviewed and fully audited rows.
 Run locally with the reviewed image corpus, not in Android runtime."""
 import argparse,csv,datetime,hashlib,json,pathlib,re
 from collections import Counter,defaultdict
@@ -82,14 +82,17 @@ def audit(taxa, manifests, excluded, tranche, out):
                     if group in groups and groups[group]!=row["split"]: raise ValueError("cross-split "+key)
                 cid=row["canonical_id"]
                 taxon=index.get(cid)
-                if not taxon or taxon["rank"]!="species" or taxon["scientific_name"]!=row["scientific_name"]: raise ValueError("canonical name mismatch")
+                if cid=="nonliving_object":
+                    if row["kind"]!="non_target" or row["scientific_name"]!="not_applicable": raise ValueError("invalid nonliving object label")
+                elif not taxon or taxon["rank"]!="species" or taxon["scientific_name"]!=row["scientific_name"]: raise ValueError("canonical name mismatch")
                 if row["kind"] in ("plant","fungus_or_lichen"):
                     expected="Plantae" if row["kind"]=="plant" else "Fungi"
                     if cid not in target or taxon["kingdom"]!=expected: raise ValueError("target membership or kingdom mismatch")
                 elif row["kind"]=="unknown" and (cid in target or taxon["kingdom"] not in ("Plantae","Fungi")): raise ValueError("invalid out-of-catalog taxon")
-                elif row["kind"]=="non_target" and taxon["kingdom"] in ("Plantae","Fungi"): raise ValueError("botanical taxon cannot be a non-target")
+                elif row["kind"]=="non_target" and taxon and taxon["kingdom"] in ("Plantae","Fungi"): raise ValueError("botanical taxon cannot be a non-target")
                 photo=(manifest.parent/row["path"]).resolve()
                 if not photo.is_relative_to(manifest.parent.resolve()) or not photo.is_file(): raise ValueError("invalid photo path")
+                if photo.stat().st_size>4_000_000: raise ValueError("photo too large")
                 raw=photo.read_bytes()
                 if hashlib.sha256(raw).hexdigest()!=digest: raise ValueError("photo checksum mismatch")
                 # Verify actual bytes, not only reviewer-provided digest.
