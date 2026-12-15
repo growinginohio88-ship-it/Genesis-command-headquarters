@@ -7,3 +7,10 @@ function runTests(T){
  let s=T.newGame({seed:7});s=cmd(s,"stock");s=cmd(s,"depart");s.pending="family";s=cmd(s,"resolve",{index:0});assert(s.flags.helped&&s.flagDays.helped===s.day,"Delayed chain flag");s.pending="kindness";let f=s.inv.food;s=cmd(s,"resolve",{index:0});assert(s.inv.food>f&&s.seen.includes("kindness"),"Chain effect");s.party.forEach(p=>p.health=1);s.inv.food=0;s.inv.water=0;s=cmd(s,"advance");assert(s.ended,"Terminal failure");return {journeys:tests,arrivals,failures,choices:exercised,blockedChoices:blocked,deterministic:true};
 }
 console.log(JSON.stringify(runTests(TrailEngine),null,2));
+
+const assert=require('node:assert/strict');
+const T=TrailEngine;const cmd=(s,type,extra={})=>T.command(s,{type,...extra});
+// A new node and encounter need only data changes; engine dispatch stays unchanged.
+T.routes.splice(2,0,{id:'test-camp',m:31,n:'Test camp',trade:true});T.events.push({id:'test-event',title:'Test event',desc:'Data-only test',choices:[{label:'Take gift',hint:'One food',effects:[['food',1]],need:{}}],when:{minMiles:31},kind:'fiction',weight:1});assert.equal(T.validateContent(),true);let s=T.newGame({seed:17});s=cmd(s,'stock');s=cmd(s,'depart');s.miles=31;assert.equal(T.tradeNode(s).id,'test-camp');s.pending='test-event';const before=s.inv.food;s=cmd(s,'resolve',{index:0});assert.equal(s.inv.food,before+1);T.routes.splice(2,1);T.events.pop();
+// Neglect all upkeep on hard difficulty: failure must remain possible; no auto rescue.
+let neglectFailures=0;for(let seed=101;seed<=125;seed++){let n=T.newGame({seed,difficulty:'Hard'});n=cmd(n,'stock');n=cmd(n,'depart');n=cmd(n,'set',{key:'pace',value:'Strenuous'});for(let i=0;i<250&&!n.ended;i++){if(n.pending){let e=T.events.find(e=>e.id===n.pending);let j=e.id==='river'?0:e.choices.findLastIndex((_,i)=>!T.blocked(n,e.id,i));n=cmd(n,'resolve',{index:j})}else n=cmd(n,'advance')}assert.ok(n.ended,'neglect policy stalled');if(n.miles<T.routes.at(-1).m)neglectFailures++}assert.ok(neglectFailures>0,'Neglect never fails');console.log('Data-only route/event extension passed; hard neglect failures: '+neglectFailures+'/25');
