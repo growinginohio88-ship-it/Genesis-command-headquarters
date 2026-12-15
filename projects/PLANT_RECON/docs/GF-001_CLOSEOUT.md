@@ -1,7 +1,6 @@
 # GF-001 Closeout — PARTIAL DELIVERY / acceptance gates outstanding
 
-**Status:** Partial. Real recognition is **BLOCKED** (no licensed model). The Android app has not yet
-compiled in CI (see below). Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
+**Status:** Partial. Android debug APK and unsigned release AAB/APK successfully compiled and passed unit tests, lint, size and permission audit on commit `80f2e5fb`. Emulator smoke had one search failure; fix committed, retest pending. Real recognition is **BLOCKED** (no validated model). Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
 
 Branch: `plant-recon/gf-001-foundation` · Project path: `projects/PLANT_RECON/` ·
 CI: `.github/workflows/plant-recon.yml`
@@ -15,7 +14,7 @@ CI: `.github/workflows/plant-recon.yml`
 | Scope check (only Plant Recon paths changed) | PASS in CI | first CI run |
 | Icon derivation + mask previews | Done | `tools/derive_icons.py`; `design/branding/verification/` |
 
-## Not yet verified (next steps, in order)
+## Historical handoff (superseded by December 15 evidence below)
 1. **CI run 49460313539 failed at "Engine unit tests"** because Maven Central returned HTTP 429 to the
    GitHub runner during plugin resolution. This was infrastructure, not code. A later push re-runs it.
    If 429s persist, re-run the job.
@@ -95,10 +94,23 @@ accuracy. No accuracy claims are made.
 - `9a34d0d`: executable paired competitor benchmark scorer (coverage and correct-answer denominator controls).
 - `0665fd0`: build/test and independent competitive benchmark instructions.
 - Original follow-up CI run 49460873932 passed scope, sample DB tests and bundled DB consistency before being cancelled by subsequent branch pushes (concurrency policy); engine/build/smoke/size remain unverified on the new head.
-- This environment has Java and Kotlin but no Android SDK, Gradle or adb, and cannot resolve github.com directly. Android build evidence must come from GitHub Actions. No APK or accuracy claim at this point.
+- This environment has Java and Kotlin but no Android SDK, Gradle or adb, and cannot resolve github.com directly. Android build evidence must come from GitHub Actions. At that point no APK or accuracy claim was available.
 - T12 scoring harness and protocol delivered; no real competitor baseline or validation dataset. New code and changes require CI and manual tests.
 
 ### Additional model candidate (evaluation only; not integrated)
 [Iris 9/10 model card](https://huggingface.co/brunopaiva15/iris/blob/main/README.md): author states CC BY 4.0 model licence with commercial use and attribution. Iris 9 is a roughly 9 MB float16-weight TFLite species classifier (1,569 outputs, float32 input, 320x320 RGB values 0–255); Iris 10 combines an encoder with the classifier and reference vectors (~37 MB, 1,567 species). The card reports loss of original per-image attribution records for Iris 9, acknowledges an untested legal position about CC BY-SA training images, and rules out foraging/medical decisions. Evaluate provenance, independent NA accuracy, open-set rejection, label mapping, preprocessing, distribution rights and actual package size before approving any deployment. Do not add downloaded binary or set coverage flags until validated; no fake model or invented non-plant class.
 - Candidate is a potential prototype path, not evidence of our target performance. Complete training/provenance under GF-002/GF-003 and revisit GF1-T03. The approved work order explicitly prevents closing GF-001 when actual local recognition is absent.
 - Preserve approved name/icon. Draft PR only; no merge or publication until CEO approval and gates.
+
+## December 15 verified CI evidence
+Tested commit: `80f2e5fb0b483fa0fdc3340f666d0916766b08bc`.
+[Run 49461281678](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/49461281678): build-and-test SUCCESS; emulator-smoke FAILURE (one failed assertion/tap).
+- Engine and Android unit tests, sample DB, DB consistency, lint, scope, debug APK, unsigned release APK/AAB and permission audit: PASS.
+- Device download estimates: arm64 API 33 3,216,521 bytes; armv7 API 28 3,004,355 bytes. 96.78 MB headroom to decimal 100 MB ceiling **before model/content expansion**.
+- Debug APK 22,296,659 bytes, SHA-256 `79217fc856612910465060110811c69d1825365e79e433c462883380b52c2239` ([artifact](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/49461281678/artifacts/16843157501)).
+- Unsigned release APK 12,932,207 bytes, SHA-256 `4940e426cddce5d51b27f288c3a10816c9367210c25fe0d2ca0d9e39ce9428d3`.
+- Unsigned release AAB 9,179,273 bytes, SHA-256 `c58696d2cb3b1587d28c26de11d1fc0e3774458bdffc9ad87685b9bea80a12a5`.
+- Emulator: airplane mode on; navigation, hemlock lookup, prominent hazard warnings, compound query, camera denial, rotation, dark mode and no INTERNET permission passed. No crashes. Cold starts 1375/1121/1181 ms; PSS 69,763 KiB. Sugar maple profile test failed to find result after previous query; missing-safety assertions did not run. These are emulator measurements, not physical-device or inference speed.
+- `3d39961e`: explicit Clear search and Search controls. `60eb24c4`: reset retained query before second smoke search; assert new query and result; prevent stale UI dumps. Both require new CI evidence.
+- `0c23455d`: standalone Iris 9 evaluator downloads only to temporary host folder, pins revision and published SHA-256, validates tensor signature and repeated inference; optional independently sourced labelled holdout path, exact publisher preprocessing. `e5dc496b`: separate CI candidate evaluation job. No model in APK, no accuracy claim, no redistribution. Candidate author permits commercial use with attribution but review of training provenance and out-of-catalog rejection remains open. Iris 9 publisher reports 68.76% top-1 on its own held-out dataset; not comparable to Plant Detective or our North American benchmark. No independent holdout yet.
+- [Draft PR #181](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/181) remains unmerged; latest source requires retest. GF-001 cannot be marked complete until real on-device recognition and remaining acceptance checks pass.
