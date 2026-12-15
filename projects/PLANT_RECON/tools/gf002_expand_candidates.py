@@ -2,6 +2,8 @@
 """GF-002: collect additional rights-attributed candidate observations to fill actual split gaps.
 No downloaded images or approved rows here; stage_review must recheck metadata and bytes."""
 import argparse,csv,json,pathlib,hashlib,time,urllib.parse
+import sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from collections import Counter,defaultdict
 from collect_training_candidates import FIELDS,fetch,split_for
 from gf002_plan_tranche import choose,read
