@@ -8,7 +8,10 @@ from gf002_stage_review import get,inspect,read_csv,write_csv
 from collect_training_candidates import split_for
 CATEGORIES=("Computer keyboards","Coffee mugs","Scissors","Spoons","Keys (lock)","Shoes",
     "Ceramic plates","Hammers","Screwdrivers","Backpacks","Water bottles","Chairs",
-    "Televisions","Computer mice","Clocks","Bicycles","Umbrellas","Pens","Headphones","Books")
+    "Televisions","Computer mice","Clocks","Bicycles","Umbrellas","Pens","Headphones","Books",
+    "Kitchen knives","Cutting boards","Drinking glasses","Forks","Frying pans","Kettles","Toasters",
+    "Mobile phones","Laptops","Remote controls","Flashlights","Rulers","Tape measures","Staplers",
+    "Paint brushes","Toothbrushes","Combs","Sunglasses","Wristwatches","Wallets","Door handles","Socks")
 TARGET={"train":70,"calibration":15,"test":15}
 FIELDS=("observation_id","photo_id","observer_group","specimen_group","path","sha256","dhash",
     "scientific_name","canonical_id","kind","split","license","license_url","attribution","source",
@@ -28,11 +31,11 @@ def license_for(meta):
     return None
 def pages(category):
     base={"action":"query","generator":"categorymembers","gcmtitle":"Category:"+category,
-        "gcmtype":"file","gcmlimit":30,"prop":"imageinfo","iiprop":"url|mime|size|extmetadata",
+        "gcmtype":"file","gcmlimit":50,"prop":"imageinfo","iiprop":"url|mime|size|extmetadata",
         "iiurlwidth":800,"iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|ObjectName",
         "format":"json","formatversion":2}
     cont={}
-    for _ in range(3):
+    for _ in range(10):
         url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(dict(base,**cont))
         data=json.loads(get(url,8_000_000,{"commons.wikimedia.org"}))
         if "error" in data:raise ValueError(str(data["error"]))
@@ -47,7 +50,7 @@ def collect(pilots,out):
     blocked_ids={r["observation_id"] for r in excluded}|{r.get("photo_id","") for r in excluded}
     blocked_hash={r["sha256"] for r in excluded}
     signatures=[int(r["dhash"],16) for r in excluded if re.fullmatch(r"[0-9a-f]{16}",r.get("dhash",""))]
-    counts=Counter();by_category=Counter();rows=[];errors=[];seen=set();authors=set()
+    counts=Counter();by_category=Counter();rows=[];errors=[];seen=set();authors={r["observer_group"] for r in excluded if r.get("observer_group")}
     for cat in CATEGORIES:
         if all(counts[s]>=n for s,n in TARGET.items()):break
         try:
