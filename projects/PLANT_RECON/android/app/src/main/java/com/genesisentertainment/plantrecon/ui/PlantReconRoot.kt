@@ -102,6 +102,7 @@ fun PlantReconRoot(container: AppContainer) {
                         onOpenCamera = { nav.navigate(Routes.CAMERA) },
                         onOpenProfile = { nav.navigate(Routes.profile(it)) },
                         onPremium = { nav.navigate(Routes.PREMIUM) },
+                        onBrowseEvidence = { query -> nav.navigate(Routes.encyclopedia(query)) { launchSingleTop = true } },
                     )
                 }
                 composable(Routes.CAMERA) { CameraScreen(container, onDone = { nav.popBackStack() }) }
