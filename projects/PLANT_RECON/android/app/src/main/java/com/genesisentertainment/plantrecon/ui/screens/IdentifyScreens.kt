@@ -45,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,7 @@ import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.Organ
 import com.genesisentertainment.botanical.recognition.Candidate
+import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.recognition.MatchStrength
 import com.genesisentertainment.botanical.recognition.RecognitionOutcome
 import com.genesisentertainment.botanical.recognition.RegionNote
@@ -103,14 +105,20 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     val organ by container.session.organ.collectAsState()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    val modelAvailable = container.recognizer.modelInfo != null
+    val modelInfo by produceState<ModelInfo?>(null, container) {
+        value = withContext(Dispatchers.Default) { container.recognizer.modelInfo }
+    }
+    val modelAvailable = modelInfo != null
 
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             busy = true
-            val bmp = withContext(Dispatchers.IO) { container.photos.decodeUri(uri) }
-            if (bmp == null) message = "That image could not be opened." else addPhoto(container, bmp, organ)
-            busy = false
+            try {
+                val bmp = withContext(Dispatchers.IO) { container.photos.decodeUri(uri) }
+                if (bmp == null) message = "That image could not be opened." else try { addPhoto(container, bmp, organ) } finally { bmp.recycle() }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { message = "That image could not be opened." }
+            finally { busy = false }
         }
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -119,6 +127,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
 
     fun scan(mode: ScanMode) = scope.launch {
         busy = true
+        try {
         val r = withContext(Dispatchers.Default) {
             if (mode == ScanMode.QUICK) {
                 container.recognizer.quickScan(EvidenceImage(photos.last().image, photos.last().organ))
@@ -127,11 +136,17 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
             }
         }
         container.session.lastReport.value = r
-        busy = false
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { message = "Could not analyse this photo. Try another one." }
+        finally { busy = false }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeading("Identify")
+        if (modelInfo?.researchOnly == true) {
+            StatusTag("Research preview - comparisons only", warning = true)
+            Text("Offline candidate models: Iris 9 (CC BY 4.0) and Kindwise router.tiny (Apache 2.0). Results are not confirmed identifications.", style = MaterialTheme.typography.bodySmall)
+        }
         Text("What does the photo show?", style = MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Organ.WHOLE, Organ.LEAF, Organ.FLOWER, Organ.FRUIT, Organ.SEED, Organ.BARK, Organ.ROOT, Organ.FUNGUS_CAP_TOP, Organ.FUNGUS_UNDERSIDE, Organ.THALLUS).forEach { o ->
@@ -237,6 +252,7 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
     val data = container.data
     fun name(c: Candidate) = data?.taxon(c.taxonId)?.let { "${it.displayName} (${it.scientificName})" } ?: c.taxonId.value
     SectionCard(if (report.mode == ScanMode.QUICK) "Quick Scan result" else "Deep Scan result") {
+        if (report.model?.researchOnly == true) StatusTag("Unvalidated research comparison", warning = true)
         val q = report.quality
         if (q.isNotEmpty()) {
             val usable = q.count { it.usable }
