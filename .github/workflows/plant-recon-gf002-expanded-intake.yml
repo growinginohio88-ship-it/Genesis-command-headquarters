@@ -1,0 +1,97 @@
+name: Plant Recon GF-002 expanded image intake
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_stage_expansion.py'
+      - '.github/workflows/plant-recon-gf002-expanded-intake.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-expanded-intake-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  sources:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait for specifically pinned source collection runs
+        run: |
+          gh run watch 49571040804 --repo "${{ github.repository }}" --exit-status --interval 30
+          gh run watch 49571863503 --repo "${{ github.repository }}" --exit-status --interval 30
+  intake:
+    needs: sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - name: positive-0
+            run: 49571040804
+            artifact: plant-recon-gf002-expanded-metadata-0
+            filename: additional-candidates.csv
+          - name: positive-1
+            run: 49571040804
+            artifact: plant-recon-gf002-expanded-metadata-1
+            filename: additional-candidates.csv
+          - name: positive-2
+            run: 49571040804
+            artifact: plant-recon-gf002-expanded-metadata-2
+            filename: additional-candidates.csv
+          - name: positive-3
+            run: 49571040804
+            artifact: plant-recon-gf002-expanded-metadata-3
+            filename: additional-candidates.csv
+          - name: negative
+            run: 49571863503
+            artifact: plant-recon-gf002-negative-metadata
+            filename: negative-candidates.csv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.run }}
+          name: ${{ matrix.artifact }}
+          path: frozen/new
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572081254
+          name: plant-recon-gf002-pilot-exclusions
+          path: frozen/audit
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-training-review
+          path: frozen/prior
+      - name: Validate exclusion evidence and stage actual additional photographs
+        shell: bash
+        run: |
+          set -euo pipefail
+          metadata=$(find frozen/new -name "${{ matrix.filename }}" -type f)
+          pilot=$(find frozen/audit -name pilot_exclusions.csv -type f)
+          proof=$(find frozen/audit -name report.json -type f)
+          prior=$(find frozen/prior -name training-review.csv -type f)
+          test -f "$metadata" && test -f "$pilot" && test -f "$proof" && test -f "$prior"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["exclusion_audit_complete"] and r["pilot_expected"]==r["pilot_fingerprints_recovered"] and not r["pilot_recovery_failures"]' "$proof"
+          python -I projects/PLANT_RECON/tools/gf002_stage_expansion.py "$metadata" --pilot "$pilot" --prior "$prior" --out expanded-review --limit 2500
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-expanded-review-${{ matrix.name }}
+          path: expanded-review/
+          if-no-files-found: error
+          retention-days: 14
