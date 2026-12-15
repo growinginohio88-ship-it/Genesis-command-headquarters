@@ -84,7 +84,7 @@ class QueryTest {
             }
             out.append("\n### ").append(c["id"]).append('\n')
                 .append("query: ").append(c["query"]).append('\n')
-                .append("expect: ").append(c["expect"]).append('\n')
+                .append("expect: ").append(c["expect"].orEmpty()).append('\n')
                 .append("sql: ").append(compiled.sql).append('\n')
                 .append("args: ").append(compiled.args.joinToString("\t")).append('\n')
         }
@@ -104,8 +104,8 @@ class QueryTest {
                 line.startsWith("### ") -> out += mutableMapOf("id" to line.removePrefix("### ").trim())
                 line.isBlank() || line.startsWith("#") -> Unit
                 else -> {
-                    val k = line.substringBefore(": ")
-                    out.last()[k] = line.substringAfter(": ", "")
+                    val k = line.substringBefore(":")
+                    out.last()[k] = line.substringAfter(":").removePrefix(" ")
                 }
             }
         }
