@@ -26,3 +26,5 @@ let g=f.frontier.find(g=>g.id==='miller');g.miles=0;g.trust=70;const count=g.siz
 assert.deepEqual(T.restore(JSON.stringify(f)),f);
 let legacy=T.newGame({seed:12});legacy.version=2;delete legacy.frontier;delete legacy.regions;delete legacy.departedPeople;for(const p of legacy.party)delete p.skills;legacy=T.restore(legacy);assert.equal(legacy.version,3);assert.equal(legacy.frontier.length,3);
 console.log('CT-002 frontier: help, recruit, duplicate prevention, relationship, scout, wildlife, dismissal, group merge, save and v2 migration passed.');
+
+let c=T.newGame({seed:4});c=cmd(c,'stock');c=cmd(c,'depart');c.pending='rose-goal';let goal=c.party[1].goalProgress;c=cmd(c,'resolve',{index:0});assert.ok(c.party[1].goalProgress>goal);c.pending='family';let trust=c.frontier.find(g=>g.id==='miller').trust;c=cmd(c,'resolve',{index:0});assert.ok(c.frontier.find(g=>g.id==='miller').trust>trust);assert.ok(c.flags['helped-miller']);console.log('CT-002 quest and persistent encounter integration passed.');
