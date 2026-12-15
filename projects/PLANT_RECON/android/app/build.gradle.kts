@@ -16,6 +16,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0-gf001"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // LiteRT ships native code; limit to ABIs we test. Play splits per ABI from the AAB.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -76,4 +77,6 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.litert)
     testImplementation(libs.junit)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
