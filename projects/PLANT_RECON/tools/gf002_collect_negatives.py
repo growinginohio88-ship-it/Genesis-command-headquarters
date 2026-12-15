@@ -7,7 +7,7 @@ sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from collect_training_candidates import FIELDS,fetch,split_for
 from gf002_plan_tranche import choose,read
 TARGET={"train":140,"calibration":30,"test":30}
-ANIMALS=[47158,40151,26036,20978,47115,47119] # insect, mammal, bird, amphibian, mollusc, arachnid candidate parents; checked against response ancestry
+ANIMALS=[47158,40151,3,26036,20978,47115,47119] # candidate animal parents; checked against response ancestry
 def candidate(ob, kind, oid_set, pid_set, blocked, observers, counts, taxon_id=None,parent=None):
     oid=str(ob.get("id") or "");user=(ob.get("user") or {}).get("id");t=ob.get("taxon") or {}
     if not oid or not user or oid in oid_set or t.get("rank")!="species" or not t.get("name"):return None
