@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.genesisentertainment.botanical.recognition.ModelInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.genesisentertainment.plantrecon.AppContainer
 import com.genesisentertainment.plantrecon.BuildConfig
 import com.genesisentertainment.plantrecon.R
@@ -58,7 +62,9 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val modelMissing = container.modelStatus != null
+    val model by produceState<Pair<Boolean, ModelInfo?>?>(null, container) {
+        value = withContext(Dispatchers.Default) { (container.modelStatus != null) to container.recognizer.modelInfo }
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -93,8 +99,12 @@ fun HomeScreen(
         SectionCard("Prototype status") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusTag("GF-001 prototype") }
             Text(
-                if (modelMissing) "Photo identification is not available in this build: no validated recognition model is installed, so the app will not guess."
-                else "Photo identification uses an on-device model. Results are not guaranteed.",
+                when {
+                    model == null -> "Checking offline recognition assets..."
+                    model?.second?.researchOnly == true -> "Research preview: compare possible species using offline models. No confirmed identification or safety verdict."
+                    model?.first == true -> "Photo identification is not available in this build: no validated recognition model is installed, so the app will not guess."
+                    else -> "Photo identification uses an on-device model. Results are not guaranteed."
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text("Everything works offline. Photos and searches never leave this device.", style = MaterialTheme.typography.bodyMedium)
