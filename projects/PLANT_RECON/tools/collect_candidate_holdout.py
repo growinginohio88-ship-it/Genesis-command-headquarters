@@ -44,6 +44,62 @@ def get(url, maximum):
         except (OSError, TimeoutError):
             if attempt == 2: raise
             time.sleep(2**attempt)
+
+# Commons category labels are weak object labels, not human-verified ground truth.
+# Keep these separate from biological negatives and require manual review before any release claim.
+OBJECT_CATEGORIES = ("Computer keyboards", "Coffee mugs", "Scissors", "Spoons", "Keys (lock)", "Shoes")
+def collect_objects(root, rows, hashes, shortages):
+    import html, io, re
+    from PIL import Image
+    authors=set()
+    for category in OBJECT_CATEGORIES:
+        count=0
+        query={"action":"query","generator":"categorymembers","gcmtitle":"Category:"+category,
+               "gcmtype":"file","gcmlimit":40,"prop":"imageinfo","iiprop":"url|mime|extmetadata",
+               "iiurlwidth":640,"iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist",
+               "format":"json","formatversion":2}
+        url="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(query)
+        try:
+            pages=json.loads(get(url,8_000_000)).get("query",{}).get("pages",[])
+        except (OSError, ValueError, KeyError):
+            shortages.append({"object_category":category,"count":0,"reason":"source request failed"})
+            continue
+        for item in sorted(pages,key=lambda x:x.get("pageid",0)):
+            if count>=4: break
+            info=(item.get("imageinfo") or [{}])[0]
+            meta=info.get("extmetadata",{})
+            def field(key): return html.unescape(re.sub(r"<[^>]*>","",meta.get(key,{}).get("value",""))).strip()
+            lic=field("LicenseShortName")
+            license_url=field("LicenseUrl")
+            author=field("Artist")
+            if lic not in ("CC BY 4.0","CC0") or not author or author in authors: continue
+            license_id="CC-BY-4.0" if lic=="CC BY 4.0" else "CC0-1.0"
+            if ("creativecommons.org/licenses/by/4.0" if license_id=="CC-BY-4.0" else "creativecommons.org/publicdomain/zero/1.0") not in license_url: continue
+            if info.get("mime") not in ("image/jpeg","image/png"): continue
+            photo_url=info.get("thumburl","")
+            if urllib.parse.urlparse(photo_url).hostname!="upload.wikimedia.org": continue
+            try:
+                time.sleep(1)
+                raw=get(photo_url,4_000_000)
+                digest=hashlib.sha256(raw).hexdigest()
+                if digest in hashes: continue
+                with Image.open(io.BytesIO(raw)) as im:
+                    if min(im.size)<320: continue
+                    ext={"JPEG":"jpg","PNG":"png"}.get(im.format)
+                    if not ext: continue
+                    im.verify()
+            except (OSError,ValueError): continue
+            file_id=item["pageid"]
+            path=f"photos/commons_{file_id}.{ext}"
+            (root/path).write_bytes(raw)
+            rows.append(dict(observation_id=f"commons:{file_id}",path=path,scientific_name="__nonplant_object__",
+                stratum="nonplant_object_weak_label",source=info.get("descriptionurl","https://commons.wikimedia.org/?curid="+str(file_id)),
+                license=license_id,split="calibration" if count%2==0 else "test",attribution=author+"; "+item["title"]+"; "+license_url,
+                photo_id=f"commons:{file_id}",photo_url=photo_url,sha256=digest,observed_on="",created_at=""))
+            hashes.add(digest); authors.add(author); count+=1
+        if count<4: shortages.append({"object_category":category,"count":count})
+        time.sleep(1)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--out", type=pathlib.Path, required=True)
@@ -99,13 +155,14 @@ def main():
                 break
         if count<args.per_species: shortages.append({"species":name,"count":count})
         time.sleep(1)
+    collect_objects(root, rows, hashes, shortages)
     with (root/"holdout.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
     (root/"sampling.json").write_text(json.dumps({"panel":PANEL,"observed_and_uploaded_between":[START,END],
-        "source":"iNaturalist API v1; North American bounding box","retrieved":date.today().isoformat(),
+        "source":"iNaturalist API v1; North American bounding box; Wikimedia Commons object-category pilot","retrieved":date.today().isoformat(),
         "per_species_target":args.per_species,"count":len(rows),"shortages":shortages,
         "split":"Alternating by observation ID per taxon; distinct observers across both splits; pilot only",
-        "limitations":"Research-grade community labels, not expert confirmation; geographically coarse, seasonal, convenience sample; dates reduce training leakage but do not exclude reposts. Pilot only."},indent=2))
+        "limitations":"Research-grade community labels, not expert confirmation; geographically coarse, seasonal, convenience sample; dates reduce training leakage but do not exclude reposts. Commons object labels are weak labels without observation dates; require visual review. Pilot only."},indent=2))
     print(f"Collected {len(rows)} pilot photos; shortages: {shortages}")
     if not rows: raise SystemExit("No eligible pilot images")
 if __name__=="__main__": main()
