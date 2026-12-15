@@ -9,7 +9,7 @@ import java.io.StringReader
 import java.security.MessageDigest
 import java.util.Properties
 
-enum class InputScaling { ZERO_TO_ONE, MINUS_ONE_TO_ONE }
+enum class InputScaling { ZERO_TO_ONE, MINUS_ONE_TO_ONE, ZERO_TO_255 }
 
 enum class OutputActivation { PROBABILITIES, LOGITS }
 
@@ -59,6 +59,9 @@ data class ModelManifest(
     val thresholdEvidence: String,
     /** True only for explicitly synthetic test fixtures. Synthetic models never count as real recognition. */
     val synthetic: Boolean,
+    /** Optional independent organism gate. Required for any non-synthetic deployment. */
+    val gate: OrganismGateManifest? = null,
+    val cropFraction: Float = 1f,
 ) {
     companion object {
         /** Parses `model.properties`. Throws [IllegalArgumentException] with the first problem found. */
@@ -97,10 +100,14 @@ data class ModelManifest(
                 ),
                 thresholdEvidence = s("threshold.evidence"),
                 synthetic = s("synthetic").toBooleanStrict(),
+                gate = OrganismGateManifest.parseOptional(p),
+                cropFraction = p.getProperty("input.cropFraction", "1.0").toFloat(),
             )
             require(sha.matches(manifest.modelSha256)) { "model.sha256 must be 64 lowercase hex chars" }
             require(sha.matches(manifest.labelMapSha256)) { "labels.sha256 must be 64 lowercase hex chars" }
             require(manifest.inputWidth in 32..1024 && manifest.inputHeight in 32..1024) { "input size out of range" }
+            require(manifest.cropFraction.isFinite() && manifest.cropFraction in 0.5f..1f) { "invalid input crop fraction" }
+            require(manifest.synthetic || manifest.gate != null) { "real species models require an independent validated organism gate" }
             return manifest
         }
     }
@@ -151,6 +158,7 @@ class LoadedModel(
     val manifest: ModelManifest,
     val labelMap: LabelMap,
     val runtime: InferenceRuntime,
+    val gate: LoadedOrganismGate? = null,
 ) {
     val info: ModelInfo
         get() = ModelInfo(manifest.modelId, manifest.modelVersion, labelMap.version, runtime.runtimeName, manifest.synthetic)
@@ -209,19 +217,26 @@ object ModelLoader {
         if (problems.isNotEmpty()) {
             return ModelLoadResult.Unavailable(UnavailableReason.LABEL_MAP_INVALID, problems.joinToString("; "))
         }
+        val gate = try {
+            manifest.gate?.let { OrganismGateLoader.load(it, source, runtimeFactory, manifest) }
+        } catch (e: Exception) {
+            return ModelLoadResult.Unavailable(UnavailableReason.RUNTIME_INCOMPATIBLE, e.message ?: "Organism gate unavailable")
+        }
         val runtime = try {
             runtimeFactory.create(manifest, modelBytes)
         } catch (e: Exception) {
+            gate?.close()
             return ModelLoadResult.Unavailable(UnavailableReason.RUNTIME_INCOMPATIBLE, e.message ?: e.javaClass.simpleName)
         }
         if (runtime.outputSize != labelMap.size) {
             runtime.close()
+            gate?.close()
             return ModelLoadResult.Unavailable(
                 UnavailableReason.RUNTIME_INCOMPATIBLE,
                 "model outputs ${runtime.outputSize} scores but label map has ${labelMap.size} entries",
             )
         }
-        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime))
+        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime, gate))
     }
 
     fun sha256Hex(bytes: ByteArray): String =
