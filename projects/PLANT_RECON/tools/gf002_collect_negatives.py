@@ -30,7 +30,7 @@ def candidate(ob, kind, oid_set, pid_set, blocked, observers, counts, taxon_id=N
         oid_set.add(oid);pid_set.add(pid);observers[kind].add(group);counts[(kind,split)]+=1
         return row
     return None
-def collect(catalog,prior,pilots,out):
+def collect(catalog,prior,pilots,out,attempted=(),topup=False):
     if out.exists():raise ValueError("output must be new")
     out.mkdir(parents=True)
     all_taxa=read(catalog);tranche=choose(all_taxa)
@@ -47,10 +47,19 @@ def collect(catalog,prior,pilots,out):
     sources.extend(("non_target",None,parent) for parent in ANIMALS)
     excluded=[x for p in pilots for x in read(p)]
     prior_rows=read(prior)
-    oid_set={x["observation_id"] for x in excluded+prior_rows}
-    pid_set={x["photo_id"] for x in excluded+prior_rows if x.get("photo_id")}
+    previous=[row for path in attempted for row in read(path)]
+    oid_set={x["observation_id"] for x in excluded+prior_rows+previous}
+    pid_set={x["photo_id"] for x in excluded+prior_rows+previous if x.get("photo_id")}
     blocked={x["observer_group"] for x in excluded if x.get("observer_group")}
     observers=defaultdict(set);counts=Counter();rows=[];failures=[];per_taxon=Counter()
+    if topup:
+        for row in prior_rows:
+            if row["kind"] not in ("unknown","non_target"):continue
+            counts[(row["kind"],row["split"])]+=1
+            observers[row["kind"]].add(row["observer_group"])
+            per_taxon[(row["kind"],row["scientific_name"])]+=1
+        for row in previous:
+            observers[row["kind"]].add(row["observer_group"])
     for kind,exact,parent in sources:
         if all(counts[(kind,s)]>=n for s,n in TARGET.items()):continue
         # Avoid accidental negative labels from aliases by also excluding all known tranche names.
@@ -58,7 +67,7 @@ def collect(catalog,prior,pilots,out):
             photo_license="cc0,cc-by",d2="2026-11-03",created_d2="2026-11-03T23:59:59Z",
             swlat=15,swlng=-168,nelat=72,nelng=-52,per_page=20,order_by="id",order="desc")
         try:
-            for page in range(1,11 if parent else 4):
+            for page in range(11,26) if topup and parent else range(4,12) if topup else range(1,11 if parent else 4):
                 if all(counts[(kind,s)]>=n for s,n in TARGET.items()):break
                 batch=fetch(dict(params,page=page))
                 if not batch:break
@@ -86,4 +95,7 @@ def collect(catalog,prior,pilots,out):
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("catalog",type=pathlib.Path);p.add_argument("prior",type=pathlib.Path)
     p.add_argument("--pilot",action="append",type=pathlib.Path,required=True);p.add_argument("--out",type=pathlib.Path,required=True)
-    a=p.parse_args();collect(a.catalog,a.prior,a.pilot,a.out)
+    p.add_argument("--attempted",type=pathlib.Path,action="append",default=[]);p.add_argument("--topup",action="store_true")
+    a=p.parse_args()
+    if a.topup: TARGET.update(train=160,calibration=40,test=40)
+    collect(a.catalog,a.prior,a.pilot,a.out,a.attempted,a.topup)
