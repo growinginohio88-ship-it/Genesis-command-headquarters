@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
@@ -109,9 +110,17 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
                 value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 label = { Text("Search names or describe what you want") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (text.isNotEmpty()) IconButton(onClick = { text = ""; submitted = "" }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    }
+                },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submitted = text; keyboard?.hide() }),
             )
+            Button(onClick = { submitted = text.trim(); keyboard?.hide() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text("Search")
+            }
         }
         if (data == null) item { Text("The botanical database could not be opened.", color = MaterialTheme.colorScheme.error) }
         if (parsed == null) {
