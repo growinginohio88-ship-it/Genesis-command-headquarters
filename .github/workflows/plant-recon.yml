@@ -64,7 +64,7 @@ jobs:
 
       - name: App unit tests, lint, debug APK
         working-directory: projects/PLANT_RECON/android
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Release AAB and APK (unsigned)
         working-directory: projects/PLANT_RECON/android
@@ -120,6 +120,11 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
+          name: plant-recon-instrumentation-apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
           name: plant-recon-unsigned-release-aab
           path: projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
@@ -134,6 +139,14 @@ jobs:
         with:
           name: plant-recon-debug-apk
           path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: apk
+      - name: Fetch candidate for temporary device evaluation only
+        run: |
+          curl --fail --show-error --silent --location --retry 3 -o /tmp/iris9-evaluation.tflite https://huggingface.co/brunopaiva15/iris/resolve/0d5bd2131f62c7ccbb2af2dbf772e391397ab8b7/plants.tflite
+          echo 'a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3  /tmp/iris9-evaluation.tflite' | sha256sum -c -
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -148,7 +161,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
-          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/app-debug.apk smoke
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/app-debug.apk smoke && bash projects/PLANT_RECON/tools/android_candidate_test.sh apk/app-debug-androidTest.apk /tmp/iris9-evaluation.tflite smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:
