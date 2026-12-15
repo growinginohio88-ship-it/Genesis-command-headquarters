@@ -37,7 +37,9 @@ test('due follow-ups wait while another event is pending, then arrive one at a t
     { civId: 'p', eventId: 'chain_unrest_reform', dueTurn: 5, chainId: 'a' },
     { civId: 'p', eventId: 'chain_faith_council', dueTurn: 6, chainId: 'b' },
   ];
-  state.histEvents.pending.p = { id: 'evt_x', choices: [] };
+  const pending = EVENT_CHAINS.find(e => e.id === 'chain_unrest_petition');
+  assert.ok(pending, 'pending fixture must be a real catalog event');
+  state.histEvents.pending.p = { id: pending.id, choices: pending.choices };
   advanceHistoricalEvents(state, () => 1, null);
   assert.equal(state.histEvents.followUps.length, 2, 'nothing is discarded while an event is pending');
   delete state.histEvents.pending.p;
