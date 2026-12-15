@@ -119,6 +119,7 @@ data class ModelInfo(
     val labelMapVersion: String,
     val runtime: String,
     val synthetic: Boolean,
+    val researchOnly: Boolean = false,
 )
 
 /** One forward pass. Implementations: LiteRT on Android; synthetic fixtures in tests. */
