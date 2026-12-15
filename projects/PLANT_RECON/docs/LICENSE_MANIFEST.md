@@ -6,7 +6,8 @@ before commercial release.
 ## Recognition models
 | Item | Status |
 |---|---|
-| Bundled recognition model | **None.** No commercially permissible, documented model or legally usable training set was available to this work order's build environment (no network access). Real recognition is **BLOCKED**. |
+| Release recognition model | **None approved for production.** Normal debug and release builds intentionally exclude research weights. |
+| Private research debug variant | Iris 9 (CC BY 4.0 per publisher) and Kindwise router.tiny (Apache 2.0 per publisher). Exact checksummed original weights; model cards and license notice bundled. Unvalidated comparisons only, no confirmed identifications. Commercial distribution and training-data provenance remain review gates. |
 | Unit-test fixtures | `engine/src/test/.../Fixtures.kt`: synthetic score vectors and a placeholder byte string. Explicitly marked `synthetic=true`. Not a model and not evidence of recognition accuracy. |
 | Candidate for evaluation (not integrated) | Google AIY "plants_V1" MobileNet classifier (2,101 species, 224×224 RGB, published on TF Hub/Kaggle Models). It was trained on a subset of the iNaturalist 2017 competition data, whose images carry mixed Creative Commons licences, some non-commercial. **Review:** model licence vs training-data terms for commercial use; label coverage vs North America priority; whether a non-plant class exists (it would be required by the engine). |
 
@@ -46,3 +47,9 @@ Core SplashScreen 1.0.1, Compose BOM 2024.12.01 (UI, Material 3, Material Icons 
 Test only: JUnit 4.13.2 (EPL 1.0).
 Build/CI: Android Gradle Plugin 8.13.0, Gradle 8.14.3, bundletool 1.17.2 (Apache 2.0), used for
 size estimates only and not shipped.
+
+### Pinned research assets
+- Iris 9: https://huggingface.co/brunopaiva15/iris/tree/0d5bd2131f62c7ccbb2af2dbf772e391397ab8b7 — publisher brunopaiva15, CC BY 4.0 model card, original TFLite SHA-256 a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3, 9,005,584 bytes. 1,569 label outputs. Publisher acknowledges training attribution/provenance limitations; not cleared for distribution as production weights.
+- Kindwise router.tiny: https://huggingface.co/kindwise/router.tiny/tree/c662e59 — Kindwise, Apache 2.0 model card, SHA-256 737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4, 14,269,664 bytes. Six independent sigmoid output classes. Unknown decisions are conservative experimental rules, not calibrated classifier probabilities.
+- Debug-only generated assets include attribution, publisher model cards and Apache-2.0 text. Release provider returns null and CI audits the release APK for any experimental assets.
+- Frozen catalog and pilot evidence: Actions run 49555165554, artifact 16886376750. Catalog CSV SHA-256 35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903; pilot provenance CSV SHA-256 34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b. Individual photo license, attribution, observation URL and digest retained; photos staged in private test storage only. Catalog names are explicitly unreviewed, encyclopedia-only; no imported safety claims.
