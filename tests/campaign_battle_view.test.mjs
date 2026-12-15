@@ -30,6 +30,11 @@ test('BC06 renders the actual live battle and recorded formation casualties with
  assert.equal(replay.resolved,true);
  const html=renderCampaignBattle(replay,{animate:true});
  assert.match(html,/LAST RESOLVED ORDERS/);
+ const planned=renderCampaignBattle(replay,{resolved:false,animate:true});
+ assert.match(planned,/NEXT ORDERS/);
+ assert.doesNotMatch(planned,/class="ov-marching"/);
+ assert.match(planned,/Enemy order unknown/);
+ assert.match(renderCampaignBattle(replay,{resolved:true}),/LAST RESOLVED ORDERS/);
  assert.match(html,/data-before="\d+"/);
  assert.equal(JSON.stringify(st),frozen);
  assert.deepEqual(active.lastFormationRound.after.blue,battleFormationSnapshot(a));
