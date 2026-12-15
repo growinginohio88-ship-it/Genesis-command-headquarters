@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const data={},nodes={app:{innerHTML:''},name:{value:'Test'},profession:{value:'Carpenter'},seed:{value:'77'},cover:{value:'Standard'},team:{value:'Oxen'},portrait:{value:'0'},difficulty:{value:'Normal'},mentor:{value:'Low Advice'},trait:{value:'Steady'},succession:{checked:true},mysteries:{checked:true}};
+const store={getItem:k=>data[k]??null,setItem:(k,v)=>{data[k]=String(v);store[k]=String(v)}};
+const ctx=vm.createContext({console,document:{getElementById:id=>nodes[id]},window:{},localStorage:store,confirm:()=>true,alert:()=>{},setInterval:()=>1,clearInterval:()=>{},setTimeout:()=>{},Date,Math});
+const root=__dirname,html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+for(const m of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)){const src=m[1]?fs.readFileSync(path.join(root,m[1]),'utf8'):m[2];vm.runInContext(src,ctx,{filename:m[1]||'index.html'});}
+const run=s=>vm.runInContext(s,ctx),has=t=>assert.ok(nodes.app.innerHTML.includes(t),t);
+has('New Journey');run("go('setup')");has('Begin your journey');run('start()');has('Independence outfitters');run('stock();depart()');has('Next day');
+for(const screen of ['camp','party','wagon','map','journal','supplies','travel']){run("go('"+screen+"')");assert.ok(nodes.app.innerHTML.length>100,screen);}
+run("S.pending='family';go('encounter')");has('A stranded family');run('resolve(0)');has('Next day');run('save();go("title");resume()');assert.equal(run('S.flags.helped'),true);
+run('go("title");chooseSlot(2);go("setup");start()');assert.equal(run('S.slot'),2);run('go("title");chooseSlot(1);resume()');assert.equal(run('S.slot'),1);assert.equal(run('S.flags.helped'),true);
+run('S.ended=true;S.result="Test completed";save();go("summary")');has('Test completed');run('go("title");archives()');has('Test completed');run('viewArchive(0)');has('Test completed');assert.equal(run('readOnly'),true);
+console.log('UI smoke: title/setup/outfit/travel/all tabs/encounter/save/slots/archive passed (mock DOM; not device rendering).');
