@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare a compact PlantNet-trained ONNX model and conservative dual-model agreement.
 Research only; no network inference, no deployment assets, no automatic species confirmation."""
-import argparse,csv,hashlib,json,pathlib,urllib.request
+import argparse,csv,hashlib,json,pathlib,re,urllib.request
 from collections import defaultdict
 REPO="cpoisson/plantnet300k-mobilenetv3-small"
 REV="b7505ed"
@@ -12,6 +12,17 @@ def fetch(name,limit):
         raw=response.read(limit+1)
     if len(raw)>limit: raise ValueError("candidate file too large")
     return raw
+def canonical_label(raw):
+    # The dataset may append botanical authorship. Preserve the full label in evidence;
+    # remove only clearly recognizable author text, not subspecies, hybrid or cultivar names.
+    parts=raw.strip().replace("_"," ").split()
+    if len(parts)<2 or not re.fullmatch(r"[A-Z][A-Za-z.-]+",parts[0]) or not re.fullmatch(r"[a-z][a-z-]+",parts[1]):return raw
+    if len(parts)==2:return " ".join(parts)
+    tail=" ".join(parts[2:])
+    if any(x in parts[2:] for x in ("subsp.","ssp.","var.","f.","forma","×","x","cv.")):return raw
+    if re.match(r"^(?:\(|[A-Z])",tail):return " ".join(parts[:2])
+    return raw
+
 def main():
     import numpy as np
     import onnxruntime as ort
@@ -24,8 +35,9 @@ def main():
     if hashlib.sha256(raw).hexdigest()!=SHA: raise ValueError("model checksum mismatch")
     labels=json.loads(fetch("plantnet300K_species_id_2_name.json",200_000))
     # ImageFolder uses lexical class-directory order. Reject unsupported label data rather than invent mapping.
-    names=[labels[k] for k in sorted(labels)]
-    if len(names)!=1081 or any(not isinstance(n,str) or not n.strip() for n in names): raise ValueError("label map mismatch")
+    raw_names=[labels[k] for k in sorted(labels)]
+    if len(raw_names)!=1081 or any(not isinstance(n,str) or not n.strip() for n in raw_names): raise ValueError("label map mismatch")
+    names=[canonical_label(n) for n in raw_names]
     options=ort.SessionOptions();options.intra_op_num_threads=4
     session=ort.InferenceSession(raw,sess_options=options,providers=["CPUExecutionProvider"])
     inp=session.get_inputs()[0]
@@ -47,7 +59,7 @@ def main():
             if len(out)!=1081 or not np.isfinite(out).all(): raise ValueError("invalid output")
             probs=np.exp(out-out.max());probs/=probs.sum()
             ranked=np.argsort(probs)[::-1][:5]
-            top=[{"name":names[i],"score":float(probs[i])} for i in ranked]
+            top=[{"name":names[i],"raw_label":raw_names[i],"score":float(probs[i])} for i in ranked]
             first=iris[key]["top5"][0]
             # Fixed conservative comparison; neither a calibrated confidence nor a deployable rule.
             accept=(router[key]["prediction"]=="plant" and first["name"]==top[0]["name"]
@@ -66,7 +78,7 @@ def main():
             plantnet_top1_all=sum(r["truth"]==r["plantnet"][0]["name"] for r in rows),
             accepted=len(accepted),accepted_wrong=sum(r["truth"]!=r["plantnet"][0]["name"] for r in accepted))
     report=dict(model=REPO,model_file=MODEL,quantization="float32",revision=REV,sha256=SHA,bytes=len(raw),published_license="OpenRAIL; terms/provenance review required",
-        label_mapping="lexical dataset ID order; verify against training metadata before deployment",
+        label_mapping="lexical dataset ID order; conservative authorship normalization, raw labels retained; verify taxonomy before deployment",
         catalog_species=len(set(names)),summary={k:metrics([r for r in results if r["split"]==k]) for k in ("calibration","test")},
         rows=results,shipping_allowed=False)
     a.out.write_text(json.dumps(report,indent=2,allow_nan=False))
