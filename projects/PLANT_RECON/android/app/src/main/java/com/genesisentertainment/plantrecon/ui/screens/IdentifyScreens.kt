@@ -242,30 +242,52 @@ private fun ResultCard(container: AppContainer, report: ScanReport, onOpenProfil
         if (notices.isNotEmpty()) SafetyNoticeList(notices)
         report.unusedEvidence.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
 
-        val identifiable = report.outcome !is RecognitionOutcome.ModelUnavailable
+        val identifiable = report.outcome is RecognitionOutcome.Identified || report.outcome is RecognitionOutcome.GroupLevel
         if (identifiable) {
             if (FeaturePolicy.isAllowed(Feature.JOURNAL, ent)) {
                 val scope = rememberCoroutineScope()
                 var saved by remember(report) { mutableStateOf(false) }
-                OutlinedButton(enabled = !saved, onClick = {
-                    scope.launch(Dispatchers.IO) {
+                var saving by remember(report) { mutableStateOf(false) }
+                var saveError by remember(report) { mutableStateOf(false) }
+                OutlinedButton(enabled = !saved && !saving, onClick = {
+                    saving = true
+                    saveError = false
+                    val sourcePhoto = container.session.photos.value.lastOrNull()?.file
+                    scope.launch {
+                      try {
+                        withContext(Dispatchers.IO) {
                         val (title, taxon) = when (val o = report.outcome) {
                             is RecognitionOutcome.Identified -> name(o.primary) to o.primary.taxonId
                             is RecognitionOutcome.GroupLevel -> o.group.displayName to o.group.id
                             else -> "Unidentified" to null
                         }
+                        val journalPhoto = sourcePhoto?.let { container.photos.load(it, 2048) }?.let { container.photos.saveCopy(it) }
+                        try {
                         container.journal.add(
                             JournalEntry(
                                 createdAtEpochMs = System.currentTimeMillis(), title = title, taxonId = taxon,
                                 outcomeKind = report.outcome::class.simpleName.orEmpty(),
-                                photoFile = container.session.photos.value.lastOrNull()?.file,
+                                photoFile = journalPhoto,
                                 modelVersion = report.model?.modelVersion,
                                 dataVersion = (container.content as? ContentDbState.Ready)?.info?.dataVersion ?: "unknown",
                             ),
                         )
+                        } catch (e: Exception) {
+                            journalPhoto?.let { container.photos.delete(it) }
+                            throw e
+                        }
+                        }
                         saved = true
+                      } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                      } catch (_: Exception) {
+                        saveError = true
+                      } finally {
+                        saving = false
+                      }
                     }
-                }) { Text(if (saved) "Saved to Journal" else "Save to Journal") }
+                }) { Text(if (saved) "Saved to Journal" else if (saving) "Saving..." else "Save to Journal") }
+                if (saveError) Text("Could not save this result. Try again.", color = MaterialTheme.colorScheme.error)
             } else {
                 TextButton(onClick = onPremium) { Text("Journal (Premium): save this result") }
             }
