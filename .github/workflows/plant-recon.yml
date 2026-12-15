@@ -49,6 +49,8 @@ jobs:
 
       - name: Sample database tests (offline, stdlib only)
         run: python3 -I data/tests/test_sample_db.py
+      - name: Open-set calibration regression tests (offline, stdlib only)
+        run: python3 -I tools/test_open_set.py
 
       - name: Bundled database is current
         run: |
@@ -171,7 +173,7 @@ jobs:
   candidate-model-evaluation:
     # Evaluation downloads are confined to a temporary folder, never bundled in APK/AAB.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -188,6 +190,8 @@ jobs:
           python -I projects/PLANT_RECON/tools/evaluate_iris9.py --holdout "$RUNNER_TEMP/iris-pilot/holdout.csv" --out pilot-report.json
           cp "$RUNNER_TEMP/iris-pilot/holdout.csv" pilot-provenance.csv
           cp "$RUNNER_TEMP/iris-pilot/sampling.json" pilot-sampling.json
+      - name: Fit experimental rejection rule on calibration split and score untouched test split
+        run: python -I projects/PLANT_RECON/tools/calibrate_open_set.py pilot-report.json --out open-set-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -197,4 +201,5 @@ jobs:
             pilot-report.json
             pilot-provenance.csv
             pilot-sampling.json
+            open-set-report.json
           if-no-files-found: warn
