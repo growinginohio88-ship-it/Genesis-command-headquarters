@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/restore_shipped_source.py /tmp/atb-source.zip
+      - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/test_review_remediation.py /tmp/atb-source.zip
       - working-directory: projects/ASK_THE_BIBLE/research/GSI-004
         run: |
           node ../GSI-002/train.cjs /tmp/gsi-v2.json
