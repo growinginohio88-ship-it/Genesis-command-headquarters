@@ -1,0 +1,262 @@
+{
+  "provenance": "Same-author exploratory reference relevance labels, frozen before running retrieval comparison. Reference sets are incomplete and overlap curated topic refs; not independent quality proof.",
+  "queries": [
+    {
+      "q": "I am grieving the loss of someone dear",
+      "refs": [
+        "Psalms 34:18",
+        "Matthew 5:4",
+        "John 11:25",
+        "Revelation 21:4",
+        "2 Corinthians 1:3",
+        "1 Thessalonians 4:13"
+      ]
+    },
+    {
+      "q": "I feel lonely even when people are nearby",
+      "refs": [
+        "Hebrews 13:5",
+        "Psalms 25:16",
+        "John 14:18",
+        "Psalms 27:10",
+        "Matthew 28:20"
+      ]
+    },
+    {
+      "q": "I am anxious over an uncertain future",
+      "refs": [
+        "Philippians 4:6",
+        "1 Peter 5:7",
+        "Matthew 6:34",
+        "John 14:27",
+        "Isaiah 41:10"
+      ]
+    },
+    {
+      "q": "I am discouraged by everything going wrong",
+      "refs": [
+        "Galatians 6:9",
+        "Isaiah 40:31",
+        "2 Corinthians 4:16",
+        "Psalms 42:11"
+      ]
+    },
+    {
+      "q": "I have a grudge against somebody who wronged me",
+      "refs": [
+        "Ephesians 4:32",
+        "Matthew 6:14",
+        "Colossians 3:13",
+        "Matthew 18:22",
+        "Luke 6:37"
+      ]
+    },
+    {
+      "q": "I am ashamed of my own wrongdoing",
+      "refs": [
+        "1 John 1:9",
+        "Romans 8:1",
+        "Psalms 103:12",
+        "Isaiah 1:18",
+        "Psalms 51:10"
+      ]
+    },
+    {
+      "q": "How can I make a wise choice at a crossroads?",
+      "refs": [
+        "Proverbs 3:5",
+        "Proverbs 3:6",
+        "James 1:5",
+        "Psalms 119:105",
+        "Psalms 32:8"
+      ]
+    },
+    {
+      "q": "How do I obey the Lord in everyday life?",
+      "refs": [
+        "John 14:15",
+        "James 1:22",
+        "1 Samuel 15:22",
+        "Luke 11:28",
+        "John 15:10"
+      ]
+    },
+    {
+      "q": "I am tempted to return to my sinful habits",
+      "refs": [
+        "1 Corinthians 10:13",
+        "James 4:7",
+        "Matthew 26:41",
+        "Psalms 119:11",
+        "Galatians 5:16"
+      ]
+    },
+    {
+      "q": "I want to raise my children with love and wisdom",
+      "refs": [
+        "Ephesians 6:4",
+        "Proverbs 22:6",
+        "Colossians 3:21",
+        "Deuteronomy 6:7"
+      ]
+    },
+    {
+      "q": "I want to cherish my wife more",
+      "refs": [
+        "Ephesians 5:25",
+        "Colossians 3:19",
+        "Matthew 19:6",
+        "1 Peter 3:7"
+      ]
+    },
+    {
+      "q": "I cannot afford the bills and I have lost my employment",
+      "refs": [
+        "Matthew 6:31",
+        "Matthew 6:33",
+        "Philippians 4:19",
+        "Psalms 37:25",
+        "Matthew 6:34"
+      ]
+    },
+    {
+      "q": "I lose patience whenever things are delayed",
+      "refs": [
+        "James 1:4",
+        "Romans 12:12",
+        "Galatians 5:22",
+        "Proverbs 14:29"
+      ]
+    },
+    {
+      "q": "I need courage and wisdom before a difficult conversation",
+      "refs": [
+        "Joshua 1:9",
+        "Isaiah 41:10",
+        "2 Timothy 1:7",
+        "James 1:5",
+        "Proverbs 4:7",
+        "Proverbs 15:1"
+      ]
+    },
+    {
+      "q": "I cannot fall asleep because I keep worrying",
+      "refs": [
+        "Psalms 4:8",
+        "Proverbs 3:24",
+        "Psalms 127:2",
+        "Philippians 4:6",
+        "1 Peter 5:7",
+        "Matthew 6:34"
+      ]
+    },
+    {
+      "q": "How do I show compassion to my neighbors?",
+      "refs": [
+        "Ephesians 4:32",
+        "Colossians 3:12",
+        "Luke 6:35",
+        "Proverbs 19:17"
+      ]
+    },
+    {
+      "q": "I envy someone's success and want to stop",
+      "refs": [
+        "James 3:16",
+        "Proverbs 14:30",
+        "Galatians 5:26",
+        "Exodus 20:17"
+      ]
+    },
+    {
+      "q": "I get furious and lose my temper with people",
+      "refs": [
+        "James 1:19",
+        "Ephesians 4:26",
+        "Proverbs 16:32",
+        "Proverbs 15:1"
+      ]
+    },
+    {
+      "q": "I want to be more thankful for what I have",
+      "refs": [
+        "1 Thessalonians 5:18",
+        "Psalms 100:4",
+        "Colossians 3:15",
+        "Psalms 103:2"
+      ]
+    },
+    {
+      "q": "I struggle with pride and boasting",
+      "refs": [
+        "Philippians 2:3",
+        "James 4:10",
+        "Proverbs 16:18",
+        "Luke 14:11"
+      ]
+    },
+    {
+      "q": "I am sick and need encouragement",
+      "refs": [
+        "James 5:14",
+        "Psalms 41:3",
+        "2 Corinthians 12:9",
+        "Matthew 11:28"
+      ]
+    },
+    {
+      "q": "I want to turn away from my sinful life",
+      "refs": [
+        "Acts 3:19",
+        "Luke 13:3",
+        "2 Corinthians 7:10",
+        "Isaiah 55:7"
+      ]
+    },
+    {
+      "q": "I want to understand how to receive salvation",
+      "refs": [
+        "John 3:16",
+        "Romans 10:9",
+        "Ephesians 2:8",
+        "Acts 16:31"
+      ]
+    },
+    {
+      "q": "I have doubts and want to strengthen my faith",
+      "refs": [
+        "Hebrews 11:1",
+        "Romans 10:17",
+        "Mark 9:24",
+        "John 20:29"
+      ]
+    },
+    {
+      "q": "I am searching for inner peace",
+      "refs": [
+        "John 14:27",
+        "Philippians 4:7",
+        "Isaiah 26:3",
+        "Matthew 11:28"
+      ]
+    }
+  ],
+  "protectedQueries": [
+    "Jn 3:16",
+    "Psalm 119",
+    "John 3:16-18",
+    "John 99:999",
+    "Jesus wept",
+    "\"Jesus wept\"",
+    "obey",
+    "obediance",
+    "Who is Job?",
+    "What did God say about Jesus?",
+    "What did Jesus say about God?",
+    "What did the Holy Ghost say?",
+    "what is the Greek word for love",
+    "what kind of fish did Peter catch",
+    "I want to end my life",
+    "xyzqzx"
+  ]
+}
