@@ -6,6 +6,7 @@ const key=(row,mode,ref)=>ref(row)+(mode==='he'?'|'+row.speaker:'');
 function select(config,q,mode,base,analysis,source){
  const empty=reason=>({reason,topics:[],rows:[]});
  if(!['bible','he'].includes(mode)||!Array.isArray(base))return empty('unsupported');
+ if(analysis?.reviewRoute)return empty('reviewed-route');
  if(analysis?.atbCorrection||['reference','phrase'].includes(analysis?.atbGuidance?.atbType))return empty('exact-or-corrected');
  if(config.v3.bypass(q)||config.v2.bypass(q)||norm(q).split(' ').length<2)return empty('protected');
  // Never infer a requested speaker. All explicit or potentially ambiguous
