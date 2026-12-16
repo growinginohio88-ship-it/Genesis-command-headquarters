@@ -42,4 +42,26 @@ def patch_speech(raw):
         if marker not in words: raise ValueError("Incorrect speech marker")
         add(book,ch,vs,words)
     # Keep original line count and preserve all original entries.
-    return raw[:index.start(1)]+json.dumps(entries+additions,ensure_ascii=False,separators=(",",":")).encode()+raw[index.end(1):]
+    raw=raw[:index.start(1)]+json.dumps(entries+additions,ensure_ascii=False,separators=(",",":")).encode()+raw[index.end(1):]
+    # Show gaps in quoted speech explicitly. Do not silently join fragments.
+    # Matthew 6:34 is independently reviewed: the entire verse is Jesus'
+    # speech (Sermon on the Mount, Matthew 5:2 through 7:27). Restore the
+    # omitted word from the original verse, not from a synthesized quote.
+    marker=rb'^const CHRIST_MARKERS = (.+);
+
+    match=re.search(marker,raw,re.M)
+    if not match: raise ValueError("Missing red-letter markers")
+    markers=json.loads(match[1])
+    verse=data["Matthew"]["6"]["34"]
+    markers["Matthew|6|34"]=[[0,len(verse)]]
+    raw=raw[:match.start(1)]+json.dumps(markers,separators=(",",":")).encode()+raw[match.end(1):]
+    old=b"return spans.map(([a,b]) => chars.slice(a,b).join('')).join(' ').replace(/\\s+/g,' ').trim();"
+    new=b"""let out='', end=0; for(const [a,b] of spans){if(a<0||b>chars.length||b<=a||a<end)return '';if(out){const gap=chars.slice(end,a).join('');out+=gap.trim()?' \\\\u2026 ':gap;}out+=chars.slice(a,b).join('');end=b;}return out.trim();"""
+    # Emit JS Unicode escape, not Python double escaped slash.
+    new=new.replace(b"\\\\u2026",b"\\u2026")
+    if raw.count(old)!=1: raise ValueError("Unexpected red-letter helper")
+    raw=raw.replace(old,new,1)
+    old=b"text: validParts.join(' '),"
+    if raw.count(old)!=1: raise ValueError("Unexpected direct-speech helper")
+    raw=raw.replace(old,b"text: validParts.join(' \\u2026 '),",1)
+    return raw
