@@ -1,10 +1,10 @@
 /* Adapter to existing exact KJV and speech indexes. No model-generated verses. */
 (function(root){
 'use strict';
-let indexedDb,bible,speech;
+let indexedDb,indexedLength,bible,speech;
 function ensure(){
- if(indexedDb===db)return;
- indexedDb=db;bible=new Map();speech=null;
+ if(indexedDb===db&&indexedLength===db.length)return;
+ indexedDb=db;indexedLength=db.length;bible=new Map();speech=null;
  for(const v of db)bible.set(ref(v),v);
 }
 function speechIndex(){
