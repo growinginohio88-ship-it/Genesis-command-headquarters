@@ -1,0 +1,40 @@
+name: GSI-005 browser and blind review
+on:
+  push:
+    branches: [gsi-001-research]
+    paths:
+      - 'projects/ASK_THE_BIBLE/research/GSI-005/**'
+      - '.github/workflows/gsi-005.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/restore_shipped_source.py /tmp/atb-source.zip
+      - working-directory: projects/ASK_THE_BIBLE/research/GSI-004
+        run: |
+          node ../GSI-002/train.cjs /tmp/gsi-v2.json
+          node ../GSI-003/train.cjs /tmp/gsi-v3.json
+          python3 evaluate_and_build.py /tmp/atb-source.zip /tmp/gsi-v2.json /tmp/gsi-v3.json /tmp/gsi4
+      - working-directory: projects/ASK_THE_BIBLE/research/GSI-005
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node browser-review.cjs /tmp/gsi4/GSI-004-EXPERIMENT.html /tmp/reviewer /tmp/coordinator
+          cp REVIEWER_INSTRUCTIONS.md /tmp/reviewer/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-005-blind-review-ONLY
+          path: /tmp/reviewer/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-005-coordinator-key-do-not-send-to-reviewer
+          path: /tmp/coordinator/
+          if-no-files-found: error
