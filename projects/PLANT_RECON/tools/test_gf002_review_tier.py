@@ -21,4 +21,10 @@ class ReviewTierTest(unittest.TestCase):
         for key in ("rights_evidence_sha256","taxonomy_evidence_sha256","specimen_review_status","reviewer"):
             with self.assertRaises(ValueError):require_tier(dict(self.row,**{key:""}))
     def test_specialist(self):require_tier(dict(self.row,review_tier="qualified_specialist",split="test"))
+    def test_scoped_research_tier(self):
+        r=dict(self.row,review_tier="ai_assisted_research",research_only="yes",specimen_review_status="research_observer_and_fingerprint_proxy")
+        require_tier(r,research_only=True)
+        with self.assertRaises(ValueError):require_tier(r)
+        for change in (dict(split="test"),dict(kind="fungus_or_lichen"),dict(scientific_name="Conium maculatum"),dict(research_only=""),dict(specimen_review_status=""),dict(rights_evidence_sha256="")):
+            with self.assertRaises(ValueError):require_tier(dict(r,**change),research_only=True)
 if __name__=="__main__":unittest.main()
