@@ -1,0 +1,29 @@
+name: GSI-004 hybrid retrieval experiment
+on:
+  push:
+    branches: [gsi-001-research]
+    paths:
+      - 'projects/ASK_THE_BIBLE/research/GSI-004/**'
+      - '.github/workflows/gsi-004.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/restore_shipped_source.py /tmp/atb-source.zip
+      - working-directory: projects/ASK_THE_BIBLE/research/GSI-004
+        run: |
+          node ../GSI-002/train.cjs /tmp/gsi-v2.json
+          node ../GSI-003/train.cjs /tmp/gsi-v3.json
+          python3 evaluate_and_build.py /tmp/atb-source.zip /tmp/gsi-v2.json /tmp/gsi-v3.json output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-004-experimental-browser-and-report
+          path: projects/ASK_THE_BIBLE/research/GSI-004/output/
+          if-no-files-found: error
