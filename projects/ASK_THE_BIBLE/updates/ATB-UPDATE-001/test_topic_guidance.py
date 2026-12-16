@@ -42,7 +42,16 @@ for (const [q,first] of questions) {
   assert(hits.length,q+' '+mode);
   for(const v of hits){
     const row=mode==='he'?db[v._dbIdx]:v;
-    assert(row&&row.text.includes(v.text),q+' original corpus');
+    assert(row,q+' missing original verse');
+    if(mode==='bible') assert.equal(row.text,v.text,q+' full verse');
+    else {
+      let offset=0;
+      for(const part of v.text.split(' … ')){
+        const i=row.text.indexOf(part,offset);
+        assert(i>=0,q+' exact ordered KJV excerpt '+ref(v)+' '+JSON.stringify(part));
+        offset=i+part.length;
+      }
+    }
     if(mode==='he')assert(getAttributedSpeeches(row).some(s=>s.speaker===v.speaker&&s.text===v.text),q+' exact attributed speech');
   }
  }
@@ -60,6 +69,9 @@ for(const [q,speaker] of [['What did God say about obey?','God'],['What did Jesu
 for(const r of ['Isaiah 41:10','Joshua 1:9','Isaiah 49:15','Jeremiah 29:13','Isaiah 1:18']){
  const hit=searchV2(r,'he'); assert(hit.some(v=>v.speaker==='God'),r+' God attribution');
 }
+const full=searchV2('Matthew 6:34','bible')[0];
+const spoken=searchV2('Matthew 6:34','he').find(v=>v.speaker==='Jesus');
+assert(spoken&&spoken.text===full.text,'Matthew 6:34 retains all KJV words');
 assert.equal(db.length,31102);
 console.log('Passed '+questions.length+' topical paths in both modes, exact references, unknown-query and speaker safeguards.');
 """
