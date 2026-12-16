@@ -1,6 +1,7 @@
 package com.genesisentertainment.askthebible;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -25,7 +26,7 @@ import com.google.android.gms.ads.*;
 import com.google.ads.mediation.admob.AdMobAdapter;
 import com.google.android.ump.*;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final int PAPER = 0xfff7f4ec;
     private static final int FILE_REQUEST = 321;
     private static final String ENTRY = "file:///android_asset/index.html";
@@ -124,6 +125,12 @@ public final class MainActivity extends Activity {
         adSlot.setVisibility(View.GONE);
         root.addView(adSlot,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (web != null && web.canGoBack()) web.goBack();
+                else { setEnabled(false); getOnBackPressedDispatcher().onBackPressed(); }
+            }
+        });
         root.requestApplyInsets();
         if (state == null || web.restoreState(state) == null) web.loadUrl(ENTRY);
         // Bible startup is independent of the advertising and consent network requests.
@@ -202,9 +209,6 @@ public final class MainActivity extends Activity {
             ValueCallback<Uri[]> callback = fileResult; fileResult = null;
             callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));
         }
-    }
-    @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state); if (web != null) web.saveState(state);
