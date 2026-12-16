@@ -12,6 +12,9 @@ function select(config,q,mode,base,analysis,source){
  // named-speaker questions in direct-speech mode remain with the old engine.
  if(mode==='he'&&/\b(?:god|lord|jesus|christ|angel|holy|jehovah|father|son|spirit|ghost)\b/i.test(q))return empty('speaker-protected');
  if(/\b(?:denarius|denarii|shekel|cubit|talent|firmament)\b/i.test(q)&&/\b(?:meaning|mean|define|what is)\b/i.test(q))return empty('definition');
+ // A negative instruction or dictionary request must not be treated as a
+ // positive topic request. Leave the original search behavior intact.
+ if(/\b(?:not (?:seeking|looking for|asking (?:for|about)|interested in)|instead of (?:advice|verses|scripture) (?:on|about)|(?:meaning|definition) of (?:the )?word)\b/i.test(q))return empty('scope-protected');
  const p3=config.v3.predict(config.model3,q),p2=config.v2.predict(config.model2,q);
  if(p3.status!=='suggest')return empty('abstain');
  let ids=p3.topics.slice(0,2);
