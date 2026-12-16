@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
     <application android:allowBackup="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Ask the Bible" android:supportsRtl="true"
+        android:label="${appLabel}" android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true" android:theme="@style/Theme.AskTheBible" android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adAppId}"/>
         <activity android:name=".MainActivity" android:exported="true"
