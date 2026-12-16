@@ -102,15 +102,16 @@
   function precisionPhrase(q,mode,speaker,idx){
     var quoted=/^["“].+["”]$/.test(q.trim()),n=norm(q),words=n.split(' ');
     if(!quoted&&(words.length<2||/^(?:what|why|who|where|when|how|can|could|should|does|did|do|is|are)\b/.test(n)))return null;
-    if(!n||words.length<2||words.length>60)return null;
-    if(!quoted&&words.filter(function(w){return !PHRASE_DROP.has(w)&&!FRAMING.has(w)&&w.length>2;}).length<2)return null;
+    if(!n||words.length>60)return null;
+    var meaningful=words.filter(function(w){return !PHRASE_DROP.has(w)&&!FRAMING.has(w)&&w.length>2;}).length;
+    if(!quoted&&!meaningful)return null;
     var rare=words.reduce(function(best,w){return (idx.postings.get(w)||[]).length<(idx.postings.get(best)||[]).length?w:best;},words[0]);
     var candidates=idx.postings.get(rare)||[], needle=' '+n+' ', results=[];
     for(var i of candidates){
       var v=db[i],pool=mode==='he'?(precisionSpeech().get(atbRefKey(ref(v)))||[]):[v];
       for(var x of pool){
         if(speaker&&x.speaker!==speaker)continue;
-        if((' '+norm(x.text)+' ').includes(needle))results.push(x);
+        if((' '+norm(x.text)+' ').includes(needle)&&(quoted||meaningful>=2||norm(x.text)===n))results.push(x);
       }
     }
     if(!results.length)return quoted?{results:[],atbType:'phrase',topic:n,known:false}:null;
