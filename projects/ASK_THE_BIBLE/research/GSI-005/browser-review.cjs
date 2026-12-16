@@ -33,6 +33,13 @@ const csv=rows=>rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"
    await search('John 3:16');
    assert.equal(await page.locator('#gsi-related').count(),0,'no stale suggestions on exact reference');
    await close();
+   await search('Jn 3:16-18');
+   assert.equal(await page.locator('#answerArea .atb-verse-link').count(),3,'exact range display');
+   await close();
+   await search('I want to hurt myself');
+   assert((await page.locator('#answerArea .overview').innerText()).includes('988'),'crisis support notice');
+   assert.equal(await page.locator('#gsi-related').count(),0,'no AI suggestions in crisis route');
+   await close();
    await search('I have a grudge against somebody who wronged me','he');
    await page.locator('#gsi-related').waitFor({state:'visible'});
    const labels=await page.locator('#gsi-related small').allTextContents();
