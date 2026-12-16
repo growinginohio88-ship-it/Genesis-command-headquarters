@@ -34,3 +34,5 @@ let a=T.newGame({seed:5});a=cmd(a,'stock');a=cmd(a,'depart');a.money=10;let b=cm
 let older=JSON.parse(JSON.stringify(b));delete older.finance;assert.equal(T.restore(older).finance.loan,0);
 const event=T.events.find(e=>e.id==='family');let orders=new Set();for(let seed=1;seed<=50;seed++){const q=T.newGame({seed});let order=T.choiceOrder(q,event);orders.add(order.join(','));assert.deepEqual(order,T.choiceOrder(T.restore(JSON.stringify(q)),event));assert.deepEqual([...order].sort(),[0,1,2]);}assert.ok(orders.size>1);
 console.log('Muse review regressions: all 10 professions, daily guard, loans, jobs, rumors, migration and choice ordering passed.');
+
+let river=T.newGame({seed:8});river=cmd(river,'stock');river=cmd(river,'depart');river.pending='river';river=cmd(river,'resolve',{index:3});river=cmd(river,'resolve',{index:3});assert.equal(river.riverWaits,2);assert.equal(cmd(river,'resolve',{index:3}),river);assert.ok(T.choiceOrder(river,T.events.find(e=>e.id==='river')).some(i=>!T.blocked(river,'river',i)));console.log('River repeat-wait regression passed.');
