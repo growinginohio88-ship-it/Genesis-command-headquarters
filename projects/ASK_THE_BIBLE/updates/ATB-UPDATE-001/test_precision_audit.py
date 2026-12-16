@@ -46,6 +46,8 @@ assert.deepEqual(searchV2('John 3:16-18','bible').map(ref),['John 3:16','John 3:
 assert.equal(searchV2('Psalm 119','bible').length,176);
 assert.equal(searchV2('John 3:16-999','bible').length,0);
 assert.equal(searchV2('"Jesus wept"','bible').length,1);
+assert.equal(searchV2('Jesus wept','he').length,0);
+assert.equal(searchV2('"Jesus wept"','he').length,0);
 assert.equal(searchV2('"xyzqzx unknown"','bible').length,0);
 assert(searchV2('"obey"','bible').every(v=>norm(v.text).split(' ').includes('obey')));
 assert(searchV2('obey','bible').some(v=>ref(v)==='Genesis 26:5'));
