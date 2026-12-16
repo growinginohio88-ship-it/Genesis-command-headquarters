@@ -1,0 +1,25 @@
+name: GSI-007 underlying search ranking experiment
+on:
+  push:
+    branches: [gsi-001-research]
+    paths:
+      - 'projects/ASK_THE_BIBLE/research/GSI-007/**'
+      - '.github/workflows/gsi-007.yml'
+permissions:
+  contents: read
+jobs:
+  rank:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/restore_shipped_source.py /tmp/atb-source.zip
+      - run: python3 projects/ASK_THE_BIBLE/research/GSI-007/evaluate_rank.py /tmp/atb-source.zip /tmp/rank-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-007-ranking-comparison
+          path: /tmp/rank-report.json
+          if-no-files-found: error
