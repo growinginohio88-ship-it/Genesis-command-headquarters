@@ -21,6 +21,7 @@ jobs:
           node-version: '22'
       - run: node The-California-Trail-1849/prototype/v0.4/test.cjs
       - run: node The-California-Trail-1849/prototype/v0.4/ui-smoke.cjs
+      - run: node The-California-Trail-1849/prototype/v0.4/balance-audit.cjs
   android-debug:
     needs: engine-test
     runs-on: ubuntu-latest
