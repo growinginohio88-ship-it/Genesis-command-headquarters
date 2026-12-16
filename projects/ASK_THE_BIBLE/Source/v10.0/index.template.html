@@ -1215,6 +1215,7 @@ nav.tabs .tab:active{transform:translateY(1px)!important}
 .context-group{margin:14px 0 20px;padding:10px;border:1px solid rgba(180,150,90,.22);border-radius:12px;background:rgba(0,0,0,.08)}
 .context-heading{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--gold,#c8a45d);margin:2px 2px 8px}
 .verse-focus{border-left:3px solid var(--gold,#c8a45d);background:rgba(190,150,70,.09)}
+#answerArea article.verse.verse-top-match,#answerArea.result-sheet-open article.verse.verse-top-match{border-left:3px solid #b28a42!important;background:#fff5df!important}
 </style>
 </head>
 <body><main class="app">
@@ -1577,11 +1578,15 @@ function renderResults(q,results,mode,analysis){
  if(!results.length){const e=document.createElement('div');e.className='empty';e.innerHTML='<strong>No matching passages found</strong>Try a shorter wording or a key biblical name or subject.';list.appendChild(e)}
  else {
   const chosen=results.slice(0,10),shown=new Set();
-  for(const hit of chosen){
+  for(const [rank,hit] of chosen.entries()){
+   const isTop=rank===0;
    const group=document.createElement('section');group.className='context-group';
-   const heading=document.createElement('div');heading.className='context-heading';heading.textContent=(mode==='he'?'Recorded words: ':'Relevant passage: ')+ref(hit);group.appendChild(heading);
-   for(const v of (mode==='he'?[hit]:contextRowsFor(hit,2))){const key=mode==='he'?ref(v)+'|'+v.speaker:ref(v);if(shown.has(key))continue;shown.add(key);
-    const card=document.createElement('article');card.className='verse'+(ref(v)===ref(hit)?' verse-focus':'');
+   const heading=document.createElement('div');heading.className='context-heading';heading.textContent=(isTop?'Top match: ':mode==='he'?'Recorded words: ':'Relevant passage: ')+ref(hit);group.appendChild(heading);
+   const context=mode==='he'?[hit]:contextRowsFor(hit,2);
+   // Put the best-ranked Scripture first; keep the other nearby verses in Bible order.
+   const rows=isTop&&mode!=='he'?[hit,...context.filter(v=>ref(v)!==ref(hit))]:context;
+   for(const v of rows){const key=mode==='he'?ref(v)+'|'+v.speaker:ref(v);if(shown.has(key))continue;shown.add(key);
+    const card=document.createElement('article');card.className='verse'+(ref(v)===ref(hit)?' verse-focus':'')+(isTop&&ref(v)===ref(hit)?' verse-top-match':'');
     const r=document.createElement('div');r.className='ref';r.textContent=ref(v);
     const p=document.createElement('p');p.textContent=v.text;card.append(r,p);
     if(mode==='he'&&v.speaker){const meta=document.createElement('div');meta.className='meta';const tag=document.createElement('span');tag.className='tag';tag.textContent='Speaker: '+v.speaker+(v.speechDelivery&&v.speechDelivery!=='Direct recorded speech'?' · '+v.speechDelivery:'');meta.appendChild(tag);card.appendChild(meta)}
