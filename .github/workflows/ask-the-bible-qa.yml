@@ -1,0 +1,66 @@
+name: Ask the Bible release QA
+on:
+  push:
+    branches: [atb-update-001]
+    paths:
+      - 'projects/ASK_THE_BIBLE/**'
+      - '.github/workflows/ask-the-bible-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atb-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Restore exact source and run search regression gates
+        run: python3 prepare_qa.py
+      - name: Compile optimized QA APK and unsigned test bundle
+        run: gradle --no-daemon :app:assembleQa :app:bundleRelease :app:lintRelease
+      - name: Verify manifest and optimization artifacts
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/qa/app-qa.apk
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          "${ANDROID_HOME}/build-tools/36.0.0/aapt" dump permissions "$APK" | tee permissions.txt
+          grep -F 'com.google.android.gms.permission.AD_ID' permissions.txt
+          test -s app/build/outputs/mapping/qa/mapping.txt
+          test -s app/build/outputs/mapping/release/mapping.txt
+          python3 - "$AAB" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              dex=[x for x in z.infolist() if x.filename.startswith('base/dex/') and x.filename.endswith('.dex')]
+              assert dex
+              print('Uncompressed release DEX bytes:',sum(x.file_size for x in dex))
+              print('Original release DEX bytes: 13713132')
+              assert 'base/assets/index.html' in z.namelist()
+              assert 'base/assets/QA_ONLY.txt' in z.namelist()
+          PY
+          sha256sum "$APK" "$AAB" > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ask-the-Bible-1.1.2-QA-NOT-FOR-PLAY
+          path: |
+            projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/app/build/outputs/apk/qa/app-qa.apk
+            projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/permissions.txt
+            projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/SHA256SUMS.txt
+          if-no-files-found: error
