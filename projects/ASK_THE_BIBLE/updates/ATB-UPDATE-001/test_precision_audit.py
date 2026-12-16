@@ -59,6 +59,17 @@ for(const q of ['Matthew 5:7','Matthew 5:9','Matthew 11:28','Luke 6:35','John 15
  const all=searchV2(q,'bible')[0],spoken=searchV2(q,'he').find(v=>v.speaker==='Jesus');
  assert(spoken&&spoken.text===all.text,q+' complete wording');
 }
+for(const [q,correct] of [['forgivness','forgiveness'],['obediance','obedience'],['beleive','believe'],['anxeity','anxiety'],['kindess','kindness']]){
+ for(const mode of ['bible','he']){
+  const r=searchV2(q,mode),expected=searchV2(correct,mode);
+  assert(r.length&&ref(r[0])===ref(expected[0]),q+' '+mode+' spelling correction');
+ }
+}
+assert(searchV2('kindness','bible').length>4,'retain relevant word-family hits');
+assert(searchV2('righteousness','bible').length>4,'retain relevant righteousness hits');
+for(const q of ['Exodus 19:5','Isaiah 46:4','Jeremiah 1:5','Jeremiah 29:11','Isaiah 54:10']){
+ assert(searchV2(q,'he').some(v=>v.speaker==='God'),q+' divine speech recovered');
+}
 let speechCount=0;
 for(const v of db){
  for(const speech of getAttributedSpeeches(v)){
