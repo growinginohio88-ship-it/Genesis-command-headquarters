@@ -32,12 +32,14 @@ class Gf003ResearchActivity : ComponentActivity() {
                 }
                 result.toByteArray()
             }
-            Gf003ResearchModel.parse(bytes, MODEL_SHA)
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            require(digest in APPROVED_RESEARCH_MODELS) { "Unapproved research model" }
+            Gf003ResearchModel.parse(bytes, digest)
         }.onSuccess {
             model = it
             photo.isEnabled = true
             output.text = "Research model loaded. Select a plant photo."
-        }.onFailure { output.text = "Model rejected. Select the original GF-003 model.tsv file." }
+        }.onFailure { output.text = "Model rejected. Select an approved private GF-003 model.tsv file." }
     }
     private val choosePhoto = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -67,6 +69,9 @@ class Gf003ResearchActivity : ComponentActivity() {
         setContentView(ScrollView(this).apply { addView(body) })
     }
     companion object {
-        private const val MODEL_SHA = "85a60997444fd3ec23ef020a7de43837c26222ef914b85dab46ffeb66763ce9e"
+        private val APPROVED_RESEARCH_MODELS = setOf(
+            "85a60997444fd3ec23ef020a7de43837c26222ef914b85dab46ffeb66763ce9e",
+            "4dddc24343dfd79617cf908f262cfa07a4b48a47dc9ffc6e1dc1c94cc07149bd"
+        )
     }
 }
