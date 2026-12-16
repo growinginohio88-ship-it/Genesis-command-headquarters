@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 KINDS=("plant","fungus_or_lichen","non_target","unknown")
 LICENSES={"CC0-1.0","CC-BY-4.0","owned","public-domain"}
 SPLITS=("train","calibration","test")
-def read_manifest(path):
+def read_manifest(path,research_only=False):
     rows=list(csv.DictReader(path.open(newline="",encoding="utf-8")))
     if not rows: raise ValueError("empty training manifest")
     ids, hashes, groups = set(), set(), {}
@@ -16,6 +16,12 @@ def read_manifest(path):
             if not row.get(k,"").strip(): raise ValueError("missing "+k)
         if row["kind"] not in KINDS or row["split"] not in SPLITS or row["license"] not in LICENSES or row["review"]!="approved":
             raise ValueError("invalid class, split, rights or review")
+        if research_only:
+            from gf002_review_tier import require_tier,HAZARDS,CONFLICTS
+            if row.get("research_only")!="yes" or row["kind"]!="plant" or row["split"] not in ("train","calibration") or row["scientific_name"] in HAZARDS|CONFLICTS:raise ValueError("not a scoped ordinary-plant research row")
+            require_tier(row,research_only=True)
+        elif row.get("research_only")=="yes" or row.get("review_tier")=="ai_assisted_research":
+            raise ValueError("research-only manifest not allowed in standard training")
         if row["observation_id"] in ids or row["sha256"] in hashes: raise ValueError("duplicate image or observation")
         ids.add(row["observation_id"]);hashes.add(row["sha256"])
         group=row["observer_group"]
