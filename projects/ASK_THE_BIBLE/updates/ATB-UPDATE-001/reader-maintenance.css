@@ -1,0 +1,6 @@
+/* Bounded reader window uses real section dimensions for reliable anchoring. */
+#readerContent .reader-chapter-section {content-visibility:visible;contain-intrinsic-size:none;overflow-anchor:none}
+#readerContent {overflow-anchor:none}
+.atb-verse-link {border:0;background:transparent;padding:0;text-align:left;font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.atb-verse-link:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.atb-jump-target {outline:2px solid #aa7b31;outline-offset:2px}
