@@ -13,3 +13,6 @@
 }
 #answerArea.result-sheet-open::before,#answerArea.result-sheet-open::after {display:none!important;content:none!important}
 #answerArea:not(:empty) .answer-close-row {top:0!important;margin-top:0!important;padding:6px 0!important;background:var(--paper)!important}
+
+/* Older result-sheet rules hide buttons other than close; allow verse links. */
+#answerArea.result-sheet-open .verse button.atb-verse-link {display:inline-block!important;}
