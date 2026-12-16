@@ -11,7 +11,7 @@ assert len(data["items"])==9 and {x["path"] for x in data["items"]}==expected
 with tempfile.TemporaryDirectory() as tmp:
     archive=pathlib.Path(tmp)/"source.zip"
     subprocess.run([sys.executable,str(root.parent/"restore_shipped_source.py"),str(archive)],check=True)
-    for test in ("test_search_integrity.py","test_topic_guidance.py"):
+    for test in ("test_search_integrity.py","test_topic_guidance.py","test_precision_audit.py"):
         subprocess.run([sys.executable,str(root.parent/test),str(archive)],check=True)
     out=root/"app/src/main/assets/index.html"
     out.parent.mkdir(parents=True,exist_ok=True)
