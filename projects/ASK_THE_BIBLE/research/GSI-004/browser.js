@@ -21,8 +21,10 @@ renderResults=function(q,results,mode,analysis){
     const text=document.createElement('p');text.textContent=v.text;article.append(text);
     section.append(article);
   }
-  const head=area.querySelector('.resultshead');
-  if(head)head.after(section);else area.append(section);
+  // Keep the first five original matches ahead of optional suggestions.
+  const cards=area.querySelectorAll('.verse');
+  const anchor=cards[Math.min(cards.length,5)-1]||area.querySelector('.resultshead');
+  if(anchor)anchor.after(section);else area.append(section);
  }catch(e){console.warn('GSI experiment skipped:',e.message);}
  return outcome;
 };
