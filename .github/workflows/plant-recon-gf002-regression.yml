@@ -27,6 +27,7 @@ jobs:
           python -I projects/PLANT_RECON/tools/test_gf002_stage_review.py
           python -I projects/PLANT_RECON/tools/test_gf002_planning.py
           python -I projects/PLANT_RECON/tools/test_gf002_review_gate.py
+          python -I projects/PLANT_RECON/tools/test_gf002_review_tier.py
           python -m compileall -q projects/PLANT_RECON/tools
       - uses: actions/download-artifact@v4
         with:
