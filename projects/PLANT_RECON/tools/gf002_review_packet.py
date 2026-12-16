@@ -7,8 +7,9 @@ from collections import Counter
 from PIL import Image,ImageOps
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from gf002_stage_review import read_csv,write_csv
+from gf002_review_tier import EVIDENCE_FIELDS
 REVIEW_FIELDS=("canonical_id","specimen_group","organ","region","habitat","season","difficulty","reviewer","review_date",
- "rights_approved","visual_label_verified","taxon_verified","license_version_verified","quality_notes","review_tier","review")
+ "rights_approved","visual_label_verified","taxon_verified","license_version_verified","quality_notes","review_tier","review")+EVIDENCE_FIELDS
 def build(root,index,out):
     if out.exists():raise ValueError("output must be new")
     out.mkdir(parents=True);(out/"thumbs").mkdir()
