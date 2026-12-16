@@ -35,8 +35,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
-      - name: Compile optimized QA APK and unsigned test bundle
-        run: gradle --no-daemon :app:assembleQa :app:bundleRelease :app:lintRelease
+      - name: Compile optimized QA APK and unsigned production candidate
+        run: gradle --no-daemon :app:assembleQa :app:bundleRelease :app:lintRelease -PatbProductionAds=true -PatbVersionCode=7 -PatbAdAppId=ca-app-pub-7877504044311288~1445858196 -PatbAdUnitId=ca-app-pub-7877504044311288/8718502699
       - name: Verify manifest and optimization artifacts
         run: |
           set -euo pipefail
@@ -54,9 +54,15 @@ jobs:
               print('Uncompressed release DEX bytes:',sum(x.file_size for x in dex))
               print('Original release DEX bytes: 13713132')
               assert 'base/assets/index.html' in z.namelist()
-              assert 'base/assets/QA_ONLY.txt' in z.namelist()
+              assert 'base/assets/QA_ONLY.txt' not in z.namelist()
+              assert b'ca-app-pub-7877504044311288~1445858196' in z.read('base/manifest/AndroidManifest.xml')
+              assert b'com.google.android.gms.permission.AD_ID' in z.read('base/manifest/AndroidManifest.xml')
+              assert any(b'ca-app-pub-7877504044311288/8718502699' in z.read(x.filename) for x in dex)
           PY
           sha256sum "$APK" "$AAB" > SHA256SUMS.txt
+          zip -j release-private.zip "$AAB" app/build/outputs/mapping/release/mapping.txt SHA256SUMS.txt
+          openssl cms -encrypt -binary -aes256 -in release-private.zip -outform DER -out release-private.cms transfer-public.pem
+          rm release-private.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Ask-the-Bible-1.1.2-QA-NOT-FOR-PLAY
@@ -65,3 +71,9 @@ jobs:
             projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/permissions.txt
             projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/SHA256SUMS.txt
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ask-the-Bible-1.1.2-encrypted-unsigned-candidate
+          path: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/release-private.cms
+          if-no-files-found: error
+          retention-days: 7
