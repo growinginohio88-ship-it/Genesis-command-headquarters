@@ -29,6 +29,8 @@ jobs:
           npx playwright install --with-deps chromium
           node browser-review.cjs /tmp/gsi4/GSI-004-EXPERIMENT.html /tmp/reviewer /tmp/coordinator
           cp REVIEWER_INSTRUCTIONS.md /tmp/reviewer/
+          node browser-review.cjs /tmp/gsi4/GSI-004-EXPERIMENT.html /tmp/reviewer-round2 /tmp/coordinator-round2 challenge-round2.json
+          cp REVIEWER_INSTRUCTIONS.md /tmp/reviewer-round2/
       - uses: actions/upload-artifact@v4
         with:
           name: GSI-005-blind-review-ONLY
@@ -38,4 +40,14 @@ jobs:
         with:
           name: GSI-005-coordinator-key-do-not-send-to-reviewer
           path: /tmp/coordinator/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-005-round2-fresh-blind-review-ONLY
+          path: /tmp/reviewer-round2/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-005-round2-coordinator-key
+          path: /tmp/coordinator-round2/
           if-no-files-found: error
