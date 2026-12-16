@@ -108,15 +108,19 @@
     var meaningful=words.filter(function(w){return !PHRASE_DROP.has(w)&&!FRAMING.has(w)&&w.length>2;}).length;
     if(!quoted&&!meaningful)return null;
     var rare=words.reduce(function(best,w){return (idx.postings.get(w)||[]).length<(idx.postings.get(best)||[]).length?w:best;},words[0]);
-    var candidates=idx.postings.get(rare)||[], needle=' '+n+' ', results=[];
+    var candidates=idx.postings.get(rare)||[], needle=' '+n+' ', results=[], bibleExact=false;
     for(var i of candidates){
-      var v=db[i],pool=mode==='he'?(precisionSpeech().get(atbRefKey(ref(v)))||[]):[v];
+      var v=db[i],full=norm(v.text),pool=mode==='he'?(precisionSpeech().get(atbRefKey(ref(v)))||[]):[v];
+      if((' '+full+' ').includes(needle)&&(quoted||full===n))bibleExact=true;
       for(var x of pool){
         if(speaker&&x.speaker!==speaker)continue;
         if((' '+norm(x.text)+' ').includes(needle)&&(quoted||meaningful>=2||norm(x.text)===n))results.push(x);
       }
     }
-    if(!results.length)return quoted?{results:[],atbType:'phrase',topic:n,known:false}:null;
+    if(!results.length){
+      if(mode==='he'&&bibleExact)return {results:[],atbType:'phrase',topic:n,known:false,bibleOnly:true};
+      return quoted?{results:[],atbType:'phrase',topic:n,known:false}:null;
+    }
     // Exact full-verse quotes before longer containing verses.
     results.sort(function(a,b){return Number(norm(b.text)===n)-Number(norm(a.text)===n);});
     return {results:results,atbType:'phrase',topic:n,known:true};
