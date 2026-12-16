@@ -1,0 +1,59 @@
+name: GSI-006 isolated Android research APK
+on:
+  push:
+    branches: [gsi-001-research]
+    paths:
+      - 'projects/ASK_THE_BIBLE/research/GSI-006/**'
+      - '.github/workflows/gsi-006.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: python3 projects/ASK_THE_BIBLE/research/GSI-006/prepare_research.py
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - working-directory: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android
+        run: |
+          gradle --no-daemon :app:assembleQa -PgsiResearch=true
+          APK=app/build/outputs/apk/qa/app-qa.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > badging.txt
+          grep -F "package: name='com.genesisentertainment.askthebible.gsiqa'" badging.txt
+          grep -F "application-label:'Ask the Bible GSI TEST'" badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          test -s app/build/outputs/mapping/qa/mapping.txt
+          python3 - "$APK" <<'PY'
+          import hashlib,sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert 'assets/GSI_RESEARCH_ONLY.txt' in z.namelist()
+              data=z.read('assets/index.html')
+              assert b'window.GSI_CONFIG=' in data
+              manifest=z.read('AndroidManifest.xml')
+              assert 'ca-app-pub-3940256099942544~3347511713'.encode('utf-16le') in manifest or b'ca-app-pub-3940256099942544~3347511713' in manifest
+              print('GSI APK asset SHA-256:',hashlib.sha256(data).hexdigest())
+              print('Uncompressed DEX bytes:',sum(x.file_size for x in z.infolist() if x.filename.startswith('classes') and x.filename.endswith('.dex')))
+          PY
+          mkdir -p /tmp/gsi-apk
+          cp "$APK" /tmp/gsi-apk/Ask-the-Bible-GSI-TEST.apk
+          cp badging.txt /tmp/gsi-apk/
+          cd /tmp/gsi-apk
+          sha256sum Ask-the-Bible-GSI-TEST.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ask-the-Bible-GSI-TEST-NOT-FOR-PLAY
+          path: /tmp/gsi-apk/
+          if-no-files-found: error
