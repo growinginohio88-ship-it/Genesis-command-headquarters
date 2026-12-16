@@ -1,0 +1,230 @@
+package com.genesisentertainment.askthebible;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import com.google.android.gms.ads.*;
+import com.google.ads.mediation.admob.AdMobAdapter;
+import com.google.android.ump.*;
+
+public final class MainActivity extends Activity {
+    private static final int PAPER = 0xfff7f4ec;
+    private static final int FILE_REQUEST = 321;
+    private static final String ENTRY = "file:///android_asset/index.html";
+    private WebView web;
+    private LinearLayout root, adSlot;
+    private Button privacy;
+    private AdView banner;
+    private ConsentInformation consent;
+    private boolean initializing, initialized, destroyed, resumed;
+    private int retries;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private ValueCallback<Uri[]> fileResult;
+    private final Runnable retry = () -> {
+        if (resumed && banner != null && consent != null && consent.canRequestAds()) requestBanner();
+    };
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().setStatusBarColor(PAPER);
+        getWindow().setNavigationBarColor(PAPER);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(PAPER);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.show(WindowInsets.Type.systemBars());
+                controller.setSystemBarsAppearance(
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                root.setPadding(safe.left, safe.top, safe.right, Math.max(safe.bottom, ime.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
+        web = new WebView(this);
+        web.setBackgroundColor(PAPER);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setBuiltInZoomControls(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri.toString().equals(ENTRY) || uri.toString().startsWith(ENTRY + "#")) return false;
+                if ("https".equals(uri.getScheme()) || "mailto".equals(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW,uri)); } catch (RuntimeException ignored) { }
+                }
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileResult != null) fileResult.onReceiveValue(null);
+                fileResult = callback;
+                try { startActivityForResult(params.createIntent(), FILE_REQUEST); }
+                catch (RuntimeException e) { fileResult = null; callback.onReceiveValue(null); }
+                return true;
+            }
+        });
+        root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        privacy = new Button(this);
+        privacy.setText("Privacy options");
+        privacy.setAllCaps(false);
+        privacy.setVisibility(View.GONE);
+        privacy.setOnClickListener(v -> {
+            if (banner != null) banner.pause();
+            UserMessagingPlatform.showPrivacyOptionsForm(this, error -> {
+                if (destroyed) return;
+                if (banner != null) { adSlot.removeAllViews(); banner.destroy(); banner = null; }
+                adSlot.setVisibility(View.GONE);
+                retries = 0; updatePrivacy(); maybeStartAds();
+            });
+        });
+        root.addView(privacy,new LinearLayout.LayoutParams(-1,-2));
+        adSlot = new LinearLayout(this);
+        adSlot.setGravity(Gravity.CENTER);
+        adSlot.setVisibility(View.GONE);
+        root.addView(adSlot,new LinearLayout.LayoutParams(-1,-2));
+        setContentView(root);
+        root.requestApplyInsets();
+        if (state == null || web.restoreState(state) == null) web.loadUrl(ENTRY);
+        // Bible startup is independent of the advertising and consent network requests.
+        try {
+            consent = UserMessagingPlatform.getConsentInformation(this);
+            consent.requestConsentInfoUpdate(this,new ConsentRequestParameters.Builder().build(),
+                () -> {
+                    if (destroyed) return;
+                    updatePrivacy();
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error -> {
+                        if (!destroyed) { updatePrivacy(); maybeStartAds(); }
+                    });
+                },
+                error -> { if (!destroyed) { updatePrivacy(); maybeStartAds(); } });
+        } catch (RuntimeException ignored) { adSlot.setVisibility(View.GONE); }
+    }
+    private void updatePrivacy() {
+        privacy.setVisibility(consent != null &&
+            consent.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+            ? View.VISIBLE : View.GONE);
+    }
+    private void maybeStartAds() {
+        if (destroyed || consent == null || !consent.canRequestAds()) return;
+        if (initialized) { if (banner == null) createBanner(); return; }
+        if (initializing) return;
+        initializing = true;
+        new Thread(() -> {
+            try {
+                MobileAds.initialize(getApplicationContext(),status -> runOnUiThread(() -> {
+                    if (destroyed) return;
+                    initialized = true; initializing = false;
+                    if (consent.canRequestAds()) createBanner();
+                }));
+            } catch (RuntimeException e) { runOnUiThread(() -> initializing = false); }
+        },"atb-ads-init").start();
+    }
+    private void createBanner() {
+        if (destroyed || banner != null || consent == null || !consent.canRequestAds()) return;
+        try {
+            banner = new AdView(this);
+            banner.setAdUnitId(BuildConfig.BANNER_UNIT);
+            banner.setAdSize(AdSize.BANNER);
+            adSlot.addView(banner,new LinearLayout.LayoutParams(-2,-2));
+            banner.setAdListener(new AdListener() {
+                @Override public void onAdLoaded() {
+                    if (destroyed) return;
+                    retries = 0; handler.removeCallbacks(retry);
+                    adSlot.setVisibility(View.VISIBLE);
+                }
+                @Override public void onAdFailedToLoad(LoadAdError error) {
+                    if (destroyed) return;
+                    adSlot.setVisibility(View.GONE);
+                    handler.removeCallbacks(retry);
+                    if (retries < 6 && resumed) {
+                        long delay = Math.min(300000L,30000L * (1L << retries++));
+                        handler.postDelayed(retry,delay);
+                    }
+                }
+            });
+            requestBanner();
+        } catch (RuntimeException e) {
+            if (banner != null) { adSlot.removeAllViews(); banner.destroy(); banner = null; }
+            adSlot.setVisibility(View.GONE);
+        }
+    }
+    private void requestBanner() {
+        if (destroyed || banner == null || consent == null || !consent.canRequestAds()) return;
+        Bundle extras = new Bundle();
+        extras.putString("npa","1"); // No personalized ad requests; no Bible search data supplied.
+        try { banner.loadAd(new AdRequest.Builder().addNetworkExtrasBundle(AdMobAdapter.class,extras).build()); }
+        catch (RuntimeException e) { adSlot.setVisibility(View.GONE); }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request == FILE_REQUEST && fileResult != null) {
+            ValueCallback<Uri[]> callback = fileResult; fileResult = null;
+            callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));
+        }
+    }
+    @Override public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state); if (web != null) web.saveState(state);
+    }
+    @Override protected void onPause() {
+        resumed = false; handler.removeCallbacks(retry);
+        if (banner != null) banner.pause();
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume(); resumed = true;
+        if (web != null) web.onResume();
+        if (banner != null) { banner.resume(); if (adSlot.getVisibility()!=View.VISIBLE && retries < 6) handler.postDelayed(retry,30000L); }
+    }
+    @Override protected void onDestroy() {
+        destroyed = true; handler.removeCallbacksAndMessages(null);
+        if (fileResult != null) { fileResult.onReceiveValue(null); fileResult = null; }
+        if (banner != null) { adSlot.removeAllViews(); banner.destroy(); banner = null; }
+        if (web != null) { root.removeView(web); web.destroy(); web = null; }
+        super.onDestroy();
+    }
+}
