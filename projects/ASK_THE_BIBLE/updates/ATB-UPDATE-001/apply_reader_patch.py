@@ -3,6 +3,7 @@
 import argparse, hashlib, pathlib, zipfile
 from search_integrity import patch_search
 from topic_guidance import patch_guidance
+from speech_integrity import patch_speech
 p=argparse.ArgumentParser()
 p.add_argument("aab",type=pathlib.Path)
 p.add_argument("output",type=pathlib.Path)
@@ -12,7 +13,7 @@ with zipfile.ZipFile(a.aab) as z:
 expected="cad8445960ed2a2fa865a5e39060621db78eac0fe99d5d83906bed4912d52419"
 if hashlib.sha256(raw).hexdigest()!=expected:
     raise SystemExit("Unexpected release asset: review before applying patch.")
-raw=patch_guidance(patch_search(raw))
+raw=patch_guidance(patch_search(patch_speech(raw)))
 root=pathlib.Path(__file__).resolve().parent
 js=(root/"reader-maintenance.js").read_bytes()
 css=(root/"reader-maintenance.css").read_bytes()
