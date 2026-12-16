@@ -7,6 +7,9 @@ function metric(rows,gold,k){
  const actual=[...new Set(rows.map(ref))].slice(0,k),hits=actual.filter(r=>gold.has(r)).length;
  return {hits,recall:hits/(gold.size||1),precision:hits/k};
 }
+assert.equal(run('John 3:16','bible').rows.length,1,'initialize original search corpus');
+assert.equal(db.length,31102,'full corpus initialized');
+assert.equal(GSIKJV.resolve('John 3:16','bible').length,1,'Bible resolver initialized');
 let report={};
 for(const mode of ['bible','he']){
  let total=0,baseHits=0,hybridHits=0,baseRecall=0,hybridRecall=0,basePrecision=0,hybridPrecision=0,improved=0,worse=0,unchanged=0,skippedNoGold=0,additions=0,goodAdditions=0,queriesWithSuggestions=0,times=[],detail=[];
@@ -35,6 +38,8 @@ for(const q of cases.protectedQueries)for(const mode of ['bible','he']){
  assert.equal(x.rows.length,0,q+' '+mode+' protected route: '+x.reason);
  assert.equal(keys(rows,mode).join('\n'),before,q+' baseline changed');protectedChecks++;
 }
+assert.equal(report.bible.total,cases.queries.length,'all whole-Bible test queries evaluated');
+assert(report.he.total>0,'direct speech evaluated');
 report.protectedChecks=protectedChecks;
 report.note='Same-author, incomplete reference labels overlap topic refs. Equal 9-result viewing budget is simulated (5 original + up to 4 optional related + remaining original). The actual browser retains the full original list. Not independent relevance validation.';
 console.log('GSI4_EVALUATION '+JSON.stringify(report));
