@@ -17,6 +17,16 @@ const {pathToFileURL}=require('node:url');
      await box.fill(q); await box.press('Enter');
      await page.locator('#answerArea .resultshead').waitFor({state:'visible'});
    }
+   async function topMatch(expected){
+     const first=page.locator('#answerArea article.verse').first();
+     const highlight=page.locator('#answerArea article.verse.atb-top-scripture');
+     assert.equal(await highlight.count(),1,'exactly one highlighted scripture');
+     assert(await first.evaluate(el=>el.classList.contains('atb-top-scripture')),'highest match first');
+     if(expected)assert.equal(await first.locator('.ref').innerText(),expected,'correct top scripture');
+     const style=await first.evaluate(el=>({border:getComputedStyle(el).borderLeftWidth,background:getComputedStyle(el).backgroundColor}));
+     assert.equal(style.border,'3px','subtle top-match border');
+     assert.equal(style.background,'rgb(255, 245, 223)','top-match background');
+   }
    async function close(){await page.locator('#answerArea .answer-close').click();await page.locator('#answerArea .resultshead').waitFor({state:'detached'});}
    await search('obey');
    assert((await page.locator('#answerArea .count').innerText()).includes('matches'),'obey results');
@@ -27,11 +37,15 @@ const {pathToFileURL}=require('node:url');
    await close();
    await search('Jn 3:16-18');
    assert.equal(await page.locator('#answerArea .atb-verse-link').count(),3,'reference range results');
+   assert.deepEqual(await page.locator('#answerArea .atb-verse-link').allTextContents(),['John 3:16','John 3:17','John 3:18']);
+   await topMatch('John 3:16');
    await close();
    await search('I need guidance');
+   await topMatch('Proverbs 3:5');
    assert((await page.locator('#answerArea .context-heading').first().innerText()).includes('Proverbs 3:5'),'guidance leading context');
    await close();
    await search('John 3:16');
+   await topMatch('John 3:16');
    const verse=page.locator('#answerArea .atb-verse-link').filter({hasText:/^John 3:16$/});
    assert.equal(await verse.count(),1);
    await verse.click();
@@ -54,10 +68,12 @@ const {pathToFileURL}=require('node:url');
    }
    await chapter('Exodus',1); await chapter('Exodus',2); await chapter('Exodus',1); await chapter('Genesis',50); await chapter('Genesis',49);
    await search('What did Jesus say about obedience?','he');
+   await topMatch();
    assert(await page.locator('#answerArea .meta .tag').count()>0,'direct speech results');
    assert((await page.locator('#answerArea .meta .tag').allTextContents()).every(x=>x.includes('Speaker: Jesus')),'speaker isolation');
    await close();
    await search('xyzqzx');
+   assert.equal(await page.locator('#answerArea .atb-top-scripture').count(),0);
    assert(await page.locator('#answerArea .atb-search-suggestion').first().isVisible(),'honest related topic suggestions');
    await close();
    assert.equal(errors.length,0,'Uncaught browser errors: '+errors.join('; '));
