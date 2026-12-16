@@ -1,11 +1,11 @@
 name: Plant Recon GF-003 research lab
 on:
-  push:
-    branches: [plant-recon/gf-003-research]
-    paths:
-      - "projects/PLANT_RECON/**"
-      - ".github/workflows/plant-recon-gf003.yml"
   workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Enter CEO-APPROVED only after explicit milestone build authorization'
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   lab:
+    if: ${{ inputs.approval == 'CEO-APPROVED' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
