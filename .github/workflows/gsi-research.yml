@@ -1,0 +1,32 @@
+name: GSI model research
+on:
+  push:
+    branches: [gsi-001-research]
+    paths:
+      - 'projects/ASK_THE_BIBLE/research/GSI-001/**'
+      - '.github/workflows/gsi-research.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/restore_shipped_source.py /tmp/atb-source.zip
+      - working-directory: projects/ASK_THE_BIBLE/research/GSI-001
+        run: |
+          python3 verify_refs.py /tmp/atb-source.zip
+          mkdir -p output
+          node train.cjs output/model.json
+          node evaluate.cjs output/model.json output/report.json
+          node train.cjs /tmp/model-second.json
+          cmp output/model.json /tmp/model-second.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GSI-001-experimental-model-and-report
+          path: projects/ASK_THE_BIBLE/research/GSI-001/output/
+          if-no-files-found: error
