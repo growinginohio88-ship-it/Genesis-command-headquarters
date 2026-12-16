@@ -2,10 +2,10 @@ package com.genesisentertainment.botanical.recognition
 
 import com.genesisentertainment.botanical.evidence.RgbImage
 import java.security.MessageDigest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFails
-import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 
 class Gf003ResearchModelTest {
     private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
@@ -19,15 +19,15 @@ class Gf003ResearchModelTest {
         val f = Gf003ResearchModel.features(RgbImage(64,64,IntArray(4096)))
         assertEquals(88,f.size)
         for (i in listOf(0,8,16,24,32)) assertTrue(kotlin.math.abs(f[i]-1.0)<1e-9)
-        for (i in f.indices.filter { it !in listOf(0,8,16,24,32) }) assertEquals(0.0,f[i])
+        for (i in f.indices.filter { it !in listOf(0,8,16,24,32) }) assertEquals(0.0,f[i],0.0)
     }
     @Test fun modelIntegrityAndRanking() {
         val b=model()
         val m=Gf003ResearchModel.parse(b,sha(b))
         assertEquals("Pinus strobus",m.compare(RgbImage(32,32,IntArray(1024))).first().name)
-        assertFails { Gf003ResearchModel.parse(b,"0".repeat(64)) }
-        assertFails { m.compare(RgbImage(2,2,IntArray(4))) }
+        assertThrows(IllegalArgumentException::class.java) { Gf003ResearchModel.parse(b,"0".repeat(64)) }
+        assertThrows(IllegalArgumentException::class.java) { m.compare(RgbImage(2,2,IntArray(4))) }
         val corrupt=b.toString(Charsets.UTF_8).replace("0.4","NaN").toByteArray()
-        assertFails { Gf003ResearchModel.parse(corrupt,sha(corrupt)) }
+        assertThrows(IllegalArgumentException::class.java) { Gf003ResearchModel.parse(corrupt,sha(corrupt)) }
     }
 }
