@@ -18,6 +18,8 @@ def patch_review(raw):
     assert len(entries)==old-1
     raw=raw[:m.start(1)]+json.dumps(entries,ensure_ascii=False,separators=(",",":")).encode()+raw[m.end(1):]
     replace(b"  window.searchV2 = function (q, mode) {",(Path(__file__).parent/"review_remediation.js").read_bytes()+b"\n  window.searchV2 = function (q, mode) {")
+    if b"if (jesusText) speeches.push({ speaker: 'Jesus', text: jesusText, delivery: 'Direct recorded speech' });" in raw:
+        replace(b"if (jesusText) speeches.push({ speaker: 'Jesus', text: jesusText, delivery: 'Direct recorded speech' });",b"if (jesusText) speeches.push({ speaker: 'Jesus', text: jesusText, delivery: key==='Acts|20|35'?'Quotation reported by Paul':'Direct recorded speech' });")
     # Crisis safety takes precedence over matching quotation/phrase. All other
     # reviewed routes preserve exact reference and phrase behavior.
     replace(b"    var exact=precisionReference(subject,mode,requestedSpeaker);",b"""    var review=reviewedRoute(q,mode,requestedSpeaker);
