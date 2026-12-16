@@ -6,10 +6,12 @@ Requires Python 3 and Node.js. No browser or Android claims.
 import pathlib,re,subprocess,sys,tempfile,zipfile,hashlib
 from search_integrity import patch_search
 from topic_guidance import patch_guidance
+from speech_integrity import patch_speech
 with zipfile.ZipFile(sys.argv[1]) as z:
     raw=z.read("base/assets/index.html")
 assert hashlib.sha256(raw).hexdigest()=="cad8445960ed2a2fa865a5e39060621db78eac0fe99d5d83906bed4912d52419"
 # Extract stable, verified corpus and original helpers before modifying render code.
+raw=patch_speech(raw)
 lines=raw.decode().splitlines()
 assert lines[1283].startswith("const FULL_KJV_DATA")
 assert lines[1354].startswith("const CHRIST_MARKERS")
@@ -54,6 +56,9 @@ assert.equal(searchV2('xyzqzx','he').length,0);
 for(const [q,speaker] of [['What did God say about obey?','God'],['What did Jesus say about obedience?','Jesus']]){
  const r=searchV2(q,'he');
  assert(r.length&&r.every(v=>v.speaker===speaker),q);
+}
+for(const r of ['Isaiah 41:10','Joshua 1:9','Isaiah 49:15','Jeremiah 29:13','Isaiah 1:18']){
+ const hit=searchV2(r,'he'); assert(hit.some(v=>v.speaker==='God'),r+' God attribution');
 }
 assert.equal(db.length,31102);
 console.log('Passed '+questions.length+' topical paths in both modes, exact references, unknown-query and speaker safeguards.');
