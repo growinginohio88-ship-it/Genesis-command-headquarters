@@ -1,6 +1,6 @@
-# GF-003 handoff — BLOCKED / not training-ready
+# GF-003 handoff — full corpus blocked; limited research authorized
 
-Do not train on this pending corpus. GF-002 acceptance remains partial.
+Do not train on the full pending corpus. See Rev 2 below for the separately accepted research-only tranche.
 
 ## Reproducible pipeline
 Use Python 3.12 and Pillow 11.3.0. All commands below are run from the project root. Restore source artifacts using their exact run/artifact IDs in GF-002_DATASET_CARD.md.
@@ -19,3 +19,8 @@ Use Python 3.12 and Pillow 11.3.0. All commands below are run from the project r
 - GF-004 can reuse pending catalog and proposed taxonomy as discovery leads only; original database safety content remains unchanged. No unsupported regional, care or safety facts.
 - GF-007 can reuse existing sourced hazard records and priority lookalike collection plan; no new reviewed safety assertions from this order.
 - GF-013 receives the historical pilot only as exploratory evidence, not final benchmark. See COMPETITIVE_BENCHMARK.md.
+
+## Rev 2 — LIMITED RESEARCH HANDOFF AUTHORIZED (December 16)
+The full corpus remains blocked. The CEO approved a distinct small research tranche; only `GF-002_Research_Tranche.zip` is accepted for limited closed-set experimentation. Verify SHA-256 `44b7d1b5a3d23364afb5a1a11ac981ca02ff1626cd26759ecb299e1d6ed6bbff` and internal SHA256SUMS. It contains 100 originals across five ordinary plant species (82 train/18 calibration), provenance, individual rights evidence, taxonomy, pilot exclusions, and `handoff.json`. No raw photo or research weight in release assets. No independent final test is available.
+
+Load using `train_botanical_models.read_manifest(path, research_only=True)`; standard loader deliberately rejects these scoped rows. To re-export, use `gf002_export_training.py --research-only --taxonomy taxa.csv --manifest research_training.csv --excluded pilot_exclusions.csv --exclusion-report pilot-audit-report.json --tranche tranche.txt --out NEW_DIRECTORY` from the extracted archive with the tool path resolved to the project checkout. Keep original partitions. GF-003 must implement a separate closed-set exploratory model path; the standard gate/species trainer still correctly requires negatives and test data. Do not claim final accuracy, open-set performance, hazardous identification or readiness. Preserve all full-acceptance gates above for a later independent release validation.
