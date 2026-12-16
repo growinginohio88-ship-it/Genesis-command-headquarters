@@ -1,16 +1,12 @@
 name: Plant Recon
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "projects/PLANT_RECON/**"
-      - ".github/workflows/plant-recon.yml"
-  pull_request:
-    paths:
-      - "projects/PLANT_RECON/**"
-      - ".github/workflows/plant-recon.yml"
   workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Enter CEO-APPROVED only after explicit milestone build authorization'
+        required: true
+        type: string
 
 concurrency:
   group: plant-recon-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -25,6 +21,7 @@ env:
 
 jobs:
   build-and-test:
+    if: ${{ inputs.approval == 'CEO-APPROVED' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
