@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Apply explicit human decisions to the exact pending review index; preserve immutable source evidence.
+"""Apply explicit review decisions to the exact pending review index; preserve immutable source evidence.
 This does not grant approval or establish the reviewer's qualifications."""
 import argparse,csv,hashlib,json,pathlib,sys
 from collections import Counter,defaultdict
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from gf002_stage_review import read_csv,write_csv
 from gf002_review_packet import REVIEW_FIELDS
-HAZARDS={"Conium maculatum","Cicuta maculata","Daucus carota","Toxicodendron radicans","Amanita phalloides"}
+from gf002_review_tier import require_tier,HAZARDS
 EDITABLE=set(REVIEW_FIELDS)
 def apply(root,index,decisions,out):
     originals=read_csv(index);reviewed=read_csv(decisions)
@@ -25,8 +25,7 @@ def apply(root,index,decisions,out):
             required=("reviewer","review_date","canonical_id","specimen_group","organ","region","habitat","season","difficulty","review_tier")
             if any(not row[k].strip() for k in required):raise ValueError("incomplete explicit review")
             if any(row[k]!="yes" for k in ("rights_approved","visual_label_verified","taxon_verified","license_version_verified")):raise ValueError("missing approval signoff")
-            if row["review_tier"] not in ("trained_reviewer","qualified_specialist"):raise ValueError("review tier missing")
-            if (row["split"]=="test" or row["scientific_name"] in HAZARDS or row["kind"]=="fungus_or_lichen") and row["review_tier"]!="qualified_specialist":raise ValueError("specialist required for test, hazardous or fungal label")
+            require_tier(row)
         if row["review"]=="rejected" and not row["quality_notes"].strip():raise ValueError("rejection needs reason")
         p=(root/row["source_manifest"]).resolve()
         if not p.is_relative_to(root.resolve()) or not p.is_file():raise ValueError("invalid source manifest")
