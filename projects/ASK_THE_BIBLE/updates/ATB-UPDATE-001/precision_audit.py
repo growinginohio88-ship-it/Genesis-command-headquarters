@@ -115,7 +115,7 @@ def patch_precision(raw):
     for book,ch,vs,words in DIVINE_PARTS:add(book,ch,vs,words)
     for key,parts in new.items():
         for part in parts:entries.append([*key,part])
-    assert len(new)==34,len(new)
+    assert len(new)==36,len(new)
     return raw[:marker.start(1)]+json.dumps(entries,ensure_ascii=False,separators=(",",":")).encode()+raw[marker.end(1):]
 
 def restore_continuous_speech(raw):
