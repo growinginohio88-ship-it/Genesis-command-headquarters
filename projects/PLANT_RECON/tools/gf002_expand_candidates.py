@@ -8,7 +8,7 @@ from collections import Counter,defaultdict
 from collect_training_candidates import FIELDS,fetch,split_for
 from gf002_plan_tranche import choose,read
 TARGET={"train":65,"calibration":15,"test":15} # review buffer; approved minima are 50/10/10
-def collect(catalog,prior,pilots,out,shard,shards,max_pages,attempted=(),start_page=1,gaps_only=False):
+def collect(catalog,prior,pilots,out,shard,shards,max_pages,attempted=(),start_page=1,gaps_only=False,page_size=20,oldest=False):
     if out.exists():raise ValueError("output must be new")
     out.mkdir(parents=True)
     existing=read(prior)
@@ -31,7 +31,7 @@ def collect(catalog,prior,pilots,out,shard,shards,max_pages,attempted=(),start_p
         before={s:counts[(name,s)] for s in TARGET}
         params=dict(taxon_id=external_id,quality_grade="research",rank="species",license="cc0,cc-by",
             photo_license="cc0,cc-by",d2="2026-11-03",created_d2="2026-11-03T23:59:59Z",
-            swlat=15,swlng=-168,nelat=72,nelng=-52,per_page=20,order_by="id",order="desc")
+            swlat=15,swlng=-168,nelat=72,nelng=-52,per_page=page_size,order_by="id",order="asc" if oldest else "desc")
         try:
             for page in range(start_page,start_page+max_pages):
                 if all(counts[(name,s)]>=n for s,n in TARGET.items()):break
@@ -59,7 +59,7 @@ def collect(catalog,prior,pilots,out,shard,shards,max_pages,attempted=(),start_p
                             photo_url=url.replace("/square.","/medium."),photo_id=pid,observed_on=day))
                         obs_ids.add(oid);photo_ids.add(pid);by_species[name].add(observer);counts[(name,split)]+=1;break
                 time.sleep(1.1)
-                if len(batch)<20:break
+                if len(batch)<page_size:break
         except (OSError,ValueError,KeyError) as exc:
             failures.append({"species":name,"error":str(exc)})
         after={s:counts[(name,s)] for s in TARGET}
@@ -79,7 +79,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("catalog",type=pathlib.Path);p.add_argument("prior",type=pathlib.Path)
     p.add_argument("--pilot",action="append",type=pathlib.Path,required=True);p.add_argument("--out",type=pathlib.Path,required=True)
     p.add_argument("--shard",type=int,required=True);p.add_argument("--shards",type=int,default=4);p.add_argument("--max-pages",type=int,default=20)
-    p.add_argument("--attempted",type=pathlib.Path,action="append",default=[]);p.add_argument("--start-page",type=int,default=1);p.add_argument("--gaps-only",action="store_true")
+    p.add_argument("--attempted",type=pathlib.Path,action="append",default=[]);p.add_argument("--start-page",type=int,default=1);p.add_argument("--gaps-only",action="store_true");p.add_argument("--page-size",type=int,default=20);p.add_argument("--oldest",action="store_true")
     a=p.parse_args()
-    if not 1<=a.shards<=8 or not 0<=a.shard<a.shards or not 1<=a.max_pages<=50 or not 1<=a.start_page<=100:p.error("invalid bounds")
-    collect(a.catalog,a.prior,a.pilot,a.out,a.shard,a.shards,a.max_pages,a.attempted,a.start_page,a.gaps_only)
+    if not 1<=a.shards<=8 or not 0<=a.shard<a.shards or not 1<=a.max_pages<=50 or not 1<=a.start_page<=100 or not 20<=a.page_size<=100:p.error("invalid bounds")
+    collect(a.catalog,a.prior,a.pilot,a.out,a.shard,a.shards,a.max_pages,a.attempted,a.start_page,a.gaps_only,a.page_size,a.oldest)
