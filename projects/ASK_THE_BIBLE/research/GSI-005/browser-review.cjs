@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url');
-const challenge=JSON.parse(fs.readFileSync(path.join(__dirname,'challenge.json')));
+const challenge=JSON.parse(fs.readFileSync(process.argv[5]||path.join(__dirname,'challenge.json')));
 const csv=rows=>rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n')+'\n';
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
