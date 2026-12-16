@@ -36,3 +36,5 @@ const event=T.events.find(e=>e.id==='family');let orders=new Set();for(let seed=
 console.log('Muse review regressions: all 10 professions, daily guard, loans, jobs, rumors, migration and choice ordering passed.');
 
 let river=T.newGame({seed:8});river=cmd(river,'stock');river=cmd(river,'depart');river.pending='river';river=cmd(river,'resolve',{index:3});river=cmd(river,'resolve',{index:3});assert.equal(river.riverWaits,2);assert.equal(cmd(river,'resolve',{index:3}),river);assert.ok(T.choiceOrder(river,T.events.find(e=>e.id==='river')).some(i=>!T.blocked(river,'river',i)));console.log('River repeat-wait regression passed.');
+
+let arc=T.newGame({seed:15});arc=cmd(arc,'stock');arc=cmd(arc,'depart');arc.pending='rose-goal';arc=cmd(arc,'resolve',{index:0});assert.ok(arc.flags['rose-trained']);for(let i=0;i<3;i++)arc=cmd(arc,'rest');let progress=arc.party[1].goalProgress;arc.pending='rose-followup';arc=cmd(arc,'resolve',{index:0});assert.ok(arc.party[1].goalProgress>progress);assert.ok(arc.seen.includes('rose-followup'));console.log('Companion arc follow-up regression passed.');
