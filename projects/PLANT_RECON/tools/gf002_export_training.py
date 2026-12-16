@@ -37,14 +37,7 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out,research_onl
             if research_only and (row.get("kind")!="plant" or row.get("split") not in ("train","calibration") or row.get("scientific_name") in HAZARDS|CONFLICTS):
                 failures.append("restricted row in research tranche: "+row["observation_id"]);continue
             if row.get("split") not in MINIMUM:continue
-            try:
-                if research_only and row.get("review_tier")=="ai_assisted_research":
-                    if row.get("research_only")!="yes" or row.get("specimen_review_status")!="research_observer_and_fingerprint_proxy":raise ValueError("missing research-only proxy disclosure")
-                    # Explicit scoped review; keep strict tier validator unchanged for production.
-                    require_tier(dict(row,review_tier="ai_assisted",specimen_review_status="reviewed_no_known_cross_split_overlap"))
-                else:
-                    if row.get("research_only")=="yes":raise ValueError("research-only row cannot enter full export")
-                    require_tier(row)
+            try:require_tier(row,research_only=research_only)
             except ValueError as exc:failures.append(row["observation_id"]+": "+str(exc))
             if row["kind"]=="non_target" and row["canonical_id"]=="nonliving_object":objects[row["split"]]+=1
             approved.append((manifest,row))
