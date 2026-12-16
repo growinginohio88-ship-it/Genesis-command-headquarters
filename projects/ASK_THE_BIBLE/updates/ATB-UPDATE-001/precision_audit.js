@@ -27,7 +27,7 @@
     ['righteousness',/^(?:righteousness|righteous|how to be righteous)$/,['Matthew 5:6','Romans 3:22','2 Timothy 2:22','Psalms 37:6'],['Matthew 5:6','Matthew 6:33','Matthew 5:20']],
     ['patient endurance',/^(?:patience|patient|patiently)$/,['James 1:4','Romans 12:12','Hebrews 10:36'],['Luke 21:19','Luke 8:15','Revelation 2:2']],
     ['joy',/^(?:joyful|joyfulness|how to find joy)$/,['Psalms 16:11','John 16:24','Romans 15:13'],['John 16:24','John 15:11','John 16:22']],
-    ['grace',/^(?:(?:what is (?:the )?)?meaning of grace|what (?:is|does) grace(?: mean)?|gracious)$/,['Ephesians 2:8','Titus 2:11','2 Corinthians 12:9'],['2 Corinthians 12:9','Revelation 22:21']],
+    ['grace',/^(?:(?:what is (?:the )?)?meaning of grace|what (?:is|does) grace(?: mean)?|gracious|grace)$/,['Ephesians 2:8','Titus 2:11','2 Corinthians 12:9'],['2 Corinthians 12:9','Revelation 22:21']],
     ['Job the man',/^(?:who (?:is|was) job|book of job|story of job|job in the bible)$/,['Job 1:1','Job 1:8','Job 42:10','James 5:11'],['Job 1:8','Job 2:3','Job 38:4']],
     ['Moses',/^(?:who (?:is|was) moses|story of moses)$/,['Exodus 3:10','Exodus 2:10','Deuteronomy 34:10','Hebrews 11:24'],['Exodus 3:10','Exodus 3:6']],
     ['marriage and care',/\b(?:good husband|better husband|how to love my wife)\b/,['Ephesians 5:25','Colossians 3:19','1 Peter 3:7'],['Matthew 19:6','Matthew 7:12']],
@@ -37,6 +37,8 @@
     ['faith and works',/^(?:faith without works|faith and works)$/,['James 2:17','James 2:26','James 2:18','Ephesians 2:10'],['Matthew 7:21','Matthew 7:24','John 14:15']],
     ['sadness',/^(?:i am sad|im sad|feel sad|feeling sad|sadness)$/,['Psalms 34:18','Psalms 42:11','Matthew 5:4'],['Matthew 5:4','John 14:27','John 16:22']],
     ['honesty',/^(?:how to stop lying|stop lying|how to tell the truth)$/,['Ephesians 4:25','Colossians 3:9','Proverbs 12:22'],['Matthew 5:37','John 8:32']],
+    ['mercy',/^(?:mercy|merciful)$/,['Matthew 5:7','Psalms 103:8','Micah 6:8'],['Matthew 5:7','Luke 6:36','Isaiah 54:8']],
+    ['hope',/^hope$/,['Romans 15:13','Jeremiah 29:11','Psalms 42:11'],['Jeremiah 29:11','John 14:1','Isaiah 41:10']],
     ['trust in God',/^(?:how to trust god|trust in god|learning to trust god)$/,['Proverbs 3:5','Psalms 56:3','Psalms 37:5'],['John 14:1','Matthew 6:33','Matthew 6:34']]
   );
   // Reference aliases are explicit, not fuzzy guesses. Support familiar short
@@ -118,4 +120,24 @@
     // Exact full-verse quotes before longer containing verses.
     results.sort(function(a,b){return Number(norm(b.text)===n)-Number(norm(a.text)===n);});
     return {results:results,atbType:'phrase',topic:n,known:true};
+  }
+
+  // Conservative correction for common topic words. No guessing of names,
+  // references or valid KJV words; no automatic correction of entire sentences.
+  var ATB_SPELL_WORDS=('obedience obedient obey forgiveness forgive believe belief repentance salvation prayer anxiety loneliness righteousness kindness mercy grace patience suffering healing courage wisdom jealousy marriage humility redemption temptation faithfulness addiction depression discouragement gratitude gratitude resurrection judgment strength').split(' ');
+  function precisionOneEdit(a,b){
+    if(a===b||Math.abs(a.length-b.length)>1)return false;
+    if(a.length===b.length){
+      var diff=[];for(var i=0;i<a.length;i++)if(a[i]!==b[i])diff.push(i);
+      return diff.length===1||(diff.length===2&&diff[1]===diff[0]+1&&a[diff[0]]===b[diff[1]]&&a[diff[1]]===b[diff[0]]);
+    }
+    if(a.length>b.length){var tmp=a;a=b;b=tmp;}
+    var i=0;while(i<a.length&&a[i]===b[i])i++;
+    return a.slice(i)===b.slice(i+1);
+  }
+  function precisionCorrection(q,idx){
+    var word=norm(q);
+    if(!/^[a-z]{5,24}$/.test(word)||/^["“]/.test(q.trim())||idx.postings.has(word)||ATB_SPELL_WORDS.includes(word)||QUESTION_SYNONYMS[word]||EXTRA_SYNONYMS[word])return null;
+    var matches=[...new Set(ATB_SPELL_WORDS.filter(function(x){return precisionOneEdit(word,x);}))];
+    return matches.length===1?matches[0]:null;
   }
