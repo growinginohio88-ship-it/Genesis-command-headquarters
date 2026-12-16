@@ -5,6 +5,13 @@ import json
 FAMILIES = [
     ["obey","obeys","obeyed","obeyeth","obeyest","obeying","obedient","obedience"],
     ["disobey","disobeys","disobeyed","disobeyeth","disobeying","disobedient","disobedience"],
+    ["believe","believes","believed","believeth","believest","believing","believer","believers","belief"],
+    ["forgive","forgives","forgave","forgiven","forgiveth","forgivest","forgiving","forgiveness"],
+    ["repent","repents","repented","repenteth","repenting","repentance"],
+    ["pray","prays","prayed","prayeth","prayest","praying","prayer","prayers"],
+    ["redeem","redeems","redeemed","redeemeth","redeeming","redemption","redeemer"],
+    ["die","dies","died","dieth","dying","death","dead"],
+    ["humble","humbles","humbled","humbleth","humbling","humbly","humility"],
 ]
 
 def patch_search(raw):
