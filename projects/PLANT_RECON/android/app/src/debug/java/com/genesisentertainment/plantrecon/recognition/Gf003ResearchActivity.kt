@@ -49,7 +49,7 @@ class Gf003ResearchActivity : ComponentActivity() {
                 val rgb = PhotoStore.toRgbImage(bmp, 1024)
                 val quality = ImageQualityAnalyzer().analyze(rgb)
                 if (!quality.usable) "Photo not usable for comparison. " + quality.issues.joinToString(" ") { it.advice }
-                else "Unconfirmed comparisons (not identification):\n\n" +
+                else "Identification: Unknown — no validated match.\n\nExperimental comparisons only (not identification):\n\n" +
                     current.compare(rgb).take(3).mapIndexed { i, match -> "${i+1}. ${match.name}" }.joinToString("\n") +
                     "\n\nThis model has only five species. It cannot reliably recognize unfamiliar plants or non-plants. Do not eat or handle a specimen based on these results."
             } finally { bmp.recycle() }
@@ -59,7 +59,7 @@ class Gf003ResearchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24,24,24,24) }
         val heading = TextView(this).apply { text = "Plant Recon — Private GF-003 Lab"; textSize = 22f }
-        val warning = TextView(this).apply { text = "Five-species experiment. No validated identification or safety advice."; textSize = 16f }
+        val warning = TextView(this).apply { text = "Five-species experiment. All photos remain unidentified until rejection testing passes. No safety advice."; textSize = 16f }
         val load = Button(this).apply { text = "Load research model"; setOnClickListener { chooseModel.launch(arrayOf("*/*")) } }
         photo = Button(this).apply { text = "Choose plant photo"; isEnabled = false; setOnClickListener { choosePhoto.launch(arrayOf("image/*")) } }
         output = TextView(this).apply { text = "Select the private model.tsv file to start."; textSize = 18f; setTextIsSelectable(true) }
