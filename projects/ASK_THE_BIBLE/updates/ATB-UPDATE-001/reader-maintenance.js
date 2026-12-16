@@ -74,7 +74,7 @@
     let list = sections();
     if (!list.length) return;
     const line = readingLine();
-    let current = list.find(s => s.getBoundingClientRect().bottom > line) || list.at(-1);
+    let current = list.find(s => s.getBoundingClientRect().bottom > line) || list[list.length-1];
     setPosition(current);
     const all = catalogForDb();
     const n = idx(current);
@@ -87,7 +87,7 @@
       list = sections();
       for (let i=idx(list[0])-1;i>=lo;i--) content.prepend(make(all[i]));
       list = sections();
-      for (let i=idx(list.at(-1))+1;i<=hi;i++) content.append(make(all[i]));
+      for (let i=idx(list[list.length-1])+1;i<=hi;i++) content.append(make(all[i]));
     });
   }
   function schedule() {
