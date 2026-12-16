@@ -60,4 +60,12 @@ class ReviewGateTests(unittest.TestCase):
         with self.assertRaises(SystemExit):export(self.taxa,[self.manifest],self.excluded,self.proof,self.tranche,output)
         self.assertFalse((output/"training.csv").exists())
         self.assertFalse(json.loads((output/"handoff.json").read_text())["ready_for_gf003"])
+    def test_research_undercoverage_fails_closed(self):
+        write(self.manifest,[self.row],PHOTO_FIELDS)
+        output=self.root/"research"
+        with self.assertRaises(SystemExit):export(self.taxa,[self.manifest],self.excluded,self.proof,self.tranche,output,research_only=True)
+        self.assertFalse((output/"research_training.csv").exists())
+        decision=json.loads((output/"handoff.json").read_text())
+        self.assertFalse(decision["ready_for_gf003_research"])
+        self.assertFalse(decision["ready_for_gf003"])
 if __name__=="__main__":unittest.main()
