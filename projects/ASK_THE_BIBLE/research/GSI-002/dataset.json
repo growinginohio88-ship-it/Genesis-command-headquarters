@@ -1,0 +1,1175 @@
+{
+  "version": 2,
+  "provenance": "Hand-authored synthetic data. Previous test used for development only; new same-author holdout is not independent.",
+  "topics": [
+    {
+      "id": "grief",
+      "refs": [
+        "Psalms 34:18",
+        "Matthew 5:4",
+        "John 11:25",
+        "Revelation 21:4"
+      ],
+      "train": [
+        "I miss my father",
+        "mourning a loved one",
+        "my mother passed away",
+        "coping with death of my spouse",
+        "grieving my brother",
+        "sad since the funeral",
+        "lost someone close to me",
+        "bereavement after a death",
+        "my grandmother died",
+        "mourning after a burial",
+        "bereaved after losing a relative",
+        "coping with a death",
+        "missing a deceased friend",
+        "sadness after a loved one passed away"
+      ],
+      "evaluate": [
+        "Since my aunt's burial I miss her terribly",
+        "How can I cope with the passing of my companion?"
+      ],
+      "development": [
+        "I cannot get over losing my grandmother",
+        "my heart aches since my friend died",
+        "mourning after a family funeral"
+      ]
+    },
+    {
+      "id": "loneliness",
+      "refs": [
+        "Hebrews 13:5",
+        "Psalms 25:16",
+        "John 14:18"
+      ],
+      "train": [
+        "I feel all alone",
+        "nobody understands me",
+        "I have no friends",
+        "isolated from everyone",
+        "no one to talk to",
+        "feeling lonely at home",
+        "everyone has abandoned me",
+        "I feel left out",
+        "isolated in a crowd",
+        "no one to confide in",
+        "excluded by everyone",
+        "I lack companionship",
+        "feeling disconnected from others",
+        "nobody visits me"
+      ],
+      "evaluate": [
+        "Nobody checks on me anymore and I feel isolated",
+        "I wish I had a companion to share my days with"
+      ],
+      "development": [
+        "I am surrounded by people but feel lonely",
+        "I have nobody to confide in",
+        "always excluded from the group"
+      ]
+    },
+    {
+      "id": "anxiety",
+      "refs": [
+        "Philippians 4:6",
+        "1 Peter 5:7",
+        "Matthew 6:34",
+        "John 14:27"
+      ],
+      "train": [
+        "I keep worrying",
+        "anxiety about tomorrow",
+        "panic and dread",
+        "my mind will not stop worrying",
+        "afraid of what may happen",
+        "nervous about the future",
+        "overthinking everything",
+        "I cannot find peace of mind",
+        "constant racing thoughts",
+        "I am anxious all day",
+        "worry over uncertainty",
+        "things beyond my control frighten me",
+        "I dread the coming days",
+        "calm my anxious mind"
+      ],
+      "evaluate": [
+        "My mind imagines everything that could go wrong",
+        "What helps with relentless worry?"
+      ],
+      "development": [
+        "my thoughts race with worry at night",
+        "I am anxious over things I cannot control",
+        "dreading what tomorrow will bring"
+      ]
+    },
+    {
+      "id": "discouragement",
+      "refs": [
+        "Galatians 6:9",
+        "Isaiah 40:31",
+        "2 Corinthians 4:16"
+      ],
+      "train": [
+        "I want to give up",
+        "nothing seems to work",
+        "feeling defeated",
+        "I keep failing",
+        "I am losing hope",
+        "discouraged by setbacks",
+        "cannot keep trying",
+        "too weary to carry on",
+        "I am worn out from trying",
+        "repeated setbacks",
+        "I feel like a failure",
+        "nothing I do succeeds",
+        "losing motivation",
+        "I am tired of starting over"
+      ],
+      "evaluate": [
+        "After unsuccessful attempts I feel beaten down",
+        "I am losing energy to persevere"
+      ],
+      "development": [
+        "I have lost the will to keep trying",
+        "every effort ends in failure",
+        "I am tired of trying again"
+      ]
+    },
+    {
+      "id": "self_worth",
+      "refs": [
+        "Psalms 139:14",
+        "Matthew 10:31",
+        "Romans 8:39"
+      ],
+      "train": [
+        "I feel worthless",
+        "I am not good enough",
+        "I hate myself",
+        "I do not matter",
+        "feeling useless",
+        "I am a nobody",
+        "I have no value",
+        "nobody would want me",
+        "I feel insignificant",
+        "low self esteem",
+        "I am unworthy of love",
+        "I feel inadequate",
+        "I feel unwanted and unimportant",
+        "do I matter to God"
+      ],
+      "evaluate": [
+        "I feel unlovable compared with other people",
+        "Does my existence have any worth?"
+      ],
+      "development": [
+        "I feel like a worthless person",
+        "I am never good enough for anyone",
+        "do I have any value as a person"
+      ]
+    },
+    {
+      "id": "forgiveness",
+      "refs": [
+        "Ephesians 4:32",
+        "Matthew 6:14",
+        "Colossians 3:13"
+      ],
+      "train": [
+        "how can I forgive someone",
+        "letting go of resentment",
+        "holding a grudge",
+        "someone hurt me and I cannot forgive",
+        "I want revenge",
+        "forgive my enemy",
+        "how to release bitterness",
+        "forgiving others who wronged me",
+        "I cannot let go of a grudge",
+        "resent someone who hurt me",
+        "forgive a betrayal",
+        "pardon someone who wronged me",
+        "stop being bitter toward them",
+        "letting go of hatred"
+      ],
+      "evaluate": [
+        "I am still bitter toward the person who offended me",
+        "How can I stop seeking payback for what they did?"
+      ],
+      "development": [
+        "how do I stop holding a grudge",
+        "I resent the person who hurt me",
+        "can I forgive a betrayal"
+      ]
+    },
+    {
+      "id": "guilt",
+      "refs": [
+        "1 John 1:9",
+        "Romans 8:1",
+        "Psalms 103:12"
+      ],
+      "train": [
+        "I feel guilty about my sin",
+        "I cannot forgive myself",
+        "ashamed of my past",
+        "can God forgive my mistakes",
+        "I regret what I did",
+        "I feel condemned",
+        "I have done terrible things",
+        "confessing my sins",
+        "ashamed of my mistakes",
+        "remorse over wrongdoing",
+        "does God pardon my sins",
+        "regret my sinful choices",
+        "I need forgiveness for my actions",
+        "confess my wrongdoing"
+      ],
+      "evaluate": [
+        "The things I did years ago still make me ashamed",
+        "Can the Lord pardon the wrongs I committed?"
+      ],
+      "development": [
+        "I carry guilt for my old mistakes",
+        "I am ashamed of what I did years ago",
+        "will God forgive me after I sinned"
+      ]
+    },
+    {
+      "id": "guidance",
+      "refs": [
+        "Proverbs 3:5",
+        "Proverbs 3:6",
+        "James 1:5",
+        "Psalms 119:105"
+      ],
+      "train": [
+        "I need direction",
+        "which path should I take",
+        "I have a difficult decision",
+        "help me choose wisely",
+        "I need guidance",
+        "I do not know what to do",
+        "seeking wisdom for a choice",
+        "making an important decision",
+        "wisdom to make a choice",
+        "uncertain which option to choose",
+        "at a crossroads",
+        "seeking counsel for my next step",
+        "I cannot decide which way to go",
+        "a hard decision"
+      ],
+      "evaluate": [
+        "Several options and I cannot choose",
+        "What helps when deciding my next step?"
+      ],
+      "development": [
+        "I need wisdom to choose between two paths",
+        "I am unsure which decision to make",
+        "how do I know the right direction"
+      ]
+    },
+    {
+      "id": "purpose",
+      "refs": [
+        "Ephesians 2:10",
+        "Ecclesiastes 12:13",
+        "Matthew 22:37"
+      ],
+      "train": [
+        "what is my purpose",
+        "why am I here",
+        "what is the meaning of life",
+        "my life has no direction or meaning",
+        "what was I created for",
+        "what is God's purpose for me",
+        "I want my life to matter",
+        "how to live a meaningful life",
+        "what am I meant to do",
+        "why did God make me",
+        "meaning of my existence",
+        "discover my calling",
+        "what should I live for",
+        "seeking a meaningful life"
+      ],
+      "evaluate": [
+        "I want to discover the calling God has for my life",
+        "Why was I created?"
+      ],
+      "development": [
+        "I wonder what I was born to do",
+        "does my life have a purpose",
+        "what gives life meaning"
+      ]
+    },
+    {
+      "id": "obedience",
+      "refs": [
+        "John 14:15",
+        "James 1:22",
+        "1 Samuel 15:22"
+      ],
+      "train": [
+        "obey the Lord",
+        "following God's commands",
+        "doing what God asks",
+        "obedient to God",
+        "keeping the commandments",
+        "how to submit to God's will",
+        "living by God's word",
+        "obedience to scripture",
+        "carry out the Lord's instructions",
+        "do God's will",
+        "follow the teachings of scripture",
+        "live according to commandments",
+        "obeying even when difficult",
+        "submit to the Lord's commands"
+      ],
+      "evaluate": [
+        "How can I put God's instructions into practice?",
+        "I want my actions to follow the Bible"
+      ],
+      "development": [
+        "how do I follow the commandments",
+        "I want to obey God even when it is hard",
+        "doing the will of the Lord"
+      ]
+    },
+    {
+      "id": "temptation",
+      "refs": [
+        "1 Corinthians 10:13",
+        "James 4:7",
+        "Matthew 26:41"
+      ],
+      "train": [
+        "resist temptation",
+        "I keep falling into sin",
+        "struggling with a bad habit",
+        "tempted to do wrong",
+        "how to overcome temptation",
+        "fighting sinful desires",
+        "I keep giving in to temptation",
+        "breaking a sinful habit",
+        "resisting sinful urges",
+        "avoid returning to sin",
+        "overcoming temptation",
+        "fighting evil desires",
+        "drawn toward wrongdoing",
+        "breaking sinful habits"
+      ],
+      "evaluate": [
+        "I know it is sinful but feel drawn to it",
+        "How do I overcome the desire to do wrong?"
+      ],
+      "development": [
+        "I struggle to resist sinful urges",
+        "how can I avoid falling into temptation again",
+        "I keep being tempted to sin"
+      ]
+    },
+    {
+      "id": "parenting",
+      "refs": [
+        "Ephesians 6:4",
+        "Proverbs 22:6",
+        "Colossians 3:21"
+      ],
+      "train": [
+        "how to raise my children",
+        "be a better parent",
+        "raising kids with faith",
+        "disciplining my child",
+        "how to teach my son",
+        "being a good mother",
+        "being a good father",
+        "parental responsibility",
+        "bring up children wisely",
+        "responsible dad",
+        "guiding my kids",
+        "teach my daughter",
+        "correct a child with love",
+        "loving mothers and fathers"
+      ],
+      "evaluate": [
+        "How can I guide my daughter as she grows?",
+        "I want to discipline my kids without provoking them"
+      ],
+      "development": [
+        "how should I bring up my kids",
+        "I want to be a patient dad to my children",
+        "teaching my daughter good values"
+      ]
+    },
+    {
+      "id": "marriage",
+      "refs": [
+        "Ephesians 5:25",
+        "Colossians 3:19",
+        "Matthew 19:6"
+      ],
+      "train": [
+        "love my wife",
+        "be a better husband",
+        "strengthen my marriage",
+        "caring for my spouse",
+        "marital problems",
+        "how should husbands treat wives",
+        "being a loving wife",
+        "keeping marriage strong",
+        "cherish my spouse",
+        "loving my husband well",
+        "healthy marriage",
+        "faithful wife",
+        "honor my wife",
+        "respect my spouse"
+      ],
+      "evaluate": [
+        "How can I honor and cherish my husband?",
+        "How can a married couple grow closer?"
+      ],
+      "development": [
+        "how can I care for my wife better",
+        "my spouse and I need to strengthen our marriage",
+        "how should a husband love his wife"
+      ]
+    },
+    {
+      "id": "conflict",
+      "refs": [
+        "Romans 12:18",
+        "Proverbs 15:1",
+        "Matthew 5:9"
+      ],
+      "train": [
+        "always arguing with family",
+        "fighting with my brother",
+        "make peace with others",
+        "how to stop arguments",
+        "resolve a disagreement",
+        "family conflict",
+        "quarreling with my relatives",
+        "how to be a peacemaker",
+        "settle disputes peacefully",
+        "constant quarrels",
+        "getting along with relatives",
+        "making amends after arguments",
+        "resolve disagreements",
+        "reconciling after a feud"
+      ],
+      "evaluate": [
+        "My relatives keep quarreling",
+        "How can I make things right after a heated dispute?"
+      ],
+      "development": [
+        "we constantly argue at home",
+        "I need to settle a disagreement peacefully",
+        "how do I make peace after a quarrel"
+      ]
+    },
+    {
+      "id": "money_worries",
+      "refs": [
+        "Matthew 6:31",
+        "Matthew 6:33",
+        "Philippians 4:19"
+      ],
+      "train": [
+        "cannot pay my bills",
+        "financial hardship",
+        "money problems",
+        "I have no money for food",
+        "worried about debt",
+        "struggling to afford rent",
+        "financial stress",
+        "how to manage money troubles",
+        "struggling to make ends meet",
+        "cannot afford groceries",
+        "unpaid bills and rent",
+        "in debt",
+        "short on money",
+        "financial obligations"
+      ],
+      "evaluate": [
+        "Our income does not cover basic expenses",
+        "Overdue payments and cannot buy necessities"
+      ],
+      "development": [
+        "we cannot afford our groceries",
+        "I am drowning in debt and bills",
+        "I worry about paying the rent"
+      ]
+    },
+    {
+      "id": "work_loss",
+      "refs": [
+        "Matthew 6:33",
+        "Philippians 4:19",
+        "Psalms 37:25"
+      ],
+      "train": [
+        "I lost my job",
+        "laid off at work",
+        "unemployment",
+        "I am out of work",
+        "cannot find employment",
+        "fired from my job",
+        "looking for a new job",
+        "job loss and uncertainty",
+        "employer let me go",
+        "dismissed from work",
+        "lost employment",
+        "job hunting after layoff",
+        "position eliminated",
+        "unemployed looking for work"
+      ],
+      "evaluate": [
+        "My position was cut and I need employment",
+        "How do I cope with losing my livelihood?"
+      ],
+      "development": [
+        "I was let go from my workplace",
+        "searching for employment after being fired",
+        "I have been laid off and need work"
+      ]
+    },
+    {
+      "id": "patience",
+      "refs": [
+        "James 1:4",
+        "Romans 12:12",
+        "Galatians 5:22"
+      ],
+      "train": [
+        "I am impatient",
+        "learning to wait patiently",
+        "losing my patience",
+        "I want things immediately",
+        "how to be patient with others",
+        "patience in hard times",
+        "I get frustrated when waiting",
+        "waiting without complaining",
+        "frustrated by delays",
+        "hate having to wait",
+        "less impatient",
+        "waiting without anger",
+        "irritated when things are slow",
+        "learning to endure"
+      ],
+      "evaluate": [
+        "Long delays make me irritated",
+        "I want to wait without complaining"
+      ],
+      "development": [
+        "I get annoyed when things take too long",
+        "I need to learn patience while waiting",
+        "how do I become less impatient"
+      ]
+    },
+    {
+      "id": "courage",
+      "refs": [
+        "Joshua 1:9",
+        "Isaiah 41:10",
+        "2 Timothy 1:7"
+      ],
+      "train": [
+        "I need courage",
+        "afraid to stand up",
+        "scared to speak out",
+        "fear of taking a risk",
+        "I want to be brave",
+        "courage to do what is right",
+        "afraid of facing a challenge",
+        "need boldness",
+        "bravery to face danger",
+        "bold when frightened",
+        "stand up for right",
+        "scared to face challenge",
+        "confront fear",
+        "brave under pressure"
+      ],
+      "evaluate": [
+        "I need boldness to speak up despite fear",
+        "How do I face a scary situation bravely?"
+      ],
+      "development": [
+        "how can I be brave when afraid",
+        "I am scared to stand up for what is right",
+        "give me courage to face a difficult challenge"
+      ]
+    },
+    {
+      "id": "sleep",
+      "refs": [
+        "Psalms 4:8",
+        "Proverbs 3:24",
+        "Psalms 127:2"
+      ],
+      "train": [
+        "I cannot sleep",
+        "insomnia",
+        "trouble falling asleep",
+        "sleepless nights",
+        "awake all night",
+        "restless in bed",
+        "how to sleep peacefully",
+        "I keep waking up at night",
+        "lie in bed unable to sleep",
+        "cannot fall asleep",
+        "wake repeatedly at night",
+        "restless sleep",
+        "lying awake until morning",
+        "peaceful night's rest"
+      ],
+      "evaluate": [
+        "Every evening I spend hours trying to fall asleep",
+        "I want to rest without waking constantly"
+      ],
+      "development": [
+        "I lie awake for hours in bed",
+        "I struggle to fall asleep every night",
+        "I need peaceful sleep"
+      ]
+    },
+    {
+      "id": "kindness",
+      "refs": [
+        "Ephesians 4:32",
+        "Colossians 3:12",
+        "Luke 6:35"
+      ],
+      "train": [
+        "how to be kind",
+        "show compassion",
+        "treat others gently",
+        "be more considerate",
+        "helping people in need",
+        "being tenderhearted",
+        "showing kindness to strangers",
+        "how to be caring",
+        "treat people compassionately",
+        "gentle to those in need",
+        "show a stranger kindness",
+        "caring considerate attitude",
+        "help a neighbor",
+        "tender toward others"
+      ],
+      "evaluate": [
+        "I want to become more compassionate toward strangers",
+        "How can I be considerate toward suffering people?"
+      ],
+      "development": [
+        "how do I show compassion to others",
+        "I want to treat people with kindness",
+        "being gentle toward someone in need"
+      ]
+    },
+    {
+      "id": "hope",
+      "refs": [
+        "Romans 15:13",
+        "Psalms 42:11",
+        "Jeremiah 29:11"
+      ],
+      "train": [
+        "hope for the future",
+        "finding hope in God",
+        "hope in difficult times",
+        "hope when life is hard",
+        "trust that tomorrow can be better",
+        "where can I find hope",
+        "hope for a better future",
+        "I need hope from scripture",
+        "renewed hope after hardship",
+        "hopeful in bleak times",
+        "hope amid suffering",
+        "hope for brighter tomorrow",
+        "things seem hopeless",
+        "where to turn for hope"
+      ],
+      "evaluate": [
+        "I need a reason to look forward to the days ahead",
+        "How can I stay hopeful in bleak circumstances?"
+      ],
+      "development": [
+        "where do I turn for hope in hardship",
+        "I want to have hope again",
+        "what does scripture teach about hope"
+      ]
+    },
+    {
+      "id": "trust",
+      "refs": [
+        "Proverbs 3:5",
+        "Psalms 56:3",
+        "John 14:1"
+      ],
+      "train": [
+        "trust in God",
+        "how to trust the Lord",
+        "rely on God",
+        "put my faith in God",
+        "trusting God's plan",
+        "learning to surrender to God",
+        "depend on the Lord",
+        "God is in control",
+        "confidence in God",
+        "rely on the Lord",
+        "trust God's wisdom",
+        "depend on God instead of myself",
+        "believe the Lord will guide me",
+        "trusting God with my future"
+      ],
+      "evaluate": [
+        "I want to rely on the Lord rather than my own understanding",
+        "How can I place my confidence in God?"
+      ],
+      "development": [
+        "I struggle to put my trust in the Lord",
+        "how can I depend on God instead of myself",
+        "I need to trust God's plan"
+      ]
+    },
+    {
+      "id": "bullying",
+      "refs": [
+        "Matthew 5:44",
+        "Romans 12:17",
+        "Psalms 56:3"
+      ],
+      "train": [
+        "being bullied at school",
+        "people mock me",
+        "I am picked on",
+        "being mistreated by classmates",
+        "someone keeps insulting me",
+        "bullies call me names",
+        "being ridiculed",
+        "people are cruel to me",
+        "classmates ridicule me",
+        "teased at school",
+        "repeatedly humiliated",
+        "someone makes fun of me",
+        "harassed by a bully",
+        "kids taunt me"
+      ],
+      "evaluate": [
+        "Other pupils humiliate me in front of everyone",
+        "A bully constantly taunts me at school"
+      ],
+      "development": [
+        "my classmates make fun of me every day",
+        "people keep mocking and insulting me",
+        "I get picked on at school"
+      ]
+    },
+    {
+      "id": "prayer",
+      "refs": [
+        "Matthew 6:9",
+        "Philippians 4:6",
+        "Luke 18:1"
+      ],
+      "train": [
+        "how should I pray",
+        "learning to pray",
+        "talking to God in prayer",
+        "what is prayer",
+        "how to pray to the Lord",
+        "I want a stronger prayer life",
+        "God has not answered my prayers",
+        "praying every day",
+        "talk with God",
+        "daily prayer habit",
+        "pray more often",
+        "start a prayer",
+        "unanswered prayers",
+        "speak to the Lord through prayer"
+      ],
+      "evaluate": [
+        "I want a regular habit of communicating with the Lord",
+        "How do I begin talking to God each morning?"
+      ],
+      "development": [
+        "how can I learn to pray regularly",
+        "I struggle with my prayer life",
+        "how do I speak to God in prayer"
+      ]
+    },
+    {
+      "id": "anger",
+      "refs": [
+        "James 1:19",
+        "Ephesians 4:26",
+        "Proverbs 16:32"
+      ],
+      "train": [
+        "lose my temper",
+        "control anger",
+        "get furious easily",
+        "struggling with rage",
+        "snap at people",
+        "quick to wrath",
+        "stop shouting",
+        "calm my temper"
+      ],
+      "development": [],
+      "evaluate": [
+        "Small irritations make me explode with rage",
+        "How can I manage anger without lashing out?"
+      ]
+    },
+    {
+      "id": "jealousy",
+      "refs": [
+        "James 3:16",
+        "Proverbs 14:30",
+        "Galatians 5:26"
+      ],
+      "train": [
+        "envy other people",
+        "jealous of neighbor",
+        "covet possessions",
+        "resent someone else's success",
+        "envious of friend",
+        "compare what I own",
+        "jealous of achievements",
+        "want what others have"
+      ],
+      "development": [],
+      "evaluate": [
+        "Other people's achievements make me envious",
+        "How do I stop coveting my neighbor's belongings?"
+      ]
+    },
+    {
+      "id": "gratitude",
+      "refs": [
+        "1 Thessalonians 5:18",
+        "Psalms 100:4",
+        "Colossians 3:15"
+      ],
+      "train": [
+        "be thankful",
+        "thank God",
+        "living with gratitude",
+        "count blessings",
+        "grateful every day",
+        "thanksgiving",
+        "appreciate God's gifts",
+        "thankful heart"
+      ],
+      "development": [],
+      "evaluate": [
+        "I want to appreciate what I have been given",
+        "How do I cultivate a thankful attitude?"
+      ]
+    },
+    {
+      "id": "humility",
+      "refs": [
+        "Philippians 2:3",
+        "James 4:10",
+        "Proverbs 16:18"
+      ],
+      "train": [
+        "be humble",
+        "struggle with pride",
+        "arrogant",
+        "think I am better",
+        "put others first",
+        "stop boasting",
+        "too proud",
+        "less conceited"
+      ],
+      "development": [],
+      "evaluate": [
+        "I boast and think too highly of myself",
+        "How can I overcome arrogance?"
+      ]
+    },
+    {
+      "id": "honesty",
+      "refs": [
+        "Ephesians 4:25",
+        "Proverbs 12:22",
+        "Colossians 3:9"
+      ],
+      "train": [
+        "stop lying",
+        "tell lies",
+        "be truthful",
+        "be honest",
+        "deceive people",
+        "dishonest behavior",
+        "hide truth",
+        "person of integrity"
+      ],
+      "development": [],
+      "evaluate": [
+        "I have a habit of dishonesty",
+        "I want to quit deceiving loved ones"
+      ]
+    },
+    {
+      "id": "generosity",
+      "refs": [
+        "2 Corinthians 9:7",
+        "Acts 20:35",
+        "Proverbs 19:17"
+      ],
+      "train": [
+        "give to others",
+        "be generous",
+        "share with poor",
+        "help needy financially",
+        "cheerful giver",
+        "charitable giving",
+        "donate to people in need",
+        "share possessions"
+      ],
+      "development": [],
+      "evaluate": [
+        "I want to share resources with families who lack them",
+        "How can I be less stingy?"
+      ]
+    },
+    {
+      "id": "illness",
+      "refs": [
+        "James 5:14",
+        "Psalms 41:3",
+        "2 Corinthians 12:9"
+      ],
+      "train": [
+        "sick and need comfort",
+        "serious disease",
+        "poor health",
+        "chronic illness",
+        "medical treatment",
+        "physical pain",
+        "loved one unwell",
+        "someone in hospital"
+      ],
+      "development": [],
+      "evaluate": [
+        "What verses comfort a person with chronic pain?",
+        "My relative is seriously ill"
+      ]
+    },
+    {
+      "id": "repentance",
+      "refs": [
+        "Acts 3:19",
+        "Luke 13:3",
+        "2 Corinthians 7:10"
+      ],
+      "train": [
+        "how to repent",
+        "turn away from sin",
+        "change sinful ways",
+        "repent sincerely",
+        "meaning of repentance",
+        "turn back to God",
+        "change my conduct",
+        "godly sorrow"
+      ],
+      "development": [],
+      "evaluate": [
+        "How do I genuinely turn from my former sinful life?",
+        "I want to change my ways and return to the Lord"
+      ]
+    },
+    {
+      "id": "salvation",
+      "refs": [
+        "John 3:16",
+        "Romans 10:9",
+        "Ephesians 2:8"
+      ],
+      "train": [
+        "how to be saved",
+        "what is salvation",
+        "eternal life through Christ",
+        "receive salvation",
+        "saved by faith",
+        "become a Christian",
+        "gift of eternal life",
+        "everlasting life"
+      ],
+      "development": [],
+      "evaluate": [
+        "How does someone receive eternal life through Jesus?",
+        "What does Scripture teach about salvation by faith?"
+      ]
+    },
+    {
+      "id": "faith",
+      "refs": [
+        "Hebrews 11:1",
+        "Romans 10:17",
+        "Mark 9:24"
+      ],
+      "train": [
+        "strengthen faith",
+        "struggle to believe",
+        "what is faith",
+        "faith in Jesus",
+        "weak faith",
+        "doubts about believing",
+        "unbelief",
+        "believing without seeing"
+      ],
+      "development": [],
+      "evaluate": [
+        "I believe but struggle with unbelief",
+        "How can faith grow when I doubt?"
+      ]
+    },
+    {
+      "id": "wisdom",
+      "refs": [
+        "James 1:5",
+        "Proverbs 9:10",
+        "Proverbs 4:7"
+      ],
+      "train": [
+        "gain wisdom",
+        "biblical wisdom",
+        "become wise",
+        "seek understanding",
+        "true wisdom",
+        "discernment",
+        "spiritual wisdom",
+        "wise living"
+      ],
+      "development": [],
+      "evaluate": [
+        "How can I grow in spiritual understanding?",
+        "I want wisdom rather than mere knowledge"
+      ]
+    },
+    {
+      "id": "peace",
+      "refs": [
+        "John 14:27",
+        "Philippians 4:7",
+        "Isaiah 26:3"
+      ],
+      "train": [
+        "inner peace",
+        "peace in my heart",
+        "spiritual peace",
+        "peace from God",
+        "calm spirit",
+        "peace of Christ",
+        "tranquility",
+        "peaceful heart"
+      ],
+      "development": [],
+      "evaluate": [
+        "I long for inner tranquility",
+        "How do I experience spiritual calm?"
+      ]
+    }
+  ],
+  "negative": [
+    "what kind of tree is a sycamore",
+    "is it raining tomorrow",
+    "show Matthew chapter five",
+    "what does firmament mean",
+    "what fish did Peter catch",
+    "who wrote Acts",
+    "where was Nineveh",
+    "repair my car engine",
+    "population of Rome",
+    "newest Android version",
+    "list sons of Jacob",
+    "when was temple destroyed",
+    "calculate interest on a loan",
+    "when is Christmas",
+    "meaning of talents in Matthew",
+    "ancient Israel bread",
+    "battery percentage",
+    "Romans 8:28",
+    "Ps 23",
+    "\"Jesus wept\"",
+    "what did Jesus say about mercy",
+    "what did the Holy Ghost say",
+    "how many chapters in Genesis",
+    "who was Job",
+    "where is Mount Sinai",
+    "ark of covenant",
+    "Hebrew word for peace",
+    "bus ticket price",
+    "temperature outside",
+    "I want to end my life"
+  ],
+  "negativeTrain": [
+    "weather forecast",
+    "fix a broken phone",
+    "where did Moses live",
+    "who was King Saul",
+    "read John chapter three",
+    "show Psalm chapter twenty three",
+    "what species of fish is this",
+    "cook dinner",
+    "football league table",
+    "price of a car",
+    "translate this sentence",
+    "how many apostles were there",
+    "list kings of Israel",
+    "what is a shekel",
+    "geography of Galilee",
+    "when did the flood happen",
+    "who was Job's wife",
+    "name of a Bible book",
+    "what kind of animal is a camel",
+    "what is the time",
+    "install an app",
+    "where is my package",
+    "history of Egypt",
+    "give me a recipe",
+    "photosynthesis",
+    "what did disciples eat",
+    "what does thou mean",
+    "name twelve tribes",
+    "show Exodus chapter two",
+    "calculate tax",
+    "reset password",
+    "weather is cold"
+  ],
+  "negativeDevelopment": [
+    "John 3:16",
+    "1 Corinthians 13:4-8",
+    "who is Job",
+    "who was Moses",
+    "Jesus wept",
+    "what did God say about Jesus",
+    "what did Jesus say about God",
+    "the genealogy of David",
+    "how old was Noah",
+    "what is a cubit",
+    "what kind of fish did they catch",
+    "how do I update my phone",
+    "what is the weather",
+    "football results",
+    "xyzqzx",
+    "the quick brown fox",
+    "how many books in the Bible",
+    "where is Bethlehem",
+    "who wrote Romans",
+    "show Genesis chapter 1",
+    "what did the angel of the Lord say",
+    "Bible verses about animals",
+    "what is the capital of France",
+    "what does the word begat mean",
+    "where did Paul travel",
+    "help me repair a tire",
+    "what does the Bible say about a mustard seed",
+    "how tall was Goliath",
+    "tell me the story of Abraham",
+    "what does God say about the Sabbath"
+  ]
+}
