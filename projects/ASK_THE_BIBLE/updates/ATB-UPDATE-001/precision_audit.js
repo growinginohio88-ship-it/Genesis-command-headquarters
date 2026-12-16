@@ -27,7 +27,7 @@
     ['righteousness',/^(?:righteousness|righteous|how to be righteous)$/,['Matthew 5:6','Romans 3:22','2 Timothy 2:22','Psalms 37:6'],['Matthew 5:6','Matthew 6:33','Matthew 5:20']],
     ['patient endurance',/^(?:patience|patient|patiently)$/,['James 1:4','Romans 12:12','Hebrews 10:36'],['Luke 21:19','Luke 8:15','Revelation 2:2']],
     ['joy',/^(?:joyful|joyfulness|how to find joy)$/,['Psalms 16:11','John 16:24','Romans 15:13'],['John 16:24','John 15:11','John 16:22']],
-    ['grace',/^(?:meaning of grace|what (?:is|does) grace(?: mean)?|gracious)$/,['Ephesians 2:8','Titus 2:11','2 Corinthians 12:9'],['2 Corinthians 12:9','Revelation 22:21']],
+    ['grace',/^(?:(?:what is (?:the )?)?meaning of grace|what (?:is|does) grace(?: mean)?|gracious)$/,['Ephesians 2:8','Titus 2:11','2 Corinthians 12:9'],['2 Corinthians 12:9','Revelation 22:21']],
     ['Job the man',/^(?:who (?:is|was) job|book of job|story of job|job in the bible)$/,['Job 1:1','Job 1:8','Job 42:10','James 5:11'],['Job 1:8','Job 2:3','Job 38:4']],
     ['Moses',/^(?:who (?:is|was) moses|story of moses)$/,['Exodus 3:10','Exodus 2:10','Deuteronomy 34:10','Hebrews 11:24'],['Exodus 3:10','Exodus 3:6']],
     ['marriage and care',/\b(?:good husband|better husband|how to love my wife)\b/,['Ephesians 5:25','Colossians 3:19','1 Peter 3:7'],['Matthew 19:6','Matthew 7:12']],
