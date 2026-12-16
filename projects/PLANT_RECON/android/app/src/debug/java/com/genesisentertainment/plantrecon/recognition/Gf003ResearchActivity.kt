@@ -1,0 +1,72 @@
+package com.genesisentertainment.plantrecon.recognition
+
+import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import com.genesisentertainment.botanical.evidence.ImageQualityAnalyzer
+import com.genesisentertainment.botanical.recognition.Gf003ResearchModel
+import com.genesisentertainment.plantrecon.platform.PhotoStore
+
+/** Private debug-only comparison lab. No confirmed identification, journal, or safety claims. */
+class Gf003ResearchActivity : ComponentActivity() {
+    private var model: Gf003ResearchModel? = null
+    private lateinit var output: TextView
+    private lateinit var photo: Button
+    private val chooseModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        model = null
+        photo.isEnabled = false
+        runCatching {
+            val bytes = requireNotNull(contentResolver.openInputStream(uri)).use { stream ->
+                val result = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                while (true) {
+                    val n = stream.read(buffer)
+                    if (n < 0) break
+                    require(result.size() + n <= 1_000_000) { "Model too large" }
+                    result.write(buffer, 0, n)
+                }
+                result.toByteArray()
+            }
+            Gf003ResearchModel.parse(bytes, MODEL_SHA)
+        }.onSuccess {
+            model = it
+            photo.isEnabled = true
+            output.text = "Research model loaded. Select a plant photo."
+        }.onFailure { output.text = "Model rejected. Select the original GF-003 model.tsv file." }
+    }
+    private val choosePhoto = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val current = model ?: return@registerForActivityResult
+        output.text = "Comparing locally..."
+        runCatching {
+            val bmp = requireNotNull(PhotoStore(this).decodeUri(uri, 1024))
+            try {
+                val rgb = PhotoStore.toRgbImage(bmp, 1024)
+                val quality = ImageQualityAnalyzer().analyze(rgb)
+                if (!quality.usable) "Photo not usable for comparison. " + quality.issues.joinToString(" ") { it.advice }
+                else "Unconfirmed comparisons (not identification):\n\n" +
+                    current.compare(rgb).take(3).mapIndexed { i, match -> "${i+1}. ${match.name}" }.joinToString("\n") +
+                    "\n\nThis model has only five species. It cannot reliably recognize unfamiliar plants or non-plants. Do not eat or handle a specimen based on these results."
+            } finally { bmp.recycle() }
+        }.onSuccess { output.text = it }.onFailure { output.text = "Photo comparison failed. Try a different image." }
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24,24,24,24) }
+        val heading = TextView(this).apply { text = "Plant Recon — Private GF-003 Lab"; textSize = 22f }
+        val warning = TextView(this).apply { text = "Five-species experiment. No validated identification or safety advice."; textSize = 16f }
+        val load = Button(this).apply { text = "Load research model"; setOnClickListener { chooseModel.launch(arrayOf("*/*")) } }
+        photo = Button(this).apply { text = "Choose plant photo"; isEnabled = false; setOnClickListener { choosePhoto.launch(arrayOf("image/*")) } }
+        output = TextView(this).apply { text = "Select the private model.tsv file to start."; textSize = 18f; setTextIsSelectable(true) }
+        listOf(heading,warning,load,photo,output).forEach { body.addView(it) }
+        setContentView(ScrollView(this).apply { addView(body) })
+    }
+    companion object {
+        private const val MODEL_SHA = "85a60997444fd3ec23ef020a7de43837c26222ef914b85dab46ffeb66763ce9e"
+    }
+}
