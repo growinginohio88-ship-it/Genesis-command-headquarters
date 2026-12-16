@@ -5,11 +5,12 @@ import argparse,csv,hashlib,json,pathlib,shutil,sys
 from collections import Counter
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from gf002_audit_review import audit,read,write,MINIMUM
+from gf002_review_tier import EVIDENCE_FIELDS
 TARGET_TAXA=100
 NEGATIVE_MINIMUM={"train":140,"calibration":30,"test":30}
 OBJECT_MINIMUM={"train":30,"calibration":10,"test":10}
 FIELDS=("observation_id","observer_group","path","sha256","scientific_name","kind","split","license","attribution","source","review",
-    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash")
+    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash","review_tier")+EVIDENCE_FIELDS
 def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
     if out.exists():raise ValueError("export directory must be new")
     out.mkdir(parents=True)
@@ -29,14 +30,12 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out):
     if report["target_taxa"]!=TARGET_TAXA or report["ready_taxa"]!=TARGET_TAXA:failures.append("100 reviewed target taxa with all 50/10/10 split minima required")
     if not report["pilot_near_duplicate_audit_available"] or not report["pilot_observer_audit_available"]:failures.append("independent pilot audit unavailable")
     objects=Counter();approved=[]
-    from gf002_apply_review import HAZARDS
+    from gf002_review_tier import require_tier,EVIDENCE_FIELDS
     for manifest in manifests:
         for row in read(manifest):
             if row.get("review")!="approved" or row.get("split") not in MINIMUM:continue
-            if row.get("review_tier") not in ("trained_reviewer","qualified_specialist"):
-                failures.append("Missing qualified review tier for "+row["observation_id"])
-            if (row["split"]=="test" or row["scientific_name"] in HAZARDS or row["kind"]=="fungus_or_lichen") and row.get("review_tier")!="qualified_specialist":
-                failures.append("Specialist review required for "+row["observation_id"])
+            try:require_tier(row)
+            except ValueError as exc:failures.append(row["observation_id"]+": "+str(exc))
             if row["kind"]=="non_target" and row["canonical_id"]=="nonliving_object":objects[row["split"]]+=1
             approved.append((manifest,row))
     for kind in ("unknown","non_target"):
