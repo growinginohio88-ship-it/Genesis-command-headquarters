@@ -22,4 +22,5 @@ with tempfile.TemporaryDirectory() as temp:
     output = root/"app/src/main/assets/index.html"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(target.read_bytes())
+    (output.parent/"QA_ONLY.txt").unlink(missing_ok=True)
 print("Verified source and original launcher resources prepared.")
