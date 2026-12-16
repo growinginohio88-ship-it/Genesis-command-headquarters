@@ -69,15 +69,30 @@ def patch_precision(raw):
     replace(b"    var requestedSpeaker = mode === 'he' ? requestedSpeechSpeaker(q) : null;",
             b"""    var parsed=precisionSubject(q);
     var requestedSpeaker=mode==='he'?(parsed?parsed.speaker:requestedSpeechSpeaker(q)):null;
-    var subject=parsed?parsed.subject:q;""")
+    var subject=parsed?parsed.subject:q;
+    var correction=precisionCorrection(subject,idx);
+    if(correction)subject=correction;""")
     replace(b"    var a = removeSpeakerTerms(analyzeQuestion(q), requestedSpeaker);",
-            b"""    var a=parsed?analyzeQuestion(subject):removeSpeakerTerms(analyzeQuestion(q),requestedSpeaker);
+            b"""    var a=(parsed||correction)?analyzeQuestion(subject):removeSpeakerTerms(analyzeQuestion(q),requestedSpeaker);
+    if(correction)a.atbCorrection=correction;
     var exact=precisionReference(subject,mode,requestedSpeaker);
     if(!exact && subject){precisionMaps();exact=precisionPhrase(subject,mode,requestedSpeaker,idx);}
     if(exact){
       renderResults(q,exact.results,mode,Object.assign(a,{atbGuidance:exact}));
       return exact.results;
     }""")
+    replace(b"    var guidance = atbGuidance(q,mode,requestedSpeaker);",
+            b"""    var guidance=atbGuidance(correction||(parsed&&mode==='bible')?subject:q,mode,requestedSpeaker);
+    if(guidance&&guidance.atbType==='topic'&&ATB_FAMILY_MAP.has(norm(subject))){
+      guidance.augment=true;
+      guidance.exactFamily=ATB_FAMILY_MAP.get(norm(subject));
+    }""")
+    replace(b"      results = guidance.results.concat(results).filter(function(v){",
+            b"""      if(guidance.exactFamily)results=results.filter(function(v){
+        var words=new Set(norm(v.text).split(' '));
+        return guidance.exactFamily.some(function(x){return words.has(x);});
+      });
+      results = guidance.results.concat(results).filter(function(v){""")
     # Already parsed subject, so do not remove a speaker name when it is also the topic.
     replace(b"var sayAbout = /\\bsay(s|d)?\\s+about\\b/.test(norm(q));",
             b"var sayAbout = !parsed && /\\bsay(s|d)?\\s+about\\b/.test(norm(q));")
@@ -95,6 +110,8 @@ def patch_precision(raw):
     anchor=b"   if(g.atbType==='reference'){"
     # The production render function uses this block; the corpus-only test harness does not.
     if anchor in raw:
+        replace(b"function renderOverview(q,results,mode,analysis){",b"""function renderOverview(q,results,mode,analysis){
+ if(analysis&&analysis.atbCorrection)return 'Showing Scripture related to '+analysis.atbCorrection+'. Check the spelling if you meant a different topic.';""")
         replace(anchor,b"""   if(g.atbType==='phrase')return g.known?'Exact phrase found in Scripture. Read the surrounding passage for context.':'That exact phrase was not found. Try fewer words or remove the quotation marks for a related Scripture search.';
 """+anchor)
     return raw
