@@ -63,7 +63,9 @@ tasks.named('preBuild').configure {
     doFirst {
         def experimental = file('src/main/assets/GSI_RESEARCH_ONLY.txt').exists()
         if (experimental != gsiResearch) throw new GradleException('GSI research asset and build flag must match.')
-        if (experimental && !file('src/main/assets/index.html').text.contains('window.GSI_CONFIG=')) throw new GradleException('Missing GSI experimental asset.')
+        def html = file('src/main/assets/index.html')
+        def embeddedGsi = html.isFile() && html.text.contains('window.GSI_CONFIG=')
+        if (embeddedGsi != gsiResearch) throw new GradleException('GSI experimental content must not enter a normal release.')
         if (live && file('src/main/assets/QA_ONLY.txt').exists()) throw new GradleException('Production requires original AAB assets, not QA assets.')
         if (!file('src/main/assets/index.html').isFile() || !file('src/main/res/mipmap-mdpi/ic_launcher.png').isFile()) {
             throw new GradleException('Recover and verify the release assets using prepare_release.py before building.')
