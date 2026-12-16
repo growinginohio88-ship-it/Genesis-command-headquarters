@@ -49,7 +49,7 @@ const csv=rows=>rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"
      }
      if(collect)for(const q of queries)for(const mode of ['bible','he']){
       const {rows,related}=get(q,mode);
-      const serialize=v=>({reference:ref(v),speaker:v.speaker||'',text:v.text});
+      const serialize=v=>({reference:ref(v),speaker:mode==='he'?(v.speaker||''):'',text:v.text});
       for(const item of related.rows)if(!GSIKJV.valid(item.verse,mode))throw Error('Invalid corpus suggestion');
       const a=rows.slice(0,9),seen=new Set(),b=[];
       for(const v of [...rows.slice(0,5),...related.rows.map(x=>x.verse),...rows.slice(5)]){
