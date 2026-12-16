@@ -36,15 +36,17 @@ jobs:
           grep -F "application-label:'Ask the Bible GSI TEST'" badging.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           test -s app/build/outputs/mapping/qa/mapping.txt
-          python3 - "$APK" <<'PY'
-          import hashlib,sys,zipfile
+          python3 - "$APK" ../../../research/GSI-006/research-asset.sha256 <<'PY'
+          import hashlib,sys,zipfile,pathlib
           with zipfile.ZipFile(sys.argv[1]) as z:
               assert 'assets/GSI_RESEARCH_ONLY.txt' in z.namelist()
               data=z.read('assets/index.html')
               assert b'window.GSI_CONFIG=' in data
               manifest=z.read('AndroidManifest.xml')
               assert 'ca-app-pub-3940256099942544~3347511713'.encode('utf-16le') in manifest or b'ca-app-pub-3940256099942544~3347511713' in manifest
-              print('GSI APK asset SHA-256:',hashlib.sha256(data).hexdigest())
+              digest=hashlib.sha256(data).hexdigest()
+              assert digest==pathlib.Path(sys.argv[2]).read_text().strip(), 'APK asset differs from tested experiment'
+              print('GSI APK asset SHA-256:',digest)
               print('Uncompressed DEX bytes:',sum(x.file_size for x in z.infolist() if x.filename.startswith('classes') and x.filename.endswith('.dex')))
           PY
           mkdir -p /tmp/gsi-apk
