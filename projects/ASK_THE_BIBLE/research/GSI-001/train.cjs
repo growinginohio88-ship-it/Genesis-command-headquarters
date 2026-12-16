@@ -1,0 +1,20 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {features,vector}=require('./runtime.cjs');
+const dataset=JSON.parse(fs.readFileSync(path.join(__dirname,'dataset.json'),'utf8'));
+const docs=dataset.topics.flatMap(t=>t.train.map(text=>({id:t.id,text})));
+const df=new Map();
+for(const d of docs)for(const k of features(d.text).keys())df.set(k,(df.get(k)||0)+1);
+const idf=Object.fromEntries([...df].filter(([k,n])=>n>=2).sort(([a],[b])=>a.localeCompare(b)).map(([k,n])=>[k,Math.log((docs.length+1)/(n+1))+1]));
+const classes=dataset.topics.map(t=>{
+  const weights={};
+  for(const q of t.train)for(const [k,v] of Object.entries(vector(q,idf)))weights[k]=(weights[k]||0)+v;
+  const norm=Math.sqrt(Object.values(weights).reduce((s,x)=>s+x*x,0));
+  for(const k of Object.keys(weights))weights[k]=Number((weights[k]/norm).toFixed(5));
+  return {id:t.id,weights};
+});
+for(const k of Object.keys(idf))idf[k]=Number(idf[k].toFixed(5));
+const model={version:'0.1.0',method:'supervised TF-IDF sparse centroid',minScore:0.24,minMargin:0.045,trainingExamples:docs.length,idf,classes};
+const output=process.argv[2]||path.join(__dirname,'model.json');
+const content=JSON.stringify(model);
+fs.writeFileSync(output,content);
+console.log(JSON.stringify({trainingExamples:docs.length,classes:classes.length,features:Object.keys(idf).length,bytes:Buffer.byteLength(content),sha256:crypto.createHash('sha256').update(content).digest('hex')}));
