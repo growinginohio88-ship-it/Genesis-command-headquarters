@@ -132,6 +132,6 @@ def patch_precision(raw):
     if anchor in raw:
         replace(b"function renderOverview(q,results,mode,analysis){",b"""function renderOverview(q,results,mode,analysis){
  if(analysis&&analysis.atbCorrection)return 'Showing Scripture related to '+analysis.atbCorrection+'. Check the spelling if you meant a different topic.';""")
-        replace(anchor,b"""   if(g.atbType==='phrase')return g.known?'Exact phrase found in Scripture. Read the surrounding passage for context.':'That exact phrase was not found. Try fewer words or remove the quotation marks for a related Scripture search.';
+        replace(anchor,b"""   if(g.atbType==='phrase')return g.bibleOnly?'That wording occurs in the Bible, but it is not in the selected direct-speech index. Search it in Ask the Bible to read it.':g.known?'Exact phrase found in Scripture. Read the surrounding passage for context.':'That exact phrase was not found. Try fewer words or remove the quotation marks for a related Scripture search.';
 """+anchor)
     return raw
