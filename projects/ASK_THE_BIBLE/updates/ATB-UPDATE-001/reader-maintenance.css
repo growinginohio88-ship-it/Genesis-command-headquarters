@@ -4,3 +4,12 @@
 .atb-verse-link {border:0;background:transparent;padding:0;text-align:left;font:inherit;font-weight:750;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .atb-verse-link:focus-visible {outline:2px solid currentColor;outline-offset:3px}
 .atb-jump-target {outline:2px solid #aa7b31;outline-offset:2px}
+
+/* Native host owns system insets. The result sheet fills the available WebView;
+   eliminate the artificial strip above and around its close row. */
+#answerArea:not(:empty),#answerArea.result-sheet-open {
+  inset:0!important; border-radius:0!important; margin:0!important;
+  padding-top:0!important; box-sizing:border-box!important;
+}
+#answerArea.result-sheet-open::before,#answerArea.result-sheet-open::after {display:none!important;content:none!important}
+#answerArea:not(:empty) .answer-close-row {top:0!important;margin-top:0!important;padding:6px 0!important;background:var(--paper)!important}
