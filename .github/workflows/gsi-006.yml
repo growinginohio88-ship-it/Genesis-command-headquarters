@@ -29,7 +29,12 @@ jobs:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
       - working-directory: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android
         run: |
-          gradle --no-daemon :app:assembleQa -PgsiResearch=true
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:assembleQa -PgsiResearch=true > /tmp/gsi-gradle.log 2>&1; then cat /tmp/gsi-gradle.log; break; fi
+            cat /tmp/gsi-gradle.log
+            if [ "$attempt" = 3 ] || ! grep -Eq '429|Too Many Requests|Connection reset|Read timed out' /tmp/gsi-gradle.log; then exit 1; fi
+            sleep $((attempt * 20))
+          done
           APK=app/build/outputs/apk/qa/app-qa.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > badging.txt
           grep -F "package: name='com.genesisentertainment.askthebible.gsiqa'" badging.txt
