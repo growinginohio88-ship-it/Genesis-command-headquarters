@@ -47,8 +47,7 @@ def patch_speech(raw):
     # Matthew 6:34 is independently reviewed: the entire verse is Jesus'
     # speech (Sermon on the Mount, Matthew 5:2 through 7:27). Restore the
     # omitted word from the original verse, not from a synthesized quote.
-    marker=rb'^const CHRIST_MARKERS = (.+);
-
+    marker=rb'^const CHRIST_MARKERS = (.+);$'
     match=re.search(marker,raw,re.M)
     if not match: raise ValueError("Missing red-letter markers")
     markers=json.loads(match[1])
