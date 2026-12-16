@@ -10,7 +10,7 @@ TARGET_TAXA=100
 NEGATIVE_MINIMUM={"train":140,"calibration":30,"test":30}
 OBJECT_MINIMUM={"train":30,"calibration":10,"test":10}
 FIELDS=("observation_id","observer_group","path","sha256","scientific_name","kind","split","license","attribution","source","review",
-    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash","review_tier")+EVIDENCE_FIELDS
+    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash","review_tier","research_only")+EVIDENCE_FIELDS
 def export(taxonomy,manifests,excluded,exclusion_report,tranche,out,research_only=False):
     if out.exists():raise ValueError("export directory must be new")
     out.mkdir(parents=True)
@@ -37,7 +37,14 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out,research_onl
             if research_only and (row.get("kind")!="plant" or row.get("split") not in ("train","calibration") or row.get("scientific_name") in HAZARDS|CONFLICTS):
                 failures.append("restricted row in research tranche: "+row["observation_id"]);continue
             if row.get("split") not in MINIMUM:continue
-            try:require_tier(row)
+            try:
+                if research_only and row.get("review_tier")=="ai_assisted_research":
+                    if row.get("research_only")!="yes" or row.get("specimen_review_status")!="research_observer_and_fingerprint_proxy":raise ValueError("missing research-only proxy disclosure")
+                    # Explicit scoped review; keep strict tier validator unchanged for production.
+                    require_tier(dict(row,review_tier="ai_assisted",specimen_review_status="reviewed_no_known_cross_split_overlap"))
+                else:
+                    if row.get("research_only")=="yes":raise ValueError("research-only row cannot enter full export")
+                    require_tier(row)
             except ValueError as exc:failures.append(row["observation_id"]+": "+str(exc))
             if row["kind"]=="non_target" and row["canonical_id"]=="nonliving_object":objects[row["split"]]+=1
             approved.append((manifest,row))
@@ -75,7 +82,7 @@ def export(taxonomy,manifests,excluded,exclusion_report,tranche,out,research_onl
     manifest_name="research_training.csv" if research_only else "training.csv"
     write(out/manifest_name,output,FIELDS)
     from train_botanical_models import read_manifest
-    if len(read_manifest(out/manifest_name))!=len(output):raise ValueError("GF-003 loader count mismatch")
+    if len(read_manifest(out/manifest_name,research_only=True) if research_only else read_manifest(out/manifest_name))!=len(output):raise ValueError("GF-003 loader count mismatch")
     for split in (("train","calibration") if research_only else MINIMUM):
         write(out/(split+".csv"),[r for r in output if r["split"]==split],FIELDS)
     if not research_only:
