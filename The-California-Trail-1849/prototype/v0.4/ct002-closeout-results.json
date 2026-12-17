@@ -1,6 +1,6 @@
 {
-  "revisionBase": "15438edacaba006ca3793aee0c3d1ee37a7b3043",
-  "method": "isolated JavaScript execution of repository test.cjs and balance-audit.cjs with strict assertion equivalents; not Android or device testing",
+  "revisionBase": "263706c4e0ece1b3a3dd1d2e79ace93b7ab3c088",
+  "method": "isolated JS engine and mock DOM tests, not device testing",
   "tests": [
     "{\n  \"journeys\": 100,\n  \"arrivals\": 100,\n  \"failures\": 0,\n  \"choices\": 100,\n  \"blockedChoices\": 18,\n  \"deterministic\": true\n}",
     "Data-only route/event extension passed; hard neglect failures: 25/25",
@@ -11,7 +11,11 @@
     "Companion arc follow-up regression passed.",
     "Family timing, unique birth, care, widowhood, migration, and reconciliation passed.",
     "Merged group named identity, promotion, separation and save replay passed.",
-    "CT-002 closeout: identity, delayed arcs, regional water, traveler proximity, long family timing, duplicate and finance guards passed."
+    "CT-002 closeout: identity, delayed arcs, regional water, traveler proximity, long family timing, duplicate and finance guards passed.",
+    "Recruit-specific story chains and one-time reward guards passed."
+  ],
+  "ui": [
+    "UI smoke: title/setup/outfit/travel/all tabs/encounter/save/slots/archive passed (mock DOM; not device rendering)."
   ],
   "balance": [
     {
