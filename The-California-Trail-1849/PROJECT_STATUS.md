@@ -15,3 +15,5 @@ P-CONTENT-01 source/desk review complete v0.7.6; all 52 events, 11 discoveries a
 P-ART-01 inventory and style proposal delivered: Cinematic Frontier, an original modern painted Western adventure. Ten actual assets inspected; rights remain unverified. Pending CEO reference-sheet acceptance before art production. No runtime change or build.
 
 CEO refined the style: frequent mild animation, short milestone cinematics, detailed painted artwork and stylish 1849 UI. Recorded in P-ART-01 guide, with motion handoffs and performance/reduced-motion gates. No new runtime animation or build performed.
+
+CEO refined P-ART-01: selective dimensional trim/objects; scene-first travel UI; distinct landscapes and true route arrows at all nine stops; natural camp checkpoints. Requirements recorded; no runtime art or code implemented. Visual mockup approval remains pending.

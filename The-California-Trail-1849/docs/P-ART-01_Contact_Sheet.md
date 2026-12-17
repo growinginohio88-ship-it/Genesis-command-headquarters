@@ -37,3 +37,6 @@ Rich painted realism, cinematic Western atmosphere, natural 1849 environments, r
 
 ## Motion reference direction
 A living Western: moving grass, cloud shadows, firelight, smoke, turning wheels, animal gait, flowing water, dust and restrained UI motion. Short skippable milestone cinematics built from the same layered painted art, not heavy video files. See motion rules and acceptance gates in the style guide. No animation or production assets have been implemented by this inventory order.
+
+## Updated travel presentation
+CEO requested immersive in-scene arrows, floating illustrated map and satchel, central portraits with vertical health bars, Party header, vertical wagon condition, wagon-tap actions and camp saving. Every stop has a distinct landscape composition and actual route directions. Limited 3D-style trim and props for tactile depth; layered 2D remains the base. This is a revised design brief, not a rendered mockup or implemented screen. See full style guide.
