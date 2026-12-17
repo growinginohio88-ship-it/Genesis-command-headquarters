@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 def live = providers.gradleProperty('atbProductionAds').orElse('false').get() == 'true'
 def appId = providers.gradleProperty('atbAdAppId').orElse('').get()
 def unitId = providers.gradleProperty('atbAdUnitId').orElse('').get()
-def releaseCode = providers.gradleProperty('atbVersionCode').orElse('8').get().toInteger()
+def releaseCode = providers.gradleProperty('atbVersionCode').orElse('9').get().toInteger()
 if (live && (releaseCode <= 6 || !(appId ==~ /ca-app-pub-\d{16}~\d{10}/) || !(unitId ==~ /ca-app-pub-\d{16}\/\d{10}/))) {
     throw new GradleException('Production requires verified AdMob IDs and a new versionCode.')
 }
@@ -14,7 +14,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode releaseCode
-        versionName '1.1.3'
+        versionName '1.1.4'
         manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
         buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
     }
