@@ -180,7 +180,7 @@ public final class MainActivity extends ComponentActivity {
         });
     }
     private void beginConsent() {
-        if (destroyed || !resumed || adsStarted || !pageReady) return;
+        if (!BuildConfig.ENABLE_ADS || destroyed || !resumed || adsStarted || !pageReady) return;
         adsStarted = true;
         // Never start ad or consent work before the offline Bible page has loaded.
         try {
