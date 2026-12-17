@@ -37,6 +37,17 @@ android {
         }
     }
     buildTypes {
+        probe {
+            initWith release
+            applicationIdSuffix '.probe'
+            versionNameSuffix '-probe'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+            minifyEnabled false
+            shrinkResources false
+            manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
+        }
         qa {
             initWith release
             signingConfig signingConfigs.debug
