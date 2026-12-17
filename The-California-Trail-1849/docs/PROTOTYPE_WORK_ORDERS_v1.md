@@ -48,4 +48,6 @@ Added group- and ration-aware food/water day estimates and outfit recommendation
 P-CODE-01 now begins from this supply-aware implementation; do not repeat completed work. Remaining balance and contextual dialogue require review. The register is proposed, not a claim of completed work or approval.
 
 ## P-CODE-01 execution
-CEO authorized start. In progress; see P-CODE-01_Core_Integration.md. Other work orders remain unassigned.
+CEO authorized and source complete v0.7.3; see P-CODE-01_Core_Integration.md. Other work orders remain unassigned.
+
+P-CODE-01 completed (source only). Human/device balance and visual approval remain in P-QA-01/P-BUILD-01; next code package P-CODE-02 is not started.
