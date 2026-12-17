@@ -11,3 +11,11 @@ run("S.pending='family';go('encounter')");has('A stranded family');run('resolve(
 run('go("title");chooseSlot(2);go("setup");start()');assert.equal(run('S.slot'),2);run('go("title");chooseSlot(1);resume()');assert.equal(run('S.slot'),1);assert.equal(run('S.flags.helped'),true);
 run('S.ended=true;S.result="Test completed";save();go("summary")');has('Test completed');run('go("title");archives()');has('Test completed');run('viewArchive(0)');has('Test completed');assert.equal(run('readOnly'),true);
 console.log('UI smoke: title/setup/outfit/travel/all tabs/encounter/save/slots/archive passed (mock DOM; not device rendering).');
+
+assert.equal((html.match(/<\/html>/g)||[]).length,1);run('go("title");chooseSlot(3);go("setup");start();stock();depart();S.miles=20;go("map")');has('Trail discoveries');has('A quiet riverbank');run("dispatch('explore',{id:'blue-bank'})");has('Recorded: 1');run("go('camp')");has('Trail conditions');has('Clean up');run("go('journal')");has('Discoveries (1)');console.log('CT-003 map/camp/journal controls and clean document passed.');
+
+run('go("title");chooseSlot(3);go("setup")');has('Custom challenge');run('start();stock();depart();go("wagon")');has('Wagon parts');run('S.party[1].health=65;S.trail.ailments.p1={kind:"Fever",severity:30,since:0,lastCare:-1};go("party")');has('Tend');has('Fever');run("dispatch('treat',{id:'p1'})");assert.ok(run('S.party[1].health')>65);run('go("camp")');has('Spring');console.log('CT-003 custom setup, wagon, treatment and seasonal display passed.');
+
+run('go("title");chooseSlot(2);go("setup");start();stock();depart();S.miles=90;go("map")');has('A stand of willows');has('Record from trail');run("dispatch('observe',{id:'willow-shade'})");has('Recorded: 1');run('go("journal")');has('Observed');console.log('CT-003 optional observation and journal labels passed.');
+
+run('go("title");chooseSlot(2);go("setup");start();stock();depart();S.miles=174;go("map")');has('Alcove Spring');has('Historical note');has('NPS Alcove Spring');run("dispatch('observe',{id:'spring-notes'})");run('go("journal")');has('Donner party');console.log('CT-003 historical notes visible on map and journal.');
