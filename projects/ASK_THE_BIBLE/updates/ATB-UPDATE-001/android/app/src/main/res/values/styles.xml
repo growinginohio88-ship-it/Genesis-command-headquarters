@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.AskTheBible" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowBackground">#F7F4EC</item>
+        <item name="android:statusBarColor">#F7F4EC</item>
+        <item name="android:navigationBarColor">#F7F4EC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#765018</item>
+    </style>
+</resources>

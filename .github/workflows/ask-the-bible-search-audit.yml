@@ -1,0 +1,23 @@
+name: Ask the Bible deep search audit
+on:
+  push:
+    branches: [atb-search-deep-audit]
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 restore_shipped_source.py /tmp/atb-source.zip
+      - run: python3 test_search_integrity.py /tmp/atb-source.zip
+      - run: python3 test_topic_guidance.py /tmp/atb-source.zip
+      - run: python3 test_precision_audit.py /tmp/atb-source.zip
+      - run: python3 apply_reader_patch.py /tmp/atb-source.zip /tmp/atb-updated.html
