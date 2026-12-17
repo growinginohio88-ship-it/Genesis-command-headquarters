@@ -101,7 +101,8 @@ jobs:
           sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update
           sudo apt-get install -y --no-install-recommends libpulse0 libnss3 libx11-xcb1 libxcb-cursor0 libgl1 libxkbcommon-x11-0 libasound2t64
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | tee emulator-libraries.txt
-          if grep -q 'not found' emulator-libraries.txt; then exit 1; fi
+          # The emulator launcher resolves its own bundled Qt and native libraries; raw ldd is diagnostic only.
+          "$ANDROID_HOME/emulator/emulator" -version
       - name: Boot emulator and verify native launch
         shell: bash
         run: |
