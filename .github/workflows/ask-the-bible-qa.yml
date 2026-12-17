@@ -112,7 +112,14 @@ jobs:
           test -x "$EMU"
           "$EMU" -version
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
-          echo no | avdmanager create avd -n atb-launch -k "system-images;android-35;google_apis;x86_64" --force
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd -n atb-launch -k "system-images;android-35;google_apis;x86_64" -p "$ANDROID_AVD_HOME/atb-launch.avd" --force
+          test -f "$ANDROID_AVD_HOME/atb-launch.avd/config.ini"
+          if [ ! -f "$ANDROID_AVD_HOME/atb-launch.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/atb-launch.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME/atb-launch.avd" > "$ANDROID_AVD_HOME/atb-launch.ini"
+          fi
+          "$EMU" -list-avds | grep -Fx atb-launch
           ACCEL=auto
           if ! "$EMU" -accel-check; then ACCEL=off; fi
           "$EMU" -avd atb-launch -port 5554 -accel "$ACCEL" -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 2048 -partition-size 2048 > emulator.log 2>&1 &
