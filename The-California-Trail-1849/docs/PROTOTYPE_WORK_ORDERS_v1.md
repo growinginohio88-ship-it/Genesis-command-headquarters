@@ -51,3 +51,6 @@ P-CODE-01 now begins from this supply-aware implementation; do not repeat comple
 CEO authorized and source complete v0.7.3; see P-CODE-01_Core_Integration.md. Other work orders remain unassigned.
 
 P-CODE-01 completed (source only). Human/device balance and visual approval remain in P-QA-01/P-BUILD-01; next code package P-CODE-02 is not started.
+
+## P-CODE-02 execution
+CEO authorized start; in progress. See P-CODE-02_Character_Activities.md. No other orders assigned.
