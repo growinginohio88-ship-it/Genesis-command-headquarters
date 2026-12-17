@@ -59,3 +59,6 @@ P-CODE-02 completed (source only). Other remaining work orders are not assigned 
 
 ## P-CONTENT-01 execution
 CEO authorized; desk/source review complete v0.7.6. See P-CONTENT-01_Historical_Review.md for full record-by-record ledger and outstanding specialist review queue. Direct Indigenous consultation, art review and full-route surveying remain open. No other order assigned; no build authorized.
+
+## P-ART-01 execution
+CEO authorized inventory and style definition. All ten actual images visually inspected. Cinematic Frontier style guide, contact sheet and inventory delivered; CEO reference-sheet acceptance pending. P-ART-02/03/04 remain unassigned and dependent on approval. No runtime art changes, no build.

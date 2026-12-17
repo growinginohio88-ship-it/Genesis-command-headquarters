@@ -1,0 +1,122 @@
+{
+  "revision": "65c50c830622ac15d27a3276d7721928172dcdec",
+  "visualInspection": true,
+  "totalBytes": 1111984,
+  "style": "Cinematic Frontier",
+  "approval": "pending CEO reference-sheet acceptance",
+  "rights": "unverified per asset",
+  "assets": [
+    {
+      "name": "clean.webp",
+      "width": 700,
+      "height": 382,
+      "bytes": 53054,
+      "alpha": false,
+      "role": "Travel background",
+      "decision": "Replace for prototype; archive for later western region",
+      "notes": "Snowy mountains and rock mesas are wrong for this route; 700 px is soft at landscape scale. No cutout needed.",
+      "rights": "unverified"
+    },
+    {
+      "name": "map.webp",
+      "width": 1672,
+      "height": 941,
+      "bytes": 566264,
+      "alpha": false,
+      "role": "Unused concept map (declared in ART; current map is SVG)",
+      "decision": "Reference only; exclude from future runtime after integration verifies it",
+      "notes": "Baked-in UI, fictitious full-route labels and inaccurate map; valuable for material and icon direction only.",
+      "rights": "unverified"
+    },
+    {
+      "name": "p0.webp",
+      "width": 104,
+      "height": 107,
+      "bytes": 3854,
+      "alpha": false,
+      "role": "Eli / player choice",
+      "decision": "Retain provisionally as portrait style reference",
+      "notes": "Strong mature expression; baked gold frame; 104px insufficient for larger character views. Obtain original or rebuild.",
+      "rights": "unverified"
+    },
+    {
+      "name": "p1.webp",
+      "width": 104,
+      "height": 103,
+      "bytes": 3532,
+      "alpha": false,
+      "role": "Rose / player choice; also Clara and Anna placeholder",
+      "decision": "Retain provisionally for Rose only",
+      "notes": "Clear face and warm palette; not distinct for Clara/Anna. Baked border; obtain 512px original.",
+      "rights": "unverified"
+    },
+    {
+      "name": "p2.webp",
+      "width": 104,
+      "height": 104,
+      "bytes": 3508,
+      "alpha": false,
+      "role": "Jack / player choice",
+      "decision": "Retain provisionally as style reference; age-match revision",
+      "notes": "Reads younger than the adult character; portrait is tiny and framed. Reconcile apparent age with character data.",
+      "rights": "unverified"
+    },
+    {
+      "name": "p3.webp",
+      "width": 104,
+      "height": 103,
+      "bytes": 3340,
+      "alpha": false,
+      "role": "Hank / player choice; Thomas placeholder",
+      "decision": "Retain provisionally as style reference; age-match revision",
+      "notes": "Reads older than the current 33-year-old guide; unique Thomas required. Baked border.",
+      "rights": "unverified"
+    },
+    {
+      "name": "river.webp",
+      "width": 794,
+      "height": 662,
+      "bytes": 168914,
+      "alpha": false,
+      "role": "Big Blue encounter illustration",
+      "decision": "Replace",
+      "notes": "Alpine rapids, snowy peaks, fixed four-person cast and horse team conflict with actual region/party. Use muddy broad river and low banks, no fixed cast.",
+      "rights": "unverified"
+    },
+    {
+      "name": "title.webp",
+      "width": 638,
+      "height": 670,
+      "bytes": 133980,
+      "alpha": false,
+      "role": "Title screen illustration",
+      "decision": "Retain provisionally for campaign atmosphere; crop test",
+      "notes": "Strong emotional scene; distant mountains are later-route aspiration, not an 1849 Kansas location. Tall crop fits current title split. Check period objects and rights.",
+      "rights": "unverified"
+    },
+    {
+      "name": "travel.webp",
+      "width": 1416,
+      "height": 394,
+      "bytes": 152500,
+      "alpha": false,
+      "role": "Generic encounter illustration",
+      "decision": "Replace for prototype; archive as campaign concept",
+      "notes": "Very wide 3.59:1 image crops severely into event panel; mountain landscape and fixed horse team. Retain brush/light reference.",
+      "rights": "unverified"
+    },
+    {
+      "name": "wagon.webp",
+      "width": 345,
+      "height": 195,
+      "bytes": 23038,
+      "alpha": true,
+      "role": "Independent animated wagon layer",
+      "decision": "Replace cutout",
+      "notes": "Alpha channel exists but visible blocky background remnants and low resolution; horse team cannot represent oxen or mules. Require clean RGBA edges, separate variants and anchors.",
+      "rights": "unverified"
+    }
+  ],
+  "runtimeChanged": false,
+  "build": false
+}
