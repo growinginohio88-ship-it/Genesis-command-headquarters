@@ -28,7 +28,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
-      - run: gradle --no-daemon :app:assembleDebug
+      - run: gradle --no-daemon :app:assembleDebug :app:assembleProbe
       - name: Verify isolated package
         run: |
           set -euo pipefail
@@ -40,4 +40,16 @@ jobs:
         with:
           name: Ask-the-Bible-startup-diagnostic-NOT-FOR-PLAY
           path: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Verify full-wrapper probe
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/probe/app-probe.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | tee probe-badging.txt
+          grep -F "package: name='com.genesisentertainment.askthebible.probe'" probe-badging.txt
+          grep -F 'MainActivity' probe-badging.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ask-the-Bible-full-wrapper-unoptimized-probe
+          path: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/app/build/outputs/apk/probe/app-probe.apk
           if-no-files-found: error
