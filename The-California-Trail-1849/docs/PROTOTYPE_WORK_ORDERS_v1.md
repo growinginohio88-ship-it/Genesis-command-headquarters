@@ -46,3 +46,6 @@ CEO assigns packages; none assigned here. CODE-01, CONTENT-01, ART-01 and AUDIO-
 Added group- and ration-aware food/water day estimates and outfit recommendations; the audit policy now uses actual daily party requirements. 100 managed regression journeys (99 arrivals), 1175 balance runs (1172 arrivals, 0 stalled), including 175 runs across all seven starting modes, plus 25 neglect cases. Mock UI passed. Party mode outcomes: friends: 25/25 arrivals; alone: 25/25 arrivals; pair: 25/25 arrivals; married: 25/25 arrivals; expecting: 25/25 arrivals; family: 25/25 arrivals; wagon-train: 25/25 arrivals. Remaining calibration, absent-character dialogue, background effects and further prototype content are in the fresh unassigned work orders; no build authorized.
 
 P-CODE-01 now begins from this supply-aware implementation; do not repeat completed work. Remaining balance and contextual dialogue require review. The register is proposed, not a claim of completed work or approval.
+
+## P-CODE-01 execution
+CEO authorized start. In progress; see P-CODE-01_Core_Integration.md. Other work orders remain unassigned.
