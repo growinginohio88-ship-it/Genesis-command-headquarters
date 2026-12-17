@@ -1,0 +1,55 @@
+# License & Provenance Manifest (GF-001)
+
+Status: prototype. Nothing here has been cleared by counsel; items marked "review" need a decision
+before commercial release.
+
+## Recognition models
+| Item | Status |
+|---|---|
+| Release recognition model | **None approved for production.** Normal debug and release builds intentionally exclude research weights. |
+| Private research debug variant | Iris 9 (CC BY 4.0 per publisher) and Kindwise router.tiny (Apache 2.0 per publisher). Exact checksummed original weights; model cards and license notice bundled. Unvalidated comparisons only, no confirmed identifications. Commercial distribution and training-data provenance remain review gates. |
+| Unit-test fixtures | `engine/src/test/.../Fixtures.kt`: synthetic score vectors and a placeholder byte string. Explicitly marked `synthetic=true`. Not a model and not evidence of recognition accuracy. |
+| Candidate for evaluation (not integrated) | Google AIY "plants_V1" MobileNet classifier (2,101 species, 224×224 RGB, published on TF Hub/Kaggle Models). It was trained on a subset of the iNaturalist 2017 competition data, whose images carry mixed Creative Commons licences, some non-commercial. **Review:** model licence vs training-data terms for commercial use; label coverage vs North America priority; whether a non-plant class exists (it would be required by the engine). |
+
+## Botanical content (sample DB)
+All facts are paraphrased in our own words with attribution. No text, tables or images were copied.
+
+| Source ID | Publisher | Licence basis | Used for |
+|---|---|---|---|
+| usda_ars_conium | USDA ARS Poisonous Plant Research Lab | US Government work (public domain) | Poison hemlock description, toxicity, habitat |
+| umn_ext_poison_hemlock | University of Minnesota Extension | Facts only, attributed (review) | Poison hemlock toxicity, NA status |
+| usfs_cicuta | USDA Forest Service | US Government work (public domain) | Water hemlock distribution |
+| mdc_water_hemlock | Missouri Dept. of Conservation | State agency; facts only, attributed (review) | Water hemlock toxicity, ID, habitat |
+| mdc_poison_hemlock | Missouri Dept. of Conservation | State agency; facts only, attributed (review) | Hemlock vs wild carrot distinction, bloom season |
+| cornell_wild_carrot | Cornell University Weed ID | Facts only, attributed (review) | Wild carrot skin irritation, lookalike |
+| isu_wild_carrot | Iowa State University Extension | Facts only, attributed (review) | Wild carrot ID traits |
+| niosh_2010_118 | CDC/NIOSH | US Government work (public domain) | Poison ivy urushiol, smoke hazard, ID |
+| cdc_mmwr_2017_amanita | CDC MMWR | US Government work (public domain) | Death cap toxicity and significance |
+| cdph_foraged_mushrooms | California Dept. of Public Health | State agency; facts only, attributed (review) | Death cap habitat, cooking does not remove toxins |
+| psu_tomato_diseases | Penn State Extension | Facts only, attributed (review) | Early/late blight summaries |
+| umass_tomato_blights | UMass Extension | Facts only, attributed (review) | Blight symptoms; lab confirmation note |
+
+Seven draft taxa (dandelion, sugar maple, cattail, crabgrass, haircap moss, greenshield lichen,
+Christmas fern) contain only names, categories and broad regions written from general knowledge.
+They are flagged `draft_unsourced` in the database and in the UI, and need sourcing before release.
+
+## Images
+| Item | Source | Licence |
+|---|---|---|
+| Plant Recon master icon | CEO-approved artwork supplied with GF-001 (`design/branding/master/`) | Genesis Entertainment owned (per CEO approval). Trademark clearance pending (release gate) |
+| Launcher/adaptive/round/splash icons, Play 512 PNG | Mechanically derived from the master by `tools/derive_icons.py` | Same as master |
+| Reference photos | None included | — |
+
+## Software dependencies (all Apache License 2.0)
+AndroidX Core KTX 1.15.0, Activity Compose 1.9.3, Lifecycle 2.8.7, Navigation Compose 2.8.5,
+Core SplashScreen 1.0.1, Compose BOM 2024.12.01 (UI, Material 3, Material Icons Core), CameraX
+1.4.1, LiteRT 1.0.1 (`com.google.ai.edge.litert:litert`), Kotlin stdlib 2.0.21.
+Test only: JUnit 4.13.2 (EPL 1.0).
+Build/CI: Android Gradle Plugin 8.13.0, Gradle 8.14.3, bundletool 1.17.2 (Apache 2.0), used for
+size estimates only and not shipped.
+
+### Pinned research assets
+- Iris 9: https://huggingface.co/brunopaiva15/iris/tree/0d5bd2131f62c7ccbb2af2dbf772e391397ab8b7 — publisher brunopaiva15, CC BY 4.0 model card, original TFLite SHA-256 a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3, 9,005,584 bytes. 1,569 label outputs. Publisher acknowledges training attribution/provenance limitations; not cleared for distribution as production weights.
+- Kindwise router.tiny: https://huggingface.co/kindwise/router.tiny/tree/c662e59 — Kindwise, Apache 2.0 model card, SHA-256 737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4, 14,269,664 bytes. Six independent sigmoid output classes. Unknown decisions are conservative experimental rules, not calibrated classifier probabilities.
+- Debug-only generated assets include attribution, publisher model cards and Apache-2.0 text. Release provider returns null and CI audits the release APK for any experimental assets.
+- Frozen catalog and pilot evidence: Actions run 49555165554, artifact 16886376750. Catalog CSV SHA-256 35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903; pilot provenance CSV SHA-256 34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b. Individual photo license, attribution, observation URL and digest retained; photos staged in private test storage only. Catalog names are explicitly unreviewed, encyclopedia-only; no imported safety claims.

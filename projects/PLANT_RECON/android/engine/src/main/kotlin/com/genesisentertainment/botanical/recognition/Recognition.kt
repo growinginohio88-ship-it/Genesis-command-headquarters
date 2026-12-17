@@ -1,0 +1,345 @@
+package com.genesisentertainment.botanical.recognition
+
+import com.genesisentertainment.botanical.evidence.EvidenceBundle
+import com.genesisentertainment.botanical.evidence.EvidenceImage
+import com.genesisentertainment.botanical.evidence.ImageQualityAnalyzer
+import com.genesisentertainment.botanical.evidence.QualityIssue
+import com.genesisentertainment.botanical.evidence.QualityReport
+import com.genesisentertainment.botanical.evidence.RgbImage
+import com.genesisentertainment.botanical.taxonomy.LabelTarget
+import com.genesisentertainment.botanical.taxonomy.Rank
+import com.genesisentertainment.botanical.taxonomy.Taxon
+import com.genesisentertainment.botanical.taxonomy.TaxonId
+import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+
+enum class ScanMode { QUICK, DEEP }
+
+/** Qualitative strength. Deliberately coarse: raw scores are not calibrated probabilities. */
+enum class MatchStrength { CLOSE_MATCH, POSSIBLE_MATCH }
+
+enum class RegionNote { RECORDED_IN_REGION, NOT_RECORDED_IN_REGION, UNKNOWN }
+
+data class Candidate(
+    val taxonId: TaxonId,
+    /** Internal only. Never format this as a percentage or "confidence" in UI. */
+    val rawScore: Float,
+    val regionNote: RegionNote = RegionNote.UNKNOWN,
+)
+
+sealed interface RecognitionOutcome {
+    data class Identified(val primary: Candidate, val strength: MatchStrength, val alternatives: List<Candidate>) : RecognitionOutcome
+
+    /** Species-level evidence was inadequate but a genus/family was strongly supported. */
+    data class GroupLevel(val group: Taxon, val contributors: List<Candidate>) : RecognitionOutcome
+
+    /** No result reached the identification bar; these are only things to compare against. */
+    data class Inconclusive(val possibilities: List<Candidate>) : RecognitionOutcome
+
+    data object NotAPlant : RecognitionOutcome
+
+    /** The model's best class is something this dataset does not support. */
+    data object Unsupported : RecognitionOutcome
+
+    data class InsufficientEvidence(val issues: Set<QualityIssue>) : RecognitionOutcome
+
+    data class ModelUnavailable(val reason: UnavailableReason, val detail: String) : RecognitionOutcome
+
+    data class DeepScanUnavailable(val detail: String) : RecognitionOutcome
+}
+
+data class ScanReport(
+    val mode: ScanMode,
+    val outcome: RecognitionOutcome,
+    val quality: List<QualityReport>,
+    val model: ModelInfo?,
+    val inferenceMillis: Long?,
+    /** Evidence that was received but is not yet used in scoring (e.g. manual traits). */
+    val unusedEvidence: List<String> = emptyList(),
+)
+
+fun interface DistributionLookup {
+    /** true = recorded, false = not recorded, null = no distribution data. */
+    fun isRecorded(taxonId: TaxonId, regionCode: String): Boolean?
+}
+
+/** Stable recognition interface consumed by the app. */
+interface BotanicalRecognizer {
+    val modelInfo: ModelInfo?
+    val unavailable: RecognitionOutcome.ModelUnavailable?
+    fun quickScan(image: EvidenceImage, regionCode: String? = null): ScanReport
+    fun deepScan(bundle: EvidenceBundle): ScanReport
+}
+
+object Preprocessor {
+    /** Center-crop to the model aspect ratio, bilinear resize, scale to the manifest range. NHWC RGB. */
+    fun toInput(image: RgbImage, manifest: ModelManifest): FloatArray {
+        val tw = manifest.inputWidth
+        val th = manifest.inputHeight
+        val targetAspect = tw.toDouble() / th
+        val srcAspect = image.width.toDouble() / image.height
+        var cropW: Double
+        var cropH: Double
+        if (srcAspect > targetAspect) {
+            cropH = image.height.toDouble(); cropW = cropH * targetAspect
+        } else {
+            cropW = image.width.toDouble(); cropH = cropW / targetAspect
+        }
+        cropW *= manifest.cropFraction.toDouble()
+        cropH *= manifest.cropFraction.toDouble()
+        val x0 = (image.width - cropW) / 2.0
+        val y0 = (image.height - cropH) / 2.0
+        val out = FloatArray(tw * th * 3)
+        var o = 0
+        val channels = intArrayOf(16, 8, 0)
+        for (y in 0 until th) {
+            val sy = (y0 + (y + 0.5) * cropH / th - 0.5).coerceIn(0.0, image.height - 1.0)
+            val yA = sy.toInt(); val yB = min(yA + 1, image.height - 1); val fy = sy - yA
+            for (x in 0 until tw) {
+                val sx = (x0 + (x + 0.5) * cropW / tw - 0.5).coerceIn(0.0, image.width - 1.0)
+                val xA = sx.toInt(); val xB = min(xA + 1, image.width - 1); val fx = sx - xA
+                for (shift in channels) {
+                    fun c(px: Int, py: Int) = ((image.argb[py * image.width + px] shr shift) and 0xFF).toDouble()
+                    val top = c(xA, yA) * (1 - fx) + c(xB, yA) * fx
+                    val bottom = c(xA, yB) * (1 - fx) + c(xB, yB) * fx
+                    val v = (top * (1 - fy) + bottom * fy) / 255.0
+                    out[o++] = when (manifest.inputScaling) {
+                        InputScaling.ZERO_TO_ONE -> v.toFloat()
+                        InputScaling.MINUS_ONE_TO_ONE -> (v * 2.0 - 1.0).toFloat()
+                        InputScaling.ZERO_TO_255 -> (v * 255.0).toFloat()
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    fun softmax(logits: FloatArray): FloatArray {
+        val m = logits.maxOrNull() ?: 0f
+        val e = DoubleArray(logits.size) { exp((logits[it] - m).toDouble()) }
+        val s = e.sum()
+        return FloatArray(logits.size) { (e[it] / s).toFloat() }
+    }
+}
+
+/**
+ * Turns one score vector into an outcome. Pure and deterministic: identical scores always give
+ * identical outcomes. Order of checks: non-plant rejection, unsupported class, species,
+ * genus/family fallback, inconclusive possibilities.
+ */
+class AbstentionPolicy(private val taxonomy: TaxonomyRepository) {
+
+    fun decide(scores: FloatArray, model: LoadedModel): RecognitionOutcome {
+        val map = model.labelMap
+        val th = model.manifest.thresholds
+        require(scores.size == map.size) { "score vector size ${scores.size} != label map ${map.size}" }
+        // A damaged or unnormalized vector is not botanical evidence. Never turn it into a guess.
+        if (scores.any { !it.isFinite() || it < 0f || it > 1f } || kotlin.math.abs(scores.sum() - 1f) > 0.01f) {
+            return RecognitionOutcome.Inconclusive(emptyList())
+        }
+
+        var nonPlant = 0f
+        var unsupported = 0f
+        val plant = ArrayList<Candidate>()
+        for (e in map.entries) {
+            val s = scores[e.index]
+            when (val t = e.target) {
+                is LabelTarget.NonPlant -> nonPlant += s
+                LabelTarget.Unsupported -> unsupported += s
+                is LabelTarget.TaxonLabel -> plant += Candidate(t.taxonId, s)
+            }
+        }
+        plant.sortWith(compareByDescending<Candidate> { it.rawScore }.thenBy { it.taxonId.value })
+        val top = plant.firstOrNull()
+        val topScore = top?.rawScore ?: 0f
+
+        if (nonPlant >= th.nonPlantRejectScore && nonPlant >= topScore) return RecognitionOutcome.NotAPlant
+        if (unsupported > topScore && unsupported >= th.possibilityMinScore) return RecognitionOutcome.Unsupported
+        // Unknown/non-plant mass must not be ignored just because it is split across classes.
+        if (nonPlant + unsupported >= topScore && nonPlant + unsupported >= th.possibilityMinScore) {
+            return RecognitionOutcome.Inconclusive(emptyList())
+        }
+        if (top == null) return RecognitionOutcome.Inconclusive(emptyList())
+
+        val second = max(plant.getOrNull(1)?.rawScore ?: 0f, max(nonPlant, unsupported))
+        val topTaxon = taxonomy.taxon(top.taxonId)
+        val speciesLevel = topTaxon != null && topTaxon.rank.depth >= Rank.SPECIES.depth
+        if (speciesLevel && top.rawScore >= th.identifyMinScore && top.rawScore - second >= th.identifyMinMargin) {
+            val strength = if (top.rawScore >= th.closeMatchMinScore) MatchStrength.CLOSE_MATCH else MatchStrength.POSSIBLE_MATCH
+            val alternatives = plant.drop(1).filter { it.rawScore >= th.possibilityMinScore }.take(3)
+            return RecognitionOutcome.Identified(top, strength, alternatives)
+        }
+
+        for (rank in listOf(Rank.GENUS, Rank.FAMILY)) {
+            val grouped = LinkedHashMap<TaxonId, MutableList<Candidate>>()
+            for (c in plant) {
+                val g = taxonomy.ancestorAt(c.taxonId, rank) ?: continue
+                grouped.getOrPut(g.id) { ArrayList() } += c
+            }
+            val best = grouped.entries
+                .map { (id, cs) -> Triple(id, cs, cs.fold(0f) { acc, c -> acc + c.rawScore }) }
+                .sortedWith(compareByDescending<Triple<TaxonId, MutableList<Candidate>, Float>> { it.third }.thenBy { it.first.value })
+                .firstOrNull()
+            if (best != null && best.third >= th.groupMinScore) {
+                val group = taxonomy.taxon(best.first)!!
+                return RecognitionOutcome.GroupLevel(group, best.second.filter { it.rawScore >= th.possibilityMinScore }.take(4))
+            }
+        }
+        return RecognitionOutcome.Inconclusive(plant.filter { it.rawScore >= th.possibilityMinScore }.take(3))
+    }
+}
+
+/**
+ * Recognizer over one verified model, or a typed "unavailable" state when no verified model
+ * exists. Never substitutes results.
+ */
+class EngineRecognizer private constructor(
+    private val model: LoadedModel?,
+    override val unavailable: RecognitionOutcome.ModelUnavailable?,
+    private val taxonomy: TaxonomyRepository,
+    private val distribution: DistributionLookup?,
+    private val quality: ImageQualityAnalyzer,
+    private val clock: () -> Long,
+) : BotanicalRecognizer {
+
+    private val policy = AbstentionPolicy(taxonomy)
+
+    override val modelInfo: ModelInfo? get() = model?.info
+
+    override fun quickScan(image: EvidenceImage, regionCode: String?): ScanReport {
+        val q = quality.analyze(image.image)
+        val m = model ?: return ScanReport(ScanMode.QUICK, unavailable!!, listOf(q), null, null)
+        if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
+        val start = clock()
+        val kind = gateKind(m, image)
+        gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
+        val scores = try { scoresFor(m, image) } catch (_: Exception) {
+            return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
+        }
+        val elapsed = clock() - start
+        val outcome = annotate(checkKingdom(policy.decide(scores, m), kind), regionCode)
+        return ScanReport(ScanMode.QUICK, outcome, listOf(q), m.info, elapsed)
+    }
+
+    /**
+     * Genuine multi-image evidence: every usable photo runs through the model and the score
+     * vectors are averaged before the same abstention policy is applied. Unusable photos are
+     * excluded and reported; fewer than the manifest minimum makes Deep Scan unavailable.
+     */
+    override fun deepScan(bundle: EvidenceBundle): ScanReport {
+        val reports = bundle.images.map { quality.analyze(it.image) }
+        val unused = buildList {
+            if (bundle.traits.isNotEmpty()) add("Manual traits were recorded but are not used for scoring in this prototype.")
+            if (bundle.context.habitat != null || bundle.context.month != null) add("Habitat/season context is recorded but not used for scoring in this prototype.")
+        }
+        val m = model ?: return ScanReport(ScanMode.DEEP, unavailable!!, reports, null, null, unused)
+        val usable = bundle.images.zip(reports).filter { it.second.usable }.map { it.first }
+        val min = m.manifest.thresholds.deepScanMinImages
+        if (usable.size < min) {
+            return ScanReport(
+                ScanMode.DEEP,
+                RecognitionOutcome.DeepScanUnavailable("Deep Scan needs at least $min usable photos; ${usable.size} passed the quality check."),
+                reports, m.info, null, unused,
+            )
+        }
+        val start = clock()
+        val sum = FloatArray(m.labelMap.size)
+        val individual = ArrayList<RecognitionOutcome>()
+        val kinds = ArrayList<OrganismKind>()
+        for (img in usable) {
+            val kind = gateKind(m, img)
+            if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                unused + "One photo could not be verified as a supported organism.")
+            kind?.let { kinds += it }
+            val s = try { scoresFor(m, img) } catch (_: Exception) {
+                return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
+            }
+            val rawDecision = policy.decide(s, m)
+            val decision = checkKingdom(rawDecision, kind)
+            if (rawDecision is RecognitionOutcome.Identified && decision !is RecognitionOutcome.Identified || rawDecision is RecognitionOutcome.GroupLevel && decision !is RecognitionOutcome.GroupLevel) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start, unused)
+            individual += decision
+            for (i in sum.indices) sum[i] += s[i]
+        }
+        // Do not let a valid-looking photo wash out a clear negative or conflicting species.
+        if (kinds.distinct().size > 1 || individual.any { it is RecognitionOutcome.NotAPlant || it is RecognitionOutcome.Unsupported } ||
+            individual.filterIsInstance<RecognitionOutcome.Identified>().map { it.primary.taxonId }.distinct().size > 1) {
+            return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
+                unused + "Photos do not appear to show the same supported organism. Try one specimen at a time.")
+        }
+        for (i in sum.indices) sum[i] /= usable.size
+        val elapsed = clock() - start
+        val outcome = annotate(checkKingdom(policy.decide(sum, m), kinds.firstOrNull()), bundle.context.regionCode)
+        return ScanReport(ScanMode.DEEP, outcome, reports, m.info, elapsed, unused)
+    }
+
+    private fun gateKind(m: LoadedModel, image: EvidenceImage): OrganismKind? {
+        val gate = m.gate ?: return if (m.manifest.synthetic) null else OrganismKind.UNKNOWN
+        return try { gate.classify(image.image) } catch (_: Exception) { OrganismKind.UNKNOWN }
+    }
+
+    private fun gateRejection(kind: OrganismKind?): RecognitionOutcome? = when (kind) {
+        OrganismKind.NON_TARGET -> RecognitionOutcome.NotAPlant
+        OrganismKind.UNKNOWN -> RecognitionOutcome.Inconclusive(emptyList())
+        else -> null
+    }
+
+    private fun checkKingdom(outcome: RecognitionOutcome, kind: OrganismKind?): RecognitionOutcome {
+        if (kind == null) return outcome
+        fun agrees(id: TaxonId): Boolean = when (taxonomy.taxon(id)?.kingdom) {
+            com.genesisentertainment.botanical.taxonomy.Kingdom.PLANTAE -> kind == OrganismKind.PLANT
+            com.genesisentertainment.botanical.taxonomy.Kingdom.FUNGI -> kind == OrganismKind.FUNGUS_OR_LICHEN
+            else -> false
+        }
+        return when (outcome) {
+            is RecognitionOutcome.Identified -> if (agrees(outcome.primary.taxonId)) outcome.copy(alternatives = outcome.alternatives.filter { agrees(it.taxonId) }) else RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.GroupLevel -> if (agrees(outcome.group.id)) outcome.copy(contributors = outcome.contributors.filter { agrees(it.taxonId) }) else RecognitionOutcome.Inconclusive(emptyList())
+            is RecognitionOutcome.Inconclusive -> outcome.copy(possibilities = outcome.possibilities.filter { agrees(it.taxonId) })
+            else -> outcome
+        }
+    }
+
+    private fun scoresFor(m: LoadedModel, image: EvidenceImage): FloatArray {
+        val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
+        check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
+        val probs = when (m.manifest.outputActivation) {
+            OutputActivation.PROBABILITIES -> raw
+            OutputActivation.LOGITS -> Preprocessor.softmax(raw)
+        }
+        require(probs.all { it.isFinite() && it in 0f..1f } && kotlin.math.abs(probs.sum() - 1f) <= 0.01f) { "Invalid model scores" }
+        return probs
+    }
+
+    private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {
+        if (region == null || distribution == null) return outcome
+        fun Candidate.note() = copy(
+            regionNote = when (distribution.isRecorded(taxonId, region)) {
+                true -> RegionNote.RECORDED_IN_REGION
+                false -> RegionNote.NOT_RECORDED_IN_REGION
+                null -> RegionNote.UNKNOWN
+            },
+        )
+        return when (outcome) {
+            is RecognitionOutcome.Identified -> outcome.copy(primary = outcome.primary.note(), alternatives = outcome.alternatives.map { it.note() })
+            is RecognitionOutcome.GroupLevel -> outcome.copy(contributors = outcome.contributors.map { it.note() })
+            is RecognitionOutcome.Inconclusive -> outcome.copy(possibilities = outcome.possibilities.map { it.note() })
+            else -> outcome
+        }
+    }
+
+    companion object {
+        fun create(
+            load: ModelLoadResult,
+            taxonomy: TaxonomyRepository,
+            distribution: DistributionLookup? = null,
+            quality: ImageQualityAnalyzer = ImageQualityAnalyzer(),
+            clock: () -> Long = System::currentTimeMillis,
+        ): EngineRecognizer = when (load) {
+            is ModelLoadResult.Ready -> EngineRecognizer(load.model, null, taxonomy, distribution, quality, clock)
+            is ModelLoadResult.Unavailable -> EngineRecognizer(
+                null, RecognitionOutcome.ModelUnavailable(load.reason, load.detail), taxonomy, distribution, quality, clock,
+            )
+        }
+    }
+}

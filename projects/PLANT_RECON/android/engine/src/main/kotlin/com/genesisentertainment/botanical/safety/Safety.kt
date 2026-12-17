@@ -1,0 +1,210 @@
+package com.genesisentertainment.botanical.safety
+
+import com.genesisentertainment.botanical.recognition.Candidate
+import com.genesisentertainment.botanical.recognition.RecognitionOutcome
+import com.genesisentertainment.botanical.taxonomy.Kingdom
+import com.genesisentertainment.botanical.taxonomy.TaxonId
+import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
+
+/**
+ * Three distinct states. There is intentionally no "safe" or "edible" state: the engine never
+ * asserts that anything is safe to eat or handle.
+ */
+enum class HazardStatus(val dbValue: String) {
+    DOCUMENTED_HAZARDS("documented_hazards"),
+    NO_HAZARD_FOUND_IN_REVIEWED_SOURCES("no_hazard_found_in_reviewed_sources"),
+    NOT_ASSESSED("not_assessed");
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("hazard_status '$v'")
+    }
+}
+
+enum class Severity(val dbValue: String, val rank: Int) {
+    LOW("low", 0), MODERATE("moderate", 1), SEVERE("severe", 2), POTENTIALLY_FATAL("potentially_fatal", 3);
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("severity '$v'")
+    }
+}
+
+enum class ExposureRoute(val dbValue: String) {
+    INGESTION("ingestion"), SKIN_CONTACT("skin_contact"), SKIN_CONTACT_WITH_SUNLIGHT("skin_contact_sunlight"),
+    EYE_CONTACT("eye_contact"), SMOKE_INHALATION("smoke_inhalation");
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("route '$v'")
+    }
+}
+
+enum class AffectedGroup(val dbValue: String) {
+    HUMANS("humans"), DOGS("dogs"), CATS("cats"), HORSES("horses"), LIVESTOCK("livestock");
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("affected '$v'")
+    }
+}
+
+enum class ReviewStatus(val dbValue: String) {
+    /** Written from cited public sources by engineering; not yet checked by a qualified reviewer. */
+    SOURCE_CITED_UNREVIEWED("source_cited_unreviewed"),
+    /** No source has been attached yet. Must be labelled as a draft in UI. */
+    DRAFT_UNSOURCED("draft_unsourced"),
+    EXPERT_REVIEWED("expert_reviewed");
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("review_status '$v'")
+    }
+}
+
+data class Hazard(
+    val summary: String,
+    val severity: Severity,
+    val routes: Set<ExposureRoute>,
+    val affected: Set<AffectedGroup>,
+    val parts: String?,
+    val sourceIds: List<String>,
+)
+
+enum class LookalikeRisk(val dbValue: String) {
+    DANGEROUS("dangerous"), CONFUSABLE("confusable");
+
+    companion object {
+        fun fromDb(v: String) = entries.firstOrNull { it.dbValue == v } ?: throw IllegalArgumentException("risk '$v'")
+    }
+}
+
+data class Lookalike(
+    val taxonId: TaxonId?,
+    val name: String,
+    val risk: LookalikeRisk,
+    val distinguishing: String,
+    val sourceIds: List<String>,
+)
+
+data class SafetyProfile(
+    val taxonId: TaxonId,
+    val status: HazardStatus,
+    val hazards: List<Hazard>,
+    val lookalikes: List<Lookalike>,
+    val review: ReviewStatus,
+) {
+    val maxSeverity: Severity? get() = hazards.maxByOrNull { it.severity.rank }?.severity
+}
+
+interface SafetyRepository {
+    /** null means no safety record exists, which is treated exactly like NOT_ASSESSED. */
+    fun safetyFor(id: TaxonId): SafetyProfile?
+}
+
+enum class NoticeLevel { CRITICAL, WARNING, CAUTION }
+
+enum class NoticeKind {
+    DO_NOT_CONSUME_ON_APP_ID,
+    WILD_MUSHROOM,
+    DOCUMENTED_HAZARD,
+    DANGEROUS_CANDIDATE_POSSIBLE,
+    DANGEROUS_LOOKALIKE,
+    NO_SAFETY_DATA,
+    NO_HAZARD_FOUND_IS_NOT_SAFE,
+    UNCERTAIN_IDENTIFICATION,
+    UNREVIEWED_DATA,
+}
+
+data class SafetyNotice(val level: NoticeLevel, val kind: NoticeKind, val message: String, val relatedTaxon: TaxonId? = null)
+
+/**
+ * Converts records + recognition uncertainty into ordered notices. Safety notices are free,
+ * offline and never gated. Rules are documented in docs/ENGINE_INTERFACES.md.
+ */
+class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety: SafetyRepository) {
+
+    fun forProfile(taxonId: TaxonId): List<SafetyNotice> {
+        val out = ArrayList<SafetyNotice>()
+        out += profileNotices(taxonId, isPrimary = true)
+        if (taxonomy.taxon(taxonId)?.kingdom == Kingdom.FUNGI) out += wildMushroom()
+        out += doNotConsume()
+        return sort(out)
+    }
+
+    fun forOutcome(outcome: RecognitionOutcome): List<SafetyNotice> {
+        val (primary, others, uncertain) = when (outcome) {
+            is RecognitionOutcome.Identified -> Triple(outcome.primary, outcome.alternatives, outcome.strength != com.genesisentertainment.botanical.recognition.MatchStrength.CLOSE_MATCH)
+            is RecognitionOutcome.GroupLevel -> Triple(null, outcome.contributors, true)
+            is RecognitionOutcome.Inconclusive -> Triple(null, outcome.possibilities, true)
+            else -> return emptyList()
+        }
+        val out = ArrayList<SafetyNotice>()
+        primary?.let { out += profileNotices(it.taxonId, isPrimary = true) }
+        for (c in others) out += candidateDanger(c)
+        val all = listOfNotNull(primary) + others
+        val groupFungi = (outcome as? RecognitionOutcome.GroupLevel)?.group?.kingdom == Kingdom.FUNGI
+        if (groupFungi || all.any { taxonomy.taxon(it.taxonId)?.kingdom == Kingdom.FUNGI }) out += wildMushroom()
+        if (uncertain) {
+            out += SafetyNotice(
+                NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
+                "This identification is uncertain. Do not eat it, and avoid handling it bare-handed until a qualified person confirms what it is.",
+            )
+        }
+        out += doNotConsume()
+        return sort(out.distinctBy { Triple(it.kind, it.relatedTaxon, it.message) })
+    }
+
+    private fun profileNotices(id: TaxonId, isPrimary: Boolean): List<SafetyNotice> {
+        val name = taxonomy.taxon(id)?.displayName ?: id.value
+        val p = safety.safetyFor(id)
+        val out = ArrayList<SafetyNotice>()
+        when (p?.status ?: HazardStatus.NOT_ASSESSED) {
+            HazardStatus.NOT_ASSESSED -> out += SafetyNotice(
+                NoticeLevel.WARNING, NoticeKind.NO_SAFETY_DATA,
+                "No safety information has been reviewed for $name. Missing information does not mean it is safe.", id,
+            )
+            HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> out += SafetyNotice(
+                NoticeLevel.CAUTION, NoticeKind.NO_HAZARD_FOUND_IS_NOT_SAFE,
+                "The sources reviewed list no hazards for $name. That does not mean it is safe to eat or handle.", id,
+            )
+            HazardStatus.DOCUMENTED_HAZARDS -> for (h in p!!.hazards) {
+                val level = if (h.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
+                out += SafetyNotice(level, NoticeKind.DOCUMENTED_HAZARD, "$name: ${h.summary}", id)
+            }
+        }
+        p?.lookalikes?.filter { it.risk == LookalikeRisk.DANGEROUS }?.forEach { l ->
+            out += SafetyNotice(
+                NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_LOOKALIKE,
+                "Dangerous lookalike: ${l.name}. ${l.distinguishing}", l.taxonId ?: id,
+            )
+        }
+        if (p != null && p.review != ReviewStatus.EXPERT_REVIEWED && isPrimary) {
+            out += SafetyNotice(
+                NoticeLevel.CAUTION, NoticeKind.UNREVIEWED_DATA,
+                "Prototype data: this safety information has not yet been reviewed by a qualified expert.", id,
+            )
+        }
+        return out
+    }
+
+    private fun candidateDanger(c: Candidate): List<SafetyNotice> {
+        val p = safety.safetyFor(c.taxonId) ?: return emptyList()
+        val sev = p.maxSeverity ?: return emptyList()
+        if (sev.rank < Severity.SEVERE.rank) return emptyList()
+        val name = taxonomy.taxon(c.taxonId)?.displayName ?: c.taxonId.value
+        return listOf(
+            SafetyNotice(
+                NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
+                "This could also be $name, which is dangerous: ${p.hazards.maxBy { it.severity.rank }.summary}", c.taxonId,
+            ),
+        )
+    }
+
+    private fun wildMushroom() = SafetyNotice(
+        NoticeLevel.CRITICAL, NoticeKind.WILD_MUSHROOM,
+        "Never eat a wild mushroom based on an app. Deadly species can look like edible ones; cooking does not make them safe.",
+    )
+
+    private fun doNotConsume() = SafetyNotice(
+        NoticeLevel.CAUTION, NoticeKind.DO_NOT_CONSUME_ON_APP_ID,
+        "Plant Recon cannot tell you whether anything is safe to eat, touch or use as medicine.",
+    )
+
+    private fun sort(list: List<SafetyNotice>) = list.sortedBy { it.level.ordinal }
+}
