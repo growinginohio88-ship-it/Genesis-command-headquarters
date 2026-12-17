@@ -56,3 +56,6 @@ P-CODE-01 completed (source only). Human/device balance and visual approval rema
 CEO authorized; source complete v0.7.5. See P-CODE-02_Character_Activities.md. No other orders assigned.
 
 P-CODE-02 completed (source only). Other remaining work orders are not assigned by this package. Human/device, art, historical and integration gates remain; P-BUILD-01 locked pending explicit CEO approval.
+
+## P-CONTENT-01 execution
+CEO authorized; desk/source review complete v0.7.6. See P-CONTENT-01_Historical_Review.md for full record-by-record ledger and outstanding specialist review queue. Direct Indigenous consultation, art review and full-route surveying remain open. No other order assigned; no build authorized.
