@@ -11,3 +11,5 @@ run("S.pending='family';go('encounter')");has('A stranded family');run('resolve(
 run('go("title");chooseSlot(2);go("setup");start()');assert.equal(run('S.slot'),2);run('go("title");chooseSlot(1);resume()');assert.equal(run('S.slot'),1);assert.equal(run('S.flags.helped'),true);
 run('S.ended=true;S.result="Test completed";save();go("summary")');has('Test completed');run('go("title");archives()');has('Test completed');run('viewArchive(0)');has('Test completed');assert.equal(run('readOnly'),true);
 console.log('UI smoke: title/setup/outfit/travel/all tabs/encounter/save/slots/archive passed (mock DOM; not device rendering).');
+
+assert.equal((html.match(/<\/html>/g)||[]).length,1);run('go("title");chooseSlot(3);go("setup");start();stock();depart();S.miles=20;go("map")');has('Trail discoveries');has('A quiet riverbank');run("dispatch('explore',{id:'blue-bank'})");has('Recorded: 1');run("go('camp')");has('Trail conditions');has('Clean up');run("go('journal')");has('Discoveries (1)');console.log('CT-003 map/camp/journal controls and clean document passed.');
