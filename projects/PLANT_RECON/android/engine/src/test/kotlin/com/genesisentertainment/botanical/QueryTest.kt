@@ -60,6 +60,26 @@ class QueryTest {
         assertNull(QueryCompiler.ftsExpression("' ; "))
     }
 
+    @Test fun exactNamePreservesFeatureWordsAndApostrophes() {
+        val names = listOf("Christmas fern", "Eastern white pine", "Poison ivy", "Queen Anne’s lace")
+        val expected = listOf("Christmas fern", "Eastern white pine", "Poison ivy", "Queen Anne's lace")
+        for ((name, value) in names.zip(expected)) {
+            val query = requireNotNull(QueryCompiler.exactName(name))
+            assertEquals(listOf(value), query.args)
+            assertTrue(query.sql.contains("n.name = ? COLLATE NOCASE"))
+            assertTrue(!query.sql.contains(value))
+        }
+        assertNull(QueryCompiler.exactName(" "))
+        assertNull(QueryCompiler.exactName("x".repeat(201)))
+    }
+
+    @Test fun safetyClearanceIsNotAHazardSearch() {
+        for (s in listOf("safe plants for dogs", "non-toxic plants", "edible mushrooms", "not poisonous", "can I eat this")) {
+            assertTrue(s, QueryParser.requestsSafetyClearance(s))
+        }
+        assertTrue(!QueryParser.requestsSafetyClearance("poisonous trees in woodland"))
+    }
+
     @Test fun parserIsDeterministic() {
         val s = "Poisonous trees in UK woodland"
         assertEquals(QueryParser.parse(s), QueryParser.parse(s))

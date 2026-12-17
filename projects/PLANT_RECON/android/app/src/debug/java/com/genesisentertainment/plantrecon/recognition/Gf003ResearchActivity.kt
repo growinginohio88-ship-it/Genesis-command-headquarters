@@ -53,7 +53,7 @@ class Gf003ResearchActivity : ComponentActivity() {
                 if (!quality.usable) "Photo not usable for comparison. " + quality.issues.joinToString(" ") { it.advice }
                 else "Identification: Unknown — no validated match.\n\nExperimental comparisons only (not identification):\n\n" +
                     current.compare(rgb).take(3).mapIndexed { i, match -> "${i+1}. ${match.name}" }.joinToString("\n") +
-                    "\n\nThis model has only five species. It cannot reliably recognize unfamiliar plants or non-plants. Do not eat or handle a specimen based on these results."
+                    "\n\nThis model compares only ${current.speciesCount} species. It cannot reliably recognize unfamiliar plants or non-plants. Do not eat or handle a specimen based on these results."
             } finally { bmp.recycle() }
         }.onSuccess { output.text = it }.onFailure { output.text = "Photo comparison failed. Try a different image." }
     }
@@ -61,7 +61,7 @@ class Gf003ResearchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24,24,24,24) }
         val heading = TextView(this).apply { text = "Plant Recon — Private GF-003 Lab"; textSize = 22f }
-        val warning = TextView(this).apply { text = "Five-species experiment. All photos remain unidentified until rejection testing passes. No safety advice."; textSize = 16f }
+        val warning = TextView(this).apply { text = "Limited research experiment. All photos remain unidentified until independent recognition and rejection testing passes. No safety advice."; textSize = 16f }
         val load = Button(this).apply { text = "Load research model"; setOnClickListener { chooseModel.launch(arrayOf("*/*")) } }
         photo = Button(this).apply { text = "Choose plant photo"; isEnabled = false; setOnClickListener { choosePhoto.launch(arrayOf("image/*")) } }
         output = TextView(this).apply { text = "Select the private model.tsv file to start."; textSize = 18f; setTextIsSelectable(true) }
@@ -71,7 +71,9 @@ class Gf003ResearchActivity : ComponentActivity() {
     companion object {
         private val APPROVED_RESEARCH_MODELS = setOf(
             "85a60997444fd3ec23ef020a7de43837c26222ef914b85dab46ffeb66763ce9e",
-            "4dddc24343dfd79617cf908f262cfa07a4b48a47dc9ffc6e1dc1c94cc07149bd"
+            "4dddc24343dfd79617cf908f262cfa07a4b48a47dc9ffc6e1dc1c94cc07149bd",
+            "0cfb768933b066b944f1ada597dbbe5aa48da51b5990fdba1c77e253b896dd86",
+            "dc2094562e93e0819e08049ffab5116f3925fa6ec8bea1eb109f6c9413318afe"
         )
     }
 }

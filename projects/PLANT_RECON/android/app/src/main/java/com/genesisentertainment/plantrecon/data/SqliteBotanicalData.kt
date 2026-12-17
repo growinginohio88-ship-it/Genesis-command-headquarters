@@ -47,8 +47,14 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
 
     override fun search(query: EncyclopediaQuery): List<SearchHit> {
         if (query.isEmpty) return emptyList()
-        val q = QueryCompiler.compile(query)
-        return query(q.sql, q.args.toTypedArray()) { c ->
+        return searchHits(QueryCompiler.compile(query))
+    }
+
+    fun searchExactName(input: String): List<SearchHit> =
+        QueryCompiler.exactName(input)?.let(::searchHits).orEmpty()
+
+    private fun searchHits(q: com.genesisentertainment.botanical.encyclopedia.SqlQuery): List<SearchHit> =
+        query(q.sql, q.args.toTypedArray()) { c ->
             SearchHit(
                 taxonId = TaxonId(c.getString(0)),
                 scientificName = c.getString(1),
@@ -57,7 +63,6 @@ class SqliteBotanicalData(private val db: SQLiteDatabase) :
                 hazardStatus = c.str(4)?.let(HazardStatus::fromDb),
             )
         }
-    }
 
     @Synchronized
     override fun taxon(id: TaxonId): Taxon? = taxonCache.getOrPut(id) {

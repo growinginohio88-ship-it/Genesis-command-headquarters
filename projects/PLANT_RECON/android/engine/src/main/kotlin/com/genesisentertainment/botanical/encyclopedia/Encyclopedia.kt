@@ -122,6 +122,12 @@ object QueryParser {
         "they", "them", "from", "like", "look", "looks", "kind", "kinds", "type", "types", "or", "nonnative", "live",
     )
 
+    /** Requests for safety clearance cannot be inferred from absent hazard records. */
+    fun requestsSafetyClearance(input: String): Boolean {
+        val words = normalize(input).joinToString(" ")
+        return Regex("\\b(safe|safest|harmless|edible|nontoxic|non toxic|non poisonous|not toxic|not poisonous|eat|eating|foraging)\\b").containsMatchIn(words)
+    }
+
     fun parse(input: String): EncyclopediaQuery {
         val tokens = normalize(input)
         val consumed = BooleanArray(tokens.size)
@@ -194,6 +200,17 @@ object QueryCompiler {
             .filter { it.length > 1 && it !in FTS_KEYWORDS }.take(6)
         if (terms.isEmpty()) return null
         return terms.joinToString(" ") { "$it*" }
+    }
+
+    /** Full common/scientific/synonym name match before interpreting feature words. */
+    fun exactName(input: String): SqlQuery? {
+        val name = input.trim().replace('’', '\'').replace(Regex("\\s+"), " ")
+        if (name.isBlank() || name.length > 200) return null
+        val sql = "SELECT DISTINCT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status " +
+            "FROM taxon t JOIN taxon_name n ON n.taxon_id = t.taxon_id LEFT JOIN safety s ON s.taxon_id = t.taxon_id " +
+            "WHERE t.rank IN ('species','infraspecies') AND n.name = ? COLLATE NOCASE " +
+            "ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 200"
+        return SqlQuery(sql, listOf(name))
     }
 
     fun compile(q: EncyclopediaQuery): SqlQuery {

@@ -8,6 +8,7 @@ import kotlin.math.abs
 class Gf003ResearchModel private constructor(private val rows: List<Row>) {
     private data class Row(val id: String, val name: String, val bias: Double, val weights: DoubleArray)
     data class Comparison(val taxonId: String, val name: String, val score: Double)
+    val speciesCount: Int get() = rows.size
     fun compare(image: RgbImage): List<Comparison> {
         val f = features(image)
         return rows.map { r -> Comparison(r.id, r.name, r.bias + f.indices.sumOf { f[it] * r.weights[it] }) }

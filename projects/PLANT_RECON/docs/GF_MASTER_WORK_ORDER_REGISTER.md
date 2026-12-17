@@ -1,0 +1,33 @@
+# Plant Recon — GF master work-order register
+Updated 2026-12-16 · CEO-controlled assignment · no build without CEO approval.
+
+| ID | Package | Priority | Current state / exit gate |
+|---|---|---|---|
+| GF-001 | Foundation | P0 | Partial: offline foundation previously compiled, live validated recognition still blocked. Close after integrated device test. |
+| GF-002 | Dataset, licensing and coverage | P0 | Limited research accepted; 309 originals reconciled for research, no full production approvals. Original 100-species 50/10/10, negatives, durable storage and independent signoff remain. |
+| GF-003 | Recognition and rejection | P0 | Nine-species private experiment; insufficient accuracy, rejection gate failed. Improve using genuine reviewed samples, independently locked tests. No confirmed identification. |
+| GF-004 | Encyclopedia | P1 | 1,566-name preview, 98 enriched taxonomy notes. Expand reviewed source-cited profile content, verify browse-only flags. |
+| GF-005 | Offline intelligent search | P1 | Exact-name priority and safety-clearance guard implemented; test source added. Device test pending. |
+| GF-006 | Plant Doctor | P1 | Reference information only; validated diagnostic model/rules absent. No invented diagnosis. |
+| GF-007 | Safety and dangerous lookalikes | P0 | Preserve sourced warnings; independent expert review and difficult/negative challenge sets required. |
+| GF-008 | Plant care | P1 | Source-backed care fields and verification; no claims from taxonomy alone. |
+| GF-009 | Journal | P2 | Offline storage implemented; premium verification later. |
+| GF-010 | UI, artwork and visual polish | P1 | Approved icon retained; art packages below for CEO assignment. |
+| GF-011 | Advertising and premium purchase | P2 | $1.99 one-time, journal unlock and ad removal; real billing/ads not integrated. |
+| GF-012 | Performance and size | P1 | 75 MB preferred, 100 MB hard; measure after approved prototype integration. |
+| GF-013 | Competitive accuracy benchmarking | P0 | Harness exists; independently measured competitor comparison and equivalent coverage still required. |
+| GF-014 | Final testing/publication | P1 | Integration/source review now; physical device, privacy, rights, size, trademark and final publishing gates later. |
+
+GF-001 through GF-004/GF-007/GF-013 nomenclature confirmed by earlier source. Other later titles consolidated as proposed; CEO may revise. No team members assigned by this document.
+
+## Ready-to-assign Muse / M1-AO packages (CEO assignment only)
+- PR-ART-01: plant profile visual treatment and reusable illustration assets (transparent backgrounds, light/dark contrast, botanical field-guide style); retain approved icon, navigation and placement. Supply PNG/WebP originals, alpha, dimensions, licenses, SHA256, list of screens and before/after mocks. Illustrations must not substitute for validated diagnostic photographs. 
+- PR-ART-02: camera framing guides for whole plant, leaf, bark, flower, fruit, grass, fern, fungi; separate visual cues for poor focus/lighting, unknown and compare. No UI relocation; lightweight vector/PNG, accessible contrast; show 48dp minimum touch targets in mocks. 
+- PR-DATA-01: 100-species priority table, collect actual rights-eligible train/calibration/test photos with original metadata, organ and observer/specimen grouping. Distinct non-plant and out-of-catalog examples, no near-duplicate leakage. Keep pending evidence private; no bulk AI approvals. Deliver immutable manifest, photo hashes, source URLs, attribution, license versions, split and shortage report.
+- PR-DATA-02: reference profile research per species: scientific/common names, distinguishing traits, geographic range, habitat, season, care, source per fact; no unsourced safety statements. Deliver structured CSV, citations, rights/source register; uncertain fields blank; no copied descriptions.
+- PR-SAFETY-01: independent qualified botanical/toxicology review of dangerous lookalikes, hazardous plants and locked evaluation labels; missing facts remain not assessed. AI may organize evidence but cannot impersonate a qualified signoff.
+- PR-QA-01: independent prototype source review, regression suite/checklist for offline first launch, camera/gallery permissions, rejection, exact and compound queries, browse-only warnings, profile sources, journal boundaries, size/privacy and no crashes. No new build until CEO authorizes it.
+- PR-ENGINE-01: recognition research from approved data only, train-only selection, final evaluation untouched, validate nonplant/open-set rejection and accuracy/coverage; no placeholder or unsupported live matches. Model and data private, version/hash pinned; report failure explicitly.
+
+## Prototype stop rule
+No APK/AAB build, CI rerun, main merge, release or publishing without CEO authorization. Prepare source, data, private artifacts and acceptance evidence. Full recognition, independent benchmark and specialist safety gates remain outstanding; an experimental comparison is not an identifier.

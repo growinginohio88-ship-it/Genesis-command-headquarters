@@ -92,6 +92,12 @@ private val examples = listOf(
     "mosses in north america",
 )
 
+private data class EncyclopediaSearchResult(
+    val hits: List<SearchHit>,
+    val exactName: Boolean = false,
+    val safetyClearance: Boolean = false,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (String) -> Unit) {
@@ -105,8 +111,18 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     val catalogPreview = (container.content as? com.genesisentertainment.plantrecon.data.ContentDbState.Ready)
         ?.info?.dataVersion?.let { it.contains("catalog-preview") || it.contains("research-preview") } == true
     val parsed: EncyclopediaQuery? = remember(submitted) { submitted.takeIf { it.isNotBlank() }?.let(QueryParser::parse) }
-    val hits by produceState<List<SearchHit>?>(initialValue = null, parsed) {
-        value = if (parsed == null || data == null) null else withContext(Dispatchers.IO) { data.search(parsed) }
+    val result by produceState<EncyclopediaSearchResult?>(initialValue = null, submitted, data) {
+        value = null
+        if (parsed != null && data != null) {
+            value = withContext(Dispatchers.IO) {
+                val exact = data.searchExactName(submitted)
+                when {
+                    exact.isNotEmpty() -> EncyclopediaSearchResult(exact, exactName = true)
+                    QueryParser.requestsSafetyClearance(submitted) -> EncyclopediaSearchResult(emptyList(), safetyClearance = true)
+                    else -> EncyclopediaSearchResult(data.search(parsed))
+                }
+            }
+        }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -141,9 +157,17 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             }
             item { Text("Search scientific names, common names or visible features. All searches run on this device.", style = MaterialTheme.typography.bodySmall) }
         } else {
-            item { Text("Searching: ${describe(parsed)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            val list = hits
-            if (list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
+            val current = result
+            if (current?.safetyClearance == true) {
+                item { Text("This app cannot confirm that a plant is safe to eat, touch or give to a pet. Search by name or for documented hazards instead.") }
+            } else {
+                item {
+                    val label = if (current?.exactName == true) "Exact name: $submitted" else if (current == null) "Searching..." else "Searching: ${describe(parsed)}"
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            val list = current?.hits
+            if (current?.safetyClearance != true && list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
             items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h) { onOpen(h.taxonId.value) } }
         }
         item { Row(Modifier.heightIn(min = 24.dp)) {} }
@@ -225,6 +249,7 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             p.sections["summary"]?.let { SectionCard("Overview") { Text(it) } }
             p.sections["identification"]?.let { SectionCard("Identification") { Text(it) } }
             p.sections["care"]?.let { SectionCard("Care") { Text(it) } }
+            p.sections["education"]?.let { SectionCard("Reference notes") { Text(it) } }
             SectionCard("Names") {
                 p.names.groupBy { it.kind }.forEach { (kind, ns) ->
                     Text("${kind.dbValue.replaceFirstChar { it.uppercase() }}: ${ns.joinToString { it.name }}")
