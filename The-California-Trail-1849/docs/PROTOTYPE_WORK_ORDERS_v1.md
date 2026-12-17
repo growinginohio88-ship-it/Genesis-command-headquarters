@@ -17,13 +17,13 @@ Review every event, discovery, landmark and character description. Distinguish h
 Inspect existing ten WebPs: clean/map/p0–p3/river/title/travel/wagon. Deliver contact sheet, file role, usable/replace classification, crop and rights record. Use painted realistic frontier style, not copied Oregon Trail. CEO approves reference sheet before commissioning. Existing file presence is not visual approval.
 
 ## P-ART-02 — Scenery and events (P1; after ART-01)
-Only fill gaps: proposed minimum reusable painted 16:9 Independence outfitter, rolling prairie, river crossing, Fort Kearny/Platte approach, camp at dusk. Reuse good existing scenery; weather/day/night overlays instead of duplicates. Target 1280x720 WebP, no baked UI or text, safe margins, documented original/cleared rights. Deliver contact sheet and runtime names. Acceptance: coherent period style and legibility on phone.
+Create nine distinct route-node landscape compositions with actual onward travel path framing, reusable layered scenery and camp/outfitter variants. Reuse good existing scenery; weather/day/night overlays instead of duplicates. Target 1280x720 WebP, no baked UI or text, safe margins, documented original/cleared rights. Deliver contact sheet and runtime names. Acceptance: coherent period style and legibility on phone.
 
 ## P-ART-03 — Portraits and wagon layers (P1; after ART-01)
 Distinct Eli, Rose, Jack, Hank, Clara, Anna Porter and Thomas Reed portraits, child only if needed. Reuse accepted existing four, no duplicate faces for named companions. 512px square source, inspect 48px crop. Wagon/team variants and cover/wheel wear layers only if gaps; shared anchors and transparent cutouts. Limited prototype hats/clothing demonstration, not full-release catalog. Deliver rights manifest, character IDs, source and runtime assets, CEO appearance approval.
 
 ## P-ART-04 — Interface and visual effects (P1; after ART-01)
-Polish headers, buttons, seven existing tab symbols, warnings, weather/dust/river FX, no relocation. Reuse CSS/vector when possible; deliver transparent assets and phone-landscape previews, contrast, accessible text labels, no baked text. CEO approves visual changes.
+Implement CEO-authorized scene-first travel-screen redesign as specified in P-ART-01_Cinematic_Frontier.md; polish other screens without relocation. Reuse CSS/vector when possible; deliver transparent assets and phone-landscape previews, contrast, accessible text labels, no baked text. CEO approves visual changes.
 
 ## P-AUDIO-01 — Music and sound (P1; parallel)
 Audit current audio; fill gaps with original/cleared travel/camp loops (20–45s), wagon/hoof, wind, rain, river, UI, event and arrival cues. OGG loops and rights/volume/loop manifest. Proposed runtime budget 2 MB; mute/lifecycle respected. No voice acting needed. CEO approves samples.
@@ -59,3 +59,12 @@ P-CODE-02 completed (source only). Other remaining work orders are not assigned 
 
 ## P-CONTENT-01 execution
 CEO authorized; desk/source review complete v0.7.6. See P-CONTENT-01_Historical_Review.md for full record-by-record ledger and outstanding specialist review queue. Direct Indigenous consultation, art review and full-route surveying remain open. No other order assigned; no build authorized.
+
+## P-ART-01 execution
+CEO authorized inventory and style definition. All ten actual images visually inspected. Cinematic Frontier style guide, contact sheet and inventory delivered; CEO reference-sheet acceptance pending. P-ART-02/03/04 remain unassigned and dependent on approval. No runtime art changes, no build.
+
+### CEO art refinement — motion and cinematics
+Cinematic Frontier guide updated with layered ambient motion on travel/camp/title/event screens, restrained UI transitions, and reusable skippable illustrated milestone cinematics. P-ART-02/03/04 deliver layers and motion; P-INTEG-01 connects actual state; P-QA-01 verifies real-device performance, reduced motion and skip. CEO subsequently authorized only the travel-screen changes detailed in the style guide; no new scope routes, no build. Approval of visual reference sheet remains the art production gate.
+
+### Latest CEO art refinement
+Distinct scenery at every existing stop, visible route directions, light 3D trim and tactile props, scene-first travel controls and camp save behavior are now mandatory design inputs. See updated P-ART-01 guide; this supersedes old five-scene minimum and old travel tab placement only. P-ART-02/03/04, P-INTEG-01 and P-QA-01 revised accordingly. No new work orders assigned or runtime changes. Visual approval still pending.
