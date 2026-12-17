@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Ask the Bible Offline Probe" tools:replace="android:label">
+        <provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" tools:node="remove"/>
+    </application>
+</manifest>
