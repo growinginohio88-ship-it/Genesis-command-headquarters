@@ -19,3 +19,5 @@ run('go("title");chooseSlot(3);go("setup")');has('Custom challenge');run('start(
 run('go("title");chooseSlot(2);go("setup");start();stock();depart();S.miles=90;go("map")');has('A stand of willows');has('Record from trail');run("dispatch('observe',{id:'willow-shade'})");has('Recorded: 1');run('go("journal")');has('Observed');console.log('CT-003 optional observation and journal labels passed.');
 
 run('go("title");chooseSlot(2);go("setup");start();stock();depart();S.miles=174;go("map")');has('Alcove Spring');has('Historical note');has('NPS Alcove Spring');run("dispatch('observe',{id:'spring-notes'})");run('go("journal")');has('Donner party');console.log('CT-003 historical notes visible on map and journal.');
+
+run('go("title");chooseSlot(3);go("setup")');has('Character background and ambition');has('Travel alone');has('Wagon train');run('start();stock();depart();go("supplies")');has('Delivery contracts');has('Carry a bundle of letters');run("dispatch('acceptContract',{id:'letters-east'})");has('Active');run('go("party")');has('Personal journey');has('Change ambition');console.log('CT-004 setup, contracts and ambition controls passed.');
