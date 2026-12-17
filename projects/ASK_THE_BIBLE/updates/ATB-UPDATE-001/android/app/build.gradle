@@ -15,6 +15,7 @@ android {
         targetSdk 36
         versionCode releaseCode
         versionName '1.1.2'
+        buildConfigField 'boolean', 'ENABLE_ADS', 'true'
         manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
         buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
     }
@@ -37,6 +38,18 @@ android {
         }
     }
     buildTypes {
+        offlineProbe {
+            initWith release
+            applicationIdSuffix '.offlineprobe'
+            versionNameSuffix '-offlineprobe'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+            minifyEnabled false
+            shrinkResources false
+            buildConfigField 'boolean', 'ENABLE_ADS', 'false'
+            manifestPlaceholders = [adAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'BANNER_UNIT', '"ca-app-pub-3940256099942544/6300978111"'
+        }
         probe {
             initWith release
             applicationIdSuffix '.probe'
