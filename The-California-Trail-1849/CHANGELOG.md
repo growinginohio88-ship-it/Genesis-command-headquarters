@@ -1,0 +1,8 @@
+# California Trail changelog
+- v0.5.1 (2026-12-16 candidate): ten profession abilities, settlement work/rumors/credit, balance adjustments, seeded choice ordering, 900-run audit, standalone WebP art, content standards and review record.
+- v0.5: CT-002 characters/frontier, regional ecology, recruitment, groups, companion goals, version 3 saves.
+- v0.4: CT-001 deterministic engine, independent saves, 29 declarative events, route extension, verified debug build.
+- v0.3 and earlier: original prototypes preserved.
+
+## v0.5.3 — CT-002 source closeout (2026-12-16)
+Named companion arcs now target their own character and require the character to be alive. Clara, Anna and Thomas have initial and delayed follow-up events. Traveler return events require nearby groups and the Miller gift reduces their stock. Local water collection depletes regional supply; NPC foraging affects nearby wildlife; local scarcity adjusts market prices. Normal travel water recovery reduced modestly. Autonomous adult family development respects at least 60 married days and 280 days of pregnancy, with bounded state. Save guards reject duplicate traveler/pregnancy identities and invalid settlement job counts. No new routes, art or UI relocation. Existing event, family and trade controls are reused. Source tests and 900 seeded balance runs passed in an isolated JavaScript runtime using strict assertion equivalents; 0 stalled. Device rendering, physical playtest, specialist historical review and full-campaign balancing remain separate acceptance gates. No Android build authorized; [skip ci] avoids the existing automatic APK workflow. This does not claim production readiness.
