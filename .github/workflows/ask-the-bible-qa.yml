@@ -81,7 +81,7 @@ jobs:
   android-launch:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -98,12 +98,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          EMU="$SDK/emulator/emulator"
+          test -x "$EMU"
+          "$EMU" -version
           if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
           echo no | avdmanager create avd -n atb-launch -k "system-images;android-35;google_apis;x86_64" --force
-          emulator -avd atb-launch -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim > emulator.log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 240 adb wait-for-device
-          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          ACCEL=auto
+          if ! "$EMU" -accel-check; then ACCEL=off; fi
+          "$EMU" -avd atb-launch -port 5554 -accel "$ACCEL" -no-window -no-audio -gpu swiftshader_indirect -no-snapshot -no-boot-anim -memory 2048 -partition-size 2048 > emulator.log 2>&1 &
+          EMU_PID=$!
+          trap 'adb emu kill || true; kill "$EMU_PID" 2>/dev/null || true; tail -100 emulator.log || true' EXIT
+          adb start-server
+          for i in $(seq 1 150); do
+            if ! kill -0 "$EMU_PID" 2>/dev/null; then echo "Emulator exited before boot"; cat emulator.log; exit 1; fi
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" = 1 ]; then break; fi
+            sleep 4
+          done
+          export ANDROID_SERIAL=emulator-5554
+          test "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1
           APK="$(find qa -name app-qa.apk -print -quit)"
           test -f "$APK"
           adb install "$APK"
@@ -112,8 +125,8 @@ jobs:
           adb logcat -c
           adb shell am start -W -n "$PKG/.MainActivity"
           sleep 20
-          adb shell pidof "$PKG"
           adb logcat -d -b crash > crash.log
+          adb shell pidof "$PKG" || { cat crash.log; exit 1; }
           if grep -q "Process: $PKG" crash.log; then cat crash.log; exit 1; fi
           adb shell input keyevent 3
           adb shell am start -W -n "$PKG/.MainActivity"
