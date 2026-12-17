@@ -36,7 +36,7 @@ jobs:
         with:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
       - name: Compile optimized QA APK and unsigned production candidate
-        run: gradle --no-daemon :app:assembleQa :app:bundleRelease :app:lintRelease -PatbProductionAds=true -PatbVersionCode=7 -PatbAdAppId=ca-app-pub-7877504044311288~1445858196 -PatbAdUnitId=ca-app-pub-7877504044311288/8718502699
+        run: gradle --no-daemon :app:assembleQa :app:bundleRelease :app:lintRelease -PatbProductionAds=true -PatbVersionCode=8 -PatbAdAppId=ca-app-pub-7877504044311288~1445858196 -PatbAdUnitId=ca-app-pub-7877504044311288/8718502699
       - name: Verify manifest and optimization artifacts
         run: |
           set -euo pipefail
@@ -65,7 +65,7 @@ jobs:
           rm release-private.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Ask-the-Bible-1.1.2-QA-NOT-FOR-PLAY
+          name: Ask-the-Bible-1.1.3-QA-NOT-FOR-PLAY
           path: |
             projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/app/build/outputs/apk/qa/app-qa.apk
             projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/permissions.txt
@@ -73,7 +73,7 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Ask-the-Bible-1.1.2-encrypted-unsigned-candidate
+          name: Ask-the-Bible-1.1.3-encrypted-unsigned-candidate
           path: projects/ASK_THE_BIBLE/updates/ATB-UPDATE-001/android/release-private.cms
           if-no-files-found: error
           retention-days: 7
@@ -85,7 +85,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Ask-the-Bible-1.1.2-QA-NOT-FOR-PLAY
+          name: Ask-the-Bible-1.1.3-QA-NOT-FOR-PLAY
           path: qa
       - uses: actions/setup-java@v4
         with:
