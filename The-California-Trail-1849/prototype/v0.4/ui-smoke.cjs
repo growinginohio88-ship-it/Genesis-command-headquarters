@@ -13,3 +13,5 @@ run('S.ended=true;S.result="Test completed";save();go("summary")');has('Test com
 console.log('UI smoke: title/setup/outfit/travel/all tabs/encounter/save/slots/archive passed (mock DOM; not device rendering).');
 
 assert.equal((html.match(/<\/html>/g)||[]).length,1);run('go("title");chooseSlot(3);go("setup");start();stock();depart();S.miles=20;go("map")');has('Trail discoveries');has('A quiet riverbank');run("dispatch('explore',{id:'blue-bank'})");has('Recorded: 1');run("go('camp')");has('Trail conditions');has('Clean up');run("go('journal')");has('Discoveries (1)');console.log('CT-003 map/camp/journal controls and clean document passed.');
+
+run('go("title");chooseSlot(3);go("setup")');has('Custom challenge');run('start();stock();depart();go("wagon")');has('Wagon parts');run('S.party[1].health=65;S.trail.ailments.p1={kind:"Fever",severity:30,since:0,lastCare:-1};go("party")');has('Tend');has('Fever');run("dispatch('treat',{id:'p1'})");assert.ok(run('S.party[1].health')>65);run('go("camp")');has('Spring');console.log('CT-003 custom setup, wagon, treatment and seasonal display passed.');
