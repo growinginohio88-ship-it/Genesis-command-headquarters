@@ -34,3 +34,6 @@ Distinct Clara, Anna and Thomas required. Higher-resolution clean source portrai
 
 ## Style acceptance
 Rich painted realism, cinematic Western atmosphere, natural 1849 environments, readable modern field-journal interface. Avoid exaggerated fantasy, cartoon, later gunslinger-era clichés or a copy of another game's assets. Existing approved layout preserved. No new production art commissioned pending CEO acceptance.
+
+## Motion reference direction
+A living Western: moving grass, cloud shadows, firelight, smoke, turning wheels, animal gait, flowing water, dust and restrained UI motion. Short skippable milestone cinematics built from the same layered painted art, not heavy video files. See motion rules and acceptance gates in the style guide. No animation or production assets have been implemented by this inventory order.

@@ -62,5 +62,30 @@ Proposed art runtime budget: 6 MB or less for prototype art, optimize only after
 - [P-CONTENT-01 historical review ledger](P-CONTENT-01_Historical_Review.md) — context and remaining specialist review.
 No claim of independent cultural/historical approval.
 
+## Motion and cinematic direction — CEO refinement
+Motion is a core art standard, not optional decoration. The presentation should feel like a modern Western adventure the player has stepped into, with frequent gentle environmental movement and occasional short illustrated cinematics. No 3D engine or long pre-rendered video library. Preserve the existing layout, offline operation, and compact package.
+
+### Living scene layers
+| Screen / moment | Mild animation to implement | Trigger / constraint |
+|---|---|---|
+| Title | Drifting smoke, flickering campfire, shifting lantern light, leaves moving, subtle foreground parallax | Slow ambient loops; no animated text or menu shifting |
+| Travel | Grass and foliage sway, drifting clouds, slow terrain parallax, turning wheels, team gait, wagon suspension, dust, changing sunlight, flowing streams and distant wildlife | Tie wagon/terrain motion to travel; halt movement on pause while ambient life may continue |
+| Camp | Firelight and embers, kettle steam, canvas movement, quiet animal idle, distant insects/stars | Low amplitude; no distracting constant camera motion |
+| Encounters | Slow push-in or pan on important illustration, rain/water/wind as reusable overlays, character expressions or restrained blink/breathing where layered art supports it | Show the actual event and party state; no mandatory camera motion during choices |
+| Wagon / party | Condition-dependent dirt, wear and equipment layers; subtle portrait idle where feasible; visible reaction to condition/skill changes | No facial warping, no fabricated character action; avoid looping every portrait at once |
+| Map / journal | Route tracing on movement, soft arrival highlight, restrained page-transition and stamp feedback | Data remains live; no baked geography or forced animation before interaction |
+| UI | 120–220 ms button press and state transitions, gentle selection glow, resource changes animated briefly, period-style brass/ink marks and readable meters | Never block input; no excessive shimmer, bounce, flashing, floating text or UI relocation |
+
+### Short cinematic sequences
+Create reusable, skippable layered illustrated sequences for departure from Independence, a major river crossing, severe weather, a meaningful camp/companion moment and arrival at Fort Kearny. Use approximately 3–8 seconds, with 2–3 compositions or subtle camera movement, optional original audio cues and concise captions where helpful. Cinematics play once per relevant milestone or on demand; no repeated interruption for routine events. A scene must reflect the actual outcome, team, location and available companions, and must not invent a historical event or player choice. Do not show a fixed family in a solo run. No autoplay during input, no mandatory dialogue waits; skip or reduced-motion mode gives equivalent information and state. These are proposed prototype scene targets, not a promise that all are already implemented.
+
+### Technical handoff
+- P-ART-02: deliver source scenes in separable foreground, middle and background layers plus selective weather/light and event props; use shared assets for cinematic compositions.
+- P-ART-03: deliver consistent team, wheel, cover and animal idle/gait layers; optional restrained character-expression/idle demonstration, no piecewise face distortion.
+- P-ART-04: deliver the motion system, cinematic triggers/storyboards, responsive period UI styling, interaction transitions and reduced-motion behavior. Integrate with existing events rather than create a separate engine.
+- P-INTEG-01: wire actual state, pause/resume, cinematic skip, life-cycle suspension, reusable animation layers and offline asset references. Review frame pacing and remove only proven-unused assets.
+- P-QA-01: actual phone review at normal and reduced motion; aim for smooth 30 fps or better on target Android hardware, no input delays or battery-heavy effects. Respect pause/background, system reduced-motion where available, and an in-game motion setting. Limit concurrent effects and particles; scale down quality before sacrificing responsiveness. Record performance and package size, not merely visual promises.
+- No new cinematic production or runtime implementation in P-ART-01; separate work-order approval required. Preserve original files and verified rights. No build until CEO explicitly authorizes.
+
 ### Gate
 Asset inventory and proposed art direction complete. CEO's Western/modern Oregon Trail brief incorporated. Await approval of this style/reference sheet before commissioning. No generated replacement art, assignments, runtime changes or build. After approval, mark P-ART-01 accepted and authorize P-ART-02/03/04 individually. 

@@ -13,3 +13,5 @@ Evidence: 1600 full simulated journeys, 1583 arrivals, 0 stalls. 121 event choic
 P-CONTENT-01 source/desk review complete v0.7.6; all 52 events, 11 discoveries and 9 route nodes reviewed, offline historical notes and fictional labels implemented. Independent specialist/tribal review and real-device approval remain open. See docs/P-CONTENT-01_Historical_Review.md. No build authorized.
 
 P-ART-01 inventory and style proposal delivered: Cinematic Frontier, an original modern painted Western adventure. Ten actual assets inspected; rights remain unverified. Pending CEO reference-sheet acceptance before art production. No runtime change or build.
+
+CEO refined the style: frequent mild animation, short milestone cinematics, detailed painted artwork and stylish 1849 UI. Recorded in P-ART-01 guide, with motion handoffs and performance/reduced-motion gates. No new runtime animation or build performed.
