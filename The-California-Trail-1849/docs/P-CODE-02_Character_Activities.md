@@ -1,0 +1,11 @@
+# P-CODE-02 — Character depth and activities
+Status: CEO authorized; source complete. v0.7.5.
+
+Implemented: five backgrounds grant a single small skill bonus (+2 raw points, +1 effective skill); starting profession and resources unchanged; seeded quick character generation; optional one-day practice with stronger companion teaching and solo fallback; five skill-dependent work types sharing the existing two-jobs-per-stop limit; personalized result and per-traveler stories from actual journey facts, skills and memories. Existing tabs and route retained. No new required chores. Existing save format retained; old saves do not gain retroactive starting bonuses.
+
+Evidence: 100 regression and 1385 balance simulations, 0 stalled; targeted character, skill, employment and UI mock checks passed. 
+
+## P-CODE-02 — v0.7.5 source closeout
+Completed: five bounded background skill bonuses, deterministic quick generation with seed mixing (200 seeds cover all ten professions and five backgrounds), optional training and companion mentoring, five optional skilled job types under the existing per-stop employment cap, distinct choices in three defensive encounters (two new, one improved), Guard skill and assigned-duty risk effects, capped training, no double duty for trainee/teacher or worker on an activity day, Doctor goal progress, personalized endings with skills, memories, children, separated travelers and group histories. No tactical combat, new route, mandatory activities, or UI relocation. Retained save format; existing characters do not receive retroactive bonuses. All text and fictional encounters remain subject to content and visual review.
+
+Evidence: 1600 full simulated journeys, 1583 arrivals, 0 stalls. 121 event choices and 23 blocked prerequisites; 25/25 deliberate neglect failures; all five ambitions demonstrated with 99/100 goal-directed successes; all 15 prepared Hard wagon-train runs arrived with 0 active character deaths. Normal wagon train remained challenging (23/25 arrivals in a separate random-policy test). Targeted progression, job cap, skill caps, deterministic defensive choice, legacy save, and mock DOM tests passed. Human calibration, real-device UI and Android build remain separate gates. No build authorized.

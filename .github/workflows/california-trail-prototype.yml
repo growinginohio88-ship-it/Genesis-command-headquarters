@@ -54,13 +54,13 @@ jobs:
           mkdir -p app/src/main/assets
           cp ../../v0.4/index.html ../../v0.4/engine.js ../../v0.4/adapter.js app/src/main/assets/
           cp -R ../../v0.4/assets app/src/main/assets/
-          sed -i "s/versionCode 2; versionName '0.2-prototype'/versionCode 16; versionName '0.7.3-prototype'/" app/build.gradle
-          grep -q 'versionCode 16' app/build.gradle
+          sed -i "s/versionCode 2; versionName '0.2-prototype'/versionCode 17; versionName '0.7.5-prototype'/" app/build.gradle
+          grep -q 'versionCode 17' app/build.gradle
       - name: Compile debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: California-Trail-1849-v0.7.3-debug
+          name: California-Trail-1849-v0.7.5-debug
           path: The-California-Trail-1849/prototype/v0.2/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
