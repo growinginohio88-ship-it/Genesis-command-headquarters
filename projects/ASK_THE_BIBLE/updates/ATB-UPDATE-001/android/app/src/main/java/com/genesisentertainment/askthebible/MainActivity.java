@@ -58,13 +58,6 @@ public final class MainActivity extends ComponentActivity {
         root.setBackgroundColor(PAPER);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.show(WindowInsets.Type.systemBars());
-                controller.setSystemBarsAppearance(
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-            }
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 Insets ime = insets.getInsets(WindowInsets.Type.ime());
@@ -97,6 +90,21 @@ public final class MainActivity extends ComponentActivity {
         adSlot.setVisibility(View.GONE);
         root.addView(adSlot,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
+        // PhoneWindow's decor does not exist until content is installed.
+        // Resolve the controller from the attached view, never during early window setup.
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.post(() -> {
+                if (destroyed || !root.isAttachedToWindow()) return;
+                WindowInsetsController controller = root.getWindowInsetsController();
+                if (controller != null) {
+                    controller.show(WindowInsets.Type.systemBars());
+                    int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(light, light);
+                }
+                root.requestApplyInsets();
+            });
+        }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 if (web != null && web.canGoBack()) web.goBack();
