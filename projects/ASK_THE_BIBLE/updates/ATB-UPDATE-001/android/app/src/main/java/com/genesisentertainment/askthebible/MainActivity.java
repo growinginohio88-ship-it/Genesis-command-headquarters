@@ -130,7 +130,11 @@ public final class MainActivity extends ComponentActivity {
                 handler.postDelayed(startAds, 1500L);
             }
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                Log.e(TAG, "WebView renderer exited; crashed=" + detail.didCrash());
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Log.e(TAG, "WebView renderer exited; crashed=" + detail.didCrash());
+                } else {
+                    Log.e(TAG, "WebView renderer exited");
+                }
                 if (view != web) return false;
                 pageReady = false;
                 handler.removeCallbacks(startAds);
