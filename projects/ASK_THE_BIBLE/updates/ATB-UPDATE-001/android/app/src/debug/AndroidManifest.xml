@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:label="Ask the Bible Diagnostic" android:allowBackup="false" tools:replace="android:label,android:allowBackup">
+        <provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" tools:node="remove"/>
+        <provider android:name="androidx.startup.InitializationProvider" tools:node="remove"/>
+        <activity android:name=".MainActivity" tools:node="remove"/>
+        <activity android:name=".DiagnosticActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>
