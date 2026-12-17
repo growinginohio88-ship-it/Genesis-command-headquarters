@@ -20,7 +20,12 @@ android {
     }
     buildFeatures { buildConfig true }
     buildTypes {
-        debug { }
+        debug {
+            applicationIdSuffix '.diagnostic'
+            versionNameSuffix '-diagnostic'
+            minifyEnabled false
+            shrinkResources false
+        }
         release {
             minifyEnabled true
             shrinkResources true
