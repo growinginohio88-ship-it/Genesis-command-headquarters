@@ -40,8 +40,8 @@ public final class MainActivity extends ComponentActivity {
     private ConsentInformation consent;
     private boolean initializing, initialized, destroyed, resumed;
     private int retries, rendererRestarts;
-    private boolean pageReady, adsStarted;
-    private final Runnable startAds = () -> { if (resumed && pageReady && !destroyed) beginConsent(); };
+    private boolean adsStarted, adsSuppressed;
+    private final Runnable startAds = () -> { if (resumed && !destroyed && !adsSuppressed) beginConsent(); };
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ValueCallback<Uri[]> fileResult;
     private final Runnable retry = () -> {
@@ -131,12 +131,6 @@ public final class MainActivity extends ComponentActivity {
         s.setBuiltInZoomControls(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                if (destroyed || view != web || !ENTRY.equals(url)) return;
-                pageReady = true;
-                handler.removeCallbacks(startAds);
-                handler.postDelayed(startAds, 1500L);
-            }
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (Build.VERSION.SDK_INT >= 26) {
                     Log.e(TAG, "WebView renderer exited; crashed=" + detail.didCrash());
@@ -144,8 +138,9 @@ public final class MainActivity extends ComponentActivity {
                     Log.e(TAG, "WebView renderer exited");
                 }
                 if (view != web) return false;
-                pageReady = false;
-                handler.removeCallbacks(startAds);
+                adsSuppressed = true;
+                root.removeCallbacks(startAds);
+                handler.removeCallbacks(retry);
                 root.removeView(view);
                 view.destroy();
                 web = null;
@@ -188,22 +183,26 @@ public final class MainActivity extends ComponentActivity {
         });
     }
     private void beginConsent() {
-        if (destroyed || !resumed || adsStarted || !pageReady) return;
+        if (destroyed || !resumed || adsStarted || adsSuppressed || root == null || !root.isAttachedToWindow()) return;
         adsStarted = true;
-        // Never start ad or consent work before the offline Bible page has loaded.
+        // Start from the attached native screen; no WebView navigation or user tap is needed.
+        Log.i(TAG, "Consent startup requested");
         try {
             consent = UserMessagingPlatform.getConsentInformation(this);
             consent.requestConsentInfoUpdate(this,new ConsentRequestParameters.Builder().build(),
                 () -> {
-                    if (destroyed) return;
+                    if (destroyed || adsSuppressed) return;
                     safeAd(() -> {
                         updatePrivacy();
                         UserMessagingPlatform.loadAndShowConsentFormIfRequired(this,error -> {
-                            if (!destroyed) safeAd(() -> { updatePrivacy(); maybeStartAds(); });
+                            if (!destroyed && !adsSuppressed) safeAd(() -> { updatePrivacy(); maybeStartAds(); });
                         });
                     });
                 },
-                error -> { if (!destroyed) safeAd(() -> { updatePrivacy(); maybeStartAds(); }); });
+                error -> { if (!destroyed && !adsSuppressed) safeAd(() -> { updatePrivacy(); maybeStartAds(); }); });
+            // UMP may already have valid consent from a previous session.
+            // canRequestAds() is authoritative; never bypass a required consent flow.
+            if (consent.canRequestAds()) maybeStartAds();
         } catch (RuntimeException | LinkageError error) { Log.e(TAG,"Consent startup failed",error); adSlot.setVisibility(View.GONE); }
     }
     private void safeAd(Runnable action) {
@@ -219,7 +218,7 @@ public final class MainActivity extends ComponentActivity {
             ? View.VISIBLE : View.GONE);
     }
     private void maybeStartAds() {
-        if (destroyed || consent == null || !consent.canRequestAds()) return;
+        if (destroyed || adsSuppressed || consent == null || !consent.canRequestAds()) return;
         if (initialized) { if (banner == null) createBanner(); return; }
         if (initializing) return;
         initializing = true;
@@ -234,7 +233,7 @@ public final class MainActivity extends ComponentActivity {
         },"atb-ads-init").start();
     }
     private void createBanner() {
-        if (destroyed || banner != null || consent == null || !consent.canRequestAds()) return;
+        if (destroyed || adsSuppressed || banner != null || consent == null || !consent.canRequestAds()) return;
         try {
             banner = new AdView(this);
             banner.setAdUnitId(BuildConfig.BANNER_UNIT);
@@ -242,9 +241,12 @@ public final class MainActivity extends ComponentActivity {
             adSlot.addView(banner,new LinearLayout.LayoutParams(-2,-2));
             banner.setAdListener(new AdListener() {
                 @Override public void onAdLoaded() {
-                    if (destroyed) return;
+                    if (destroyed || adsSuppressed || banner == null) return;
                     retries = 0; handler.removeCallbacks(retry);
                     adSlot.setVisibility(View.VISIBLE);
+                    adSlot.requestLayout();
+                    root.requestLayout();
+                    Log.i(TAG, "Banner loaded and displayed");
                 }
                 @Override public void onAdFailedToLoad(LoadAdError error) {
                     if (destroyed) return;
@@ -263,10 +265,13 @@ public final class MainActivity extends ComponentActivity {
         }
     }
     private void requestBanner() {
-        if (destroyed || banner == null || consent == null || !consent.canRequestAds()) return;
+        if (destroyed || adsSuppressed || banner == null || consent == null || !consent.canRequestAds()) return;
         Bundle extras = new Bundle();
         extras.putString("npa","1"); // No personalized ad requests; no Bible search data supplied.
-        try { banner.loadAd(new AdRequest.Builder().addNetworkExtrasBundle(AdMobAdapter.class,extras).build()); }
+        try {
+            Log.i(TAG, "Banner request started");
+            banner.loadAd(new AdRequest.Builder().addNetworkExtrasBundle(AdMobAdapter.class,extras).build());
+        }
         catch (RuntimeException e) { adSlot.setVisibility(View.GONE); }
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
@@ -280,7 +285,8 @@ public final class MainActivity extends ComponentActivity {
         super.onSaveInstanceState(state); if (web != null) web.saveState(state);
     }
     @Override protected void onPause() {
-        resumed = false; handler.removeCallbacks(retry); handler.removeCallbacks(startAds);
+        resumed = false; handler.removeCallbacks(retry);
+        if (root != null) root.removeCallbacks(startAds);
         safeAd(() -> { if (banner != null) banner.pause(); });
         if (web != null) web.onPause();
         super.onPause();
@@ -288,11 +294,14 @@ public final class MainActivity extends ComponentActivity {
     @Override protected void onResume() {
         super.onResume(); resumed = true;
         if (web != null) web.onResume();
-        if (pageReady && !adsStarted) { handler.removeCallbacks(startAds); handler.postDelayed(startAds,1500L); }
+        if (!adsStarted && !adsSuppressed && root != null) {
+            root.post(startAds);
+        }
         safeAd(() -> { if (banner != null) { banner.resume(); if (adSlot.getVisibility()!=View.VISIBLE && retries < 6) handler.postDelayed(retry,30000L); } });
     }
     @Override protected void onDestroy() {
         destroyed = true; handler.removeCallbacksAndMessages(null);
+        if (root != null) root.removeCallbacks(startAds);
         if (fileResult != null) { fileResult.onReceiveValue(null); fileResult = null; }
         safeAd(() -> { if (banner != null) { adSlot.removeAllViews(); banner.destroy(); banner = null; } });
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
