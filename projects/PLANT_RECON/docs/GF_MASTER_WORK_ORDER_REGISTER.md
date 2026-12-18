@@ -24,8 +24,8 @@ GF-001 through GF-004/GF-007/GF-013 nomenclature confirmed by earlier source. Ot
 PR-DATA-01 and PR-DATA-02 are CEO-assigned to ChatGPT. See PR_DATA01_DATA02_CLOSEOUT.md for the actual delivered data, limits and open acceptance requirements. Other packages remain unassigned unless authorized.
 
 ## CEO direction — revised prototype and review assignments (2026-12-17)
-- M1-A0 takes over Grok's former roles, including quality and risk oversight. Grok and Gemini are demoted from their prior leadership roles. Grok is not assigned to this review.
-- Gemini and Muse are assigned to assist independent AI cross-review of DATA-01 and DATA-02; M1-A0 oversees quality and risk under its successor role. Actual review results must be returned separately and are not yet received. No AI reviewer substitutes for qualified human botanical/toxicology or production rights signoff.
+- M1-AO is Muse, the lead Muse team member, and takes over Grok's former roles, including quality and risk oversight. Grok and Gemini are demoted from their prior leadership roles. Grok is not assigned to this review.
+- Muse (M1-AO) leads quality/risk oversight and the visual review; Gemini assists botanical cross-review of DATA-01 and DATA-02. They are two reviewers, not three separate team members. Actual review results must be returned separately and are not yet received. No AI reviewer substitutes for qualified human botanical/toxicology or production rights signoff.
 - CC BY 2.0 is eligible alongside existing permitted licenses, with per-image attribution and source/license verification; source code gate added, regression verification pending.
 - Prototype recognition scope may be smaller than 100 priority names. Under-covered, disputed, hazardous or unverified species remain browse-only unless separately qualified for recognition. Existing production acceptance standards and frozen test safeguards stay in place. Prototype development is separate from production approval.
 - Review work packages: see PR_DATA_REVIEW_REV3.md. No new APK/AAB or publishing authorization inferred.
