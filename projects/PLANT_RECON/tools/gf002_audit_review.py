@@ -7,7 +7,7 @@ sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from collections import Counter,defaultdict
 SPLITS=("train","calibration","test","reference")
 MINIMUM={"train":50,"calibration":10,"test":10}
-LICENSES={"CC0-1.0","CC-BY-4.0","owned","public-domain"}
+from gf002_license_policy import LICENSES,require_license
 KINDS={"plant","fungus_or_lichen","non_target","unknown"}
 TAXON_FIELDS=("canonical_id","scientific_name","rank","parent_id","kingdom","external_id","authority","authority_url","reconciliation_status")
 PHOTO_FIELDS=("observation_id","photo_id","observer_group","specimen_group","path","sha256","dhash","scientific_name","canonical_id","kind","split","license","license_url","attribution","source","photo_source","review","reviewer","review_date","rights_approved","visual_label_verified","taxon_verified","license_version_verified","organ","region","habitat","season","difficulty","quality_notes")
@@ -70,6 +70,7 @@ def audit(taxa, manifests, excluded, tranche, out):
                 if any(row[k]!="yes" for k in ("rights_approved","visual_label_verified","taxon_verified","license_version_verified")): raise ValueError("review signoffs incomplete")
                 if datetime.date.fromisoformat(row["review_date"])>datetime.date.today(): raise ValueError("future review date")
                 if row["license"] not in LICENSES or row["split"] not in SPLITS or row["kind"] not in KINDS: raise ValueError("unsupported rights, split or kind")
+                require_license(row)
                 for k in ("source","photo_source","license_url"):
                     if not row[k].startswith("https://"): raise ValueError("invalid provenance URL")
                 oid,pid,digest=row["observation_id"],row["photo_id"],row["sha256"]
