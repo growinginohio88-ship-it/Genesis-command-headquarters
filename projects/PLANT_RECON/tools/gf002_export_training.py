@@ -10,7 +10,7 @@ TARGET_TAXA=100
 NEGATIVE_MINIMUM={"train":140,"calibration":30,"test":30}
 OBJECT_MINIMUM={"train":30,"calibration":10,"test":10}
 FIELDS=("observation_id","observer_group","path","sha256","scientific_name","kind","split","license","attribution","source","review",
-    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash","review_tier","research_only")+EVIDENCE_FIELDS
+    "canonical_id","photo_id","photo_source","license_url","specimen_group","reviewer","review_date","dhash","review_tier","research_only","rights_approved","license_version_verified")+EVIDENCE_FIELDS
 def export(taxonomy,manifests,excluded,exclusion_report,tranche,out,research_only=False):
     if out.exists():raise ValueError("export directory must be new")
     out.mkdir(parents=True)
