@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Train compact independent organism and species models from a reviewed, rights-cleared photo manifest.
 Research/export only: does not install assets or authorize publication."""
-import argparse, csv, hashlib, json, pathlib, random
+import argparse, csv, hashlib, json, pathlib, random, sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
 from collections import Counter, defaultdict
 
 KINDS=("plant","fungus_or_lichen","non_target","unknown")
