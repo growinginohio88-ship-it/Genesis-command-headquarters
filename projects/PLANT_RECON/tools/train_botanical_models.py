@@ -5,7 +5,7 @@ import argparse, csv, hashlib, json, pathlib, random
 from collections import Counter, defaultdict
 
 KINDS=("plant","fungus_or_lichen","non_target","unknown")
-LICENSES={"CC0-1.0","CC-BY-4.0","owned","public-domain"}
+from gf002_license_policy import LICENSES,require_license
 SPLITS=("train","calibration","test")
 def read_manifest(path,research_only=False):
     rows=list(csv.DictReader(path.open(newline="",encoding="utf-8")))
@@ -16,6 +16,7 @@ def read_manifest(path,research_only=False):
             if not row.get(k,"").strip(): raise ValueError("missing "+k)
         if row["kind"] not in KINDS or row["split"] not in SPLITS or row["license"] not in LICENSES or row["review"]!="approved":
             raise ValueError("invalid class, split, rights or review")
+        require_license(row)
         if research_only:
             from gf002_review_tier import require_tier,HAZARDS,CONFLICTS
             if row.get("research_only")!="yes" or row["kind"]!="plant" or row["split"] not in ("train","calibration") or row["scientific_name"] in HAZARDS|CONFLICTS:raise ValueError("not a scoped ordinary-plant research row")
