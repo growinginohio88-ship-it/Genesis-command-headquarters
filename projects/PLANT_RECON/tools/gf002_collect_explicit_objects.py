@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Targeted original-photo acquisition. All source and visual decisions stay pending.
 No Android build, no model training, no locked-test image reads."""
-import argparse, collections, datetime, hashlib, json, pathlib, re, sys, time, urllib.parse
+import argparse, collections, datetime, hashlib, json, pathlib, re, sys, time, urllib.parse, urllib.request, urllib.error
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
-from gf002_stage_review import get, inspect, read_csv, write_csv
+from gf002_stage_review import inspect, read_csv, write_csv
 from gf002_collect_objects import field, license_for
 
 # Explicit source pages discovered with current CC0 file-page metadata.
@@ -36,6 +36,17 @@ CANDIDATES = [
 ]
 MAX_BYTES=15_000_000
 
+def get(url, limit, hosts):
+    # Wikimedia explicitly asked for less disruptive use. No automatic retry on 429,
+    # no alternate hosts or rate-limit circumvention. Leave remaining work pending.
+    req=urllib.request.Request(url,headers={"User-Agent":"PlantRecon-GF002/1.1 (bounded botanical research, https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)"})
+    with urllib.request.urlopen(req,timeout=45) as response:
+        final=urllib.parse.urlsplit(response.geturl())
+        if final.scheme!="https" or final.hostname not in hosts:raise ValueError("unexpected redirect")
+        raw=response.read(limit+1)
+    if len(raw)>limit:raise ValueError("response too large")
+    return raw
+
 def sha1_matches(raw, claimed):
     h=hashlib.sha1(raw).hexdigest()
     if re.fullmatch(r"[0-9a-fA-F]{40}",claimed):return h==claimed.lower()
@@ -57,7 +68,7 @@ def collect(frozen,pilots,out):
     hashes={r["sha256"] for r in blocked}; ids={r.get("photo_id","") for r in blocked}|{r.get("observation_id","") for r in blocked}
     sigs=[int(r["dhash"],16) for r in blocked if re.fullmatch(r"[0-9a-f]{16}",r.get("dhash",""))]
     groups={r.get("observer_group","") for r in blocked};authors=set();rows=[];held=[]
-    for title,category in CANDIDATES:
+    for index,(title,category) in enumerate(CANDIDATES):
         try:
             page,info=source_info(title);pid="commons:"+str(page["pageid"])
             if pid in ids:raise ValueError("source id in frozen corpus")
@@ -77,9 +88,15 @@ def collect(frozen,pilots,out):
             rel="images/"+digest+"."+ext;(out/rel).write_bytes(raw)
             rows.append(dict(photo_id=pid,source=page_url,photo_source=page_url,photo_url=url,title=page["title"],source_attribution=author,license=rights[0],license_url=rights[1],source_sha1=hashlib.sha1(raw).hexdigest(),sha256=digest,dhash=f"{sig:016x}",source_bytes=len(raw),width=w,height=h,observer_group=group,specimen_group=pid,path=rel,weak_category=category,partition="development_only",rights_status="current_source_metadata_and_original_sha1_verified",visual_status="pending_independent_frame_review",production_approved="no",training_allowed="no",test_allowed="no",checked_at=datetime.datetime.now(datetime.timezone.utc).isoformat()))
             hashes.add(digest);sigs.append(sig);groups.add(group);authors.add(norm);ids.add(pid)
+        except urllib.error.HTTPError as exc:
+            held.append(dict(title=title,category=category,reason=str(exc)))
+            if exc.code==429:
+                for name,cat in CANDIDATES[index+1:]:
+                    held.append(dict(title=name,category=cat,reason="not attempted after Wikimedia rate limit; respect Retry-After and published access guidance"))
+                break
         except (ValueError,OSError,KeyError,TypeError,OverflowError) as exc:
             held.append(dict(title=title,category=category,reason=str(exc)))
-        time.sleep(0.6)
+        time.sleep(2.0)
     if rows:write_csv(out/"manifest.csv",rows,list(rows[0]))
     if held:write_csv(out/"holds.csv",held,list(held[0]))
     report={"requested":len(CANDIDATES),"actual_originals":len(rows),"held":len(held),"categories":dict(collections.Counter(r["weak_category"] for r in rows)),"production_approvals":0,"visual_approvals":0,"note":"Development-only acquisition. Source license metadata and SHA1 are checked; photographs remain pending visual review and no production rights signoff is implied."}
