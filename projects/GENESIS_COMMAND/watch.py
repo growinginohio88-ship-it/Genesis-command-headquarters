@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QFram
     QFormLayout,QPlainTextEdit,QMessageBox,QCheckBox,QSlider,QInputDialog,QApplication)
 import company as co
 from engine import PHASES,agent_order,new_agent,validate_agent_name,check_seat,MAX_EXECUTIVES
+from watch_rules import (STAGES, RED, ORANGE, YELLOW, GREEN, NEUTRAL, ORDER_COLORS, STATUS_COLORS, STAGE_COLORS, percent_color, set_stage, BOARD, CEO, team_members, memberships, save_team, delete_team, set_memberships)
 from ceo import lbl,btn,row,clear,combo,field,open_link
 
 STYLE="""
@@ -28,17 +29,14 @@ QCheckBox {spacing:7px;}
 QCheckBox::indicator {width:19px;height:19px;}
 QProgressBar {background:#e7edf6;border:0;border-radius:4px;min-height:9px;max-height:9px;}
 """
-PALETTE={"Ready":"#71849c","In progress":"#2366c4","Review":"#8851bd","Blocked":"#ce3c50","Approved":"#19845e",
-"Code":"#2366c4","Art":"#8851bd","Content":"#0b8893","Testing":"#b87909","Publishing":"#19845e","Business":"#607792",
-"Critical":"#ce3c50","High":"#b87909","Normal":"#2366c4","Low":"#71849c"}
-STAGES=["Not reviewed","Concept","Design","Prototype","Pre-beta","Alpha","Beta","Release candidate","Early access","Live","On hold"]
-PROJECT_COLORS={"Game":"#2366c4","App":"#0b8893","Media":"#8851bd","Business":"#607792","Internal":"#b87909","Other":"#71849c"}
+PALETTE=ORDER_COLORS
 
 def setup_watch(state):
     company=co.setup(state);w=company.setdefault("watch",{})
     w.setdefault("personal",[]);w.setdefault("pin",False);w.setdefault("tab","Projects")
     w.setdefault("plans",{});w.setdefault("members",{});w.setdefault("agenda_note","")
-    for p in state["projects"].values():p["company"].setdefault("watch_stage","Not reviewed")
+    w.setdefault("team_details",{})
+    for p in state["projects"].values():p["company"]["watch_stage"]=STAGES[p["phase"]]
     return w
 
 def project_percent(project):
@@ -158,10 +156,11 @@ class Watch(QWidget):
     def orders(self):
         work=self.company["tasks"];counts=totals(work)
         h=row()
-        for label,n,color in [("Open",len(co.priority_tasks(work)),"#2366c4"),("Review",counts["Review"],"#8851bd"),("Blocked",counts["Blocked"],"#ce3c50")]:
+        for label,n,color in [("Open",len(co.priority_tasks(work)),ORANGE),("Review",counts["Review"],YELLOW),("Blocked",counts["Blocked"],RED)]:
             w,v=box();a=lbl(n,"watchNumber");a.setStyleSheet("color:"+color);v.addWidget(a);v.addWidget(lbl(label,"watchMuted"));h.addWidget(w,1)
         self.content.addLayout(h)
         self.section("Open work orders",("+ Add",self.add_company))
+        w,v=box();v.addWidget(segmented(counts));v.addWidget(lbl("Ready / blocked: red  •  Working: orange  •  Review: yellow  •  Approved: green","watchMuted"));self.content.addWidget(w)
         remote=self.company["sync"].get("github",{})
         if "issues" in remote.get("sections",{}):
             self.content.addWidget(lbl("GitHub: "+str(len(remote["sections"]["issues"]))+" recent open issues (separate from local orders)","watchMuted"))
@@ -240,27 +239,15 @@ class Watch(QWidget):
                 items.append(dict(x,id=uuid.uuid4().hex))
         self.host.persist();self.refresh()
     def load_baseline(self):
-        self.host.ceo.load_baseline()
-        if self.company.get("baseline_imported"):
-            # Existing approval state is never overwritten; stage suggestions are labeled by source.
-            stages={"Ask the Bible (KJV)":"Early access","Honor of Empires":"Alpha",
-                "Retail Baron":"Prototype","The California Trail: 1849":"Prototype","Plant Recon":"Prototype",
-                "Gold Baron":"On hold","Genesis Command":"Prototype"}
-            for name,stage in stages.items():
-                if name in self.state["projects"]:
-                    cfg=self.state["projects"][name]["company"]
-                    if cfg["watch_stage"]=="Not reviewed":
-                        cfg["watch_stage"]=stage;cfg["watch_stage_suggested"]=True
-            self.host.persist()
-        self.refresh()
+        self.host.ceo.load_baseline();self.refresh()
     def task_row(self,t,personal):
         w,v=box();h=row()
         check=QCheckBox();check.setChecked(t["status"]=="Approved");check.setToolTip("Mark complete" if personal else "CEO approval")
         check.clicked.connect(lambda value,task=t,p=personal:self.complete(task,p,value));h.addWidget(check)
         title=lbl(t["title"]);title.setStyleSheet("font-weight:600;");h.addWidget(title,1)
         h.addWidget(btn("Edit",partial(self.edit_task,t,personal)));v.addLayout(h)
-        h=row();h.addWidget(tag("Personal" if personal else t["project"],"#0b8893" if personal else "#2366c4"),1)
-        h.addWidget(tag(t["status"],PALETTE.get(t["status"],"#71849c")));v.addLayout(h)
+        h=row();h.addWidget(lbl("Personal" if personal else t["project"],"watchMuted"),1)
+        h.addWidget(tag(t["status"],PALETTE.get(t["status"],NEUTRAL)));v.addLayout(h)
         extra=[t["category"],t["priority"]]
         if t.get("owner"):extra.append(t["owner"])
         if t.get("due"):extra.append(("Overdue " if co.due_state(t) else "Due ")+t["due"])
@@ -308,22 +295,25 @@ class Watch(QWidget):
     def projects(self):
         ps=self.state["projects"];work=self.company["tasks"];counts=totals(work)
         h=row()
-        for title,value,color in [("Projects",len(ps),"#2366c4"),("Open orders",len(co.priority_tasks(work)),"#8851bd"),("Blocked",counts["Blocked"],"#ce3c50")]:
+        for title,value,color in [("Projects",len(ps),NEUTRAL),("Open orders",len(co.priority_tasks(work)),ORANGE),("Blocked",counts["Blocked"],RED)]:
             w,v=box();a=lbl(value,"watchNumber");a.setStyleSheet("color:"+color);v.addWidget(a);v.addWidget(lbl(title,"watchMuted"));h.addWidget(w,1)
         self.content.addLayout(h)
         self.section("Project status",("+ Project",self.add_project))
         if not self.company.get("baseline_imported"):self.content.addWidget(btn("Load starter agenda",self.load_baseline))
-        self.content.addWidget(lbl("Drag to update progress • Edit for details • * Suggested stage","watchMuted"))
+        self.content.addWidget(lbl("Drag health bars to update • Edit for stage and status • * Confirm suggested stage","watchMuted"))
         for name,p in ps.items():
             c=p["company"];w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1)
-            phase=c["watch_stage"];color="#ce3c50" if c["status"]=="Blocked" else "#b87909" if c["status"] in ("Testing","Awaiting approval","On hold") else "#19845e" if phase=="Live" else PROJECT_COLORS.get(c["type"],"#71849c")
+            phase=STAGES[p["phase"]];status_color=STATUS_COLORS.get(c["status"],RED)
             h.addWidget(btn("Edit",partial(self.edit_project,name)));v.addLayout(h)
-            value,source=project_percent(p)
+            value,source=project_percent(p);color=percent_color(value)
             h=row();pct=tag(f"{value}%" if value is not None else "Set %",color)
             orders=[t for t in work if t["project"]==name]
-            detail=phase+(" *" if c.get("watch_stage_suggested") else "")+" • "+c["status"]+" • "+str(len(co.priority_tasks(orders)))+" open"
-            info=lbl(detail+" • "+source,"watchMuted")
-            bar=HealthBar(value,color,lambda n,p=p,pct=pct,info=info,detail=detail:self.set_progress(p,n,pct,info,detail),name+" progress");h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
+            detail=" • "+str(len(co.priority_tasks(orders)))+" open"
+            info=lbl(source+detail,"watchMuted")
+            bar=HealthBar(value,color,lambda n:None,name+" progress");bar.changed=lambda n,p=p,pct=pct,info=info,detail=detail,bar=bar:self.set_progress(p,n,pct,info,detail,bar)
+            bar.valueChanged.connect(lambda n,bar=bar,pct=pct:self.preview_meter(n,bar,pct,""))
+            h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
+            h=row();h.addWidget(tag(str(p["phase"]+1)+". "+phase+(" *" if c.get("watch_stage_suggested") else ""),STAGE_COLORS[phase]),1);h.addWidget(tag(c["status"],status_color));v.addLayout(h)
             v.addWidget(info)
             self.content.addWidget(w)
         snapshot=self.company["sync"].get("github",{})
@@ -332,19 +322,22 @@ class Watch(QWidget):
             w,v=box();v.addWidget(lbl("GitHub activity","watchSection"))
             v.addWidget(lbl(str(sum(b["detail"]=="in_progress" for b in builds))+" active builds • "+str(sum(b["detail"]=="failure" for b in builds))+" recent failed runs","watchMuted"))
             v.addWidget(lbl("Last update: "+snapshot.get("time","Not synced"),"watchMuted"));self.content.addWidget(w)
-    def set_progress(self,p,value,pct,info=None,detail=""):
+    def preview_meter(self,value,bar,pct,suffix):
+        color=percent_color(value);bar.set_color(color);pct.setText(str(value)+"%"+suffix);pct.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}")
+    def set_progress(self,p,value,pct,info=None,detail="",bar=None):
         p["company"]["watch_progress"]=value;pct.setText(str(value)+"%")
-        if info:info.setText(detail+" • CEO estimate")
+        if bar:self.preview_meter(value,bar,pct,"")
+        if info:info.setText("CEO estimate"+detail)
         self.host.persist()
     def add_project(self):
         self.host.ceo.new_project();setup_watch(self.state);self.refresh()
     def edit_project(self,name):
         p=self.state["projects"][name];c=p["company"];d,f=form(self,name)
-        stage=combo(STAGES,c["watch_stage"]);status=combo(["Not reviewed","Active","Testing","Awaiting approval","Blocked","Live","On hold"],c["status"])
+        stage=combo(STAGES,STAGES[p["phase"]]);status=combo(["Not reviewed","Active","Testing","Awaiting approval","Blocked","Live","On hold"],c["status"])
         nxt=field(c["next"]);lead=combo(["Unassigned"]+list(self.state["agents"]),c["lead"] or "Unassigned")
         milestones=QPlainTextEdit("\n".join(("[x] " if m["done"] else "[ ] ")+m["title"] for m in c["milestones"]));milestones.setMinimumHeight(100)
         progress=field(str(c.get("watch_progress","")));progress.setPlaceholderText("0–100; blank = milestones")
-        f.addRow("Release stage",stage);f.addRow("Status",status);f.addRow("Progress %",progress);f.addRow("Next step",nxt);f.addRow("Lead",lead)
+        f.addRow("Project level",stage);f.addRow(lbl("Set up = outline, standards and organization.","watchMuted"));f.addRow("Status",status);f.addRow("Progress %",progress);f.addRow("Next step",nxt);f.addRow("Lead",lead)
         f.addRow(lbl("Milestones: one per line. [x] means approved.","watchMuted"));f.addRow(milestones)
         f.addRow(lbl("For file links and detailed settings, open HQ → Projects.","watchMuted"))
         while d.exec():
@@ -352,38 +345,74 @@ class Watch(QWidget):
             if raw and (not raw.isdigit() or not 0<=int(raw)<=100):QMessageBox.warning(d,"Progress","Enter 0–100 or leave blank.");continue
             if raw:c["watch_progress"]=int(raw)
             else:c.pop("watch_progress",None)
-            c.update(watch_stage=stage.currentText(),watch_stage_suggested=False,status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
+            set_stage(p,stage.currentText())
+            c.update(status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
             c["milestones"]=[{"title":s[4:].strip() if s.startswith(("[x] ","[ ] ")) else s.strip(),"done":s.startswith("[x] ")} for s in milestones.toPlainText().splitlines() if s.strip()]
             self.host.persist();break
-        self.refresh()
+        self.host.render_phases();self.refresh()
     def team(self):
         self.section("Company hierarchy",("+ Member",self.add_member))
         w,v=box();v.addWidget(lbl("Mark • Founder & CEO","watchSection"));v.addWidget(lbl("Executive board","watchMuted"));self.content.addWidget(w)
         configs=self.state["agents"]
-        self.content.addWidget(lbl("Usage is your own estimate of each AI's allowance used. Drag to update; not live billing.","watchMuted"))
+        self.content.addWidget(lbl("AI usage: amount USED. Red = low • orange • yellow • green = high. Manual estimates.","watchMuted"))
         for i in range(1,7):
             n=next((n for n,c in configs.items() if c["executive"] and c["rank"]==i),None)
             if n:self.member_row(n)
             else:
                 w,v=box();h=row();h.addWidget(lbl(f"Seat {i} — Vacant","watchMuted"),1);h.addWidget(btn("+",partial(self.add_member,i)));v.addLayout(h);self.content.addWidget(w)
-        self.section("Supporting team")
+        self.section("Teams",("+ Team",self.edit_team))
+        for name in self.state["teams"]:
+            if name==BOARD:continue
+            self.team_card(name)
+        self.section("Supporting members",("+ Member",self.add_member))
         for n in sorted((n for n,c in configs.items() if not c["executive"]),key=lambda n:agent_order(n,configs)):self.member_row(n)
     def member_row(self,n):
         c=self.state["agents"][n];meta=self.data["members"].setdefault(n,{})
         w,v=box();h=row();h.addWidget(lbl((f'{c["rank"]}. ' if c["executive"] else "")+n,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_member,n)));v.addLayout(h)
         v.addWidget(lbl(c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else ""),"watchMuted"))
-        value=usage_percent(self.data,n);color="#ce3c50" if value is not None and value>=85 else "#b87909" if value is not None and value>=60 else "#19845e"
+        value=usage_percent(self.data,n);color=percent_color(value)
         h=row();pct=tag(f"{value}% used" if value is not None else "Set %",color)
         bar=HealthBar(value,color,lambda x:None,n+" manual usage");bar.changed=lambda x,n=n,pct=pct,bar=bar:self.set_usage(n,x,pct,bar)
+        bar.valueChanged.connect(lambda x,bar=bar,pct=pct:self.preview_meter(x,bar,pct," used"))
         h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
         work=meta.get("working_on","");orders=[t for t in self.company["tasks"] if t["owner"]==n]
         v.addWidget(lbl((work+" • " if work else "")+str(len(co.priority_tasks(orders)))+" open orders","watchMuted"))
+        groups=memberships(self.state,n)
+        if groups:v.addWidget(lbl("Teams: "+", ".join(groups),"watchMuted"))
         self.content.addWidget(w)
     def set_usage(self,n,value,pct,bar=None):
         self.data["members"].setdefault(n,{})["usage"]=value;pct.setText(f"{value}% used");self.host.persist()
-        color="#ce3c50" if value>=85 else "#b87909" if value>=60 else "#19845e"
+        color=percent_color(value)
         pct.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}")
         if bar:bar.set_color(color)
+    def team_card(self,name):
+        members=team_members(self.state,name);details=self.data["team_details"].get(name,{})
+        w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_team,name)));v.addLayout(h)
+        lead=details.get("lead","");v.addWidget(lbl(str(len(members))+" members • Lead: "+(lead if lead in members else "Unassigned"),"watchMuted"))
+        if members:v.addWidget(lbl(", ".join(members)))
+        if details.get("purpose"):v.addWidget(lbl(details["purpose"],"watchMuted"))
+        self.content.addWidget(w)
+    def edit_team(self,old=None):
+        if self.host.worker:return
+        if old==BOARD:return
+        d,f=form(self,"Edit team" if old else "New team");details=self.data["team_details"].get(old,{})
+        name=field(old or "");purpose=field(details.get("purpose",""));lead=combo(["Unassigned"]+list(self.state["agents"]),details.get("lead") or "Unassigned")
+        f.addRow("Team name",name);f.addRow("Purpose",purpose);f.addRow("Lead",lead)
+        current=team_members(self.state,old) if old else [];checks={}
+        members_box=QScrollArea();members_box.setWidgetResizable(True);members_box.setMinimumHeight(140);members_box.setMaximumHeight(240)
+        inner=QWidget();layout=QVBoxLayout(inner)
+        for n in sorted(self.state["agents"],key=lambda n:agent_order(n,self.state["agents"])):
+            check=QCheckBox(n);check.setChecked(n in current);checks[n]=check;layout.addWidget(check)
+        layout.addStretch();members_box.setWidget(inner);f.addRow("Members",members_box)
+        if old:
+            def remove():
+                if QMessageBox.question(d,"Remove team","Remove this team? Members and work orders are kept.")==QMessageBox.StandardButton.Yes:
+                    delete_team(self.state,old);self.host.persist();self.host.refresh_teams();d.reject();self.refresh()
+            f.addRow(btn("Remove team",remove))
+        while d.exec():
+            try:save_team(self.state,old,name.text(),[n for n,x in checks.items() if x.isChecked()],"" if lead.currentText()=="Unassigned" else lead.currentText(),purpose.text())
+            except ValueError as e:QMessageBox.warning(d,"Check team",str(e));continue
+            self.host.persist();self.host.refresh_teams();self.refresh();return
     def add_member(self,seat=None):
         if self.host.worker:return
         name,ok=QInputDialog.getText(self,"Add member","Name (letters, digits, hyphen or underscore)")
@@ -400,6 +429,11 @@ class Watch(QWidget):
         report=combo(["Mark / CEO"]+[x for x,a in configs.items() if x!=n and a["executive"]],meta.get("reports_to","Mark / CEO"))
         task=field(meta.get("working_on",""));usage=field(str(meta.get("usage","")));usage.setPlaceholderText("0–100; blank = unknown")
         for k,x in [("Role",role),("Position",position),("Reports to (support)",report),("Working on",task),("Usage %",usage)]:f.addRow(k,x)
+        team_checks={}
+        current=memberships(self.state,n)
+        for name in self.state["teams"]:
+            if name==BOARD:continue
+            check=QCheckBox(name);check.setChecked(name in current);team_checks[name]=check;f.addRow(check)
         while d.exec():
             raw=usage.text().strip()
             if not role.text().strip() or (raw and (not raw.isdigit() or not 0<=int(raw)<=100)):
@@ -419,5 +453,6 @@ class Watch(QWidget):
             if raw:meta["usage"]=int(raw)
             else:meta.pop("usage",None)
             self.data["members"][n]=meta
+            set_memberships(self.state,n,[name for name,check in team_checks.items() if check.isChecked()])
             if creating_cfg is not None:self.host.keys[n]=""
-            self.host.persist();self.host.refresh_agents();self.host.render_pills();self.refresh();return
+            self.host.persist();self.host.refresh_agents();self.host.refresh_teams();self.host.render_pills();self.refresh();return
