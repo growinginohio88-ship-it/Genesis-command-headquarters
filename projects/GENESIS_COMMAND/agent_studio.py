@@ -502,6 +502,13 @@ def main():
             assert personal["status"]=="Approved"
             assert win.watch.tab=="Projects"
             assert list(win.watch.tabs)==["Projects","Agenda","Orders","Hierarchy"]
+            win.watch.open_project("Genesis HQ");app.processEvents()
+            assert win.watch.active_project=="Genesis HQ" and win.watch.tab=="Projects"
+            assert win.watch.save_project_notes("Genesis HQ","Review next step","CEO note")
+            saved,_=load_state(win.path)
+            assert saved["projects"]["Genesis HQ"]["company"]["watch_notes"]=="CEO note"
+            assert saved["projects"]["Genesis HQ"]["company"]["watch_important"]=="Review next step"
+            win.watch.change_tab("Projects");assert win.watch.active_project is None
             for tab in ("Projects","Agenda","Orders","Hierarchy"):win.watch.change_tab(tab);app.processEvents()
             from watch import project_percent,usage_percent,PhaseBar,HealthBar,meter_lock
             from PySide6.QtTest import QTest
