@@ -35,9 +35,15 @@ data class ObservationContext(
     val regionCode: String? = null,
     val month: Int? = null,
     val habitat: String? = null,
+    /** Optional, user-approved approximate location. Used only for the offline presence prior. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 ) {
     init {
         require(month == null || month in 1..12) { "month must be 1..12" }
+        require((latitude == null) == (longitude == null)) { "latitude and longitude go together" }
+        require(latitude == null || latitude in -90.0..90.0) { "invalid latitude" }
+        require(longitude == null || longitude in -180.0..180.0) { "invalid longitude" }
     }
 }
 

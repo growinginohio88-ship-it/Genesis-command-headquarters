@@ -67,7 +67,7 @@ def main():
     out2 = f"{d}/out2"
     subprocess.run([sys.executable, "-I", f"{HERE}/inat_manifest.py", "--pool-in", f"{d}/pool.json.gz", "--out", out2,
                     "--min-images", "40", "--max-per-observer", "2"], check=True, capture_output=True)
-    for name in ("classes.csv", "images.csv", "attribution.csv"):
+    for name in ("classes.csv", "images.csv", "attribution.csv", "geo_counts.csv"):
         assert open(f"{out}/{name}").read() == open(f"{out2}/{name}").read(), f"pool reuse changed {name}"
     classes = list(csv.DictReader(open(f"{out}/classes.csv")))
     images = list(csv.DictReader(open(f"{out}/images.csv")))
@@ -90,6 +90,10 @@ def main():
     for i in images:
         splits.setdefault(i["observer_id"], set()).add(i["split"])
     assert all(len(s) == 1 for s in splits.values()), "an observer must never span splits"
+    assert all(i["lat"] and i["lon"] and i["month"] == "6" for i in images), "location and month recorded"
+    geo = list(csv.DictReader(open(f"{out}/geo_counts.csv")))
+    acer = {g["cell"]: int(g["observations"]) for g in geo if g["taxon_id"] == "601"}
+    assert sum(acer.values()) == 80 and len(acer) == 1, acer  # London and needs_id excluded; one 2-degree cell
     attr = list(csv.DictReader(open(f"{out}/attribution.csv")))
     assert len(attr) == len(images) and attr[0]["observer_login"].startswith("user")
     print(f"OK: {len(classes)} classes, {len(images)} images, splits by observer, licences enforced")

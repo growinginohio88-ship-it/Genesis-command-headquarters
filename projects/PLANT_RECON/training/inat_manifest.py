@@ -58,6 +58,14 @@ def split_for(observer):
     return "test" if b < 2 else "val" if b < 3 else "train"
 
 
+CELL_DEG = 2.0
+
+
+def cell_of(lat, lon):
+    """Global 2-degree grid cell id (0..16199), shared with train_model.py and the app's GeoPrior."""
+    return int((lat + 90.0) // CELL_DEG) * int(360 / CELL_DEG) + int((lon + 180.0) // CELL_DEG)
+
+
 def in_na(lat, lon):
     return any(a <= lat <= b and c <= lon <= d for a, b, c, d in BOXES)
 
@@ -154,6 +162,8 @@ def scan(a, stats):
     # ---- observations
     idx, rows = open_rows(a.observations)
     oi, oobs, olat, olon, otax, oq = need(idx, "observation_uuid", "observer_id", "latitude", "longitude", "taxon_id", "quality_grade")
+    odate = idx.get("observed_on", -1)
+    geo = collections.Counter()  # (species, cell) -> research-grade NA observations (all licences; counts only)
     n_obs = collections.Counter()
     keep = {}  # species -> heap of (-hash, uuid, observer)
     animal_heap = []  # (-hash, uuid, observer, species)
@@ -177,18 +187,25 @@ def scan(a, stats):
             continue
         k = kingdom(sp)
         hv = h(r[oi])
+        month = 0
+        if odate >= 0 and len(r) > odate and len(r[odate]) >= 7:
+            try:
+                month = int(r[odate][5:7])
+            except ValueError:
+                month = 0
         if k in ("plantae", "fungi"):
             na += 1
             n_obs[sp] += 1
+            geo[(sp, cell_of(lat, lon))] += 1
             heap = keep.setdefault(sp, [])
-            item = (-hv, r[oi], r[oobs])
+            item = (-hv, r[oi], r[oobs], round(lat, 2), round(lon, 2), month)
             if len(heap) < a.reservoir:
                 heapq.heappush(heap, item)
             elif item > heap[0]:
                 heapq.heapreplace(heap, item)
         elif k == "animalia" and animal_per_taxon[sp] < 40:
             animal_per_taxon[sp] += 1
-            item = (-hv, r[oi], r[oobs], sp)
+            item = (-hv, r[oi], r[oobs], sp, round(lat, 2), round(lon, 2), month)
             if len(animal_heap) < a.nonplant_images * 4:
                 heapq.heappush(animal_heap, item)
             elif item > animal_heap[0]:
@@ -199,10 +216,10 @@ def scan(a, stats):
 
     obs_info = {}
     for sp, heap in keep.items():
-        for _, uuid, observer in heap:
-            obs_info[uuid] = (sp, observer)
-    for _, uuid, observer, sp in animal_heap:
-        obs_info[uuid] = ("nonplant:" + sp, observer)
+        for _, uuid, observer, lat, lon, month in heap:
+            obs_info[uuid] = (sp, observer, lat, lon, month)
+    for _, uuid, observer, sp, lat, lon, month in animal_heap:
+        obs_info[uuid] = ("nonplant:" + sp, observer, lat, lon, month)
     del keep, animal_heap
 
     # ---- photos
@@ -238,8 +255,8 @@ def scan(a, stats):
     per_species = collections.defaultdict(list)
     nonplant = []
     for uuid, (pos, pid, ext, lic) in best.items():
-        sp, observer = obs_info[uuid]
-        row = (h(uuid, "order"), pid, ext, lic, uuid, observer)
+        sp, observer, lat, lon, month = obs_info[uuid]
+        row = (h(uuid, "order"), pid, ext, lic, uuid, observer, lat, lon, month)
         if sp.startswith("nonplant:"):
             nonplant.append(row + (sp[9:],))
         else:
@@ -268,12 +285,17 @@ def scan(a, stats):
         keep_taxa.update(lineage(sp))
     taxa_small = {t: taxa[t] for t in keep_taxa if t in taxa}
     by_name_small = {n: by_name[n] for n in FORCE if n in by_name}
+    geo_small = {}
+    for (sp, cell), cnt in geo.items():
+        if sp in capped:
+            geo_small.setdefault(sp, {})[cell] = cnt
     if a.pool_out:
         with gzip.open(a.pool_out, "wt") as f:
             json.dump({"taxa": taxa_small, "by_name": by_name_small, "n_obs": {k: n_obs[k] for k in capped},
-                       "capped": capped, "nonplant": nonplant, "logins": logins, "stats": dict(stats)}, f)
+                       "capped": capped, "nonplant": nonplant, "logins": logins, "geo": geo_small,
+                       "stats": dict(stats)}, f)
         print(f"pool saved: {a.pool_out} ({os.path.getsize(a.pool_out):,} bytes)", flush=True)
-    return taxa_small, by_name_small, n_obs, capped, nonplant, logins
+    return taxa_small, by_name_small, n_obs, capped, nonplant, logins, geo_small
 
 
 def main():
@@ -308,11 +330,12 @@ def main():
         capped = {k: [tuple(r) for r in v] for k, v in pool["capped"].items()}
         nonplant = [tuple(r) for r in pool["nonplant"]]
         logins = pool["logins"]
+        geo = {k: {int(c): n for c, n in v.items()} for k, v in pool.get("geo", {}).items()}
         stats.update(pool["stats"])
         stats["pool_reused_from"] = os.path.basename(a.pool_in)
         print(f"reused pool: {len(capped)} species, {len(nonplant)} nonplant", flush=True)
     else:
-        taxa, by_name, n_obs, capped, nonplant, logins = scan(a, stats)
+        taxa, by_name, n_obs, capped, nonplant, logins, geo = scan(a, stats)
     lineage, kingdom = make_helpers(taxa)
     forced_ids = {by_name[n] for n in FORCE if n in by_name}
     ranked = sorted(capped, key=lambda s: (-n_obs[s], s))
@@ -337,24 +360,24 @@ def main():
     for sid in classes:
         quota = {"train": a.max_train, "val": a.max_val, "test": a.max_test}
         got = collections.Counter()
-        for _, pid, ext, lic, uuid, observer in capped[sid]:
+        for _, pid, ext, lic, uuid, observer, lat, lon, month in capped[sid]:
             s = split_for(observer)
             if got[s] < quota[s]:
                 got[s] += 1
-                images.append((pid, ext, sid, sid, observer, uuid, lic, s, "target", kingdom(sid)))
+                images.append((pid, ext, sid, sid, observer, uuid, lic, s, "target", kingdom(sid), lat, lon, month))
         per_class_counts[sid] = got
     unsupported = [s for s in ranked if s not in cls_set and len(capped[s]) >= 3][: a.unsupported_species]
     for sid in unsupported:
         got = collections.Counter()
-        for _, pid, ext, lic, uuid, observer in capped[sid][: a.unsupported_per_species]:
-            images.append((pid, ext, "unsupported", sid, observer, uuid, lic, split_for(observer), "unsupported", kingdom(sid)))
+        for _, pid, ext, lic, uuid, observer, lat, lon, month in capped[sid][: a.unsupported_per_species]:
+            images.append((pid, ext, "unsupported", sid, observer, uuid, lic, split_for(observer), "unsupported", kingdom(sid), lat, lon, month))
     nonplant.sort()
-    for _, pid, ext, lic, uuid, observer, sp in nonplant[: a.nonplant_images]:
-        images.append((pid, ext, "nonplant", sp, observer, uuid, lic, split_for(observer), "nonplant", "animalia"))
+    for _, pid, ext, lic, uuid, observer, lat, lon, month, sp in nonplant[: a.nonplant_images]:
+        images.append((pid, ext, "nonplant", sp, observer, uuid, lic, split_for(observer), "nonplant", "animalia", lat, lon, month))
 
     with open(os.path.join(a.out, "images.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["photo_id", "ext", "label", "taxon_id", "observer_id", "observation_uuid", "license", "split", "role", "kingdom"])
+        w.writerow(["photo_id", "ext", "label", "taxon_id", "observer_id", "observation_uuid", "license", "split", "role", "kingdom", "lat", "lon", "month"])
         w.writerows(images)
 
     def group_of(tid):
@@ -382,16 +405,22 @@ def main():
     with open(os.path.join(a.out, "attribution.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["photo_id", "license", "observer_login", "source_url"])
-        for pid, ext, _, _, observer, uuid, lic, _, _, _ in images:
+        for pid, ext, _, _, observer, uuid, lic, *_ in images:
             w.writerow([pid, lic.upper(), logins.get(observer, observer), f"https://www.inaturalist.org/photos/{pid}"])
 
+    with open(os.path.join(a.out, "geo_counts.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["taxon_id", "cell", "observations"])
+        for sid in classes:
+            for cell, cnt in sorted(geo.get(sid, {}).items()):
+                w.writerow([sid, cell, cnt])
     roles = collections.Counter((r[8], r[7]) for r in images)
     groups = collections.Counter(group_of(s) for s in classes)
     stats.update(
         images=len(images), images_by_role_split={f"{k[0]}/{k[1]}": v for k, v in sorted(roles.items())},
         classes_by_group=dict(groups.most_common()), unsupported_species=len(unsupported),
         nonplant_images=min(len(nonplant), a.nonplant_images), licences_used=sorted(LICENSES),
-        na_boxes=BOXES, split_rule="sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
+        na_boxes=BOXES, geo_cell_degrees=CELL_DEG, split_rule="sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
         params={k: v for k, v in vars(a).items() if k not in ("taxa", "observations", "photos", "observers", "out")},
     )
     json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)

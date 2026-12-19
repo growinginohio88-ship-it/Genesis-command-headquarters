@@ -9,3 +9,4 @@ SHARDS=40
 EPOCHS=24
 RESERVOIR=1200
 COMMIT=all
+# rev: geo prior + augmented views + frozen-feature augmentation

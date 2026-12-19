@@ -88,7 +88,7 @@ jobs:
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
           for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
             echo "== $apk"; "$AAPT2" dump permissions "$apk" | tee -a ../perm_audit.txt
-            if "$AAPT2" dump permissions "$apk" | grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)"; then
+            if "$AAPT2" dump permissions "$apk" | grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
               echo "Unexpected permission"; exit 1
             fi
           done

@@ -52,13 +52,18 @@ def load(manifest, shards_dir):
     shas = {(i["species_weights_sha256"], i["gate_weights_sha256"]) for i in infos}
     if len(shas) != 1:
         raise SystemExit(f"shards used different backbone weights: {shas}")
-    idx, sp, gt = [], [], []
+    idx, sp, gt, aidx, asp, agt = [], [], [], [], [], []
     for p in sorted(glob.glob(os.path.join(shards_dir, "**", "shard_*.npz"), recursive=True)):
         z = np.load(p)
         idx.append(z["idx"]); sp.append(z["species"]); gt.append(z["gate"])
+        if "aug_idx" in z.files:
+            aidx.append(z["aug_idx"]); asp.append(z["aug_species"]); agt.append(z["aug_gate"])
     idx = np.concatenate(idx); sp = np.concatenate(sp); gt = np.concatenate(gt)
     order = np.argsort(idx)
-    return classes, images, idx[order], sp[order], gt[order], infos
+    aug = None
+    if aidx and sum(len(x) for x in aidx):
+        aug = (np.concatenate(aidx), np.concatenate(asp), np.concatenate(agt))
+    return classes, images, idx[order], sp[order], gt[order], infos, aug
 
 
 def labels_for(classes, images, idx):
@@ -79,22 +84,31 @@ def labels_for(classes, images, idx):
 
 # ---------------------------------------------------------------------------------------- heads
 class Head(nn.Module):
-    def __init__(self, dim, out, mean, std):
+    """Standardise -> linear. In training only: feature dropout + Gaussian noise (frozen-feature augmentation)."""
+
+    def __init__(self, dim, out, mean, std, dropout=0.0, noise=0.0):
         super().__init__()
         self.register_buffer("mean", torch.tensor(mean))
         self.register_buffer("std", torch.tensor(std))
         self.fc = nn.Linear(dim, out)
+        self.dropout, self.noise = dropout, noise
 
     def forward(self, f):
-        return self.fc((f - self.mean) / self.std)
+        z = (f - self.mean) / self.std
+        if self.training:
+            if self.noise > 0:
+                z = z + self.noise * torch.randn_like(z)
+            if self.dropout > 0:
+                z = F.dropout(z, self.dropout, True)
+        return self.fc(z)
 
 
-def train_head(x_tr, y_tr, x_va, y_va, out, epochs, lr, wd, smoothing, batch=2048, seed=7, tag="head"):
+def train_head(x_tr, y_tr, x_va, y_va, out, epochs, lr, wd, smoothing, batch=2048, seed=7, tag="head", dropout=0.0, noise=0.0):
     torch.manual_seed(seed)
     x_tr = torch.from_numpy(x_tr.astype(np.float32)); y_tr = torch.from_numpy(y_tr)
     x_va = torch.from_numpy(x_va.astype(np.float32)); y_va = torch.from_numpy(y_va)
     mean = x_tr.mean(0).numpy(); std = (x_tr.std(0) + 1e-4).numpy()
-    head = Head(x_tr.shape[1], out, mean, std)
+    head = Head(x_tr.shape[1], out, mean, std, dropout, noise)
     opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=wd)
     steps = epochs * math.ceil(len(x_tr) / batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps, pct_start=0.1)
@@ -256,6 +270,70 @@ def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precisi
     return th
 
 
+# ------------------------------------------------------------------------------------ geo prior
+CELL_DEG = 2.0
+COLS = int(360 / CELL_DEG)
+
+
+def cell_of(lat, lon):
+    return int((lat + 90.0) // CELL_DEG) * COLS + int((lon + 180.0) // CELL_DEG)
+
+
+def build_presence(manifest, classes, min_count=2):
+    """Per class: set of cells whose 3x3 neighbourhood holds >= min_count research-grade NA observations.
+    min_count >= 2 means a single (possibly held-out) observation cannot create presence by itself."""
+    path = os.path.join(manifest, "geo_counts.csv")
+    if not os.path.exists(path):
+        return None
+    cls_index = {c["taxon_id"]: int(c["class_index"]) for c in classes}
+    counts = collections.defaultdict(collections.Counter)
+    for r in csv.DictReader(open(path)):
+        ci = cls_index.get(r["taxon_id"])
+        if ci is not None:
+            counts[ci][int(r["cell"])] += int(r["observations"])
+    presence = []
+    for ci in range(len(classes)):
+        hood = collections.Counter()
+        for cell, n in counts[ci].items():
+            row, col = divmod(cell, COLS)
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    hood[(row + dr) * COLS + (col + dc) % COLS] += n
+        presence.append(sorted(c for c, n in hood.items() if n >= min_count and c >= 0))
+    return presence
+
+
+def geo_weights(presence, cells, n, eps):
+    """[rows, n] multiplicative weights: 1 where the species is recorded nearby, eps elsewhere."""
+    by_cell = collections.defaultdict(list)
+    for ci, cs in enumerate(presence):
+        for c in cs:
+            by_cell[c].append(ci)
+    w = torch.full((len(cells), n), float(eps))
+    for r, c in enumerate(cells):
+        if c is None:
+            w[r] = 1.0
+        elif by_cell.get(c):
+            w[r, torch.tensor(by_cell[c])] = 1.0
+    return w
+
+
+def apply_geo(P, w, n):
+    Q = P.clone()
+    Q[:, :n] = Q[:, :n] * w
+    return Q / Q.sum(1, keepdim=True)
+
+
+def write_geo(path, presence, eps):
+    import struct
+    with open(path, "wb") as f:
+        f.write(b"PRGEO1\0\0")
+        f.write(struct.pack("<iffi", 1, CELL_DEG, float(eps), len(presence)))
+        for cs in presence:
+            f.write(struct.pack("<i", len(cs)))
+            f.write(struct.pack(f"<{len(cs)}H", *cs))
+
+
 # --------------------------------------------------------------------------------------- export
 class SpeciesNet(nn.Module):
     """Input NHWC float32 RGB in 0..1 (as produced by the app's Preprocessor). Output probabilities."""
@@ -345,12 +423,14 @@ def main():
     ap.add_argument("--max-nonplant-false-accept", type=float, default=0.01)
     ap.add_argument("--parity-images", type=int, default=600)
     ap.add_argument("--version", default="1.0.0")
+    ap.add_argument("--feat-dropout", type=float, default=0.1)
+    ap.add_argument("--feat-noise", type=float, default=0.1)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     torch.set_num_threads(os.cpu_count() or 4)
     report = collections.OrderedDict()
 
-    classes, images, idx, X, G, infos = load(a.manifest, a.shards)
+    classes, images, idx, X, G, infos, aug = load(a.manifest, a.shards)
     n = len(classes)
     y, kingdom, split, role, true_taxon = labels_for(classes, images, idx)
     print(f"{len(idx):,} embedded images; {n} species classes", flush=True)
@@ -369,11 +449,23 @@ def main():
     family_of = torch.tensor([fid.setdefault(c["family_id"] or f"f{c['class_index']}", len(fid)) for c in classes])
     kingdom_of = torch.tensor([0 if c["kingdom"] == "plantae" else 1 for c in classes])
 
+    # ---- training set: centre views + augmented second views (training photos only)
+    X_tr, G_tr, y_tr, k_tr = X[tr], G[tr], y[tr], kingdom[tr]
+    if aug is not None:
+        a_idx, a_sp, a_gt = aug
+        ay, ak, asplit, _, _ = labels_for(classes, images, a_idx)
+        keep_aug = asplit == "train"
+        X_tr = np.concatenate([X_tr, a_sp[keep_aug]]); G_tr = np.concatenate([G_tr, a_gt[keep_aug]])
+        y_tr = np.concatenate([y_tr, ay[keep_aug]]); k_tr = np.concatenate([k_tr, ak[keep_aug]])
+        report["data"]["augmented_training_views"] = int(keep_aug.sum())
+    print(f"training rows (incl. augmented views): {len(y_tr):,}", flush=True)
     # ---- species head
-    head, val_top1 = train_head(X[tr], y[tr], X[va], y[va], n + 2, a.epochs, a.lr, a.wd, a.smoothing, tag="species")
+    head, val_top1 = train_head(X_tr, y_tr, X[va], y[va], n + 2, a.epochs, a.lr, a.wd, a.smoothing, tag="species",
+                                dropout=a.feat_dropout, noise=a.feat_noise)
     Pva, Pte = probs(head, X[va]), probs(head, X[te])
     # ---- gate head (3 trained classes, 4th fixed)
-    gate_head, gate_val = train_head(G[tr], kingdom[tr], G[va], kingdom[va], 3, max(8, a.epochs // 2), a.lr, a.wd, 0.05, tag="gate")
+    gate_head, gate_val = train_head(G_tr, k_tr, G[va], kingdom[va], 3, max(8, a.epochs // 2), a.lr, a.wd, 0.05, tag="gate",
+                                     dropout=a.feat_dropout, noise=a.feat_noise)
 
     def gate_probs(x):
         lg = []
@@ -417,12 +509,60 @@ def main():
     report["raw_accuracy_test"] = raw
     print(json.dumps(raw, indent=1), flush=True)
 
+    # ---- offline location prior (presence map), eps chosen on validation only
+    presence = build_presence(a.manifest, classes)
+
+    def cells_for(rows_mask):
+        out = []
+        for k in np.where(rows_mask)[0]:
+            r = images[idx[k]]
+            try:
+                out.append(cell_of(float(r["lat"]), float(r["lon"])))
+            except (KeyError, ValueError, TypeError):
+                out.append(None)
+        return out
+    geo_eps = None
+    if presence:
+        cells_va, cells_te = cells_for(va), cells_for(te)
+        tgt_va = torch.from_numpy(role[va] == "target")
+        yv = torch.from_numpy(y[va])[tgt_va]
+        scores = {}
+        for eps in (1.0, 0.3, 0.1, 0.03, 0.01):
+            Pg = apply_geo(Pva, geo_weights(presence, cells_va, n, eps), n)
+            scores[eps] = float((Pg[tgt_va][:, :n].argmax(1) == yv).float().mean())
+        geo_eps = max(scores, key=lambda e: (scores[e], e))
+        Wva = geo_weights(presence, cells_va, n, geo_eps)
+        Wte = geo_weights(presence, cells_te, n, geo_eps)
+        Pva_g, Pte_g = apply_geo(Pva, Wva, n), apply_geo(Pte, Wte, n)
+        Pt_g = Pte_g[torch.from_numpy(tgt_te)]
+        t5g = Pt_g[:, :n].topk(5, 1).indices
+        report["geo_prior"] = {
+            "cell_degrees": CELL_DEG, "min_neighbourhood_observations": 2, "val_top1_by_epsilon": scores, "epsilon": geo_eps,
+            "test_species_top1_with_location": float((t5g[:, 0] == yt).float().mean()),
+            "test_species_top5_with_location": float((t5g == yt[:, None]).any(1).float().mean()),
+            "classes_with_presence": int(sum(1 for c in presence if c)),
+            "mean_cells_per_class": float(np.mean([len(c) for c in presence])),
+        }
+        print("geo prior", json.dumps(report["geo_prior"]), flush=True)
+
     # ---- calibrate on val, report on test
     th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
                    a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+    if geo_eps is not None and geo_eps < 1.0:
+        th_g = calibrate(Pva_g, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
+                         a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+        report["thresholds_without_location"] = dict(th)
+        report["thresholds_with_location"] = dict(th_g)
+        for key in ("identifyMinScore", "identifyMinMargin", "closeMatchMinScore", "groupMinScore"):
+            th[key] = max(th[key], th_g[key])  # one threshold set must hold with and without location
+        th["targetMetOnValidation"] = th["targetMetOnValidation"] and th_g["targetMetOnValidation"]
     th.update(deepScanMinImages=2)
     k_te, p_te = simulate(Pte, gk_te, th, n, genus_of, family_of, kingdom_of)
     app_test = outcome_metrics(k_te, p_te, y[te], n, genus_of, family_of, role[te])
+    if geo_eps is not None and geo_eps < 1.0:
+        kg, pg = simulate(Pte_g, gk_te, th, n, genus_of, family_of, kingdom_of)
+        report["app_behaviour_test_with_location"] = outcome_metrics(kg, pg, y[te], n, genus_of, family_of, role[te])
+        print("with location", json.dumps(report["app_behaviour_test_with_location"], indent=1), flush=True)
     report["thresholds"] = th
     report["gate_thresholds"] = gate_th
     report["app_behaviour_test"] = app_test
@@ -545,7 +685,8 @@ def main():
             continue
         truth = classes[int(y[k])]["name"] if r["role"] == "target" else r["taxon_id"]
         dev_rows.append({"case_id": r["photo_id"], "truth": truth, "stratum": r["role"], "photo_id": r["photo_id"],
-                         "ext": r["ext"] or "jpg", "license": r["license"], "sha256": hashlib.sha256(raw).hexdigest()})
+                         "ext": r["ext"] or "jpg", "license": r["license"], "sha256": hashlib.sha256(raw).hexdigest(),
+                         "lat": r.get("lat", ""), "lon": r.get("lon", "")})
     with open(os.path.join(a.out, "device_test.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(dev_rows[0].keys()))
         w.writeheader()
@@ -580,6 +721,11 @@ def main():
         "gate.license": "Genesis Entertainment model; MobileNetV3-Small backbone Apache-2.0 (timm); trained on CC0/CC-BY iNaturalist photos",
         "gate.evidence": f"Minimum chosen so >=98% of validation plant/fungus photos pass with the correct kingdom; val accuracy {gate_val:.3f}",
     }
+    if presence and geo_eps is not None and geo_eps < 1.0:
+        geo_path = os.path.join(a.out, "geo_prior.bin")
+        write_geo(geo_path, presence, geo_eps)
+        props.update({"geo.file": "geo_prior.bin", "geo.sha256": sha256(geo_path), "geo.cellDegrees": f"{CELL_DEG}",
+                      "geo.epsilon": f"{geo_eps}", "geo.evidence": f"Presence map from research-grade NA observations (>=2 in 3x3 neighbourhood); epsilon chosen on validation; test top-1 {report['geo_prior']['test_species_top1_with_location']:.3f} with location"})
     with open(os.path.join(a.out, "model.properties"), "w", newline="\n") as f:
         for k, v in props.items():
             f.write(f"{k}={v}\n")
@@ -593,7 +739,8 @@ def main():
         if os.path.exists(p):
             os.remove(p)
     report["artifacts"] = {f: {"bytes": os.path.getsize(os.path.join(a.out, f)), "sha256": sha256(os.path.join(a.out, f))}
-                           for f in ("species.tflite", "gate.tflite", "labels.tsv", "model.properties")}
+                           for f in ("species.tflite", "gate.tflite", "labels.tsv", "model.properties", "geo_prior.bin")
+                           if os.path.exists(os.path.join(a.out, f))}
     try:
         import importlib.metadata as md
         report["toolchain"] = {p: md.version(p) for p in ("torch", "timm", "litert-torch", "ai-edge-litert", "ai-edge-quantizer")

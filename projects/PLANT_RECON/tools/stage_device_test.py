@@ -34,11 +34,11 @@ def main():
             raise SystemExit(f"photo {row['photo_id']} missing or changed")
         name = f"photo_{len(cases):04d}.jpg"
         (a.out / name).write_bytes(raw)
-        fields = [row["case_id"], row["truth"], row["stratum"], name, row["sha256"]]
+        fields = [row["case_id"], row["truth"], row["stratum"], name, row["sha256"], row.get("lat", ""), row.get("lon", "")]
         if any("\t" in v or "\n" in v for v in fields):
             raise SystemExit("invalid metadata")
         cases.append("\t".join(fields))
-    if len(cases) < 30:
+    if len(cases) < 30:  # cases.tsv: id, truth, stratum, file, sha256, lat, lon
         raise SystemExit("too few device test photos")
     (a.out / "cases.tsv").write_text("\n".join(cases) + "\n", encoding="utf-8")
     print(f"staged {len(cases)} locked held-out photos")

@@ -5,6 +5,9 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- Requested just in time, only when the user opens the camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Optional and user-initiated: approximate location for the offline species presence prior.
+         Never requested at launch, never used in the background, never leaves the device. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- GF-001 has no networked features. Remove network permissions any library might merge in,
          so the prototype cannot send botanical photos, searches or diagnostics anywhere. Ads and

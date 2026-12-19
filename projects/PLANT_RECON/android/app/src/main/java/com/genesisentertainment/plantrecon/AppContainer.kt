@@ -35,6 +35,7 @@ class IdentifySession {
     val photos = MutableStateFlow<List<SessionPhoto>>(emptyList())
     val lastReport = MutableStateFlow<com.genesisentertainment.botanical.recognition.ScanReport?>(null)
     val organ = MutableStateFlow(Organ.WHOLE)
+    val location = MutableStateFlow<com.genesisentertainment.botanical.recognition.GeoPoint?>(null)
 }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -72,6 +73,15 @@ class AppContainer(context: Context) {
     val session = IdentifySession()
 
     val themeMode = MutableStateFlow(ThemeMode.entries.getOrElse(prefs.getInt("theme", 0)) { ThemeMode.SYSTEM })
+
+    val approximateLocation by lazy { com.genesisentertainment.plantrecon.platform.ApproximateLocation(app) }
+    val useLocation = MutableStateFlow(prefs.getBoolean("use_location", false))
+
+    fun setUseLocation(enabled: Boolean) {
+        prefs.edit().putBoolean("use_location", enabled).apply()
+        useLocation.value = enabled
+        if (!enabled) session.location.value = null
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putInt("theme", mode.ordinal).apply()

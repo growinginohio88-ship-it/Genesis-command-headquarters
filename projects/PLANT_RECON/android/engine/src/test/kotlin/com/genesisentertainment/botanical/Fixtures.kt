@@ -95,15 +95,28 @@ object Fixtures {
         synthetic=true
     """.trimIndent()
 
-    fun assets(manifestText: String? = manifest(), labels: String = LABELS, model: ByteArray? = MODEL_BYTES) =
+    fun assets(manifestText: String? = manifest(), labels: String = LABELS, model: ByteArray? = MODEL_BYTES, geo: ByteArray? = null) =
         ModelAssetSource { name ->
             when (name) {
                 ModelLoader.MANIFEST_NAME -> manifestText?.toByteArray()
                 "labels.tsv" -> labels.toByteArray()
                 "model.bin" -> model
+                "geo_prior.bin" -> geo
                 else -> null
             }
         }
+
+    /** SYNTHETIC geo prior: per species class, the 2-degree cells where it is "recorded". */
+    fun geoBytes(cellsPerClass: List<List<Int>>, eps: Float = 0.05f, version: Int = 1): ByteArray {
+        val total = 8 + 16 + cellsPerClass.sumOf { 4 + 2 * it.size }
+        val b = java.nio.ByteBuffer.allocate(total).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("PRGEO1\u0000\u0000".toByteArray(Charsets.ISO_8859_1)).putInt(version).putFloat(2.0f).putFloat(eps).putInt(cellsPerClass.size)
+        for (cs in cellsPerClass) { b.putInt(cs.size); cs.sorted().forEach { b.putShort(it.toShort()) } }
+        return b.array()
+    }
+
+    fun withGeo(manifestText: String, geo: ByteArray, eps: Float = 0.05f) =
+        manifestText + "\ngeo.file=geo_prior.bin\ngeo.sha256=${ModelLoader.sha256Hex(geo)}\ngeo.cellDegrees=2.0\ngeo.epsilon=$eps"
 
     val db = DatabaseInfo(schemaVersion = 1, dataVersion = "test", builtFrom = "fixture")
 

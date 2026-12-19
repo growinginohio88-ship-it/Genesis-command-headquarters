@@ -71,7 +71,7 @@ fun interface DistributionLookup {
 interface BotanicalRecognizer {
     val modelInfo: ModelInfo?
     val unavailable: RecognitionOutcome.ModelUnavailable?
-    fun quickScan(image: EvidenceImage, regionCode: String? = null): ScanReport
+    fun quickScan(image: EvidenceImage, regionCode: String? = null, location: GeoPoint? = null): ScanReport
     fun deepScan(bundle: EvidenceBundle): ScanReport
 }
 
@@ -240,14 +240,14 @@ class EngineRecognizer private constructor(
 
     override val modelInfo: ModelInfo? get() = model?.info
 
-    override fun quickScan(image: EvidenceImage, regionCode: String?): ScanReport {
+    override fun quickScan(image: EvidenceImage, regionCode: String?, location: GeoPoint?): ScanReport {
         val q = quality.analyze(image.image)
         val m = model ?: return ScanReport(ScanMode.QUICK, unavailable!!, listOf(q), null, null)
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
         val kind = gateKind(m, image)
         gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
-        val scores = try { scoresFor(m, image) } catch (_: Exception) {
+        val scores = try { scoresFor(m, image, location) } catch (_: Exception) {
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
         }
         val elapsed = clock() - start
@@ -277,6 +277,7 @@ class EngineRecognizer private constructor(
             )
         }
         val start = clock()
+        val location = bundle.context.latitude?.let { GeoPoint(it, bundle.context.longitude!!) }
         val sum = FloatArray(m.labelMap.size)
         val individual = ArrayList<RecognitionOutcome>()
         val kinds = ArrayList<OrganismKind>()
@@ -285,7 +286,7 @@ class EngineRecognizer private constructor(
             if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
                 unused + "One photo could not be verified as a supported organism.")
             kind?.let { kinds += it }
-            val s = try { scoresFor(m, img) } catch (_: Exception) {
+            val s = try { scoresFor(m, img, location) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
             }
             val rawDecision = policy.decide(s, m)
@@ -332,7 +333,7 @@ class EngineRecognizer private constructor(
         }
     }
 
-    private fun scoresFor(m: LoadedModel, image: EvidenceImage): FloatArray {
+    private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint? = null): FloatArray {
         val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
@@ -340,7 +341,8 @@ class EngineRecognizer private constructor(
             OutputActivation.LOGITS -> Preprocessor.softmax(raw)
         }
         require(probs.all { it.isFinite() && it in 0f..1f } && kotlin.math.abs(probs.sum() - 1f) <= 0.01f) { "Invalid model scores" }
-        return probs
+        val geo = m.geo
+        return if (geo != null && location != null) geo.apply(probs, m.labelMap, location) else probs
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {

@@ -154,6 +154,38 @@ class RecognitionTest {
         assertTrue(x.all { it in 0.45f..0.55f })
     }
 
+    private fun geoRecognizer(geo: ByteArray, vararg scores: FloatArray): Pair<ModelLoadResult, EngineRecognizer?> {
+        val (factory, _) = Fixtures.factory(*scores)
+        val load = ModelLoader.load(Fixtures.assets(Fixtures.withGeo(Fixtures.manifest(), geo), geo = geo), Fixtures.taxonomy, Fixtures.db, factory)
+        return load to (load as? ModelLoadResult.Ready)?.let { EngineRecognizer.create(it, Fixtures.taxonomy, clock = { 0L }) }
+    }
+
+    @Test fun locationPriorResolvesLookalikesOnlyWhenLocationGiven() {
+        // Ohio (40N, 82W) -> cell; hemlock (class 0) not recorded there, wild carrot (class 1) is.
+        val ohio = com.genesisentertainment.botanical.recognition.GeoPoint(40.0, -82.0)
+        val cell = ((40.0 + 90) / 2).toInt() * 180 + ((-82.0 + 180) / 2).toInt()
+        val geo = Fixtures.geoBytes(listOf(listOf(cell + 7), listOf(cell), listOf(cell), listOf(cell), listOf(cell)))
+        val s = v(0.45f, 0.40f, 0.02f, 0.01f, 0.02f, 0.05f, 0.05f)
+        val (_, noLoc) = geoRecognizer(geo, s.copyOf())
+        assertTrue(noLoc!!.modelInfo!!.locationPrior)
+        assertTrue("ambiguous without location", noLoc.quickScan(EvidenceImage(checkerboard())).outcome !is RecognitionOutcome.Identified)
+        val (_, withLoc) = geoRecognizer(geo, s.copyOf())
+        val o = withLoc!!.quickScan(EvidenceImage(checkerboard()), location = ohio).outcome as RecognitionOutcome.Identified
+        assertEquals("daucus_carota", o.primary.taxonId.value)
+    }
+
+    @Test fun tamperedOrMismatchedGeoPriorRefusesModel() {
+        val geo = Fixtures.geoBytes(listOf(listOf(1), listOf(1), listOf(1), listOf(1), listOf(1)))
+        val (factory, _) = Fixtures.factory()
+        val tampered = geo.copyOf().also { it[it.size - 1] = 9 }
+        val r1 = ModelLoader.load(Fixtures.assets(Fixtures.withGeo(Fixtures.manifest(), geo), geo = tampered), Fixtures.taxonomy, Fixtures.db, factory)
+        assertEquals(UnavailableReason.MANIFEST_INVALID, unavailable(r1))
+        val wrongCount = Fixtures.geoBytes(listOf(listOf(1), listOf(1)))
+        val (f2, _) = Fixtures.factory()
+        val r2 = ModelLoader.load(Fixtures.assets(Fixtures.withGeo(Fixtures.manifest(), wrongCount), geo = wrongCount), Fixtures.taxonomy, Fixtures.db, f2)
+        assertEquals(UnavailableReason.MANIFEST_INVALID, unavailable(r2))
+    }
+
     @Test fun sameScoresAlwaysGiveSameOutcome() {
         val s = v(0.25f, 0.62f, 0.05f, 0f, 0.03f, 0.03f, 0.02f)
         val (a, _) = recognizer(s.copyOf())

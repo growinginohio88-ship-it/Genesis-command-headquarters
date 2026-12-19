@@ -127,19 +127,19 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
 
     fun scan(mode: ScanMode) = scope.launch {
         busy = true
-        try {
+        val loc = if (useLocation) container.approximateLocation.current().also { container.session.location.value = it } else null
         val r = withContext(Dispatchers.Default) {
             if (mode == ScanMode.QUICK) {
-                container.recognizer.quickScan(EvidenceImage(photos.last().image, photos.last().organ))
+                container.recognizer.quickScan(EvidenceImage(photos.last().image, photos.last().organ), location = loc)
             } else {
-                container.recognizer.deepScan(EvidenceBundle(photos.map { EvidenceImage(it.image, it.organ) }))
+                container.recognizer.deepScan(EvidenceBundle(photos.map { EvidenceImage(it.image, it.organ) },
+                    com.genesisentertainment.botanical.evidence.ObservationContext(latitude = loc?.latitude, longitude = loc?.longitude)))
             }
         }
         container.session.lastReport.value = r
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { message = "Could not analyse this photo. Try another one." }
-        finally { busy = false }
+        busy = false
     }
+
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         ScreenHeading("Identify")
@@ -151,6 +151,26 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(Organ.WHOLE, Organ.LEAF, Organ.FLOWER, Organ.FRUIT, Organ.SEED, Organ.BARK, Organ.ROOT, Organ.FUNGUS_CAP_TOP, Organ.FUNGUS_UNDERSIDE, Organ.THALLUS).forEach { o ->
                 FilterChip(selected = organ == o, onClick = { container.session.organ.value = o }, label = { Text(organLabel(o)) })
+            }
+        }
+        if (container.recognizer.modelInfo?.locationPrior == true) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("Use my approximate location", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        when {
+                            !useLocation -> "Off. Helps rule out species not found near you. Stays on this device."
+                            currentLocation != null -> "On: approximate position used offline, never stored or sent."
+                            else -> "On. If no recent position is available, results use photos only."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = useLocation, onCheckedChange = { on ->
+                    if (!on) container.setUseLocation(false)
+                    else if (container.approximateLocation.permitted()) container.setUseLocation(true)
+                    else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

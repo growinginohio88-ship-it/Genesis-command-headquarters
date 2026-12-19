@@ -91,8 +91,8 @@ internal class KindwiseResearchGate(private val runtime: InferenceRuntime, priva
 internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : BotanicalRecognizer {
     override val modelInfo: ModelInfo? get() = delegate.modelInfo?.copy(researchOnly = true)
     override val unavailable: RecognitionOutcome.ModelUnavailable? get() = delegate.unavailable
-    override fun quickScan(image: EvidenceImage, regionCode: String?): ScanReport =
-        compare(delegate.quickScan(image, regionCode))
+    override fun quickScan(image: EvidenceImage, regionCode: String?, location: GeoPoint?): ScanReport =
+        compare(delegate.quickScan(image, regionCode, location))
     override fun deepScan(bundle: EvidenceBundle): ScanReport = compare(delegate.deepScan(bundle))
     private fun compare(report: ScanReport): ScanReport {
         // Every positive output remains an unconfirmed comparison; the Journal only accepts
