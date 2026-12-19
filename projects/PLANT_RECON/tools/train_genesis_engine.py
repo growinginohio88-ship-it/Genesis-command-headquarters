@@ -70,9 +70,16 @@ def to_input(a,size=SIZE,crop=CROP):
     top=a[yA][:,xA]*(1-fx)+a[yA][:,xB]*fx; bot=a[yB][:,xA]*(1-fx)+a[yB][:,xB]*fx
     return (top*(1-fy)+bot*fy).astype(np.float32)
 
-def backbone():
+BACKBONES={  # all Keras applications, ImageNet-1k weights, Apache-2.0; all take 0..255 RGB input
+    "mobilenetv3large":("MobileNetV3Large",dict(include_preprocessing=True)),
+    "efficientnetv2b0":("EfficientNetV2B0",dict(include_preprocessing=True)),
+    "efficientnetv2b1":("EfficientNetV2B1",dict(include_preprocessing=True)),
+    "efficientnetv2b2":("EfficientNetV2B2",dict(include_preprocessing=True)),
+}
+def backbone(name="mobilenetv3large"):
     import tensorflow as tf
-    return tf.keras.applications.MobileNetV3Large(input_shape=(SIZE,SIZE,3),include_top=False,pooling="avg",weights="imagenet",include_preprocessing=True)
+    cls,kw=BACKBONES[name]
+    return getattr(tf.keras.applications,cls)(input_shape=(SIZE,SIZE,3),include_top=False,pooling="avg",weights="imagenet",**kw)
 
 def embed(rows,cache_path,bb,batch=32):
     cache=dict(np.load(cache_path,allow_pickle=False)) if cache_path.exists() else {}
@@ -98,6 +105,7 @@ def main():
     p.add_argument("--mode",choices=["research","reviewed"],default="research")
     p.add_argument("--min-train",type=int,default=8); p.add_argument("--roster",type=Path)
     p.add_argument("--target-precision",type=float,default=0.90)
+    p.add_argument("--backbone",choices=sorted(BACKBONES),default="mobilenetv3large")
     a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=False)
     rows,stats=collect(a.store,a.mode); print(f"{len(rows)} photos after review filter and cross-run de-duplication; {dict(stats)}",flush=True)
     n_train=collections.Counter(r["scientific_name"] for r in rows if r["split"]=="train")
@@ -106,15 +114,15 @@ def main():
     rows=[r for r in rows if r["scientific_name"] in set(classes)]
     print(f"{len(classes)} species with >= {a.min_train} training photos; {len(excluded)} species below that",flush=True)
     if len(classes)<2: raise SystemExit("Not enough species to train")
-    bb=backbone(); (a.store/"cache").mkdir(exist_ok=True)
-    cache,bad=embed(rows,a.store/"cache"/"emb_mobilenetv3large_224_c0875.npz",bb)
+    bb=backbone(a.backbone); (a.store/"cache").mkdir(exist_ok=True); dim=int(bb.output_shape[-1])
+    cache,bad=embed(rows,a.store/"cache"/f"emb_{a.backbone}_224_c0875.npz",bb)
     rows=[r for r in rows if r["sha256"] not in bad]
     idx={s:i for i,s in enumerate(classes)}
     def XY(split,flip=False):
         rs=[r for r in rows if r["split"]==split]
         X=[cache[r["sha256"]] for r in rs]; Y=[idx[r["scientific_name"]] for r in rs]
         if flip: X+= [cache[r["sha256"]+"_flip"] for r in rs]; Y+=Y[:]
-        return l2(np.array(X,dtype=np.float32)) if X else np.zeros((0,960),np.float32),np.array(Y,dtype=int),rs
+        return l2(np.array(X,dtype=np.float32)) if X else np.zeros((0,dim),np.float32),np.array(Y,dtype=int),rs
     Xtr,Ytr,_=XY("train",True); Xca,Yca,_=XY("calibration"); Xte,Yte,rte=XY("test")
     print(f"train {len(Xtr)//2} (+flips), calibration {len(Xca)}, test {len(Xte)}",flush=True)
     from sklearn.linear_model import LogisticRegression
@@ -134,7 +142,7 @@ def main():
     Pte=softmax((Xte@m.coef_.T+m.intercept_)/T); pred=Pte.argmax(1); top3=np.argsort(-Pte,1)[:,:3]
     acc_mask=Pte.max(1)>=thr
     res={"mode":a.mode,"research_only":a.mode!="reviewed","shipping_allowed":False,
-         "created_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"backbone":"Keras MobileNetV3Large ImageNet-1k (Apache-2.0), frozen",
+         "created_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"backbone":f"Keras {BACKBONES[a.backbone][0]} ImageNet-1k (Apache-2.0), frozen",
          "preprocessing":{"size":SIZE,"crop_fraction":CROP,"max_side_before_crop":MAXSIDE,"scaling":"ZERO_TO_255"},
          "species":len(classes),"species_below_min_train":len(excluded),"photos":{"train":int(len(Xtr)//2),"calibration":int(len(Xca)),"test":int(len(Xte))},
          "head":{"type":"multinomial logistic regression on L2-normalised embeddings","C":C,"temperature":float(T)},
@@ -159,15 +167,26 @@ def export(a,classes,m,T,bb,res,rte,Pte):
     d=tf.keras.layers.Dense(len(classes)); z=d(f); outp=tf.keras.layers.Softmax()(z)
     d.set_weights([(m.coef_.T/T).astype(np.float32),(m.intercept_/T).astype(np.float32)])
     model=tf.keras.Model(inp,outp)
+    write_model(a,classes,model,res,rte,Pte)
+
+def write_model(a,classes,model,res,rte,Pte):
+    """Convert a Keras model (0..255 RGB in, probabilities out), check parity against Pte, write app files."""
+    import tensorflow as tf
+    # float16 weights: dynamic-range int8 changed 7 of 24 top-1 answers on MobileNetV3, which is not acceptable
     conv=tf.lite.TFLiteConverter.from_keras_model(model); conv.optimizations=[tf.lite.Optimize.DEFAULT]
-    tfl=conv.convert(); (a.out/"model.tflite").write_bytes(tfl)
+    conv.target_spec.supported_types=[tf.float16]
+    tfl=conv.convert()
     it=tf.lite.Interpreter(model_content=tfl); it.allocate_tensors(); i0=it.get_input_details()[0]["index"]; o0=it.get_output_details()[0]["index"]
     diffs=[]; agree=0
-    for r,pk in list(zip(rte,Pte))[:24]:
+    for r,pk in list(zip(rte,Pte))[:48]:
         it.set_tensor(i0,to_input(load_rgb(r["file"]))[None]); it.invoke(); q=it.get_tensor(o0)[0]
         diffs.append(float(np.abs(q-pk).max())); agree+=int(q.argmax()==pk.argmax())
-    res["export"]={"tflite_bytes":len(tfl),"quantization":"dynamic-range int8 weights","parity_samples":len(diffs),
+    res["export"]={"tflite_bytes":len(tfl),"quantization":"float16 weights","parity_samples":len(diffs),
                    "max_prob_diff_vs_float":max(diffs) if diffs else None,"top1_agreement":agree}
+    if diffs and (agree<len(diffs)-1 or max(diffs)>0.05):
+        (a.out/"report.json").write_text(json.dumps(res,indent=1))
+        raise SystemExit(f"Exported model does not match the trained model (agreement {agree}/{len(diffs)}, max diff {max(diffs):.3f}); not written")
+    (a.out/"model.tflite").write_bytes(tfl)
     ver=datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
     lines=[f"#plant-recon-labelmap format=1 version=genesis-{ver}"]
     for i,s in enumerate(classes):
@@ -178,7 +197,7 @@ def export(a,classes,m,T,bb,res,rte,Pte):
     props=[f"model.id=genesis-botanical-engine",f"model.version={ver}",f"model.file=model.tflite",f"model.sha256={sha(tfl)}",
            f"labels.file=labels.txt",f"labels.version=genesis-{ver}",f"labels.sha256={sha(lab)}","runtime=litert",
            f"input.width={SIZE}",f"input.height={SIZE}","input.scaling=ZERO_TO_255",f"input.cropFraction={CROP}","output.activation=PROBABILITIES",
-           "quantization=dynamic-range-int8-weights","license=Proprietary Genesis Entertainment; backbone weights Apache-2.0 (Keras applications)",
+           "quantization=float16-weights","license=Proprietary Genesis Entertainment; backbone weights Apache-2.0 (Keras applications)",
            f"provenance={res['mode']} mode; training photos CC0/CC BY 4.0/CC BY 2.0/US federal public domain, credits in the private store",
            "db.minSchemaVersion=1",f"threshold.identifyMinScore={res['test']['abstain_threshold']:.3f}","threshold.identifyMinMargin=0.10",
            f"threshold.closeMatchMinScore={max(res['test']['abstain_threshold'],0.5):.3f}","threshold.groupMinScore=0.30","threshold.nonPlantRejectScore=0.50",

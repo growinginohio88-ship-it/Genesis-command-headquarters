@@ -130,8 +130,20 @@ def main():
     print(json.dumps({k:res[k] for k in ("thresholds","test")},indent=1),flush=True)
     inp=tf.keras.Input((SIZE,SIZE,3)); f=tf.keras.layers.UnitNormalization(axis=-1)(bb(inp,training=False))
     d=tf.keras.layers.Dense(4); out=tf.keras.layers.Softmax()(d(f)); d.set_weights([(m.coef_.T/T).astype(np.float32),(m.intercept_/T).astype(np.float32)])
-    conv=tf.lite.TFLiteConverter.from_keras_model(tf.keras.Model(inp,out)); conv.optimizations=[tf.lite.Optimize.DEFAULT]; tfl=conv.convert()
-    (a.out/"gate.tflite").write_bytes(tfl); res["export"]={"tflite_bytes":len(tfl)}
+    conv=tf.lite.TFLiteConverter.from_keras_model(tf.keras.Model(inp,out)); conv.optimizations=[tf.lite.Optimize.DEFAULT]
+    conv.target_spec.supported_types=[tf.float16]; tfl=conv.convert()   # float16: int8 changed answers in the species model
+    it=tf.lite.Interpreter(model_content=tfl); it.allocate_tensors(); i0=it.get_input_details()[0]["index"]; o0=it.get_output_details()[0]["index"]
+    diffs=[]; agree=0
+    for r,keys in [t for t in todo if t[0]["split"]=="test" and t[0]["sha256"] in cache][:48]:
+        pf=probs(tg.l2(cache[r["sha256"]][None]),T)[0]
+        it.set_tensor(i0,tg.to_input(tg.load_rgb(r["file"]),SIZE,1.0)[None]); it.invoke(); q=it.get_tensor(o0)[0]
+        diffs.append(float(np.abs(q-pf).max())); agree+=int(q.argmax()==pf.argmax())
+    res["export"]={"tflite_bytes":len(tfl),"quantization":"float16 weights","parity_samples":len(diffs),
+                   "max_prob_diff_vs_float":max(diffs) if diffs else None,"top1_agreement":agree}
+    if diffs and (agree<len(diffs)-1 or max(diffs)>0.05):
+        (a.out/"gate_report.json").write_text(json.dumps(res,indent=1))
+        raise SystemExit(f"Exported gate does not match the trained gate (agreement {agree}/{len(diffs)}); not written")
+    (a.out/"gate.tflite").write_bytes(tfl)
     props=["gate.file=gate.tflite",f"gate.sha256={hashlib.sha256(tfl).hexdigest()}",f"gate.width={SIZE}",f"gate.height={SIZE}",
            "gate.scaling=ZERO_TO_255","gate.activation=PROBABILITIES",f"gate.minimum={max(mn,.5):.2f}",f"gate.margin={mg:.2f}",
            "gate.license=Proprietary Genesis Entertainment; backbone weights Apache-2.0 (Keras applications)",
