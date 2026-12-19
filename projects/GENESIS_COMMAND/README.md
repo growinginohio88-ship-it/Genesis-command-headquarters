@@ -1,16 +1,16 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.3.0 | Development candidate — not release-certified**
+**Version 0.3.1 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
 
-## Genesis Watch — personal desktop widget
-Install the Windows package and open **Genesis Watch** from the desktop or Start menu. It launches a movable, resizable compact desktop window (not a Windows Widgets-board extension), with an optional always-on-top Pin. It remembers position, size and tab. HQ opens the full workspace; Desktop Watch returns to the compact view. Both views use the same local records, process and single-instance lock.
-- Today: four count tiles, company work distribution and category meters, 6:30 AM briefing, editable personal/company to-do list, completion checkboxes, filter and project snapshot.
-- Projects: release stage and milestone bars, next step, status, lead and open-task count. Percentages derive only from defined milestones; unreviewed stages stay unreviewed. Starter stage suggestions are labeled and editable.
-- Team: each member's role, task distribution and approved/open/blocked counts. No fabricated productivity scores.
-- Personal tasks are private local records, separate from company orders. Edits and approvals are saved locally; no remote writes or AI API fees. Use HQ for detailed source/file links, settings and the boardroom.
-- The existing foreground-only sync and rate guard apply to Watch. Closing or minimizing pauses requests. A request already in flight drains before close; no startup service, scheduled wake or separate polling process.
-- Install over v0.2.x; local data and keychain are retained. Unsigned installer. Physical PC acceptance still required.
+## Genesis Watch — personal CEO control panel (0.3.1)
+Open Genesis Watch using the dedicated Windows desktop or Start menu shortcut. It opens at Project Status; HQ reveals the full workspace only when needed.
+- Projects: compact editable health bars. Click/drag or use arrow keys; Edit sets stage, status, lead and next step. Manual percentages are CEO estimates, not evidence of completion. Clear the manual percentage to use approved milestone counts automatically. Unknown values remain unset.
+- Orders: open, review and blocked counts; add/edit/approve local work orders. The master register and separately labeled recent GitHub issue count are available. Adding an order to a plan does not approve the order.
+- Hierarchy: six editable executive seats plus supporting members, roles, current assignments and reporting lines. Drag AI usage meters; these are manual estimates, not live provider quotas or billing.
+- Gameplan: today's editable, reorderable checklist, completion meter, agenda note, morning briefing, add priorities directly from open work orders or personal to-dos, carry unfinished items forward. Existing personal to-dos and prior daily plans are retained. No automatic task assignment.
+- Sync remains read-only, foreground-only, rate-limited. GitHub/Drive metadata and milestone counts can refresh automatically; no invented project progress or AI usage. Drive authorization remains required.
+- This is a movable desktop window with optional always-on-top pin, not a Windows Widgets-board extension. Existing local records are retained. The installer remains unsigned; physical Windows acceptance is required.
 
 ## CEO Edition
 The default view is now a bright company dashboard with a permanent eight-page navigation sidebar. The original dark AI Boardroom remains available, and upgrades preserve its local state.
