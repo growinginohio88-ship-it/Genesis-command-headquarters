@@ -12,9 +12,10 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QFormLayout, QLabel, QPushButton, QListWidget, QListWidgetItem,
     QScrollArea, QTextBrowser, QPlainTextEdit, QLineEdit, QComboBox, QDialog,
     QDialogButtonBox, QCheckBox, QSpinBox, QMessageBox, QFileDialog,
-    QInputDialog, QProgressBar, QFrame, QSplitter)
+    QInputDialog, QProgressBar, QFrame, QSplitter, QStackedWidget, QSizePolicy)
 
 from ceo import CEO
+from watch import Watch
 from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
     save_state, new_project, message, remaining, route, secret, write_secret,
     endpoint_for, run_round, PROTOCOLS, MAX_EXECUTIVES, new_agent, agent_order, validate_agent_name, check_seat)
@@ -167,7 +168,7 @@ class AgentSettings(QDialog):
         return out
 
 class Main(QMainWindow):
-    def __init__(self,state,path,warning=""):
+    def __init__(self,state,path,warning="",widget_mode=False):
         super().__init__()
         self.state=state;self.path=path;self.worker=None;self.round_project=None
         self.keys={}; self.key_errors=[]
@@ -219,10 +220,54 @@ class Main(QMainWindow):
         self.refresh_projects();self.refresh_teams();self.refresh_agents();self.render()
         board=self.takeCentralWidget()
         self.ceo=CEO(self,board,STYLE)
-        self.setCentralWidget(self.ceo)
+        self.watch=Watch(self)
+        self.views=QStackedWidget()
+        for view in (self.ceo,self.watch):
+            view.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Ignored)
+            self.views.addWidget(view)
+        self.setCentralWidget(self.views)
+        self.widget_mode=False
         self.refresh_projects()
+        if widget_mode:self.show_watch()
         if warning:QMessageBox.warning(self,"Recovered state",warning)
         if self.key_errors:self.status.setText("Credential storage unavailable for: "+", ".join(self.key_errors)+". Demo mode available.")
+    def remember_watch(self):
+        if self.widget_mode and not self.isMinimized() and not self.isMaximized():
+            g=self.geometry();self.watch.data["geometry"]=[g.x(),g.y(),g.width(),g.height()]
+    def show_watch(self):
+        if self.widget_mode:return
+        self.widget_mode=True;self.views.setCurrentWidget(self.watch)
+        self.setWindowTitle("Genesis Watch • CEO Desktop")
+        self.setMinimumSize(400,480);self.resize(480,780)
+        g=self.watch.data.get("geometry",[])
+        if isinstance(g,list) and len(g)==4 and all(isinstance(x,int) for x in g):
+            x,y,w,h=g
+            self.resize(max(400,min(w,1100)),max(480,min(h,1100)))
+            from PySide6.QtCore import QPoint
+            if any(s.availableGeometry().contains(QPoint(x+40,y+40)) for s in QApplication.screens()):
+                self.move(x,y)
+        else:
+            screen=QApplication.primaryScreen()
+            if screen:
+                rect=screen.availableGeometry();self.resize(480,min(780,max(480,rect.height()-40)))
+                self.move(rect.right()-self.width()-18,rect.top()+20)
+        self.apply_watch_pin();self.watch.refresh()
+    def show_hq(self,page=None):
+        self.remember_watch()
+        self.widget_mode=False
+        if self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint:
+            visible=self.isVisible();self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint,False)
+            if visible:self.show()
+        self.views.setCurrentWidget(self.ceo)
+        self.setWindowTitle("Genesis Command  •  "+VERSION);self.setMinimumSize(900,620);self.resize(1320,850)
+        if page:self.ceo.go(page)
+        else:self.ceo.refresh()
+        self.persist()
+    def apply_watch_pin(self):
+        pin=self.widget_mode and self.watch.data["pin"]
+        if bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)!=pin:
+            visible=self.isVisible();self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint,pin)
+            if visible:self.show()
     def p(self):return self.state["projects"][self.state["selected"]]
     def persist(self):
         try:save_state(self.path,self.state);return True
@@ -420,6 +465,7 @@ class Main(QMainWindow):
             if self.isMinimized():self.ceo.pause()
             else:QTimer.singleShot(0,self.ceo.activate)
     def closeEvent(self,event):
+        self.remember_watch()
         self.ceo.closing=True;self.ceo.pause()
         if self.worker:self.stop_round()
         if self.ceo.sync or self.worker:
@@ -436,6 +482,11 @@ def main():
         from engine import defaults
         with TemporaryDirectory() as d:
             win=Main(defaults(),Path(d)/"test.json")
+            win.show_watch()
+            assert win.widget_mode and win.views.currentWidget() is win.watch
+            for tab in ("Projects","Team","Today"):win.watch.change_tab(tab)
+            win.show_hq("Dashboard")
+            assert not win.widget_mode
             assert win.ceo.page=="Dashboard"
             for page in ["Projects","Work Orders","Company","GitHub","Google Drive","Settings","AI Boardroom"]:
                 win.ceo.go(page)
@@ -456,7 +507,7 @@ def main():
         if not lock.tryLock(0):
             QMessageBox.warning(None,"Genesis Command","Another instance is running, or the lock cannot be acquired.");return 1
         path=folder/"agent_studio_state.json";state,warning=load_state(path)
-        win=Main(state,path,warning);win.show();return app.exec()
+        win=Main(state,path,warning,widget_mode="--widget" in sys.argv);win.show();return app.exec()
     except Exception as exc:
         QMessageBox.critical(None,"Startup failed",str(exc));return 1
 
