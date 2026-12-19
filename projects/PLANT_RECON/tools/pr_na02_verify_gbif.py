@@ -70,7 +70,12 @@ def main():
     p.add_argument("--skip-report",type=Path,action="append",default=[],
                    help="earlier report: its verified photos are not downloaded again but count toward --per-species")
     p.add_argument("--store-max-side",type=int,default=0,help="keep a JPEG copy at most this many pixels on its longest side (0 = keep the original)")
+    p.add_argument("--shard",default="0/1",help="i/n: handle only hosts whose hash falls in shard i of n, so parallel "
+                   "workers never share a host and each provider sees the same request rate as one worker")
     a=p.parse_args(); a.quarantine.mkdir(parents=True,exist_ok=False)
+    si,sn=(int(x) for x in a.shard.split("/"))
+    if not 0<=si<sn: p.error("shard must be i/n with 0 <= i < n")
+    mine=lambda h:int(hashlib.sha256((h or "").encode()).hexdigest(),16)%sn==si
     seen=set(); per={}; ok=0; fails={}; dead=set(); skipped=0
     for rep in a.skip_report:
         for line in rep.open(encoding="utf-8"):
@@ -83,6 +88,7 @@ def main():
         for line in src:
             if len(seen)-prior>=a.limit: break
             row=json.loads(line); sp=row["scientific_name"]; host=urlsplit(row.get("media_url","")).hostname
+            if not mine(host): continue
             if row["photo_id"] in seen or per.get(sp,0)>=a.per_species: continue
             res={"photo_id":row["photo_id"],"scientific_name":sp,"source":row["source"],"training_approved":False}
             if host in dead:   # provider outage: log, do not download, do not use a slot

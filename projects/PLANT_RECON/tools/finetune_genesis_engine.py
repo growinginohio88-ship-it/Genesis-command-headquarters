@@ -16,6 +16,29 @@ from pathlib import Path
 import numpy as np
 import train_genesis_engine as tg
 
+def app_input_u8(file,sha,cache_dir=None):
+    """The app's 224x224 input for one photo as uint8, from cache_dir/<sha>.npy when present."""
+    c=Path(cache_dir)/f"{sha}.npy" if cache_dir else None
+    if c and c.exists():
+        try: return np.load(c)
+        except (OSError,ValueError): pass
+    x=np.clip(np.rint(tg.to_input(tg.load_rgb(file))),0,255).astype(np.uint8)
+    if c:
+        tmp=c.with_suffix(".tmp.npy"); np.save(tmp,x); tmp.replace(c)
+    return x
+
+def prewarm(store,cache_dir,passes,wait):
+    """Fill the input cache from every originals folder in the store while downloads are still running."""
+    Path(cache_dir).mkdir(parents=True,exist_ok=True); done=0
+    for p in range(passes):
+        new=0
+        for f in store.glob("runs/*/*/originals/*"):
+            if "/herbarium/" in f.as_posix() or (Path(cache_dir)/f"{f.stem}.npy").exists(): continue
+            try: app_input_u8(f,f.stem,cache_dir); new+=1
+            except Exception: pass
+        done+=new; print(f"pass {p+1}: {new} new photos cached ({done} total this run)",flush=True)
+        if p<passes-1: time.sleep(wait)
+
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--store",type=Path,required=True); p.add_argument("--out",type=Path,required=True)
@@ -26,7 +49,13 @@ def main():
     p.add_argument("--head-epochs",type=int,default=2); p.add_argument("--epochs",type=int,default=8)
     p.add_argument("--unfreeze",type=float,default=0.35,help="fraction of backbone layers (from the top) to train")
     p.add_argument("--batch",type=int,default=32); p.add_argument("--lr",type=float,default=3e-4)
-    a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=False)
+    p.add_argument("--input-cache",type=Path,help="folder for cached 224x224 app inputs (private derived data; keep local)")
+    p.add_argument("--prewarm",type=int,default=0,help="only fill --input-cache, this many passes, then exit")
+    a=p.parse_args()
+    if a.prewarm:
+        if not a.input_cache: p.error("--prewarm needs --input-cache")
+        return prewarm(a.store,a.input_cache,a.prewarm,120)
+    a.out.mkdir(parents=True,exist_ok=False)
     import tensorflow as tf
     tf.keras.utils.set_random_seed(7)
 
@@ -40,9 +69,9 @@ def main():
     # decode once, keep app-preprocessed 224x224 inputs as uint8 (0..255, exactly what the app feeds)
     data={s:([],[],[]) for s in ("train","calibration","test")}; t=time.time()
     for i,r in enumerate(rows):
-        try: x=tg.to_input(tg.load_rgb(r["file"]))
+        try: x=app_input_u8(r["file"],r["sha256"],a.input_cache)
         except Exception: continue
-        X,Y,R=data[r["split"]]; X.append(np.clip(np.rint(x),0,255).astype(np.uint8)); Y.append(idx[r["scientific_name"]]); R.append(r)
+        X,Y,R=data[r["split"]]; X.append(x); Y.append(idx[r["scientific_name"]]); R.append(r)
         if i%500==0: print(f"  decoded {i}/{len(rows)} ({time.time()-t:.0f}s)",flush=True)
     arr={s:(np.stack(v[0]) if v[0] else np.zeros((0,tg.SIZE,tg.SIZE,3),np.uint8),np.array(v[1],dtype=np.int64),v[2]) for s,v in data.items()}
     Xtr,Ytr,_=arr["train"]; Xca,Yca,_=arr["calibration"]; Xte,Yte,rte=arr["test"]

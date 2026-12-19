@@ -21,11 +21,15 @@ CLASSES=["PLANT","FUNGUS_OR_LICHEN","NON_TARGET","UNKNOWN"]; SIZE=224
 
 def verified(d,label):
     cand={}
+    if not (d/"candidates.jsonl").exists():
+        print(f"  skipping {d.name}: no candidates.jsonl yet (still downloading?)",flush=True); return []
     for line in (d/"candidates.jsonl").open(encoding="utf-8"):
         r=json.loads(line); cand[r["photo_id"]]=r.get("observer_candidate") or r.get("attribution","")
     out=[]
     for line in (d/"verified.jsonl").open(encoding="utf-8"):
-        r=json.loads(line)
+        try: r=json.loads(line)
+        except ValueError: continue   # last line may still be being written
+
         if r.get("status")=="hold" or "sha256" not in r: continue
         f=d/"originals"/(r["sha256"]+r["suffix"])
         if f.exists(): out.append({"sha256":r["sha256"],"file":str(f),"label":label,"author":cand.get(r["photo_id"],""),"group":r["scientific_name"]})
