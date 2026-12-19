@@ -3,6 +3,8 @@ from datetime import date, datetime, timezone
 from urllib.parse import urlsplit
 import re
 import uuid
+from time import time
+from email.utils import parsedate_to_datetime
 import requests
 
 REPO="growinginohio88-ship-it/Genesis-command-headquarters"
@@ -28,6 +30,7 @@ def setup(state):
     company.setdefault("drive_root","")
     company.setdefault("auto_sync",True)
     company.setdefault("briefing",{})
+    company.setdefault("rate_guard",{})
     for name,p in state["projects"].items():
         p.setdefault("company",{})
         cfg=p["company"]
@@ -72,10 +75,35 @@ def folder_id(value):
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}",value):
         raise ValueError("Enter a Google Drive folder link or folder ID.")
     return value
-def get_json(url,headers=None,params=None):
-    response=requests.get(url,headers=headers or {},params=params,timeout=(8,20),allow_redirects=False)
+class SyncError(RuntimeError):
+    def __init__(self,message,until=0):
+        super().__init__(message);self.until=until
+
+def cooldown(headers,status,now=None):
+    now=time() if now is None else now
+    until=0
+    try:
+        raw=headers.get("Retry-After","")
+        if raw:
+            try:until=max(until,now+float(raw))
+            except ValueError:until=max(until,parsedate_to_datetime(raw).timestamp())
+    except (ValueError,TypeError,OverflowError):pass
+    try:
+        if int(headers.get("X-RateLimit-Remaining","999"))<=5:
+            until=max(until,float(headers.get("X-RateLimit-Reset",now+3600)))
+    except (ValueError,TypeError):pass
+    if status in (403,429):until=max(until,now+900)
+    if status==401:until=max(until,now+1800)
+    if status>=500:until=max(until,now+300)
+    return until
+
+def get_json(url,headers=None,params=None,meta=None):
+    try:response=requests.get(url,headers=headers or {},params=params,timeout=(8,20),allow_redirects=False)
+    except requests.RequestException as e:raise SyncError("Network unavailable; cached data retained.",time()+300) from e
+    until=cooldown(response.headers,response.status_code)
+    if meta is not None:meta["cooldown"]=max(meta.get("cooldown",0),until)
     if response.status_code!=200:
-        raise RuntimeError("HTTP "+str(response.status_code)+" — check access, credentials or rate limits.")
+        raise SyncError("HTTP "+str(response.status_code)+" — check access, credentials or rate limits.",until)
     return response.json()
 def github_snapshot(repo,token="",builds_only=False,stop=None):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo):raise ValueError("Use owner/repository.")
@@ -88,7 +116,7 @@ def github_snapshot(repo,token="",builds_only=False,stop=None):
         if builds_only and key!="builds":continue
         if stop is not None and stop.is_set():break
         try:
-            data=get_json(base+path,h,params)
+            data=get_json(base+path,h,params,meta=result)
             if key=="commits":
                 items=[{"title":x["commit"]["message"].split("\n")[0],"url":x["html_url"],"detail":x["commit"]["author"]["date"][:10]} for x in data]
             elif key=="builds":
@@ -99,15 +127,18 @@ def github_snapshot(repo,token="",builds_only=False,stop=None):
             result["section_times"][key]=stamp()
         except Exception as exc:
             result["errors"][key]=str(exc) if isinstance(exc,RuntimeError) else "Network or response error."
+            result["cooldown"]=max(result.get("cooldown",0),getattr(exc,"until",0) or time()+300)
+        if result.get("cooldown",0)>time():break
     return result
 def drive_snapshot(root,token,stop=None):
     if not token:raise ValueError("Drive metadata access token required. Browser links work without one.")
     fid=folder_id(root)
     if stop is not None and stop.is_set():return {"cancelled":True}
+    meta={}
     data=get_json("https://www.googleapis.com/drive/v3/files",{"Authorization":"Bearer "+token},
        {"q":"'"+fid+"' in parents and trashed=false","fields":"nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink)","page_size":100,
-        "orderBy":"modifiedTime desc"})
-    return {"time":stamp(),"more":bool(data.get("nextPageToken")),"items":[
+        "orderBy":"modifiedTime desc"},meta=meta)
+    return {"time":stamp(),"cooldown":meta.get("cooldown",0),"more":bool(data.get("nextPageToken")),"items":[
       {"title":f["name"],"url":f.get("webViewLink") or ("https://drive.google.com/open?id="+f["id"]),
        "detail":f.get("modifiedTime","")[:10]} for f in data.get("files",[])]}
 def handoff(task,project):
