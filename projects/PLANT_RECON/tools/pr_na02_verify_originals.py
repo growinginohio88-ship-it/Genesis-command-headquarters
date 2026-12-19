@@ -33,8 +33,15 @@ def verify_candidate(row, data):
         raise ValueError("candidate differs from archived metadata")
     if not 0<len(data)<=MAX_BYTES: raise ValueError("size outside quarantine limit")
     provider=row["provider_sha1"]
-    # MediaWiki SHA-1 is encoded in base 36; compare integer values.
-    if not re.fullmatch(r"[0-9a-z]{1,31}",provider) or int(provider,36)!=int(hashlib.sha1(data).hexdigest(),16):
+    # Commons imageinfo returns hex; legacy MediaWiki records may use base 36.
+    actual=int(hashlib.sha1(data).hexdigest(),16)
+    if re.fullmatch(r"[0-9a-fA-F]{40}",provider):
+        expected=int(provider,16)
+    elif re.fullmatch(r"[0-9a-z]{1,31}",provider):
+        expected=int(provider,36)
+    else:
+        raise ValueError("unsupported provider SHA-1 encoding")
+    if expected!=actual:
         raise ValueError("original photo SHA-1 mismatch")
     with Image.open(io.BytesIO(data)) as img:
         if img.format not in {"JPEG","PNG"}: raise ValueError("unexpected image format")
