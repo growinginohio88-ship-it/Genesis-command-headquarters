@@ -1,15 +1,7 @@
 name: Genesis Command - Windows installer
+# CEO approval required before dispatching an installer build.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'projects/GENESIS_COMMAND/**'
-      - '.github/workflows/build-genesis-command-installer.yml'
-  push:
-    branches: [main, 'genesis-command/desktop-v0.1']
-    paths:
-      - 'projects/GENESIS_COMMAND/**'
-      - '.github/workflows/build-genesis-command-installer.yml'
 permissions:
   contents: read
 concurrency:
