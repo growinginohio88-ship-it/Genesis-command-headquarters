@@ -1,0 +1,129 @@
+{
+  "observations_scanned": 293598420,
+  "research_grade": 176385775,
+  "na_research_grade_plant_fungi": 36416348,
+  "species_with_na_observations": 48101,
+  "photos_scanned": 521110701,
+  "candidate_photo_licenses": {
+    "cc-by-nc": 7704766,
+    "cc-by": 1319074,
+    "cc0": 468915,
+    "cc-by-nc-nd": 224528,
+    "cc-by-nc-sa": 163816,
+    "cc-by-sa": 112952,
+    "cc-by-nd": 23028,
+    "pd": 9
+  },
+  "classes": 338,
+  "forced_added": [
+    "Toxicodendron pubescens",
+    "Toxicodendron vernix",
+    "Cicuta maculata",
+    "Cicuta douglasii",
+    "Cicuta bulbifera",
+    "Heracleum mantegazzianum",
+    "Pastinaca sativa",
+    "Datura stramonium",
+    "Datura wrightii",
+    "Phytolacca americana",
+    "Solanum dulcamara",
+    "Digitalis purpurea",
+    "Nerium oleander",
+    "Ricinus communis",
+    "Aconitum columbianum",
+    "Veratrum viride",
+    "Veratrum californicum",
+    "Toxicoscordion venenosum",
+    "Taxus brevifolia",
+    "Taxus canadensis",
+    "Taxus baccata",
+    "Podophyllum peltatum",
+    "Actaea pachypoda",
+    "Convallaria majalis",
+    "Lantana camara",
+    "Gelsemium sempervirens",
+    "Melia azedarach",
+    "Urtica dioica",
+    "Cnidoscolus stimulosus",
+    "Amanita phalloides",
+    "Amanita bisporigera",
+    "Amanita ocreata",
+    "Amanita muscaria",
+    "Galerina marginata",
+    "Chlorophyllum molybdites",
+    "Omphalotus illudens",
+    "Gyromitra esculenta",
+    "Lepiota subincarnata"
+  ],
+  "forced_missing": [
+    {
+      "name": "Atropa belladonna",
+      "eligible_images": 0
+    },
+    {
+      "name": "Hippomane mancinella",
+      "eligible_images": 8
+    },
+    {
+      "name": "Euphorbia esula",
+      "eligible_images": 7
+    }
+  ],
+  "images": 55473,
+  "images_by_role_split": {
+    "nonplant/test": 1383,
+    "nonplant/train": 14750,
+    "nonplant/val": 553,
+    "target/test": 1290,
+    "target/train": 12535,
+    "target/val": 965,
+    "unsupported/test": 1944,
+    "unsupported/train": 20762,
+    "unsupported/val": 1291
+  },
+  "classes_by_group": {
+    "dicots": 259,
+    "monocots": 27,
+    "ferns": 19,
+    "fungi": 12,
+    "conifers": 10,
+    "grasses": 8,
+    "lichens": 1,
+    "mosses": 1,
+    "other_plants": 1
+  },
+  "unsupported_species": 4000,
+  "nonplant_images": 16686,
+  "licences_used": [
+    "cc-by",
+    "cc0"
+  ],
+  "na_boxes": [
+    [
+      24.0,
+      72.0,
+      -170.0,
+      -52.0
+    ],
+    [
+      18.5,
+      22.5,
+      -161.0,
+      -154.0
+    ]
+  ],
+  "split_rule": "sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
+  "params": {
+    "classes": 300,
+    "min_images": 40,
+    "force_min_images": 12,
+    "reservoir": 320,
+    "max_train": 40,
+    "max_val": 15,
+    "max_test": 25,
+    "max_per_observer": 6,
+    "unsupported_species": 4000,
+    "unsupported_per_species": 6,
+    "nonplant_images": 24000
+  }
+}
