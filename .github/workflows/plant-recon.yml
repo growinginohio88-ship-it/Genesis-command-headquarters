@@ -339,6 +339,51 @@ jobs:
           path: real-photo-report/
           if-no-files-found: warn
 
+  production-recognition:
+    needs: build-and-test
+    if: ${{ hashFiles('projects/PLANT_RECON/android/app/src/main/assets/models/model.properties') != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: apk
+      - name: Stage locked held-out device photos for the bundled model
+        run: |
+          V=$(grep '^model.version=' projects/PLANT_RECON/android/app/src/main/assets/models/model.properties | cut -d= -f2)
+          echo "bundled model version $V"
+          python3 -I projects/PLANT_RECON/tools/stage_device_test.py projects/PLANT_RECON/training/results/$V/device_test.csv --out /tmp/photo-path-evaluation
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Shipping recognizer on held-out photos in airplane mode
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk apk/app-debug-androidTest.apk /tmp/photo-path-evaluation production-report ProductionRecognitionTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-production-recognition
+          path: production-report/
+          if-no-files-found: warn
+
   research-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 45

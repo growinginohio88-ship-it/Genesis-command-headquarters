@@ -8,11 +8,12 @@ on:
       - "projects/PLANT_RECON/training/RUN"
 
 concurrency:
-  group: plant-recon-model-${{ github.ref_name }}
+  group: plant-recon-model-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   setup:
@@ -25,6 +26,7 @@ jobs:
       epochs: ${{ steps.p.outputs.epochs }}
       version: ${{ steps.p.outputs.version }}
       commit: ${{ steps.p.outputs.commit }}
+      pool_run_id: ${{ steps.p.outputs.pool_run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +41,7 @@ jobs:
           echo "epochs=$EPOCHS" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "commit=${COMMIT:-results}" >> "$GITHUB_OUTPUT"
+          echo "pool_run_id=${POOL_RUN_ID:-}" >> "$GITHUB_OUTPUT"
 
   manifest:
     needs: setup
@@ -53,16 +56,34 @@ jobs:
           python-version: "3.12"
       - name: Manifest builder regression test
         run: python3 -I projects/PLANT_RECON/training/test_inat_manifest.py
-      - name: Build licensed North American manifest (streams iNaturalist Open Data from AWS)
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.setup.outputs.pool_run_id != '' }}
+        with:
+          name: plant-recon-training-pool
+          path: pool
+          run-id: ${{ needs.setup.outputs.pool_run_id }}
+          github-token: ${{ github.token }}
+      - name: Build licensed North American manifest (streams iNaturalist Open Data from AWS, or reuses a saved pool)
         run: |
-          aws --version
-          python3 -I projects/PLANT_RECON/training/inat_manifest.py \
-            --taxa s3://inaturalist-open-data/taxa.csv.gz \
-            --observations s3://inaturalist-open-data/observations.csv.gz \
-            --photos s3://inaturalist-open-data/photos.csv.gz \
-            --observers s3://inaturalist-open-data/observers.csv.gz \
-            --out manifest --classes ${{ needs.setup.outputs.classes }} --max-train ${{ needs.setup.outputs.max_train }}
+          COMMON="--out manifest --classes ${{ needs.setup.outputs.classes }} --max-train ${{ needs.setup.outputs.max_train }}"
+          if [ -f pool/pool.json.gz ]; then
+            python3 -I projects/PLANT_RECON/training/inat_manifest.py --pool-in pool/pool.json.gz $COMMON
+          else
+            mkdir -p pool
+            python3 -I projects/PLANT_RECON/training/inat_manifest.py \
+              --taxa s3://inaturalist-open-data/taxa.csv.gz \
+              --observations s3://inaturalist-open-data/observations.csv.gz \
+              --photos s3://inaturalist-open-data/photos.csv.gz \
+              --observers s3://inaturalist-open-data/observers.csv.gz \
+              --pool-out pool/pool.json.gz $COMMON
+          fi
           wc -l manifest/*.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-training-pool
+          path: pool/pool.json.gz
+          retention-days: 90
+          overwrite: true
       - name: English common names (public iNaturalist API; names are facts)
         run: python3 -I projects/PLANT_RECON/training/common_names.py manifest/classes.csv
       - uses: actions/upload-artifact@v4
@@ -83,6 +104,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref_name }}
           sparse-checkout: projects/PLANT_RECON/training
       - uses: actions/setup-python@v5
         with:
@@ -111,6 +133,7 @@ jobs:
     timeout-minutes: 340
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -165,7 +188,7 @@ jobs:
           else
             cp bundle/labels.tsv bundle/model.properties "$R/"
           fi
-          cp bundle/eval_report.json bundle/classes.csv manifest/stats.json "$R/"
+          cp bundle/eval_report.json bundle/classes.csv bundle/device_test.csv manifest/stats.json "$R/"
           gzip -9 -c manifest/attribution.csv > "$R/attribution.csv.gz"
           git config user.name "plant-recon-training[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -87,28 +87,24 @@ def need(idx, *names):
     return [idx[n] for n in names]
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--taxa", required=True)
-    ap.add_argument("--observations", required=True)
-    ap.add_argument("--photos", required=True)
-    ap.add_argument("--observers", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--classes", type=int, default=5000)
-    ap.add_argument("--min-images", type=int, default=40)
-    ap.add_argument("--force-min-images", type=int, default=12)
-    ap.add_argument("--reservoir", type=int, default=320, help="observations kept per species before licence filtering")
-    ap.add_argument("--max-train", type=int, default=150)
-    ap.add_argument("--max-val", type=int, default=15)
-    ap.add_argument("--max-test", type=int, default=25)
-    ap.add_argument("--max-per-observer", type=int, default=6)
-    ap.add_argument("--unsupported-species", type=int, default=4000)
-    ap.add_argument("--unsupported-per-species", type=int, default=6)
-    ap.add_argument("--nonplant-images", type=int, default=24000)
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    stats = collections.OrderedDict()
+def make_helpers(taxa):
+    def lineage(tid):
+        anc = taxa.get(tid, ("", "", ""))[2]
+        return [x for x in anc.split("/") if x] + [tid]
 
+    def kingdom(tid):
+        lin = lineage(tid)
+        if PLANTAE in lin:
+            return "plantae"
+        if FUNGI in lin:
+            return "fungi"
+        if ANIMALIA in lin:
+            return "animalia"
+        return None
+    return lineage, kingdom
+
+
+def scan(a, stats):
     # ---- taxa
     idx, rows = open_rows(a.taxa)
     ti, ta, tr, tn, tact = need(idx, "taxon_id", "ancestry", "rank", "name", "active")
@@ -259,6 +255,65 @@ def main():
                 out.append(row)
         capped[sp] = out
 
+    # ---- observer logins for every candidate (attribution)
+    needed = {r[5] for lst in capped.values() for r in lst} | {r[5] for r in nonplant}
+    logins = {}
+    idx, rows = open_rows(a.observers)
+    oi2, ol = need(idx, "observer_id", "login")
+    for r in rows:
+        if len(r) > max(oi2, ol) and r[oi2] in needed:
+            logins[r[oi2]] = r[ol]
+    keep_taxa = set()
+    for sp in capped:
+        keep_taxa.update(lineage(sp))
+    taxa_small = {t: taxa[t] for t in keep_taxa if t in taxa}
+    by_name_small = {n: by_name[n] for n in FORCE if n in by_name}
+    if a.pool_out:
+        with gzip.open(a.pool_out, "wt") as f:
+            json.dump({"taxa": taxa_small, "by_name": by_name_small, "n_obs": {k: n_obs[k] for k in capped},
+                       "capped": capped, "nonplant": nonplant, "logins": logins, "stats": dict(stats)}, f)
+        print(f"pool saved: {a.pool_out} ({os.path.getsize(a.pool_out):,} bytes)", flush=True)
+    return taxa_small, by_name_small, n_obs, capped, nonplant, logins
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--taxa", default="")
+    ap.add_argument("--observations", default="")
+    ap.add_argument("--photos", default="")
+    ap.add_argument("--observers", default="")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--classes", type=int, default=5000)
+    ap.add_argument("--min-images", type=int, default=40)
+    ap.add_argument("--force-min-images", type=int, default=12)
+    ap.add_argument("--reservoir", type=int, default=320, help="observations kept per species before licence filtering")
+    ap.add_argument("--max-train", type=int, default=150)
+    ap.add_argument("--max-val", type=int, default=15)
+    ap.add_argument("--max-test", type=int, default=25)
+    ap.add_argument("--max-per-observer", type=int, default=6)
+    ap.add_argument("--unsupported-species", type=int, default=4000)
+    ap.add_argument("--unsupported-per-species", type=int, default=6)
+    ap.add_argument("--nonplant-images", type=int, default=24000)
+    ap.add_argument("--pool-out", default="", help="save the scanned candidate pool (gzip JSON) for reuse")
+    ap.add_argument("--pool-in", default="", help="reuse a saved pool instead of scanning the metadata")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = collections.OrderedDict()
+
+    if a.pool_in:
+        pool = json.load(gzip.open(a.pool_in, "rt"))
+        taxa = {k: tuple(v) for k, v in pool["taxa"].items()}
+        by_name = pool["by_name"]
+        n_obs = collections.Counter(pool["n_obs"])
+        capped = {k: [tuple(r) for r in v] for k, v in pool["capped"].items()}
+        nonplant = [tuple(r) for r in pool["nonplant"]]
+        logins = pool["logins"]
+        stats.update(pool["stats"])
+        stats["pool_reused_from"] = os.path.basename(a.pool_in)
+        print(f"reused pool: {len(capped)} species, {len(nonplant)} nonplant", flush=True)
+    else:
+        taxa, by_name, n_obs, capped, nonplant, logins = scan(a, stats)
+    lineage, kingdom = make_helpers(taxa)
     forced_ids = {by_name[n] for n in FORCE if n in by_name}
     ranked = sorted(capped, key=lambda s: (-n_obs[s], s))
     classes = [s for s in ranked if len(capped[s]) >= a.min_images][: a.classes]
@@ -324,14 +379,6 @@ def main():
             w.writerow([i, sid, taxa[sid][0], kingdom(sid), group_of(sid), g_id, g, f_id, fam, order, n_obs[sid],
                         c["train"], c["val"], c["test"], int(sid in forced_ids)])
 
-    # ---- attribution (observer login per photo)
-    needed = {row[4] for row in images}
-    logins = {}
-    idx, rows = open_rows(a.observers)
-    oi2, ol = need(idx, "observer_id", "login")
-    for r in rows:
-        if len(r) > max(oi2, ol) and r[oi2] in needed:
-            logins[r[oi2]] = r[ol]
     with open(os.path.join(a.out, "attribution.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["photo_id", "license", "observer_login", "source_url"])

@@ -63,7 +63,12 @@ def main():
     subprocess.run([sys.executable, "-I", f"{HERE}/inat_manifest.py", "--taxa", f"{d}/taxa.csv.gz",
                     "--observations", f"{d}/observations.csv.gz", "--photos", f"{d}/photos.csv.gz",
                     "--observers", f"{d}/observers.csv.gz", "--out", out, "--min-images", "40",
-                    "--max-per-observer", "2"], check=True, capture_output=True)
+                    "--max-per-observer", "2", "--pool-out", f"{d}/pool.json.gz"], check=True, capture_output=True)
+    out2 = f"{d}/out2"
+    subprocess.run([sys.executable, "-I", f"{HERE}/inat_manifest.py", "--pool-in", f"{d}/pool.json.gz", "--out", out2,
+                    "--min-images", "40", "--max-per-observer", "2"], check=True, capture_output=True)
+    for name in ("classes.csv", "images.csv", "attribution.csv"):
+        assert open(f"{out}/{name}").read() == open(f"{out2}/{name}").read(), f"pool reuse changed {name}"
     classes = list(csv.DictReader(open(f"{out}/classes.csv")))
     images = list(csv.DictReader(open(f"{out}/images.csv")))
     stats = json.load(open(f"{out}/stats.json"))

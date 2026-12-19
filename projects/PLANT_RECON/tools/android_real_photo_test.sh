@@ -5,6 +5,7 @@ PKG=com.genesisentertainment.plantrecon
 TEST_CLASS="${5:-RealPhotoPathTest}"
 LOG_TAG=PlantReconRealPhoto
 if [[ "$TEST_CLASS" == "ResearchPreviewTest" ]]; then LOG_TAG=PlantReconResearch; fi
+if [[ "$TEST_CLASS" == "ProductionRecognitionTest" ]]; then LOG_TAG=PlantReconProduction; fi
 mkdir -p "$OUT"
 cleanup() {
   adb shell run-as "$PKG" rm -rf files/photo-path-evaluation >/dev/null 2>&1 || true

@@ -519,6 +519,39 @@ def main():
     if n_par < 100 or parity["species_top1_agreement"] < 0.97 or parity["gate_top1_agreement"] < 0.97:
         raise SystemExit("TFLite parity check failed")
 
+    # ---- device acceptance set: held-out-observer test photos, checksummed now so the emulator test is locked
+    dev_rows = []
+    rng2 = np.random.default_rng(23)
+    forced = {int(c["class_index"]) for c in classes if c["forced"] == "1"}
+    test_target = [k for k in te_idx if role[k] == "target"]
+    by_cls = collections.defaultdict(list)
+    for k in test_target:
+        by_cls[int(y[k])].append(k)
+    chosen = [rng2.choice(v) for c, v in sorted(by_cls.items()) if c in forced]
+    others = [c for c in sorted(by_cls) if c not in forced]
+    rng2.shuffle(others)
+    chosen += [rng2.choice(by_cls[c]) for c in others[: max(0, 60 - len(chosen))]]
+    for r in ("unsupported", "nonplant"):
+        pool = [k for k in te_idx if role[k] == r]
+        chosen += list(rng2.choice(pool, size=min(15, len(pool)), replace=False)) if pool else []
+    for k in chosen:
+        r = images[idx[k]]
+        url = embed_shard.URL.format(pid=r["photo_id"], ext=r["ext"] or "jpg")
+        try:
+            import urllib.request as ur
+            with ur.urlopen(url, timeout=30) as resp:
+                raw = resp.read()
+        except Exception:  # noqa: BLE001
+            continue
+        truth = classes[int(y[k])]["name"] if r["role"] == "target" else r["taxon_id"]
+        dev_rows.append({"case_id": r["photo_id"], "truth": truth, "stratum": r["role"], "photo_id": r["photo_id"],
+                         "ext": r["ext"] or "jpg", "license": r["license"], "sha256": hashlib.sha256(raw).hexdigest()})
+    with open(os.path.join(a.out, "device_test.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(dev_rows[0].keys()))
+        w.writeheader()
+        w.writerows(dev_rows)
+    report["device_test_set"] = dict(collections.Counter(d["stratum"] for d in dev_rows))
+
     # ---- bundle
     label_version = "na-" + hashlib.sha256("|".join(c["taxon_id"] for c in classes).encode()).hexdigest()[:12]
     lab_path = os.path.join(a.out, "labels.tsv")
