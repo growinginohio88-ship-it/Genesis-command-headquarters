@@ -141,8 +141,28 @@ class Watch(QWidget):
             self.content.addWidget(lbl("Nothing on this list yet. Add a task or load the starter register.","watchMuted"))
             if not self.company.get("baseline_imported"):self.content.addWidget(btn("Load company starter tasks",self.load_baseline))
         for t in ordered:self.task_row(t,t in personal)
+        self.section("Project snapshot",("All projects",lambda:self.change_tab("Projects")))
+        projects=self.state["projects"]
+        w,v=box()
+        for name,p in projects.items():
+            c=p["company"];h=row();h.addWidget(lbl(name),1);h.addWidget(tag(c["watch_stage"],PROJECT_COLORS.get(c["type"],"#71849c")));v.addLayout(h)
+            n,total=co.progress(p)
+            if total:
+                h=row();h.addWidget(meter(n,total,PROJECT_COLORS.get(c["type"],"#71849c")),1);h.addWidget(lbl(f"{n}/{total}","watchMuted"));v.addLayout(h)
+        self.content.addWidget(w)
     def load_baseline(self):
-        self.host.ceo.load_baseline();self.refresh()
+        self.host.ceo.load_baseline()
+        if self.company.get("baseline_imported"):
+            # Existing approval state is never overwritten; stage suggestions are labeled by source.
+            stages={"Ask the Bible (KJV)":"Live","Harvest Ready":"Release candidate","Honor of Empires":"Alpha",
+                "Retail Baron":"Prototype","The California Trail: 1849":"Prototype","Plant Recon":"Prototype",
+                "Gold Baron":"On hold","Genesis Command":"Prototype"}
+            for name,stage in stages.items():
+                if name in self.state["projects"]:
+                    cfg=self.state["projects"][name]["company"]
+                    if cfg["watch_stage"]=="Not reviewed":cfg["watch_stage"]=stage
+            self.host.persist()
+        self.refresh()
     def task_row(self,t,personal):
         w,v=box();h=row()
         check=QCheckBox();check.setChecked(t["status"]=="Approved");check.setToolTip("Mark complete" if personal else "CEO approval")
@@ -217,7 +237,7 @@ class Watch(QWidget):
         milestones=QPlainTextEdit("\n".join(("[x] " if m["done"] else "[ ] ")+m["title"] for m in c["milestones"]));milestones.setMinimumHeight(100)
         f.addRow("Release stage",stage);f.addRow("Status",status);f.addRow("Next step",nxt);f.addRow("Lead",lead)
         f.addRow(lbl("Milestones: one per line. [x] means approved.","watchMuted"));f.addRow(milestones)
-        f.addRow(btn("Full project details",lambda:self.host.ceo.project_edit(name)))
+        f.addRow(lbl("For file links and detailed settings, open HQ → Projects.","watchMuted"))
         if d.exec():
             c.update(watch_stage=stage.currentText(),status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
             c["milestones"]=[{"title":s[4:].strip() if s.startswith(("[x] ","[ ] ")) else s.strip(),"done":s.startswith("[x] ")} for s in milestones.toPlainText().splitlines() if s.strip()]
