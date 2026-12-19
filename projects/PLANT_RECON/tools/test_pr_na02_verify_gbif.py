@@ -31,4 +31,26 @@ class T(unittest.TestCase):
         for k,val in (("license","CC-BY-NC-4.0"),("training_approved",True),("attribution",""),("rights_evidence_sha256","0"*64)):
             with self.assertRaises(ValueError): v.check_row({**row,k:val})
         with self.assertRaises(ValueError): v.check_row({**row,"evidence":{"a":1,"u":"https://www.inaturalist.org/x"}})
+class Breaker(unittest.TestCase):
+    def test_dead_host_skipped_and_slots_not_used(self):
+        import hashlib, sys, tempfile, urllib.error
+        from pathlib import Path
+        d=Path(tempfile.mkdtemp()); rows=[]
+        for i in range(12):
+            host="down.example.org" if i<8 else "up.example.org"
+            ev={"i":i}; dg=hashlib.sha256(json.dumps(ev,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+            rows.append({"photo_id":f"p{i}","scientific_name":"Quercus alba","source":"s","media_url":f"https://{host}/{i}.jpg","training_approved":False,
+                         "rights_approved":"no","license":"CC0-1.0","attribution":"x","evidence":ev,"rights_evidence_sha256":dg})
+        (d/"c.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+        def fake(url,ua):
+            if "down." in url: raise urllib.error.HTTPError(url,502,"Bad Gateway",None,None)
+            return jpeg(color=(int(url.split("/")[-1].split(".")[0])*20,90,40))
+        argv=["x","--candidates",str(d/"c.jsonl"),"--quarantine",str(d/"q"),"--report",str(d/"r.jsonl"),"--user-agent","ua","--limit","100","--per-species","3"]
+        with mock.patch.object(v,"download",side_effect=fake), mock.patch.object(sys,"argv",argv):
+            v.main()
+        rep=[json.loads(l) for l in (d/"r.jsonl").read_text().splitlines()]
+        self.assertEqual(sum(r.get("reason","").startswith("HTTP Error 502") for r in rep),5)        # breaker opens after 5
+        self.assertEqual(sum("circuit open" in r.get("reason","") for r in rep),3)                   # rest of the dead host skipped
+        self.assertEqual(sum(r.get("status")=="original_verified_pending_review" for r in rep),3)    # failures did not use the 3 slots
+        self.assertTrue(all(r["training_approved"] is False for r in rep))
 if __name__=="__main__": unittest.main()

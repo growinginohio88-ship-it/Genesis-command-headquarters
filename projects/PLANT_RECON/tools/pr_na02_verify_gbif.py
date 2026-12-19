@@ -46,27 +46,42 @@ def download(url,ua,attempts=3):
             if isinstance(e,urllib.error.URLError) and "CERTIFICATE" in str(e.reason).upper(): raise   # never retry around TLS failures
             if a==attempts-1: raise
         time.sleep(3*2**a)
+BREAKER=5
+def host_failure(e):
+    """Server-side or network failure (not a bad image or a licence problem)."""
+    if isinstance(e,urllib.error.HTTPError): return e.code>=500
+    if isinstance(e,urllib.error.URLError): return "CERTIFICATE" not in str(e.reason).upper()
+    return isinstance(e,(TimeoutError,ConnectionError))
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--candidates",type=Path,required=True); p.add_argument("--quarantine",type=Path,required=True)
     p.add_argument("--report",type=Path,required=True); p.add_argument("--user-agent",required=True)
     p.add_argument("--limit",type=int,default=200); p.add_argument("--per-species",type=int,default=60)
     a=p.parse_args(); a.quarantine.mkdir(parents=True,exist_ok=False)
-    seen=set(); per={}; ok=0
+    seen=set(); per={}; ok=0; fails={}; dead=set(); skipped=0
     with a.candidates.open(encoding="utf-8") as src,a.report.open("x",encoding="utf-8") as dst:
         for line in src:
             if len(seen)>=a.limit: break
-            row=json.loads(line); sp=row["scientific_name"]
+            row=json.loads(line); sp=row["scientific_name"]; host=urlsplit(row.get("media_url","")).hostname
             if row["photo_id"] in seen or per.get(sp,0)>=a.per_species: continue
-            seen.add(row["photo_id"]); per[sp]=per.get(sp,0)+1
             res={"photo_id":row["photo_id"],"scientific_name":sp,"source":row["source"],"training_approved":False}
+            if host in dead:   # provider outage: log, do not download, do not use a slot
+                skipped+=1; res.update(status="hold",reason="host unavailable (circuit open); retry in a later run")
+                dst.write(json.dumps(res)+"\n"); continue
+            seen.add(row["photo_id"])
             try:
                 check_row(row); data=download(row["media_url"],a.user_agent); proof=inspect_image(data)
                 t=a.quarantine/(proof["sha256"]+proof["suffix"])
                 if not t.exists(): t.write_bytes(data)
-                res.update(proof); ok+=1
-            except (OSError,ValueError,KeyError,TypeError,Image.DecompressionBombError) as e: res.update(status="hold",reason=str(e))
+                res.update(proof); ok+=1; per[sp]=per.get(sp,0)+1; fails[host]=0
+            except (OSError,ValueError,KeyError,TypeError,Image.DecompressionBombError) as e:
+                res.update(status="hold",reason=str(e))
+                if host_failure(e):
+                    fails[host]=fails.get(host,0)+1
+                    if fails[host]>=BREAKER: dead.add(host)
             dst.write(json.dumps(res)+"\n"); dst.flush()
-    print(json.dumps({"attempted":len(seen),"originals_verified":ok,"training_approved":0}))
+    print(json.dumps({"attempted":len(seen),"originals_verified":ok,"skipped_dead_hosts":skipped,"dead_hosts":sorted(dead),"training_approved":0}))
     if ok==0: raise SystemExit("No originals verified; inspect hold report")
+
 if __name__=="__main__": main()
