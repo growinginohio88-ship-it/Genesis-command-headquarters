@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
         game.getSettings().setDomStorageEnabled(true);
         game.getSettings().setAllowFileAccess(false);
         game.getSettings().setAllowContentAccess(false);
+        game.getSettings().setBlockNetworkLoads(true);
         game.getSettings().setMediaPlaybackRequiresUserGesture(true);
         game.setWebChromeClient(new WebChromeClient());
         game.addJavascriptInterface(new GameFiles(), "GameFiles");
