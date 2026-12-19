@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, QThread, Signal, QUrl, QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,
  QScrollArea,QFrame,QStackedWidget,QDialog,QDialogButtonBox,QFormLayout,QLineEdit,
- QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar,QFileDialog)
+ QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar,QFileDialog,QApplication)
 import company as co
 from baseline import import_baseline
 from sync_schedule import Schedule, briefing_due, guard, reserve, set_backoff
@@ -118,7 +118,7 @@ class CEO(QWidget):
     def update_watch_status(self,refresh=False):
         if hasattr(self.host,"watch"):
             self.host.watch.sync_text.setText(self.sync_label.text())
-            if refresh and getattr(self.host,"widget_mode",False):self.host.watch.refresh()
+            if refresh and getattr(self.host,"widget_mode",False) and QApplication.mouseButtons()==Qt.MouseButton.NoButton and QApplication.activeModalWidget() is None:self.host.watch.refresh()
     def has_drive_token(self):
         try:return bool(self.company["drive_root"] and secret("company-drive"))
         except Exception:return False
