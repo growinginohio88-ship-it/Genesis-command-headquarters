@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 
 from ceo import CEO
 from watch import Watch
-from watch_rules import set_stage, save_team, team_members, percent_color, RED, GREEN, STAGES
+from watch_rules import set_stage, save_team, team_members, percent_color, usage_color, RED, GREEN, STAGES
 from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
     save_state, new_project, message, remaining, route, secret, write_secret,
     endpoint_for, run_round, PROTOCOLS, MAX_EXECUTIVES, new_agent, agent_order, validate_agent_name, check_seat)
@@ -83,7 +83,7 @@ class AgentCard(QFrame):
         box.addWidget(usage)
         bar=QProgressBar()
         bar.setRange(0,100); bar.setValue(pct); bar.setTextVisible(False)
-        color=percent_color(pct)
+        color=usage_color(pct)
         bar.setStyleSheet("QProgressBar::chunk { background:"+color+"; border-radius:3px; }")
         box.addWidget(bar)
 
@@ -500,7 +500,9 @@ def main():
             win.watch.data["personal"].append(personal)
             win.watch.complete(personal,True,True)
             assert personal["status"]=="Approved"
-            for tab in ("Overview","Projects","Orders","Hierarchy","Gameplan"):win.watch.change_tab(tab);app.processEvents()
+            assert win.watch.tab=="Projects"
+            assert list(win.watch.tabs)==["Projects","Agenda","Orders","Hierarchy"]
+            for tab in ("Projects","Agenda","Orders","Hierarchy"):win.watch.change_tab(tab);app.processEvents()
             from watch import project_percent,usage_percent,PhaseBar,HealthBar,meter_lock
             from PySide6.QtTest import QTest
             from PySide6.QtCore import QPoint
@@ -521,6 +523,7 @@ def main():
             win.watch.set_usage("Claude",87,QLabel())
             assert usage_percent(win.watch.data,"Claude")==87
             assert percent_color(10)==RED and percent_color(90)==GREEN
+            assert usage_color(10)==GREEN and usage_color(90)==RED
             save_team(win.state,None,"Smoke Team",["Claude"],"Claude","Review")
             assert team_members(win.state,"Smoke Team")==["Claude"]
             win.watch.change_tab("Hierarchy");app.processEvents()
