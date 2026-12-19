@@ -46,6 +46,15 @@ def download(url,ua,attempts=3):
             if isinstance(e,urllib.error.URLError) and "CERTIFICATE" in str(e.reason).upper(): raise   # never retry around TLS failures
             if a==attempts-1: raise
         time.sleep(3*2**a)
+def stored_bytes(data,max_side):
+    """Bytes to keep. 0 keeps the original. Otherwise an upright JPEG whose longest side is at most
+    max_side (the app never uses more than 640 px); the report still records the original's SHA-256."""
+    if not max_side: return data,None
+    with Image.open(io.BytesIO(data)) as im:
+        im=ImageOps.exif_transpose(im).convert("RGB")
+        if max(im.size)<=max_side and data[:2]==b"\xff\xd8": return data,None
+        im.thumbnail((max_side,max_side),Image.LANCZOS); b=io.BytesIO(); im.save(b,"JPEG",quality=90)
+    return b.getvalue(),{"stored":"derivative","stored_max_side":max_side,"stored_sha256":hashlib.sha256(b.getvalue()).hexdigest()}
 BREAKER=5
 def host_failure(e):
     """Server-side or network failure (not a bad image or a licence problem)."""
@@ -58,11 +67,21 @@ def main():
     p.add_argument("--candidates",type=Path,required=True); p.add_argument("--quarantine",type=Path,required=True)
     p.add_argument("--report",type=Path,required=True); p.add_argument("--user-agent",required=True)
     p.add_argument("--limit",type=int,default=200); p.add_argument("--per-species",type=int,default=60)
+    p.add_argument("--skip-report",type=Path,action="append",default=[],
+                   help="earlier report: its verified photos are not downloaded again but count toward --per-species")
+    p.add_argument("--store-max-side",type=int,default=0,help="keep a JPEG copy at most this many pixels on its longest side (0 = keep the original)")
     a=p.parse_args(); a.quarantine.mkdir(parents=True,exist_ok=False)
     seen=set(); per={}; ok=0; fails={}; dead=set(); skipped=0
+    for rep in a.skip_report:
+        for line in rep.open(encoding="utf-8"):
+            try: v=json.loads(line)
+            except ValueError: continue
+            if v.get("status")=="original_verified_pending_review":
+                seen.add(v["photo_id"]); per[v["scientific_name"]]=per.get(v["scientific_name"],0)+1
+    prior=len(seen)
     with a.candidates.open(encoding="utf-8") as src,a.report.open("x",encoding="utf-8") as dst:
         for line in src:
-            if len(seen)>=a.limit: break
+            if len(seen)-prior>=a.limit: break
             row=json.loads(line); sp=row["scientific_name"]; host=urlsplit(row.get("media_url","")).hostname
             if row["photo_id"] in seen or per.get(sp,0)>=a.per_species: continue
             res={"photo_id":row["photo_id"],"scientific_name":sp,"source":row["source"],"training_approved":False}
@@ -72,8 +91,10 @@ def main():
             seen.add(row["photo_id"])
             try:
                 check_row(row); data=download(row["media_url"],a.user_agent); proof=inspect_image(data)
-                t=a.quarantine/(proof["sha256"]+proof["suffix"])
-                if not t.exists(): t.write_bytes(data)
+                keep,deriv=stored_bytes(data,a.store_max_side)
+                if deriv: proof.update(deriv,suffix=".jpg")
+                t=a.quarantine/(proof["sha256"]+proof["suffix"])   # named by the ORIGINAL's SHA-256
+                if not t.exists(): t.write_bytes(keep)
                 res.update(proof); ok+=1; per[sp]=per.get(sp,0)+1; fails[host]=0
             except (OSError,ValueError,KeyError,TypeError,Image.DecompressionBombError) as e:
                 res.update(status="hold",reason=str(e))
@@ -81,7 +102,7 @@ def main():
                     fails[host]=fails.get(host,0)+1
                     if fails[host]>=BREAKER: dead.add(host)
             dst.write(json.dumps(res)+"\n"); dst.flush()
-    print(json.dumps({"attempted":len(seen),"originals_verified":ok,"skipped_dead_hosts":skipped,"dead_hosts":sorted(dead),"training_approved":0}))
+    print(json.dumps({"attempted":len(seen)-prior,"skipped_already_verified":prior,"originals_verified":ok,"skipped_dead_hosts":skipped,"dead_hosts":sorted(dead),"training_approved":0}))
     if ok==0: raise SystemExit("No originals verified; inspect hold report")
 
 if __name__=="__main__": main()
