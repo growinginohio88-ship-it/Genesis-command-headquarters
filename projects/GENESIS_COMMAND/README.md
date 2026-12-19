@@ -1,7 +1,16 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.2.1 | Development candidate — not release-certified**
+**Version 0.3.0 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
+
+## Genesis Watch — personal desktop widget
+Install the Windows package and open **Genesis Watch** from the desktop or Start menu. It launches a movable, resizable compact desktop window (not a Windows Widgets-board extension), with an optional always-on-top Pin. It remembers position, size and tab. HQ opens the full workspace; Desktop Watch returns to the compact view. Both views use the same local records, process and single-instance lock.
+- Today: four count tiles, company work distribution and category meters, 6:30 AM briefing, editable personal/company to-do list, completion checkboxes, filter and project snapshot.
+- Projects: release stage and milestone bars, next step, status, lead and open-task count. Percentages derive only from defined milestones; unreviewed stages stay unreviewed. Starter stage suggestions are labeled and editable.
+- Team: each member's role, task distribution and approved/open/blocked counts. No fabricated productivity scores.
+- Personal tasks are private local records, separate from company orders. Edits and approvals are saved locally; no remote writes or AI API fees. Use HQ for detailed source/file links, settings and the boardroom.
+- The existing foreground-only sync and rate guard apply to Watch. Closing or minimizing pauses requests. A request already in flight drains before close; no startup service, scheduled wake or separate polling process.
+- Install over v0.2.x; local data and keychain are retained. Unsigned installer. Physical PC acceptance still required.
 
 ## CEO Edition
 The default view is now a bright company dashboard with a permanent eight-page navigation sidebar. The original dark AI Boardroom remains available, and upgrades preserve its local state.
