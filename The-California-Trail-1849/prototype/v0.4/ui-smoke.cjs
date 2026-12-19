@@ -48,3 +48,5 @@ run('go("title");chooseSlot(3);go("setup");start();stock();depart();closeCinemat
 run('go("travel");S.pending="storm";cinematic="storm";render()');has('A prairie storm');let stormSave=run('JSON.stringify(S)');run('resolve(0)');assert.equal(run('JSON.stringify(S)'),stormSave);run('closeCinematic();resolve(0)');assert.equal(run('S.pending'),null);console.log('P03 storm scene cannot bypass underlying decision; skip resumes it.');
 
 run('go("title");toggleAudio();setVolume(35);musicTick()');assert.equal(run('audioVolume'),35);assert.equal(run("localStorage.getItem('ct1849-volume')"),'35');assert.equal(run('trailTune.length'),32);assert.equal(run('campTune.length'),32);run('sound("repair");sound("water");go("camp");musicTick();toggleAudio()');assert.equal(run('noiseBuffer'),null);assert.equal(run('master'),null);console.log('P04 original musical themes, action cues, saved volume and audio resource cleanup passed.');
+
+require('./browser-smoke.cjs');
