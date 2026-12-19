@@ -22,6 +22,37 @@ ROSTER = {
     "Grok": (4, "Chief Specialist & Quality Director", "https://api.x.ai/v1/chat/completions", "grok-3", "XAI_API_KEY"),
     "Muse": (5, "Chief of Production & Creative Dev", "https://api.meta.ai/v1/chat/completions", "muse-spark-1.3", "MODEL_API_KEY"),
 }
+PROTOCOLS = {"OpenAI compatible (max_tokens)": "openai", "OpenAI compatible (max_completion_tokens)": "completion",
+             "Anthropic Messages": "anthropic", "Gemini GenerateContent": "gemini"}
+PRESETS = {"ChatGPT": "completion", "Claude": "anthropic", "Gemini": "gemini", "Grok": "openai", "Muse": "completion"}
+MAX_EXECUTIVES = 6
+
+def new_agent(rank=7, executive=False):
+    return {"rank": rank, "role": "Executive" if executive else "Specialist",
+            "endpoint": ROSTER["ChatGPT"][2], "model": ROSTER["ChatGPT"][3],
+            "protocol": "completion", "executive": executive, "custom_endpoint": False,
+            "budget": 100000, "used": 0, "output_limit": 2048, "estimated_usage": False}
+
+def agent_order(name, configs):
+    cfg = configs[name]
+    return (not cfg.get("executive", True), cfg["rank"], name.casefold())
+
+def validate_agent_name(name, configs):
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}",name) or name.casefold()=="ceo":
+        raise ValueError("Use 1–32 letters, digits, underscores or hyphens; start with a letter. CEO is reserved.")
+    if name.casefold() in {n.casefold() for n in configs}:
+        raise ValueError("Agent name already exists.")
+
+def check_seat(name, cfg, configs):
+    if cfg["executive"] and sum(bool(a.get("executive",True)) for n,a in configs.items() if n!=name)>=MAX_EXECUTIVES:
+        raise ValueError("All six executive seats are filled. Move an executive to the specialist pool first.")
+    if cfg["executive"] and not 1<=cfg["rank"]<=6:
+        raise ValueError("Executive positions must be 1–6.")
+    if cfg["executive"] and any(n!=name and a.get("executive",True) and a["rank"]==cfg["rank"] for n,a in configs.items()):
+        raise ValueError("That executive position is occupied. Use an available position or swap positions.")
+    if not cfg["executive"] and not 1<=cfg["rank"]<=99:
+        raise ValueError("Specialist priority must be 1–99.")
+
 TEAMS = {"Full Executive Board": ["ChatGPT","Claude","Gemini","Grok"],
          "Core Engineering": ["ChatGPT","Claude"],
          "QA & Audit Squad": ["Claude","Grok"],
@@ -45,7 +76,7 @@ def defaults():
     return {"schema": 1, "selected": "Genesis HQ", "projects": {p: new_project() for p in PROJECTS},
             "agents": {n: {"rank": x[0], "role": x[1], "endpoint": x[2], "model": x[3],
                             "budget": 100000, "used": 0, "output_limit": 2048,
-                            "estimated_usage": False} for n,x in ROSTER.items()},
+                            "estimated_usage": False, "executive": True, "protocol": PRESETS[n], "custom_endpoint": False} for n,x in ROSTER.items()},
             "teams": copy.deepcopy(TEAMS)}
 
 def validate_state(s):
@@ -55,23 +86,31 @@ def validate_state(s):
         raise ValueError("No valid projects")
     if s.get("selected") not in s["projects"]:
         s["selected"] = next(iter(s["projects"]))
+    s.setdefault("agents", {})
     for n, p in s["projects"].items():
         if not isinstance(n,str) or not isinstance(p,dict) or not isinstance(p.get("messages"),list):
             raise ValueError("Invalid project")
         if not all(isinstance(m,dict) and isinstance(m.get("text"),str) and isinstance(m.get("author"),str) for m in p["messages"]):
             raise ValueError("Invalid message")
         p["phase"] = max(0, min(len(PHASES)-1,int(p.get("phase",0))))
-        p["agents"] = [a for a in dict.fromkeys(p.get("agents",[])) if a in ROSTER]
+        p["agents"] = [a for a in dict.fromkeys(p.get("agents",[])) if a in s["agents"] or a in ROSTER]
         p.setdefault("brief","")
-    s.setdefault("agents", {})
+    # Keep custom agents and existing classifications on reload; migrate older built-ins.
     for n, cfg in defaults()["agents"].items():
         a = s["agents"].setdefault(n, {})
+        for k,v in cfg.items():
+            a.setdefault(k,v)
+    for n,a in s["agents"].items():
+        cfg = new_agent()
         for k,v in cfg.items():
             a.setdefault(k,v)
         for k in ("budget","used","rank","output_limit"):
             a[k] = int(a[k])
         if a["budget"] <= 0 or a["used"] < 0 or not 64 <= a["output_limit"] <= 16384:
             raise ValueError("Invalid budget or token limit")
+    for n,a in s["agents"].items():
+        check_seat(n,a,s["agents"])
+        if a["protocol"] not in PROTOCOLS.values(): raise ValueError("Unknown protocol")
     s.setdefault("teams", copy.deepcopy(TEAMS))
     return s
 
@@ -117,8 +156,8 @@ def remaining(cfg):
     return max(0, min(100, int(100*(cfg["budget"]-cfg["used"])/cfg["budget"])))
 
 def route(prompt, active, configs):
-    active = list(dict.fromkeys(n for n in active if n in ROSTER))
-    known = re.findall(r"(?<!\w)@(" + "|".join(ROSTER) + r")\b", prompt, re.I)
+    active = list(dict.fromkeys(n for n in active if n in configs))
+    known = re.findall(r"(?<!\w)@(" + "|".join(re.escape(n) for n in sorted(configs,key=len,reverse=True)) + r")(?![\w-])", prompt, re.I) if configs else []
     if known:
         names = {n.lower() for n in known}
         wanted = [n for n in active if n.lower() in names]
@@ -127,14 +166,17 @@ def route(prompt, active, configs):
         active = wanted
     if not active:
         raise ValueError("Add an executive or choose a team first.")
-    return sorted(active, key=lambda n:(configs[n]["rank"], ROSTER[n][0]))
+    return sorted(active, key=lambda n:agent_order(n,configs))
 
-def secret(name):
+def secret(name, cfg=None):
     import keyring
     if os.name == "nt":
         from keyring.backends.Windows import WinVaultKeyring
         keyring.set_keyring(WinVaultKeyring())
-    return keyring.get_password(SERVICE,name) or os.environ.get(ROSTER[name][4],"") or ""
+    fallback = ""
+    if name in ROSTER and (cfg is None or (not cfg.get("custom_endpoint") and urlsplit(cfg["endpoint"]).hostname==urlsplit(ROSTER[name][2]).hostname and cfg.get("protocol",PRESETS[name])==PRESETS[name])):
+        fallback = os.environ.get(ROSTER[name][4],"")
+    return keyring.get_password(SERVICE,name) or fallback or ""
 
 def write_secret(name, value):
     import keyring
@@ -153,9 +195,13 @@ def endpoint_for(name, cfg):
         raise ValueError("Invalid model ID")
     url = cfg["endpoint"].replace("{model}",model)
     u = urlsplit(url)
-    allowed = urlsplit(ROSTER[name][2]).hostname
-    if u.scheme != "https" or u.hostname != allowed or u.username or u.password or u.query or u.fragment or u.port not in (None,443):
-        raise ValueError("Endpoint must use HTTPS on the official provider host.")
+    official = {urlsplit(x[2]).hostname for x in ROSTER.values()}
+    if u.scheme != "https" or not u.hostname or u.username or u.password or u.query or u.fragment or u.port not in (None,443) or not u.path or u.path=="/":
+        raise ValueError("Use a full HTTPS API endpoint without credentials or query parameters.")
+    if u.hostname not in official and not cfg.get("custom_endpoint"):
+        raise ValueError("Custom API host requires explicit approval.")
+    if name in ROSTER and not cfg.get("custom_endpoint") and u.hostname!=urlsplit(ROSTER[name][2]).hostname:
+        raise ValueError("Changing the original provider host requires explicit approval.")
     return url
 
 def context(name, cfg, project, phase, brief, history):
@@ -197,10 +243,11 @@ def request_payload(name,cfg,system,prompt,key,limit):
     url = endpoint_for(name,cfg)
     headers = {"Content-Type":"application/json"}
     model = cfg["model"]
-    if name == "Claude":
+    protocol=cfg.get("protocol",PRESETS.get(name,"openai"))
+    if protocol == "anthropic":
         headers.update({"x-api-key":key,"anthropic-version":"2023-06-01"})
         body = {"model":model,"system":system,"max_tokens":limit,"messages":[{"role":"user","content":prompt}]}
-    elif name == "Gemini":
+    elif protocol == "gemini":
         headers["x-goog-api-key"] = key
         body = {"systemInstruction":{"parts":[{"text":system}]},
                 "contents":[{"role":"user","parts":[{"text":prompt}]}],
@@ -208,15 +255,16 @@ def request_payload(name,cfg,system,prompt,key,limit):
     else:
         headers["Authorization"] = "Bearer "+key
         body = {"model":model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}]}
-        body["max_completion_tokens" if name in ("ChatGPT","Muse") else "max_tokens"] = limit
+        body["max_completion_tokens" if protocol=="completion" else "max_tokens"] = limit
     return url,headers,body
 
-def parse_reply(name, data):
-    if name=="Claude":
+def parse_reply(name, data, cfg=None):
+    protocol=(cfg or {}).get("protocol",PRESETS.get(name,"openai"))
+    if protocol=="anthropic":
         text = "\n".join(x.get("text","") for x in data.get("content",[]) if x.get("type")=="text")
         u=data.get("usage",{})
         usage = sum(int(u.get(k,0) or 0) for k in ("input_tokens","output_tokens","cache_creation_input_tokens","cache_read_input_tokens")) if u else None
-    elif name=="Gemini":
+    elif protocol=="gemini":
         candidates=data.get("candidates",[])
         text="\n".join(x.get("text","") for x in (candidates[0].get("content",{}).get("parts",[]) if candidates else []) if not x.get("thought"))
         usage=data.get("usageMetadata",{}).get("totalTokenCount")
@@ -242,7 +290,7 @@ def live_reply(name,cfg,system,prompt,key):
         hint={400:"Check model and request parameters.",401:"Check API key.",403:"Check model access, region or billing.",404:"Model or endpoint unavailable; update settings.",429:"Rate or usage limit reached; wait and check provider dashboard."}.get(code,"Check provider status before retrying.")
         raise ProviderError("HTTP "+str(code)+". "+hint)
     try:
-        text, usage = parse_reply(name,response.json())
+        text, usage = parse_reply(name,response.json(),cfg)
     except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
         raise ProviderError("Unexpected provider response; check provider usage.") from exc
     estimated = usage is None
@@ -250,9 +298,9 @@ def live_reply(name,cfg,system,prompt,key):
         usage = reserve + len(text.encode("utf-8"))
     return text or "[Provider returned no visible answer. Review model settings and output limit.]", max(0,usage), estimated
 
-def demo_reply(name,project,phase):
+def demo_reply(name,project,phase,cfg):
     return ("**Demo response — no API call made.**\n\n"
-            "Role: "+ROSTER[name][1]+"\n\n"
+            "Role: "+cfg["role"]+"\n\n"
             "Project: "+project+" · "+phase+"\n\n"
             "- Review the CEO directive and upstream notes.\n- Identify the next deliverable and validation step.\n"
             "- Configure an API key and enable live requests to receive a real answer.")
@@ -274,7 +322,7 @@ def run_round(project,phase,brief,history,ordered,configs,keys,live,stop,emit):
                 emit(message(n,str(exc)+"\n\nChain stopped; no downstream request sent.","error"),0,False)
                 break
         else:
-            text=demo_reply(n,project,phase)
+            text=demo_reply(n,project,phase,cfg)
         m=message(n,text,kind)
         history.append(m)
         emit(m,usage,estimated)
