@@ -62,6 +62,13 @@ class EngineTests(unittest.TestCase):
             engine.run_round("HQ","Design","",[],["ChatGPT","Claude"],self.cfg,{"ChatGPT":"a","Claude":"b"},True,threading.Event(),lambda *a:results.append(a))
             self.assertEqual(call.call_count,1)
             self.assertEqual(results[0][0]["kind"],"error")
+    def test_current_directive_survives_context_limit(self):
+        history=[engine.message("CEO","[CEO DIRECTIVE] Do not forget the goal","directive"),
+                 engine.message("ChatGPT","x"*100000,"live")]
+        _,prompt=engine.context("Claude",self.cfg["Claude"],"HQ","Design","",history)
+        self.assertIn("[CEO DIRECTIVE] Do not forget the goal",prompt)
+        self.assertIn("[truncated]",prompt)
+        self.assertLess(len(prompt.encode("utf-8")),engine.MAX_CONTEXT_BYTES+200)
     def test_cancel(self):
         stop=threading.Event(); stop.set();results=[]
         engine.run_round("HQ","Design","",[],["Muse"],self.cfg,{},False,stop,lambda *a:results.append(a))
