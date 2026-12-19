@@ -10,11 +10,11 @@ The CEO accepted v0.8.0 as Pre-Beta and approved the clean, non-pixelated Living
 - Current game: Independence–Fort Kearny slice, nine route nodes, 52 events, 11 discoveries, seven party modes, character skills/ambitions, offline three slots, archive and native save import/export. Maintain all of these. Scope expansion beyond Fort Kearny, new mechanics with balance consequences and commercial launch are separate approvals. No false full-route claims.
 - Technical: offline Android/WebView; no engine migration, paid dependency or internet permission. New source art may live in project archive outside APK; pack only optimized runtime files. Existing 81 WebPs ≈10.96 MB; 71 frontier art entries are marked commercial rights verification pending. Retire old art only after dependency audit and replacement validation; do not ship both complete sets.
 
-## Work orders (open/unassigned)
+## Work orders (CEO concept approval recorded; production packages coordinated sequentially)
 | ID | Work | Dependency | Lead deliverable |
 |---|---|---|---|
-| [CT-B01](CT-B01_STYLE.md) | Art bible and golden-screen specification | None | Shared visual kit, layer mockup and reference constraints |
-| [CT-B02](CT-B02_RENDERER.md) | Layered 2.5D renderer | B01 contract | Working travel slice, stable animation and shared scene contract |
+| [CT-B01](CT-B01_STYLE.md) | Art direction — concept approved | Complete at concept level | Technical specs carried into B02–B05 |
+| [CT-B02](CT-B02_RENDERER.md) | Graphics engine upgrade — source technical candidate verified | B01 concept | Persistent graphics, depth/rig contract; G1 visual proof awaits real art |
 | [CT-B03](CT-B03_ACTORS.md) | Wagon, team, travelers and portraits | B01 + B02 contract | Rigged reusable actors and identity assets |
 | [CT-B04](CT-B04_WORLD.md) | World, landmarks, cinematic art | B01 + B02 contract | Layered nine-node environments and reusable effects |
 | [CT-B05](CT-B05_UI.md) | Western UI and typography | B01 | Real mobile UI kit, readable text and all screens |
@@ -23,10 +23,10 @@ The CEO accepted v0.8.0 as Pre-Beta and approved the clean, non-pixelated Living
 | [CT-B08](CT-B08_OPTIMIZATION.md) | Integration, smoothness and size | B02–07 | Stable integrated candidate, measured performance/size |
 | [CT-B09](CT-B09_QA.md) | Beta acceptance and handoff | B08 | Evidence, internal test APK, approval checklist |
 
-No agent assigned by this register. Code/asset work can be split into the subpackages in the individual orders. CEO retains assignment authority. Implementation authorization does not mean every design proposal is approved: any new mechanic, relocation, scope/size exception or distribution requires explicit decision.
+CEO authorized GPT to begin work sequentially with B02, without assigning other agents. Code/asset work can be split into the subpackages in the individual orders. CEO retains assignment authority. Implementation authorization does not mean every design proposal is approved: any new mechanic, relocation, scope/size exception or distribution requires explicit decision.
 
 ## Production sequence and gates
-G0: style concept approved with typography correction. B01 converts it to a production contract; B02–06 may prepare specifications, proof samples and tooling. Do not manufacture the full library until G1. G1: working vertical slice of a single Big Blue River approach with actual layered wagon/team, two or more moving people appropriate to selected party, actual controls, fonts, lighting, weather, camp/travel states, short audio sample, and real runtime recording; compare at phone size with reference. CEO confirms visual direction in motion (not another mockup). G2: full nine-node asset/UI/audio delivery, then B07 presentation and B08 integration; review optional gameplay designs separately. G3: exact-head CI source and browser, device performance/functional playtest, size and rights evidence; internal Beta candidate only. G4: CEO approves Beta designation and any further distribution. Commercial rights/specialist review remain separate release gates even if an internal candidate is accepted.
+G0: style concept approved with typography correction; B01 concept complete. B02 technical implementation and B03–06 production specifications/proof samples carry forward the contract; no additional concept approval. Do not manufacture the full library until G1. G1: working vertical slice of a single Big Blue River approach with actual layered wagon/team, two or more moving people appropriate to selected party, actual controls, fonts, lighting, weather, camp/travel states, short audio sample, and real runtime recording; compare at phone size with reference. CEO confirms visual direction in motion (not another mockup). G2: full nine-node asset/UI/audio delivery, then B07 presentation and B08 integration; review optional gameplay designs separately. G3: exact-head CI source and browser, device performance/functional playtest, size and rights evidence; internal Beta candidate only. G4: CEO approves Beta designation and any further distribution. Commercial rights/specialist review remain separate release gates even if an internal candidate is accepted.
 Parallelism: B01 first; renderer lead publishes anchors and asset schema before actor/world exports; UI and audio can prototype concurrently; integration owns merging shared files. No competing edits to index.html/adapter.js: renderer/UI/audio create separate modules where practical, integration coordinates a single PR for shared wiring.
 
 ## Combined presentation runtime budget (decimal bytes, maximum 25,000,000)
@@ -56,3 +56,6 @@ These sources support design principles, not proof that our implementation lacks
 
 ## Nonnegotiable quality
 Semi-realistic painted backgrounds, expressive smooth illustrated characters, cohesive directional lighting, meaningful movement, authentic 1849 materials, professional readable typography. No pseudo-3D flat cutouts floating above road, no baked controls, no moving entire background as sole motion, no pixelation as an aesthetic. No UI relocation without approval. No hidden mandatory chores. Avoid gratuitous flashing and respect motion/audio settings. All text teen-readable. Tests are evidence, not a substitute for CEO hands-on play.
+
+## Execution log
+CT-B02 technical source gate: exact code head b688d8f0da237776aad71e446db58a5806e7a175, CI run 50459149972, all four source steps passed including actual Chromium with 100 stable-node updates and layer/rig motion fixtures. [Implementation and handoff](CT-B02_IMPLEMENTATION.md). G1 remains open until actual B03/B04 art, B05 type and B06 sample play together. Next dependency: B03 wagon/team and traveler rig proof assets. No Android build or commercial approval.
