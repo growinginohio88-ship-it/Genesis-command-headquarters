@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
     QDialogButtonBox, QCheckBox, QSpinBox, QMessageBox, QFileDialog,
     QInputDialog, QProgressBar, QFrame, QSplitter)
 
+from ceo import CEO
 from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
     save_state, new_project, message, remaining, route, secret, write_secret,
     endpoint_for, run_round, PROTOCOLS, MAX_EXECUTIVES, new_agent, agent_order, validate_agent_name, check_seat)
@@ -216,6 +217,10 @@ class Main(QMainWindow):
         self.cancel=button("Stop",self.stop_round);self.cancel.setEnabled(False);tools.addWidget(self.cancel)
         self.send_button=button("Send",self.send,True);tools.addWidget(self.send_button);vb.addLayout(tools)
         self.refresh_projects();self.refresh_teams();self.refresh_agents();self.render()
+        board=self.takeCentralWidget()
+        self.ceo=CEO(self,board)
+        self.setCentralWidget(self.ceo)
+        self.refresh_projects()
         if warning:QMessageBox.warning(self,"Recovered state",warning)
         if self.key_errors:self.status.setText("Credential storage unavailable for: "+", ".join(self.key_errors)+". Demo mode available.")
     def p(self):return self.state["projects"][self.state["selected"]]
@@ -403,6 +408,8 @@ class Main(QMainWindow):
         self.send_button.setEnabled(True);self.cancel.setEnabled(False);self.projects.setEnabled(True)
         self.status.setText(self.status.text()+"  |  Round finished.")
     def closeEvent(self,event):
+        if self.ceo.sync:
+            QMessageBox.information(self,"Sync running","Close after the read-only refresh finishes.");event.ignore();return
         if self.worker:
             self.stop_round();QMessageBox.information(self,"Round active","Stop requested. Close after the current request returns.");event.ignore();return
         if self.persist():event.accept()
@@ -415,6 +422,9 @@ def main():
         from engine import defaults
         with TemporaryDirectory() as d:
             win=Main(defaults(),Path(d)/"test.json")
+            assert win.ceo.page=="Dashboard"
+            for page in ["Projects","Work Orders","Company","GitHub","Google Drive","Settings","AI Boardroom"]:
+                win.ceo.go(page)
             win.add_agent("ChatGPT");win.add_agent("Claude")
             win.input.setPlainText("Check demo sequence")
             win.send()
