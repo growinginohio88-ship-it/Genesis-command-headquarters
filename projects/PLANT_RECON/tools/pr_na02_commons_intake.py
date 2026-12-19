@@ -31,7 +31,9 @@ def check(page, taxon):
     license_url=license_url.rstrip("/")+"/"
     if not author or license_url not in LICENSES: return None
     if plain(raw("Restrictions")) or i.get("mime") not in ("image/jpeg","image/png"): return None
-    if min(i.get("width",0),i.get("height",0))<400: return None
+    width,height=i.get("width",0),i.get("height",0)
+    if min(width,height)<400 or width*height>40_000_000: return None
+    if i.get("size",0)>12*1024*1024: return None
     source=i.get("descriptionurl",""); media=i.get("url","")
     if urllib.parse.urlsplit(source).hostname!="commons.wikimedia.org" or urllib.parse.urlsplit(media).hostname!="upload.wikimedia.org": return None
     if not i.get("sha1") or not page.get("pageid"): return None
