@@ -1,0 +1,27 @@
+# CT-B01 — Living Frontier art bible and golden-screen specification
+**Priority P0 · First package · Concept approved; production slice gate open**
+
+Objective: translate the approved non-pixelated reference into a repeatable production language and one correctly composed phone-sized scene. Fix the one outstanding design directive: typography should evoke 1849 printing, but remain professional and immediately legible.
+
+## Tasks
+1. Build reference board from the supplied concept; call out approved composition, color, material, camera angle, lighting, shape and icon language. Separate art quality from excessive fine texture. Produce clean semi-realistic illustrations with soft painterly gradients, crisp silhouettes, believable anatomy and warm earth tones. No pixel grid, thick cartoon outlines, photorealistic actor pasted onto painted backgrounds or over-sharpening. Use restrained brass trim, dark timber, leather and parchment; avoid an overdecorated frame at every level.
+2. Develop palette and reusable material samples: wood/brass, paper, cloth, leather, grass, river and dust. Specify lighting direction (consistent across actor/world assets), contact shadow softness, contrast at distance, weather tint rules. Show day, rain and dusk using the same scene without three unrelated paintings.
+3. Fix camera contract: landscape, elevated three-quarter rear/side view, vanishing point/path heading ahead, consistent ground plane, wagon facing forward along trail, horizon and safe margins. Big Blue River scene must be plausible Great Plains geography, not snow-capped mountains. Document focal length/orthographic approximation, baseline scale, perspective and actor feet/wheel contact points with renderer lead.
+4. Define shared visual system: upper-left location/header; upper-right event feedback; left wagon gauge; right travel controls; in-world direction sign; map bottom-left; party faces and vertical health bottom-center; satchel bottom-right. Wagon remains tappable. No artwork may bake labels, party portraits, gauges or buttons into a background.
+5. Typography samples with B05: restrained 19th-century slab/wood-type-inspired display for title/landmark headers, readable sturdy serif for labels, highly legible humanist serif/sans or system fallback for body and small numerals. Sample "Big Blue River · 12 miles · Day 16", "Wagon 92%", "Set Up Camp", a long warning, and a two-line river choice. No distressed letters, all-caps paragraphs or fake handwriting for important text.
+6. Golden scene plan: uncomposited source layers (sky/horizon, distant land, midground, road, shadow plane, far actor parts, near actor parts, foreground occluders, effects, UI). Produce annotated composited reference plus alpha previews, suggested dimensions and pivot annotations. Reference remains outside runtime. Coordinate one real render proof with B02–06, not merely a prettier static image.
+
+## Deliverables
+- STYLE_GUIDE.md or equivalent with palette/materials, exact UI tokens, perspective, location authenticity, lighting, export and naming rules.
+- Golden-scene composite, layered masters and initial transparent pieces; sample sizes at 1280×720 and mobile viewports 640×360 and 844×390; clear typography sheet with font licenses and fallbacks.
+- Asset matrix listing which of current 81 images can remain, be replaced, or need review; sample character/animal scale comparison and known visual compromises.
+- B02 shared manifest/anchor agreement and B05 font treatment. Keep source masters outside runtime.
+
+## Acceptance gate G1
+A functioning travel slice on the actual WebView/browser renderer (B02) should approximate the reference composition and clean art quality, while showing coherent contact shadows, overlap, walking, turning wheels, foreground pass-by, period headers, legible body copy, rain/dusk and camp. CEO approves in-motion screen before full art production. No static mockup alone qualifies. First proof uses only a small portion of each category cap; B08 measures it. If the rendering approach cannot reproduce the visual standard within budget, document a revised layer plan before proceeding.
+
+## Common handoff and constraints
+- Status: OPEN — unassigned; CEO selects owner or delegates to GPT. Follow the [master register](README.md). Do not start dependent production before its gate. No independent publishing or Beta designation.
+- Base: accepted Pre-Beta v0.8.0, P05 main b1e20e125a89b7a00ae4e161b4e786148f490ee7. P06 artifact 17290189772. Preserve the original APK, save schema, existing game rules and approved control positions. Use a dedicated feature branch; no force push, build-workflow changes, or unrelated repo edits.
+- Work in The-California-Trail-1849 only. New artwork must be original or documented as cleared. No competitor assets, copied UI, traced frames, network-required resources or baked dynamic text. Work with the approved Living Frontier reference supplied by the CEO/COO, not as an in-game flattened image.
+- Deliver: completed work-order ID, exact source/asset revision, changed-file list, source and optimized runtime files, measured byte count, before/after evidence, tests run and results, known limitations and next gate. Asset submissions need a per-file license/provenance manifest, SHA-256, dimensions, pivots/anchors, alpha and animation metadata; no rights claim without evidence. Code submissions need focused tests and unchanged existing regression checks. Do not report a source-only check as a physical device or subjective acceptance.
