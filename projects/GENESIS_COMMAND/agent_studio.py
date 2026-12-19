@@ -494,7 +494,17 @@ def main():
             win.watch.data["personal"].append(personal)
             win.watch.complete(personal,True,True)
             assert personal["status"]=="Approved"
-            for tab in ("Projects","Team","Today"):win.watch.change_tab(tab);app.processEvents()
+            for tab in ("Projects","Orders","Hierarchy","Gameplan"):win.watch.change_tab(tab);app.processEvents()
+            from watch import project_percent,usage_percent
+            from PySide6.QtWidgets import QLabel
+            win.watch.set_progress(win.state["projects"]["Genesis HQ"],42,QLabel())
+            assert project_percent(win.state["projects"]["Genesis HQ"])==(42,"CEO estimate")
+            win.watch.set_usage("Claude",87,QLabel())
+            assert usage_percent(win.watch.data,"Claude")==87
+            win.watch.add_plan("Test daily priority")
+            assert win.watch.plan_items()[0]["title"]=="Test daily priority"
+            win.watch.finish_plan(win.watch.plan_items()[0],True)
+            assert win.watch.plan_items()[0]["done"]
             win.show_hq("Dashboard")
             assert not win.widget_mode
             assert win.ceo.page=="Dashboard"
