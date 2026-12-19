@@ -171,7 +171,7 @@ def export(a,classes,m,T,bb,res,rte,Pte):
     ver=datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
     lines=[f"#plant-recon-labelmap format=1 version=genesis-{ver}"]
     for i,s in enumerate(classes):
-        tid="gbif:"+keys[s] if s in keys else "sp:"+re.sub(r"[^a-z0-9]+","_",s.lower()).strip("_")
+        tid=re.sub(r"[^a-z0-9]+","_",s.lower()).strip("_")   # same stable id as the content database
         lines.append(f"{i}\t{s}\ttaxon:{tid}")
     lab=("\n".join(lines)+"\n").encode(); (a.out/"labels.txt").write_bytes(lab)
     sha=lambda b:hashlib.sha256(b).hexdigest()

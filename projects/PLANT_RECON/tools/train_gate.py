@@ -51,8 +51,11 @@ def main():
     plants=[r for r in plants if "/herbarium/" not in r["file"].replace("\\","/")]
     rng.shuffle(plants)
     rows=[{"sha256":r["sha256"],"file":r["file"],"label":0,"author":r["observer_candidate"],"group":r["scientific_name"]} for r in plants[:a.plant_cap]]
-    for sub,lab in (("fungi",1),("animals",2),("nontarget",2)):
-        if (a.gate_data/sub/"verified.jsonl").exists(): rows+=verified(a.gate_data/sub,lab)
+    for sub in sorted(a.gate_data.iterdir()):
+        if (sub/"verified.jsonl").exists(): rows+=verified(sub,1 if sub.name.startswith("fungi") else 2)
+    uniq={}
+    for r in rows: uniq.setdefault(r["sha256"],r)
+    rows=list(uniq.values())
     for r in rows: r["split"]=tg.split_of(r["group"] if r["label"]!=2 else "gate",r["author"])
     print("source photos per class:",dict(collections.Counter(CLASSES[r["label"]] for r in rows)),flush=True)
     import tensorflow as tf
