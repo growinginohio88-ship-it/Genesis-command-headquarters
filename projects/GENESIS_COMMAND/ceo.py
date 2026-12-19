@@ -1,11 +1,13 @@
 """A bright, uncluttered CEO workspace. The boardroom remains a separate page."""
 from datetime import date
+import json
+from pathlib import Path
 from urllib.parse import urlsplit
 from PySide6.QtCore import Qt, QThread, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,
  QScrollArea,QFrame,QStackedWidget,QDialog,QDialogButtonBox,QFormLayout,QLineEdit,
- QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar)
+ QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar,QFileDialog)
 import company as co
 from baseline import import_baseline
 from engine import PHASES, agent_order, secret, write_secret
@@ -147,6 +149,10 @@ class CEO(QWidget):
         if total:
             bar=QProgressBar();bar.setRange(0,total);bar.setValue(done);bar.setTextVisible(False);v.addWidget(bar)
         if c["next"]:v.addWidget(lbl("Next: "+c["next"]))
+        links=row()
+        for title,key in [("Source","github"),("Files","drive"),("Current build","build")]:
+            if c[key]:links.addWidget(btn(title,lambda url=c[key]:open_link(url)))
+        links.addStretch();v.addLayout(links)
         self.layout.addWidget(w)
     def projects(self):
         h=row();h.addWidget(btn("+ Project",self.new_project,True));h.addStretch();self.layout.addLayout(h)
@@ -285,9 +291,20 @@ class CEO(QWidget):
         self.heading("Connections","The company dashboard does not require AI API credits.")
         self.layout.addWidget(btn("GitHub repository / optional read-only token",lambda:self.connection("github")))
         self.layout.addWidget(btn("Google Drive root / read-only access token",lambda:self.connection("drive")))
+        self.layout.addWidget(btn("Import private Drive folder links",self.import_links))
         self.layout.addWidget(lbl("Tokens are stored in the Windows credential vault. Drive access tokens expire; renew manually. No Google OAuth client ID is bundled yet. GitHub public repository reads work without a token within rate limits.","ceomuted"))
         self.layout.addWidget(btn("GitHub token settings",lambda:open_link("https://github.com/settings/personal-access-tokens")))
         self.layout.addWidget(btn("Google OAuth Playground",lambda:open_link("https://developers.google.com/oauthplayground")))
+    def import_links(self):
+        filename,_=QFileDialog.getOpenFileName(self,"Import private Genesis folder links","","JSON (*.json)")
+        if not filename:return
+        try:
+            path=Path(filename)
+            if path.stat().st_size>100000:raise ValueError("Folder links file is too large.")
+            payload=json.loads(path.read_text(encoding="utf-8"))
+            count=co.import_drive_links(self.state,payload);self.save();self.refresh()
+            QMessageBox.information(self,"Folder links",str(count)+" project folders linked. Existing links retained; no credentials imported.")
+        except (OSError,ValueError,TypeError,AttributeError) as e:QMessageBox.warning(self,"Import failed",str(e))
     def connection(self,kind):
         d,f=form_dialog(self,kind.title()+" connection");value=field(self.company["repo" if kind=="github" else "drive_root"]);token=QLineEdit();token.setEchoMode(QLineEdit.EchoMode.Password);token.setPlaceholderText("Leave blank to keep saved token")
         remove=QCheckBox("Remove saved token");f.addRow("Repository" if kind=="github" else "Folder URL / ID",value);f.addRow("Access token",token);f.addRow(remove)
