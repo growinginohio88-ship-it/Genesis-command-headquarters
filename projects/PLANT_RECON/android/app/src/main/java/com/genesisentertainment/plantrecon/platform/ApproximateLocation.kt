@@ -1,6 +1,7 @@
 package com.genesisentertainment.plantrecon.platform
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -21,6 +22,8 @@ class ApproximateLocation(private val context: Context) {
     fun permitted(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    // permitted() is checked first and every call catches SecurityException (permission revoked mid-call).
+    @SuppressLint("MissingPermission")
     suspend fun current(): GeoPoint? {
         if (!permitted()) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
@@ -34,6 +37,7 @@ class ApproximateLocation(private val context: Context) {
         return loc?.let { GeoPoint(round1(it.latitude), round1(it.longitude)) }
     }
 
+    @SuppressLint("MissingPermission")
     private suspend fun fresh(lm: LocationManager): Location? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         for (p in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)) {
