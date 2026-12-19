@@ -1,46 +1,37 @@
-# Retail Baron 2.2 — Art work orders
-Genesis Entertainment | 2026-12-19 | Open, unassigned
-Companion: CODE_WORK_ORDERS.md. Refines PROTOTYPE_2_1_INTAKE.md; does not authorize a release or a new APK build.
+# Retail Baron 2.2 — Art work orders (revision 2: delta only)
+Genesis Entertainment | 2026-12-19 | Supersedes revision 1; unassigned.
+Baseline: M1 Prototype 2.1 (versionCode 6), latest delivered candidate; not yet source-integrated. Read https://drive.google.com/file/d/1mQw-QGOatnWColbAYVTUvDHQvfIh5L0s/view and its actual proof frames. The earlier broad work orders must not be interpreted as requests to remake completed assets.
 
-## Art direction and delivery contract
-Premium illustrated 2.5D, warm and lively, maroon/gold/cream branding, believable stylized people, clear silhouettes, readable at phone scale. Match the quality and personality of the existing approved splash/menu in gameplay. Preserve sprite stacking, Baron identity and portrait orientation; no wholesale redesign. Do not move approved controls without CEO approval. Do not use competitor assets, generic placeholders, or baked text for dynamic labels. No new mechanics implied by art alone.
-Deliver source masters, transparent PNG runtime exports (atlases with padding, consistent pivots/foot anchors, scale and slice metadata), UI 9-slice guides where needed, asset IDs and placement notes, original/licensed provenance, contact sheets, rejected/accepted asset log and size estimates. Coordinate exact dimensions, import settings, sprite ordering and animation contracts with code before mass production. Use POT textures/ASTC where compatible; verify in engine, not only on art sheets. Existing runtime assets remain until replacements pass acceptance. Whole APK ceiling 95 MB (use decimal MB as conservative planning limit); no padding or unused assets. New features and visual upgrades must have explicit visual feedback. Work may begin with mockups while C01 source recovery proceeds.
+## Preserve completed work
+The CEO already chose flat 2D vector art with sprite stacking for apparent depth, not a realistic 3D redesign. Preserve the approved splash/menu boards, maroon/gold kit, Baron franchise master (young/middle/elder rank progression and shopkeeper variant), current eight fixture types, 23 products, seven departments, modular art, existing shadows/puppets, five-button dock placement and decoration/reward assets. M1 delivered 10 shoppers plus staff and four Baron rigs, knee articulation and rotation presentation. Reuse art and existing runtime assets unless a specific defect or new feature requires a change. Do not restart style exploration or demand a new concept approval cycle. CEO approval still required for UI relocation or material style changes.
 
-## RB-A01 — Gameplay visual benchmark and art bible (P0, first)
-Objective: close the visual gap between the illustrated menu and the playable store.
-Produce three portrait mockups using 2.1 screen organization: (1) compact starter shop during play, (2) Build mode with fixtures and clear valid-cell ghost, (3) exterior of a thriving supermarket with visible street life. Show same camera projection, scale, grounded characters, softer floor, soft contact shadows, deliberate shop dressing, restrained maroon/gold accents and strong text contrast. Include palette, material, light/shadow, scale, icon and asset naming guide; before/after references. No new screen placement approvals assumed.
-Acceptance: CEO approves benchmark before full art production. Mockups are concepts, not claimed runtime screenshots.
-Dependency: none; informs every other art order and C02/C03.
+Delivery: delta assets only, masters and transparent runtime exports, pivots/foot anchors, heading/stack metadata as applicable, 9-slice guides, asset IDs, provenance, asset size estimate and actual in-engine before/after evidence. Preserve existing IDs and Unity .meta files. Aim under 95 MB APK; no padding.
 
-## RB-A02 — Store interiors and tier dressing (P1)
-Create modular walls/corners, floor materials (soft cream tile, warm wood, neutral stone), trim, entrance/glass, light fixtures, shelving backdrop, service counter area, small prop clusters and contact-shadow sprites. Start with compact shop, then distinct visual upgrades through the existing five tiers. Use clear walkable aisles; avoid decorative visual noise and dominant checker patterns. Modular parts should align to current grid and stack heights, with shadows separate if required. Deliver layout examples for every tier and a consistent interior asset kit; specify which decor is purely visual and which requires an existing gameplay ID.
-Acceptance: starter looks deliberately furnished after first placement, larger stores clearly improve, no clipped walls or obstructed labels; C02 validates camera/occlusion.
-Dependency: A01, C01 baseline, C02 grid and rendering contract.
+## RB-A01 — Visual direction (CLOSED: carry forward)
+M1's approved boards and franchise master establish the style. No new generic mockups or art bible needed. Use the shipped visual identity as the benchmark. Only seek approval for a material change to that identity.
 
-## RB-A03 — Fixtures, merchandise and store signs (P1)
-Polish all eight existing fixture types (Produce Table, Open Shelf, Fridge Case, Freezer Case, Bakery Case, Electronics Rack, Auto Rack, Garden Bench) with differentiated silhouettes, coherent slice volumes and consistent scale. Cover the existing checkout and 23 products; provide empty, partially stocked and full visuals via composable stock layers; damaged/locked/selected states only where gameplay uses them. Make seven departments recognizable by shape, color and signs; dynamic prices/names remain text. Deliver game-ready stacked bands/pivots, clean inventory thumbnails, product-to-fixture map, and side-by-side sheets at normal gameplay zoom. Supply art for new products only after C05 defines IDs.
-Acceptance: a new player identifies fixture purpose and stock state without opening a menu; no perspective seams, mirrored labels or overlapping bounds.
-Dependency: A01, C02, C05.
+## RB-A02 — Interior polish (OPEN: targeted)
+Proof frames show the very bright cream/yellow checker pattern dominates the floor; empty space and clipped frontage distract from the shop. Improve floor value contrast, warm contact shadows, coherent wall/floor edges and modest decorative dressing without filling the intentionally blank sandbox start with functional fixtures. Reuse existing floor/wall/trim/decoration kit where possible. Only supply replacement materials or props where existing assets cannot achieve the improvement. Show existing starter and one mature tier before/after at the same camera. C02 owns framing and clipping fixes.
+Acceptance: readable products and grounded people, coherent flat-vector style, uncluttered starting space. No compulsory redesign of all five tiers.
 
-## RB-A04 — People and animation art (P1)
-Preserve the single Baron and his hat, signature moustache, gold/maroon anchors and approved age/outfit system. Improve all active Baron variants, cashier, stocker and ten shoppers; supply coherent front, side, back and useful three-quarter views with consistent scale, proportions, shadows and foot anchors. Produce articulated part layers (head, torso, arms, thighs, shins, hands/props as needed); prepare walk, idle, scan, stock, pick, carry, queue, impatience, celebrate, wave and distinct hat-tip pose support. Ensure age/outfit silhouettes remain recognizable; no extra active Baron instance. Use same body model language across ages, outfits, skin tones and body types. Animation code owns state timing.
-Acceptance: rotation sheet in eight headings; gait strip with convincing knee bend, foot plant and no sliding; no rear-facing front illusion; no seams between parts; verified real engine captures. No requirement for new outfits beyond existing scope unless approved.
-Dependency: A01, C02/C04 animation interface.
+## RB-A03 — Fixture and merchandise clarity (OPEN: small delta)
+All eight fixtures and 23 products are delivered. Existing goods picker, placement and stock rules stay. Audit existing fixture/product artwork at normal phone zoom; fix indistinguishable silhouettes, label contrast and crowded card thumbnails only. Add actual product thumbnails where picker shows generic color dots, reusing existing product art. Supply missing stock-state layers only if runtime audit reveals a genuine gap. New product art follows C05's explicit new catalog IDs, not a speculative replacement batch.
+Acceptance: visually distinguish fridge/freezer/shelf and goods; dynamic labels remain real text; no recreation of existing catalogs.
 
-## RB-A05 — UI, icons and readable cards (P1)
-Produce real pictograms for Build, Restock, Upgrades, Expand, More, and secondary Store/Business/Empire/Settings functions. Create maroon/gold panel and button states (normal/pressed/disabled/selected), badges, meters, currency/reputation, editable name pencil, question-mark help, notifications, category headers, and fixture/product cards. Keep five positions and existing navigation placement. Improve Play styling in its approved location without repainting menu concept. Provide clear hover/press/touch state art, scalable panel edges and icon-plus-label examples in portrait 16:9, 19.5:9, 20:9. Never bake dynamic amounts or names; do not make color sole status cue.
-Acceptance: familiar actions are recognizable without letters, high contrast at actual phone size, no competing ornaments or cramped card art, 48dp touch targets supported by design. C03 implements/validates UI.
-Dependency: A01, C03.
+## RB-A04 — Directional and character animation finishing (OPEN)
+Retain existing 4 Baron rigs, cashier, stocker, 10 shoppers, knee-split parts, front art, age mapping and motion engine. The actual missing art is true rear/side views (M1 currently compresses/mirrors front art at rear headings). Start with one representative shopper and Baron rig, validate actual scale/pivots and stack transitions, then extend only after C04 proves the pipeline. Distinct non-young hat-tip poses and true blink sprites are secondary refinements if needed. Check latest franchise master before adding visual anchors/outfits; no new age system or replacement character set.
+Acceptance: true directional silhouettes and natural foot plant, no front face visible on back heading; preserve current animations and character identity.
 
-## RB-A06 — Living storefront, streets and empire visuals (P1)
-Create modular storefront facades matching existing five tiers, entrance/sign upgrade variants with editable names, parking bays/vehicles, sidewalks, landscaping, street furniture, loading area and small commercial neighbors. Design believable boundaries and camera framing so no unbuilt void dominates. Provide town-map/store/rival silhouettes and construction-stage visuals for future persistent locations and competitor growth; do not invent a new map layout. Car states should align with arrival/park/leave events. Keep decorative objects modest so active shop stays prominent.
-Acceptance: compact shop through megastore reads as a progression, named signage remains legible, exterior feels inhabited, all assets have a documented use.
-Dependency: A01, C02, C06 location/traffic contracts.
+## RB-A05 — Icon and card finishing (OPEN: high priority)
+Existing top bar, menu, Play button, five-button dock, cards and 9-slice kit are delivered. First audit the existing imported 12-icon set. Map recognizable icons to Build/Restock/Upgrades/Expand/More; create only missing pictograms, not a second full kit. Improve picker thumbnail hierarchy and padding; refine Play treatment only if needed to match approved board and preserve visibility and placement. Add any new secondary category art only after C03 approval. Keep current UI locations.
+Acceptance: no letter-only medallions, clear icons plus labels, readable card text and consistent states at phone size. C03 owns actual layout/implementation.
 
-## RB-A07 — Rewards, feedback, audio and collection art (P1)
-Create restrained sale/coin, restock, placement success/refusal, promotion, goal, rank-up, opening and acquisition effects, each visibly different; design visual promotion props and upgrades so effects are not just numbers. Review existing 13 sound verbs, retain good licensed clips, replace only weak/mismatched sounds; supply short consistent cues with normalization and no harsh repeated sounds. Provide rank badges, cosmetic collection card templates and small set of milestone rewards after C07 defines reward IDs; no gambling imagery or paid-power pressure. Reduced-motion and muted-audio states must remain informative.
-Acceptance: short, readable feedback does not block controls or obscure shop; reward identity is obvious; sounds/visuals map to event IDs; C04/C07 validates timing and toggles.
-Dependency: A01, A05, C04, C07.
+## RB-A06 — Exterior finishing and new empire visuals (OPEN)
+Existing storefront, parking, cars and upgradeable named sign are delivered. Fix visible unbuilt void, oversized sign/framing and broad empty asphalt using existing assets first. Supply missing street edges, landscaping and neighbor silhouettes selectively. New location/construction/rival visuals depend on C06's actual data and agreed navigation; do not rebuild existing parking or sign tiers.
+Acceptance: believable compact storefront and no distracting void; new asset IDs map to actual features.
 
-## Art closeout
-All art work orders remain unassigned. A01 approval is first; A02/A03/A04/A05 can then proceed in parallel. A06/A07 require gameplay interfaces agreed. Each return includes sources + runtime exports + manifest + evidence + size delta + known flaws; art alone is not a completed gameplay feature.
+## RB-A07 — Feedback and new collections (CONDITIONAL)
+Existing 13 sound verbs, VFX, rank-up celebration, promotions, rewards and Baron quips are delivered. No blanket replacement. Test actual device audio/feedback, fix named defects only. Add art for newly approved collection/reward IDs under C07, and any missing visual effect for new gameplay. Preserve restrained effects and cooldowns.
+Acceptance: every new asset has a use and event mapping; no duplicate sounds or speculative filler.
+
+Execution: A02/A03/A05 first for small polish, A04 directional pilot next; A06 after camera scope and C06 interfaces; A07 only for measured defects or approved new content. All open packages are unassigned. No full asset regeneration, no new APK authorization.
