@@ -85,14 +85,24 @@ def main():
     p.add_argument("--user-agent",required=True)
     p.add_argument("--limit",type=int,default=24)
     p.add_argument("--delay",type=float,default=1.0,help="seconds between downloads (Wikimedia rate limits bots)")
+    p.add_argument("--skip-report",type=Path,action="append",default=[],
+                   help="earlier report: photos verified there are not downloaded again")
     a=p.parse_args()
     if a.limit<1: p.error("limit must be positive")
     a.quarantine.mkdir(parents=True,exist_ok=False)
-    seen=set(); verified=0
+    done=set(); verified=0
+    for rep in a.skip_report:
+        for line in rep.open(encoding="utf-8"):
+            try: v=json.loads(line)
+            except ValueError: continue
+            # only if the file really is in that report's originals folder (a crashed sync can lose files)
+            if v.get("status")=="original_verified_pending_review" and (rep.parent/"originals"/(v["sha256"]+v["suffix"])).exists():
+                done.add(v["photo_id"])
+    seen=set()
     with a.candidates.open(encoding="utf-8") as src,a.report.open("x",encoding="utf-8") as dst:
         for line in src:
             row=json.loads(line)
-            if row["photo_id"] in seen: continue
+            if row["photo_id"] in seen or row["photo_id"] in done: continue
             if len(seen)>=a.limit: break
             seen.add(row["photo_id"])
             result={"photo_id":row["photo_id"],"scientific_name":row["scientific_name"],

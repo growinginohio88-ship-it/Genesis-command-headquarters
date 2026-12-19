@@ -81,7 +81,7 @@ def main():
         for line in rep.open(encoding="utf-8"):
             try: v=json.loads(line)
             except ValueError: continue
-            if v.get("status")=="original_verified_pending_review":
+            if v.get("status")=="original_verified_pending_review" and (rep.parent/"originals"/(v["sha256"]+v["suffix"])).exists():
                 seen.add(v["photo_id"]); per[v["scientific_name"]]=per.get(v["scientific_name"],0)+1
     prior=len(seen)
     with a.candidates.open(encoding="utf-8") as src,a.report.open("x",encoding="utf-8") as dst:
