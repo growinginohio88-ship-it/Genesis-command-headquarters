@@ -87,7 +87,7 @@ def totals(tasks):
     return {k:sum(t.get("status")==k for t in tasks) for k in co.STATUSES}
 
 def box():
-    w=QFrame();w.setObjectName("watchCard");v=QVBoxLayout(w);v.setContentsMargins(11,9,11,9);v.setSpacing(5);return w,v
+    w=QFrame();w.setObjectName("watchCard");v=QVBoxLayout(w);v.setContentsMargins(10,7,10,7);v.setSpacing(3);return w,v
 
 def tag(t,color):
     l=lbl(t);l.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}");return l
@@ -162,6 +162,9 @@ class Watch(QWidget):
             w,v=box();a=lbl(n,"watchNumber");a.setStyleSheet("color:"+color);v.addWidget(a);v.addWidget(lbl(label,"watchMuted"));h.addWidget(w,1)
         self.content.addLayout(h)
         self.section("Open work orders",("+ Add",self.add_company))
+        remote=self.company["sync"].get("github",{})
+        if "issues" in remote.get("sections",{}):
+            self.content.addWidget(lbl("GitHub: "+str(len(remote["sections"]["issues"]))+" recent open issues (separate from local orders)","watchMuted"))
         h=row();h.addWidget(btn("HQ agenda",lambda:open_link(co.HQ+"/issues/186")))
         if not self.company.get("baseline_imported"):h.addWidget(btn("Load starter orders",self.load_baseline))
         h.addStretch();self.content.addLayout(h)
@@ -310,7 +313,7 @@ class Watch(QWidget):
         self.content.addLayout(h)
         self.section("Project status",("+ Project",self.add_project))
         if not self.company.get("baseline_imported"):self.content.addWidget(btn("Load starter agenda",self.load_baseline))
-        self.content.addWidget(lbl("Click or drag a health bar to set your estimate. Edit for stage and status.","watchMuted"))
+        self.content.addWidget(lbl("Drag to update progress • Edit for details • * Suggested stage","watchMuted"))
         for name,p in ps.items():
             c=p["company"];w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1)
             phase=c["watch_stage"];color="#ce3c50" if c["status"]=="Blocked" else "#b87909" if c["status"] in ("Testing","Awaiting approval","On hold") else "#19845e" if phase=="Live" else PROJECT_COLORS.get(c["type"],"#71849c")
@@ -322,7 +325,6 @@ class Watch(QWidget):
             info=lbl(detail+" • "+source,"watchMuted")
             bar=HealthBar(value,color,lambda n,p=p,pct=pct,info=info,detail=detail:self.set_progress(p,n,pct,info,detail),name+" progress");h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
             v.addWidget(info)
-            if c["next"]:v.addWidget(lbl(c["next"],"watchMuted"))
             self.content.addWidget(w)
         snapshot=self.company["sync"].get("github",{})
         builds=snapshot.get("sections",{}).get("builds",[])
