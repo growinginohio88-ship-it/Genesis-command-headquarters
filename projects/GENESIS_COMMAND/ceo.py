@@ -14,6 +14,7 @@ import company as co
 from baseline import import_baseline
 from sync_schedule import Schedule, briefing_due, guard, reserve, set_backoff
 from engine import PHASES, agent_order, secret, write_secret
+from watch_rules import set_stage, STAGE_COLORS, STATUS_COLORS, ORDER_COLORS, RED, ORANGE, YELLOW, GREEN
 from functools import partial
 
 BRIGHT="""
@@ -36,6 +37,8 @@ COLORS={"Code":"#2563ba","Art":"#8546b5","Content":"#087e86","Testing":"#ba750d"
  "Publishing":"#218356","Business":"#546b87","Critical":"#bd3645","High":"#b66b08",
  "Ready":"#526b88","In progress":"#2563ba","Review":"#8546b5","Blocked":"#bd3645","Approved":"#218356",
  "success":"#218356","failure":"#bd3645","in_progress":"#2563ba","queued":"#ba750d","cancelled":"#64748b","Concept":"#64748b","Design":"#8546b5","Prototype":"#087e86","Production":"#2563ba","QA / Polish":"#ba750d","Launch":"#218356"}
+COLORS.update(STAGE_COLORS);COLORS.update(STATUS_COLORS);COLORS.update(ORDER_COLORS)
+COLORS.update({"Critical":RED,"High":ORANGE,"Normal":YELLOW,"Low":GREEN})
 SITES={"ChatGPT":"https://chatgpt.com/","Claude":"https://claude.ai/","Gemini":"https://gemini.google.com/",
 "Grok":"https://grok.com/","Muse":"https://www.meta.ai/"}
 def lbl(t,style=None):
@@ -242,7 +245,7 @@ class CEO(QWidget):
         while d.exec():
             if not all(co.valid_link(x.text().strip()) for x in [gh,drive,build]):
                 QMessageBox.warning(d,"Links","Use HTTPS links only.");continue
-            p["phase"]=phase.currentIndex();p["brief"]=brief.toPlainText()[:4000]
+            set_stage(p,phase.currentText());p["brief"]=brief.toPlainText()[:4000]
             c.update(type=kind.currentText(),status=status.currentText(),lead="" if lead.currentText()=="Unassigned" else lead.currentText(),next=nxt.text(),github=gh.text().strip(),drive=drive.text().strip(),build=build.text().strip())
             self.save();self.host.render();self.refresh();return
     def project_members(self,name):
