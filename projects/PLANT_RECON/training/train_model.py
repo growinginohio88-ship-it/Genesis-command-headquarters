@@ -363,13 +363,65 @@ class GateNet(nn.Module):
         return F.softmax(torch.cat([logits, unknown], dim=1), dim=1)
 
 
-def to_tflite(module, path):
+class _ErfGelu(nn.Module):
+    """Exact GELU, erf from the Abramowitz-Stegun 7.1.26 rational form (max error 1.5e-7) built only
+    from mul/add/div/exp/abs/where, because the converter's own erf lowering emits an op (fma) that its
+    serializer rejects on some toolchain versions."""
+
+    def forward(self, x):
+        z = x * 0.7071067811865476
+        a = torch.abs(z)
+        t = 1.0 / (1.0 + 0.3275911 * a)
+        poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+        e = 1.0 - poly * torch.exp(-a * a)
+        return 0.5 * x * (1.0 + torch.where(z >= 0, e, -e))
+
+
+class _TanhGelu(nn.Module):
+    def forward(self, x):
+        return 0.5 * x * (1.0 + torch.tanh(0.7978845608028654 * (x + 0.044715 * x * x * x)))
+
+
+def _swap_gelu(module, repl):
+    import copy
+    m = copy.deepcopy(module)
+    n = 0
+    for name, child in list(m.named_modules()):
+        for cname, c in list(child.named_children()):
+            if isinstance(c, nn.GELU):
+                setattr(child, cname, repl()); n += 1
+    return m, n
+
+
+EXPORT_VARIANT = {}
+
+
+def to_tflite(module, path, tag="model"):
+    """Convert to LiteRT. Tries the stock graph first; if the converter's serializer rejects it, retries
+    with an explicit GELU so the failure is recoverable. The variant used is recorded in the report and
+    the TFLite-vs-PyTorch parity check below still has to pass on real photos."""
     try:
         import litert_torch as conv
     except ImportError:
         import ai_edge_torch as conv
     sample = (torch.rand(1, embed_shard.SIZE, embed_shard.SIZE, 3),)
-    conv.convert(module.eval(), sample).export(path)
+    attempts = [("stock", lambda: (module, 0)),
+                ("erf-gelu", lambda: _swap_gelu(module, _ErfGelu)),
+                ("tanh-gelu", lambda: _swap_gelu(module, _TanhGelu))]
+    last = None
+    for name, make in attempts:
+        try:
+            m, n = make()
+            if name != "stock" and n == 0:
+                continue
+            conv.convert(m.eval(), sample).export(path)
+            EXPORT_VARIANT[tag] = name
+            print(f"exported {tag} with variant {name}", flush=True)
+            return name
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print(f"export {tag} variant {name} failed: {str(e)[:300]!r}", flush=True)
+    raise RuntimeError(f"all export variants failed for {tag}") from last
 
 
 def quantize_int8(src, dst):
@@ -608,8 +660,8 @@ def main():
             blk.attn.fused_attn = False
     snet, gnet = SpeciesNet(sp_bb, head).eval(), GateNet(gt_bb, gate_head).eval()
     f32_sp, f32_gt = os.path.join(a.out, "species_f32.tflite"), os.path.join(a.out, "gate_f32.tflite")
-    to_tflite(snet, f32_sp)
-    to_tflite(gnet, f32_gt)
+    to_tflite(snet, f32_sp, "species")
+    to_tflite(gnet, f32_gt, "gate")
     sp_path, gt_path = os.path.join(a.out, "species.tflite"), os.path.join(a.out, "gate.tflite")
     quant = "dynamic-range int8 weights, float32 activations"
     try:
@@ -738,6 +790,7 @@ def main():
         p = os.path.join(a.out, name)
         if os.path.exists(p):
             os.remove(p)
+    report["export_variant"] = dict(EXPORT_VARIANT)
     report["artifacts"] = {f: {"bytes": os.path.getsize(os.path.join(a.out, f)), "sha256": sha256(os.path.join(a.out, f))}
                            for f in ("species.tflite", "gate.tflite", "labels.tsv", "model.properties", "geo_prior.bin")
                            if os.path.exists(os.path.join(a.out, f))}
