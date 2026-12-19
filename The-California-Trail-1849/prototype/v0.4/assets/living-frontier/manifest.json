@@ -1,0 +1,572 @@
+{
+  "package_id": "CT-B03-G1",
+  "revision": "1.0-gate-a-complete-masters",
+  "status": "TECHNICALLY_VALIDATED_G1_ART_CANDIDATE_RIGHTS_PENDING",
+  "base_commit": "fd81b665a94e320f7b4b5968338bd822b96c06a3",
+  "reference_sha256": "e4a93e9ee29a61e2ee6a2d6cf47b7406ace705cbc18e0659e477bbb352eb13ad",
+  "delivery_date": "2026-12-19",
+  "assets": [
+    {
+      "relative_path": "runtime/assets/living-frontier/wagon/wagon_shadow.webp",
+      "source_master": "wagon_shadow_master.png",
+      "category": "wagon_team",
+      "asset_id": "wagon_shadow",
+      "rig_or_scene_id": "wagon_standard",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        -5,
+        68,
+        110,
+        32
+      ],
+      "normalized_pivot": [
+        50,
+        50
+      ],
+      "bytes": 85174,
+      "sha256": "55bd310cac32e939dba1a44f93e3a55d1e33d3fe16c82f73f1afc1b49c83a9cc",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 768,
+      "height": 391
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/wagon/axles_chassis_pole.webp",
+      "source_master": "wagon_axles_chassis_pole_master.png",
+      "category": "wagon_team",
+      "asset_id": "wagon_axles_chassis_pole",
+      "rig_or_scene_id": "wagon_standard",
+      "alpha": true,
+      "order": 2,
+      "normalized_box": [
+        0,
+        35,
+        118,
+        55
+      ],
+      "normalized_pivot": [
+        50,
+        80
+      ],
+      "attachment_points": {
+        "oxen_yoke_ring": [
+          96,
+          22
+        ]
+      },
+      "bytes": 47122,
+      "sha256": "6c7f9aef2b2237d0acdbfa357abf63bdfa63cfc894564b95c9d1693db4bb8685",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 768,
+      "height": 471
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/wagon/body_cover.webp",
+      "source_master": "wagon_body_cover_master.png",
+      "category": "wagon_team",
+      "asset_id": "wagon_body_cover",
+      "rig_or_scene_id": "wagon_standard",
+      "alpha": true,
+      "order": 3,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        82
+      ],
+      "normalized_pivot": [
+        50,
+        90
+      ],
+      "bytes": 84498,
+      "sha256": "32eaa7e2c88b11b30e526bc7e5cf807f895fb8d9739923577526ee794fbc278d",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 768,
+      "height": 617
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/wagon/lantern.webp",
+      "source_master": "wagon_lantern_master.png",
+      "category": "wagon_team",
+      "asset_id": "wagon_lantern",
+      "rig_or_scene_id": "wagon_standard",
+      "alpha": true,
+      "order": 4,
+      "normalized_box": [
+        38,
+        42,
+        8,
+        14
+      ],
+      "normalized_pivot": [
+        50,
+        10
+      ],
+      "bytes": 70440,
+      "sha256": "c63697eaecc2286c426f81a08b191be087958d9e72997a0f42402527015fe811",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1; daytime unlit state",
+      "license_or_rights_status": "pending verification",
+      "width": 321,
+      "height": 768
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/wagon/wheel_face.webp",
+      "source_master": "wagon_wheel_face_master.png",
+      "category": "wagon_team",
+      "asset_id": "wagon_wheel_face",
+      "rig_or_scene_id": "wagon_standard",
+      "alpha": true,
+      "order": 5,
+      "normalized_box": [
+        12,
+        48,
+        22,
+        46
+      ],
+      "normalized_pivot": [
+        50,
+        50
+      ],
+      "bytes": 48228,
+      "sha256": "c4c1d0e928521f8404aa99266c1551cd65170e6bc608a905d356b26ee12f055e",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1; square unforeshortened source for projected-wheel",
+      "license_or_rights_status": "pending verification",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/team/oxen/oxen_pair_stride.webp",
+      "source_master": "team_oxen_pair_master.png",
+      "category": "wagon_team",
+      "asset_id": "team_oxen_pair",
+      "rig_or_scene_id": "team_oxen",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "normalized_pivot": [
+        50,
+        90
+      ],
+      "bytes": 83050,
+      "sha256": "e2a857fd7d6326c23837325a364f03a712169b32351504ca0113077b40f98f79",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 768,
+      "height": 614
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/portraits/eli_base.webp",
+      "source_master": "portrait_eli_base_master.jpg",
+      "category": "traveler_portrait",
+      "asset_id": "portrait_eli_base",
+      "character_key": "eli",
+      "alpha": false,
+      "bytes": 10406,
+      "sha256": "1855fa11720d9d41607e249d2f2bbcb87cb473a1322f1ce287d1d079bfe5c30f",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/portraits/eli_exhausted.webp",
+      "source_master": "portrait_eli_exhausted_master.jpg",
+      "category": "traveler_portrait",
+      "asset_id": "portrait_eli_exhausted",
+      "character_key": "eli",
+      "alpha": false,
+      "bytes": 11006,
+      "sha256": "7fb77583f2ef75056aa5dff726f71e36051253e3080286112484ec3adf70d9e5",
+      "provenance": "AI-generated master derived from portrait_eli_base_master.jpg (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/portraits/rose_base.webp",
+      "source_master": "portrait_rose_base_master.jpg",
+      "category": "traveler_portrait",
+      "asset_id": "portrait_rose_base",
+      "character_key": "rose",
+      "alpha": false,
+      "bytes": 11348,
+      "sha256": "ef8fd2e6a83a020e9d2f9ae6a4d357c1f923150a38a91ecd579dfa8c92114625",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/portraits/rose_exhausted.webp",
+      "source_master": "portrait_rose_exhausted_master.jpg",
+      "category": "traveler_portrait",
+      "asset_id": "portrait_rose_exhausted",
+      "character_key": "rose",
+      "alpha": false,
+      "bytes": 11866,
+      "sha256": "e0cd40aeda9ae63811ec50f0aa18638f50eeec2546c359e7ada1808439725641",
+      "provenance": "AI-generated master derived from portrait_rose_base_master.jpg (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 256,
+      "height": 256
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/walkers/eli_stride.webp",
+      "source_master": "walker_eli_stride_master.png",
+      "category": "traveler_portrait",
+      "asset_id": "walker_eli_stride",
+      "rig_or_scene_id": "walker_eli",
+      "character_key": "eli",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "normalized_pivot": [
+        50,
+        92
+      ],
+      "bytes": 29612,
+      "sha256": "bc06c1bf7d0f7afd7b8ed3b7382d5bbf98fb07fa715a551be0623a94e388f0f1",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 228,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/walkers/eli_idle.webp",
+      "source_master": "walker_eli_idle_master.png",
+      "category": "traveler_portrait",
+      "asset_id": "walker_eli_idle",
+      "rig_or_scene_id": "walker_eli",
+      "character_key": "eli",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "normalized_pivot": [
+        50,
+        92
+      ],
+      "bytes": 26148,
+      "sha256": "3d58058b55efbe527215dccebd8f0bb9e329d3080745c0d671efec04c791174d",
+      "provenance": "AI-generated master derived from walker_eli_stride_master.png (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 169,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/walkers/rose_stride.webp",
+      "source_master": "walker_rose_stride_master.png",
+      "category": "traveler_portrait",
+      "asset_id": "walker_rose_stride",
+      "rig_or_scene_id": "walker_rose",
+      "character_key": "rose",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "normalized_pivot": [
+        50,
+        92
+      ],
+      "bytes": 31696,
+      "sha256": "e4981d3538425df8dffa60a525a9ebe6bb8a1048d98d9599720a9a273a7e4189",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 241,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/walkers/rose_idle.webp",
+      "source_master": "walker_rose_idle_master.png",
+      "category": "traveler_portrait",
+      "asset_id": "walker_rose_idle",
+      "rig_or_scene_id": "walker_rose",
+      "character_key": "rose",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "normalized_pivot": [
+        50,
+        92
+      ],
+      "bytes": 28746,
+      "sha256": "33675b5bef23e4d217021a23252d5966e3c9522014cbe1c496718ffdf9bc5adf",
+      "provenance": "AI-generated master derived from walker_rose_stride_master.png (Gemini, 2026-12-19), CT-B03-B Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 180,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/bigblue/sky_horizon.webp",
+      "source_master": "bigblue_sky_horizon_master.jpg",
+      "category": "environment",
+      "asset_id": "bigblue_sky_horizon",
+      "rig_or_scene_id": "bigblue",
+      "alpha": false,
+      "order": 0,
+      "normalized_box": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "bytes": 84476,
+      "sha256": "77565377428355409994138ce6a9ab2cec438b7b749abf7fd53d3f7034665bfa",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B04-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/bigblue/midground_trail.webp",
+      "source_master": "bigblue_midground_trail_master.png",
+      "category": "environment",
+      "asset_id": "bigblue_midground_trail",
+      "rig_or_scene_id": "bigblue",
+      "alpha": true,
+      "order": 1,
+      "normalized_box": [
+        -5,
+        0,
+        110,
+        100
+      ],
+      "bytes": 207876,
+      "sha256": "a83b2d197de09ef6348d2048d710fec19080c3f448abba9cc07d88c8c274af25",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B04-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/bigblue/foreground_grass.webp",
+      "source_master": "bigblue_foreground_grass_master.png",
+      "category": "environment",
+      "asset_id": "bigblue_foreground_grass",
+      "rig_or_scene_id": "bigblue",
+      "alpha": true,
+      "order": 0,
+      "normalized_box": [
+        0,
+        74,
+        100,
+        26
+      ],
+      "bytes": 134958,
+      "sha256": "ab368a0e8c104291ef8acba810ebeb29052077949dbfc971d4a933473b174ca2",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B04-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/bigblue/fx_dust_cloud.webp",
+      "source_master": "fx_dust_cloud_master.png",
+      "category": "environment",
+      "asset_id": "fx_dust_cloud",
+      "rig_or_scene_id": "bigblue",
+      "alpha": true,
+      "order": 1,
+      "bytes": 250696,
+      "sha256": "17e55907913b7ff9d7108dfcae08be4550caa94995e587ee809f4897d48a016d",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B04-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/header_panel_blank.webp",
+      "source_master": "ui_header_panel_blank_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_header_panel_blank",
+      "alpha": true,
+      "bytes": 7192,
+      "sha256": "83c728f9b861ce652c5c2e5cc0ba83f9a64c025bdfeefb3284d236d6afd62aab",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 106
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/wheel_ornament.webp",
+      "source_master": "ui_wheel_ornament_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_wheel_ornament",
+      "alpha": true,
+      "bytes": 72028,
+      "sha256": "78ae25b9ae7e4bce43f4f0decf554867c8233bffa7af58bc814ef1ff5a361f91",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/parchment_notice_panel.webp",
+      "source_master": "ui_parchment_notice_panel_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_parchment_notice_panel",
+      "alpha": true,
+      "bytes": 10588,
+      "sha256": "a646004ad7cb9d982f46d0bacc5d1cf4824df775e03fbf4adce33763827abf13",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 325
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/button_normal.webp",
+      "source_master": "ui_button_normal_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_button_normal",
+      "alpha": true,
+      "bytes": 18726,
+      "sha256": "927595b5f31b4c3b586d9776e3703fe98ce50fec386e61e32ba1d849352a283e",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 278
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/button_pressed.webp",
+      "source_master": "ui_button_pressed_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_button_pressed",
+      "alpha": true,
+      "bytes": 16834,
+      "sha256": "f61afafaf50206425f5731a2df9f308dabd9aa3f335bda727739cebbd356b796",
+      "provenance": "AI-generated master derived from ui_button_normal_master.png (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 279
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/route_sign_post_blank.webp",
+      "source_master": "ui_route_sign_post_blank_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_route_sign_post_blank",
+      "alpha": true,
+      "bytes": 23412,
+      "sha256": "b781b6c90a59279ed2ede2fcf185c7968804ca20c17b2527ed4eafcc4a81e6d4",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 323,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/wagon_gauge_shell.webp",
+      "source_master": "ui_wagon_gauge_shell_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_wagon_gauge_shell",
+      "alpha": true,
+      "bytes": 13962,
+      "sha256": "517e9031d51ceb25a780ec4e6381c33c72d700ed9f4f8a5d56da7592fa2a89ca",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 93,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/gauge_fill_segments.webp",
+      "source_master": "ui_gauge_fill_segments_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_gauge_fill_segments",
+      "alpha": true,
+      "bytes": 5498,
+      "sha256": "7ebdaf589eb63eecb557df9f49c87b19961e3c1ef4fb59f453662fc7c2eee3cb",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 52,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/portrait_frame_blank.webp",
+      "source_master": "ui_portrait_frame_blank_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_portrait_frame_blank",
+      "alpha": true,
+      "bytes": 22840,
+      "sha256": "c84354d5e7ea721fceddff778839e18f56abaf3f3f57bb2358c671442b457fdd",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 512
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/party_strip_bar.webp",
+      "source_master": "ui_party_strip_bar_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_party_strip_bar",
+      "alpha": true,
+      "bytes": 7380,
+      "sha256": "dcf7d520eed317b26769e166a5e50a2420994249fada1f3fff8d24aefa15d1ba",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 106
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/icon_map.webp",
+      "source_master": "ui_icon_map_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_icon_map",
+      "alpha": true,
+      "bytes": 46834,
+      "sha256": "875758a7af85e6e107406c2dccc461768c359a76169e4b041da24631e3430bc0",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 489
+    },
+    {
+      "relative_path": "runtime/assets/living-frontier/ui/icon_satchel.webp",
+      "source_master": "ui_icon_satchel_master.png",
+      "category": "ui_font",
+      "asset_id": "ui_icon_satchel",
+      "alpha": true,
+      "bytes": 60466,
+      "sha256": "7145b6f3a936d63bb363b884ab432e19d1d8edefd06833dd1750bc01bcdf9ee9",
+      "provenance": "AI-generated master (Gemini, 2026-12-19), CT-B05-A Rev 1.1",
+      "license_or_rights_status": "pending verification",
+      "width": 512,
+      "height": 467
+    }
+  ],
+  "total_runtime_bytes": 1563106,
+  "rights_review": "unverified",
+  "limitations": [
+    "All 30 Gate A master PNG/JPG sources are uploaded individually to Drive; run build_gate_a_runtime_pack.py locally to export WebP runtime files, measure exact bytes/SHA-256 hashes, and run prepare_art_pack.py validate --golden.",
+    "Gate B assets (remaining 17 adult appearances, child portrait, mules, reinforced/worn wagon overlays, and remaining 8 route environments) are held pending CEO review of the working Gate A Golden Scene per Section 3."
+  ],
+  "integration_notes": [
+    "Converted from Gemini masters; foreground treated as full-canvas overlay rather than false seamless tile.",
+    "Single stride/idle masters are not a complete walk cycle. No invented multi-frame gait.",
+    "No new mule or damaged wagon variants delivered; preserve legacy fallback.",
+    "Golden Scene activation scoped to bigblue; revised provisional wagon anchor boxes; idle character pose used when stopped, stride stance when moving. Actual pose sequences not delivered."
+  ]
+}
