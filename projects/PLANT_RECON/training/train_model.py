@@ -673,38 +673,70 @@ def main():
         quant = "float32"
 
     # ---- parity on re-downloaded held-out photos (same preprocessing as training)
-    lite_sp, lite_gt = Lite(sp_path), Lite(gt_path)
     rng = np.random.default_rng(11)
     pick_rows = rng.choice(te_idx, size=min(a.parity_images, len(te_idx)), replace=False)
-    agree = agree_g = n_par = correct_lite = correct_torch = n_tgt = 0
-    max_diff = 0.0
-    lat = []
+    pairs = []
     for k in pick_rows:
         r = images[idx[k]]
         im = embed_shard.fetch(r["photo_id"], r["ext"])
-        if im is None:
+        if im is not None:
+            pairs.append((k, r, im))
+    n_par = len(pairs)
+    torch_sp, torch_gt = [], []
+    with torch.no_grad():
+        for _, _, im in pairs:
+            x = torch.from_numpy((im.astype(np.float32) / 255.0)[None])
+            torch_sp.append(snet(x).numpy()[0]); torch_gt.append(gnet(x).numpy()[0])
+
+    def run_parity(path, refs):
+        lite = Lite(path)
+        agree = 0; max_diff = 0.0; lat = []; outs = []
+        for (k, r, im), ref in zip(pairs, refs):
+            x = (im.astype(np.float32) / 255.0)[None]
+            t0 = time.time(); o = lite(x)[0]; lat.append((time.time() - t0) * 1000)
+            outs.append(o)
+            agree += int(ref.argmax() == o.argmax())
+            max_diff = max(max_diff, float(np.abs(ref - o).max()))
+        return {"top1_agreement": agree / max(1, len(pairs)), "max_abs_prob_diff": max_diff,
+                "median_ms_ci_cpu": float(np.median(lat)) if lat else None}, outs
+
+    variants = {}
+    chosen = {}
+    for tag, q, f32, refs in (("species", sp_path, f32_sp, torch_sp), ("gate", gt_path, f32_gt, torch_gt)):
+        res_q, outs_q = run_parity(q, refs) if os.path.exists(q) and q != f32 else (None, None)
+        variants[tag] = {"int8": res_q}
+        if res_q is not None and res_q["top1_agreement"] >= 0.97:
+            chosen[tag] = (q, "int8", outs_q, res_q)
             continue
-        x = (im.astype(np.float32) / 255.0)[None]
-        with torch.no_grad():
-            pt = snet(torch.from_numpy(x)).numpy()[0]
-            gt_t = gnet(torch.from_numpy(x)).numpy()[0]
-        t0 = time.time()
-        pl = lite_sp(x)[0]
-        lat.append((time.time() - t0) * 1000)
-        gl = lite_gt(x)[0]
-        n_par += 1
-        agree += int(pt.argmax() == pl.argmax())
-        agree_g += int(gt_t.argmax() == gl.argmax())
-        max_diff = max(max_diff, float(np.abs(pt - pl).max()))
+        if not os.path.exists(f32):
+            raise SystemExit(f"{tag}: quantized model failed parity and no float32 model exists")
+        res_f, outs_f = run_parity(f32, refs)
+        variants[tag]["float32"] = res_f
+        print(f"{tag}: int8 parity {res_q} -> falling back to float32 {res_f}", flush=True)
+        if res_f["top1_agreement"] < 0.97:
+            report["tflite_parity"] = {"images": n_par, "variants": variants}
+            raise SystemExit(f"TFLite parity check failed for {tag} (float32 too): {variants[tag]}")
+        os.replace(f32, q)  # ship the float32 file under the same name
+        chosen[tag] = (q, "float32", outs_f, res_f)
+    report["export_precision"] = {t: chosen[t][1] for t in chosen}
+    prec = report["export_precision"]
+    quant = "; ".join(f"{t}: " + ("dynamic-range int8 weights, float32 activations" if prec[t] == "int8" else "float32") for t in ("species", "gate"))
+    pl_all, gl_all = chosen["species"][2], chosen["gate"][2]
+    correct_lite = correct_torch = n_tgt = 0
+    for (k, r, im), pt, pl in zip(pairs, torch_sp, pl_all):
         if r["role"] == "target":
             n_tgt += 1
             correct_lite += int(pl[:n].argmax() == y[k])
             correct_torch += int(pt[:n].argmax() == y[k])
     parity = {
-        "images": n_par, "species_top1_agreement": agree / max(1, n_par), "gate_top1_agreement": agree_g / max(1, n_par),
-        "max_abs_prob_diff": max_diff, "target_images": n_tgt,
+        "images": n_par, "species_top1_agreement": chosen["species"][3]["top1_agreement"],
+        "gate_top1_agreement": chosen["gate"][3]["top1_agreement"],
+        "max_abs_prob_diff": chosen["species"][3]["max_abs_prob_diff"],
+        "gate_max_abs_prob_diff": chosen["gate"][3]["max_abs_prob_diff"],
+        "target_images": n_tgt,
         "tflite_top1": correct_lite / max(1, n_tgt), "torch_top1_same_images": correct_torch / max(1, n_tgt),
-        "tflite_ms_median_ci_cpu": float(np.median(lat)) if lat else None,
+        "tflite_ms_median_ci_cpu": chosen["species"][3]["median_ms_ci_cpu"],
+        "variants": variants,
     }
     report["tflite_parity"] = parity
     print("parity", parity, flush=True)
