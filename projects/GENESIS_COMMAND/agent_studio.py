@@ -260,6 +260,9 @@ class Main(QMainWindow):
             if visible:self.show()
         self.views.setCurrentWidget(self.ceo)
         self.setWindowTitle("Genesis Command  •  "+VERSION);self.setMinimumSize(900,620);self.resize(1320,850)
+        screen=self.screen() or QApplication.primaryScreen()
+        if screen:
+            rect=screen.availableGeometry();self.resize(min(1320,max(900,rect.width()-40)),min(850,max(620,rect.height()-40)));self.move(rect.center()-self.rect().center())
         if page:self.ceo.go(page)
         else:self.ceo.refresh()
         self.persist()
@@ -482,9 +485,16 @@ def main():
         from engine import defaults
         with TemporaryDirectory() as d:
             win=Main(defaults(),Path(d)/"test.json")
-            win.show_watch()
+            win.ceo.company["auto_sync"]=False
+            win.show_watch();win.show();app.processEvents()
+            assert win.width()<=540, "Watch must open at compact desktop width"
             assert win.widget_mode and win.views.currentWidget() is win.watch
-            for tab in ("Projects","Team","Today"):win.watch.change_tab(tab)
+            from company import new_task
+            personal=new_task("Personal","Smoke task","Business")
+            win.watch.data["personal"].append(personal)
+            win.watch.complete(personal,True,True)
+            assert personal["status"]=="Approved"
+            for tab in ("Projects","Team","Today"):win.watch.change_tab(tab);app.processEvents()
             win.show_hq("Dashboard")
             assert not win.widget_mode
             assert win.ceo.page=="Dashboard"
