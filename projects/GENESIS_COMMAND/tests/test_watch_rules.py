@@ -19,6 +19,8 @@ class WatchRulesTests(unittest.TestCase):
         validate_state(s);self.assertEqual(p["phase"],3)
     def test_colors(self):
         self.assertEqual([percent_color(n) for n in (0,24,25,49,50,74,75,100)],[RED,RED,ORANGE,ORANGE,YELLOW,YELLOW,GREEN,GREEN])
+        self.assertEqual([usage_color(n) for n in (0,24,25,49,50,74,75,100)],[GREEN,GREEN,YELLOW,YELLOW,ORANGE,ORANGE,RED,RED])
+        self.assertEqual(usage_color(None),NEUTRAL)
         self.assertEqual(ORDER_COLORS["Approved"],GREEN)
         self.assertEqual(ORDER_COLORS["Blocked"],RED)
     def test_team_lifecycle(self):
