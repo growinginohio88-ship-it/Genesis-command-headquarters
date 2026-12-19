@@ -24,8 +24,8 @@ jobs:
       - run: node The-California-Trail-1849/prototype/v0.4/balance-audit.cjs
       - run: node The-California-Trail-1849/prototype/v0.4/asset-check.cjs
   android-debug:
-    # APK compilation requires an explicit manual workflow dispatch.
-    if: github.event_name == 'workflow_dispatch'
+    # CEO explicitly authorized this isolated internal P06 build branch. Main remains manual-only.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/california-trail/p06-internal-build')
     needs: engine-test
     runs-on: ubuntu-latest
     timeout-minutes: 15
