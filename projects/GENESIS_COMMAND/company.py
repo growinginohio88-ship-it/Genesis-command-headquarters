@@ -111,3 +111,21 @@ def handoff(task,project):
      "## Scope / notes",task["notes"] or "Confirm scope with CEO.","## Project context",project.get("brief",""),
      "Next gate: "+c["next"],"Source: "+c["github"],"Drive: "+c["drive"],
      "## Delivery requirements","Preserve approved layout and assets. Report exact changes, tests, evidence and remaining blockers. Do not claim completion without evidence. CEO approval is required before release."])
+
+def import_drive_links(state, payload):
+    """Import only known project folder URLs. Never import credentials or overwrite existing links."""
+    if not isinstance(payload,dict) or payload.get("schema")!=1 or not isinstance(payload.get("folders"),dict):
+        raise ValueError("Invalid Genesis Drive links file.")
+    root=payload.get("root","")
+    clean_root="https://drive.google.com/drive/folders/"+folder_id(root) if root else ""
+    clean={}
+    for name,url in payload["folders"].items():
+        if name in state["projects"]:
+            clean[name]="https://drive.google.com/drive/folders/"+folder_id(url)
+    company=setup(state)
+    if clean_root and not company["drive_root"]:company["drive_root"]=clean_root
+    count=0
+    for name,url in clean.items():
+        c=state["projects"][name]["company"]
+        if not c["drive"]:c["drive"]=url;count+=1
+    return count
