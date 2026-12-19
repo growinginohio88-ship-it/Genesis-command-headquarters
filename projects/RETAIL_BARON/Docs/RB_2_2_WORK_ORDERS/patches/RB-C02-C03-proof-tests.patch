@@ -1,0 +1,123 @@
+diff --git a/Assets/_Project/Tests/PlayMode/ProofCaptureTests.cs b/Assets/_Project/Tests/PlayMode/ProofCaptureTests.cs
+index b2974c7..954e096 100644
+--- a/Assets/_Project/Tests/PlayMode/ProofCaptureTests.cs
++++ b/Assets/_Project/Tests/PlayMode/ProofCaptureTests.cs
+@@ -48,13 +48,17 @@ namespace RetailBaron.Tests.PlayMode
+             _juice = UnityEngine.Object.FindFirstObjectByType<JuiceDirector>();
+             Assert.IsNotNull(_loop, "GameLoop not found");
+             Assert.IsNotNull(_view, "StoreView not found");
+-            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+-            if (canvas != null && _view.cam != null)
+-            {
+-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+-                canvas.worldCamera = _view.cam;
+-                canvas.planeDistance = 2; // in FRONT of the store, or the 3D scene occludes card middles
+-            }
++            var canvas = _hud.GetComponentInChildren<Canvas>(true);
++            Assert.IsNotNull(canvas, "runtime HUD canvas missing");
++            Assert.IsNotNull(_view.cam, "store camera missing");
++            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode,
++                "the production HUD must render independently of scene depth");
++            // RenderTexture proof only: the runtime uses Overlay. Put the converted
++            // canvas just past the camera's near clip plane so close-up world sprites
++            // cannot sit between the proof HUD and camera as they did at distance 2.
++            canvas.renderMode = RenderMode.ScreenSpaceCamera;
++            canvas.worldCamera = _view.cam;
++            canvas.planeDistance = _view.cam.nearClipPlane + 0.01f;
+ 
+             _startCardGo = GameObject.Find("StartCard");
+             _loop.ResetGame();
+diff --git a/Assets/_Project/Tests/PlayMode/Proto21CaptureTests.cs b/Assets/_Project/Tests/PlayMode/Proto21CaptureTests.cs
+index 98096ae..52a7de9 100644
+--- a/Assets/_Project/Tests/PlayMode/Proto21CaptureTests.cs
++++ b/Assets/_Project/Tests/PlayMode/Proto21CaptureTests.cs
+@@ -42,13 +42,17 @@ namespace RetailBaron.Tests.PlayMode
+             _view = UnityEngine.Object.FindFirstObjectByType<StoreView>();
+             _hud = UnityEngine.Object.FindFirstObjectByType<GameHud>();
+             Assert.IsNotNull(_loop); Assert.IsNotNull(_view); Assert.IsNotNull(_hud);
+-            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+-            if (canvas != null && _view.cam != null)
+-            {
+-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+-                canvas.worldCamera = _view.cam;
+-                canvas.planeDistance = 2;
+-            }
++            var canvas = _hud.GetComponentInChildren<Canvas>(true);
++            Assert.IsNotNull(canvas, "runtime HUD canvas missing");
++            Assert.IsNotNull(_view.cam, "store camera missing");
++            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode,
++                "the production HUD must render independently of scene depth");
++            // RenderTexture proof only: the runtime uses Overlay. Put the converted
++            // canvas just past the camera's near clip plane so close-up world sprites
++            // cannot sit between the proof HUD and camera as they did at distance 2.
++            canvas.renderMode = RenderMode.ScreenSpaceCamera;
++            canvas.worldCamera = _view.cam;
++            canvas.planeDistance = _view.cam.nearClipPlane + 0.01f;
+         }
+ 
+         [UnityTest]
+@@ -103,6 +107,7 @@ namespace RetailBaron.Tests.PlayMode
+             Assert.AreEqual(0, Sim.Shelves.Count, "2.1 new game starts blank");
+             _hud.EnterLayout();
+             yield return new WaitForSecondsRealtime(0.8f);
++            AssertSetupHud("Place a fixture in Build");
+             yield return SnapFrozen("p21_setup_tray", 810, 1440);
+ 
+             Sim.Cash = 5000;
+@@ -111,6 +116,7 @@ namespace RetailBaron.Tests.PlayMode
+             BuyAssign(FixtureKind.Freezer, "icecream");
+             Assert.IsTrue(Sim.QuickLayout(), "starter fixtures should find legal spots");
+             yield return new WaitForSecondsRealtime(0.8f);
++            AssertSetupHud("Restock your goods");
+             yield return SnapFrozen("p21_setup_goods", 810, 1440);
+             foreach (var sh in Sim.Shelves) if (sh.Placed) Sim.RestockShelf(sh);
+             Assert.IsTrue(Sim.TryOpenStore(), "setup complete: the store opens");
+@@ -287,6 +293,19 @@ namespace RetailBaron.Tests.PlayMode
+             Time.timeScale = prevTime;
+         }
+ 
++        // C03 proof regression: the HUD and the actual setup state must agree.
++        void AssertSetupHud(string expected)
++        {
++            var flags = BindingFlags.NonPublic | BindingFlags.Instance;
++            var goal = typeof(GameHud).GetField("_goalText", flags).GetValue(_hud) as Text;
++            var status = typeof(GameHud).GetField("_bnText", flags).GetValue(_hud) as Text;
++            var reward = typeof(GameHud).GetField("_goalReward", flags).GetValue(_hud) as Text;
++            Assert.IsNotNull(goal); Assert.IsNotNull(status); Assert.IsNotNull(reward);
++            Assert.AreEqual(expected, goal.text, "closed store shows the next setup action");
++            Assert.AreEqual("Store closed", status.text, "no trading advice before opening");
++            Assert.AreEqual("", reward.text, "setup is not a paid mission");
++        }
++
+         void Snap(string name, int W, int H)
+         {
+             var cam = _view != null ? _view.cam : Camera.main;
+diff --git a/Assets/_Project/Tests/PlayMode/Proto2CaptureTests.cs b/Assets/_Project/Tests/PlayMode/Proto2CaptureTests.cs
+index ee748a8..2c26250 100644
+--- a/Assets/_Project/Tests/PlayMode/Proto2CaptureTests.cs
++++ b/Assets/_Project/Tests/PlayMode/Proto2CaptureTests.cs
+@@ -49,13 +49,17 @@ namespace RetailBaron.Tests.PlayMode
+             _juice = UnityEngine.Object.FindFirstObjectByType<JuiceDirector>();
+             Assert.IsNotNull(_loop, "GameLoop not found");
+             Assert.IsNotNull(_view, "StoreView not found");
+-            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+-            if (canvas != null && _view.cam != null)
+-            {
+-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+-                canvas.worldCamera = _view.cam;
+-                canvas.planeDistance = 2;
+-            }
++            var canvas = _hud.GetComponentInChildren<Canvas>(true);
++            Assert.IsNotNull(canvas, "runtime HUD canvas missing");
++            Assert.IsNotNull(_view.cam, "store camera missing");
++            Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode,
++                "the production HUD must render independently of scene depth");
++            // RenderTexture proof only: the runtime uses Overlay. Put the converted
++            // canvas just past the camera's near clip plane so close-up world sprites
++            // cannot sit between the proof HUD and camera as they did at distance 2.
++            canvas.renderMode = RenderMode.ScreenSpaceCamera;
++            canvas.worldCamera = _view.cam;
++            canvas.planeDistance = _view.cam.nearClipPlane + 0.01f;
+ 
+             _startCardGo = GameObject.Find("StartCard");
+             _loop.ResetGame();
