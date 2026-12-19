@@ -208,5 +208,5 @@ render=function(){const app=$('app'),before=app.querySelector?.('.frontierTravel
 if(document.addEventListener){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cinematic){e.preventDefault();closeCinematic()}});document.addEventListener('click',e=>{const button=e.target?.closest?.('button');if(button&&!button.disabled)sound('ui')})}
 
 render();
-if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();if(S&&!readOnly&&S.slot===slot&&!['title','setup','archives','about'].includes(screen))save();render();pauseAudio()}else{resumeAudio();syncAudio()}});
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendGame();else resumeGame()});
 </script></body></html>
