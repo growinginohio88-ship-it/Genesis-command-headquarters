@@ -1,0 +1,280 @@
+diff --git a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+index 774e863..615f7fd 100644
+--- a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
++++ b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+@@ -4,6 +4,7 @@ using System.Linq;
+ 
+ namespace RetailBaron.Simulation
+ {
++    public enum SandboxSetupStep { PlaceFixture, ChooseGoods, Restock, OpenStore, Complete }
+     /// <summary>
+     /// The whole store game as plain C#: money, stock, shoppers, staff, goals, rush hours, rivals.
+     /// No UnityEngine references, so it can be unit-tested and fast-forwarded.
+@@ -200,6 +201,7 @@ namespace RetailBaron.Simulation
+         {
+             var s = new StoreSimulation(e, rng);
+             s.SetupDone = false;
++            s.StoreOpen = false;
+             return s;
+         }
+ 
+@@ -207,6 +209,35 @@ namespace RetailBaron.Simulation
+         /// saves default to true (grandfathered — nobody re-runs the setup).</summary>
+         public bool SetupDone = true;
+ 
++        // Derive the visible next action from actual state, not tutorial timing.
++        // Extra fixtures waiting in the tray still have to be placed before opening.
++        public SandboxSetupStep SetupStep
++        {
++            get
++            {
++                if (SetupDone) return SandboxSetupStep.Complete;
++                if (Shelves.Count == 0 || Shelves.Exists(sh => !sh.Placed)) return SandboxSetupStep.PlaceFixture;
++                if (!Shelves.Exists(sh => sh.Placed && sh.Assigned)) return SandboxSetupStep.ChooseGoods;
++                if (!Shelves.Exists(sh => sh.Placed && sh.Assigned && sh.Stock > 0)) return SandboxSetupStep.Restock;
++                return SandboxSetupStep.OpenStore;
++            }
++        }
++
++        public string SetupInstruction
++        {
++            get
++            {
++                switch (SetupStep)
++                {
++                    case SandboxSetupStep.PlaceFixture: return "Place a fixture in Build";
++                    case SandboxSetupStep.ChooseGoods: return "Tap a fixture. Choose goods";
++                    case SandboxSetupStep.Restock: return "Restock your goods";
++                    case SandboxSetupStep.OpenStore: return "Open your store from Build";
++                    default: return "Store setup complete";
++                }
++            }
++        }
++
+         /// <summary>The pre-2.1 start (two stocked produce shelves, doors open), kept for
+         /// the legacy test suites and tooling that exercise mid-game systems rather than
+         /// the new sandbox opening. The shipped game uses NewGame.</summary>
+@@ -677,9 +708,7 @@ namespace RetailBaron.Simulation
+             {
+                 // Guided sandbox setup (2.1): at least one fixture placed, stocked with
+                 // goods the player chose, before the doors open the first time.
+-                if (!Shelves.Any(s => s.Placed)) return "Place a fixture from the Build tray to begin.";
+-                if (!Shelves.Any(s => s.Placed && s.Assigned)) return "Tap a placed fixture and choose what it stocks.";
+-                if (!Shelves.Any(s => s.Placed && s.Assigned && s.Stock > 0)) return "Restock a stocked fixture so the first customers find full shelves.";
++                if (SetupStep != SandboxSetupStep.OpenStore) return SetupInstruction + ".";
+             }
+             return ValidateLayout();
+         }
+diff --git a/Assets/_Project/Scripts/UI/GameHud.cs b/Assets/_Project/Scripts/UI/GameHud.cs
+index 68d1306..09ae555 100644
+--- a/Assets/_Project/Scripts/UI/GameHud.cs
++++ b/Assets/_Project/Scripts/UI/GameHud.cs
+@@ -728,6 +728,9 @@ namespace RetailBaron.UI
+             var intro = Card(120);
+             var line = UiKit.Label("Line", intro, "Goals pay cash rewards and unlock the store's growth — they're your roadmap.", 30, Palette.InkNavySoft);
+             line.rectTransform.Stretch(28, 28, 10, 10);
++            _sheetRefresh.Add(() => line.text = s.SetupDone
++                ? "Goals pay cash rewards and unlock store growth."
++                : s.SetupInstruction + ". Goals start after opening.");
+             for (int i = 0; i < s.E.goals.Count; i++)
+             {
+                 var g = s.E.goals[i];
+@@ -739,7 +742,7 @@ namespace RetailBaron.UI
+                 reward.rectTransform.Anchor(new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(160, 60));
+                 _sheetRefresh.Add(() =>
+                 {
+-                    bool done = idx < s.GoalIdx, current = idx == s.GoalIdx;
++                    bool done = idx < s.GoalIdx, current = s.SetupDone && idx == s.GoalIdx;
+                     label.text = (done ? "Done — " : current ? "Now — " : "") + g.text;
+                     label.color = done ? Palette.InkNavySoft : Palette.InkNavy;
+                     reward.gameObject.SetActive(!done);
+@@ -992,7 +995,13 @@ namespace RetailBaron.UI
+             _repFill.color = s.Rep >= 60 ? Palette.Gold : s.Rep >= 30 ? Palette.Brass : Palette.BaronRedBright;
+             _tierName.text = s.TierDef.name + (s.Franchises > 0 ? $"  ·  Franchise #{s.Franchises}" : "");
+ 
+-            if (s.AllGoalsDone)
++            if (!s.SetupDone)
++            {
++                _goalText.text = s.SetupInstruction;
++                _goalReward.text = "";
++                _goalFill.fillAmount = (int)s.SetupStep / (float)SandboxSetupStep.Complete;
++            }
++            else if (s.AllGoalsDone)
+             {
+                 _goalText.text = s.CanFranchise ? "Every goal done! Open a franchise to start again richer." : "Every goal done! Expand to the top tier to franchise.";
+                 _goalReward.text = "";
+@@ -1047,29 +1056,48 @@ namespace RetailBaron.UI
+ 
+             // Bottleneck line (WO2-3): re-evaluate twice a second, change text only after
+             // the new state holds 3 s, so the line never flickers.
+-            _bnEvalT -= dt;
+-            if (_bnEvalT <= 0)
++            if (!s.StoreOpen)
+             {
+-                _bnEvalT = 0.5f;
+-                var bn = Bottleneck.Evaluate(s);
+-                if (bn.Label != _bnCandidate) { _bnCandidate = bn.Label; _bnCandidateT = 0; }
+-                if (_bnShown == "") { _bnShown = bn.Label; _bnText.text = bn.Label; _bnBg.color = bn.Ok ? Palette.Maroon.WithA(0.96f) : Palette.InkNavy.WithA(0.9f); _bnText.color = bn.Ok ? Palette.Cream : Palette.Gold; }
++                // Closed stores have no trading bottleneck yet. Re-evaluate immediately on reopening.
++                _bnEvalT = 0;
++                _bnCandidateT = 0;
++                _bnShown = _bnCandidate = "";
++                _bnText.text = "Store closed";
++                _bnBg.color = Palette.InkNavy.WithA(0.9f);
++                _bnText.color = Palette.Gold;
+             }
+-            if (_bnCandidate != _bnShown)
++            else
+             {
+-                _bnCandidateT += dt;
+-                if (_bnCandidateT >= 3f)
++                _bnEvalT -= dt;
++                if (_bnEvalT <= 0)
+                 {
+-                    _bnShown = _bnCandidate;
++                    _bnEvalT = 0.5f;
+                     var bn = Bottleneck.Evaluate(s);
+-                    _bnText.text = bn.Label;
+-                    _bnBg.color = bn.Ok ? Palette.Maroon.WithA(0.96f) : Palette.InkNavy.WithA(0.9f);
+-                    _bnText.color = bn.Ok ? Palette.Cream : Palette.Gold;
++                    if (bn.Label != _bnCandidate) { _bnCandidate = bn.Label; _bnCandidateT = 0; }
++                    if (_bnShown == "") { _bnShown = bn.Label; _bnText.text = bn.Label; _bnBg.color = bn.Ok ? Palette.Maroon.WithA(0.96f) : Palette.InkNavy.WithA(0.9f); _bnText.color = bn.Ok ? Palette.Cream : Palette.Gold; }
++                }
++                if (_bnCandidate != _bnShown)
++                {
++                    _bnCandidateT += dt;
++                    if (_bnCandidateT >= 3f)
++                    {
++                        _bnShown = _bnCandidate;
++                        var bn = Bottleneck.Evaluate(s);
++                        _bnText.text = bn.Label;
++                        _bnBg.color = bn.Ok ? Palette.Maroon.WithA(0.96f) : Palette.InkNavy.WithA(0.9f);
++                        _bnText.color = bn.Ok ? Palette.Cream : Palette.Gold;
++                    }
+                 }
+-            }
+ 
+-            // FTUE (WO2-3): tracker advances on sim state; the card hides while a modal or sheet is up.
+-            if (_ftue != null)
++            }
++            // The 2.1 setup checklist replaces the old two-starter-shelf coach until first opening.
++            // Afterwards retain the existing scan/restock/grow/cashier coaching and saved progress.
++            if (!s.SetupDone)
++            {
++                _ftueRoot.gameObject.SetActive(false);
++                _ftueShown = FtueCard.None;
++            }
++            else if (_ftue != null)
+             {
+                 _ftue.Tick();
+                 if (_ftue.JustCompleted) Toast(FtueTracker.OutroToast, Palette.Go);
+diff --git a/Assets/_Project/Scripts/UI/GameHudProto21.cs b/Assets/_Project/Scripts/UI/GameHudProto21.cs
+index 743d9a4..08c2336 100644
+--- a/Assets/_Project/Scripts/UI/GameHudProto21.cs
++++ b/Assets/_Project/Scripts/UI/GameHudProto21.cs
+@@ -313,11 +313,11 @@ namespace RetailBaron.UI
+                 bool fits = StoreSimulation.ProductFits(p, shelf.Fixture);
+                 bool current = shelf.ProductIdx == idx;
+                 string line1, line2; bool ok;
+-                if (current) { line1 = "STOCKED HERE"; line2 = "Sells " + UiKit.Money(s.PriceOf(p)); ok = false; }
++                if (current) { line1 = shelf.Stock > 0 ? "STOCKED HERE" : "ASSIGNED HERE"; line2 = "Sells " + UiKit.Money(s.PriceOf(p)); ok = false; }
+                 else if (locked) { line1 = "Locked"; line2 = "Tier " + s.E.departments[dept].tier + " department"; ok = false; }
+                 else if (!fits) { line1 = "Won't fit"; line2 = "Needs " + NeededFixture21(p); ok = false; }
+                 else if (shelf.Stock > 0) { line1 = "Shelf not empty"; line2 = "Sell the current goods first"; ok = false; }
+-                else { line1 = "Cost " + UiKit.Money(p.unitCost) + " · sells " + UiKit.Money(s.PriceOf(p)); line2 = "Tap to stock this"; ok = true; }
++                else { line1 = "Cost " + UiKit.Money(p.unitCost) + " · sells " + UiKit.Money(s.PriceOf(p)); line2 = "Restock after choosing"; ok = true; }
+                 PickerCard21(p, line1, line2, ok, current, () =>
+                 {
+                     if (s.AssignProduct(shelf, idx, out var why))
+@@ -361,16 +361,21 @@ namespace RetailBaron.UI
+             dot.rectTransform.Anchor(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -30), new Vector2(56, 56));
+             var nm = UiKit.Label("Name", card.transform, p.name, 27, Palette.InkNavy, true);
+             nm.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(80, -32), new Vector2(-88, 58));
+-            nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 18; nm.resizeTextMaxSize = 27; nm.horizontalOverflow = HorizontalWrapMode.Overflow;
++            nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 18; nm.resizeTextMaxSize = 27; nm.horizontalOverflow = HorizontalWrapMode.Wrap;
+             var l1 = UiKit.Label("L1", card.transform, line1, 24, Palette.InkNavySoft);
+             l1.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(20, -94), new Vector2(-28, 38));
+-            l1.resizeTextForBestFit = true; l1.resizeTextMinSize = 16; l1.resizeTextMaxSize = 24; l1.horizontalOverflow = HorizontalWrapMode.Overflow;
++            l1.resizeTextForBestFit = true; l1.resizeTextMinSize = 16; l1.resizeTextMaxSize = 24; l1.horizontalOverflow = HorizontalWrapMode.Wrap;
+             var l2 = UiKit.Label("L2", card.transform, line2, 23, Palette.GoldDeep, true);
+-            l2.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(20, -130), new Vector2(-28, 38));
+-            l2.resizeTextForBestFit = true; l2.resizeTextMinSize = 16; l2.resizeTextMaxSize = 23; l2.horizontalOverflow = HorizontalWrapMode.Overflow;
+-            var btn = UiKit.Button("Pick", card.transform, current ? "Stocked" : "Stock it", ok ? Palette.GoldDeep : Palette.Disabled, () => onPick(), 26);
++            l2.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(20, -132), new Vector2(-28, 54));
++            l2.resizeTextForBestFit = true; l2.resizeTextMinSize = 16; l2.resizeTextMaxSize = 23; l2.horizontalOverflow = HorizontalWrapMode.Wrap;
++            var btn = UiKit.Button("Pick", card.transform, current ? "Assigned" : "Choose", ok ? Palette.GoldDeep : Palette.Disabled, () => onPick(), 26);
+             ((RectTransform)btn.transform).Anchor(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-20, 50));
+-            if (!ok) btn.OnRefused = () => onPick();
++            if (!ok && !current) btn.OnRefused = () => onPick();
++            if (current)
++            {
++                btn.interactable = false;
++                btn.OnRefused = () => Toast("Already assigned. Restock to refill.", Palette.GoldDeep);
++            }
+         }
+ 
+         void OnShelfTapped21(Shelf shelf, int units)
+@@ -453,13 +458,10 @@ namespace RetailBaron.UI
+                 _setupCard.gameObject.SetActive(showSetup);
+             if (showSetup)
+             {
+-                bool placed = false, assigned = false, stocked = false;
+-                foreach (var sh in s.Shelves)
+-                {
+-                    if (sh.Placed) placed = true;
+-                    if (sh.Placed && sh.Assigned) assigned = true;
+-                    if (sh.Placed && sh.Assigned && sh.Stock > 0) stocked = true;
+-                }
++                var step = s.SetupStep;
++                bool placed = (int)step >= (int)SandboxSetupStep.ChooseGoods;
++                bool assigned = (int)step >= (int)SandboxSetupStep.Restock;
++                bool stocked = (int)step >= (int)SandboxSetupStep.OpenStore;
+                 string Mark(bool done) => done ? "\u2713" : "\u2022";
+                 string text = $"{Mark(placed)} Place a fixture (Build)      {Mark(assigned)} Tap it & choose goods\n"
+                     + $"{Mark(stocked)} Restock it      {Mark(false)} Then open from Build \u2192 Open Store";
+diff --git a/Assets/_Project/Tests/EditMode/Proto21Tests.cs b/Assets/_Project/Tests/EditMode/Proto21Tests.cs
+index dbb434b..c5ecdf4 100644
+--- a/Assets/_Project/Tests/EditMode/Proto21Tests.cs
++++ b/Assets/_Project/Tests/EditMode/Proto21Tests.cs
+@@ -22,6 +22,8 @@ namespace RetailBaron.Tests
+             Assert.AreEqual(0, s.Shelves.Count, "a new store starts with NO shelves — the player builds it");
+             Assert.IsFalse(s.SetupDone);
+             Assert.AreEqual(200, s.Cash, "sandbox stake: enough for first fixtures + stock + a decoration");
++            Assert.IsFalse(s.StoreOpen, "factory itself must return a closed store");
++            Assert.AreEqual(SandboxSetupStep.PlaceFixture, s.SetupStep);
+             s.BeginPlacement();
+             Assert.IsFalse(s.StoreOpen);
+             Assert.IsNotNull(s.OpenBlockReason());
+@@ -47,6 +49,32 @@ namespace RetailBaron.Tests
+             Assert.IsTrue(s.SetupDone, "first opening completes the setup for good");
+         }
+ 
++        [Test]
++        public void SetupHintsFollowActualProgressAndSurviveSave()
++        {
++            var s = StoreSimulation.NewGame(E, new SystemRandom(41));
++            Assert.AreEqual(SandboxSetupStep.PlaceFixture, s.SetupStep);
++            Assert.IsTrue(s.TryBuyFixture(FixtureKind.ProduceTable, out _));
++            Assert.AreEqual(SandboxSetupStep.PlaceFixture, s.SetupStep, "tray item is not placed");
++            Assert.IsTrue(s.QuickLayout());
++            Assert.AreEqual(SandboxSetupStep.ChooseGoods, s.SetupStep);
++            Assert.IsTrue(s.AssignProduct(s.Shelves[0], 0, out _));
++            Assert.AreEqual(SandboxSetupStep.Restock, s.SetupStep);
++            var restored = SaveData.From(s, DateTime.UtcNow).Restore(E, new SystemRandom(41));
++            Assert.IsFalse(restored.StoreOpen);
++            Assert.AreEqual(SandboxSetupStep.Restock, restored.SetupStep);
++            Assert.Greater(restored.RestockShelf(restored.Shelves[0]), 0);
++            Assert.AreEqual(SandboxSetupStep.OpenStore, restored.SetupStep);
++            Assert.IsTrue(restored.TryBuyFixture(FixtureKind.Fridge, out _));
++            Assert.AreEqual(SandboxSetupStep.PlaceFixture, restored.SetupStep, "unplaced fixture must not be ignored");
++            Assert.IsFalse(restored.TryOpenStore());
++            Assert.IsTrue(restored.QuickLayout());
++            Assert.AreEqual(SandboxSetupStep.OpenStore, restored.SetupStep);
++            Assert.IsTrue(restored.TryOpenStore());
++            Assert.AreEqual(SandboxSetupStep.Complete, restored.SetupStep);
++            Assert.AreEqual(SandboxSetupStep.Complete, StoreSimulation.NewGameClassic(E).SetupStep);
++        }
++
+         [Test]
+         public void FixtureKindGatesGoods()
+         {
