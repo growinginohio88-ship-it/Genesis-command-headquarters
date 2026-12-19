@@ -11,7 +11,8 @@ from PIL import Image, ImageOps
 MAX_BYTES=12*1024*1024
 MAX_PIXELS=40_000_000
 Image.MAX_IMAGE_PIXELS=MAX_PIXELS
-ALLOWED={"CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
+ALLOWED={"public-domain":"https://commons.wikimedia.org/wiki/Template:PD-USGov",
+         "CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/",
          "CC-BY-4.0":"https://creativecommons.org/licenses/by/4.0/",
          "CC-BY-2.0":"https://creativecommons.org/licenses/by/2.0/"}
 

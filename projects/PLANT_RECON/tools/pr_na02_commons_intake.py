@@ -14,6 +14,9 @@ LICENSES={
     "https://creativecommons.org/licenses/by/2.0/":"CC-BY-2.0",
     "https://creativecommons.org/publicdomain/zero/1.0/":"CC0-1.0",
 }
+USGOV_URL="https://commons.wikimedia.org/wiki/Template:PD-USGov"
+PD_SHORT=re.compile(r"^(public domain|pd[- ]?usgov)",re.I)
+AGENCY=re.compile(r"U\.?S\.? Fish and Wildlife|USFWS|National Park Service|\bNPS\b|U\.?S\.? Geological Survey|\bUSGS\b|U\.?S\.? Forest Service|\bUSFS\b|\bUSDA\b|Agricultural Research Service|Bureau of Land Management|\bNOAA\b|Natural Resources Conservation Service|\bNRCS\b",re.I)
 def plain(x):
     return html.unescape(re.sub(r"<[^>]*>","",str(x))).strip()
 def check(page, taxon):
@@ -24,12 +27,21 @@ def check(page, taxon):
     origin=plain(raw("Credit"))
     # Reject imports and any visible iNaturalist provenance, even if licensed.
     if re.search(r"inaturalist|inaturalist\.org|static\.inaturalist|inat\.org|i\s*nat\b",json.dumps(page,ensure_ascii=False),re.I): return None
-    if origin.casefold()!="own work": return None
     author=plain(raw("Artist"))
-    license_url=plain(raw("LicenseUrl"))
-    if license_url.startswith("http://"): license_url="https://"+license_url[7:]
-    license_url=license_url.rstrip("/")+"/"
-    if not author or license_url not in LICENSES: return None
+    usgov=False
+    if origin.casefold()!="own work":
+        # US federal agency works are public domain by law (17 USC 105), but only
+        # when Commons says so AND an agency is the credited source. Still a
+        # candidate only: contractor or third-party photos need individual review.
+        usgov=bool(PD_SHORT.match(plain(raw("LicenseShortName"))) and plain(raw("Copyrighted")).casefold()!="true"
+                   and AGENCY.search(origin+" "+author))
+        if not usgov: return None
+        license_url=USGOV_URL; author=author or origin
+    else:
+        license_url=plain(raw("LicenseUrl"))
+        if license_url.startswith("http://"): license_url="https://"+license_url[7:]
+        license_url=license_url.rstrip("/")+"/"
+        if not author or license_url not in LICENSES: return None
     if plain(raw("Restrictions")) or i.get("mime") not in ("image/jpeg","image/png"): return None
     width,height=i.get("width",0),i.get("height",0)
     if min(width,height)<400 or width*height>40_000_000: return None
@@ -40,7 +52,7 @@ def check(page, taxon):
     evidence=json.dumps(page,sort_keys=True,ensure_ascii=False,separators=(",",":"))
     return {"scientific_name":taxon,"photo_id":"commons:"+str(page["pageid"]),
         "source":source,"photo_source":source,"media_url":media,
-        "license":LICENSES[license_url],"license_url":license_url,"attribution":author+"; "+page["title"],
+        "license":"public-domain" if usgov else LICENSES[license_url],"license_url":license_url,"attribution":author+"; "+page["title"],
         "observer_candidate":author,"provider":"wikimedia_commons","provider_sha1":i["sha1"],
         "rights_evidence_sha256":hashlib.sha256(evidence.encode()).hexdigest(),
         "evidence":page,"checked_at":datetime.now(timezone.utc).isoformat(),
@@ -55,7 +67,7 @@ def query(params,ua):
 def collect(category,taxon,ua,limit):
     params={"action":"query","format":"json","generator":"categorymembers",
         "gcmtitle":"Category:"+category,"gcmtype":"file","gcmlimit":50,
-        "prop":"imageinfo","iiprop":"url|mime|size|sha1|extmetadata","maxlag":5}
+        "prop":"imageinfo|categories","cllimit":"max","iiprop":"url|mime|size|sha1|extmetadata","maxlag":5}
     seen=set(); examined=0
     while examined<limit:
         result=query(params,ua)

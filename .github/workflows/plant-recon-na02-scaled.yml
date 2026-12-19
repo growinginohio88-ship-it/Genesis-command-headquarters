@@ -1,0 +1,57 @@
+name: Plant Recon NA02 scaled acquisition (metadata and fingerprints only)
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-na02-scaled.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      UA: 'GenesisPlantReconResearch/0.1 (https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow==11.3.0'
+      - name: Unit tests (all NA02 stages)
+        run: |
+          cd projects/PLANT_RECON/tools
+          python -m unittest -v test_pr_na02_commons_intake test_pr_na02_verify_originals test_pr_na02_usgov test_pr_na02_stage3 test_pr_na02_gbif_media_intake test_pr_na02_verify_gbif test_pr_na02_refresh_noninat
+      - name: Roster (one un-paged GBIF facet, iNaturalist subtracted)
+        run: |
+          mkdir -p out
+          python projects/PLANT_RECON/tools/pr_na02_roster_gbif.py --n 300 --out out/roster.csv
+      - name: Commons candidates (own work CC0/CC BY plus US federal public domain)
+        run: |
+          python projects/PLANT_RECON/tools/pr_na02_commons_intake.py --taxa out/roster.csv --output out/commons_candidates.jsonl --max-files-per-taxon 200 --user-agent "$UA"
+          wc -l out/commons_candidates.jsonl
+      - name: Verify Commons originals
+        run: |
+          python projects/PLANT_RECON/tools/pr_na02_verify_originals.py --candidates out/commons_candidates.jsonl --quarantine "$RUNNER_TEMP/q-commons" --report out/commons_originals.jsonl --limit 600 --user-agent "$UA"
+      - name: Stage 3 Commons (classify, dedupe, proposed splits, coverage)
+        run: |
+          cd projects/PLANT_RECON/tools
+          python pr_na02_stage3.py --candidates ../../../out/commons_candidates.jsonl --verified ../../../out/commons_originals.jsonl --out ../../../out/stage3_commons
+      - name: GBIF publisher candidates (allow-listed datasets only)
+        run: |
+          python projects/PLANT_RECON/tools/pr_na02_gbif_media_intake.py --allowlist projects/PLANT_RECON/data/pr_na02_gbif_dataset_allowlist.csv --roster out/roster.csv --per-species-cap 150 --output out/gbif_candidates.jsonl | tee out/gbif_intake_stats.json
+          wc -l out/gbif_candidates.jsonl
+      - name: Verify GBIF originals
+        run: |
+          python projects/PLANT_RECON/tools/pr_na02_verify_gbif.py --candidates out/gbif_candidates.jsonl --quarantine "$RUNNER_TEMP/q-gbif" --report out/gbif_originals.jsonl --limit 4000 --per-species 60 --user-agent "$UA"
+      - name: Stage 3 GBIF
+        run: |
+          cd projects/PLANT_RECON/tools
+          python pr_na02_stage3.py --candidates ../../../out/gbif_candidates.jsonl --verified ../../../out/gbif_originals.jsonl --out ../../../out/stage3_gbif
+      - name: Upload evidence (no images, nothing approved)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-na02-scaled-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
