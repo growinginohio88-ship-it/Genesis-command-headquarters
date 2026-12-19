@@ -109,6 +109,12 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         value = withContext(Dispatchers.Default) { container.recognizer.modelInfo }
     }
     val modelAvailable = modelInfo != null
+    val useLocation by container.useLocation.collectAsState()
+    val currentLocation by container.session.location.collectAsState()
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        container.setUseLocation(granted)
+        if (!granted) message = "Location stays off. Identification still works; results may be less precise."
+    }
 
     val pickMedia = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -153,7 +159,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 FilterChip(selected = organ == o, onClick = { container.session.organ.value = o }, label = { Text(organLabel(o)) })
             }
         }
-        if (container.recognizer.modelInfo?.locationPrior == true) {
+        if (modelInfo?.locationPrior == true) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
                     Text("Use my approximate location", style = MaterialTheme.typography.bodyMedium)
