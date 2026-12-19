@@ -4,6 +4,7 @@ import copy
 import sys
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PySide6.QtCore import Qt, QThread, Signal, QLockFile, QTimer, QMimeData
 from PySide6.QtGui import QDrag, QTextDocument
@@ -15,7 +16,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 
 from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
     save_state, new_project, message, remaining, route, secret, write_secret,
-    endpoint_for, run_round)
+    endpoint_for, run_round, PROTOCOLS, MAX_EXECUTIVES, new_agent, agent_order, validate_agent_name, check_seat)
 
 STYLE = """
 QWidget { background:#161a22; color:#e6eaf0; font-family:'Segoe UI'; font-size:14px; }
@@ -65,7 +66,7 @@ class AgentCard(QFrame):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         box=QVBoxLayout(self)
         row=QHBoxLayout()
-        row.addWidget(label(str(cfg["rank"])+"  "+name))
+        row.addWidget(label(("Seat " if cfg["executive"] else "Priority ")+str(cfg["rank"])+"  "+name))
         row.addStretch()
         row.addWidget(button("+",lambda: add(name)))
         row.addWidget(button("⚙",lambda: settings(name)))
@@ -103,8 +104,7 @@ class Room(QWidget):
             event.acceptProposedAction()
     def dropEvent(self,event):
         name=bytes(event.mimeData().data("application/x-genesis-executive")).decode("utf-8","replace")
-        if name in ROSTER:
-            self.dropped.emit(name); event.acceptProposedAction()
+        self.dropped.emit(name); event.acceptProposedAction()
 
 class SafeMarkdown(QTextBrowser):
     def __init__(self,text):
@@ -143,9 +143,12 @@ class AgentSettings(QDialog):
         note=label("Keys are stored in Windows Credential Manager. Models must be available to your API account. A blank key uses Demo Mode unless an environment key is set.","muted");note.setWordWrap(True);box.addWidget(note)
         form=QFormLayout(); box.addLayout(form)
         self.role=QLineEdit(cfg["role"]);form.addRow("Executive title",self.role)
-        self.rank=QSpinBox(); self.rank.setRange(1,99); self.rank.setValue(cfg["rank"]);form.addRow("Rank",self.rank)
+        self.executive=QCheckBox("Executive seat (maximum six)");self.executive.setChecked(cfg["executive"]);form.addRow(self.executive)
+        self.rank=QSpinBox(); self.rank.setRange(1,99); self.rank.setValue(cfg["rank"]);form.addRow("Seat / priority",self.rank)
+        self.protocol=QComboBox();self.protocol.addItems(list(PROTOCOLS));self.protocol.setCurrentText(next(k for k,v in PROTOCOLS.items() if v==cfg["protocol"]));form.addRow("API protocol",self.protocol)
         self.model=QLineEdit(cfg["model"]);form.addRow("Model ID",self.model)
-        self.endpoint=QLineEdit(cfg["endpoint"]);form.addRow("Official endpoint",self.endpoint)
+        self.endpoint=QLineEdit(cfg["endpoint"]);form.addRow("API endpoint",self.endpoint)
+        self.custom=QCheckBox("Allow this custom HTTPS provider host");self.custom.setChecked(cfg.get("custom_endpoint",False));form.addRow(self.custom)
         self.budget=QSpinBox();self.budget.setRange(1000,2000000000);self.budget.setValue(cfg["budget"]);form.addRow("Local token budget",self.budget)
         self.cap=QSpinBox();self.cap.setRange(64,16384);self.cap.setValue(cfg["output_limit"]);form.addRow("Max output tokens",self.cap)
         self.key=QLineEdit();self.key.setEchoMode(QLineEdit.EchoMode.Password);self.key.setPlaceholderText("Leave blank to keep existing key");form.addRow("New API key",self.key)
@@ -156,7 +159,8 @@ class AgentSettings(QDialog):
         bb.accepted.connect(self.accept);bb.rejected.connect(self.reject);box.addWidget(bb)
     def values(self,cfg):
         out=dict(cfg,role=self.role.text().strip(),rank=self.rank.value(),model=self.model.text().strip(),
-                 endpoint=self.endpoint.text().strip(),budget=self.budget.value(),output_limit=self.cap.value())
+                 endpoint=self.endpoint.text().strip(),budget=self.budget.value(),output_limit=self.cap.value(),
+                 executive=self.executive.isChecked(),protocol=PROTOCOLS[self.protocol.currentText()],custom_endpoint=self.custom.isChecked())
         if not out["role"]: raise ValueError("Enter an executive title.")
         if self.reset.isChecked(): out.update(used=0,estimated_usage=False)
         return out
@@ -166,8 +170,8 @@ class Main(QMainWindow):
         super().__init__()
         self.state=state;self.path=path;self.worker=None;self.round_project=None
         self.keys={}; self.key_errors=[]
-        for n in ROSTER:
-            try:self.keys[n]=secret(n)
+        for n,cfg in self.state["agents"].items():
+            try:self.keys[n]=secret(n,cfg)
             except Exception:self.keys[n]="";self.key_errors.append(n)
         self.setWindowTitle("Genesis Command  •  "+VERSION)
         self.resize(1450,930);self.setMinimumSize(900,620)
@@ -179,7 +183,9 @@ class Main(QMainWindow):
         self.projects=QListWidget();self.projects.setMaximumHeight(225);lb.addWidget(self.projects)
         self.projects.currentTextChanged.connect(self.select_project)
         self.new_button=button("+ Project",self.add_project);lb.addWidget(self.new_button)
-        lb.addWidget(label("EXECUTIVES","section"))
+        lb.addWidget(label("AGENT DIRECTORY","section"))
+        addrow=QHBoxLayout();addrow.addWidget(button("+ Executive",lambda:self.create_agent(True)));addrow.addWidget(button("+ Agent",lambda:self.create_agent(False)));lb.addLayout(addrow)
+        lb.addWidget(button("Swap executive positions",self.swap_positions))
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setMinimumHeight(180)
         agents=QWidget();self.agent_box=QVBoxLayout(agents);self.agent_box.setContentsMargins(0,0,0,0)
         scroll.setWidget(agents);lb.addWidget(scroll,1)
@@ -225,8 +231,14 @@ class Main(QMainWindow):
         self.team_combo.clear();self.team_combo.addItems(list(self.state["teams"]))
     def refresh_agents(self):
         clear(self.agent_box)
-        for n in sorted(ROSTER,key=lambda n:(self.state["agents"][n]["rank"],ROSTER[n][0])):
-            self.agent_box.addWidget(AgentCard(n,self.state["agents"][n],bool(self.keys.get(n)),self.live.isChecked(),self.add_agent,self.settings))
+        configs=self.state["agents"]
+        executives=[n for n in configs if configs[n]["executive"]]
+        self.agent_box.addWidget(label("EXECUTIVES  "+str(len(executives))+"/6","section"))
+        for n in sorted(executives,key=lambda n:agent_order(n,configs)):
+            self.agent_box.addWidget(AgentCard(n,configs[n],bool(self.keys.get(n)),self.live.isChecked(),self.add_agent,self.settings))
+        self.agent_box.addWidget(label("TEAM MEMBERS & SPECIALISTS","section"))
+        for n in sorted((n for n in configs if not configs[n]["executive"]),key=lambda n:agent_order(n,configs)):
+            self.agent_box.addWidget(AgentCard(n,configs[n],bool(self.keys.get(n)),self.live.isChecked(),self.add_agent,self.settings))
         self.agent_box.addStretch()
     def select_project(self,name):
         if name not in self.state["projects"]:return
@@ -241,7 +253,7 @@ class Main(QMainWindow):
             self.state["projects"][name]=new_project();self.state["selected"]=name;self.persist();self.refresh_projects();self.render()
         elif ok:QMessageBox.warning(self,"Project","Use a unique, non-empty name.")
     def add_agent(self,n):
-        if self.worker or n not in ROSTER:return
+        if self.worker or n not in self.state["agents"]:return
         if n not in self.p()["agents"]:self.p()["agents"].append(n);self.persist();self.render_pills()
     def remove_agent(self,n):
         if not self.worker and n in self.p()["agents"]:
@@ -249,13 +261,16 @@ class Main(QMainWindow):
     def deploy_team(self):
         if self.worker:return
         names=self.state["teams"].get(self.team_combo.currentText(),[])
-        self.p()["agents"]=[n for n in names if n in ROSTER];self.persist();self.render_pills()
+        if self.team_combo.currentText()=="Full Executive Board":names=[n for n,cfg in self.state["agents"].items() if cfg["executive"]]
+        self.p()["agents"]=[n for n in names if n in self.state["agents"]];self.persist();self.render_pills()
     def add_team(self):
         if self.worker:return
         d=QDialog(self);d.setWindowTitle("Create a team");v=QVBoxLayout(d)
         name=QLineEdit();name.setPlaceholderText("Team name");v.addWidget(name)
-        checks={n:QCheckBox(n) for n in ROSTER}
-        for c in checks.values():v.addWidget(c)
+        checks={n:QCheckBox(n) for n in self.state["agents"]}
+        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setMinimumHeight(220);members_widget=QWidget();members_box=QVBoxLayout(members_widget)
+        for c in checks.values():members_box.addWidget(c)
+        scroll.setWidget(members_widget);v.addWidget(scroll)
         bb=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
         bb.accepted.connect(d.accept);bb.rejected.connect(d.reject);v.addWidget(bb)
         if d.exec():
@@ -263,16 +278,48 @@ class Main(QMainWindow):
             if not title or title in self.state["teams"] or not members:
                 QMessageBox.warning(self,"Team","Use a unique name and select at least one executive.");return
             self.state["teams"][title]=members;self.persist();self.refresh_teams()
+    def create_agent(self,executive):
+        if self.worker:return
+        configs=self.state["agents"]
+        occupied={a["rank"] for a in configs.values() if a["executive"]}
+        vacant=next((i for i in range(1,MAX_EXECUTIVES+1) if i not in occupied),None)
+        if executive and vacant is None:
+            QMessageBox.warning(self,"Executive seats","All six seats are filled. Move an executive to the specialist pool first.");return
+        name,ok=QInputDialog.getText(self,"New executive" if executive else "New specialist","Unique agent name (letters, digits, _ or -)")
+        if not ok:return
+        name=name.strip()
+        try:validate_agent_name(name,configs)
+        except ValueError as exc:QMessageBox.warning(self,"Agent name",str(exc));return
+        cfg=new_agent(vacant if executive else 7,executive)
+        self.configure_agent(name,cfg,True)
+    def swap_positions(self):
+        if self.worker:return
+        configs=self.state["agents"]
+        names=sorted((n for n in configs if configs[n]["executive"]),key=lambda n:configs[n]["rank"])
+        if len(names)<2:return
+        first,ok=QInputDialog.getItem(self,"Swap positions","First executive",names,0,False)
+        if not ok:return
+        second,ok=QInputDialog.getItem(self,"Swap positions","Second executive",[n for n in names if n!=first],0,False)
+        if ok:
+            configs[first]["rank"],configs[second]["rank"]=configs[second]["rank"],configs[first]["rank"]
+            self.persist();self.refresh_agents();self.render_pills()
     def settings(self,n):
         if self.worker:return
-        cfg=self.state["agents"][n];d=AgentSettings(self,n,cfg)
+        self.configure_agent(n,self.state["agents"][n],False)
+    def configure_agent(self,n,cfg,creating):
+        d=AgentSettings(self,n,cfg)
         while d.exec():
             try:
-                out=d.values(cfg);endpoint_for(n,out)
+                out=d.values(cfg);url=endpoint_for(n,out);check_seat(n,out,self.state["agents"])
+                changed=(cfg["endpoint"]!=out["endpoint"] or cfg["protocol"]!=out["protocol"])
+                if not creating and changed and self.keys.get(n) and not (d.remove.isChecked() or d.key.text().strip()):
+                    raise ValueError("For a different endpoint or protocol, remove the old key or enter a new key.")
+                if (creating or changed or not cfg.get("custom_endpoint")) and out.get("custom_endpoint"):
+                    if QMessageBox.question(self,"Approve provider","Trust "+str(urlsplit(url).hostname)+" with this agent API key and project history? Only approve providers you recognize.")!=QMessageBox.StandardButton.Yes:continue
                 if d.remove.isChecked() and d.key.text().strip():raise ValueError("Choose remove or replace key, not both.")
                 if d.remove.isChecked():write_secret(n,"")
                 elif d.key.text().strip():write_secret(n,d.key.text().strip())
-                self.keys[n]=secret(n);self.state["agents"][n]=out;self.persist();self.refresh_agents();self.render_pills();return
+                self.keys[n]=secret(n,out);self.state["agents"][n]=out;self.persist();self.refresh_agents();self.render_pills();return
             except ValueError as exc:QMessageBox.warning(self,"Settings",str(exc))
             except Exception:QMessageBox.warning(self,"Settings","Credential storage failed. Key was not written to JSON.")
     def edit_brief(self):
@@ -289,7 +336,7 @@ class Main(QMainWindow):
     def render_pills(self):
         clear(self.pills)
         if not self.p()["agents"]:self.pills.addWidget(label("Drag executives here, or choose a team.","muted"))
-        for n in sorted(self.p()["agents"],key=lambda n:self.state["agents"][n]["rank"]):
+        for n in sorted(self.p()["agents"],key=lambda n:agent_order(n,self.state["agents"])):
             self.pills.addWidget(button(n+"  ×",lambda checked=False,n=n:self.remove_agent(n)))
         self.pills.addStretch()
     def render(self):
@@ -307,7 +354,7 @@ class Main(QMainWindow):
         QTimer.singleShot(50,lambda:self.chat_scroll.verticalScrollBar().setValue(self.chat_scroll.verticalScrollBar().maximum()))
     def manual(self):
         if self.worker:return
-        who,ok=QInputDialog.getItem(self,"Manual output","Executive",list(ROSTER),0,False)
+        who,ok=QInputDialog.getItem(self,"Manual output","Executive",list(self.state["agents"]),0,False)
         if not ok:return
         txt,ok=QInputDialog.getMultiLineText(self,"Log external output","Paste deliverable (not an API call)")
         if ok and txt.strip():
@@ -330,7 +377,9 @@ class Main(QMainWindow):
         try:ordered=route(prompt,self.p()["agents"],self.state["agents"])
         except ValueError as exc:QMessageBox.warning(self,"Routing",str(exc));return
         live=self.live.isChecked();paid=[n for n in ordered if live and self.keys.get(n)]
-        if paid and QMessageBox.question(self,"Confirm live requests","Send recent room history and project brief to "+", ".join(paid)+"? API calls may incur charges. Other selected executives run in Demo Mode.")!=QMessageBox.StandardButton.Yes:return
+        if paid:
+            destinations="\n".join(n+" → "+str(urlsplit(self.state["agents"][n]["endpoint"]).hostname) for n in paid)
+            if QMessageBox.question(self,"Confirm live requests","Send recent room history and project brief to:\n"+destinations+"\n\nAPI calls may incur charges. Other selected agents run in Demo Mode.")!=QMessageBox.StandardButton.Yes:return
         if self.directive.isChecked():prompt="[CEO DIRECTIVE]\n"+prompt
         self.p()["messages"].append(message("CEO",prompt,"directive" if self.directive.isChecked() else "ceo"))
         if not self.persist():self.p()["messages"].pop();return
@@ -341,7 +390,7 @@ class Main(QMainWindow):
         self.send_button.setEnabled(False);self.cancel.setEnabled(True);self.projects.setEnabled(False);self.status.setText("Board responding in rank order…");self.worker.start()
     def accept_result(self,m,used,estimated):
         self.state["projects"][self.round_project]["messages"].append(m)
-        if m["author"] in ROSTER:
+        if m["author"] in self.state["agents"]:
             cfg=self.state["agents"][m["author"]];cfg["used"]+=used;cfg["estimated_usage"]|=estimated
         if not self.persist() and self.worker:self.worker.stop.set()
         self.refresh_agents();self.render()
