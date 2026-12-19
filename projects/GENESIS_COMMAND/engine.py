@@ -167,18 +167,28 @@ def context(name, cfg, project, phase, brief, history):
               "For [CEO DIRECTIVE], return concise deliverables, blockers, and next actions; no filler.")
     if brief:
         system += "\nProject brief: " + brief[:4000]
-    # Keep the newest whole messages where possible. Include author/source labels.
+    # Reserve room for the active CEO instruction even when upstream output is huge.
+    latest = next((i for i in range(len(history)-1,-1,-1)
+                   if history[i].get("kind") in ("ceo","directive") and history[i]["author"]=="CEO"),None)
+    focus = ""
+    if latest is not None:
+        focus = "CURRENT CEO INSTRUCTION:\n" + history[latest]["text"] + "\n\n"
+    room = max(0,MAX_CONTEXT_BYTES-len(focus.encode("utf-8")))
     parts, size = [], 0
-    for m in reversed(history):
+    for i in range(len(history)-1,-1,-1):
+        if i==latest:
+            continue
+        m=history[i]
         entry = "[" + m["author"] + " | " + m.get("kind","manual") + "]\n" + m["text"]
         raw = entry.encode("utf-8")
-        if size+len(raw)>MAX_CONTEXT_BYTES:
-            if not parts:
-                parts.append(raw[:MAX_CONTEXT_BYTES].decode("utf-8","ignore") + "\n[truncated]")
+        if size+len(raw)>room:
+            if not parts and room>100:
+                parts.append(raw[:room-40].decode("utf-8","ignore") + "\n[truncated]")
             break
         parts.append(entry)
         size += len(raw)
-    return system, "Conversation transcript (newest last):\n\n" + "\n\n".join(reversed(parts))
+    return system, focus + "Supporting conversation transcript (newest last):\n\n" + "\n\n".join(reversed(parts))
+
 
 class ProviderError(Exception):
     pass
