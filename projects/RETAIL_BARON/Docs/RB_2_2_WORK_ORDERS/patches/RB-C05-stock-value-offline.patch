@@ -1,0 +1,152 @@
+diff --git a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+index 774e863..1607a20 100644
+--- a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
++++ b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+@@ -289,6 +289,14 @@ namespace RetailBaron.Simulation
+         /// <summary>Profit per unit of this product at current prices (sell price minus unit cost).</summary>
+         public int MarginOf(ProductDef p) => PriceOf(p) - p.unitCost;
+ 
++        /// <summary>Potential sales value of current stock on the shop floor; not earned cash.</summary>
++        public double DisplayStockSalesValue => Shelves.Where(sh => sh.Placed && sh.Assigned)
++            .Sum(sh => (double)sh.Stock * PriceOf(sh.Product));
++
++        /// <summary>Current replacement cost of stock on the floor, excluding unplaced fixtures.</summary>
++        public double DisplayStockCostValue => Shelves.Where(sh => sh.Placed && sh.Assigned)
++            .Sum(sh => (double)sh.Stock * sh.Product.unitCost);
++
+         public float PatienceNow => Math.Max(E.minPatience, E.queuePatience - (Tier - 1) * E.patienceTierStep)
+             * (0.85f + 0.30f * Rep / 100f) * (QueueCalm ? 1f + E.rep.queueCalmPatience : 1f);
+ 
+@@ -1300,14 +1308,18 @@ namespace RetailBaron.Simulation
+         public double AutomatedProfitPerSec()
+         {
+             var placed = Shelves.Where(s => s.Placed && s.Product != null).ToList();
+-            if (Upg[UpgradeId.Cashier] == 0 || placed.Count == 0) return 0;
+-            if (placed.All(s => s.Stock == 0 && Cash < s.Product.unitCost)) return 0;
++            if (!StoreOpen || Upg[UpgradeId.Cashier] == 0 || placed.Count == 0) return 0;
++            // Only fixtures with goods available now or a stocker able to buy them
++            // contribute to this estimate. Empty/unassigned/tray fixtures cannot sell.
++            bool hasStocker = Upg[UpgradeId.Stocker] > 0;
++            placed.RemoveAll(sh => sh.Stock <= 0 && (!hasStocker || Cash < sh.Product.unitCost));
++            if (placed.Count == 0) return 0;
+             double avgMargin = placed.Average(sh => PriceOf(sh.Product) - sh.Product.unitCost);
+-            int maxItems = Math.Min(E.maxItemsPerCustomer[Tier - 1], Shelves.Count);
++            int maxItems = Math.Min(E.maxItemsPerCustomer[Tier - 1], placed.Count);
+             double items = 1, p = 1;
+             for (int k = 2; k <= maxItems; k++) { p *= E.multiItemChance; items += p; }
+             double custPerSec = Math.Min(1 / SpawnInterval, Upg[UpgradeId.Cashier] / ScanTime);
+-            return custPerSec * items * avgMargin;
++            return Math.Max(0, custPerSec * items * avgMargin);
+         }
+ 
+         /// <summary>
+diff --git a/Assets/_Project/Scripts/UI/GameHud.cs b/Assets/_Project/Scripts/UI/GameHud.cs
+index 68d1306..38a8d15 100644
+--- a/Assets/_Project/Scripts/UI/GameHud.cs
++++ b/Assets/_Project/Scripts/UI/GameHud.cs
+@@ -750,11 +750,18 @@ namespace RetailBaron.UI
+         void PricesCards()
+         {
+             var s = game.Sim;
+-            var intro = Card(170);
+-            var line = UiKit.Label("Line", intro,
+-                "Set each department's prices. Higher prices mean more profit per sale but fewer shoppers; lower prices pull crowds in but thin your margin. List price is 100%.",
+-                29, Palette.InkNavySoft);
++            var intro = Card(250);
++            var line = UiKit.Label("Line", intro, "", 29, Palette.InkNavySoft);
+             line.rectTransform.Stretch(28, 28, 12, 12);
++            _sheetRefresh.Add(() =>
++            {
++                var sim = game.Sim;
++                double sales = sim.DisplayStockSalesValue, cost = sim.DisplayStockCostValue;
++                line.text = "Higher prices earn more per item but attract fewer shoppers.\n"
++                    + "Stock on display: " + UiKit.Money(sales) + " if sold\n"
++                    + "Replacement cost: " + UiKit.Money(cost) + "\n"
++                    + "Potential item profit: " + UiKit.Money(sales - cost);
++            });
+             for (int d = 0; d < s.E.departments.Count; d++) PriceCard(d);
+         }
+ 
+@@ -762,7 +769,9 @@ namespace RetailBaron.UI
+         {
+             var s = game.Sim;
+             var dept = s.E.departments[deptIdx];
+-            var card = Card(300);
++            // The former 300-unit card placed the bottom buttons over the 110-unit
++            // demand/margin label. Leave a real gap without moving the controls.
++            var card = Card(410);
+             var stripe = UiKit.Panel("Accent", card, Palette.Hex(dept.colorHex));
+             stripe.raycastTarget = false;
+             stripe.rectTransform.Anchor(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, 0.5f), Vector2.zero, new Vector2(16, 0));
+@@ -791,7 +800,7 @@ namespace RetailBaron.UI
+                 int lo = int.MaxValue, hi = int.MinValue;
+                 foreach (var p in sim.E.products)
+                     if (sim.DeptIndexOfProduct(p) == deptIdx) { int mg = sim.MarginOf(p); lo = Math.Min(lo, mg); hi = Math.Max(hi, mg); }
+-                info.text = lo == int.MaxValue ? mood : $"{mood}\nMargin per item: {UiKit.Money(lo)} to {UiKit.Money(hi)}.";
++                info.text = lo == int.MaxValue ? mood : $"{mood}\nProfit per item: {UiKit.Money(lo)} to {UiKit.Money(hi)}.";
+                 minus.interactable = m > sim.E.priceMinMult + 0.001f;
+                 plus.interactable = m < sim.E.priceMaxMult - 0.001f;
+             });
+diff --git a/Assets/_Project/Tests/EditMode/SimulationTests.cs b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+index 3c155c2..7c46433 100644
+--- a/Assets/_Project/Tests/EditMode/SimulationTests.cs
++++ b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+@@ -167,6 +167,58 @@ namespace RetailBaron.Tests
+             Assert.AreEqual(twoHours, tenHours, "offline time is capped at maxOfflineMins");
+         }
+ 
++        [Test]
++        public void ClosedStoreDoesNotEarnOfflineButOwnedRivalsStillDo()
++        {
++            var e = E;
++            var s = StoreSimulation.NewGameClassic(e);
++            s.Cash = 10000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Cashier));
++            s.OwnedRivals[e.rivals[0].id] = 1;
++            Assert.Greater(s.ComputeOffline(3600).StoreProfit, 0);
++            s.StoreOpen = false;
++            var report = s.ComputeOffline(3600);
++            Assert.AreEqual(0, report.StoreProfit);
++            Assert.Greater(report.RivalProfit, 0);
++            Assert.IsFalse(report.EmptiesShelves);
++        }
++
++        [Test]
++        public void StockValueUsesCurrentPricesAndOnlyPlacedAssignedGoods()
++        {
++            var s = StoreSimulation.NewGameClassic(E);
++            var sh = s.Shelves[0];
++            s.Shelves[1].Placed = false;
++            sh.Stock = 3;
++            var cost = 3 * sh.Product.unitCost;
++            Assert.AreEqual(cost, s.DisplayStockCostValue);
++            Assert.AreEqual(3 * s.PriceOf(sh.Product), s.DisplayStockSalesValue);
++            var before = s.DisplayStockSalesValue;
++            s.SetDeptPrice(s.DeptIndexOfProduct(sh.Product), 1.5f);
++            Assert.Greater(s.DisplayStockSalesValue, before);
++            Assert.AreEqual(cost, s.DisplayStockCostValue);
++            sh.Stock = 0;
++            Assert.AreEqual(0, s.DisplayStockSalesValue);
++            Assert.AreEqual(0, s.DisplayStockCostValue);
++        }
++
++        [Test]
++        public void EmptyFixtureDoesNotInflateOfflineProfitWithoutStocker()
++        {
++            var s = StoreSimulation.NewGameClassic(E);
++            s.Cash = 10000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Cashier));
++            s.Shelves[1].Stock = 0;
++            double rate = s.AutomatedProfitPerSec();
++            Assert.Greater(rate, 0);
++            // An empty same-department fixture has no goods to sell and must not
++            // increase basket size or average margin in the offline estimate.
++            s.Shelves[1].Placed = false;
++            Assert.AreEqual(rate, s.AutomatedProfitPerSec(), 1e-6);
++            s.Shelves[0].Stock = 0;
++            Assert.AreEqual(0, s.AutomatedProfitPerSec());
++        }
++
+         [Test]
+         public void RestockAllFillsEmptiestShelvesFirstWhenCashIsShort()
+         {
