@@ -24,3 +24,5 @@ Roster: the 279 most-photographed North American plant species (pr_na02_roster_g
 
 ## Gaps this register shows
 North American native species have far fewer free, commercially usable photos than introduced or cosmopolitan species. Closing that gap needs permission grants, partnerships and new photography (see outreach/).
+## Private photo store (decided by CEO 2026-12-19)
+Verified originals are kept in the CEO's Google Drive, in a private folder named "Plant Recon - Private Photo Store", written by `tools/pr_na02_local_run.py` through Google Drive for desktop. One folder per run; originals are kept because source servers can disappear (two failed during testing). GitHub Actions runs stay metadata-only because this repository is public. Never commit or upload photos to this repository.
