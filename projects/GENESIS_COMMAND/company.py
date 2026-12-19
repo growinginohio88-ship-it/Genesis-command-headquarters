@@ -6,13 +6,14 @@ import uuid
 from time import time
 from email.utils import parsedate_to_datetime
 import requests
+from watch_rules import STAGES, migrate_stages
 
 REPO="growinginohio88-ship-it/Genesis-command-headquarters"
 HQ="https://github.com/"+REPO
 STATUSES=["Ready","In progress","Review","Blocked","Approved"]
 PRIORITIES=["Critical","High","Normal","Low"]
 CATEGORIES=["Code","Art","Content","Testing","Publishing","Business"]
-PHASE_NAMES=["Concept","Design","Prototype","Production","QA / Polish","Launch"]
+PHASE_NAMES=STAGES
 PROJECT_TYPES={"Genesis HQ":"Business","Genesis Command":"Internal","Honor of Empires":"Game",
 "Retail Baron":"Game","Gold Baron":"Game","The California Trail: 1849":"Game","Ask the Bible (KJV)":"App",
 "Harvest Ready":"App","Plant Recon":"App","Genesis Cultivator":"Media"}
@@ -22,7 +23,8 @@ SOURCE_PATHS={"Honor of Empires":"honor-of-empires","Ask the Bible (KJV)":"proje
 def stamp():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def setup(state):
-    state["projects"].setdefault("Genesis Command",{"phase":2,"agents":[],"messages":[],"brief":""})
+    migrate_stages(state)
+    state["projects"].setdefault("Genesis Command",{"phase":1,"agents":[],"messages":[],"brief":""})
     company=state.setdefault("company",{})
     company.setdefault("tasks",[])
     company.setdefault("repo",REPO)
