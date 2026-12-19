@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import Qt, QThread, Signal, QLockFile, QTimer, QMimeData
+from PySide6.QtCore import Qt, QThread, Signal, QLockFile, QTimer, QMimeData, QEvent
 from PySide6.QtGui import QDrag, QTextDocument
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QFormLayout, QLabel, QPushButton, QListWidget, QListWidgetItem,
@@ -407,13 +407,27 @@ class Main(QMainWindow):
         if w:w.deleteLater()
         self.send_button.setEnabled(True);self.cancel.setEnabled(False);self.projects.setEnabled(True)
         self.status.setText(self.status.text()+"  |  Round finished.")
+        if self.ceo.closing:QTimer.singleShot(0,self.close)
+    def showEvent(self,event):
+        super().showEvent(event)
+        if hasattr(self,"ceo"):QTimer.singleShot(0,self.ceo.activate)
+    def hideEvent(self,event):
+        if hasattr(self,"ceo"):self.ceo.pause()
+        super().hideEvent(event)
+    def changeEvent(self,event):
+        super().changeEvent(event)
+        if event.type()==QEvent.Type.WindowStateChange and hasattr(self,"ceo"):
+            if self.isMinimized():self.ceo.pause()
+            else:QTimer.singleShot(0,self.ceo.activate)
     def closeEvent(self,event):
-        if self.ceo.sync:
-            QMessageBox.information(self,"Sync running","Close after the read-only refresh finishes.");event.ignore();return
-        if self.worker:
-            self.stop_round();QMessageBox.information(self,"Round active","Stop requested. Close after the current request returns.");event.ignore();return
+        self.ceo.closing=True;self.ceo.pause()
+        if self.worker:self.stop_round()
+        if self.ceo.sync or self.worker:
+            self.ceo.sync_label.setText("Closing: finishing current request…")
+            event.ignore();return
         if self.persist():event.accept()
-        else:event.ignore()
+        else:
+            self.ceo.closing=False;self.ceo.activate();event.ignore()
 
 def main():
     app=QApplication(sys.argv);app.setStyleSheet(STYLE)
