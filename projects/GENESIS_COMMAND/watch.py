@@ -19,6 +19,7 @@ QLabel#watchTitle {font-size:19px;font-weight:700;}
 QLabel#watchNumber {font-size:25px;font-weight:700;}
 QLabel#watchSection {font-size:14px;font-weight:700;}
 QLabel#watchMuted {color:#536780;font-size:12px;}
+QLabel#watchMuted {color:#536780;font-size:12px;}
 QFrame#watchCard {background:white;border:1px solid #dce5f1;border-radius:8px;}
 QFrame#watchCard QLabel,QFrame#watchCard QCheckBox {background:transparent;}
 QPushButton {background:white;color:#234266;border:1px solid #c4d3e6;border-radius:7px;padding:5px 7px;font-weight:600;}
@@ -446,7 +447,7 @@ class Watch(QWidget):
         h=compact_row();h.addWidget(tag(str(counts["Ready"])+" ready",RED),1);h.addWidget(tag(str(counts["In progress"])+" working",ORANGE),1);h.addWidget(tag(str(counts["Review"])+" review",YELLOW),1);h.addWidget(tag(str(counts["Blocked"])+" blocked",RED),1);v.addLayout(h);v.addWidget(segmented(counts))
         self.plan_date=date.today().isoformat();items=self.plan_items();done=sum(x["done"] for x in items)
         v=self.panel(f"Today’s agenda · {done}/{len(items)}",self.add_plan_menu,"Add daily priority","Agenda");v.addWidget(meter(done,len(items),GREEN))
-        v.addWidget(lbl("Unlock a bar to change level. Red: set up • Orange: prototype/beta • Yellow: alpha/testing • Green: production","watchMuted"))
+        legend=lbl("Unlock to change level • Tap a name for notes","watchMuted");legend.setWordWrap(True);v.addWidget(legend)
         if not self.company.get("baseline_imported"):v.addWidget(btn("Load starter agenda",self.load_baseline))
         snapshot=self.company["sync"].get("github",{})
         builds=snapshot.get("sections",{}).get("builds",[])
@@ -456,9 +457,9 @@ class Watch(QWidget):
         h=compact_row();dot=tag("●",STATUS_COLORS.get(c["status"],RED));dot.setToolTip(c["status"]);h.addWidget(dot)
         info=name+"\n"+phase+" • "+c["status"]+"\n"+(c["next"] or "No next step")
         h.addWidget(NameButton(name,partial(self.open_project,name),info+"\nOpen project notes"),1)
-        stage=tag(phase,color);stage.setFixedWidth(100);stage.setWordWrap(False)
+        stage=tag(phase,color);stage.setFixedWidth(105);stage.setWordWrap(False)
         if c.get("watch_stage_suggested"):stage.setToolTip("Suggested stage — click or drag bar to confirm.")
-        bar=PhaseBar(p["phase"],lambda n:None,name+" project level");bar.setFixedWidth(89)
+        bar=PhaseBar(p["phase"],lambda n:None,name+" project level");bar.setFixedWidth(86)
         bar.changed=lambda n,p=p,stage=stage:self.change_project_level(p,n,stage)
         bar.valueChanged.connect(lambda n,stage=stage:self.preview_phase(n,stage))
         h.addWidget(bar);h.addWidget(stage);h.addWidget(meter_lock(bar,name+" project level"));v.addLayout(h)
@@ -472,7 +473,7 @@ class Watch(QWidget):
         p=self.state["projects"][name];c=p["company"]
         h=compact_row();h.addWidget(btn("‹ Projects",lambda:self.change_tab("Projects")));h.addStretch();self.content.addLayout(h)
         w,v=box();title=lbl(name,"watchTitle");title.setWordWrap(True);v.addWidget(title)
-        phase=STAGES[p["phase"]];h=compact_row();h.addWidget(tag(phase,STAGE_COLORS[phase]),1);h.addWidget(tag(c["status"],STATUS_COLORS.get(c["status"],NEUTRAL)));v.addLayout(h)
+        phase=STAGES[p["phase"]];v.addWidget(tag(c["status"],STATUS_COLORS.get(c["status"],NEUTRAL)))
         bar=PhaseBar(p["phase"],lambda n:None,name+" project level");stage=tag(phase,STAGE_COLORS[phase])
         bar.changed=lambda n,p=p,stage=stage:self.change_project_level(p,n,stage)
         bar.valueChanged.connect(lambda n,stage=stage:self.preview_phase(n,stage))
@@ -482,16 +483,19 @@ class Watch(QWidget):
         self.content.addWidget(w)
         w,v=box();h=compact_row();h.addWidget(lbl("Important information","watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_project_notes,name)));v.addLayout(h)
         important=c.get("watch_important","");next_step=c.get("next","")
-        if important:v.addWidget(lbl(important))
-        elif next_step:v.addWidget(lbl(next_step))
+        if important:
+            information=lbl(important);information.setWordWrap(True);v.addWidget(information)
+        elif next_step:
+            information=lbl(next_step);information.setWordWrap(True);v.addWidget(information)
         else:v.addWidget(lbl("Nothing recorded yet.","watchMuted"))
-        if important and next_step and important!=next_step:v.addWidget(lbl("Next: "+next_step,"watchMuted"))
+        if important and next_step and important!=next_step:
+            nxt=lbl("Next: "+next_step,"watchMuted");nxt.setWordWrap(True);v.addWidget(nxt)
         self.content.addWidget(w)
         w,v=box();h=compact_row();h.addWidget(lbl("Notes","watchSection"),1);h.addWidget(plus(partial(self.edit_project_notes,name),"Add or edit project notes"));v.addLayout(h)
-        notes=QPlainTextEdit(c.get("watch_notes",""));notes.setReadOnly(True);notes.setPlaceholderText("Add notes about this project with +.");notes.setMinimumHeight(165);notes.setMaximumHeight(280);v.addWidget(notes)
+        notes=QPlainTextEdit(c.get("watch_notes",""));notes.setReadOnly(True);notes.setPlaceholderText("Add notes about this project with +.");notes.setMinimumHeight(140);notes.setMaximumHeight(240);v.addWidget(notes)
         if c.get("watch_notes_updated"):v.addWidget(lbl("Updated: "+c["watch_notes_updated"],"watchMuted"))
         self.content.addWidget(w)
-        h=compact_row();h.addWidget(btn("Project settings",partial(self.edit_project,name)));h.addStretch();self.content.addLayout(h)
+        h=compact_row();h.addWidget(btn("Settings",partial(self.edit_project,name)));h.addWidget(btn("＋ Order",lambda:self.edit_task(co.new_task(name,"","Code"),False,True)));h.addStretch();self.content.addLayout(h)
     def save_project_notes(self,name,important,notes):
         c=self.state["projects"][name]["company"]
         c["watch_important"]=important.strip();c["watch_notes"]=notes
