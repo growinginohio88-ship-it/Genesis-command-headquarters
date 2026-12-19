@@ -49,4 +49,8 @@ run('go("travel");S.pending="storm";cinematic="storm";render()');has('A prairie 
 
 run('go("title");toggleAudio();setVolume(35);musicTick()');assert.equal(run('audioVolume'),35);assert.equal(run("localStorage.getItem('ct1849-volume')"),'35');assert.equal(run('trailTune.length'),32);assert.equal(run('campTune.length'),32);run('sound("repair");sound("water");go("camp");musicTick();toggleAudio()');assert.equal(run('noiseBuffer'),null);assert.equal(run('master'),null);console.log('P04 original musical themes, action cues, saved volume and audio resource cleanup passed.');
 
+
+run('go("title");chooseSlot(1);resume();go("title");chooseSlot(2)');const preservedSlot2=run("localStorage.getItem(key(2))");run('suspendGame();nativeBack();save()');assert.equal(run("localStorage.getItem(key(2))"),preservedSlot2);console.log('P05 Android lifecycle and direct save cannot overwrite another slot.');
+run('go("title");chooseSlot(3);go("setup");start();stock();depart()');const beforeNativeBack=run('JSON.stringify(S)');assert.equal(run('nativeBack()'),'menu');assert.equal(run('cinematic'),null);assert.equal(run('screen'),'travel');assert.equal(run('JSON.stringify(S)'),beforeNativeBack);assert.equal(run('nativeBack()'),'menu');assert.equal(run('screen'),'title');assert.equal(run('nativeBack()'),'exit');console.log('P05 hardware Back dismisses cinematic, then returns to title with correct save.');
+
 require('./browser-smoke.cjs');
