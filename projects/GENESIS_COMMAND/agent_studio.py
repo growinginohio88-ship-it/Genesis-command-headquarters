@@ -77,13 +77,13 @@ class AgentCard(QFrame):
         role=label(cfg["role"],"muted")
         role.setWordWrap(True)
         box.addWidget(role)
-        pct=remaining(cfg)
+        pct=max(0,min(100,round(100*cfg['used']/cfg['budget'])))
         status="LIVE READY" if configured and live else "DEMO • KEY SET" if configured else "DEMO"
-        usage=label(status+"  •  "+str(pct)+"% left"+(" ~" if cfg.get("estimated_usage") else ""))
+        usage=label(status+"  •  "+str(pct)+"% API budget used"+(" ~" if cfg.get("estimated_usage") else ""))
         box.addWidget(usage)
         bar=QProgressBar()
         bar.setRange(0,100); bar.setValue(pct); bar.setTextVisible(False)
-        color="#e66a70" if pct<=15 else "#e0b34d" if pct<=30 else "#5da983"
+        color=percent_color(pct)
         bar.setStyleSheet("QProgressBar::chunk { background:"+color+"; border-radius:3px; }")
         box.addWidget(bar)
 
