@@ -3,7 +3,7 @@
 Originals remain in caller-selected quarantine. Do not publish quarantine.
 The report is evidence only; a botanical reviewer must still inspect the image.
 """
-import argparse, hashlib, io, json, re, urllib.request
+import argparse, hashlib, io, json, re, time, urllib.error, urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image, ImageOps
@@ -60,16 +60,22 @@ def verify_candidate(row, data):
             "width":width,"height":height,"bytes":len(data),"suffix":suffix,
             "status":"original_verified_pending_review","training_approved":False}
 
-def download(row,ua):
+def download(row,ua,retries=4,sleep=time.sleep):
     u=urlsplit(row["media_url"])
     if u.scheme!="https" or u.hostname!="upload.wikimedia.org" or u.username or u.password:
         raise ValueError("untrusted media URL")
     req=urllib.request.Request(row["media_url"],headers={"User-Agent":ua})
-    with urllib.request.urlopen(req,timeout=40) as res:
-        if urlsplit(res.geturl()).hostname!="upload.wikimedia.org":
-            raise ValueError("unexpected media redirect")
-        data=res.read(MAX_BYTES+1)
-    return data
+    for attempt in range(retries+1):
+        try:
+            with urllib.request.urlopen(req,timeout=40) as res:
+                if urlsplit(res.geturl()).hostname!="upload.wikimedia.org":
+                    raise ValueError("unexpected media redirect")
+                return res.read(MAX_BYTES+1)
+        except urllib.error.HTTPError as exc:
+            # Wikimedia asks bots to slow down with 429; honour Retry-After, else back off
+            if exc.code not in (429,503) or attempt==retries: raise
+            ra=exc.headers.get("Retry-After","") if exc.headers else ""
+            sleep(min(int(ra),300) if ra.isdigit() else 30*(2**attempt))
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -78,6 +84,7 @@ def main():
     p.add_argument("--report",type=Path,required=True)
     p.add_argument("--user-agent",required=True)
     p.add_argument("--limit",type=int,default=24)
+    p.add_argument("--delay",type=float,default=1.0,help="seconds between downloads (Wikimedia rate limits bots)")
     a=p.parse_args()
     if a.limit<1: p.error("limit must be positive")
     a.quarantine.mkdir(parents=True,exist_ok=False)
@@ -99,6 +106,7 @@ def main():
             except (OSError,ValueError,KeyError,TypeError,Image.DecompressionBombError) as exc:
                 result.update(status="hold",reason=str(exc))
             dst.write(json.dumps(result)+"\n"); dst.flush()
+            time.sleep(a.delay)
     print(json.dumps({"attempted":len(seen),"originals_verified":verified,"training_approved":0}))
     if verified==0: raise SystemExit("No originals verified; inspect hold report")
 if __name__=="__main__": main()
