@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 
 from ceo import CEO
 from watch import Watch
+from watch_rules import set_stage, save_team, team_members, percent_color, RED, GREEN, STAGES
 from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
     save_state, new_project, message, remaining, route, secret, write_secret,
     endpoint_for, run_round, PROTOCOLS, MAX_EXECUTIVES, new_agent, agent_order, validate_agent_name, check_seat)
@@ -380,7 +381,7 @@ class Main(QMainWindow):
         value,ok=QInputDialog.getMultiLineText(self,"Project brief","Shared context sent with live requests",self.p()["brief"])
         if ok:self.p()["brief"]=value[:4000];self.persist()
     def set_phase(self,i):
-        if not self.worker:self.p()["phase"]=i;self.persist();self.render_phases()
+        if not self.worker:set_stage(self.p(),PHASES[i]);self.persist();self.render_phases()
     def render_phases(self):
         clear(self.phases)
         for i,n in enumerate(PHASES):
@@ -501,6 +502,12 @@ def main():
             assert project_percent(win.state["projects"]["Genesis HQ"])==(42,"CEO estimate")
             win.watch.set_usage("Claude",87,QLabel())
             assert usage_percent(win.watch.data,"Claude")==87
+            assert percent_color(10)==RED and percent_color(90)==GREEN
+            save_team(win.state,None,"Smoke Team",["Claude"],"Claude","Review")
+            assert team_members(win.state,"Smoke Team")==["Claude"]
+            win.watch.change_tab("Hierarchy");app.processEvents()
+            set_stage(win.state["projects"]["Genesis HQ"],"Closed-Testing")
+            assert STAGES[win.state["projects"]["Genesis HQ"]["phase"]]=="Closed-Testing"
             win.watch.add_plan("Test daily priority")
             assert win.watch.plan_items()[0]["title"]=="Test daily priority"
             win.watch.finish_plan(win.watch.plan_items()[0],True)
