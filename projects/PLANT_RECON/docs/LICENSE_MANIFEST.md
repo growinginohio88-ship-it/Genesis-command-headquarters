@@ -41,6 +41,7 @@ They are flagged `draft_unsourced` in the database and in the UI, and need sourc
 | Classifier heads | Trained by Genesis Entertainment (`training/train_model.py`) | Genesis-owned | Linear heads on frozen features |
 | Training photos | iNaturalist Open Dataset (AWS Open Data), research-grade observations in the US/Canada/Hawaii | **CC0 and CC-BY only**, no NC/ND/SA | Every photo's licence and observer login is in `training/results/<v>/attribution.csv.gz`. Photos are not shipped in the app. **Review:** CC-BY attribution expectations for model training; iNaturalist Terms of Use vs the AWS open-data route |
 | Taxonomy and English common names | iNaturalist Open Dataset taxa metadata; iNaturalist API preferred common names | Names and taxonomy treated as facts; attributed | **Review:** confirm |
+| Location prior (`geo_prior.bin`) | Counts of research-grade iNaturalist observations per species per 2° cell (US/Canada/Hawaii). Includes all licences, because only counts and coarse cells are used, not photos or text | Aggregate facts derived from iNaturalist Open Data | Per-cell counts in `training/results/<v>/geo_counts.csv.gz`. **Review:** confirm aggregate use of NC-licensed observation metadata |
 | Device test photos | Held-out observers' CC0/CC-BY photos, SHA-256 locked (`device_test.csv`) | Same as training photos | Downloaded only in CI |
 
 ## North American hazard data (`data/safety/na_hazards.json`)

@@ -7,10 +7,11 @@ values, never nulls or empty lists that could pass for an answer.
 ## recognition
 | Type | Contract |
 |---|---|
-| `BotanicalRecognizer` | `quickScan(EvidenceImage, regionCode?)`, `deepScan(EvidenceBundle)` → `ScanReport`; `modelInfo`; `unavailable` |
+| `BotanicalRecognizer` | `quickScan(EvidenceImage, regionCode?, location: GeoPoint?)`, `deepScan(EvidenceBundle)` → `ScanReport`; `modelInfo`; `unavailable` |
 | `EngineRecognizer.create(ModelLoadResult, TaxonomyRepository, DistributionLookup?)` | Production implementation |
 | `ModelLoader.load(ModelAssetSource, TaxonomyRepository, DatabaseInfo, RuntimeFactory)` | Verifies, then loads exactly the manifest's model. Returns `Ready` or `Unavailable(reason)` |
-| `ModelManifest` | `model.properties` keys: `model.*`, `labels.*`, `runtime`, `input.*`, `output.activation`, `quantization`, `license`, `provenance`, `db.minSchemaVersion`, `threshold.*`, `threshold.evidence`, `synthetic` |
+| `ModelManifest` | `model.properties` keys: `model.*`, `labels.*`, `runtime`, `input.*`, `output.activation`, `quantization`, `license`, `provenance`, `db.minSchemaVersion`, `threshold.*`, `threshold.evidence`, `synthetic`, optional `geo.*` |
+| `GeoPrior` | Optional offline presence prior (`geo_prior.bin`, SHA-256 in the manifest). Multiplies scores by presence (1 where recorded, `geo.epsilon` elsewhere) and renormalizes. Never rejects a species outright |
 | `InferenceRuntime` / `RuntimeFactory` | One forward pass. Android: `LiteRtRuntime` (float32 NHWC) |
 | `AbstentionPolicy` | Deterministic decision from one score vector (below) |
 | `RecognitionOutcome` | `Identified(primary, strength, alternatives)`, `GroupLevel`, `Inconclusive`, `NotAPlant`, `Unsupported`, `InsufficientEvidence`, `ModelUnavailable`, `DeepScanUnavailable` |
@@ -32,6 +33,13 @@ values, never nulls or empty lists that could pass for an answer.
   They are not silently scored.
 
 A photo that fails the quality check is never sent to the model (`InsufficientEvidence`).
+
+**Location prior (optional).** Used only when the user switches on "Use my approximate location".
+- The app asks for `ACCESS_COARSE_LOCATION` at that moment, takes one recent fix (no background use) and rounds it to 0.1°. The position stays on the device and is never stored.
+- The engine reweights scores by whether each species has been recorded in the surrounding 2° grid cells. The data comes from all research-grade North American iNaturalist observations: a species needs at least 2 records in the 3×3-cell neighbourhood.
+- An unrecorded species is down-weighted by `geo.epsilon`, chosen on validation, and never removed.
+- The thresholds in the manifest are the stricter of those calibrated with and without location, so turning location on cannot loosen any safety threshold.
+- The binary format (`PRGEO1`) is validated against the label map. Tampering or a mismatch makes the model unavailable rather than silently ignoring the prior.
 
 ## evidence
 `RgbImage` (ARGB pixels), `Organ`, `EvidenceImage`, `EvidenceBundle`, `ObservationContext`

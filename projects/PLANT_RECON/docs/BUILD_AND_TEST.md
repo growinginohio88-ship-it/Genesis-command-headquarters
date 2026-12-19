@@ -45,8 +45,8 @@ See [COMPETITIVE_BENCHMARK.md](COMPETITIVE_BENCHMARK.md) for T12. Full commercia
 - **Start a run.** Edit `training/RUN` (VERSION, CLASSES, MAX_TRAIN, SHARDS, EPOCHS, COMMIT, optional POOL_RUN_ID) and push. This starts `.github/workflows/plant-recon-model.yml`, which runs these jobs:
   1. **manifest.** Streams the iNaturalist Open Data metadata, or reuses a saved pool, and builds `classes.csv`, `images.csv` and `attribution.csv`.
   2. **embed.** Parallel shards compute frozen backbone features.
-  3. **train.** Trains the heads, evaluates on held-out observers, calibrates thresholds on the validation split only, and exports dynamic-int8 LiteRT files. It verifies TFLite-vs-PyTorch parity on re-downloaded held-out photos.
-  4. **Commit.** Commits `training/results/<v>/` and, when `COMMIT=all`, installs the model into `assets/models/`.
+  3. **train.** Trains the heads (with a second augmented crop per photo plus feature dropout/noise), builds the location prior, evaluates on held-out observers, calibrates thresholds on the validation split only, and exports dynamic-int8 LiteRT files. It verifies TFLite-vs-PyTorch parity on re-downloaded held-out photos.
+  4. **Commit.** `training/commit_results.sh` commits `training/results/<v>/` and, when `COMMIT=all`, installs the model into `assets/models/`.
 - **Rebuild the database.** After a model lands, run `python3 -I data/build_content_db.py --classes training/results/<v>/classes.csv`. The app's `ModelLoader` refuses a label map whose taxa aren't in the database.
 - **Device check.** The `production-recognition` CI job runs `ProductionRecognitionTest` on locked held-out photos in airplane mode with the shipping recognizer.
 - **Offline test.** `python3 -I training/test_inat_manifest.py` tests the manifest rules: licences, location, per-observer cap, observer-level splits, forced dangerous taxa and pool reuse.
