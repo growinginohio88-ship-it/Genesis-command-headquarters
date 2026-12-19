@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""Train, evaluate, calibrate and export the Plant Recon North American recognizer.
+
+Inputs: manifest dir (classes.csv, images.csv, stats.json) and embedding shards (shard_*.npz/json).
+Steps:
+  1. species head: standardised 768-d DINOv2-S features -> linear softmax over N species + unsupported + nonplant;
+  2. organism gate head: 1024-d MobileNetV3-S features -> plant / fungus-or-lichen / non-target (+ fixed unknown);
+  3. evaluation on held-out observers (test split), simulating the app's exact decision rules
+     (AbstentionPolicy + gate rejection + kingdom check) with thresholds calibrated on the val split only;
+  4. export both models to LiteRT (.tflite), dynamic int8 weights, and verify parity against PyTorch on
+     re-downloaded held-out photos;
+  5. write the app bundle: species.tflite, gate.tflite, labels.tsv, model.properties, classes.csv, reports.
+"""
+import argparse
+import collections
+import csv
+import glob
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+import time
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import embed_shard  # noqa: E402
+
+GATE_CLASSES = ["PLANT", "FUNGUS_OR_LICHEN", "NON_TARGET", "UNKNOWN"]
+
+
+def slug(name, tid):
+    s = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:56]
+    return s if len(s) >= 2 else f"inat_{tid}"
+
+
+def sha256(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+# ----------------------------------------------------------------------------------------- data
+def load(manifest, shards_dir):
+    classes = list(csv.DictReader(open(os.path.join(manifest, "classes.csv"))))
+    images = list(csv.DictReader(open(os.path.join(manifest, "images.csv"))))
+    infos = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(shards_dir, "**", "shard_*.json"), recursive=True))]
+    shas = {(i["species_weights_sha256"], i["gate_weights_sha256"]) for i in infos}
+    if len(shas) != 1:
+        raise SystemExit(f"shards used different backbone weights: {shas}")
+    idx, sp, gt = [], [], []
+    for p in sorted(glob.glob(os.path.join(shards_dir, "**", "shard_*.npz"), recursive=True)):
+        z = np.load(p)
+        idx.append(z["idx"]); sp.append(z["species"]); gt.append(z["gate"])
+    idx = np.concatenate(idx); sp = np.concatenate(sp); gt = np.concatenate(gt)
+    order = np.argsort(idx)
+    return classes, images, idx[order], sp[order], gt[order], infos
+
+
+def labels_for(classes, images, idx):
+    cls_index = {c["taxon_id"]: int(c["class_index"]) for c in classes}
+    n = len(classes)
+    y = np.empty(len(idx), np.int64)
+    kingdom = np.empty(len(idx), np.int64)
+    split = np.empty(len(idx), object)
+    role = np.empty(len(idx), object)
+    true_taxon = np.empty(len(idx), object)
+    for k, i in enumerate(idx):
+        r = images[i]
+        y[k] = cls_index[r["label"]] if r["role"] == "target" else (n if r["role"] == "unsupported" else n + 1)
+        kingdom[k] = {"plantae": 0, "fungi": 1}.get(r["kingdom"], 2)
+        split[k], role[k], true_taxon[k] = r["split"], r["role"], r["taxon_id"]
+    return y, kingdom, split, role, true_taxon
+
+
+# ---------------------------------------------------------------------------------------- heads
+class Head(nn.Module):
+    def __init__(self, dim, out, mean, std):
+        super().__init__()
+        self.register_buffer("mean", torch.tensor(mean))
+        self.register_buffer("std", torch.tensor(std))
+        self.fc = nn.Linear(dim, out)
+
+    def forward(self, f):
+        return self.fc((f - self.mean) / self.std)
+
+
+def train_head(x_tr, y_tr, x_va, y_va, out, epochs, lr, wd, smoothing, batch=2048, seed=7, tag="head"):
+    torch.manual_seed(seed)
+    x_tr = torch.from_numpy(x_tr.astype(np.float32)); y_tr = torch.from_numpy(y_tr)
+    x_va = torch.from_numpy(x_va.astype(np.float32)); y_va = torch.from_numpy(y_va)
+    mean = x_tr.mean(0).numpy(); std = (x_tr.std(0) + 1e-4).numpy()
+    head = Head(x_tr.shape[1], out, mean, std)
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=wd)
+    steps = epochs * math.ceil(len(x_tr) / batch)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps, pct_start=0.1)
+    best, best_state = -1.0, None
+    for ep in range(epochs):
+        t0 = time.time()
+        head.train()
+        perm = torch.randperm(len(x_tr))
+        for b in range(0, len(perm), batch):
+            j = perm[b: b + batch]
+            loss = F.cross_entropy(head(x_tr[j]), y_tr[j], label_smoothing=smoothing)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+        head.eval()
+        with torch.no_grad():
+            acc = (head(x_va).argmax(1) == y_va).float().mean().item()
+        print(f"  [{tag}] epoch {ep + 1}/{epochs} loss {loss.item():.3f} val top-1 {acc:.4f} ({time.time() - t0:.0f}s)", flush=True)
+        if acc > best:
+            best, best_state = acc, {k: v.clone() for k, v in head.state_dict().items()}
+    head.load_state_dict(best_state)
+    return head.eval(), best
+
+
+def probs(head, x, batch=8192):
+    out = []
+    with torch.no_grad():
+        for b in range(0, len(x), batch):
+            out.append(F.softmax(head(torch.from_numpy(x[b: b + batch].astype(np.float32))), 1))
+    return torch.cat(out)
+
+
+# ----------------------------------------------------------------------- app decision simulation
+def gate_kind(gp, minimum, margin):
+    """Mirror LoadedOrganismGate.classify (4 ordered softmax classes)."""
+    s, i = gp.sort(1, descending=True)
+    ok = (s[:, 0] >= minimum) & (s[:, 0] - s[:, 1] >= margin)
+    return torch.where(ok, i[:, 0], torch.full_like(i[:, 0], 3))
+
+
+def simulate(P, gk, th, n, genus_of, family_of, kingdom_of, use_gate=True):
+    """Mirror EngineRecognizer.quickScan + AbstentionPolicy. Returns (kind, species_or_group index) per row.
+    kind: 0 identified, 1 genus, 2 family, 3 inconclusive, 4 not-a-plant, 5 unsupported."""
+    m = P.shape[0]
+    kind = torch.full((m,), 3, dtype=torch.long)
+    pick = torch.full((m,), -1, dtype=torch.long)
+    sp = P[:, :n]
+    top2 = sp.topk(2, dim=1)
+    top, topi, second_sp = top2.values[:, 0], top2.indices[:, 0], top2.values[:, 1]
+    uns, nonp = P[:, n], P[:, n + 1]
+    undecided = torch.ones(m, dtype=torch.bool)
+    if use_gate:
+        rej_np = gk == 2
+        rej_unk = gk == 3
+        kind[rej_np] = 4
+        undecided &= ~(rej_np | rej_unk)
+    r = undecided & (nonp >= th["nonPlantRejectScore"]) & (nonp >= top)
+    kind[r] = 4; undecided &= ~r
+    r = undecided & (uns > top) & (uns >= th["possibilityMinScore"])
+    kind[r] = 5; undecided &= ~r
+    r = undecided & (nonp + uns >= top) & (nonp + uns >= th["possibilityMinScore"])
+    kind[r] = 3; undecided &= ~r
+    second = torch.maximum(second_sp, torch.maximum(nonp, uns))
+    r = undecided & (top >= th["identifyMinScore"]) & (top - second >= th["identifyMinMargin"])
+    kind[r] = 0; pick[r] = topi[r]; undecided &= ~r
+    for level, mapping in ((1, genus_of), (2, family_of)):
+        if not undecided.any():
+            break
+        g = torch.zeros(m, int(mapping.max()) + 1).index_add_(1, mapping, sp)
+        gs, gi = g.max(1)
+        r = undecided & (gs >= th["groupMinScore"])
+        kind[r] = level; pick[r] = gi[r]; undecided &= ~r
+    if use_gate:  # kingdom check: identified/group must agree with the gate's kingdom
+        k_pred = torch.where(kind == 0, kingdom_of[pick.clamp(min=0)], torch.full_like(kind, -1))
+        bad = (kind == 0) & (k_pred != gk)
+        grp = (kind == 1) | (kind == 2)
+        bad |= grp & (kingdom_of[topi] != gk)  # group answers must agree with the gate's kingdom too
+        kind[bad] = 3; pick[bad] = -1
+    return kind, pick
+
+
+def outcome_metrics(kind, pick, y, n, genus_of, family_of, role):
+    tgt = torch.from_numpy(role == "target")
+    unk = torch.from_numpy(role == "unsupported")
+    nonp = torch.from_numpy(role == "nonplant")
+    yt = torch.from_numpy(y)
+    ident = kind == 0
+    correct = ident & tgt & (pick == yt)
+    wrong_t = ident & tgt & (pick != yt)
+    gen = kind == 1
+    fam = kind == 2
+    ycl = yt.clamp(max=n - 1)
+    gen_ok = gen & tgt & (pick == genus_of[ycl])
+    fam_ok = fam & tgt & (pick == family_of[ycl])
+    T = int(tgt.sum())
+    ident_any = int((ident & tgt).sum())
+    d = {
+        "target_images": T,
+        "species_answered": ident_any, "species_correct": int(correct.sum()), "species_wrong": int(wrong_t.sum()),
+        "species_precision": float(correct.sum()) / max(1, ident_any),
+        "species_coverage": ident_any / max(1, T),
+        "genus_answered": int((gen & tgt).sum()), "genus_correct": int(gen_ok.sum()),
+        "family_answered": int((fam & tgt).sum()), "family_correct": int(fam_ok.sum()),
+        "target_abstained": int(((kind >= 3) & tgt).sum()),
+        "unsupported_images": int(unk.sum()), "unsupported_species_accepted": int((ident & unk).sum()),
+        "unsupported_group_accepted": int(((gen | fam) & unk).sum()),
+        "nonplant_images": int(nonp.sum()), "nonplant_species_accepted": int((ident & nonp).sum()),
+        "nonplant_group_accepted": int(((gen | fam) & nonp).sum()),
+        "nonplant_rejected": int(((kind == 4) & nonp).sum()),
+    }
+    d["any_answer_precision"] = (d["species_correct"] + d["genus_correct"] + d["family_correct"]) / max(
+        1, d["species_answered"] + d["genus_answered"] + d["family_answered"])
+    d["unsupported_false_accept_rate"] = (d["unsupported_species_accepted"] + d["unsupported_group_accepted"]) / max(1, d["unsupported_images"])
+    d["nonplant_false_accept_rate"] = (d["nonplant_species_accepted"] + d["nonplant_group_accepted"]) / max(1, d["nonplant_images"])
+    return d
+
+
+def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precision, max_unknown_fa, max_nonplant_fa):
+    best = None
+    base = dict(nonPlantRejectScore=0.5, possibilityMinScore=0.05, groupMinScore=0.99)
+    for idm in [x / 100 for x in range(30, 96, 5)]:
+        for mg in (0.0, 0.05, 0.1, 0.2, 0.3):
+            th = dict(base, identifyMinScore=idm, identifyMinMargin=mg)
+            k, p = simulate(P, gk, th, n, genus_of, family_of, kingdom_of)
+            met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
+            ok = (met["species_precision"] >= target_precision and
+                  met["unsupported_species_accepted"] / max(1, met["unsupported_images"]) <= max_unknown_fa and
+                  met["nonplant_species_accepted"] / max(1, met["nonplant_images"]) <= max_nonplant_fa)
+            if ok and (best is None or met["species_coverage"] > best[1]["species_coverage"]):
+                best = (th, met)
+    if best is None:  # never silently loosen: fall back to the strictest grid point and flag it
+        print("WARNING: no threshold met the precision target on validation; using strictest settings", flush=True)
+        best = (dict(base, identifyMinScore=0.95, identifyMinMargin=0.3, targetMet=False), None)
+    th = dict(best[0])
+    met_flag = th.pop("targetMet", True)
+    # close-match: smallest score whose identified answers reach 98% precision on val
+    th["closeMatchMinScore"] = th["identifyMinScore"]
+    for cm in [x / 100 for x in range(int(th["identifyMinScore"] * 100), 100, 2)]:
+        k, p = simulate(P, gk, dict(th, identifyMinScore=cm), n, genus_of, family_of, kingdom_of)
+        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
+        if met["species_answered"] >= 50 and met["species_precision"] >= 0.98:
+            th["closeMatchMinScore"] = cm
+            break
+    else:
+        th["closeMatchMinScore"] = 0.99
+    # genus/family fallback: lowest group threshold keeping group precision >= target on val
+    for gm in [x / 100 for x in range(50, 100, 2)]:
+        k, p = simulate(P, gk, dict(th, groupMinScore=gm), n, genus_of, family_of, kingdom_of)
+        met = outcome_metrics(k, p, y, n, genus_of, family_of, role)
+        ga = met["genus_answered"] + met["family_answered"]
+        gc = met["genus_correct"] + met["family_correct"]
+        if ga == 0 or gc / ga >= target_precision:
+            th["groupMinScore"] = gm
+            break
+    else:
+        th["groupMinScore"] = 0.99
+    th["targetMetOnValidation"] = met_flag
+    return th
+
+
+# --------------------------------------------------------------------------------------- export
+class SpeciesNet(nn.Module):
+    """Input NHWC float32 RGB in 0..1 (as produced by the app's Preprocessor). Output probabilities."""
+
+    def __init__(self, backbone, head):
+        super().__init__()
+        self.backbone, self.head = backbone, head
+        self.register_buffer("m", torch.tensor(embed_shard.MEAN).view(1, 3, 1, 1))
+        self.register_buffer("s", torch.tensor(embed_shard.STD).view(1, 3, 1, 1))
+
+    def forward(self, x):
+        x = (x.permute(0, 3, 1, 2) - self.m) / self.s
+        return F.softmax(self.head(embed_shard.species_features(self.backbone, x)), dim=1)
+
+
+class GateNet(nn.Module):
+    def __init__(self, backbone, head):
+        super().__init__()
+        self.backbone, self.head = backbone, head
+        self.register_buffer("m", torch.tensor(embed_shard.MEAN).view(1, 3, 1, 1))
+        self.register_buffer("s", torch.tensor(embed_shard.STD).view(1, 3, 1, 1))
+
+    def forward(self, x):
+        x = (x.permute(0, 3, 1, 2) - self.m) / self.s
+        logits = self.head(self.backbone(x))
+        unknown = torch.full_like(logits[:, :1], -30.0)  # fixed "unknown" slot; low gate confidence maps to UNKNOWN
+        return F.softmax(torch.cat([logits, unknown], dim=1), dim=1)
+
+
+def to_tflite(module, path):
+    try:
+        import litert_torch as conv
+    except ImportError:
+        import ai_edge_torch as conv
+    sample = (torch.rand(1, embed_shard.SIZE, embed_shard.SIZE, 3),)
+    conv.convert(module.eval(), sample).export(path)
+
+
+def quantize_int8(src, dst):
+    try:
+        from ai_edge_quantizer import quantizer, recipe
+        qt = quantizer.Quantizer(src)
+        qt.load_quantization_recipe(recipe.dynamic_wi8_afp32())
+    except ImportError:
+        from litert_quantizer import quantizer
+        qt = quantizer.Quantizer(src)
+        qt.load_quantization_recipe("dynamic_wi8_afp32")
+    res = qt.quantize()
+    if hasattr(res, "export_model"):
+        try:
+            res.export_model(dst, overwrite=True)
+        except TypeError:
+            res.export_model(dst)
+    else:
+        open(dst, "wb").write(bytes(res.quantized_model))
+
+
+class Lite:
+    def __init__(self, path):
+        try:
+            from ai_edge_litert.interpreter import Interpreter
+        except ImportError:
+            from tensorflow.lite import Interpreter  # type: ignore
+        self.it = Interpreter(model_path=path, num_threads=4)
+        self.it.allocate_tensors()
+        self.i = self.it.get_input_details()[0]
+        self.o = self.it.get_output_details()[0]
+
+    def __call__(self, x):
+        self.it.set_tensor(self.i["index"], x.astype(np.float32))
+        self.it.invoke()
+        return self.it.get_tensor(self.o["index"])
+
+
+# ----------------------------------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--shards", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--epochs", type=int, default=24)
+    ap.add_argument("--lr", type=float, default=2e-3)
+    ap.add_argument("--wd", type=float, default=5e-4)
+    ap.add_argument("--smoothing", type=float, default=0.1)
+    ap.add_argument("--target-precision", type=float, default=0.95)
+    ap.add_argument("--max-unknown-false-accept", type=float, default=0.10)
+    ap.add_argument("--max-nonplant-false-accept", type=float, default=0.01)
+    ap.add_argument("--parity-images", type=int, default=600)
+    ap.add_argument("--version", default="1.0.0")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    torch.set_num_threads(os.cpu_count() or 4)
+    report = collections.OrderedDict()
+
+    classes, images, idx, X, G, infos = load(a.manifest, a.shards)
+    n = len(classes)
+    y, kingdom, split, role, true_taxon = labels_for(classes, images, idx)
+    print(f"{len(idx):,} embedded images; {n} species classes", flush=True)
+    report["data"] = {
+        "embedded_images": int(len(idx)), "species_classes": n,
+        "images_by_split_role": dict(collections.Counter(f"{s}/{r}" for s, r in zip(split, role))),
+        "download_failures": int(sum(i["failed"] for i in infos)),
+        "backbones": {k: infos[0][k] for k in ("species_backbone", "species_weights_sha256", "gate_backbone", "gate_weights_sha256")},
+        "manifest_stats": json.load(open(os.path.join(a.manifest, "stats.json"))),
+    }
+    tr, va, te = (split == "train"), (split == "val"), (split == "test")
+
+    # taxonomy index maps for group fallback / kingdom check
+    gid = {}; fid = {}
+    genus_of = torch.tensor([gid.setdefault(c["genus_id"] or f"g{c['class_index']}", len(gid)) for c in classes])
+    family_of = torch.tensor([fid.setdefault(c["family_id"] or f"f{c['class_index']}", len(fid)) for c in classes])
+    kingdom_of = torch.tensor([0 if c["kingdom"] == "plantae" else 1 for c in classes])
+
+    # ---- species head
+    head, val_top1 = train_head(X[tr], y[tr], X[va], y[va], n + 2, a.epochs, a.lr, a.wd, a.smoothing, tag="species")
+    Pva, Pte = probs(head, X[va]), probs(head, X[te])
+    # ---- gate head (3 trained classes, 4th fixed)
+    gate_head, gate_val = train_head(G[tr], kingdom[tr], G[va], kingdom[va], 3, max(8, a.epochs // 2), a.lr, a.wd, 0.05, tag="gate")
+
+    def gate_probs(x):
+        lg = []
+        with torch.no_grad():
+            for b in range(0, len(x), 8192):
+                l = gate_head(torch.from_numpy(x[b: b + 8192].astype(np.float32)))
+                lg.append(F.softmax(torch.cat([l, torch.full_like(l[:, :1], -30.0)], 1), 1))
+        return torch.cat(lg)
+    GPva, GPte = gate_probs(G[va]), gate_probs(G[te])
+
+    # gate thresholds: strictest minimum that keeps >= 98% of val plant/fungus photos passing with the right kingdom
+    gate_th = {"minimum": 0.5, "margin": 0.2}
+    org = torch.from_numpy(kingdom[va] < 2)
+    for mn in [x / 100 for x in range(95, 49, -5)]:
+        gk = gate_kind(GPva, mn, 0.2)
+        if (gk[org] == torch.from_numpy(kingdom[va])[org]).float().mean() >= 0.98:
+            gate_th["minimum"] = mn
+            break
+    gk_va = gate_kind(GPva, gate_th["minimum"], gate_th["margin"])
+    gk_te = gate_kind(GPte, gate_th["minimum"], gate_th["margin"])
+
+    # ---- raw accuracy (no abstention) on held-out observers
+    tgt_te = role[te] == "target"
+    yt = torch.from_numpy(y[te][tgt_te])
+    P_t = Pte[torch.from_numpy(tgt_te)]
+    top5 = P_t[:, :n].topk(5, 1).indices
+    raw = {
+        "species_top1": float((top5[:, 0] == yt).float().mean()),
+        "species_top3": float((top5[:, :3] == yt[:, None]).any(1).float().mean()),
+        "species_top5": float((top5 == yt[:, None]).any(1).float().mean()),
+        "genus_top1": float((genus_of[top5[:, 0]] == genus_of[yt]).float().mean()),
+        "test_target_images": int(len(yt)), "val_top1_all_labels": val_top1, "gate_val_accuracy": gate_val,
+    }
+    per_group = collections.defaultdict(lambda: [0, 0, 0])
+    for t, pred in zip(yt.tolist(), top5.tolist()):
+        g = classes[t]["group"]
+        per_group[g][0] += 1
+        per_group[g][1] += int(pred[0] == t)
+        per_group[g][2] += int(t in pred)
+    raw["by_group"] = {g: {"images": v[0], "top1": v[1] / v[0], "top5": v[2] / v[0]} for g, v in sorted(per_group.items())}
+    report["raw_accuracy_test"] = raw
+    print(json.dumps(raw, indent=1), flush=True)
+
+    # ---- calibrate on val, report on test
+    th = calibrate(Pva, gk_va, y[va], n, genus_of, family_of, kingdom_of, role[va],
+                   a.target_precision, a.max_unknown_false_accept, a.max_nonplant_false_accept)
+    th.update(deepScanMinImages=2)
+    k_te, p_te = simulate(Pte, gk_te, th, n, genus_of, family_of, kingdom_of)
+    app_test = outcome_metrics(k_te, p_te, y[te], n, genus_of, family_of, role[te])
+    report["thresholds"] = th
+    report["gate_thresholds"] = gate_th
+    report["app_behaviour_test"] = app_test
+    print("thresholds", th, "gate", gate_th, flush=True)
+    print(json.dumps(app_test, indent=1), flush=True)
+
+    # ---- dangerous taxa: recall and what they are mistaken for (raw top-1 and app behaviour)
+    danger = []
+    te_idx = np.where(te)[0]
+    for c in classes:
+        if c["forced"] != "1":
+            continue
+        ci = int(c["class_index"])
+        rows = np.where(y[te] == ci)[0]
+        if len(rows) == 0:
+            danger.append({"name": c["name"], "test_images": 0})
+            continue
+        P_d = Pte[torch.from_numpy(rows)]
+        t1 = P_d[:, :n].argmax(1)
+        top3 = P_d[:, :n].topk(3, 1).indices
+        conf = collections.Counter(classes[int(i)]["name"] for i in t1.tolist() if int(i) != ci)
+        kd = k_te[torch.from_numpy(rows)]; pk = p_te[torch.from_numpy(rows)]
+        danger.append({
+            "name": c["name"], "test_images": int(len(rows)),
+            "top1": float((t1 == ci).float().mean()), "in_top3": float((top3 == ci).any(1).float().mean()),
+            "app_identified_correct": int(((kd == 0) & (pk == ci)).sum()),
+            "app_identified_wrong": int(((kd == 0) & (pk != ci)).sum()),
+            "app_other": int((kd != 0).sum()), "confused_with": conf.most_common(4),
+        })
+    # how often a dangerous species' photo is confidently identified as a non-dangerous species
+    report["dangerous_taxa_test"] = danger
+    print(json.dumps(danger, indent=1)[:6000], flush=True)
+
+    # ---- export
+    import timm
+    try:
+        timm.layers.set_fused_attn(False)
+    except Exception:  # noqa: BLE001
+        pass
+    sp_bb, gt_bb, _ = embed_shard.build_models()
+    for blk in getattr(sp_bb, "blocks", []):
+        if hasattr(blk, "attn") and hasattr(blk.attn, "fused_attn"):
+            blk.attn.fused_attn = False
+    snet, gnet = SpeciesNet(sp_bb, head).eval(), GateNet(gt_bb, gate_head).eval()
+    f32_sp, f32_gt = os.path.join(a.out, "species_f32.tflite"), os.path.join(a.out, "gate_f32.tflite")
+    to_tflite(snet, f32_sp)
+    to_tflite(gnet, f32_gt)
+    sp_path, gt_path = os.path.join(a.out, "species.tflite"), os.path.join(a.out, "gate.tflite")
+    quant = "dynamic-range int8 weights, float32 activations"
+    try:
+        quantize_int8(f32_sp, sp_path)
+        quantize_int8(f32_gt, gt_path)
+    except Exception as e:  # noqa: BLE001
+        print(f"int8 quantization failed ({e!r}); shipping float32", flush=True)
+        os.replace(f32_sp, sp_path); os.replace(f32_gt, gt_path)
+        quant = "float32"
+
+    # ---- parity on re-downloaded held-out photos (same preprocessing as training)
+    lite_sp, lite_gt = Lite(sp_path), Lite(gt_path)
+    rng = np.random.default_rng(11)
+    pick_rows = rng.choice(te_idx, size=min(a.parity_images, len(te_idx)), replace=False)
+    agree = agree_g = n_par = correct_lite = correct_torch = n_tgt = 0
+    max_diff = 0.0
+    lat = []
+    for k in pick_rows:
+        r = images[idx[k]]
+        im = embed_shard.fetch(r["photo_id"], r["ext"])
+        if im is None:
+            continue
+        x = (im.astype(np.float32) / 255.0)[None]
+        with torch.no_grad():
+            pt = snet(torch.from_numpy(x)).numpy()[0]
+            gt_t = gnet(torch.from_numpy(x)).numpy()[0]
+        t0 = time.time()
+        pl = lite_sp(x)[0]
+        lat.append((time.time() - t0) * 1000)
+        gl = lite_gt(x)[0]
+        n_par += 1
+        agree += int(pt.argmax() == pl.argmax())
+        agree_g += int(gt_t.argmax() == gl.argmax())
+        max_diff = max(max_diff, float(np.abs(pt - pl).max()))
+        if r["role"] == "target":
+            n_tgt += 1
+            correct_lite += int(pl[:n].argmax() == y[k])
+            correct_torch += int(pt[:n].argmax() == y[k])
+    parity = {
+        "images": n_par, "species_top1_agreement": agree / max(1, n_par), "gate_top1_agreement": agree_g / max(1, n_par),
+        "max_abs_prob_diff": max_diff, "target_images": n_tgt,
+        "tflite_top1": correct_lite / max(1, n_tgt), "torch_top1_same_images": correct_torch / max(1, n_tgt),
+        "tflite_ms_median_ci_cpu": float(np.median(lat)) if lat else None,
+    }
+    report["tflite_parity"] = parity
+    print("parity", parity, flush=True)
+    if n_par < 100 or parity["species_top1_agreement"] < 0.97 or parity["gate_top1_agreement"] < 0.97:
+        raise SystemExit("TFLite parity check failed")
+
+    # ---- bundle
+    label_version = "na-" + hashlib.sha256("|".join(c["taxon_id"] for c in classes).encode()).hexdigest()[:12]
+    lab_path = os.path.join(a.out, "labels.tsv")
+    with open(lab_path, "w", newline="\n") as f:
+        f.write(f"#plant-recon-labelmap format=1 version={label_version}\n")
+        for c in classes:
+            f.write(f"{c['class_index']}\t{c['name']}\ttaxon:{slug(c['name'], c['taxon_id'])}\n")
+        f.write(f"{n}\tunsupported plant or fungus\tunsupported\n")
+        f.write(f"{n + 1}\tnot a plant (animals)\tnonplant:animals and other non-plant subjects\n")
+    evidence = (f"Calibrated on held-out-observer validation split ({int(va.sum())} images) for species precision >= "
+                f"{a.target_precision}; test split {int(te.sum())} images: species precision {app_test['species_precision']:.3f}, "
+                f"coverage {app_test['species_coverage']:.3f}. See eval_report.json")
+    props = {
+        "model.id": "plant-recon-na", "model.version": a.version, "model.file": "species.tflite",
+        "model.sha256": sha256(sp_path), "labels.file": "labels.tsv", "labels.version": label_version,
+        "labels.sha256": sha256(lab_path), "runtime": "litert", "input.width": embed_shard.SIZE,
+        "input.height": embed_shard.SIZE, "input.scaling": "ZERO_TO_ONE", "input.cropFraction": "1.0",
+        "output.activation": "PROBABILITIES", "quantization": quant,
+        "license": "Genesis Entertainment model; DINOv2 ViT-S/14 backbone Apache-2.0; trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
+        "provenance": f"iNaturalist Open Dataset research-grade North American observations; backbone sha256 {infos[0]['species_weights_sha256']}",
+        "db.minSchemaVersion": 1, "synthetic": "false", "threshold.evidence": evidence,
+        **{f"threshold.{k}": f"{v:.2f}" if isinstance(v, float) else v for k, v in th.items() if k != "targetMetOnValidation"},
+        "gate.file": "gate.tflite", "gate.sha256": sha256(gt_path), "gate.width": embed_shard.SIZE,
+        "gate.height": embed_shard.SIZE, "gate.scaling": "ZERO_TO_ONE", "gate.activation": "PROBABILITIES",
+        "gate.minimum": f"{gate_th['minimum']:.2f}", "gate.margin": f"{gate_th['margin']:.2f}",
+        "gate.license": "Genesis Entertainment model; MobileNetV3-Small backbone Apache-2.0 (timm); trained on CC0/CC-BY iNaturalist photos",
+        "gate.evidence": f"Minimum chosen so >=98% of validation plant/fungus photos pass with the correct kingdom; val accuracy {gate_val:.3f}",
+    }
+    with open(os.path.join(a.out, "model.properties"), "w", newline="\n") as f:
+        for k, v in props.items():
+            f.write(f"{k}={v}\n")
+    with open(os.path.join(a.out, "classes.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(list(classes[0].keys()) + ["slug"])
+        for c in classes:
+            w.writerow(list(c.values()) + [slug(c["name"], c["taxon_id"])])
+    for name in ("species_f32.tflite", "gate_f32.tflite"):
+        p = os.path.join(a.out, name)
+        if os.path.exists(p):
+            os.remove(p)
+    report["artifacts"] = {f: {"bytes": os.path.getsize(os.path.join(a.out, f)), "sha256": sha256(os.path.join(a.out, f))}
+                           for f in ("species.tflite", "gate.tflite", "labels.tsv", "model.properties")}
+    try:
+        import importlib.metadata as md
+        report["toolchain"] = {p: md.version(p) for p in ("torch", "timm", "litert-torch", "ai-edge-litert", "ai-edge-quantizer")
+                               if _has(md, p)}
+    except Exception:  # noqa: BLE001
+        pass
+    json.dump(report, open(os.path.join(a.out, "eval_report.json"), "w"), indent=2, default=str)
+    print("ARTIFACTS", json.dumps(report["artifacts"]), flush=True)
+
+
+def _has(md, p):
+    try:
+        md.version(p)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+if __name__ == "__main__":
+    main()

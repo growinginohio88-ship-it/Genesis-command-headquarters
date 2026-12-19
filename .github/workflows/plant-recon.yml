@@ -48,7 +48,7 @@ jobs:
           git fetch --no-tags origin main
           CHANGED=$(git diff --name-only FETCH_HEAD...HEAD)
           echo "$CHANGED" > scope.txt
-          OUTSIDE=$(echo "$CHANGED" | grep -v -E '^(projects/PLANT_RECON/|\.github/workflows/plant-recon\.yml$|README\.md$|PROJECT_STATUS/PLANT_RECON\.md$|CHANGELOG/2026-12-14-plant-recon-gf-001\.md$)' | grep -v '^$' || true)
+          OUTSIDE=$(echo "$CHANGED" | grep -v -E '^(projects/PLANT_RECON/|\.github/workflows/plant-recon(-model)?\.yml$|README\.md$|PROJECT_STATUS/PLANT_RECON\.md$|CHANGELOG/2026-12-14-plant-recon-gf-001\.md$)' | grep -v '^$' || true)
           if [ -n "$OUTSIDE" ]; then echo "Files outside Plant Recon scope:"; echo "$OUTSIDE"; exit 1; fi
           echo "Scope OK ($(echo "$CHANGED" | grep -c . ) files)"
 

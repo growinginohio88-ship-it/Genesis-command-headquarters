@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Build a licensed North American training manifest from the iNaturalist Open Dataset.
+
+Inputs (tab-separated, gzip; read as files or streamed from s3://inaturalist-open-data/):
+  taxa.csv.gz, observations.csv.gz, photos.csv.gz, observers.csv.gz
+
+Rules (all enforced here, recorded in stats.json):
+  * research-grade observations only, located in the US/Canada (incl. Alaska) or Hawaii boxes;
+  * Plantae + Fungi (incl. lichens) species; sub-species roll up to their species;
+  * photo licence CC0 or CC-BY only (commercially usable with attribution); one photo per observation;
+  * at most MAX_PER_OBSERVER observations of one species from one observer;
+  * splits assigned by observer (never by photo), so test photos come from unseen observers;
+  * an "unsupported" pool of other plant/fungus species and a "nonplant" pool of animals for open-set training.
+
+Outputs in --out: classes.csv, images.csv, attribution.csv, stats.json. Standard library only.
+"""
+import argparse
+import collections
+import csv
+import gzip
+import hashlib
+import heapq
+import io
+import json
+import os
+import subprocess
+import sys
+
+PLANTAE, FUNGI, ANIMALIA = "47126", "47170", "1"
+BOXES = [(24.0, 72.0, -170.0, -52.0), (18.5, 22.5, -161.0, -154.0)]  # US+Canada+Alaska; Hawaii
+LICENSES = {"cc0", "cc-by"}
+GROUPS = [  # first match on ancestry wins (most specific first)
+    ("lichens", "54743"), ("grasses", "47434"), ("ferns", "121943"), ("conifers", "136329"),
+    ("mosses", "311249"), ("liverworts", "64615"), ("monocots", "47163"), ("dicots", "47124"),
+    ("fungi", FUNGI), ("other_plants", PLANTAE),
+]
+# Dangerous North American taxa that must be classes whenever enough licensed photos exist.
+FORCE = [
+    "Toxicodendron radicans", "Toxicodendron rydbergii", "Toxicodendron diversilobum", "Toxicodendron pubescens",
+    "Toxicodendron vernix", "Conium maculatum", "Cicuta maculata", "Cicuta douglasii", "Cicuta bulbifera",
+    "Heracleum mantegazzianum", "Pastinaca sativa", "Datura stramonium", "Datura wrightii", "Phytolacca americana",
+    "Atropa belladonna", "Solanum dulcamara", "Digitalis purpurea", "Nerium oleander", "Ricinus communis",
+    "Aconitum columbianum", "Veratrum viride", "Veratrum californicum", "Toxicoscordion venenosum",
+    "Kalmia latifolia", "Taxus brevifolia", "Taxus canadensis", "Taxus baccata", "Podophyllum peltatum",
+    "Actaea pachypoda", "Arisaema triphyllum", "Convallaria majalis", "Lantana camara", "Gelsemium sempervirens",
+    "Melia azedarach", "Hippomane mancinella", "Urtica dioica", "Cnidoscolus stimulosus", "Euphorbia esula",
+    "Amanita phalloides", "Amanita bisporigera", "Amanita ocreata", "Amanita muscaria", "Galerina marginata",
+    "Chlorophyllum molybdites", "Omphalotus illudens", "Gyromitra esculenta", "Lepiota subincarnata",
+]
+
+
+def h(s, salt=""):
+    return int.from_bytes(hashlib.sha256((salt + s).encode()).digest()[:8], "big")
+
+
+def split_for(observer):
+    b = h(observer, "split-v1") % 20
+    return "test" if b < 2 else "val" if b < 3 else "train"
+
+
+def in_na(lat, lon):
+    return any(a <= lat <= b and c <= lon <= d for a, b, c, d in BOXES)
+
+
+def open_rows(spec):
+    """spec: local path to .csv.gz, or s3://... streamed via the AWS CLI. Yields (header, iterator)."""
+    if spec.startswith("s3://"):
+        p = subprocess.Popen(f"aws s3 cp --no-sign-request --only-show-errors '{spec}' - | gzip -dc",
+                             shell=True, stdout=subprocess.PIPE, bufsize=1 << 20)
+        f = io.TextIOWrapper(p.stdout, encoding="utf-8", errors="replace", newline="")
+    else:
+        f = gzip.open(spec, "rt", encoding="utf-8", errors="replace", newline="")
+    header = f.readline().rstrip("\r\n").split("\t")
+    print(f"{spec}: columns {header}", flush=True)
+    idx = {n: i for i, n in enumerate(header)}
+
+    def it():
+        for line in f:
+            yield line.rstrip("\r\n").split("\t")
+    return idx, it()
+
+
+def need(idx, *names):
+    missing = [n for n in names if n not in idx]
+    if missing:
+        raise SystemExit(f"missing columns {missing}; have {sorted(idx)}")
+    return [idx[n] for n in names]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--taxa", required=True)
+    ap.add_argument("--observations", required=True)
+    ap.add_argument("--photos", required=True)
+    ap.add_argument("--observers", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--classes", type=int, default=5000)
+    ap.add_argument("--min-images", type=int, default=40)
+    ap.add_argument("--force-min-images", type=int, default=12)
+    ap.add_argument("--reservoir", type=int, default=320, help="observations kept per species before licence filtering")
+    ap.add_argument("--max-train", type=int, default=150)
+    ap.add_argument("--max-val", type=int, default=15)
+    ap.add_argument("--max-test", type=int, default=25)
+    ap.add_argument("--max-per-observer", type=int, default=6)
+    ap.add_argument("--unsupported-species", type=int, default=4000)
+    ap.add_argument("--unsupported-per-species", type=int, default=6)
+    ap.add_argument("--nonplant-images", type=int, default=24000)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    stats = collections.OrderedDict()
+
+    # ---- taxa
+    idx, rows = open_rows(a.taxa)
+    ti, ta, tr, tn, tact = need(idx, "taxon_id", "ancestry", "rank", "name", "active")
+    taxa = {}
+    for r in rows:
+        if len(r) <= max(ti, ta, tr, tn, tact):
+            continue
+        taxa[r[ti]] = (r[tn], r[tr], r[ta])
+    print(f"taxa: {len(taxa)}", flush=True)
+    by_name = {}
+    for tid, (name, rank, _) in taxa.items():
+        if rank == "species":
+            by_name.setdefault(name, tid)
+
+    def lineage(tid):
+        anc = taxa.get(tid, ("", "", ""))[2]
+        return [x for x in anc.split("/") if x] + [tid]
+
+    species_of = {}
+
+    def to_species(tid):
+        if tid in species_of:
+            return species_of[tid]
+        t = taxa.get(tid)
+        res = None
+        if t is not None:
+            if t[1] == "species":
+                res = tid
+            elif t[1] in ("subspecies", "variety", "form", "hybrid"):
+                for anc in reversed(lineage(tid)[:-1]):
+                    if taxa.get(anc, ("", ""))[1] == "species":
+                        res = anc
+                        break
+        species_of[tid] = res
+        return res
+
+    def kingdom(tid):
+        lin = lineage(tid)
+        if PLANTAE in lin:
+            return "plantae"
+        if FUNGI in lin:
+            return "fungi"
+        if ANIMALIA in lin:
+            return "animalia"
+        return None
+
+    # ---- observations
+    idx, rows = open_rows(a.observations)
+    oi, oobs, olat, olon, otax, oq = need(idx, "observation_uuid", "observer_id", "latitude", "longitude", "taxon_id", "quality_grade")
+    n_obs = collections.Counter()
+    keep = {}  # species -> heap of (-hash, uuid, observer)
+    animal_heap = []  # (-hash, uuid, observer, species)
+    animal_per_taxon = collections.Counter()
+    seen = rg = na = 0
+    for r in rows:
+        seen += 1
+        if seen % 20_000_000 == 0:
+            print(f"  observations scanned {seen:,}; NA research-grade target {na:,}", flush=True)
+        if len(r) <= max(oi, oobs, olat, olon, otax, oq) or r[oq] != "research":
+            continue
+        rg += 1
+        try:
+            lat, lon = float(r[olat]), float(r[olon])
+        except ValueError:
+            continue
+        if not in_na(lat, lon):
+            continue
+        sp = to_species(r[otax])
+        if sp is None:
+            continue
+        k = kingdom(sp)
+        hv = h(r[oi])
+        if k in ("plantae", "fungi"):
+            na += 1
+            n_obs[sp] += 1
+            heap = keep.setdefault(sp, [])
+            item = (-hv, r[oi], r[oobs])
+            if len(heap) < a.reservoir:
+                heapq.heappush(heap, item)
+            elif item > heap[0]:
+                heapq.heapreplace(heap, item)
+        elif k == "animalia" and animal_per_taxon[sp] < 40:
+            animal_per_taxon[sp] += 1
+            item = (-hv, r[oi], r[oobs], sp)
+            if len(animal_heap) < a.nonplant_images * 4:
+                heapq.heappush(animal_heap, item)
+            elif item > animal_heap[0]:
+                heapq.heapreplace(animal_heap, item)
+    stats.update(observations_scanned=seen, research_grade=rg, na_research_grade_plant_fungi=na,
+                 species_with_na_observations=len(n_obs))
+    print(f"observations: {seen:,} scanned, {na:,} NA RG plant/fungi across {len(n_obs):,} species", flush=True)
+
+    obs_info = {}
+    for sp, heap in keep.items():
+        for _, uuid, observer in heap:
+            obs_info[uuid] = (sp, observer)
+    for _, uuid, observer, sp in animal_heap:
+        obs_info[uuid] = ("nonplant:" + sp, observer)
+    del keep, animal_heap
+
+    # ---- photos
+    idx, rows = open_rows(a.photos)
+    pi, pobs, pext, plic, ppos = need(idx, "photo_id", "observation_uuid", "extension", "license", "position")
+    best = {}  # uuid -> (position, photo_id, ext, license)
+    lic_counts = collections.Counter()
+    seen = 0
+    for r in rows:
+        seen += 1
+        if seen % 50_000_000 == 0:
+            print(f"  photos scanned {seen:,}; matched {len(best):,}", flush=True)
+        if len(r) <= max(pi, pobs, pext, plic, ppos):
+            continue
+        uuid = r[pobs]
+        if uuid not in obs_info:
+            continue
+        lic = r[plic].strip().lower().replace(" ", "-").replace("_", "-")
+        lic_counts[lic] += 1
+        if lic not in LICENSES:
+            continue
+        try:
+            pos = int(r[ppos] or 0)
+        except ValueError:
+            pos = 99
+        cur = best.get(uuid)
+        if cur is None or pos < cur[0]:
+            best[uuid] = (pos, r[pi], r[pext], lic)
+    stats.update(photos_scanned=seen, candidate_photo_licenses=dict(lic_counts.most_common()))
+    print(f"photos: {seen:,} scanned; eligible observations {len(best):,}; licences {dict(lic_counts.most_common(8))}", flush=True)
+
+    # ---- per-species eligible observations with observer caps
+    per_species = collections.defaultdict(list)
+    nonplant = []
+    for uuid, (pos, pid, ext, lic) in best.items():
+        sp, observer = obs_info[uuid]
+        row = (h(uuid, "order"), pid, ext, lic, uuid, observer)
+        if sp.startswith("nonplant:"):
+            nonplant.append(row + (sp[9:],))
+        else:
+            per_species[sp].append(row)
+    capped = {}
+    for sp, lst in per_species.items():
+        lst.sort()
+        c = collections.Counter()
+        out = []
+        for row in lst:
+            if c[row[5]] < a.max_per_observer:
+                c[row[5]] += 1
+                out.append(row)
+        capped[sp] = out
+
+    forced_ids = {by_name[n] for n in FORCE if n in by_name}
+    ranked = sorted(capped, key=lambda s: (-n_obs[s], s))
+    classes = [s for s in ranked if len(capped[s]) >= a.min_images][: a.classes]
+    cls_set = set(classes)
+    forced_added, forced_missing = [], []
+    for n in FORCE:
+        sid = by_name.get(n)
+        if sid is None or len(capped.get(sid, [])) < a.force_min_images:
+            if sid not in cls_set:
+                forced_missing.append({"name": n, "eligible_images": len(capped.get(sid, [])) if sid else 0})
+            continue
+        if sid not in cls_set:
+            classes.append(sid)
+            cls_set.add(sid)
+            forced_added.append(n)
+    stats.update(classes=len(classes), forced_added=forced_added, forced_missing=forced_missing)
+
+    # ---- assign splits and write images
+    images = []
+    per_class_counts = {}
+    for sid in classes:
+        quota = {"train": a.max_train, "val": a.max_val, "test": a.max_test}
+        got = collections.Counter()
+        for _, pid, ext, lic, uuid, observer in capped[sid]:
+            s = split_for(observer)
+            if got[s] < quota[s]:
+                got[s] += 1
+                images.append((pid, ext, sid, sid, observer, uuid, lic, s, "target", kingdom(sid)))
+        per_class_counts[sid] = got
+    unsupported = [s for s in ranked if s not in cls_set and len(capped[s]) >= 3][: a.unsupported_species]
+    for sid in unsupported:
+        got = collections.Counter()
+        for _, pid, ext, lic, uuid, observer in capped[sid][: a.unsupported_per_species]:
+            images.append((pid, ext, "unsupported", sid, observer, uuid, lic, split_for(observer), "unsupported", kingdom(sid)))
+    nonplant.sort()
+    for _, pid, ext, lic, uuid, observer, sp in nonplant[: a.nonplant_images]:
+        images.append((pid, ext, "nonplant", sp, observer, uuid, lic, split_for(observer), "nonplant", "animalia"))
+
+    with open(os.path.join(a.out, "images.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["photo_id", "ext", "label", "taxon_id", "observer_id", "observation_uuid", "license", "split", "role", "kingdom"])
+        w.writerows(images)
+
+    def group_of(tid):
+        lin = set(lineage(tid))
+        return next((g for g, gid in GROUPS if gid in lin), "other")
+
+    def anc_at(tid, rank):
+        for x in reversed(lineage(tid)):
+            if taxa.get(x, ("", ""))[1] == rank:
+                return x, taxa[x][0]
+        return "", ""
+
+    with open(os.path.join(a.out, "classes.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["class_index", "taxon_id", "name", "kingdom", "group", "genus_id", "genus", "family_id", "family",
+                    "order", "na_observations", "n_train", "n_val", "n_test", "forced"])
+        for i, sid in enumerate(classes):
+            g_id, g = anc_at(sid, "genus")
+            f_id, fam = anc_at(sid, "family")
+            _, order = anc_at(sid, "order")
+            c = per_class_counts[sid]
+            w.writerow([i, sid, taxa[sid][0], kingdom(sid), group_of(sid), g_id, g, f_id, fam, order, n_obs[sid],
+                        c["train"], c["val"], c["test"], int(sid in forced_ids)])
+
+    # ---- attribution (observer login per photo)
+    needed = {row[4] for row in images}
+    logins = {}
+    idx, rows = open_rows(a.observers)
+    oi2, ol = need(idx, "observer_id", "login")
+    for r in rows:
+        if len(r) > max(oi2, ol) and r[oi2] in needed:
+            logins[r[oi2]] = r[ol]
+    with open(os.path.join(a.out, "attribution.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["photo_id", "license", "observer_login", "source_url"])
+        for pid, ext, _, _, observer, uuid, lic, _, _, _ in images:
+            w.writerow([pid, lic.upper(), logins.get(observer, observer), f"https://www.inaturalist.org/photos/{pid}"])
+
+    roles = collections.Counter((r[8], r[7]) for r in images)
+    groups = collections.Counter(group_of(s) for s in classes)
+    stats.update(
+        images=len(images), images_by_role_split={f"{k[0]}/{k[1]}": v for k, v in sorted(roles.items())},
+        classes_by_group=dict(groups.most_common()), unsupported_species=len(unsupported),
+        nonplant_images=min(len(nonplant), a.nonplant_images), licences_used=sorted(LICENSES),
+        na_boxes=BOXES, split_rule="sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
+        params={k: v for k, v in vars(a).items() if k not in ("taxa", "observations", "photos", "observers", "out")},
+    )
+    json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
+    print(json.dumps({k: v for k, v in stats.items() if k != "candidate_photo_licenses"}, indent=2)[:4000])
+
+
+if __name__ == "__main__":
+    main()

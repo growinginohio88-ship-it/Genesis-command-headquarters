@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Offline regression test for inat_manifest.py using a small synthetic iNaturalist extract."""
+import csv
+import gzip
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def write(path, header, rows):
+    with gzip.open(path, "wt") as f:
+        f.write("\t".join(header) + "\n")
+        for r in rows:
+            f.write("\t".join(map(str, r)) + "\n")
+
+
+def main():
+    d = tempfile.mkdtemp()
+    taxa = [
+        (1, "48460", 70, "kingdom", "Animalia", "true"),
+        (47126, "48460", 70, "kingdom", "Plantae", "true"),
+        (47170, "48460", 70, "kingdom", "Fungi", "true"),
+        (500, "48460/47126", 20, "genus", "Toxicodendron", "true"),
+        (501, "48460/47126/500", 10, "species", "Toxicodendron radicans", "true"),
+        (502, "48460/47126/500/501", 5, "subspecies", "Toxicodendron radicans negundo", "true"),
+        (600, "48460/47126", 20, "genus", "Acer", "true"),
+        (601, "48460/47126/600", 10, "species", "Acer negundo", "true"),
+        (602, "48460/47126/600", 10, "species", "Acer rarum", "true"),
+        (700, "48460/47170", 10, "species", "Amanita phalloides", "true"),
+        (800, "48460/1", 10, "species", "Sciurus carolinensis", "true"),
+    ]
+    write(f"{d}/taxa.csv.gz", ["taxon_id", "ancestry", "rank_level", "rank", "name", "active"], taxa)
+    obs, photos = [], []
+    pid = 1000
+
+    def add(n, taxon, lat=40.0, lon=-82.0, grade="research", observers=60, lic="CC-BY"):
+        nonlocal pid
+        for i in range(n):
+            u = f"u{taxon}-{i}-{lat}"
+            obs.append((u, f"o{i % observers}", lat, lon, 10, taxon, grade, "2024-06-01"))
+            pid += 1
+            photos.append((f"p{pid}", pid, u, f"o{i % observers}", "jpg", lic, 500, 400, 0))
+            photos.append((f"q{pid}", pid + 500000, u, f"o{i % observers}", "jpg", lic, 500, 400, 1))
+
+    add(80, 601)                      # common species
+    add(20, 501)                      # forced dangerous species (below min-images, above force minimum)
+    add(10, 502)                      # subspecies rolls up into 501
+    add(10, 602)                      # rare -> unsupported pool
+    add(50, 700, lic="CC-BY-NC")      # non-commercial licence -> excluded entirely
+    add(50, 601, lat=51.5, lon=-0.1)  # London -> outside North America
+    add(50, 601, grade="needs_id")    # not research grade
+    add(40, 800)                      # animal -> nonplant pool
+    write(f"{d}/observations.csv.gz", ["observation_uuid", "observer_id", "latitude", "longitude",
+                                       "positional_accuracy", "taxon_id", "quality_grade", "observed_on"], obs)
+    write(f"{d}/photos.csv.gz", ["photo_uuid", "photo_id", "observation_uuid", "observer_id", "extension",
+                                 "license", "width", "height", "position"], photos)
+    write(f"{d}/observers.csv.gz", ["observer_id", "login", "name"], [(f"o{i}", f"user{i}", "") for i in range(60)])
+    out = f"{d}/out"
+    subprocess.run([sys.executable, "-I", f"{HERE}/inat_manifest.py", "--taxa", f"{d}/taxa.csv.gz",
+                    "--observations", f"{d}/observations.csv.gz", "--photos", f"{d}/photos.csv.gz",
+                    "--observers", f"{d}/observers.csv.gz", "--out", out, "--min-images", "40",
+                    "--max-per-observer", "2"], check=True, capture_output=True)
+    classes = list(csv.DictReader(open(f"{out}/classes.csv")))
+    images = list(csv.DictReader(open(f"{out}/images.csv")))
+    stats = json.load(open(f"{out}/stats.json"))
+    names = [c["name"] for c in classes]
+    assert names == ["Acer negundo", "Toxicodendron radicans"], names
+    assert classes[1]["forced"] == "1" and "Toxicodendron radicans" in stats["forced_added"]
+    assert int(classes[0]["na_observations"]) == 80, classes[0]
+    assert int(classes[1]["na_observations"]) == 30, "subspecies must roll up to species"
+    assert all(i["license"] in ("cc0", "cc-by") for i in images)
+    assert not any(i["taxon_id"] == "700" for i in images), "CC-BY-NC photos must be excluded"
+    assert {i["label"] for i in images} == {"601", "501", "unsupported", "nonplant"}
+    assert all(int(i["photo_id"]) < 500000 for i in images), "first photo per observation only"
+    per_obs = {}
+    for i in images:
+        if i["label"] == "601":
+            per_obs[i["observer_id"]] = per_obs.get(i["observer_id"], 0) + 1
+    assert max(per_obs.values()) <= 2, "per-observer cap"
+    splits = {}
+    for i in images:
+        splits.setdefault(i["observer_id"], set()).add(i["split"])
+    assert all(len(s) == 1 for s in splits.values()), "an observer must never span splits"
+    attr = list(csv.DictReader(open(f"{out}/attribution.csv")))
+    assert len(attr) == len(images) and attr[0]["observer_login"].startswith("user")
+    print(f"OK: {len(classes)} classes, {len(images)} images, splits by observer, licences enforced")
+
+
+if __name__ == "__main__":
+    main()

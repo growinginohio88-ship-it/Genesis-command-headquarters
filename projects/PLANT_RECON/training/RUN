@@ -1,0 +1,8 @@
+# Editing this file starts .github/workflows/plant-recon-model.yml (manifest -> embeddings -> training -> commit).
+# COMMIT=results keeps the model out of the app; COMMIT=all installs it in app assets.
+VERSION=0.1.0-pilot
+CLASSES=300
+MAX_TRAIN=40
+SHARDS=4
+EPOCHS=8
+COMMIT=results
