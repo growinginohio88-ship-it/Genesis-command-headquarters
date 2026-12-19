@@ -59,9 +59,11 @@ class HealthBar(QSlider):
         self.setRange(0,100);self.setValue(value if value is not None else 0)
         self.setAccessibleName(caption);self.setToolTip("Click or drag to set the percentage. Arrow keys also work.")
         self.setFixedHeight(22);self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet("QSlider::groove:horizontal {height:16px;background:#dce5ef;border-radius:7px;} QSlider::sub-page:horizontal {background:"+color+";border-radius:7px;} QSlider::handle:horizontal {background:white;border:2px solid "+color+";width:10px;margin:-1px 0;border-radius:5px;} QSlider::add-page:horizontal {background:#dce5ef;border-radius:7px;}")
+        self.set_color(color)
         self.changed=changed;self.dragging=False;self.known=value is not None
         self.sliderReleased.connect(self.commit)
+    def set_color(self,color):
+        self.setStyleSheet("QSlider::groove:horizontal {height:16px;background:#dce5ef;border-radius:7px;} QSlider::sub-page:horizontal {background:"+color+";border-radius:7px;} QSlider::handle:horizontal {background:white;border:2px solid "+color+";width:10px;margin:-1px 0;border-radius:5px;} QSlider::add-page:horizontal {background:#dce5ef;border-radius:7px;}")
     def commit(self):
         self.known=True;self.changed(self.value())
     def pointer(self,event):
@@ -176,6 +178,7 @@ class Watch(QWidget):
         import uuid
         title=title.strip()
         if not title:return
+        self.plan_date=date.today().isoformat()
         items=self.plan_items()
         if source and any(x.get("source")==source for x in items):return
         items.append({"id":uuid.uuid4().hex,"title":title,"done":False,"source":source})
@@ -205,10 +208,9 @@ class Watch(QWidget):
         self.content.addWidget(btn("Open master work register",lambda:open_link(co.HQ+"/issues/186")))
         for t in co.priority_tasks(self.company["tasks"])[:12]:
             w,v=box();h=row();h.addWidget(lbl(t["project"]+" — "+t["title"]),1);h.addWidget(btn("+ Plan",partial(self.plan_from_order,t)));v.addLayout(h);self.content.addWidget(w)
-        if self.data["personal"]:
-            self.section("Personal to-dos")
-            for t in co.priority_tasks(self.data["personal"]):
-                w,v=box();h=row();h.addWidget(lbl(t["title"]),1);h.addWidget(btn("+ Plan",lambda t=t:self.add_plan(t["title"],"personal:"+t["id"])));v.addLayout(h);self.content.addWidget(w)
+        self.section("Personal to-dos",("+ Add",lambda:self.edit_task(co.new_task("Personal","","Business"),True,True)))
+        for t in co.priority_tasks(self.data["personal"]):
+            w,v=box();h=row();h.addWidget(lbl(t["title"]),1);h.addWidget(btn("+ Plan",lambda t=t:self.add_plan(t["title"],"personal:"+t["id"])));h.addWidget(btn("Edit",partial(self.edit_task,t,True)));v.addLayout(h);self.content.addWidget(w)
     def quick_plan(self):
         value,ok=QInputDialog.getText(self,"Add priority","What needs doing?")
         if ok:self.add_plan(value)
@@ -315,9 +317,11 @@ class Watch(QWidget):
             h.addWidget(btn("Edit",partial(self.edit_project,name)));v.addLayout(h)
             value,source=project_percent(p)
             h=row();pct=tag(f"{value}%" if value is not None else "Set %",color)
-            bar=HealthBar(value,color,lambda n,p=p,pct=pct:self.set_progress(p,n,pct),name+" progress");h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
             orders=[t for t in work if t["project"]==name]
-            v.addWidget(lbl(phase+(" *" if c.get("watch_stage_suggested") else "")+" • "+c["status"]+" • "+str(len(co.priority_tasks(orders)))+" open • "+source,"watchMuted"))
+            detail=phase+(" *" if c.get("watch_stage_suggested") else "")+" • "+c["status"]+" • "+str(len(co.priority_tasks(orders)))+" open"
+            info=lbl(detail+" • "+source,"watchMuted")
+            bar=HealthBar(value,color,lambda n,p=p,pct=pct,info=info,detail=detail:self.set_progress(p,n,pct,info,detail),name+" progress");h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
+            v.addWidget(info)
             if c["next"]:v.addWidget(lbl(c["next"],"watchMuted"))
             self.content.addWidget(w)
         snapshot=self.company["sync"].get("github",{})
@@ -326,8 +330,10 @@ class Watch(QWidget):
             w,v=box();v.addWidget(lbl("GitHub activity","watchSection"))
             v.addWidget(lbl(str(sum(b["detail"]=="in_progress" for b in builds))+" active builds • "+str(sum(b["detail"]=="failure" for b in builds))+" recent failed runs","watchMuted"))
             v.addWidget(lbl("Last update: "+snapshot.get("time","Not synced"),"watchMuted"));self.content.addWidget(w)
-    def set_progress(self,p,value,pct):
-        p["company"]["watch_progress"]=value;pct.setText(str(value)+"%");self.host.persist()
+    def set_progress(self,p,value,pct,info=None,detail=""):
+        p["company"]["watch_progress"]=value;pct.setText(str(value)+"%")
+        if info:info.setText(detail+" • CEO estimate")
+        self.host.persist()
     def add_project(self):
         self.host.ceo.new_project();setup_watch(self.state);self.refresh()
     def edit_project(self,name):
@@ -366,13 +372,16 @@ class Watch(QWidget):
         v.addWidget(lbl(c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else ""),"watchMuted"))
         value=usage_percent(self.data,n);color="#ce3c50" if value is not None and value>=85 else "#b87909" if value is not None and value>=60 else "#19845e"
         h=row();pct=tag(f"{value}% used" if value is not None else "Set %",color)
-        h.addWidget(HealthBar(value,color,lambda x,n=n,pct=pct:self.set_usage(n,x,pct),n+" manual usage"),1);h.addWidget(pct);v.addLayout(h)
+        bar=HealthBar(value,color,lambda x:None,n+" manual usage");bar.changed=lambda x,n=n,pct=pct,bar=bar:self.set_usage(n,x,pct,bar)
+        h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
         work=meta.get("working_on","");orders=[t for t in self.company["tasks"] if t["owner"]==n]
         v.addWidget(lbl((work+" • " if work else "")+str(len(co.priority_tasks(orders)))+" open orders","watchMuted"))
         self.content.addWidget(w)
-    def set_usage(self,n,value,pct):
+    def set_usage(self,n,value,pct,bar=None):
         self.data["members"].setdefault(n,{})["usage"]=value;pct.setText(f"{value}% used");self.host.persist()
-        QTimer.singleShot(0,self.refresh)
+        color="#ce3c50" if value>=85 else "#b87909" if value>=60 else "#19845e"
+        pct.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}")
+        if bar:bar.set_color(color)
     def add_member(self,seat=None):
         if self.host.worker:return
         name,ok=QInputDialog.getText(self,"Add member","Name (letters, digits, hyphen or underscore)")
@@ -400,7 +409,11 @@ class Watch(QWidget):
                 configs[occupied]["executive"]=c["executive"] and creating_cfg is None
                 configs[occupied]["rank"]=c["rank"] if configs[occupied]["executive"] else 7
             c.update(role=role.text().strip(),executive=executive,rank=rank);configs[n]=c
-            meta.update(reports_to="" if executive else report.currentText(),working_on=task.text().strip())
+            # Supporting members always report to CEO or a currently seated executive.
+            for name,m in self.data["members"].items():
+                if m.get("reports_to") not in ["Mark / CEO",""] and not configs.get(m.get("reports_to"),{}).get("executive"):
+                    m["reports_to"]="Mark / CEO"
+            meta.update(reports_to="" if executive else report.currentText() if configs.get(report.currentText(),{}).get("executive") else "Mark / CEO",working_on=task.text().strip())
             if raw:meta["usage"]=int(raw)
             else:meta.pop("usage",None)
             self.data["members"][n]=meta
