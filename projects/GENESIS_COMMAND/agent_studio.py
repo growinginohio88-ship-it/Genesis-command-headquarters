@@ -1,0 +1,391 @@
+"""Genesis Command desktop boardroom."""
+from __future__ import annotations
+import copy
+import sys
+import threading
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QThread, Signal, QLockFile, QTimer, QMimeData
+from PySide6.QtGui import QDrag, QTextDocument
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
+    QHBoxLayout, QFormLayout, QLabel, QPushButton, QListWidget, QListWidgetItem,
+    QScrollArea, QTextBrowser, QPlainTextEdit, QLineEdit, QComboBox, QDialog,
+    QDialogButtonBox, QCheckBox, QSpinBox, QMessageBox, QFileDialog,
+    QInputDialog, QProgressBar, QFrame, QSplitter)
+
+from engine import (VERSION, ROSTER, PHASES, MAX_PROMPT_BYTES, data_dir, load_state,
+    save_state, new_project, message, remaining, route, secret, write_secret,
+    endpoint_for, run_round)
+
+STYLE = """
+QWidget { background:#161a22; color:#e6eaf0; font-family:'Segoe UI'; font-size:14px; }
+QMainWindow, QScrollArea { background:#11151c; }
+QLabel#heading { font-size:21px; font-weight:700; color:#f2d99a; }
+QLabel#muted { color:#aab6c7; }
+QLabel#section { color:#f2d99a; font-weight:700; padding-top:9px; }
+QPushButton { background:#263342; border:1px solid #44566d; border-radius:7px; padding:7px 10px; }
+QPushButton:hover { background:#35465a; }
+QPushButton:checked { background:#c49d50; color:#111820; font-weight:700; }
+QPushButton:disabled { color:#7b8595; background:#222731; }
+QPushButton#primary { background:#c49d50; color:#101820; font-weight:700; }
+QPlainTextEdit,QLineEdit,QComboBox,QSpinBox,QListWidget,QTextBrowser {
+ background:#10151d; border:1px solid #344252; border-radius:6px; padding:6px; selection-background-color:#435b79; }
+QListWidget::item:selected { background:#34475d; }
+QListWidget::item { padding:5px; }
+QFrame#card { background:#202734; border:1px solid #344252; border-radius:10px; }
+QProgressBar { border:0; background:#343e4d; border-radius:3px; max-height:7px; }
+QProgressBar::chunk { background:#5da983; border-radius:3px; }
+QCheckBox { spacing:7px; }
+QSplitter::handle { background:#2b3544; width:5px; }
+"""
+def label(text, name=None):
+    x=QLabel(text)
+    if name: x.setObjectName(name)
+    x.setTextFormat(Qt.TextFormat.PlainText)
+    return x
+
+def button(text, fn, primary=False):
+    x=QPushButton(text)
+    if primary: x.setObjectName("primary")
+    x.clicked.connect(fn)
+    return x
+
+def clear(layout):
+    while layout.count():
+        item=layout.takeAt(0)
+        if item.widget(): item.widget().deleteLater()
+        elif item.layout(): clear(item.layout())
+
+class AgentCard(QFrame):
+    def __init__(self,name,cfg,configured,add,settings):
+        super().__init__()
+        self.name=name
+        self.add=add
+        self.setObjectName("card")
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+        box=QVBoxLayout(self)
+        row=QHBoxLayout()
+        row.addWidget(label(str(cfg["rank"])+"  "+name))
+        row.addStretch()
+        row.addWidget(button("+",lambda: add(name)))
+        row.addWidget(button("⚙",lambda: settings(name)))
+        box.addLayout(row)
+        role=label(cfg["role"],"muted")
+        role.setWordWrap(True)
+        box.addWidget(role)
+        pct=remaining(cfg)
+        status="KEY READY" if configured else "DEMO"
+        usage=label(status+"  •  "+str(pct)+"% left"+(" ~" if cfg.get("estimated_usage") else ""))
+        box.addWidget(usage)
+        bar=QProgressBar()
+        bar.setRange(0,100); bar.setValue(pct); bar.setTextVisible(False)
+        color="#e66a70" if pct<=15 else "#e0b34d" if pct<=30 else "#5da983"
+        bar.setStyleSheet("QProgressBar::chunk { background:"+color+"; border-radius:3px; }")
+        box.addWidget(bar)
+
+    def mouseDoubleClickEvent(self,event):
+        self.add(self.name)
+    def mousePressEvent(self,event):
+        if event.button()==Qt.MouseButton.LeftButton:
+            self.start=event.position().toPoint()
+        super().mousePressEvent(event)
+    def mouseMoveEvent(self,event):
+        if hasattr(self,"start") and event.buttons() & Qt.MouseButton.LeftButton and (event.position().toPoint()-self.start).manhattanLength()>QApplication.startDragDistance():
+            mime=QMimeData(); mime.setData("application/x-genesis-executive",self.name.encode())
+            drag=QDrag(self); drag.setMimeData(mime); drag.exec(Qt.DropAction.CopyAction)
+
+class Room(QWidget):
+    dropped=Signal(str)
+    def __init__(self):
+        super().__init__(); self.setAcceptDrops(True)
+    def dragEnterEvent(self,event):
+        if event.mimeData().hasFormat("application/x-genesis-executive"):
+            event.acceptProposedAction()
+    def dropEvent(self,event):
+        name=bytes(event.mimeData().data("application/x-genesis-executive")).decode("utf-8","replace")
+        if name in ROSTER:
+            self.dropped.emit(name); event.acceptProposedAction()
+
+class SafeMarkdown(QTextBrowser):
+    def __init__(self,text):
+        super().__init__()
+        self.setOpenLinks(False); self.setOpenExternalLinks(False)
+        self.document().setMarkdown(text, QTextDocument.MarkdownFeature.MarkdownDialectGitHub | QTextDocument.MarkdownFeature.MarkdownNoHTML)
+        self.setMinimumHeight(65)
+        self.setMaximumHeight(360)
+        self.document().documentLayout().documentSizeChanged.connect(self.resize_document)
+        QTimer.singleShot(0,self.resize_document)
+    def resize_document(self,*_):
+        height=int(self.document().size().height())+24
+        self.setFixedHeight(max(65,min(360,height)))
+    def loadResource(self,typ,url):
+        # Never fetch remote images or load local files from provider-generated Markdown.
+        return None
+
+class RoundThread(QThread):
+    result=Signal(object,int,bool)
+    failure=Signal(str)
+    def __init__(self,args):
+        super().__init__()
+        self.args=args
+        self.stop=threading.Event()
+    def run(self):
+        try:
+            run_round(*self.args,self.stop,self.result.emit)
+        except Exception:
+            self.failure.emit("Unexpected round error. No automatic retry; check provider usage.")
+
+class AgentSettings(QDialog):
+    def __init__(self,parent,name,cfg):
+        super().__init__(parent)
+        self.setWindowTitle(name+" settings"); self.resize(590,370)
+        box=QVBoxLayout(self)
+        note=label("Keys are stored in Windows Credential Manager. Models must be available to your API account. A blank key uses Demo Mode unless an environment key is set.","muted");note.setWordWrap(True);box.addWidget(note)
+        form=QFormLayout(); box.addLayout(form)
+        self.role=QLineEdit(cfg["role"]);form.addRow("Executive title",self.role)
+        self.rank=QSpinBox(); self.rank.setRange(1,99); self.rank.setValue(cfg["rank"]);form.addRow("Rank",self.rank)
+        self.model=QLineEdit(cfg["model"]);form.addRow("Model ID",self.model)
+        self.endpoint=QLineEdit(cfg["endpoint"]);form.addRow("Official endpoint",self.endpoint)
+        self.budget=QSpinBox();self.budget.setRange(1000,2000000000);self.budget.setValue(cfg["budget"]);form.addRow("Local token budget",self.budget)
+        self.cap=QSpinBox();self.cap.setRange(64,16384);self.cap.setValue(cfg["output_limit"]);form.addRow("Max output tokens",self.cap)
+        self.key=QLineEdit();self.key.setEchoMode(QLineEdit.EchoMode.Password);self.key.setPlaceholderText("Leave blank to keep existing key");form.addRow("New API key",self.key)
+        self.remove=QCheckBox("Remove stored key");form.addRow(self.remove)
+        self.reset=QCheckBox("Reset local usage counter");form.addRow(self.reset)
+        self.note=label("");box.addWidget(self.note)
+        bb=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(self.accept);bb.rejected.connect(self.reject);box.addWidget(bb)
+    def values(self,cfg):
+        out=dict(cfg,role=self.role.text().strip(),rank=self.rank.value(),model=self.model.text().strip(),
+                 endpoint=self.endpoint.text().strip(),budget=self.budget.value(),output_limit=self.cap.value())
+        if not out["role"]: raise ValueError("Enter an executive title.")
+        if self.reset.isChecked(): out.update(used=0,estimated_usage=False)
+        return out
+
+class Main(QMainWindow):
+    def __init__(self,state,path,warning=""):
+        super().__init__()
+        self.state=state;self.path=path;self.worker=None;self.round_project=None
+        self.keys={}; self.key_errors=[]
+        for n in ROSTER:
+            try:self.keys[n]=secret(n)
+            except Exception:self.keys[n]="";self.key_errors.append(n)
+        self.setWindowTitle("Genesis Command  •  "+VERSION)
+        self.resize(1450,930);self.setMinimumSize(900,620)
+        split=QSplitter();self.setCentralWidget(split)
+        left=QWidget();lb=QVBoxLayout(left);lb.setContentsMargins(12,12,12,12)
+        lb.addWidget(label("GENESIS COMMAND","heading"))
+        lb.addWidget(label("Executive production studio","muted"))
+        lb.addWidget(label("PROJECTS","section"))
+        self.projects=QListWidget();self.projects.setMaximumHeight(225);lb.addWidget(self.projects)
+        self.projects.currentTextChanged.connect(self.select_project)
+        self.new_button=button("+ Project",self.add_project);lb.addWidget(self.new_button)
+        lb.addWidget(label("EXECUTIVES","section"))
+        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setMinimumHeight(180)
+        agents=QWidget();self.agent_box=QVBoxLayout(agents);self.agent_box.setContentsMargins(0,0,0,0)
+        scroll.setWidget(agents);lb.addWidget(scroll,1)
+        lb.addWidget(label("SUB-TEAMS","section"))
+        self.team_combo=QComboBox();lb.addWidget(self.team_combo)
+        tr=QHBoxLayout();tr.addWidget(button("Deploy team",self.deploy_team));tr.addWidget(button("+ Team",self.add_team));lb.addLayout(tr)
+        left.setMinimumWidth(270);left.setMaximumWidth(400)
+        split.addWidget(left)
+        self.room=Room();self.room.dropped.connect(self.add_agent);split.addWidget(self.room);split.setSizes([320,1130])
+        vb=QVBoxLayout(self.room);vb.setContentsMargins(20,16,20,16)
+        header=QHBoxLayout();self.title=label("","heading");header.addWidget(self.title);header.addStretch()
+        header.addWidget(button("Project brief",self.edit_brief));header.addWidget(button("Export .md",self.export));vb.addLayout(header)
+        vb.addWidget(label("PRODUCTION PHASE","section"))
+        self.phases=QHBoxLayout();vb.addLayout(self.phases)
+        self.pills=QHBoxLayout();vb.addLayout(self.pills)
+        self.chat_scroll=QScrollArea();self.chat_scroll.setWidgetResizable(True)
+        self.chat_inner=QWidget();outer=QHBoxLayout(self.chat_inner);outer.setContentsMargins(10,4,10,4)
+        outer.addStretch(1);column=QWidget();column.setMaximumWidth(860);self.chat_box=QVBoxLayout(column)
+        self.chat_box.setContentsMargins(0,8,0,8);outer.addWidget(column,8);outer.addStretch(1)
+        self.chat_scroll.setWidget(self.chat_inner);vb.addWidget(self.chat_scroll,1)
+        self.status=label("","muted");self.status.setWordWrap(True);vb.addWidget(self.status)
+        self.input=QPlainTextEdit();self.input.setPlaceholderText("CEO message…  Use @Claude to address one executive.");self.input.setMaximumHeight(120);vb.addWidget(self.input)
+        tools=QHBoxLayout()
+        self.directive=QPushButton("Directive");self.directive.setCheckable(True);tools.addWidget(self.directive)
+        self.live=QCheckBox("Enable live API calls");self.live.setToolTip("Off = demo only. On = selected providers receive the room transcript and may charge.")
+        tools.addWidget(self.live)
+        tools.addWidget(button("+ Log Output",self.manual));tools.addStretch()
+        self.cancel=button("Stop",self.stop_round);self.cancel.setEnabled(False);tools.addWidget(self.cancel)
+        self.send_button=button("Send",self.send,True);tools.addWidget(self.send_button);vb.addLayout(tools)
+        self.refresh_projects();self.refresh_teams();self.refresh_agents();self.render()
+        if warning:QMessageBox.warning(self,"Recovered state",warning)
+        if self.key_errors:self.status.setText("Credential storage unavailable for: "+", ".join(self.key_errors)+". Demo mode available.")
+    def p(self):return self.state["projects"][self.state["selected"]]
+    def persist(self):
+        try:save_state(self.path,self.state);return True
+        except Exception:
+            QMessageBox.critical(self,"Save failed","Could not save local state. Keep the app open and check disk space/permissions; export the conversation.")
+            return False
+    def refresh_projects(self):
+        self.projects.blockSignals(True);self.projects.clear();self.projects.addItems(list(self.state["projects"]))
+        self.projects.setCurrentRow(list(self.state["projects"]).index(self.state["selected"]));self.projects.blockSignals(False)
+    def refresh_teams(self):
+        self.team_combo.clear();self.team_combo.addItems(list(self.state["teams"]))
+    def refresh_agents(self):
+        clear(self.agent_box)
+        for n in sorted(ROSTER,key=lambda n:(self.state["agents"][n]["rank"],ROSTER[n][0])):
+            self.agent_box.addWidget(AgentCard(n,self.state["agents"][n],bool(self.keys.get(n)),self.add_agent,self.settings))
+        self.agent_box.addStretch()
+    def select_project(self,name):
+        if name not in self.state["projects"]:return
+        if self.worker:
+            self.refresh_projects();return
+        self.state["selected"]=name;self.persist();self.render()
+    def add_project(self):
+        if self.worker:return
+        name,ok=QInputDialog.getText(self,"New project","Project name")
+        name=name.strip()
+        if ok and name and name not in self.state["projects"]:
+            self.state["projects"][name]=new_project();self.state["selected"]=name;self.persist();self.refresh_projects();self.render()
+        elif ok:QMessageBox.warning(self,"Project","Use a unique, non-empty name.")
+    def add_agent(self,n):
+        if self.worker or n not in ROSTER:return
+        if n not in self.p()["agents"]:self.p()["agents"].append(n);self.persist();self.render_pills()
+    def remove_agent(self,n):
+        if not self.worker and n in self.p()["agents"]:
+            self.p()["agents"].remove(n);self.persist();self.render_pills()
+    def deploy_team(self):
+        if self.worker:return
+        names=self.state["teams"].get(self.team_combo.currentText(),[])
+        self.p()["agents"]=[n for n in names if n in ROSTER];self.persist();self.render_pills()
+    def add_team(self):
+        if self.worker:return
+        d=QDialog(self);d.setWindowTitle("Create a team");v=QVBoxLayout(d)
+        name=QLineEdit();name.setPlaceholderText("Team name");v.addWidget(name)
+        checks={n:QCheckBox(n) for n in ROSTER}
+        for c in checks.values():v.addWidget(c)
+        bb=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(d.accept);bb.rejected.connect(d.reject);v.addWidget(bb)
+        if d.exec():
+            title=name.text().strip();members=[n for n,c in checks.items() if c.isChecked()]
+            if not title or title in self.state["teams"] or not members:
+                QMessageBox.warning(self,"Team","Use a unique name and select at least one executive.");return
+            self.state["teams"][title]=members;self.persist();self.refresh_teams()
+    def settings(self,n):
+        if self.worker:return
+        cfg=self.state["agents"][n];d=AgentSettings(self,n,cfg)
+        while d.exec():
+            try:
+                out=d.values(cfg);endpoint_for(n,out)
+                if d.remove.isChecked() and d.key.text().strip():raise ValueError("Choose remove or replace key, not both.")
+                if d.remove.isChecked():write_secret(n,"")
+                elif d.key.text().strip():write_secret(n,d.key.text().strip())
+                self.keys[n]=secret(n);self.state["agents"][n]=out;self.persist();self.refresh_agents();self.render_pills();return
+            except ValueError as exc:QMessageBox.warning(self,"Settings",str(exc))
+            except Exception:QMessageBox.warning(self,"Settings","Credential storage failed. Key was not written to JSON.")
+    def edit_brief(self):
+        if self.worker:return
+        value,ok=QInputDialog.getMultiLineText(self,"Project brief","Shared context sent with live requests",self.p()["brief"])
+        if ok:self.p()["brief"]=value[:4000];self.persist()
+    def set_phase(self,i):
+        if not self.worker:self.p()["phase"]=i;self.persist();self.render_phases()
+    def render_phases(self):
+        clear(self.phases)
+        for i,n in enumerate(PHASES):
+            x=button(n,lambda checked=False,i=i:self.set_phase(i))
+            x.setCheckable(True);x.setChecked(i==self.p()["phase"]);self.phases.addWidget(x)
+    def render_pills(self):
+        clear(self.pills)
+        if not self.p()["agents"]:self.pills.addWidget(label("Drag executives here, or choose a team.","muted"))
+        for n in sorted(self.p()["agents"],key=lambda n:self.state["agents"][n]["rank"]):
+            self.pills.addWidget(button(n+"  ×",lambda checked=False,n=n:self.remove_agent(n)))
+        self.pills.addStretch()
+    def render(self):
+        self.title.setText(self.state["selected"]);self.render_phases();self.render_pills();clear(self.chat_box)
+        if not self.p()["messages"]:
+            empty=label("Your boardroom is ready.\nAdd executives to start a conversation.","muted");empty.setAlignment(Qt.AlignmentFlag.AlignCenter);self.chat_box.addWidget(empty)
+        for m in self.p()["messages"]:self.add_card(m)
+        self.chat_box.addStretch();self.scroll_bottom()
+    def add_card(self,m):
+        card=QFrame();card.setObjectName("card");v=QVBoxLayout(card)
+        top=QHBoxLayout();top.addWidget(label(m["author"]+"  •  "+m.get("kind","manual").upper()+"  •  "+m.get("time","")[:16].replace("T"," ")))
+        top.addStretch();top.addWidget(button("Copy",lambda checked=False,t=m["text"]:QApplication.clipboard().setText(t)));v.addLayout(top)
+        v.addWidget(SafeMarkdown(m["text"]));self.chat_box.addWidget(card)
+    def scroll_bottom(self):
+        QTimer.singleShot(50,lambda:self.chat_scroll.verticalScrollBar().setValue(self.chat_scroll.verticalScrollBar().maximum()))
+    def manual(self):
+        if self.worker:return
+        who,ok=QInputDialog.getItem(self,"Manual output","Executive",list(ROSTER),0,False)
+        if not ok:return
+        txt,ok=QInputDialog.getMultiLineText(self,"Log external output","Paste deliverable (not an API call)")
+        if ok and txt.strip():
+            self.p()["messages"].append(message(who,txt,"manual"));self.persist();self.render()
+    def export(self):
+        out,ok=QFileDialog.getSaveFileName(self,"Export project",self.state["selected"].replace(":","")+".md","Markdown (*.md)")
+        if not out:return
+        if not out.lower().endswith(".md"):out+=".md"
+        try:
+            lines=["# "+self.state["selected"],"Phase: "+PHASES[self.p()["phase"]],""]
+            for m in self.p()["messages"]:lines.extend(["## "+m["author"]+" — "+m.get("kind","manual"),m.get("time",""),"",m["text"],""])
+            Path(out).write_text("\n".join(lines),encoding="utf-8")
+        except OSError:QMessageBox.critical(self,"Export failed","Could not write the selected file.")
+    def send(self):
+        if self.worker:return
+        prompt=self.input.toPlainText().strip()
+        if not prompt:return
+        if len(prompt.encode("utf-8"))>MAX_PROMPT_BYTES:
+            QMessageBox.warning(self,"Prompt too long","Shorten the prompt to less than 24,000 UTF-8 bytes.");return
+        try:ordered=route(prompt,self.p()["agents"],self.state["agents"])
+        except ValueError as exc:QMessageBox.warning(self,"Routing",str(exc));return
+        live=self.live.isChecked();paid=[n for n in ordered if live and self.keys.get(n)]
+        if paid and QMessageBox.question(self,"Confirm live requests","Send recent room history and project brief to "+", ".join(paid)+"? API calls may incur charges. Other selected executives run in Demo Mode.")!=QMessageBox.StandardButton.Yes:return
+        if self.directive.isChecked():prompt="[CEO DIRECTIVE]\n"+prompt
+        self.p()["messages"].append(message("CEO",prompt,"directive" if self.directive.isChecked() else "ceo"))
+        if not self.persist():self.p()["messages"].pop();return
+        self.input.clear();self.render()
+        self.round_project=self.state["selected"]
+        args=(self.round_project,PHASES[self.p()["phase"]],self.p()["brief"],copy.deepcopy(self.p()["messages"]),ordered,copy.deepcopy(self.state["agents"]),dict(self.keys),live)
+        self.worker=RoundThread(args);self.worker.result.connect(self.accept_result);self.worker.failure.connect(self.status.setText);self.worker.finished.connect(self.finished)
+        self.send_button.setEnabled(False);self.cancel.setEnabled(True);self.projects.setEnabled(False);self.status.setText("Board responding in rank order…");self.worker.start()
+    def accept_result(self,m,used,estimated):
+        self.state["projects"][self.round_project]["messages"].append(m)
+        if m["author"] in ROSTER:
+            cfg=self.state["agents"][m["author"]];cfg["used"]+=used;cfg["estimated_usage"]|=estimated
+        if not self.persist() and self.worker:self.worker.stop.set()
+        self.refresh_agents();self.render()
+        self.status.setText(m["author"]+" • "+m["kind"]+" • "+str(used)+" tokens"+(" (estimated)" if estimated else ""))
+    def stop_round(self):
+        if self.worker:self.worker.stop.set();self.status.setText("Stopping after the current request returns; an in-flight request may still be billed.")
+    def finished(self):
+        w=self.worker;self.worker=None;self.round_project=None
+        if w:w.deleteLater()
+        self.send_button.setEnabled(True);self.cancel.setEnabled(False);self.projects.setEnabled(True)
+        self.status.setText(self.status.text()+"  |  Round finished.")
+    def closeEvent(self,event):
+        if self.worker:
+            self.stop_round();QMessageBox.information(self,"Round active","Stop requested. Close after the current request returns.");event.ignore();return
+        if self.persist():event.accept()
+        else:event.ignore()
+
+def main():
+    app=QApplication(sys.argv);app.setStyleSheet(STYLE)
+    if "--smoke-test" in sys.argv:
+        from tempfile import TemporaryDirectory
+        from engine import defaults
+        with TemporaryDirectory() as d:
+            win=Main(defaults(),Path(d)/"test.json")
+            win.add_agent("ChatGPT");win.add_agent("Claude")
+            win.input.setPlainText("Check demo sequence")
+            win.send()
+            def check():
+                if win.worker:return
+                assert [m["author"] for m in win.p()["messages"]]==["CEO","ChatGPT","Claude"]
+                assert win.p()["messages"][1]["kind"]=="demo"
+                app.exit(0)
+            timer=QTimer();timer.timeout.connect(check);timer.start(30)
+            QTimer.singleShot(15000,lambda:app.exit(1))
+            return app.exec()
+    try:
+        folder=data_dir();folder.mkdir(parents=True,exist_ok=True)
+        lock=QLockFile(str(folder/"instance.lock"));lock.setStaleLockTime(0)
+        if not lock.tryLock(0):
+            QMessageBox.warning(None,"Genesis Command","Another instance is running, or the lock cannot be acquired.");return 1
+        path=folder/"agent_studio_state.json";state,warning=load_state(path)
+        win=Main(state,path,warning);win.show();return app.exec()
+    except Exception as exc:
+        QMessageBox.critical(None,"Startup failed",str(exc));return 1
+
+if __name__=="__main__":
+    sys.exit(main())
