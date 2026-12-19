@@ -1,5 +1,5 @@
 #define AppName "Genesis Command"
-#define AppVersion "0.4.0"
+#define AppVersion "0.5.0"
 [Setup]
 AppId={{D95A58FA-F1AC-4310-B49B-7DF7133A697C}
 AppName={#AppName}
