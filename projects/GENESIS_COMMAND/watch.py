@@ -29,6 +29,8 @@ QPushButton#watchName {text-align:left;background:transparent;border:0;padding:3
 QPushButton#watchName:hover {background:#e6eef8;color:#225eb2;}
 QPushButton#watchPlus {background:#e7effb;color:#225eb2;border:0;padding:2px;font-size:17px;font-weight:700;}
 QPushButton#watchPlus:hover {background:#cddff7;}
+QPushButton#watchLock {background:#f0f4f9;border:1px solid #d6e0ec;border-radius:5px;padding:1px;font: 12px "Segoe UI Emoji";}
+QPushButton#watchLock:checked {background:#fff1cf;color:#815500;border-color:#d8a62c;}
 QScrollArea {border:0;}
 QCheckBox {spacing:7px;}
 QCheckBox::indicator {width:19px;height:19px;}
@@ -62,8 +64,19 @@ class HealthBar(QSlider):
         self.setRange(0,100);self.setValue(value if value is not None else 0)
         self.setAccessibleName(caption);self.setToolTip("Click or drag to update. Arrow keys also work.")
         self.setFixedHeight(17);self.setMinimumWidth(54);self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.changed=changed;self.dragging=False;self.known=value is not None;self.color=color
+        self.changed=changed;self.dragging=False;self.known=value is not None;self.color=color;self.locked=True
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus);self.setCursor(Qt.CursorShape.ArrowCursor)
+        self.setToolTip("Locked. Use the lock button to edit.")
+        self.lock_button=None
         self.sliderReleased.connect(self.commit);self.valueChanged.connect(lambda _value:self.update())
+    def set_locked(self,locked):
+        self.locked=bool(locked);self.dragging=False
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus if locked else Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.ArrowCursor if locked else Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Locked. Use the lock button to edit." if locked else "Unlocked. Click or drag to update; automatically locks after editing.")
+        if locked:self.clearFocus()
+        if self.lock_button:self.lock_button.show_locked(locked)
+        self.update()
     def set_color(self,color):
         self.color=color;self.update()
     def paintEvent(self,event):
@@ -77,21 +90,26 @@ class HealthBar(QSlider):
             painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#24589b"),1));painter.drawRoundedRect(rect,3,3)
         painter.end()
     def commit(self):
-        self.known=True;self.changed(self.value())
+        if self.locked:return
+        self.known=True;self.changed(self.value());self.set_locked(True)
     def pointer(self,event):
         self.setValue(max(0,min(100,round(100*event.position().x()/max(1,self.width()-1)))))
     def mousePressEvent(self,event):
+        if self.locked:event.ignore();return
         if event.button()==Qt.MouseButton.LeftButton:
             self.dragging=True;self.setFocus();self.pointer(event);event.accept()
         else:super().mousePressEvent(event)
     def mouseMoveEvent(self,event):
+        if self.locked:event.ignore();return
         if self.dragging:self.pointer(event);event.accept()
         else:super().mouseMoveEvent(event)
     def mouseReleaseEvent(self,event):
+        if self.locked:event.ignore();return
         if self.dragging:
             self.pointer(event);self.dragging=False;self.commit();event.accept()
         else:super().mouseReleaseEvent(event)
     def keyPressEvent(self,event):
+        if self.locked:event.ignore();return
         before=self.value();super().keyPressEvent(event)
         if self.value()!=before:self.commit()
     def wheelEvent(self,event):
@@ -103,7 +121,7 @@ class PhaseBar(HealthBar):
         super().__init__(phase,STAGE_COLORS[STAGES[phase]],changed,caption)
         self.setRange(0,len(STAGES)-1);self.setValue(phase);self.setSingleStep(1);self.setPageStep(1)
         self.setMinimumWidth(86)
-        self.setToolTip("Change project level: "+ " → ".join(STAGES))
+        self.setToolTip("Locked project level. Unlock to select: "+ " → ".join(STAGES))
     def pointer(self,event):
         self.setValue(max(0,min(len(STAGES)-1,int(len(STAGES)*event.position().x()/max(1,self.width())))))
     def paintEvent(self,event):
@@ -132,6 +150,29 @@ class NameButton(QPushButton):
 def plus(action,tip):
     b=btn("+",action);b.setObjectName("watchPlus");b.setFixedSize(26,25)
     b.setAccessibleName(tip);b.setToolTip(tip);return b
+
+class EditLock(QPushButton):
+    """Unlocks only the adjacent control; no global editing mode."""
+    def __init__(self,change,caption):
+        super().__init__();self.change=change;self.caption=caption
+        self.setObjectName("watchLock");self.setCheckable(True);self.setFixedSize(25,25)
+        self.clicked.connect(lambda checked:self.toggle(checked));self.show_locked(True)
+    def show_locked(self,locked):
+        self.setChecked(not locked);self.setText("🔒" if locked else "🔓")
+        text=("Unlock " if locked else "Lock ")+self.caption
+        self.setToolTip(text);self.setAccessibleName(text)
+    def toggle(self,unlocked):
+        self.show_locked(not unlocked);self.change(not unlocked)
+
+def meter_lock(bar,caption):
+    lock=EditLock(bar.set_locked,caption);bar.lock_button=lock;return lock
+
+def control_lock(widgets,caption):
+    """Quick checklist and reorder actions also require an explicit unlock."""
+    def set_locked(locked):
+        for widget in widgets:widget.setEnabled(not locked)
+    set_locked(True)
+    return EditLock(set_locked,caption)
 
 def compact_row():
     h=QHBoxLayout();h.setContentsMargins(0,0,0,0);h.setSpacing(5);return h
@@ -236,7 +277,7 @@ class Watch(QWidget):
         v.addWidget(meter(done,len(items),GREEN))
         for item in [x for x in items if not x["done"]][:2]:
             h=compact_row();check=QCheckBox();check.setChecked(item["done"]);check.clicked.connect(lambda checked,x=item:self.finish_plan(x,checked));h.addWidget(check)
-            h.addWidget(NameButton(item["title"],partial(self.edit_plan,item)),1);v.addLayout(h)
+            h.addWidget(NameButton(item["title"],partial(self.edit_plan,item)),1);h.addWidget(control_lock([check],"priority completion"));v.addLayout(h)
         if not items:v.addWidget(lbl("Add a priority from your agenda.","watchMuted"))
     def orders(self):
         work=self.company["tasks"];counts=totals(work)
@@ -257,7 +298,7 @@ class Watch(QWidget):
         h.addWidget(NameButton(title,partial(self.edit_task,t,False),tip),1)
         status=tag(t["status"],ORDER_COLORS.get(t["status"],NEUTRAL));status.setToolTip(t["project"]);h.addWidget(status)
         if t["status"]!="Approved":h.addWidget(plus(partial(self.plan_from_order,t),"Add to today's gameplan"))
-        v.addLayout(h)
+        h.addWidget(control_lock([check],"work order approval"));v.addLayout(h)
     def add_company(self):
         self.edit_task(co.new_task(self.state["selected"],"","Code"),False,True)
     def plan_items(self):
@@ -282,7 +323,9 @@ class Watch(QWidget):
             h=compact_row();check=QCheckBox();check.setChecked(item["done"]);check.clicked.connect(lambda checked,x=item:self.finish_plan(x,checked));h.addWidget(check)
             h.addWidget(NameButton(item["title"],partial(self.edit_plan,item)),1)
             up=btn("↑",partial(self.move_plan,i,-1));up.setFixedWidth(25);up.setEnabled(i>0);h.addWidget(up)
-            down=btn("↓",partial(self.move_plan,i,1));down.setFixedWidth(25);down.setEnabled(i<len(items)-1);h.addWidget(down);v.addLayout(h)
+            down=btn("↓",partial(self.move_plan,i,1));down.setFixedWidth(25);down.setEnabled(i<len(items)-1);h.addWidget(down)
+            controls=[check]+([up] if i>0 else [])+([down] if i<len(items)-1 else [])
+            h.addWidget(control_lock(controls,"priority completion and order"));v.addLayout(h)
         if not items:v.addWidget(lbl("Use + to choose from the agenda or add your own task.","watchMuted"))
         earlier=sorted(d for d in self.data["plans"] if d<self.plan_date and any(not x["done"] for x in self.data["plans"][d]))
         if earlier:v.addWidget(btn("Bring forward unfinished tasks",partial(self.carry_plan,earlier[-1])))
@@ -393,7 +436,7 @@ class Watch(QWidget):
     def projects(self):
         v=self.panel("Project levels",self.add_project,"Add project")
         for name,p in self.state["projects"].items():self.project_row(v,name,p,True)
-        v.addWidget(lbl("Six levels • Red: set up • Orange: prototype/beta • Yellow: alpha/testing • Green: production","watchMuted"))
+        v.addWidget(lbl("Unlock a bar to change level. Red: set up • Orange: prototype/beta • Yellow: alpha/testing • Green: production","watchMuted"))
         if not self.company.get("baseline_imported"):v.addWidget(btn("Load starter agenda",self.load_baseline))
         snapshot=self.company["sync"].get("github",{})
         builds=snapshot.get("sections",{}).get("builds",[])
@@ -408,7 +451,7 @@ class Watch(QWidget):
         bar=PhaseBar(p["phase"],lambda n:None,name+" project level");bar.setFixedWidth(89)
         bar.changed=lambda n,p=p,stage=stage:self.change_project_level(p,n,stage)
         bar.valueChanged.connect(lambda n,stage=stage:self.preview_phase(n,stage))
-        h.addWidget(bar);h.addWidget(stage);v.addLayout(h)
+        h.addWidget(bar);h.addWidget(stage);h.addWidget(meter_lock(bar,name+" project level"));v.addLayout(h)
         if details:
             n=len(co.priority_tasks([t for t in self.company["tasks"] if t["project"]==name]))
             v.addWidget(lbl(c["status"]+" • "+str(n)+" open"+(" • "+c["next"] if c["next"] else ""),"watchMuted"))
@@ -480,7 +523,7 @@ class Watch(QWidget):
         bar=HealthBar(value,color,lambda x:None,n+" usage consumed");bar.setFixedWidth(95)
         bar.changed=lambda x,n=n,pct=pct,bar=bar:self.set_usage(n,x,pct,bar)
         bar.valueChanged.connect(lambda x,bar=bar,pct=pct:self.preview_meter(x,bar,pct,""))
-        h.addWidget(bar);h.addWidget(pct);v.addLayout(h)
+        h.addWidget(bar);h.addWidget(pct);h.addWidget(meter_lock(bar,n+" usage"));v.addLayout(h)
         if details:
             role=c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else "")
             subtitle=lbl(role,"watchMuted");subtitle.setWordWrap(True);v.addWidget(subtitle)
