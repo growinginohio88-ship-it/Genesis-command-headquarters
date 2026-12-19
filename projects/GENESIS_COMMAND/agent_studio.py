@@ -57,7 +57,7 @@ def clear(layout):
         elif item.layout(): clear(item.layout())
 
 class AgentCard(QFrame):
-    def __init__(self,name,cfg,configured,add,settings):
+    def __init__(self,name,cfg,configured,live,add,settings):
         super().__init__()
         self.name=name
         self.add=add
@@ -74,7 +74,7 @@ class AgentCard(QFrame):
         role.setWordWrap(True)
         box.addWidget(role)
         pct=remaining(cfg)
-        status="KEY READY" if configured else "DEMO"
+        status="LIVE READY" if configured and live else "DEMO • KEY SET" if configured else "DEMO"
         usage=label(status+"  •  "+str(pct)+"% left"+(" ~" if cfg.get("estimated_usage") else ""))
         box.addWidget(usage)
         bar=QProgressBar()
@@ -205,7 +205,7 @@ class Main(QMainWindow):
         tools=QHBoxLayout()
         self.directive=QPushButton("Directive");self.directive.setCheckable(True);tools.addWidget(self.directive)
         self.live=QCheckBox("Enable live API calls");self.live.setToolTip("Off = demo only. On = selected providers receive the room transcript and may charge.")
-        tools.addWidget(self.live)
+        tools.addWidget(self.live);self.live.toggled.connect(self.refresh_agents)
         tools.addWidget(button("+ Log Output",self.manual));tools.addStretch()
         self.cancel=button("Stop",self.stop_round);self.cancel.setEnabled(False);tools.addWidget(self.cancel)
         self.send_button=button("Send",self.send,True);tools.addWidget(self.send_button);vb.addLayout(tools)
@@ -226,7 +226,7 @@ class Main(QMainWindow):
     def refresh_agents(self):
         clear(self.agent_box)
         for n in sorted(ROSTER,key=lambda n:(self.state["agents"][n]["rank"],ROSTER[n][0])):
-            self.agent_box.addWidget(AgentCard(n,self.state["agents"][n],bool(self.keys.get(n)),self.add_agent,self.settings))
+            self.agent_box.addWidget(AgentCard(n,self.state["agents"][n],bool(self.keys.get(n)),self.live.isChecked(),self.add_agent,self.settings))
         self.agent_box.addStretch()
     def select_project(self,name):
         if name not in self.state["projects"]:return
