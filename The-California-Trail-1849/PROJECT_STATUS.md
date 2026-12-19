@@ -15,3 +15,5 @@ P-CONTENT-01 source/desk review complete v0.7.6; all 52 events, 11 discoveries a
 P-INTEG-01 first candidate v0.8.0: scene-first travel, per-node art, contextual controls, camp saves, portraits, P-ART-05 encounters and supplies integrated in source; 71 selected art assets committed and verified. See docs/P-INTEG-01_Frontier_Art.md. No build.
 
 P-INTEG-01 first integration source candidate verified v0.8.0. Remaining: visual/device checks, cinematic and scene-layer polish, asset rights review, QA and explicit build authorization.
+
+P01–P04 presentation candidate: CEO authorized source work. Western polish, animated wheels/weather/camp, six skippable story scenes and procedural audio with volume implemented in branch; mock UI suite passes. Real Chromium check added, visual/audio/device acceptance and rights review pending. P05/P06 not authorized; no APK. See docs/P01-P04_PRESENTATION.md.
