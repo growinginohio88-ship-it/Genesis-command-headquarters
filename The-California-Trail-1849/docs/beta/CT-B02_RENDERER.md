@@ -1,4 +1,4 @@
-# CT-B02 — Layered 2.5D renderer and scene motion
+# CT-B02 — Graphics engine upgrade: layered 2.5D renderer and scene motion
 **Priority P0 · Depends on B01 layer/camera contract · Code package**
 
 ## Objective and starting point
@@ -22,3 +22,6 @@ Replace flat wagon/background composition with a real layered world while preser
 - Base: accepted Pre-Beta v0.8.0, P05 main b1e20e125a89b7a00ae4e161b4e786148f490ee7. P06 artifact 17290189772. Preserve the original APK, save schema, existing game rules and approved control positions. Use a dedicated feature branch; no force push, build-workflow changes, or unrelated repo edits.
 - Work in The-California-Trail-1849 only. New artwork must be original or documented as cleared. No competitor assets, copied UI, traced frames, network-required resources or baked dynamic text. Work with the approved Living Frontier reference supplied by the CEO/COO, not as an in-game flattened image.
 - Deliver: completed work-order ID, exact source/asset revision, changed-file list, source and optimized runtime files, measured byte count, before/after evidence, tests run and results, known limitations and next gate. Asset submissions need a per-file license/provenance manifest, SHA-256, dimensions, pivots/anchors, alpha and animation metadata; no rights claim without evidence. Code submissions need focused tests and unchanged existing regression checks. Do not report a source-only check as a physical device or subjective acceptance.
+
+## Execution evidence
+Technical implementation verified at b688d8f0da237776aad71e446db58a5806e7a175, run 50459149972, actual Chromium plus engine/UI/balance/assets pass. See [implementation and art-team contract](CT-B02_IMPLEMENTATION.md). No new production art; G1 composition/gait/phone review and profiling remain open. Proceed with B03 proof assets using the contract, then B04–B06 integration before G1. Do not claim the final visual standard yet.
