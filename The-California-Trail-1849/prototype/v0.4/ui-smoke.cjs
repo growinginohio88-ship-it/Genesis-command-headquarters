@@ -66,4 +66,12 @@ run('LivingFrontier.registerRig("wagon_standard",[{id:"body",src:"assets/frontie
 has('part-wheel');has('data-motion="wheel"');has('Wagon actions');assert.equal(run('JSON.stringify(S)'),b02State);
 run('LivingFrontier.unregisterScene("independence");LivingFrontier.unregisterRig("wagon_standard");render()');has('scene_independence_day.webp');assert.ok(!nodes.app.innerHTML.includes('part-wheel'));
 console.log('CT-B02 validated scene/rig contract, fallback and simulation-state invariance passed (test assets only).');
+// CT-B03 frame-strip and projected wheel contract: real decode/playback in browser.
+const b03state=run('JSON.stringify(S)');
+run('LivingFrontier.registerRig("wagon_standard",[{id:"wheel",src:"assets/frontier/portrait_eli_base.webp",box:[10,40,20,40],order:1,pivot:[50,50],motion:"projected-wheel"},{id:"walk",src:"assets/frontier/portrait_rose_base.webp",box:[0,0,100,100],order:0,pivot:[50,90],motion:"frames",frames:8,idle:2,phase:-0.1}]);render()');
+has('lfProjectedSpin');has('lfFrameStrip');has('--lf-strip-width:800%');has('--lf-idle:-25%');assert.equal(run('JSON.stringify(S)'),b03state);
+assert.throws(()=>run('LivingFrontier.registerRig("bad",[{id:"x",src:"assets/frontier/portrait_eli_base.webp",box:[0,0,100,100],order:0,pivot:[50,50],motion:"frames",frames:8,idle:8}])'));
+assert.throws(()=>run('LivingFrontier.registerRig("bad",[{id:"x",src:"assets/frontier/portrait_eli_base.webp",box:[0,0,100,100],order:0,pivot:[20,50],motion:"projected-wheel"}])'));
+run('LivingFrontier.unregisterRig("wagon_standard");render()');
+console.log('CT-B03 pose frame metadata, projected wheel and state invariance passed (mock DOM).');
 require('./browser-smoke.cjs');
