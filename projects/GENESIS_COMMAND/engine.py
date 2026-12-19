@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 PHASES = ["Concept", "Design", "Prototype", "Production", "QA / Polish", "Launch"]
 ROSTER = {
     "ChatGPT": (1, "Chief Architect & Dev Director", "https://api.openai.com/v1/chat/completions", "gpt-6.1-terra", "OPENAI_API_KEY"),
