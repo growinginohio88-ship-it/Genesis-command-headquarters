@@ -239,18 +239,23 @@ class Main(QMainWindow):
         if self.widget_mode:return
         self.widget_mode=True;self.views.setCurrentWidget(self.watch)
         self.setWindowTitle("Genesis Watch • CEO Desktop")
-        self.setMinimumSize(400,480);self.resize(480,780)
+        self.setMinimumSize(400,420);self.resize(440,650)
+        if not self.watch.data.get("compact_geometry_v1"):
+            old=self.watch.data.get("geometry",[])
+            if isinstance(old,list) and len(old)==4 and all(isinstance(x,int) for x in old):
+                self.watch.data["geometry"]=[old[0],old[1],min(old[2],440),min(old[3],650)]
+            self.watch.data["compact_geometry_v1"]=True
         g=self.watch.data.get("geometry",[])
         if isinstance(g,list) and len(g)==4 and all(isinstance(x,int) for x in g):
             x,y,w,h=g
-            self.resize(max(400,min(w,1100)),max(480,min(h,1100)))
+            self.resize(max(400,min(w,1100)),max(420,min(h,1100)))
             from PySide6.QtCore import QPoint
             if any(s.availableGeometry().contains(QPoint(x+40,y+40)) for s in QApplication.screens()):
                 self.move(x,y)
         else:
             screen=QApplication.primaryScreen()
             if screen:
-                rect=screen.availableGeometry();self.resize(480,min(780,max(480,rect.height()-40)))
+                rect=screen.availableGeometry();self.resize(440,min(650,max(420,rect.height()-40)))
                 self.move(rect.right()-self.width()-18,rect.top()+20)
         self.apply_watch_pin();self.watch.refresh()
     def show_hq(self,page=None):
@@ -495,8 +500,21 @@ def main():
             win.watch.data["personal"].append(personal)
             win.watch.complete(personal,True,True)
             assert personal["status"]=="Approved"
-            for tab in ("Projects","Orders","Hierarchy","Gameplan"):win.watch.change_tab(tab);app.processEvents()
-            from watch import project_percent,usage_percent
+            for tab in ("Overview","Projects","Orders","Hierarchy","Gameplan"):win.watch.change_tab(tab);app.processEvents()
+            from watch import project_percent,usage_percent,PhaseBar,HealthBar,meter_lock
+            from PySide6.QtTest import QTest
+            from PySide6.QtCore import QPoint
+            commits=[]
+            bar=PhaseBar(0,commits.append,"Test phase");bar.resize(120,20);lock=meter_lock(bar,"Test phase")
+            QTest.mouseClick(bar,Qt.MouseButton.LeftButton,pos=QPoint(110,10))
+            assert bar.value()==0 and not commits and bar.locked
+            lock.click();assert not bar.locked
+            QTest.mouseClick(bar,Qt.MouseButton.LeftButton,pos=QPoint(110,10))
+            assert bar.value()==5 and commits==[5] and bar.locked
+            QTest.keyClick(bar,Qt.Key.Key_Left);assert bar.value()==5
+            usage=HealthBar(20,RED,commits.append,"Usage");usage.resize(100,20);usage_lock=meter_lock(usage,"Usage")
+            QTest.mouseClick(usage,Qt.MouseButton.LeftButton,pos=QPoint(90,10));assert usage.value()==20
+            usage_lock.click();QTest.mouseClick(usage,Qt.MouseButton.LeftButton,pos=QPoint(90,10));assert usage.value()>=90 and usage.locked
             from PySide6.QtWidgets import QLabel
             win.watch.set_progress(win.state["projects"]["Genesis HQ"],42,QLabel())
             assert project_percent(win.state["projects"]["Genesis HQ"])==(42,"CEO estimate")
