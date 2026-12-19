@@ -98,6 +98,7 @@ class CEO(QWidget):
         self.nav={}
         for name in ["Dashboard","Projects","Work Orders","Company","GitHub","Google Drive","AI Boardroom","Settings"]:
             x=btn(name,partial(self.go,name));x.setCheckable(True);self.nav[name]=x;n.addWidget(x)
+        n.addWidget(btn("Desktop Watch",lambda:self.host.show_watch(),True))
         n.addStretch();self.sync_label=lbl("Sync paused","ceomuted");n.addWidget(self.sync_label);n.addWidget(lbl("Mark • Founder & CEO","ceomuted"));outer.addWidget(nav)
         self.stack=QStackedWidget();outer.addWidget(self.stack,1)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.body=QWidget();self.layout=QVBoxLayout(self.body)
@@ -113,7 +114,11 @@ class CEO(QWidget):
     def pause(self):
         self.timer.stop();self.schedule.pause();self.brief_pending=False;self.manual_pending.clear()
         if self.sync:self.sync.stop.set()
-        self.sync_label.setText("Sync paused")
+        self.sync_label.setText("Sync paused");self.update_watch_status()
+    def update_watch_status(self,refresh=False):
+        if hasattr(self.host,"watch"):
+            self.host.watch.sync_text.setText(self.sync_label.text())
+            if refresh and getattr(self.host,"widget_mode",False):self.host.watch.refresh()
     def has_drive_token(self):
         try:return bool(self.company["drive_root"] and secret("company-drive"))
         except Exception:return False
@@ -136,9 +141,10 @@ class CEO(QWidget):
         if self.brief_pending:
             self.company["briefing"]=co.make_briefing(self.state,now);self.brief_pending=False;self.save()
             if self.page=="Dashboard":self.refresh()
+            self.update_watch_status(True)
         reasons=[guard(self.company["rate_guard"],k) for k in ("github","drive") if k!="drive" or self.drive_ready]
         reason=next((x for x in reasons if x and not x.startswith("Please allow")), "")
-        self.sync_label.setText(reason or ("Auto sync on" if enabled else "Manual sync only"))
+        self.sync_label.setText(reason or ("Auto sync on" if enabled else "Manual sync only"));self.update_watch_status()
     def save(self):
         self.host.persist()
     def go(self,page):
@@ -411,7 +417,7 @@ class CEO(QWidget):
         if not self.host.persist():return False
         self.schedule.mark(kind)
         self.sync=SyncThread(kind,(target,token));self.sync.result.connect(self.synced);self.sync.finished.connect(self.sync_finished);self.sync.start()
-        self.sync_label.setText("Refreshing "+source+"…")
+        self.sync_label.setText("Refreshing "+source+"…");self.update_watch_status()
         return True
     def synced(self,kind,data):
         set_backoff(self.company["rate_guard"],kind,data.get("cooldown",0))
@@ -421,6 +427,7 @@ class CEO(QWidget):
         self.save()
         if self.foreground() and self.page in ("Dashboard","GitHub","Google Drive"):
             self.refresh()
+        if self.foreground():self.update_watch_status(True)
     def sync_finished(self):
         if self.sync:self.sync.deleteLater();self.sync=None
         if self.closing:
