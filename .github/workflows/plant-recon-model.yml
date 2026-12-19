@@ -27,6 +27,7 @@ jobs:
       version: ${{ steps.p.outputs.version }}
       commit: ${{ steps.p.outputs.commit }}
       pool_run_id: ${{ steps.p.outputs.pool_run_id }}
+      reservoir: ${{ steps.p.outputs.reservoir }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +43,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "commit=${COMMIT:-results}" >> "$GITHUB_OUTPUT"
           echo "pool_run_id=${POOL_RUN_ID:-}" >> "$GITHUB_OUTPUT"
+          echo "reservoir=${RESERVOIR:-320}" >> "$GITHUB_OUTPUT"
 
   manifest:
     needs: setup
@@ -75,7 +77,7 @@ jobs:
               --observations s3://inaturalist-open-data/observations.csv.gz \
               --photos s3://inaturalist-open-data/photos.csv.gz \
               --observers s3://inaturalist-open-data/observers.csv.gz \
-              --pool-out pool/pool.json.gz $COMMON
+              --reservoir ${{ needs.setup.outputs.reservoir }} --pool-out pool/pool.json.gz $COMMON
           fi
           wc -l manifest/*.csv
       - uses: actions/upload-artifact@v4
