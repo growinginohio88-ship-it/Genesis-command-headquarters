@@ -1,0 +1,233 @@
+diff --git a/Assets/_Project/Scripts/Simulation/SaveData.cs b/Assets/_Project/Scripts/Simulation/SaveData.cs
+index 43ef803..84737a0 100644
+--- a/Assets/_Project/Scripts/Simulation/SaveData.cs
++++ b/Assets/_Project/Scripts/Simulation/SaveData.cs
+@@ -12,7 +12,7 @@ namespace RetailBaron.Simulation
+     {
+         // Older saves (version 1..CurrentVersion) are loaded, never discarded. When the shape changes, bump this
+         // and add a step to Restore that fills the new fields from defaults for older versions.
+-        public const int CurrentVersion = 3;
++        public const int CurrentVersion = 4;
+ 
+         public int version = CurrentVersion;
+         public long savedAtUnixSecs;
+@@ -25,6 +25,7 @@ namespace RetailBaron.Simulation
+         public int franchises;
+         public float rushNext;
+         public float refillThreshold = 0.5f;
++        public int autoCashReserve; // v4: 0 preserves existing unrestricted staff purchasing
+         public double playSecs;
+         public int walkouts, soldouts, rushes;
+         public int[] upgrades = new int[5];   // indexed by UpgradeId
+@@ -69,6 +70,7 @@ namespace RetailBaron.Simulation
+                 cash = s.Cash, rep = s.Rep, served = s.Served, earned = s.Earned,
+                 tier = s.Tier, goalIdx = s.GoalIdx, franchises = s.Franchises,
+                 rushNext = s.RushNext, refillThreshold = s.RefillThreshold,
++                autoCashReserve = s.AutoCashReserve,
+                 playSecs = s.Stats.PlaySecs, walkouts = s.Stats.Walkouts, soldouts = s.Stats.Soldouts, rushes = s.Stats.Rushes,
+                 ftueStep = s.FtueStep, cashierCoachShown = s.CashierCoachShown,
+                 deptPrices = (float[])s.DeptPriceMult.Clone(),
+@@ -133,6 +135,7 @@ namespace RetailBaron.Simulation
+                 GoalIdx = Math.Max(0, Math.Min(e.goals.Count, goalIdx)),
+                 Franchises = Math.Max(0, franchises), RushNext = rushNext > 0 && !float.IsInfinity(rushNext) ? rushNext : e.rush.firstDelay,
+                 RefillThreshold = float.IsNaN(refillThreshold) ? e.stockerThreshold : Math.Max(0, Math.Min(1, refillThreshold)),
++                AutoCashReserve = version >= 4 ? autoCashReserve : 0,
+             };
+             s.Stats.PlaySecs = double.IsNaN(playSecs) || double.IsInfinity(playSecs) ? 0 : Math.Max(0, playSecs);
+             s.Stats.Walkouts = Math.Max(0, walkouts); s.Stats.Soldouts = Math.Max(0, soldouts); s.Stats.Rushes = Math.Max(0, rushes);
+diff --git a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+index 6177ced..79c4d99 100644
+--- a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
++++ b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+@@ -31,6 +31,16 @@ namespace RetailBaron.Simulation
+         public float RushNext;
+         public float RefillThreshold;  // 0 = manual only; otherwise stockers refill below this fill level
+         public bool AutoRestockEnabled => Upg[UpgradeId.Stocker] > 0 && RefillThreshold > 0f;
++        // A cash floor for staff purchases only. Manual purchases remain the player's choice.
++        int _autoCashReserve;
++        public int AutoCashReserve
++        {
++            get => _autoCashReserve;
++            set => _autoCashReserve = Math.Max(0, Math.Min(1000000000, value));
++        }
++        public double AutoSpendableCash => Math.Max(0, Cash - AutoCashReserve);
++        public bool CanAutoRefill(Shelf sh) => AutoRestockEnabled && sh != null && sh.Placed
++            && sh.Product != null && sh.Product.unitCost > 0 && AutoSpendableCash >= sh.Product.unitCost;
+         public double Time;
+         // Player-set price multiplier per department (index into Economy.departments); 1 = list price.
+         public readonly float[] DeptPriceMult;
+@@ -861,12 +871,19 @@ namespace RetailBaron.Simulation
+         }
+ 
+         /// <summary>Refill one shelf with as many units as the player can afford. Returns units added.</summary>
+-        public int RestockShelf(Shelf s)
++        public int RestockShelf(Shelf s) => RestockWithBudget(s, Cash);
++
++        // Recheck the current budget at the moment of purchase; two staff members
++        // cannot both spend the same funds or rely on an old permission.
++        public int AutoRestockShelf(Shelf s) => CanAutoRefill(s) ? RestockWithBudget(s, AutoSpendableCash) : 0;
++
++        int RestockWithBudget(Shelf s, double budget)
+         {
+-            if (s == null || s.Product == null) return 0; // unassigned fixture: nothing to restock yet
++            if (s == null || s.Product == null || s.Product.unitCost <= 0) return 0;
++            if (double.IsNaN(budget) || budget <= 0) return 0;
+             int missing = s.MaxStock - s.Stock;
+             if (missing <= 0) return 0;
+-            int units = (int)Math.Min(missing, Math.Floor(Cash / s.Product.unitCost));
++            int units = (int)Math.Min(missing, Math.Floor(Math.Min(Cash, budget) / s.Product.unitCost));
+             if (units <= 0) return 0;
+             int cost = units * s.Product.unitCost;
+             Cash -= cost;
+@@ -1235,7 +1252,7 @@ namespace RetailBaron.Simulation
+                         if (a.Wait > 0) break;
+                         Shelf need = null;
+                         foreach (var s in Shelves)
+-                            if (AutoRestockEnabled && s.Placed && s.Product != null && !s.Claimed && s.Fill < RefillThreshold && (need == null || s.Fill < need.Fill)) need = s;
++                            if (CanAutoRefill(s) && !s.Claimed && s.Fill < RefillThreshold && (need == null || s.Fill < need.Fill)) need = s;
+                         if (need != null)
+                         {
+                             need.Claimed = true; a.Shelf = need; a.CarryingBox = true;
+@@ -1267,7 +1284,7 @@ namespace RetailBaron.Simulation
+                         a.Timer -= dt;
+                         if (a.Timer <= 0)
+                         {
+-                            int got = AutoRestockEnabled ? RestockShelf(a.Shelf) : 0;
++                            int got = AutoRestockShelf(a.Shelf);
+                             a.Shelf.Claimed = false; a.Shelf = null; a.CarryingBox = false;
+                             a.Phase = StockerPhase.Idle; a.Wait = got > 0 ? 0 : 2.0f;
+                         }
+@@ -1350,8 +1367,7 @@ namespace RetailBaron.Simulation
+             if (!StoreOpen || Upg[UpgradeId.Cashier] == 0 || placed.Count == 0) return 0;
+             // Only fixtures with goods available now or a stocker able to buy them
+             // contribute to this estimate. Empty/unassigned/tray fixtures cannot sell.
+-            bool hasStocker = AutoRestockEnabled;
+-            placed.RemoveAll(sh => sh.Stock <= 0 && (!hasStocker || Cash < sh.Product.unitCost));
++            placed.RemoveAll(sh => sh.Stock <= 0 && !CanAutoRefill(sh));
+             if (placed.Count == 0) return 0;
+             double avgMargin = placed.Average(sh => PriceOf(sh.Product) - sh.Product.unitCost);
+             int maxItems = Math.Min(E.maxItemsPerCustomer[Tier - 1], placed.Count);
+@@ -1373,9 +1389,14 @@ namespace RetailBaron.Simulation
+             if (secs <= 60) return rep;
+ 
+             double profit = AutomatedProfitPerSec() * secs * E.offlineEfficiency;
+-            if (!AutoRestockEnabled && profit > 0)
++            // Offline earnings are an estimate, not simulated purchase transactions.
++            // If protected cash prevents refilling even one active product at the start,
++            // conservatively count existing stock only rather than promise unlimited refills.
++            bool canRefillOffline = AutoRestockEnabled && (AutoCashReserve == 0 ||
++                Shelves.Where(sh => sh.Placed && sh.Assigned).All(CanAutoRefill));
++            if (!canRefillOffline && profit > 0)
+             {
+-                // Nobody refills while you're away: the store can only earn the margin on what is on the shelves.
++                // No modeled refills while away: cap profit at existing shelf margin.
+                 double shelfMargin = Shelves.Where(s2 => s2.Placed && s2.Product != null).Sum(sh => (double)sh.Stock * Math.Max(0, PriceOf(sh.Product) - sh.Product.unitCost));
+                 rep.ShelfValueAtStart = shelfMargin;
+                 if (profit >= shelfMargin) { profit = shelfMargin; rep.ShelvesRanDry = true; }
+@@ -1419,6 +1440,7 @@ namespace RetailBaron.Simulation
+             next.Franchises = Franchises + 1;
+             next.Cash = E.startingCash + E.franchise.cashBonus * next.Franchises;
+             next.RefillThreshold = RefillThreshold;
++            next.AutoCashReserve = AutoCashReserve;
+             foreach (var kv in OwnedRivals) next.OwnedRivals[kv.Key] = kv.Value;
+             next.Stats.PlaySecs = Stats.PlaySecs;
+             return next;
+diff --git a/Assets/_Project/Tests/EditMode/RevampTests.cs b/Assets/_Project/Tests/EditMode/RevampTests.cs
+index b29bfb1..dca0303 100644
+--- a/Assets/_Project/Tests/EditMode/RevampTests.cs
++++ b/Assets/_Project/Tests/EditMode/RevampTests.cs
+@@ -184,7 +184,7 @@ namespace RetailBaron.Tests
+             s.CashierCoachShown = true;
+             s.SetDeptPrice(1, 1.25f);
+             var data = SaveData.From(s, DateTime.UtcNow);
+-            Assert.AreEqual(3, data.version);
++            Assert.AreEqual(SaveData.CurrentVersion, data.version);
+             var r = data.Restore(E);
+             Assert.AreEqual(2, r.FtueStep);
+             Assert.IsTrue(r.CashierCoachShown);
+diff --git a/Assets/_Project/Tests/EditMode/SimulationTests.cs b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+index 9923d5b..51e5096 100644
+--- a/Assets/_Project/Tests/EditMode/SimulationTests.cs
++++ b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+@@ -123,6 +123,68 @@ namespace RetailBaron.Tests
+             Assert.AreEqual(0, restored.ComputeOffline(3600).StoreProfit);
+         }
+ 
++        [Test]
++        public void StaffPurchasesRespectReserveAndManualPurchasesCanOverride()
++        {
++            var s = StoreSimulation.NewGameClassic(E);
++            s.Cash = 10000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Stocker));
++            var first = s.Shelves[0]; var second = s.Shelves[1];
++            first.Stock = second.Stock = 0;
++            int cost = first.Product.unitCost;
++            s.AutoCashReserve = 100;
++            s.Cash = 100 + 2 * cost;
++            Assert.AreEqual(2, s.AutoRestockShelf(first));
++            Assert.AreEqual(100, s.Cash);
++            Assert.AreEqual(0, s.AutoRestockShelf(second));
++            Assert.AreEqual(0, second.Stock);
++            Assert.Greater(s.RestockShelf(second), 0, "manual purchases remain player-controlled");
++            Assert.Less(s.Cash, 100);
++        }
++
++        [Test]
++        public void ReserveChangeDuringStockerTripIsRespectedAtPurchase()
++        {
++            var s = StoreSimulation.NewGameClassic(E, new SystemRandom(63));
++            s.Cash = 5000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Stocker));
++            s.StoreOpen = false;
++            var sh = s.Shelves[0]; sh.Stock = 0;
++            for (int i = 0; i < 10 && !sh.Claimed; i++) s.Tick(0.1f);
++            Assert.IsTrue(sh.Claimed);
++            double before = s.Cash;
++            s.AutoCashReserve = (int)before + 1;
++            for (int i = 0; i < 150; i++) s.Tick(0.1f);
++            Assert.AreEqual(before, s.Cash);
++            Assert.AreEqual(0, sh.Stock);
++            Assert.IsFalse(sh.Claimed);
++            s.AutoCashReserve = 0;
++            for (int i = 0; i < 150; i++) s.Tick(0.1f);
++            Assert.Greater(sh.Stock, 0);
++        }
++
++        [Test]
++        public void ReservePersistsAndBlocksUnlimitedOfflineRefills()
++        {
++            var e = E;
++            var s = StoreSimulation.NewGameClassic(e);
++            s.Cash = 10000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Cashier));
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Stocker));
++            s.AutoCashReserve = 10000;
++            var data = SaveData.From(s, DateTime.UtcNow);
++            var r = data.Restore(e);
++            Assert.AreEqual(10000, r.AutoCashReserve);
++            Assert.AreEqual(0, r.AutoSpendableCash);
++            var report = r.ComputeOffline(4 * 3600);
++            Assert.IsTrue(report.EmptiesShelves);
++            Assert.LessOrEqual(report.StoreProfit, r.DisplayStockSalesValue - r.DisplayStockCostValue);
++            data.version = 3;
++            Assert.AreEqual(0, data.Restore(e).AutoCashReserve, "old saves retain previous policy");
++            r.Tier = e.tiers.Count; r.GoalIdx = e.goals.Count;
++            Assert.AreEqual(10000, r.OpenFranchise().AutoCashReserve);
++        }
++
+         [Test]
+         public void CostsFollowTheirCurves()
+         {
+diff --git a/Assets/_Project/Tests/EditMode/VisualPassTests.cs b/Assets/_Project/Tests/EditMode/VisualPassTests.cs
+index 7c0dc85..6abb75e 100644
+--- a/Assets/_Project/Tests/EditMode/VisualPassTests.cs
++++ b/Assets/_Project/Tests/EditMode/VisualPassTests.cs
+@@ -222,7 +222,7 @@ namespace RetailBaron.Tests
+             var rug = new PlacedDecor { DecorId = "rug", GridX = LayoutGrid.CellX(-4.5f), GridZ = LayoutGrid.CellZ(2.5f) };
+             Assert.IsTrue(s.TryPlaceDecor(rug, out reason), reason);
+             var data = SaveData.From(s, DateTime.UtcNow);
+-            Assert.AreEqual(3, data.version);
++            Assert.AreEqual(SaveData.CurrentVersion, data.version);
+             var r = data.Restore(E);
+             var rs = r.Shelves[1];
+             Assert.AreEqual(shelf.GridX, rs.GridX); Assert.AreEqual(shelf.GridZ, rs.GridZ);
