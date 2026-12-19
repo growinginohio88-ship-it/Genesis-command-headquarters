@@ -8,7 +8,7 @@ permissions:
 jobs:
   metadata:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,6 +17,7 @@ jobs:
       - name: Collect public count evidence only
         run: |
           python -m py_compile projects/PLANT_RECON/tools/pr_na02_refresh_noninat.py
+          (cd projects/PLANT_RECON/tools && python -m unittest -v test_pr_na02_refresh_noninat)
           python projects/PLANT_RECON/tools/pr_na02_refresh_noninat.py collect --out na02-public-counts.json
       - uses: actions/upload-artifact@v4
         with:

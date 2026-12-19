@@ -19,27 +19,48 @@ def query(endpoint,params):
         except (OSError,ValueError):
             if attempt==3: raise
             time.sleep(2**attempt)
-def facet(scope,dataset=None):
-    params=FILTER+scope+[("limit",0),("facet","speciesKey"),("facetLimit",1000)]
+SPLIT_LEVELS=("orderKey","familyKey","genusKey")
+PAGE=1000
+def _facet_page(scope,dataset,field):
+    """One un-paged facet request. A result shorter than PAGE is complete.
+    GBIF orders facets by count, and ties reorder between requests, so
+    facetOffset paging can repeat or skip species. We never page: when a
+    facet fills the page we split the scope by a finer taxon rank instead."""
+    params=FILTER+scope+[("limit",0),("facet",field),("facetLimit",PAGE)]
     if dataset: params.append(("datasetKey",dataset))
-    counts={}; offset=0; total=None
-    while True:
-        data=query("occurrence/search",params+[("facetOffset",offset)])
-        if total is None: total=data["count"]
-        elif total!=data["count"]: raise ValueError("GBIF total changed during paging")
-        fs=[f for f in data["facets"] if f["field"].upper().replace("_","")=="SPECIESKEY"]
-        if len(fs)!=1: raise ValueError("missing species facet")
-        entries=fs[0]["counts"]
-        for entry in entries:
-            key=str(int(entry["name"]))
-            if key in counts: raise ValueError("facet paging repeated species")
-            counts[key]=int(entry["count"])
-        if len(entries)<1000: break
-        offset+=len(entries)
-        if offset>=100000: raise ValueError("facet ceiling reached; split scope")
-        time.sleep(.15)
+    data=query("occurrence/search",params)
+    fs=[f for f in data["facets"] if f["field"].upper().replace("_","")==field.upper()]
+    if len(fs)!=1: raise ValueError("missing facet "+field)
+    return data["count"],[(str(int(e["name"])),int(e["count"])) for e in fs[0]["counts"]]
+def _species(scope,dataset,levels,counts,stats):
+    total,entries=_facet_page(scope,dataset,"speciesKey")
+    time.sleep(.1)
+    if len(entries)<PAGE:
+        for key,n in entries:
+            if key in counts: raise ValueError("species %s reached through two partitions"%key)
+            counts[key]=n
+        return total
+    if not levels: raise ValueError("facet ceiling reached with no finer rank; split scope")
+    level,rest=levels[0],levels[1:]
+    _,parts=_facet_page(scope,dataset,level)
+    if len(parts)>=PAGE:
+        # too many sub-ranks to list once: skip this rank and try the next one
+        return _species(scope,dataset,rest,counts,stats) if rest else _fail(level)
+    covered=0
+    for key,n in parts:
+        covered+=_species(scope+[(level,key)],dataset,rest,counts,stats)
+    # Records lacking this rank are not reachable by partitioning. Report them;
+    # the proxy is therefore a lower bound and never invents species.
+    stats["unpartitioned_records"]+=max(total-covered,0)
+    return total
+def _fail(level): raise ValueError("rank %s has too many values; split scope"%level)
+def facet(scope,dataset=None):
+    counts={}; stats={"unpartitioned_records":0}
+    total=_species(scope,dataset,list(SPLIT_LEVELS),counts,stats)
     if sum(counts.values())>total: raise ValueError("species facets exceed total")
-    return counts, total
+    FACET_STATS[(json.dumps(scope),dataset)]=stats
+    return counts,total
+FACET_STATS={}
 def collect(out):
     scopes={"fungi":[("kingdomKey",5)]}
     for name in ("Bryophyta","Marchantiophyta","Anthocerotophyta"):
@@ -54,14 +75,18 @@ def collect(out):
         totals={}
         for dataset in (INAT,)+PLANTNET:
             excluded[dataset],totals[dataset]=facet(scope,dataset)
-        strict={}
+        strict={}; anomalies=[]
         for key,n in all_counts.items():
             excluded_n=sum(x.get(key,0) for x in excluded.values())
-            if excluded_n>n: raise ValueError("excluded count exceeds total for "+key)
-            strict[key]=n-excluded_n
-        if any(key not in all_counts for counts in excluded.values() for key in counts):
-            raise ValueError("excluded species missing from total")
-        result["scopes"][name]={"scope":scope,"total_records":total,"excluded_records":totals,"all_counts":all_counts,"excluded_counts":excluded,"strict_counts":strict}
+            if excluded_n>n:
+                anomalies.append({"species":key,"all":n,"excluded":excluded_n,"issue":"excluded exceeds total; strict set to 0"})
+            strict[key]=max(n-excluded_n,0)
+        for counts in excluded.values():
+            for key in counts:
+                if key not in all_counts:
+                    anomalies.append({"species":key,"issue":"in excluded facet but not in total facet (records lack a split rank); strict set to 0"})
+                    strict.setdefault(key,0)
+        result["scopes"][name]={"scope":scope,"total_records":total,"excluded_records":totals,"all_counts":all_counts,"excluded_counts":excluded,"strict_counts":strict,"anomalies":anomalies,"unpartitioned_records":{str(k[1]):v["unpartitioned_records"] for k,v in FACET_STATS.items() if k[0]==json.dumps(scope)}}
         print(name,len(strict),"species facets; records",total,"excluded",sum(totals.values()),flush=True)
     out.write_text(json.dumps(result,separators=(",",":"))+"\n")
 def tier(n):
@@ -93,3 +118,6 @@ if __name__=="__main__":
     a=p.parse_args()
     if a.mode=="collect":collect(a.out)
     else:join(a.register,a.evidence,a.out)
+
+
+
