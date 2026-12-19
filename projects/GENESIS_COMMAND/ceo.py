@@ -1,15 +1,18 @@
 """A bright, uncluttered CEO workspace. The boardroom remains a separate page."""
-from datetime import date
+from datetime import date, datetime
+import threading
+from time import time
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
-from PySide6.QtCore import Qt, QThread, Signal, QUrl
+from PySide6.QtCore import Qt, QThread, Signal, QUrl, QTimer
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,
  QScrollArea,QFrame,QStackedWidget,QDialog,QDialogButtonBox,QFormLayout,QLineEdit,
  QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar,QFileDialog)
 import company as co
 from baseline import import_baseline
+from sync_schedule import Schedule, briefing_due, guard, reserve, set_backoff
 from engine import PHASES, agent_order, secret, write_secret
 from functools import partial
 
@@ -73,16 +76,21 @@ def form_dialog(parent,title):
 class SyncThread(QThread):
     result=Signal(str,object)
     def __init__(self,kind,args):
-        super().__init__();self.kind=kind;self.args=args
+        super().__init__();self.kind=kind;self.args=args;self.stop=threading.Event()
     def run(self):
         try:
-            data=co.github_snapshot(*self.args) if self.kind=="github" else co.drive_snapshot(*self.args)
-        except Exception as e:data={"error":str(e) if isinstance(e,(ValueError,RuntimeError)) else "Network or authorization error."}
+            data=co.drive_snapshot(*self.args,stop=self.stop) if self.kind=="drive" else co.github_snapshot(*self.args,builds_only=self.kind=="builds",stop=self.stop)
+        except Exception as e:data={"error":str(e) if isinstance(e,(ValueError,RuntimeError)) else "Network or authorization error.","cooldown":getattr(e,"until",0) or time()+300}
+        # Emit cooldown even if paused during a request; caller will discard cancelled data.
+        if self.stop.is_set():data={"cancelled":True,"cooldown":data.get("cooldown",0)}
         self.result.emit(self.kind,data)
 
 class CEO(QWidget):
     def __init__(self,host,board,board_style):
         super().__init__();self.host=host;self.state=host.state;self.company=co.setup(self.state);self.sync=None
+        self.schedule=Schedule();self.closing=False;self.brief_pending=False
+        self.drive_ready=False;self.manual_pending=set()
+        self.timer=QTimer(self);self.timer.setInterval(15000);self.timer.timeout.connect(self.tick)
         self.page="Dashboard";self.filter="All";self.setStyleSheet(BRIGHT)
         outer=QHBoxLayout(self);outer.setContentsMargins(0,0,0,0)
         nav=QFrame();nav.setStyleSheet("QFrame {background:#e9eff8;}");nav.setFixedWidth(205)
@@ -90,12 +98,47 @@ class CEO(QWidget):
         self.nav={}
         for name in ["Dashboard","Projects","Work Orders","Company","GitHub","Google Drive","AI Boardroom","Settings"]:
             x=btn(name,partial(self.go,name));x.setCheckable(True);self.nav[name]=x;n.addWidget(x)
-        n.addStretch();n.addWidget(lbl("Mark • Founder & CEO","ceomuted"));outer.addWidget(nav)
+        n.addStretch();self.sync_label=lbl("Sync paused","ceomuted");n.addWidget(self.sync_label);n.addWidget(lbl("Mark • Founder & CEO","ceomuted"));outer.addWidget(nav)
         self.stack=QStackedWidget();outer.addWidget(self.stack,1)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.body=QWidget();self.layout=QVBoxLayout(self.body)
         self.layout.setContentsMargins(25,22,25,25);self.layout.setSpacing(14);self.scroll.setWidget(self.body);self.stack.addWidget(self.scroll)
         board.setStyleSheet(board_style);self.stack.addWidget(board)
         self.go("Dashboard")
+    def foreground(self):
+        return self.host.isVisible() and not self.host.isMinimized() and not self.closing
+    def activate(self):
+        if not self.foreground() or self.schedule.visible:return
+        self.schedule.activate();self.drive_ready=self.has_drive_token()
+        self.timer.start();QTimer.singleShot(0,self.tick)
+    def pause(self):
+        self.timer.stop();self.schedule.pause();self.brief_pending=False;self.manual_pending.clear()
+        if self.sync:self.sync.stop.set()
+        self.sync_label.setText("Sync paused")
+    def has_drive_token(self):
+        try:return bool(self.company["drive_root"] and secret("company-drive"))
+        except Exception:return False
+    def allowed(self,kind):
+        return not guard(self.company["rate_guard"],kind)
+    def tick(self):
+        if not self.foreground():self.pause();return
+        if self.sync:return
+        now=datetime.now().astimezone()
+        enabled=self.company["auto_sync"]
+        if briefing_due(now,self.company["briefing"].get("date")) and not self.brief_pending:
+            self.brief_pending=True
+            if enabled:self.schedule.last.clear()
+        for kind in ("github","drive"):
+            if kind in self.manual_pending:
+                self.manual_pending.discard(kind)
+                if self.allowed(kind) and self.start_sync(kind,automatic=True):return
+        kind=self.schedule.choose(self.drive_ready,co.active_builds(self.company["sync"].get("github",{})),allowed=self.allowed) if enabled else None
+        if kind and self.start_sync(kind,automatic=True):return
+        if self.brief_pending:
+            self.company["briefing"]=co.make_briefing(self.state,now);self.brief_pending=False;self.save()
+            if self.page=="Dashboard":self.refresh()
+        reasons=[guard(self.company["rate_guard"],k) for k in ("github","drive") if k!="drive" or self.drive_ready]
+        reason=next((x for x in reasons if x and not x.startswith("Please allow")), "")
+        self.sync_label.setText(reason or ("Auto sync on" if enabled else "Manual sync only"))
     def save(self):
         self.host.persist()
     def go(self,page):
@@ -117,6 +160,7 @@ class CEO(QWidget):
         if desc:self.layout.addWidget(lbl(desc,"ceomuted"))
     def dashboard(self):
         self.layout.addWidget(lbl("Your company at a glance. Only recorded approvals count as finished.","ceomuted"))
+        self.briefing_card()
         tasks=self.company["tasks"]
         metrics=row()
         for title,value,detail in [("Projects",len(self.state["projects"]),"Company portfolio"),("Open work",len(co.priority_tasks(tasks)),"Not approved"),
@@ -137,6 +181,23 @@ class CEO(QWidget):
         self.layout.addWidget(lbl("Last refresh: "+snapshot.get("time","Not synced"),"ceomuted"))
         for item in snapshot.get("sections",{}).get("builds",[])[:3]:self.item(item)
         self.layout.addWidget(btn("Open GitHub activity",lambda:self.go("GitHub")))
+    def briefing_card(self):
+        w,v=card();h=row();h.addWidget(lbl("6:30 AM • Company briefing","ceosection"),1)
+        h.addWidget(btn("Refresh now",self.refresh_all));v.addLayout(h)
+        b=self.company["briefing"]
+        if not b:v.addWidget(lbl("Prepared at 6:30 AM while open, or when you next open the app after that time.","ceomuted"))
+        else:
+            v.addWidget(lbl("Prepared "+b["generated"]+" • "+str(b["open"])+" open orders • "+str(b["review"])+" awaiting review • "+str(b["blocked"])+" blocked • "+str(b["overdue"])+" overdue"))
+            for t in b["priorities"]:v.addWidget(lbl(t["priority"]+" • "+t["project"]+" — "+t["title"]))
+            v.addWidget(lbl("GitHub: "+b["github_time"]+(" (cached / incomplete)" if b["github_warning"] else "")+"  |  Drive: "+b["drive_time"]+(" (cached / not connected)" if b["drive_warning"] else ""),"ceomuted"))
+            v.addWidget(lbl(str(b["recent_failures"])+" failed recent runs (may be superseded; see GitHub).","ceomuted"))
+        self.layout.addWidget(w)
+    def refresh_all(self):
+        if self.sync or not self.foreground():return
+        self.drive_ready=self.has_drive_token()
+        self.manual_pending={"github"}|({"drive"} if self.drive_ready else set())
+        self.brief_pending=(datetime.now().hour,datetime.now().minute)>=(6,30)
+        self.tick()
     def load_baseline(self):
         if self.host.worker:return
         if QMessageBox.question(self,"Load starter register","Load the December 16 public HQ work summary? These are proposed, unassigned work orders and suggested project phases. Check current status before assigning. Existing reviewed project details will not be replaced.")!=QMessageBox.StandardButton.Yes:return
@@ -269,7 +330,7 @@ class CEO(QWidget):
         data=self.company["sync"].get("github",{});self.layout.addWidget(lbl("Last refresh: "+data.get("time","Not synced"),"ceomuted"))
         if data.get("error"):self.layout.addWidget(lbl(data["error"]))
         for key,title in [("builds","Recent builds"),("pulls","Open pull requests"),("issues","Open issues"),("commits","Recent commits")]:
-            self.heading(title)
+            self.heading(title,"Last successful update: "+data.get("section_times",{}).get(key,"Not synced"))
             if key in data.get("errors",{}):self.layout.addWidget(lbl(data["errors"][key]))
             for item in data.get("sections",{}).get(key,[]):self.item(item)
             if key in data.get("sections",{}) and not data["sections"][key]:self.layout.addWidget(lbl("None in this result.","ceomuted"))
@@ -288,6 +349,9 @@ class CEO(QWidget):
         if data.get("more"):self.layout.addWidget(lbl("Showing first 100 items; more in Drive.","ceomuted"))
         for item in data.get("items",[]):self.item(item)
     def settings(self):
+        self.heading("Synchronization","Only while the app is visible. Pauses when minimized or closed; catches up when restored.")
+        auto=QCheckBox("Automatic refresh while open");auto.setChecked(self.company["auto_sync"]);auto.toggled.connect(self.set_auto);self.layout.addWidget(auto)
+        self.layout.addWidget(lbl("GitHub: 15 minutes; active builds: 2 minutes; Drive: 30 minutes. A conservative hourly request allowance and provider cooldown apply to all refreshes, including manual ones.","ceomuted"))
         self.heading("Connections","The company dashboard does not require AI API credits.")
         self.layout.addWidget(btn("GitHub repository / optional read-only token",lambda:self.connection("github")))
         self.layout.addWidget(btn("Google Drive root / read-only access token",lambda:self.connection("drive")))
@@ -295,6 +359,10 @@ class CEO(QWidget):
         self.layout.addWidget(lbl("Tokens are stored in the Windows credential vault. Drive access tokens expire; renew manually. No Google OAuth client ID is bundled yet. GitHub public repository reads work without a token within rate limits.","ceomuted"))
         self.layout.addWidget(btn("GitHub token settings",lambda:open_link("https://github.com/settings/personal-access-tokens")))
         self.layout.addWidget(btn("Google OAuth Playground",lambda:open_link("https://developers.google.com/oauthplayground")))
+    def set_auto(self,value):
+        self.company["auto_sync"]=bool(value);self.save()
+        if value:self.schedule.last.clear();QTimer.singleShot(0,self.tick)
+        elif self.sync and not self.manual_pending:self.sync.stop.set()
     def import_links(self):
         filename,_=QFileDialog.getOpenFileName(self,"Import private Genesis folder links","","JSON (*.json)")
         if not filename:return
@@ -302,10 +370,12 @@ class CEO(QWidget):
             path=Path(filename)
             if path.stat().st_size>100000:raise ValueError("Folder links file is too large.")
             payload=json.loads(path.read_text(encoding="utf-8"))
-            count=co.import_drive_links(self.state,payload);self.save();self.refresh()
+            count=co.import_drive_links(self.state,payload);self.drive_ready=self.has_drive_token();self.save();self.refresh()
             QMessageBox.information(self,"Folder links",str(count)+" project folders linked. Existing links retained; no credentials imported.")
         except (OSError,ValueError,TypeError,AttributeError) as e:QMessageBox.warning(self,"Import failed",str(e))
     def connection(self,kind):
+        if self.sync:
+            QMessageBox.information(self,"Sync","Finish the current refresh before changing the connection.");return
         d,f=form_dialog(self,kind.title()+" connection");value=field(self.company["repo" if kind=="github" else "drive_root"]);token=QLineEdit();token.setEchoMode(QLineEdit.EchoMode.Password);token.setPlaceholderText("Leave blank to keep saved token")
         remove=QCheckBox("Remove saved token");f.addRow("Repository" if kind=="github" else "Folder URL / ID",value);f.addRow("Access token",token);f.addRow(remove)
         while d.exec():
@@ -318,20 +388,41 @@ class CEO(QWidget):
                 if remove.isChecked() and token.text():raise ValueError("Choose remove or replace.")
                 if remove.isChecked():write_secret("company-"+kind,"")
                 elif token.text().strip():write_secret("company-"+kind,token.text().strip())
-                self.company["repo" if kind=="github" else "drive_root"]=val;self.company["sync"].pop(kind,None);self.save();self.refresh();return
+                self.company["repo" if kind=="github" else "drive_root"]=val;self.company["sync"].pop(kind,None);self.schedule.last.pop(kind,None);self.drive_ready=self.has_drive_token();self.save();self.refresh();return
             except ValueError as e:QMessageBox.warning(d,"Connection",str(e))
             except Exception:QMessageBox.warning(d,"Connection","Credential storage unavailable. No token was written to local JSON.")
-    def start_sync(self,kind):
-        if self.sync:
-            QMessageBox.information(self,"Sync","A refresh is already running.");return
-        try:token=secret("company-"+kind)
+    def start_sync(self,kind,automatic=False):
+        if self.sync or not self.foreground():
+            if not automatic:QMessageBox.information(self,"Sync","A refresh is already running or the app is paused.")
+            return False
+        source="drive" if kind=="drive" else "github"
+        try:token=secret("company-"+source)
         except Exception:token=""
-        target=self.company["repo" if kind=="github" else "drive_root"]
-        if kind=="drive" and not target:
-            self.connection(kind);return
+        target=self.company["repo" if source=="github" else "drive_root"]
+        if source=="drive" and (not target or not token):
+            if not automatic:self.connection("drive")
+            self.drive_ready=False;return False
+        reason=reserve(self.company["rate_guard"],kind)
+        if reason:
+            self.sync_label.setText(reason)
+            if not automatic:QMessageBox.information(self,"Refresh paused",reason+" Cached information remains available.")
+            return False
+        # Persist allowance BEFORE starting the worker; restart cannot bypass budget.
+        if not self.host.persist():return False
+        self.schedule.mark(kind)
         self.sync=SyncThread(kind,(target,token));self.sync.result.connect(self.synced);self.sync.finished.connect(self.sync_finished);self.sync.start()
-        self.layout.addWidget(lbl("Refreshing read-only metadata…","ceomuted"))
+        self.sync_label.setText("Refreshing "+source+"…")
+        return True
     def synced(self,kind,data):
-        self.company["sync"][kind]=data;self.save();self.refresh()
+        set_backoff(self.company["rate_guard"],kind,data.get("cooldown",0))
+        source="drive" if kind=="drive" else "github"
+        if not data.get("cancelled"):
+            self.company["sync"][source]=co.merge_snapshot(self.company["sync"].get(source,{}),data)
+        self.save()
+        if self.foreground() and self.page in ("Dashboard","GitHub","Google Drive"):
+            self.refresh()
     def sync_finished(self):
         if self.sync:self.sync.deleteLater();self.sync=None
+        if self.closing:
+            QTimer.singleShot(0,self.host.close)
+        elif self.foreground():QTimer.singleShot(0,self.tick)
