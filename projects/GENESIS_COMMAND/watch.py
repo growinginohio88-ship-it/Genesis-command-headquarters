@@ -212,7 +212,7 @@ def form(parent,title):
 class Watch(QWidget):
     def __init__(self,host):
         super().__init__();self.host=host;self.state=host.state;self.company=co.setup(self.state);self.data=setup_watch(self.state)
-        self.setStyleSheet(STYLE);self.scope="Company";self.show_done=False;self.tab="Projects";self.expanded_teams=set()
+        self.setStyleSheet(STYLE);self.scope="Company";self.show_done=False;self.tab="Projects";self.expanded_teams=set();self.active_project=None
         self.plan_date=date.today().isoformat()
         v=QVBoxLayout(self);v.setContentsMargins(8,8,8,7);v.setSpacing(5)
         head=QFrame();head.setObjectName("watchHeader");hb=QVBoxLayout(head);hb.setContentsMargins(10,6,10,6);hb.setSpacing(2)
@@ -234,6 +234,7 @@ class Watch(QWidget):
     def refresh_remote(self):
         self.host.ceo.refresh_all();self.refresh()
     def change_tab(self,t):
+        self.active_project=None
         self.tab={"Overview":"Projects","Gameplan":"Agenda"}.get(t,t);self.data["tab"]=self.tab;self.host.persist();self.refresh();self.scroll.verticalScrollBar().setValue(0)
     def set_scope(self,t):
         self.scope=t;self.refresh()
@@ -245,7 +246,8 @@ class Watch(QWidget):
         self.sync_text.setText(self.host.ceo.sync_label.text())
         for t,b in self.tabs.items():b.setChecked(self.tab==t)
         pos=self.scroll.verticalScrollBar().value();clear(self.content)
-        {"Projects":self.projects,"Agenda":self.gameplan,"Orders":self.orders,"Hierarchy":self.team}[self.tab]()
+        if self.tab=="Projects" and self.active_project in self.state["projects"]:self.project_page(self.active_project)
+        else:{"Projects":self.projects,"Agenda":self.gameplan,"Orders":self.orders,"Hierarchy":self.team}[self.tab]()
         self.content.addStretch();self.scroll.verticalScrollBar().setValue(pos)
     def section(self,t,action=None):
         h=row();h.addWidget(lbl(t,"watchSection"),1)
@@ -453,7 +455,7 @@ class Watch(QWidget):
         c=p["company"];phase=STAGES[p["phase"]];color=STAGE_COLORS[phase]
         h=compact_row();dot=tag("●",STATUS_COLORS.get(c["status"],RED));dot.setToolTip(c["status"]);h.addWidget(dot)
         info=name+"\n"+phase+" • "+c["status"]+"\n"+(c["next"] or "No next step")
-        h.addWidget(NameButton(name,partial(self.edit_project,name),info),1)
+        h.addWidget(NameButton(name,partial(self.open_project,name),info+"\nOpen project notes"),1)
         stage=tag(phase,color);stage.setFixedWidth(100);stage.setWordWrap(False)
         if c.get("watch_stage_suggested"):stage.setToolTip("Suggested stage — click or drag bar to confirm.")
         bar=PhaseBar(p["phase"],lambda n:None,name+" project level");bar.setFixedWidth(89)
@@ -463,6 +465,45 @@ class Watch(QWidget):
         if details:
             n=len(co.priority_tasks([t for t in self.company["tasks"] if t["project"]==name]))
             v.addWidget(lbl(c["status"]+" • "+str(n)+" open"+(" • "+c["next"] if c["next"] else ""),"watchMuted"))
+    def open_project(self,name):
+        if name not in self.state["projects"]:return
+        self.active_project=name;self.tab="Projects";self.refresh();self.scroll.verticalScrollBar().setValue(0)
+    def project_page(self,name):
+        p=self.state["projects"][name];c=p["company"]
+        h=compact_row();h.addWidget(btn("‹ Projects",lambda:self.change_tab("Projects")));h.addStretch();self.content.addLayout(h)
+        w,v=box();title=lbl(name,"watchTitle");title.setWordWrap(True);v.addWidget(title)
+        phase=STAGES[p["phase"]];h=compact_row();h.addWidget(tag(phase,STAGE_COLORS[phase]),1);h.addWidget(tag(c["status"],STATUS_COLORS.get(c["status"],NEUTRAL)));v.addLayout(h)
+        bar=PhaseBar(p["phase"],lambda n:None,name+" project level");stage=tag(phase,STAGE_COLORS[phase])
+        bar.changed=lambda n,p=p,stage=stage:self.change_project_level(p,n,stage)
+        bar.valueChanged.connect(lambda n,stage=stage:self.preview_phase(n,stage))
+        h=compact_row();h.addWidget(bar,1);h.addWidget(stage);h.addWidget(meter_lock(bar,name+" project level"));v.addLayout(h)
+        orders=[t for t in self.company["tasks"] if t["project"]==name]
+        v.addWidget(lbl("Lead: "+(c.get("lead") or "Unassigned")+" • "+str(len(co.priority_tasks(orders)))+" open orders","watchMuted"))
+        self.content.addWidget(w)
+        w,v=box();h=compact_row();h.addWidget(lbl("Important information","watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_project_notes,name)));v.addLayout(h)
+        important=c.get("watch_important","");next_step=c.get("next","")
+        if important:v.addWidget(lbl(important))
+        elif next_step:v.addWidget(lbl(next_step))
+        else:v.addWidget(lbl("Nothing recorded yet.","watchMuted"))
+        if important and next_step and important!=next_step:v.addWidget(lbl("Next: "+next_step,"watchMuted"))
+        self.content.addWidget(w)
+        w,v=box();h=compact_row();h.addWidget(lbl("Notes","watchSection"),1);h.addWidget(plus(partial(self.edit_project_notes,name),"Add or edit project notes"));v.addLayout(h)
+        notes=QPlainTextEdit(c.get("watch_notes",""));notes.setReadOnly(True);notes.setPlaceholderText("Add notes about this project with +.");notes.setMinimumHeight(165);notes.setMaximumHeight(280);v.addWidget(notes)
+        if c.get("watch_notes_updated"):v.addWidget(lbl("Updated: "+c["watch_notes_updated"],"watchMuted"))
+        self.content.addWidget(w)
+        h=compact_row();h.addWidget(btn("Project settings",partial(self.edit_project,name)));h.addStretch();self.content.addLayout(h)
+    def save_project_notes(self,name,important,notes):
+        c=self.state["projects"][name]["company"]
+        c["watch_important"]=important.strip();c["watch_notes"]=notes
+        c["watch_notes_updated"]=date.today().isoformat()
+        return self.host.persist()
+    def edit_project_notes(self,name):
+        c=self.state["projects"][name]["company"];d,f=form(self,"Project notes")
+        important=QPlainTextEdit(c.get("watch_important",""));important.setPlaceholderText("Key information, reminders or blockers");important.setFixedHeight(72)
+        notes=QPlainTextEdit(c.get("watch_notes",""));notes.setPlaceholderText("Your notes");notes.setMinimumHeight(170)
+        f.addRow("Important",important);f.addRow("Notes",notes)
+        if d.exec():
+            self.save_project_notes(name,important.toPlainText(),notes.toPlainText());self.refresh()
     def preview_phase(self,n,stage):
         phase=STAGES[n];stage.setText(phase);stage.setToolTip(phase);stage.setStyleSheet("QLabel {color:"+STAGE_COLORS[phase]+";font-weight:700;font-size:12px;}")
     def change_project_level(self,p,n,stage):
