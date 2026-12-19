@@ -63,7 +63,7 @@ class HealthBar(QSlider):
         self.setAccessibleName(caption);self.setToolTip("Click or drag to update. Arrow keys also work.")
         self.setFixedHeight(17);self.setMinimumWidth(54);self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.changed=changed;self.dragging=False;self.known=value is not None;self.color=color
-        self.sliderReleased.connect(self.commit);self.valueChanged.connect(self.update)
+        self.sliderReleased.connect(self.commit);self.valueChanged.connect(lambda _value:self.update())
     def set_color(self,color):
         self.color=color;self.update()
     def paintEvent(self,event):
@@ -111,7 +111,7 @@ class PhaseBar(HealthBar):
         gap=2;unit=max(1,(self.width()-2-gap*(len(STAGES)-1))/len(STAGES))
         painter.setPen(Qt.PenStyle.NoPen)
         for i,stage in enumerate(STAGES):
-            painter.setBrush(QColor(STAGE_COLORS[stage] if i<=self.value() else "#dce5ef"))
+            painter.setBrush(QColor(STAGE_COLORS[STAGES[self.value()]] if i<=self.value() else "#dce5ef"))
             painter.drawRoundedRect(QRectF(1+i*(unit+gap),3,unit,max(1,self.height()-6)),2,2)
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#24589b"),1))
@@ -223,11 +223,14 @@ class Watch(QWidget):
         for name,color in [("Ready",RED),("In progress",ORANGE),("Review",YELLOW),("Blocked",RED),("Approved",GREEN)]:
             h.addWidget(tag(str(counts[name])+" "+({"In progress":"working","Approved":"done"}.get(name,name.lower())),color),1)
         v.addLayout(h);v.addWidget(segmented(counts))
-        v=self.panel("Hierarchy · "+str(len(self.state["agents"]))+" members",self.add_hierarchy,"Add team or member","Hierarchy")
+        top=co.priority_tasks(work)
+        if top:
+            t=top[0];h=compact_row();h.addWidget(NameButton(t["title"],partial(self.edit_task,t,False),t["project"]+" — "+t["title"]),1);h.addWidget(tag(t["status"],ORDER_COLORS.get(t["status"],NEUTRAL)));v.addLayout(h)
+        v=self.panel("Hierarchy · AI usage",self.add_hierarchy,"Add team or member","Hierarchy")
         for n in team_members(self.state,BOARD):self.member_line(v,n)
         teams=sum(t!=BOARD for t in self.state["teams"])
         support=sum(not c["executive"] for c in self.state["agents"].values())
-        h=compact_row();h.addWidget(NameButton(f"{teams} teams • {support} supporting",lambda:self.change_tab("Hierarchy")),1);h.addWidget(plus(self.add_hierarchy,"Add team or member"));v.addLayout(h)
+        h=compact_row();h.addWidget(NameButton(f"{teams} teams • {support} supporting",lambda:self.change_tab("Hierarchy")),1);v.addLayout(h)
         done=sum(x["done"] for x in items)
         v=self.panel(f"Gameplan · {done}/{len(items)} done",self.add_plan_menu,"Add today's priority","Gameplan")
         v.addWidget(meter(done,len(items),GREEN))
@@ -400,7 +403,8 @@ class Watch(QWidget):
         h=compact_row();dot=tag("●",STATUS_COLORS.get(c["status"],RED));dot.setToolTip(c["status"]);h.addWidget(dot)
         info=name+"\n"+phase+" • "+c["status"]+"\n"+(c["next"] or "No next step")
         h.addWidget(NameButton(name,partial(self.edit_project,name),info),1)
-        stage=tag(phase+(" *" if c.get("watch_stage_suggested") else ""),color);stage.setFixedWidth(102)
+        stage=tag(phase,color);stage.setFixedWidth(100);stage.setWordWrap(False)
+        if c.get("watch_stage_suggested"):stage.setToolTip("Suggested stage — click or drag bar to confirm.")
         bar=PhaseBar(p["phase"],lambda n:None,name+" project level");bar.setFixedWidth(89)
         bar.changed=lambda n,p=p,stage=stage:self.change_project_level(p,n,stage)
         bar.valueChanged.connect(lambda n,stage=stage:self.preview_phase(n,stage))
@@ -409,7 +413,7 @@ class Watch(QWidget):
             n=len(co.priority_tasks([t for t in self.company["tasks"] if t["project"]==name]))
             v.addWidget(lbl(c["status"]+" • "+str(n)+" open"+(" • "+c["next"] if c["next"] else ""),"watchMuted"))
     def preview_phase(self,n,stage):
-        phase=STAGES[n];stage.setText(phase);stage.setStyleSheet("QLabel {color:"+STAGE_COLORS[phase]+";font-weight:700;font-size:12px;}")
+        phase=STAGES[n];stage.setText(phase);stage.setToolTip(phase);stage.setStyleSheet("QLabel {color:"+STAGE_COLORS[phase]+";font-weight:700;font-size:12px;}")
     def change_project_level(self,p,n,stage):
         set_stage(p,STAGES[n]);self.preview_phase(n,stage);self.host.persist();self.host.render_phases()
     def preview_meter(self,value,bar,pct,suffix):
@@ -427,9 +431,10 @@ class Watch(QWidget):
         nxt=field(c["next"]);lead=combo(["Unassigned"]+list(self.state["agents"]),c["lead"] or "Unassigned")
         milestones=QPlainTextEdit("\n".join(("[x] " if m["done"] else "[ ] ")+m["title"] for m in c["milestones"]));milestones.setMinimumHeight(100)
         progress=field(str(c.get("watch_progress","")));progress.setPlaceholderText("0–100; blank = milestones")
-        f.addRow("Project level",stage);f.addRow(lbl("Set up = outline, standards and organization.","watchMuted"));f.addRow("Status",status);f.addRow("Progress %",progress);f.addRow("Next step",nxt);f.addRow("Lead",lead)
-        f.addRow(lbl("Milestones: one per line. [x] means approved.","watchMuted"));f.addRow(milestones)
-        f.addRow(lbl("For file links and detailed settings, open HQ → Projects.","watchMuted"))
+        f.addRow("Project level",stage);f.addRow("Status",status);f.addRow("Lead",lead);f.addRow("Next step",nxt)
+        extra=QCheckBox("More details");f.addRow(extra)
+        advanced=QWidget();af=QFormLayout(advanced);af.setContentsMargins(0,0,0,0);af.addRow("Estimate %",progress);af.addRow(lbl("Milestones: [x] means approved.","watchMuted"));af.addRow(milestones)
+        af.addRow(lbl("File links and full settings are in HQ → Projects.","watchMuted"));f.addRow(advanced);advanced.hide();extra.toggled.connect(advanced.setVisible)
         while d.exec():
             raw=progress.text().strip()
             if raw and (not raw.isdigit() or not 0<=int(raw)<=100):QMessageBox.warning(d,"Progress","Enter 0–100 or leave blank.");continue
@@ -477,7 +482,8 @@ class Watch(QWidget):
         bar.valueChanged.connect(lambda x,bar=bar,pct=pct:self.preview_meter(x,bar,pct,""))
         h.addWidget(bar);h.addWidget(pct);v.addLayout(h)
         if details:
-            v.addWidget(lbl(c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else ""),"watchMuted"))
+            role=c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else "")
+            subtitle=lbl(role,"watchMuted");subtitle.setWordWrap(True);v.addWidget(subtitle)
     def member_row(self,n):
         w,v=box();self.member_line(v,n,True);self.content.addWidget(w)
     def toggle_team(self,name):
@@ -496,7 +502,7 @@ class Watch(QWidget):
         choices=["New member"]+available
         choice,ok=QInputDialog.getItem(self,"Add to "+name,"Member",choices,0,False)
         if not ok:return
-        if choice=="New member":self.add_member(team=name);return
+        if choice=="New member":self.expanded_teams.add(name);self.add_member(team=name);return
         meta=self.data["team_details"].get(name,{})
         save_team(self.state,name,name,team_members(self.state,name)+[choice],meta.get("lead",""),meta.get("purpose",""))
         self.host.persist();self.host.refresh_teams();self.expanded_teams.add(name);self.refresh()
@@ -549,11 +555,14 @@ class Watch(QWidget):
         report=combo(["Mark / CEO"]+[x for x,a in configs.items() if x!=n and a["executive"]],meta.get("reports_to","Mark / CEO"))
         task=field(meta.get("working_on",""));usage=field(str(meta.get("usage","")));usage.setPlaceholderText("0–100; blank = unknown")
         for k,x in [("Role",role),("Position",position),("Reports to (support)",report),("Working on",task),("Usage %",usage)]:f.addRow(k,x)
-        team_checks={}
-        current=memberships(self.state,n)
+        team_checks={};current=memberships(self.state,n)
+        groups=QScrollArea();groups.setWidgetResizable(True);groups.setMaximumHeight(135);groups.setMinimumHeight(65)
+        inner=QWidget();group_layout=QVBoxLayout(inner);group_layout.setContentsMargins(3,3,3,3)
         for name in self.state["teams"]:
             if name==BOARD:continue
-            check=QCheckBox(name);check.setChecked(name in current or name==team);team_checks[name]=check;f.addRow(check)
+            check=QCheckBox(name);check.setChecked(name in current or name==team);team_checks[name]=check;group_layout.addWidget(check)
+        group_layout.addStretch();groups.setWidget(inner)
+        if team_checks:f.addRow("Teams",groups)
         while d.exec():
             raw=usage.text().strip()
             if not role.text().strip() or (raw and (not raw.isdigit() or not 0<=int(raw)<=100)):
