@@ -22,8 +22,8 @@ jobs:
       - name: Collect public original-author metadata
         run: |
           mkdir -p na02_evidence
-          printf '%s\n' 'scientific_name,commons_category' 'Quercus alba,Quercus alba' 'Pinus strobus,Pinus strobus' 'Acer rubrum,Acer rubrum' 'Betula papyrifera,Betula papyrifera' 'Rudbeckia hirta,Rudbeckia hirta' 'Asclepias tuberosa,Asclepias tuberosa' > na02_evidence/tranche.csv
-          python projects/PLANT_RECON/tools/pr_na02_commons_intake.py --taxa na02_evidence/tranche.csv --output na02_evidence/candidates.jsonl --max-files-per-taxon 60 --user-agent 'GenesisPlantReconResearch/0.1 (https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)'
+          printf '%s\n' 'scientific_name,commons_category' 'Quercus alba,Quercus alba' 'Pinus strobus,Pinus strobus' 'Acer rubrum,Acer rubrum' 'Betula papyrifera,Betula papyrifera' 'Rudbeckia hirta,Rudbeckia hirta' 'Asclepias tuberosa,Asclepias tuberosa' 'Quercus alba,Leaves of Quercus alba' 'Pinus strobus,Cones of Pinus strobus' 'Acer rubrum,Leaves of Acer rubrum' 'Rudbeckia hirta,Flowers of Rudbeckia hirta' 'Asclepias tuberosa,Flowers of Asclepias tuberosa' > na02_evidence/tranche.csv
+          python projects/PLANT_RECON/tools/pr_na02_commons_intake.py --taxa na02_evidence/tranche.csv --output na02_evidence/candidates.jsonl --max-files-per-taxon 300 --user-agent 'GenesisPlantReconResearch/0.1 (https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)'
           test -s na02_evidence/candidates.jsonl
           wc -l na02_evidence/candidates.jsonl
       - name: Download original bytes and verify fingerprints without publishing images
