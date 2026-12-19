@@ -39,6 +39,13 @@ class IntakeTests(unittest.TestCase):
     def test_small_media(self):
         self.page["imageinfo"][0]["width"]=100
         self.assertIsNone(self.candidate())
+    def test_oversized_original(self):
+        self.page["imageinfo"][0]["size"]=13*1024*1024
+        self.assertIsNone(self.candidate())
+    def test_oversized_dimensions(self):
+        self.page["imageinfo"][0]["width"]=10000
+        self.page["imageinfo"][0]["height"]=5000
+        self.assertIsNone(self.candidate())
     def test_unknown_media_host(self):
         self.page["imageinfo"][0]["url"]="https://example.org/photo.jpg"
         self.assertIsNone(self.candidate())
