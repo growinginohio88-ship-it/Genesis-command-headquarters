@@ -17,3 +17,5 @@ P-INTEG-01 first candidate v0.8.0: scene-first travel, per-node art, contextual 
 P-INTEG-01 first integration source candidate verified v0.8.0. Remaining: visual/device checks, cinematic and scene-layer polish, asset rights review, QA and explicit build authorization.
 
 P01–P04 presentation candidate: CEO authorized source work. Western polish, animated wheels/weather/camp, six skippable story scenes and procedural audio with volume implemented in branch; mock UI suite passes. Real Chromium check added, visual/audio/device acceptance and rights review pending. P05/P06 not authorized; no APK. See docs/P01-P04_PRESENTATION.md.
+
+P01–P04 source merged via PR #195 at f8655a69d42e5775169b919f47a4846d4f63346f; exact head 8932e09 passed real Chromium plus engine, UI, balance and assets. P05 authorized. P05 corrects post-merge Chromium startup flake, native save-slot/Back/lifecycle, and native import/export. Candidate awaiting new source CI and actual Android build/device checks. See docs/P05_PROTOTYPE_QA.md. Artwork rights and human audiovisual acceptance remain open.
