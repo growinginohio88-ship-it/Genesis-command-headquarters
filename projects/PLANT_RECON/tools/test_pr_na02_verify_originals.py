@@ -30,6 +30,13 @@ class OriginalTests(unittest.TestCase):
         self.assertEqual(r["status"],"original_verified_pending_review")
         self.assertFalse(r["training_approved"])
         self.assertEqual(len(r["dhash"]),16)
+    def test_real_api_hex_sha1(self):
+        page=self.row["evidence"]
+        page["imageinfo"][0]["sha1"]=hashlib.sha1(self.data).hexdigest()
+        row=check(page,"Quercus alba")
+        self.assertEqual(verify_candidate(row,self.data)["status"],"original_verified_pending_review")
+        with self.assertRaisesRegex(ValueError,"SHA-1 mismatch"):
+            verify_candidate(row,self.data+b"extra")
     def test_wrong_bytes(self):
         with self.assertRaisesRegex(ValueError,"SHA-1 mismatch"):
             verify_candidate(self.row,self.data+b"extra")
