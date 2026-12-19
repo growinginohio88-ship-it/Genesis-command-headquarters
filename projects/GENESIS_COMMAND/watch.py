@@ -1,12 +1,12 @@
 """Private desktop watch view. Uses the same local state and sync controller as HQ."""
 from datetime import date,datetime
 from functools import partial
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QFrame,QLabel,
     QPushButton,QScrollArea,QProgressBar,QComboBox,QLineEdit,QDialog,QDialogButtonBox,
-    QFormLayout,QPlainTextEdit,QMessageBox,QCheckBox)
+    QFormLayout,QPlainTextEdit,QMessageBox,QCheckBox,QSlider,QInputDialog,QApplication)
 import company as co
-from engine import PHASES,agent_order
+from engine import PHASES,agent_order,new_agent,validate_agent_name,check_seat,MAX_EXECUTIVES
 from ceo import lbl,btn,row,clear,combo,field,open_link
 
 STYLE="""
@@ -36,9 +36,50 @@ PROJECT_COLORS={"Game":"#2366c4","App":"#0b8893","Media":"#8851bd","Business":"#
 
 def setup_watch(state):
     company=co.setup(state);w=company.setdefault("watch",{})
-    w.setdefault("personal",[]);w.setdefault("pin",False);w.setdefault("tab","Today")
+    w.setdefault("personal",[]);w.setdefault("pin",False);w.setdefault("tab","Projects")
+    w.setdefault("plans",{});w.setdefault("members",{});w.setdefault("agenda_note","")
     for p in state["projects"].values():p["company"].setdefault("watch_stage","Not reviewed")
     return w
+
+def project_percent(project):
+    c=project["company"];manual=c.get("watch_progress")
+    if isinstance(manual,int) and 0<=manual<=100:return manual,"CEO estimate"
+    n,total=co.progress(project)
+    if total:return round(100*n/total),"Approved milestones"
+    return None,"Not set"
+
+def usage_percent(data,name):
+    n=data["members"].get(name,{}).get("usage")
+    return n if isinstance(n,int) and 0<=n<=100 else None
+
+class HealthBar(QSlider):
+    """Direct click/drag, keyboard-accessible percentage control."""
+    def __init__(self,value,color,changed,caption,unknown="Set %"):
+        super().__init__(Qt.Orientation.Horizontal)
+        self.setRange(0,100);self.setValue(value if value is not None else 0)
+        self.setAccessibleName(caption);self.setToolTip("Click or drag to set the percentage. Arrow keys also work.")
+        self.setFixedHeight(22);self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setStyleSheet("QSlider::groove:horizontal {height:16px;background:#dce5ef;border-radius:7px;} QSlider::sub-page:horizontal {background:"+color+";border-radius:7px;} QSlider::handle:horizontal {background:white;border:2px solid "+color+";width:10px;margin:-1px 0;border-radius:5px;} QSlider::add-page:horizontal {background:#dce5ef;border-radius:7px;}")
+        self.changed=changed;self.dragging=False;self.known=value is not None
+        self.sliderReleased.connect(self.commit)
+    def commit(self):
+        self.known=True;self.changed(self.value())
+    def pointer(self,event):
+        self.setValue(max(0,min(100,round(100*event.position().x()/max(1,self.width()-1)))))
+    def mousePressEvent(self,event):
+        if event.button()==Qt.MouseButton.LeftButton:
+            self.dragging=True;self.setFocus();self.pointer(event);event.accept()
+        else:super().mousePressEvent(event)
+    def mouseMoveEvent(self,event):
+        if self.dragging:self.pointer(event);event.accept()
+        else:super().mouseMoveEvent(event)
+    def mouseReleaseEvent(self,event):
+        if self.dragging:
+            self.pointer(event);self.dragging=False;self.commit();event.accept()
+        else:super().mouseReleaseEvent(event)
+    def keyPressEvent(self,event):
+        before=self.value();super().keyPressEvent(event)
+        if self.value()!=before:self.commit()
 
 def totals(tasks):
     return {k:sum(t.get("status")==k for t in tasks) for k in co.STATUSES}
@@ -73,8 +114,8 @@ def form(parent,title):
 class Watch(QWidget):
     def __init__(self,host):
         super().__init__();self.host=host;self.state=host.state;self.company=co.setup(self.state);self.data=setup_watch(self.state)
-        self.setStyleSheet(STYLE);self.scope="All";self.show_done=False;self.tab=self.data.get("tab","Today")
-        if self.tab not in ("Today","Projects","Team"):self.tab="Today"
+        self.setStyleSheet(STYLE);self.scope="Company";self.show_done=False;self.tab="Projects"
+        self.plan_date=date.today().isoformat()
         v=QVBoxLayout(self);v.setContentsMargins(10,10,10,9);v.setSpacing(8)
         head=QFrame();head.setObjectName("watchHeader");hb=QVBoxLayout(head);hb.setContentsMargins(12,10,12,10)
         h=row();h.addWidget(lbl("GENESIS  /  WATCH","watchTitle"),1)
@@ -82,7 +123,7 @@ class Watch(QWidget):
         h.addWidget(btn("HQ ↗",lambda:self.host.show_hq()));hb.addLayout(h)
         self.subtitle=lbl("CEO DESKTOP  •  "+date.today().strftime("%a, %b %d"));hb.addWidget(self.subtitle);v.addWidget(head)
         nav=row();self.tabs={}
-        for t in ("Today","Projects","Team"):
+        for t in ("Projects","Orders","Hierarchy","Gameplan"):
             x=btn(t,partial(self.change_tab,t));x.setCheckable(True);self.tabs[t]=x;nav.addWidget(x,1)
         v.addLayout(nav)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -106,60 +147,93 @@ class Watch(QWidget):
         self.sync_text.setText(self.host.ceo.sync_label.text())
         for t,b in self.tabs.items():b.setChecked(self.tab==t)
         pos=self.scroll.verticalScrollBar().value();clear(self.content)
-        {"Today":self.today,"Projects":self.projects,"Team":self.team}[self.tab]()
+        {"Projects":self.projects,"Orders":self.orders,"Hierarchy":self.team,"Gameplan":self.gameplan}[self.tab]()
         self.content.addStretch();self.scroll.verticalScrollBar().setValue(pos)
     def section(self,t,action=None):
         h=row();h.addWidget(lbl(t,"watchSection"),1)
         if action:h.addWidget(btn(action[0],action[1],True))
         self.content.addLayout(h)
-    def today(self):
-        work=self.company["tasks"];personal=self.data["personal"];counts=totals(work)
+    def orders(self):
+        work=self.company["tasks"];counts=totals(work)
         h=row()
-        for name,n,color in [("Company",len(co.priority_tasks(work)),"#2366c4"),("Personal",len(co.priority_tasks(personal)),"#0b8893"),("Review",counts["Review"],"#8851bd"),("Blocked",counts["Blocked"],"#ce3c50")]:
-            w,v=box();nlabel=lbl(n,"watchNumber");nlabel.setStyleSheet("color:"+color);v.addWidget(nlabel);v.addWidget(lbl(name,"watchMuted"));h.addWidget(w,1)
+        for label,n,color in [("Open",len(co.priority_tasks(work)),"#2366c4"),("Review",counts["Review"],"#8851bd"),("Blocked",counts["Blocked"],"#ce3c50")]:
+            w,v=box();a=lbl(n,"watchNumber");a.setStyleSheet("color:"+color);v.addWidget(a);v.addWidget(lbl(label,"watchMuted"));h.addWidget(w,1)
         self.content.addLayout(h)
-        w,v=box();h=row();h.addWidget(lbl("Company work","watchSection"),1);h.addWidget(tag(str(counts["Approved"])+"/"+str(len(work))+" approved","#19845e"));v.addLayout(h)
-        v.addWidget(segmented(counts))
-        v.addWidget(lbl("  •  ".join(k+" "+str(counts[k]) for k in co.STATUSES),"watchMuted"))
+        self.section("Open work orders",("+ Add",self.add_company))
+        h=row();h.addWidget(btn("HQ agenda",lambda:open_link(co.HQ+"/issues/186")))
+        if not self.company.get("baseline_imported"):h.addWidget(btn("Load starter orders",self.load_baseline))
+        h.addStretch();self.content.addLayout(h)
+        done=QCheckBox("Show approved");done.setChecked(self.show_done);done.toggled.connect(self.toggle_done);self.content.addWidget(done)
+        tasks=co.priority_tasks(work)
+        if self.show_done:tasks += [t for t in work if t["status"]=="Approved"]
+        if not tasks:self.content.addWidget(lbl("No local orders. Add an order or load the starter agenda.","watchMuted"))
+        for t in tasks:self.task_row(t,False)
+    def add_company(self):
+        self.edit_task(co.new_task(self.state["selected"],"","Code"),False,True)
+    def plan_items(self):
+        return self.data["plans"].setdefault(self.plan_date,[])
+    def add_plan(self,title,source=None):
+        import uuid
+        title=title.strip()
+        if not title:return
+        items=self.plan_items()
+        if source and any(x.get("source")==source for x in items):return
+        items.append({"id":uuid.uuid4().hex,"title":title,"done":False,"source":source})
+        self.host.persist();self.refresh()
+    def plan_from_order(self,t):
+        self.add_plan(t["project"]+" — "+t["title"],t["id"])
+    def gameplan(self):
+        self.plan_date=date.today().isoformat()
+        items=self.plan_items();done=sum(x["done"] for x in items)
+        w,v=box();h=row();h.addWidget(lbl("Today's gameplan","watchSection"),1);h.addWidget(tag(f"{done}/{len(items)} done","#19845e"));v.addLayout(h)
+        v.addWidget(meter(done,len(items),"#19845e"))
         self.content.addWidget(w)
-        w,v=box();v.addWidget(lbl("Open work by category","watchSection"))
-        open_work=co.priority_tasks(work)
-        if not open_work:v.addWidget(lbl("No open company work recorded","watchMuted"))
-        else:
-            grid=QGridLayout();grid.setContentsMargins(0,0,0,0);grid.setHorizontalSpacing(8);grid.setVerticalSpacing(5)
-            for i,k in enumerate(co.CATEGORIES):
-                n=sum(t["category"]==k for t in open_work)
-                grid.addWidget(tag(k,PALETTE[k]),i,0);grid.addWidget(meter(n,len(open_work),PALETTE[k]),i,1);grid.addWidget(lbl(n,"watchMuted"),i,2)
-            grid.setColumnStretch(1,1);v.addLayout(grid)
-        self.content.addWidget(w)
-        b=self.company.get("briefing",{});w,v=box();h=row();h.addWidget(lbl("Morning briefing","watchSection"),1);h.addWidget(btn("Details",lambda:self.host.show_hq("Dashboard")));v.addLayout(h)
+        b=self.company.get("briefing",{})
+        self.section("My priorities",("+ Add",self.quick_plan))
+        for i,item in enumerate(items):
+            w,v=box();h=row();check=QCheckBox();check.setChecked(item["done"]);check.clicked.connect(lambda checked,x=item:self.finish_plan(x,checked));h.addWidget(check);h.addWidget(lbl(item["title"]),1)
+            h.addWidget(btn("↑",partial(self.move_plan,i,-1)));h.addWidget(btn("↓",partial(self.move_plan,i,1)));h.addWidget(btn("Edit",partial(self.edit_plan,item)));v.addLayout(h);self.content.addWidget(w)
+        if not items:self.content.addWidget(lbl("Add your priorities or pick an open order below.","watchMuted"))
+        earlier=sorted(d for d in self.data["plans"] if d<self.plan_date)
+        if earlier and any(not x["done"] for x in self.data["plans"][earlier[-1]]):
+            self.content.addWidget(btn("Bring forward unfinished tasks",partial(self.carry_plan,earlier[-1])))
+        self.section("Agenda",("Edit note",self.edit_agenda))
+        note=self.data.get("agenda_note","")
+        if note:self.content.addWidget(lbl(note))
         if b:
-            v.addWidget(lbl(b["date"]+"  •  "+str(b["overdue"])+" overdue  •  "+str(b["recent_failures"])+" recent failed runs","watchMuted"))
-            if b.get("github_warning") or b.get("drive_warning"):v.addWidget(tag("Some source data is cached or unavailable","#b87909"))
-        else:v.addWidget(lbl("6:30 AM or next launch after 6:30","watchMuted"))
-        self.content.addWidget(w)
-        self.section("To-do list",("+ Add",self.add_task))
-        h=row()
-        for s in ("All","Company","Personal"):
-            b=btn(s,partial(self.set_scope,s));b.setCheckable(True);b.setChecked(s==self.scope);h.addWidget(b,1)
-        self.content.addLayout(h)
-        done=QCheckBox("Show completed");done.setChecked(self.show_done);done.toggled.connect(self.toggle_done);self.content.addWidget(done)
-        items=(work if self.scope!="Personal" else [])+(personal if self.scope!="Company" else [])
-        ordered=co.priority_tasks(items)
-        if self.show_done:ordered+=list(reversed([t for t in items if t["status"]=="Approved"]))
-        if not ordered:
-            self.content.addWidget(lbl("Nothing on this list yet. Add a task or load the starter register.","watchMuted"))
-            if not self.company.get("baseline_imported"):self.content.addWidget(btn("Load company starter tasks",self.load_baseline))
-        for t in ordered:self.task_row(t,t in personal)
-        self.section("Project snapshot",("All projects",lambda:self.change_tab("Projects")))
-        projects=self.state["projects"]
-        w,v=box()
-        for name,p in projects.items():
-            c=p["company"];h=row();h.addWidget(lbl(name),1);h.addWidget(tag(c["watch_stage"]+(" *" if c.get("watch_stage_suggested") else ""),PROJECT_COLORS.get(c["type"],"#71849c")));v.addLayout(h)
-            n,total=co.progress(p)
-            if total:
-                h=row();h.addWidget(meter(n,total,PROJECT_COLORS.get(c["type"],"#71849c")),1);h.addWidget(lbl(f"{n}/{total}","watchMuted"));v.addLayout(h)
-        self.content.addWidget(w)
+            self.content.addWidget(lbl("6:30 briefing • "+str(b.get("overdue",0))+" overdue • "+str(b.get("recent_failures",0))+" recent failed runs","watchMuted"))
+        self.content.addWidget(btn("Open master work register",lambda:open_link(co.HQ+"/issues/186")))
+        for t in co.priority_tasks(self.company["tasks"])[:12]:
+            w,v=box();h=row();h.addWidget(lbl(t["project"]+" — "+t["title"]),1);h.addWidget(btn("+ Plan",partial(self.plan_from_order,t)));v.addLayout(h);self.content.addWidget(w)
+        if self.data["personal"]:
+            self.section("Personal to-dos")
+            for t in co.priority_tasks(self.data["personal"]):
+                w,v=box();h=row();h.addWidget(lbl(t["title"]),1);h.addWidget(btn("+ Plan",lambda t=t:self.add_plan(t["title"],"personal:"+t["id"])));v.addLayout(h);self.content.addWidget(w)
+    def quick_plan(self):
+        value,ok=QInputDialog.getText(self,"Add priority","What needs doing?")
+        if ok:self.add_plan(value)
+    def edit_agenda(self):
+        value,ok=QInputDialog.getMultiLineText(self,"Agenda","Company agenda / priorities",self.data["agenda_note"])
+        if ok:self.data["agenda_note"]=value;self.host.persist();self.refresh()
+    def finish_plan(self,item,value):
+        item["done"]=value;self.host.persist();self.refresh()
+    def move_plan(self,i,delta):
+        items=self.plan_items();j=i+delta
+        if 0<=j<len(items):items[i],items[j]=items[j],items[i];self.host.persist();self.refresh()
+    def edit_plan(self,item):
+        d,f=form(self,"Edit priority");title=field(item["title"]);f.addRow("Task",title)
+        def remove():
+            if QMessageBox.question(d,"Remove","Remove from today's plan?") == QMessageBox.StandardButton.Yes:
+                self.plan_items().remove(item);self.host.persist();d.reject();self.refresh()
+        f.addRow(btn("Remove",remove))
+        if d.exec() and title.text().strip():item["title"]=title.text().strip();self.host.persist();self.refresh()
+    def carry_plan(self,day):
+        import uuid
+        items=self.plan_items()
+        for x in self.data["plans"][day]:
+            if not x["done"] and not any(y["title"]==x["title"] for y in items):
+                items.append(dict(x,id=uuid.uuid4().hex))
+        self.host.persist();self.refresh()
     def load_baseline(self):
         self.host.ceo.load_baseline()
         if self.company.get("baseline_imported"):
@@ -186,6 +260,7 @@ class Watch(QWidget):
         if t.get("owner"):extra.append(t["owner"])
         if t.get("due"):extra.append(("Overdue " if co.due_state(t) else "Due ")+t["due"])
         v.addWidget(lbl(" • ".join(extra),"watchMuted"))
+        if not personal and t["status"]!="Approved":v.addWidget(btn("+ Today\u0027s gameplan",partial(self.plan_from_order,t)))
         self.content.addWidget(w)
     def complete(self,t,personal,value):
         if value and not personal:
@@ -226,20 +301,33 @@ class Watch(QWidget):
         if QMessageBox.question(d,"Remove task","Remove this local task? No GitHub or Drive files will be changed.")!=QMessageBox.StandardButton.Yes:return
         (self.data["personal"] if personal else self.company["tasks"]).remove(t);self.host.persist();d.reject();self.refresh()
     def projects(self):
-        self.section("Production watch",("+ Project",self.add_project))
-        ps=self.state["projects"];defined=[co.progress(p) for p in ps.values()];done=sum(a for a,b in defined);total=sum(b for a,b in defined)
-        w,v=box();v.addWidget(lbl(str(len(ps))+" projects  •  "+str(sum(p["company"]["watch_stage"]=="Live" for p in ps.values()))+" live","watchSection"))
-        v.addWidget(meter(done,total,"#19845e"));v.addWidget(lbl(str(done)+"/"+str(total)+" approved milestones" if total else "No milestones defined yet","watchMuted"));self.content.addWidget(w)
-        if any(p["company"].get("watch_stage_suggested") for p in ps.values()):self.content.addWidget(lbl("* Starter stage from older register; edit to confirm.","watchMuted"))
+        ps=self.state["projects"];work=self.company["tasks"];counts=totals(work)
+        h=row()
+        for title,value,color in [("Projects",len(ps),"#2366c4"),("Open orders",len(co.priority_tasks(work)),"#8851bd"),("Blocked",counts["Blocked"],"#ce3c50")]:
+            w,v=box();a=lbl(value,"watchNumber");a.setStyleSheet("color:"+color);v.addWidget(a);v.addWidget(lbl(title,"watchMuted"));h.addWidget(w,1)
+        self.content.addLayout(h)
+        self.section("Project status",("+ Project",self.add_project))
+        if not self.company.get("baseline_imported"):self.content.addWidget(btn("Load starter agenda",self.load_baseline))
+        self.content.addWidget(lbl("Click or drag a health bar to set your estimate. Edit for stage and status.","watchMuted"))
         for name,p in ps.items():
-            c=p["company"];w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_project,name)));v.addLayout(h)
-            stage=c["watch_stage"]+(" *" if c.get("watch_stage_suggested") else "");color=PROJECT_COLORS.get(c["type"],"#71849c")
-            h=row();h.addWidget(tag(c["type"],color));h.addWidget(tag(stage, "#19845e" if stage=="Live" else "#b87909" if stage in ("On hold","Not reviewed") else color),1);v.addLayout(h)
-            done,total=co.progress(p);v.addWidget(meter(done,total,color))
-            orders=[t for t in self.company["tasks"] if t["project"]==name]
-            v.addWidget(lbl((str(done)+"/"+str(total)+" milestones" if total else "Milestones not set")+" • "+str(len(co.priority_tasks(orders)))+" open tasks","watchMuted"))
-            if c["next"]:v.addWidget(lbl(c["next"]))
+            c=p["company"];w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1)
+            phase=c["watch_stage"];color="#ce3c50" if c["status"]=="Blocked" else "#b87909" if c["status"] in ("Testing","Awaiting approval","On hold") else "#19845e" if phase=="Live" else PROJECT_COLORS.get(c["type"],"#71849c")
+            h.addWidget(btn("Edit",partial(self.edit_project,name)));v.addLayout(h)
+            value,source=project_percent(p)
+            h=row();pct=tag(f"{value}%" if value is not None else "Set %",color)
+            bar=HealthBar(value,color,lambda n,p=p,pct=pct:self.set_progress(p,n,pct),name+" progress");h.addWidget(bar,1);h.addWidget(pct);v.addLayout(h)
+            orders=[t for t in work if t["project"]==name]
+            v.addWidget(lbl(phase+(" *" if c.get("watch_stage_suggested") else "")+" • "+c["status"]+" • "+str(len(co.priority_tasks(orders)))+" open • "+source,"watchMuted"))
+            if c["next"]:v.addWidget(lbl(c["next"],"watchMuted"))
             self.content.addWidget(w)
+        snapshot=self.company["sync"].get("github",{})
+        builds=snapshot.get("sections",{}).get("builds",[])
+        if builds:
+            w,v=box();v.addWidget(lbl("GitHub activity","watchSection"))
+            v.addWidget(lbl(str(sum(b["detail"]=="in_progress" for b in builds))+" active builds • "+str(sum(b["detail"]=="failure" for b in builds))+" recent failed runs","watchMuted"))
+            v.addWidget(lbl("Last update: "+snapshot.get("time","Not synced"),"watchMuted"));self.content.addWidget(w)
+    def set_progress(self,p,value,pct):
+        p["company"]["watch_progress"]=value;pct.setText(str(value)+"%");self.host.persist()
     def add_project(self):
         self.host.ceo.new_project();setup_watch(self.state);self.refresh()
     def edit_project(self,name):
@@ -247,23 +335,74 @@ class Watch(QWidget):
         stage=combo(STAGES,c["watch_stage"]);status=combo(["Not reviewed","Active","Testing","Awaiting approval","Blocked","Live","On hold"],c["status"])
         nxt=field(c["next"]);lead=combo(["Unassigned"]+list(self.state["agents"]),c["lead"] or "Unassigned")
         milestones=QPlainTextEdit("\n".join(("[x] " if m["done"] else "[ ] ")+m["title"] for m in c["milestones"]));milestones.setMinimumHeight(100)
-        f.addRow("Release stage",stage);f.addRow("Status",status);f.addRow("Next step",nxt);f.addRow("Lead",lead)
+        progress=field(str(c.get("watch_progress","")));progress.setPlaceholderText("0–100; blank = milestones")
+        f.addRow("Release stage",stage);f.addRow("Status",status);f.addRow("Progress %",progress);f.addRow("Next step",nxt);f.addRow("Lead",lead)
         f.addRow(lbl("Milestones: one per line. [x] means approved.","watchMuted"));f.addRow(milestones)
         f.addRow(lbl("For file links and detailed settings, open HQ → Projects.","watchMuted"))
-        if d.exec():
+        while d.exec():
+            raw=progress.text().strip()
+            if raw and (not raw.isdigit() or not 0<=int(raw)<=100):QMessageBox.warning(d,"Progress","Enter 0–100 or leave blank.");continue
+            if raw:c["watch_progress"]=int(raw)
+            else:c.pop("watch_progress",None)
             c.update(watch_stage=stage.currentText(),watch_stage_suggested=False,status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
             c["milestones"]=[{"title":s[4:].strip() if s.startswith(("[x] ","[ ] ")) else s.strip(),"done":s.startswith("[x] ")} for s in milestones.toPlainText().splitlines() if s.strip()]
-            self.host.persist()
+            self.host.persist();break
         self.refresh()
     def team(self):
-        self.section("Executive board",("Manage",lambda:self.host.show_hq("Company")))
+        self.section("Company hierarchy",("+ Member",self.add_member))
+        w,v=box();v.addWidget(lbl("Mark • Founder & CEO","watchSection"));v.addWidget(lbl("Executive board","watchMuted"));self.content.addWidget(w)
         configs=self.state["agents"]
-        for n in sorted(configs,key=lambda n:agent_order(n,configs)):
-            c=configs[n];w,v=box();h=row();h.addWidget(lbl(n,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_member,n)));v.addLayout(h)
-            v.addWidget(lbl(c["role"],"watchMuted"))
-            tasks=[t for t in self.company["tasks"] if t["owner"]==n];counts=totals(tasks)
-            v.addWidget(segmented(counts));v.addWidget(lbl(str(counts["Approved"])+"/"+str(len(tasks))+" approved • "+str(len(co.priority_tasks(tasks)))+" open • "+str(counts["Blocked"])+" blocked","watchMuted"))
-            self.content.addWidget(w)
-        w,v=box();v.addWidget(lbl(str(sum(c["executive"] for c in configs.values()))+"/6 executive positions filled","watchMuted"));self.content.addWidget(w)
-    def edit_member(self,n):
-        self.host.ceo.edit_member(n);self.refresh()
+        self.content.addWidget(lbl("Usage is your own estimate of each AI's allowance used. Drag to update; not live billing.","watchMuted"))
+        for i in range(1,7):
+            n=next((n for n,c in configs.items() if c["executive"] and c["rank"]==i),None)
+            if n:self.member_row(n)
+            else:
+                w,v=box();h=row();h.addWidget(lbl(f"Seat {i} — Vacant","watchMuted"),1);h.addWidget(btn("+",partial(self.add_member,i)));v.addLayout(h);self.content.addWidget(w)
+        self.section("Supporting team")
+        for n in sorted((n for n,c in configs.items() if not c["executive"]),key=lambda n:agent_order(n,configs)):self.member_row(n)
+    def member_row(self,n):
+        c=self.state["agents"][n];meta=self.data["members"].setdefault(n,{})
+        w,v=box();h=row();h.addWidget(lbl((f'{c["rank"]}. ' if c["executive"] else "")+n,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_member,n)));v.addLayout(h)
+        v.addWidget(lbl(c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else ""),"watchMuted"))
+        value=usage_percent(self.data,n);color="#ce3c50" if value is not None and value>=85 else "#b87909" if value is not None and value>=60 else "#19845e"
+        h=row();pct=tag(f"{value}% used" if value is not None else "Set %",color)
+        h.addWidget(HealthBar(value,color,lambda x,n=n,pct=pct:self.set_usage(n,x,pct),n+" manual usage"),1);h.addWidget(pct);v.addLayout(h)
+        work=meta.get("working_on","");orders=[t for t in self.company["tasks"] if t["owner"]==n]
+        v.addWidget(lbl((work+" • " if work else "")+str(len(co.priority_tasks(orders)))+" open orders","watchMuted"))
+        self.content.addWidget(w)
+    def set_usage(self,n,value,pct):
+        self.data["members"].setdefault(n,{})["usage"]=value;pct.setText(f"{value}% used");self.host.persist()
+        QTimer.singleShot(0,self.refresh)
+    def add_member(self,seat=None):
+        if self.host.worker:return
+        name,ok=QInputDialog.getText(self,"Add member","Name (letters, digits, hyphen or underscore)")
+        if not ok:return
+        name=name.strip()
+        try:validate_agent_name(name,self.state["agents"])
+        except ValueError as e:QMessageBox.warning(self,"Name",str(e));return
+        cfg=new_agent(seat if seat else 7,bool(seat))
+        self.edit_member(name,cfg)
+    def edit_member(self,n,creating_cfg=None):
+        if self.host.worker:return
+        configs=self.state["agents"];c=creating_cfg if creating_cfg is not None else configs[n];meta=dict(self.data["members"].get(n,{}))
+        d,f=form(self,n);role=field(c["role"]);position=combo(["Supporting team"]+[f"Executive {i}" for i in range(1,7)],f'Executive {c["rank"]}' if c["executive"] else "Supporting team")
+        report=combo(["Mark / CEO"]+[x for x,a in configs.items() if x!=n and a["executive"]],meta.get("reports_to","Mark / CEO"))
+        task=field(meta.get("working_on",""));usage=field(str(meta.get("usage","")));usage.setPlaceholderText("0–100; blank = unknown")
+        for k,x in [("Role",role),("Position",position),("Reports to (support)",report),("Working on",task),("Usage %",usage)]:f.addRow(k,x)
+        while d.exec():
+            raw=usage.text().strip()
+            if not role.text().strip() or (raw and (not raw.isdigit() or not 0<=int(raw)<=100)):
+                QMessageBox.warning(d,"Check member","Enter a role and usage between 0 and 100, or leave usage blank.");continue
+            executive=position.currentIndex()>0;rank=position.currentIndex() if executive else 7
+            occupied=next((x for x,a in configs.items() if x!=n and a["executive"] and a["rank"]==rank),None) if executive else None
+            if occupied and QMessageBox.question(d,"Move seat",f"Move {occupied} to {'seat '+str(c['rank']) if c['executive'] and creating_cfg is None else 'the supporting team'}?")!=QMessageBox.StandardButton.Yes:continue
+            if occupied:
+                configs[occupied]["executive"]=c["executive"] and creating_cfg is None
+                configs[occupied]["rank"]=c["rank"] if configs[occupied]["executive"] else 7
+            c.update(role=role.text().strip(),executive=executive,rank=rank);configs[n]=c
+            meta.update(reports_to="" if executive else report.currentText(),working_on=task.text().strip())
+            if raw:meta["usage"]=int(raw)
+            else:meta.pop("usage",None)
+            self.data["members"][n]=meta
+            if creating_cfg is not None:self.host.keys[n]=""
+            self.host.persist();self.host.refresh_agents();self.host.render_pills();self.refresh();return
