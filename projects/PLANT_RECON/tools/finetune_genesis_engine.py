@@ -11,14 +11,15 @@ low learning rate. BatchNorm layers stay frozen. The epoch with the best
 calibration accuracy is kept; temperature and the abstention threshold come
 from calibration; the test partition is used once.
 """
-import argparse, collections, datetime, json, time
+import argparse, collections, csv, datetime, json, time
 from pathlib import Path
 import numpy as np
 import train_genesis_engine as tg
 
 def app_input_u8(file,sha,cache_dir=None):
-    """The app's 224x224 input for one photo as uint8, from cache_dir/<sha>.npy when present."""
-    c=Path(cache_dir)/f"{sha}.npy" if cache_dir else None
+    """The app's SIZExSIZE input for one photo as uint8, cached per size in cache_dir."""
+    name=f"{sha}.npy" if tg.SIZE==224 else f"{sha}_{tg.SIZE}.npy"
+    c=Path(cache_dir)/name if cache_dir else None
     if c and c.exists():
         try: return np.load(c)
         except (OSError,ValueError): pass
@@ -33,7 +34,8 @@ def prewarm(store,cache_dir,passes,wait):
     for p in range(passes):
         new=0
         for f in store.glob("runs/*/*/originals/*"):
-            if "/herbarium/" in f.as_posix() or (Path(cache_dir)/f"{f.stem}.npy").exists(): continue
+            name=f"{f.stem}.npy" if tg.SIZE==224 else f"{f.stem}_{tg.SIZE}.npy"
+            if "/herbarium/" in f.as_posix() or (Path(cache_dir)/name).exists(): continue
             try: app_input_u8(f,f.stem,cache_dir); new+=1
             except Exception: pass
         done+=new; print(f"pass {p+1}: {new} new photos cached ({done} total this run)",flush=True)
@@ -51,7 +53,11 @@ def main():
     p.add_argument("--batch",type=int,default=32); p.add_argument("--lr",type=float,default=3e-4)
     p.add_argument("--input-cache",type=Path,help="folder for cached 224x224 app inputs (private derived data; keep local)")
     p.add_argument("--prewarm",type=int,default=0,help="only fill --input-cache, this many passes, then exit")
-    a=p.parse_args()
+    p.add_argument("--size",type=int,default=224,help="app input size (written to input.width/height)")
+    p.add_argument("--label-smoothing",type=float,default=0.0); p.add_argument("--mixup",type=float,default=0.0,help="mixup Beta alpha; 0 = off")
+    p.add_argument("--flag-suspects",action="store_true",help="write suspected_mislabels.csv for reviewers")
+    p.add_argument("--freeze-list",type=Path,help="photo list (sha256 per line): written if missing, else training uses exactly these photos")
+    a=p.parse_args(); tg.SIZE=a.size
     if a.prewarm:
         if not a.input_cache: p.error("--prewarm needs --input-cache")
         return prewarm(a.store,a.input_cache,a.prewarm,120)
@@ -59,7 +65,12 @@ def main():
     import tensorflow as tf
     tf.keras.utils.set_random_seed(7)
 
-    rows,stats=tg.collect(a.store,a.mode); print(f"{len(rows)} photos; {dict(stats)}",flush=True)
+    rows,stats=tg.collect(a.store,a.mode)
+    if a.freeze_list:   # same photos for every experiment, even while downloads keep adding more
+        if a.freeze_list.exists():
+            keep=set(a.freeze_list.read_text().split()); rows=[r for r in rows if r["sha256"] in keep]
+        else: a.freeze_list.write_text("\n".join(r["sha256"] for r in rows)+"\n")
+    print(f"{len(rows)} photos; {dict(stats)}",flush=True)
     n_train=collections.Counter(r["scientific_name"] for r in rows if r["split"]=="train")
     classes=sorted(s for s,n in n_train.items() if n>=a.min_train); excluded={s:n for s,n in n_train.items() if n<a.min_train}
     rows=[r for r in rows if r["scientific_name"] in set(classes)]; idx={s:i for i,s in enumerate(classes)}
@@ -86,16 +97,22 @@ def main():
         x=tf.image.random_crop(x,[h,h,3]); x=tf.image.resize(x,[tg.SIZE,tg.SIZE])
         x=tf.image.random_brightness(x,25.0); x=tf.image.random_contrast(x,0.8,1.2)
         x=tf.image.random_saturation(x,0.8,1.2)
-        return tf.clip_by_value(x,0,255),y
+        return tf.clip_by_value(x,0,255),tf.one_hot(y,n)
+    def mix(x,y):   # mixup: blend each batch with a shuffled copy of itself
+        g1=tf.random.gamma([],a.mixup); g2=tf.random.gamma([],a.mixup); lam=g1/(g1+g2)
+        j=tf.random.shuffle(tf.range(tf.shape(x)[0]))
+        return lam*x+(1-lam)*tf.gather(x,j),lam*y+(1-lam)*tf.gather(y,j)
     tr=(tf.data.Dataset.from_tensor_slices((Xtr,Ytr)).shuffle(len(Xtr),seed=7,reshuffle_each_iteration=True)
-        .map(aug,num_parallel_calls=tf.data.AUTOTUNE).batch(a.batch).prefetch(2))
+        .map(aug,num_parallel_calls=tf.data.AUTOTUNE).batch(a.batch))
+    if a.mixup>0: tr=tr.map(mix,num_parallel_calls=tf.data.AUTOTUNE)
+    tr=tr.prefetch(2)
     ev=lambda X:tf.data.Dataset.from_tensor_slices(X).map(lambda x:tf.cast(x,tf.float32)).batch(64)
 
     bb=tg.backbone(a.backbone); bb.trainable=False
     inp=tf.keras.Input((tg.SIZE,tg.SIZE,3)); f=bb(inp,training=False)
     f=tf.keras.layers.Dropout(0.3)(f); logits=tf.keras.layers.Dense(n,name="species_logits")(f)
     net=tf.keras.Model(inp,logits)
-    loss=tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+    loss=tf.keras.losses.CategoricalCrossentropy(from_logits=True,label_smoothing=a.label_smoothing)
     def cal_acc(): return float((net.predict(ev(Xca),verbose=0).argmax(1)==Yca).mean())
     hist=[]
     net.compile(tf.keras.optimizers.Adam(1e-3),loss,metrics=["accuracy"])
@@ -139,6 +156,28 @@ def main():
     per=collections.defaultdict(lambda:[0,0])
     for y,pr in zip(Yte,pred): per[classes[y]][0]+=int(y==pr); per[classes[y]][1]+=1
     res["test"]["per_species"]={k:{"correct":v[0],"n":v[1]} for k,v in sorted(per.items())}
+    # genus fallback for photos the species answer abstains on: sum species probabilities per genus;
+    # threshold chosen on calibration for the same target precision
+    gen=sorted({c.split()[0] for c in classes}); gi=np.array([gen.index(c.split()[0]) for c in classes])
+    G=lambda P:np.stack([P[:,gi==k].sum(1) for k in range(len(gen))],1)
+    Gca=G(Pca); gok=Gca.argmax(1)==gi[Yca]; rest=Pca.max(1)<thr; gthr=1.0
+    for t in np.linspace(.05,.99,95):
+        m=rest&(Gca.max(1)>=t)
+        if m.sum()>=10 and gok[m].mean()>=a.target_precision: gthr=float(t); break
+    Gte=G(Pte); gm=(~am)&(Gte.max(1)>=gthr)
+    # Deep Scan estimate: the app sums scores over >= 2 photos. Pair test photos of the same species
+    # from the same photographer (closest stand-in for one plant photographed twice).
+    rng=np.random.default_rng(7); groups=collections.defaultdict(list)
+    for i,r in enumerate(rte): groups[(Yte[i],r["observer_candidate"].strip().casefold())].append(i)
+    pairs=[tuple(rng.choice(v,2,replace=False)) for v in groups.values() if len(v)>=2 for _ in range(min(3,len(v)//2))]
+    if pairs:
+        Pp=np.stack([(Pte[i]+Pte[j])/2 for i,j in pairs]); Yp=np.array([Yte[i] for i,_ in pairs]); amp=Pp.max(1)>=thr
+        res["test"]["deep_scan_pairs"]={"pairs":len(pairs),"top1":float((Pp.argmax(1)==Yp).mean()),
+            "single_photo_top1_same_photos":float(np.mean([(Pte[i].argmax()==Yte[i]) for p in pairs for i in p])),
+            "answered_fraction":float(amp.mean()),"precision_when_answering":float((Pp.argmax(1)[amp]==Yp[amp]).mean()) if amp.any() else None}
+    res["test"]["genus_fallback"]={"threshold":gthr,"answered_fraction_extra":float(gm.mean()),
+        "precision":float((Gte.argmax(1)[gm]==gi[Yte[gm]]).mean()) if gm.any() else None,
+        "any_answer_fraction":float((am|gm).mean())}
     print(json.dumps({"test":{k:v for k,v in res["test"].items() if k!="per_species"}},indent=1),flush=True)
 
     # app model: same network, logits / T, softmax; Dropout is inactive at inference
@@ -147,5 +186,14 @@ def main():
     # parity reference: the float network on the exact inputs the app will see (no uint8 rounding)
     Pref=np.stack([tg.softmax(net.predict(tg.to_input(tg.load_rgb(r["file"]))[None],verbose=0)/T)[0] for r in rte[:48]])
     tg.write_model(a,classes,tf.keras.Model(pin,out),res,rte[:48],Pref)
+    if a.flag_suspects:   # likely wrong labels in training photos, for the human reviewers (never auto-removed)
+        _,_,rtr=arr["train"]; Ptr=tg.softmax(net.predict(ev(Xtr),verbose=0)/T)
+        with (a.out/"suspected_mislabels.csv").open("w",newline="",encoding="utf-8") as f:
+            w=csv.writer(f); w.writerow(["photo_id","sha256","file","label","p_label","model_says","p_model"]); k=0
+            for i,r in enumerate(rtr):
+                pl=Ptr[i,Ytr[i]]; j=int(Ptr[i].argmax())
+                if pl<0.02 and Ptr[i,j]>=0.9 and j!=Ytr[i]:
+                    w.writerow([r["photo_id"],r["sha256"],r["file"],classes[Ytr[i]],f"{pl:.3f}",classes[j],f"{Ptr[i,j]:.3f}"]); k+=1
+        print(f"{k} suspected mislabels written for review",flush=True)
 
 if __name__=="__main__": main()

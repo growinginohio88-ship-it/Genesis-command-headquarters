@@ -61,8 +61,10 @@ def load_rgb(path):
         s=min(1.0,MAXSIDE/max(im.size))
         if s<1: im=im.resize((max(1,int(im.width*s)),max(1,int(im.height*s))),Image.BILINEAR)
         return np.asarray(im,dtype=np.float64)
-def to_input(a,size=SIZE,crop=CROP):
-    """Exact port of Recognition.kt Preprocessor.toInput (square target, ZERO_TO_255)."""
+def to_input(a,size=None,crop=None):
+    """Exact port of Recognition.kt Preprocessor.toInput (square target, ZERO_TO_255).
+    size/crop default to the module's SIZE/CROP at call time, so a trainer may change SIZE."""
+    size=size or SIZE; crop=crop or CROP
     h,w,_=a.shape; side=min(w,h)*crop; x0=(w-side)/2; y0=(h-side)/2
     sy=np.clip(y0+(np.arange(size)+.5)*side/size-.5,0,h-1); sx=np.clip(x0+(np.arange(size)+.5)*side/size-.5,0,w-1)
     yA=sy.astype(int); yB=np.minimum(yA+1,h-1); fy=(sy-yA)[:,None,None]
