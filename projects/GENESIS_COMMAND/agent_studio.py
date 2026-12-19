@@ -218,7 +218,7 @@ class Main(QMainWindow):
         self.send_button=button("Send",self.send,True);tools.addWidget(self.send_button);vb.addLayout(tools)
         self.refresh_projects();self.refresh_teams();self.refresh_agents();self.render()
         board=self.takeCentralWidget()
-        self.ceo=CEO(self,board)
+        self.ceo=CEO(self,board,STYLE)
         self.setCentralWidget(self.ceo)
         self.refresh_projects()
         if warning:QMessageBox.warning(self,"Recovered state",warning)
