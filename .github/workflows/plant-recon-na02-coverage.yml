@@ -1,0 +1,26 @@
+name: Plant Recon NA02 non-iNat coverage metadata
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-na02-coverage.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collect public count evidence only
+        run: |
+          python -m py_compile projects/PLANT_RECON/tools/pr_na02_refresh_noninat.py
+          python projects/PLANT_RECON/tools/pr_na02_refresh_noninat.py collect --out na02-public-counts.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: na02-public-counts
+          path: na02-public-counts.json
+          if-no-files-found: error
+          retention-days: 7
