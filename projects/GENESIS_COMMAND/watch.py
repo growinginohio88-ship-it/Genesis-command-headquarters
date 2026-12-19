@@ -31,7 +31,7 @@ QProgressBar {background:#e7edf6;border:0;border-radius:4px;min-height:9px;max-h
 PALETTE={"Ready":"#71849c","In progress":"#2366c4","Review":"#8851bd","Blocked":"#ce3c50","Approved":"#19845e",
 "Code":"#2366c4","Art":"#8851bd","Content":"#0b8893","Testing":"#b87909","Publishing":"#19845e","Business":"#607792",
 "Critical":"#ce3c50","High":"#b87909","Normal":"#2366c4","Low":"#71849c"}
-STAGES=["Not reviewed","Concept","Design","Prototype","Pre-beta","Alpha","Beta","Release candidate","Live","On hold"]
+STAGES=["Not reviewed","Concept","Design","Prototype","Pre-beta","Alpha","Beta","Release candidate","Early access","Live","On hold"]
 PROJECT_COLORS={"Game":"#2366c4","App":"#0b8893","Media":"#8851bd","Business":"#607792","Internal":"#b87909","Other":"#71849c"}
 
 def setup_watch(state):
@@ -122,6 +122,16 @@ class Watch(QWidget):
         v.addWidget(segmented(counts))
         v.addWidget(lbl("  •  ".join(k+" "+str(counts[k]) for k in co.STATUSES),"watchMuted"))
         self.content.addWidget(w)
+        w,v=box();v.addWidget(lbl("Open work by category","watchSection"))
+        open_work=co.priority_tasks(work)
+        if not open_work:v.addWidget(lbl("No open company work recorded","watchMuted"))
+        else:
+            grid=QGridLayout();grid.setContentsMargins(0,0,0,0);grid.setHorizontalSpacing(8);grid.setVerticalSpacing(5)
+            for i,k in enumerate(co.CATEGORIES):
+                n=sum(t["category"]==k for t in open_work)
+                grid.addWidget(tag(k,PALETTE[k]),i,0);grid.addWidget(meter(n,len(open_work),PALETTE[k]),i,1);grid.addWidget(lbl(n,"watchMuted"),i,2)
+            grid.setColumnStretch(1,1);v.addLayout(grid)
+        self.content.addWidget(w)
         b=self.company.get("briefing",{});w,v=box();h=row();h.addWidget(lbl("Morning briefing","watchSection"),1);h.addWidget(btn("Details",lambda:self.host.show_hq("Dashboard")));v.addLayout(h)
         if b:
             v.addWidget(lbl(b["date"]+"  •  "+str(b["overdue"])+" overdue  •  "+str(b["recent_failures"])+" recent failed runs","watchMuted"))
@@ -145,7 +155,7 @@ class Watch(QWidget):
         projects=self.state["projects"]
         w,v=box()
         for name,p in projects.items():
-            c=p["company"];h=row();h.addWidget(lbl(name),1);h.addWidget(tag(c["watch_stage"],PROJECT_COLORS.get(c["type"],"#71849c")));v.addLayout(h)
+            c=p["company"];h=row();h.addWidget(lbl(name),1);h.addWidget(tag(c["watch_stage"]+(" *" if c.get("watch_stage_suggested") else ""),PROJECT_COLORS.get(c["type"],"#71849c")));v.addLayout(h)
             n,total=co.progress(p)
             if total:
                 h=row();h.addWidget(meter(n,total,PROJECT_COLORS.get(c["type"],"#71849c")),1);h.addWidget(lbl(f"{n}/{total}","watchMuted"));v.addLayout(h)
@@ -154,13 +164,14 @@ class Watch(QWidget):
         self.host.ceo.load_baseline()
         if self.company.get("baseline_imported"):
             # Existing approval state is never overwritten; stage suggestions are labeled by source.
-            stages={"Ask the Bible (KJV)":"Live","Harvest Ready":"Release candidate","Honor of Empires":"Alpha",
+            stages={"Ask the Bible (KJV)":"Early access","Honor of Empires":"Alpha",
                 "Retail Baron":"Prototype","The California Trail: 1849":"Prototype","Plant Recon":"Prototype",
                 "Gold Baron":"On hold","Genesis Command":"Prototype"}
             for name,stage in stages.items():
                 if name in self.state["projects"]:
                     cfg=self.state["projects"][name]["company"]
-                    if cfg["watch_stage"]=="Not reviewed":cfg["watch_stage"]=stage
+                    if cfg["watch_stage"]=="Not reviewed":
+                        cfg["watch_stage"]=stage;cfg["watch_stage_suggested"]=True
             self.host.persist()
         self.refresh()
     def task_row(self,t,personal):
@@ -219,9 +230,10 @@ class Watch(QWidget):
         ps=self.state["projects"];defined=[co.progress(p) for p in ps.values()];done=sum(a for a,b in defined);total=sum(b for a,b in defined)
         w,v=box();v.addWidget(lbl(str(len(ps))+" projects  •  "+str(sum(p["company"]["watch_stage"]=="Live" for p in ps.values()))+" live","watchSection"))
         v.addWidget(meter(done,total,"#19845e"));v.addWidget(lbl(str(done)+"/"+str(total)+" approved milestones" if total else "No milestones defined yet","watchMuted"));self.content.addWidget(w)
+        if any(p["company"].get("watch_stage_suggested") for p in ps.values()):self.content.addWidget(lbl("* Starter stage from older register; edit to confirm.","watchMuted"))
         for name,p in ps.items():
             c=p["company"];w,v=box();h=row();h.addWidget(lbl(name,"watchSection"),1);h.addWidget(btn("Edit",partial(self.edit_project,name)));v.addLayout(h)
-            stage=c["watch_stage"];color=PROJECT_COLORS.get(c["type"],"#71849c")
+            stage=c["watch_stage"]+(" *" if c.get("watch_stage_suggested") else "");color=PROJECT_COLORS.get(c["type"],"#71849c")
             h=row();h.addWidget(tag(c["type"],color));h.addWidget(tag(stage, "#19845e" if stage=="Live" else "#b87909" if stage in ("On hold","Not reviewed") else color),1);v.addLayout(h)
             done,total=co.progress(p);v.addWidget(meter(done,total,color))
             orders=[t for t in self.company["tasks"] if t["project"]==name]
@@ -239,7 +251,7 @@ class Watch(QWidget):
         f.addRow(lbl("Milestones: one per line. [x] means approved.","watchMuted"));f.addRow(milestones)
         f.addRow(lbl("For file links and detailed settings, open HQ → Projects.","watchMuted"))
         if d.exec():
-            c.update(watch_stage=stage.currentText(),status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
+            c.update(watch_stage=stage.currentText(),watch_stage_suggested=False,status=status.currentText(),next=nxt.text().strip(),lead="" if lead.currentText()=="Unassigned" else lead.currentText())
             c["milestones"]=[{"title":s[4:].strip() if s.startswith(("[x] ","[ ] ")) else s.strip(),"done":s.startswith("[x] ")} for s in milestones.toPlainText().splitlines() if s.strip()]
             self.host.persist()
         self.refresh()
