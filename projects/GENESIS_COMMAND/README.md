@@ -1,5 +1,5 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.2.0 | Development candidate — not release-certified**
+**Version 0.2.1 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
 
@@ -12,7 +12,14 @@ The default view is now a bright company dashboard with a permanent eight-page n
 - GitHub: read-only public HQ activity; optional fine-grained read-only token for rate limits or private repos. Recent results only, not complete history.
 - Google Drive: open project folders in your existing browser account. Import the private Genesis folder map from Settings to avoid putting private folder IDs into this public repo. Metadata refresh uses a manually supplied access token with read-only metadata scope. Access tokens expire; automatic Google OAuth renewal is not implemented. Browser access works without an API token.
 - Optional starter work register: import the December 16 public HQ issue #186 summary. Suggested phases and unassigned summaries only; reconcile with actual current evidence, and never reopen finished work blindly. Existing reviewed project details are preserved.
-- No external file or issue writes, no automatic AI calls, and no automated consumer chat scraping. Manual refresh; local records are not a live shared multi-user database.
+- No external file or issue writes, no automatic AI calls, and no automated consumer chat scraping. Foreground-only scheduled refresh; local records are not a live shared multi-user database.
+
+## Foreground synchronization and company briefing
+- App visible: initial catch-up, GitHub full metadata every 15 minutes, active builds every 2 minutes (build endpoint only), connected Drive root every 30 minutes. One worker at a time. Minimized/hidden: timer stopped; no new requests. Restored: refresh subject to the same safety limits. Closed: no service, scheduled task, startup launch or network worker remains. An in-flight request is allowed to return or time out before closing; no subsequent requests start.
+- 6:30 AM local PC time: prepare one dated company briefing after eligible refreshes. If the app is closed or minimized, generate it on next visible launch after 6:30. No wake-up or external scheduled service. If throttled/offline, use the last saved information with visible timestamps. Dashboard live task counts remain separate from the dated briefing.
+- All manual and automatic refreshes share persistent rolling-hour allowances: at most 40 reserved GitHub REST requests (4 per full refresh; 1 per build refresh) and 12 Drive requests, plus 30-second minimum separation per provider. Allowances are deliberately conservative and persist across app restarts. GitHub anonymous usage is ordinarily 60 requests/hour per IP, shared with other clients; a local allowance is not a guarantee of account-wide quota. Respect Retry-After and X-RateLimit-Reset, stop follow-up requests if throttled or near quota, and apply cooldown to network failures. Never bypass limits by manual refresh or reopen. No paid AI calls are made by synchronization.
+- Drive automatic refresh requires a valid configured access token. Expired/missing authorization prevents live metadata refresh; folder shortcuts still work. No automatic OAuth renewal or recursive file scanning. Settings can disable scheduled refresh while keeping manual access and a local briefing.
+- GitHub and Drive continue changing independently when Genesis Command is closed. Only local snapshots are cached; all external synchronization is read-only.
 
 ## Quick start
 1. Install 64-bit Python 3.12 and Inno Setup 6 on Windows 10/11.
