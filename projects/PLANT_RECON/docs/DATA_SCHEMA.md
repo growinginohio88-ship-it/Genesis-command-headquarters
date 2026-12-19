@@ -48,6 +48,15 @@ The sample has 13 species, plus 24 genus and family rows for taxonomy and fallba
 
 All taxa are `encyclopedia_only`, because no validated recognition model exists yet.
 
+## Shipping content database (GF-002)
+`data/build_content_db.py --classes training/results/<v>/classes.csv` builds the bundled database. It is deterministic for identical inputs and works as follows:
+- **Start.** It begins from the source-attributed sample.
+- **Model species.** Every model species is added as a `recognition_supported` species under its genus and family, with its scientific name and English common name. It gets an `NA`/`recorded` distribution row and a category derived from its taxonomic group.
+- **Hazards.** `data/safety/na_hazards.json` supplies the hazard records. Species and genus records are both written. Curated sample records are never overwritten.
+- **Distribution status.** `distribution.status` gains the value `recorded`: present in North America per research-grade observations, with native or introduced status not assessed.
+- **Safety net.** If a species has no safety row but an ancestor genus or family has documented hazards, the app shows a group-hazard warning (`SafetyAdvisor`).
+- **Tests.** `data/tests/test_content_db.py` covers the build.
+
 ## Search
 - Name lookup: FTS4 prefix match over all names, including synonyms (for example "lycopersicon" → tomato).
 - Compound queries: `EXISTS` filters per structured facet, combined with AND.

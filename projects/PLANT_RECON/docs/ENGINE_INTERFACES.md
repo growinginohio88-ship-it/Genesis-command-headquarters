@@ -60,6 +60,10 @@ routes, affected groups, sources), `Lookalike` (`DANGEROUS`/`CONFUSABLE`), `Safe
 - A "cannot tell you whether anything is safe to eat" notice is always present.
 - Safety is free and offline, and the entitlement layer never checks it.
 
+**Group-hazard safety net (GF-002).** A species with no documented hazards of its own inherits a `GROUP_HAZARD` notice from the nearest genus or family that has one. The notice is CRITICAL if that hazard is severe or worse. This also applies to alternative candidates (`DANGEROUS_CANDIDATE_POSSIBLE`) and to genus-level answers.
+
+**Preprocessing.** For downscales of 1.5× or more, `Preprocessor.toInput` averages each output pixel's source footprint, so leaves don't alias. This matches the training pipeline's anti-aliased resize.
+
 ## diagnosis (contract only in GF-001)
 `ObservedSymptom` (what is seen) is kept separate from `SuspectedCause` (what might cause it).
 `DiseaseAssociation` is reference data. `PlantDoctor.diagnose(...)` returns `DiagnosisOutcome`.

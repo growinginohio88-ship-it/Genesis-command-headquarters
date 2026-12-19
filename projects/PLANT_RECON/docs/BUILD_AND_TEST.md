@@ -39,3 +39,14 @@ GF1-T01–T12 remain governed by the approved work order. Unit/fixture results a
 PR builds compile the standard debug and unsigned release, audit permissions and release asset isolation, and run the real-photo path and installed private research variant in parallel using the frozen evaluation artifact above. The private variant is constructed only in the CI runner's debug assets with `tools/prepare_research_preview.py`; it has real candidate model weights, actual gallery decoding, independent organism screening, exact label-to-local-record mapping and Quick/Deep Scan comparisons. Results remain unconfirmed; no production coverage flag is changed. The research instrumentation also reopens an actual SQLite journal, verifies premium entitlement gating and tests independent photo retention. Research APK artifacts upload only after its required instrumentation succeeds.
 Manual workflow dispatch runs the longer candidate/catalog/training-review experiments; those are not repeatedly required for a code-only foundation acceptance run. The fixed evidence artifact can expire; archive the original ZIP, and restore the same digest-verified CSVs or deliberately version a new locked manifest. Do not silently substitute cases.
 See [COMPETITIVE_BENCHMARK.md](COMPETITIVE_BENCHMARK.md) for T12. Full commercial accuracy and coverage remain GF-002/003/013 responsibilities; GF-001 requires the demonstrable real local path, not a production superiority claim.
+
+
+## Training the North American model (GF-002)
+- **Start a run.** Edit `training/RUN` (VERSION, CLASSES, MAX_TRAIN, SHARDS, EPOCHS, COMMIT, optional POOL_RUN_ID) and push. This starts `.github/workflows/plant-recon-model.yml`, which runs these jobs:
+  1. **manifest.** Streams the iNaturalist Open Data metadata, or reuses a saved pool, and builds `classes.csv`, `images.csv` and `attribution.csv`.
+  2. **embed.** Parallel shards compute frozen backbone features.
+  3. **train.** Trains the heads, evaluates on held-out observers, calibrates thresholds on the validation split only, and exports dynamic-int8 LiteRT files. It verifies TFLite-vs-PyTorch parity on re-downloaded held-out photos.
+  4. **Commit.** Commits `training/results/<v>/` and, when `COMMIT=all`, installs the model into `assets/models/`.
+- **Rebuild the database.** After a model lands, run `python3 -I data/build_content_db.py --classes training/results/<v>/classes.csv`. The app's `ModelLoader` refuses a label map whose taxa aren't in the database.
+- **Device check.** The `production-recognition` CI job runs `ProductionRecognitionTest` on locked held-out photos in airplane mode with the shipping recognizer.
+- **Offline test.** `python3 -I training/test_inat_manifest.py` tests the manifest rules: licences, location, per-observer cap, observer-level splits, forced dangerous taxa and pool reuse.

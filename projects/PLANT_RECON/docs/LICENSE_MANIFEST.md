@@ -33,6 +33,19 @@ Seven draft taxa (dandelion, sugar maple, cattail, crabgrass, haircap moss, gree
 Christmas fern) contain only names, categories and broad regions written from general knowledge.
 They are flagged `draft_unsourced` in the database and in the UI, and need sourcing before release.
 
+## Production recognition model (GF-002, Plant Recon NA)
+| Item | Source | Licence / basis | Notes |
+|---|---|---|---|
+| Species backbone | DINOv2 ViT-S/14 (`timm/vit_small_patch14_dinov2.lvd142m`), Meta | Apache-2.0 | Frozen; weights SHA-256 recorded in `training/results/<v>/eval_report.json` |
+| Organism-gate backbone | MobileNetV3-Small (`timm/mobilenetv3_small_100.lamb_in1k`) | Apache-2.0 (timm weights; ImageNet-1k pretraining) | Independent of the species model, as the engine requires. **Review:** ImageNet terms for commercial use |
+| Classifier heads | Trained by Genesis Entertainment (`training/train_model.py`) | Genesis-owned | Linear heads on frozen features |
+| Training photos | iNaturalist Open Dataset (AWS Open Data), research-grade observations in the US/Canada/Hawaii | **CC0 and CC-BY only**, no NC/ND/SA | Every photo's licence and observer login is in `training/results/<v>/attribution.csv.gz`. Photos are not shipped in the app. **Review:** CC-BY attribution expectations for model training; iNaturalist Terms of Use vs the AWS open-data route |
+| Taxonomy and English common names | iNaturalist Open Dataset taxa metadata; iNaturalist API preferred common names | Names and taxonomy treated as facts; attributed | **Review:** confirm |
+| Device test photos | Held-out observers' CC0/CC-BY photos, SHA-256 locked (`device_test.csv`) | Same as training photos | Downloaded only in CI |
+
+## North American hazard data (`data/safety/na_hazards.json`)
+Facts are paraphrased with a citation for every hazard. No text was copied. The sources are: CDC/NIOSH; USDA ARS Poisonous Plant Research Lab (3 pages); CDC MMWR; NY DEC (2 documents); Missouri DOC; Illinois DNR; University of Illinois Extension; Purdue; Cornell CALS; Montana State Extension; Harrison County (IN) Health; Durham Region (ON) Health; the National Capital Poison Center; the Upstate NY Poison Center; NAMA; and PubMed Central/NCBI reviews. **Not expert reviewed.** Genus-level records act as a safety net for species without their own record.
+
 ## Images
 | Item | Source | Licence |
 |---|---|---|
