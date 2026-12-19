@@ -12,4 +12,6 @@ Evidence: 1600 full simulated journeys, 1583 arrivals, 0 stalls. 121 event choic
 
 P-CONTENT-01 source/desk review complete v0.7.6; all 52 events, 11 discoveries and 9 route nodes reviewed, offline historical notes and fictional labels implemented. Independent specialist/tribal review and real-device approval remain open. See docs/P-CONTENT-01_Historical_Review.md. No build authorized.
 
-P-INTEG-01 first candidate v0.8.0: scene-first travel, per-node art, contextual controls, camp saves, portraits, P-ART-05 encounters and supplies integrated in source; binary overlay pending installation. See docs/P-INTEG-01_Frontier_Art.md. No build.
+P-INTEG-01 first candidate v0.8.0: scene-first travel, per-node art, contextual controls, camp saves, portraits, P-ART-05 encounters and supplies integrated in source; 71 selected art assets committed and verified. See docs/P-INTEG-01_Frontier_Art.md. No build.
+
+P-INTEG-01 first integration source candidate verified v0.8.0. Remaining: visual/device checks, cinematic and scene-layer polish, asset rights review, QA and explicit build authorization.

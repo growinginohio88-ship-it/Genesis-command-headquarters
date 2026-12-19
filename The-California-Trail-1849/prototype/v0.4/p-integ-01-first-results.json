@@ -827,6 +827,22 @@
       "deaths": 0
     }
   },
-  "assetGate": "pending overlay transfer",
-  "androidBuild": false
+  "assetGate": {
+    "status": "installed; local SHA-256 manifest checks and remote Git blob identity verified",
+    "count": 71,
+    "bytes": 9849752,
+    "verifiedAssetCommit": "dce473c92e8a27fef4c5dcea1435147ad6c1cabb"
+  },
+  "androidBuild": false,
+  "finalSourceChecks": {
+    "journeys": 1600,
+    "arrivals": 1583,
+    "stalls": 0,
+    "choicePaths": 121,
+    "blockedPrerequisites": 23,
+    "appearanceRange": 16,
+    "mockUI": true,
+    "realDevice": false,
+    "androidBuild": false
+  }
 }
