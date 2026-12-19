@@ -19,7 +19,14 @@ class Stage3(unittest.TestCase):
     def test_herbarium_and_drawing_quarantined(self):
         d,cov,q=self.go([cand("1","A"),cand("2","B",cats=["Category:Herbarium specimens of Quercus"]),cand("3","C",title="File:Quercus drawing.png")],
                         [ver("1","a"*64,"0"*16),ver("2","b"*64,"f"*16),ver("3","c"*64,"ff00ff00ff00ff00")])
-        self.assertEqual(q["2"],"herbarium"); self.assertEqual(q["3"],"not_a_photo_of_organism"); self.assertNotIn("1",q)
+        self.assertNotIn("2",q); self.assertEqual(q["3"],"not_a_photo_of_organism"); self.assertNotIn("1",q)
+        herb=(d/"out"/"herbarium_manifest.csv").read_text().splitlines()
+        self.assertEqual(len(herb),2); self.assertTrue(herb[1].startswith("2,"))
+    def test_gbif_preserved_specimen_routed_to_herbarium(self):
+        c=cand("9","A"); c["specimen_hint"]="PRESERVED_SPECIMEN"
+        d,cov,q=self.go([c],[ver("9","9"*64,"0"*16)])
+        self.assertEqual(len((d/"out"/"herbarium_manifest.csv").read_text().splitlines()),2)
+        self.assertEqual(json.loads((d/"out"/"coverage.json").read_text())["herbarium_images"],1)
     def test_near_duplicate_removed(self):
         d,cov,q=self.go([cand("1","A"),cand("2","B")],[ver("1","a"*64,"0000000000000000"),ver("2","b"*64,"0000000000000003")])
         self.assertEqual(len([r for r in q.values() if r.startswith("duplicate_of")]),1)

@@ -13,4 +13,17 @@ class T(unittest.TestCase):
         self.assertIsNone(c.check(page(copyrighted="True"),"x"))
     def test_inat_still_excluded(self):
         p=page(); p["imageinfo"][0]["extmetadata"]["Credit"]["value"]="U.S. Fish and Wildlife Service via inaturalist.org"; self.assertIsNone(c.check(p,"x"))
+class Flickr(unittest.TestCase):
+    def fl(self,cats,lic="https://creativecommons.org/licenses/by/2.0/"):
+        p=page(credit="Flickr: Some Botanist",artist="Some Botanist",short="CC BY 2.0",copyrighted="True",lic_url=lic)
+        p["categories"]=[{"title":c} for c in cats]; return p
+    def test_reviewed_flickr_cc_by_accepted_unapproved(self):
+        r=c.check(self.fl(["Category:Flickr images reviewed by FlickreviewR 2"]),"x")
+        self.assertEqual(r["provider"],"wikimedia_commons_flickr_reviewed"); self.assertFalse(r["training_approved"])
+    def test_unreviewed_or_failed_review_rejected(self):
+        self.assertIsNone(c.check(self.fl([]),"x"))
+        self.assertIsNone(c.check(self.fl(["Category:Flickr review needed"]),"x"))
+        self.assertIsNone(c.check(self.fl(["Category:Flickr images reviewed by FlickreviewR","Category:Flickr images with license problems failed"]),"x"))
+    def test_reviewed_but_noncommercial_rejected(self):
+        self.assertIsNone(c.check(self.fl(["Category:Flickr images reviewed by FlickreviewR"],lic="https://creativecommons.org/licenses/by-nc/2.0/"),"x"))
 if __name__=="__main__": unittest.main()

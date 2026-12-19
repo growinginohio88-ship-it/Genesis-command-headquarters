@@ -24,7 +24,7 @@ def classify(row):
     text=" ".join([ev.get("title",""),str(ev.get("dataset_title","")),str(row.get("specimen_hint","")),*categories(ev),
         str(ev.get("imageinfo",[{}])[0].get("extmetadata",{}).get("ImageDescription",{}).get("value",""))])
     if NOT_PLANT.search(text): specimen="not_a_photo_of_organism"
-    elif HERBARIUM.search(text): specimen="herbarium"
+    elif str(row.get("specimen_hint","")).upper() in {"PRESERVED_SPECIMEN","FOSSIL_SPECIMEN"} or HERBARIUM.search(text): specimen="herbarium"
     else: specimen="live_unconfirmed"   # category text cannot prove a live plant
     organs=sorted(k for k,p in ORGANS.items() if re.search(p,text,re.I)) or ["unlabelled"]
     return specimen,organs
@@ -44,8 +44,10 @@ def run(candidates,verified,out_dir,seed):
         rows.append({**{k:c[k] for k in ("photo_id","scientific_name","license","attribution","observer_candidate","source")},
                      "sha256":v["sha256"],"dhash":v["dhash"],"specimen_type":specimen,"organs":"|".join(organs)})
     # exact + near duplicates: keep first by sha order, quarantine the rest
-    rows.sort(key=lambda r:r["sha256"]); kept=[]
+    rows.sort(key=lambda r:r["sha256"]); kept=[]; herbarium=[]
     for r in rows:
+        if r["specimen_type"]=="herbarium":
+            herbarium.append(r); continue   # separate domain: own manifest, never mixed with live photos
         if r["specimen_type"]!="live_unconfirmed":
             quarantine.append({"photo_id":r["photo_id"],"reason":r["specimen_type"]}); continue
         dup=next((k for k in kept if k["scientific_name"]==r["scientific_name"] and (k["sha256"]==r["sha256"] or hamming(k["dhash"],r["dhash"])<=NEAR_DUP_BITS)),None)
@@ -67,6 +69,9 @@ def run(candidates,verified,out_dir,seed):
     with (out_dir/"proposed_manifest.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=fields+["training_approved"]); w.writeheader()
         for r in kept: w.writerow({**r,"training_approved":"false"})
+    with (out_dir/"herbarium_manifest.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=fields[:-1]+["training_approved"]); w.writeheader()
+        for r in herbarium: w.writerow({**{k:r[k] for k in fields[:-1]},"training_approved":"false"})
     (out_dir/"quarantine.json").write_text(json.dumps(quarantine,indent=1))
     cov=[]
     for sp,groups in sorted(by_sp.items()):
@@ -74,7 +79,7 @@ def run(candidates,verified,out_dir,seed):
         cov.append({"scientific_name":sp,**{s:cnt.get(s,0) for s in TARGET},"authors":len(groups),
                     "meets_target":all(cnt.get(s,0)>=n for s,n in TARGET.items()),"approved_for_training":0})
     (out_dir/"coverage.json").write_text(json.dumps({"species":cov,"species_meeting_target":sum(c["meets_target"] for c in cov),
-        "images_proposed":len(kept),"images_quarantined":len(quarantine),"images_approved":0},indent=1))
+        "images_proposed":len(kept),"herbarium_images":len(herbarium),"images_quarantined":len(quarantine),"images_approved":0},indent=1))
     return cov,quarantine
 
 if __name__=="__main__":

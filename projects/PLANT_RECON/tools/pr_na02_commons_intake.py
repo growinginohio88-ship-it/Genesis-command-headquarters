@@ -15,6 +15,7 @@ LICENSES={
     "https://creativecommons.org/publicdomain/zero/1.0/":"CC0-1.0",
 }
 USGOV_URL="https://commons.wikimedia.org/wiki/Template:PD-USGov"
+REVIEWED=re.compile(r"reviewed by FlickreviewR|Flickr images reviewed|License review passed|reviewed by trusted users",re.I)
 PD_SHORT=re.compile(r"^(public domain|pd[- ]?usgov)",re.I)
 AGENCY=re.compile(r"U\.?S\.? Fish and Wildlife|USFWS|National Park Service|\bNPS\b|U\.?S\.? Geological Survey|\bUSGS\b|U\.?S\.? Forest Service|\bUSFS\b|\bUSDA\b|Agricultural Research Service|Bureau of Land Management|\bNOAA\b|Natural Resources Conservation Service|\bNRCS\b",re.I)
 def plain(x):
@@ -28,7 +29,12 @@ def check(page, taxon):
     # Reject imports and any visible iNaturalist provenance, even if licensed.
     if re.search(r"inaturalist|inaturalist\.org|static\.inaturalist|inat\.org|i\s*nat\b",json.dumps(page,ensure_ascii=False),re.I): return None
     author=plain(raw("Artist"))
-    usgov=False
+    usgov=False; reviewed_flickr=False
+    cats=" ".join(c.get("title","") for c in page.get("categories",[]))
+    if origin.casefold()!="own work" and REVIEWED.search(cats) and not re.search(r"review needed|failed|problem",cats,re.I):
+        # Imported from Flickr and the licence was checked by Commons (bot or reviewer)
+        # against the Flickr page at upload time. Still only a candidate.
+        reviewed_flickr=True; origin="own work"
     if origin.casefold()!="own work":
         # US federal agency works are public domain by law (17 USC 105), but only
         # when Commons says so AND an agency is the credited source. Still a
@@ -53,7 +59,7 @@ def check(page, taxon):
     return {"scientific_name":taxon,"photo_id":"commons:"+str(page["pageid"]),
         "source":source,"photo_source":source,"media_url":media,
         "license":"public-domain" if usgov else LICENSES[license_url],"license_url":license_url,"attribution":author+"; "+page["title"],
-        "observer_candidate":author,"provider":"wikimedia_commons","provider_sha1":i["sha1"],
+        "observer_candidate":author,"provider":"wikimedia_commons_flickr_reviewed" if reviewed_flickr else "wikimedia_commons","provider_sha1":i["sha1"],
         "rights_evidence_sha256":hashlib.sha256(evidence.encode()).hexdigest(),
         "evidence":page,"checked_at":datetime.now(timezone.utc).isoformat(),
         "rights_status":"metadata_candidate","rights_approved":"no","review":"pending",
