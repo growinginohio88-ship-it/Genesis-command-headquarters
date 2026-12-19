@@ -2,10 +2,6 @@ name: Genesis Command - Windows installer
 # CEO approval required before dispatching an installer build.
 on:
   workflow_dispatch:
-  # One explicitly authorized CEO build, guarded by its exact commit message.
-  push:
-    branches: ['genesis-command/desktop-v0.1']
-    paths: ['.github/workflows/build-genesis-command-installer.yml']
 permissions:
   contents: read
 concurrency:
@@ -13,7 +9,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'CEO authorized Genesis Watch 0.4.0 installer build'
     runs-on: windows-latest
     timeout-minutes: 25
     defaults:
