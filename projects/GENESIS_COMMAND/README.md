@@ -1,7 +1,18 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.1.0 | Development candidate — not release-certified**
+**Version 0.2.0 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
+
+## CEO Edition
+The default view is now a bright company dashboard with a permanent eight-page navigation sidebar. The original dark AI Boardroom remains available, and upgrades preserve its local state.
+- Dashboard: priorities, counts, project milestone progress, recent synced build activity.
+- Projects: edit phase, status, team, next gate, milestones, links to source, files and current build. No invented percentages; no milestone count means undefined progress.
+- Work Orders: category/status/priority colors, owner, due date, scope and evidence, copy handoff, and open assigned AI website. CEO makes all assignments and approvals.
+- Company: six executive seats and supporting agents, project assignments and work-order counts; edit roles and ranks using existing settings.
+- GitHub: read-only public HQ activity; optional fine-grained read-only token for rate limits or private repos. Recent results only, not complete history.
+- Google Drive: open project folders in your existing browser account. Import the private Genesis folder map from Settings to avoid putting private folder IDs into this public repo. Metadata refresh uses a manually supplied access token with read-only metadata scope. Access tokens expire; automatic Google OAuth renewal is not implemented. Browser access works without an API token.
+- Optional starter work register: import the December 16 public HQ issue #186 summary. Suggested phases and unassigned summaries only; reconcile with actual current evidence, and never reopen finished work blindly. Existing reviewed project details are preserved.
+- No external file or issue writes, no automatic AI calls, and no automated consumer chat scraping. Manual refresh; local records are not a live shared multi-user database.
 
 ## Quick start
 1. Install 64-bit Python 3.12 and Inno Setup 6 on Windows 10/11.
