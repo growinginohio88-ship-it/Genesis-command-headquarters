@@ -69,6 +69,55 @@ class EngineTests(unittest.TestCase):
         self.assertIn("[CEO DIRECTIVE] Do not forget the goal",prompt)
         self.assertIn("[truncated]",prompt)
         self.assertLess(len(prompt.encode("utf-8")),engine.MAX_CONTEXT_BYTES+200)
+    def test_six_seats_and_specialist_priority(self):
+        cfg=self.cfg
+        cfg["Sixth"]=engine.new_agent(6,True)
+        engine.check_seat("Sixth",cfg["Sixth"],cfg)
+        with self.assertRaises(ValueError):
+            engine.check_seat("Seventh",engine.new_agent(6,True),cfg)
+        cfg["Researcher"]=engine.new_agent(1,False)
+        cfg["Builder"]=engine.new_agent(2,False)
+        self.assertEqual(engine.route("Go",["Researcher","Sixth","Claude","Builder"],cfg),
+                         ["Claude","Sixth","Researcher","Builder"])
+        self.assertEqual(engine.route("@researcher only",["Claude","Researcher"],cfg),["Researcher"])
+        self.assertEqual(engine.route("@Builder",["Researcher","Builder"],cfg),["Builder"])
+        with self.assertRaises(ValueError):engine.validate_agent_name("researcher",cfg)
+        with self.assertRaises(ValueError):engine.validate_agent_name("CEO",cfg)
+    def test_custom_agent_persistence_and_protocols(self):
+        agent=engine.new_agent()
+        agent.update(role="Asset reviewer",endpoint="https://api.example.com/v1/chat/completions",
+                     model="custom-model",custom_endpoint=True,protocol="openai")
+        self.s["agents"]["AssetQA"]=agent
+        self.s["projects"]["Genesis HQ"]["agents"]=["AssetQA"]
+        self.s["teams"]["Art Team"]=["AssetQA"]
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"state.json"
+            engine.save_state(p,self.s)
+            state,_=engine.load_state(p)
+            self.assertEqual(state["agents"]["AssetQA"]["role"],"Asset reviewer")
+            self.assertEqual(state["projects"]["Genesis HQ"]["agents"],["AssetQA"])
+            self.assertEqual(state["teams"]["Art Team"],["AssetQA"])
+        for protocol in engine.PROTOCOLS.values():
+            c=dict(agent,protocol=protocol)
+            url,headers,body=engine.request_payload("AssetQA",c,"role","prompt","key",128)
+            if protocol=="anthropic":
+                self.assertEqual(headers["x-api-key"],"key")
+                self.assertEqual(engine.parse_reply("AssetQA",{"content":[{"type":"text","text":"ok"}]},c)[0],"ok")
+            elif protocol=="gemini":
+                self.assertEqual(headers["x-goog-api-key"],"key")
+                self.assertIn("contents",body)
+            else:
+                self.assertEqual(headers["Authorization"],"Bearer key")
+                self.assertIn("max_tokens" if protocol=="openai" else "max_completion_tokens",body)
+        with self.assertRaises(ValueError):
+            engine.endpoint_for("AssetQA",dict(agent,custom_endpoint=False))
+        with self.assertRaises(ValueError):
+            engine.endpoint_for("AssetQA",dict(agent,endpoint="http://api.example.com/v1"))
+    def test_custom_demo_uses_role(self):
+        results=[]
+        cfg={"Builder":dict(engine.new_agent(),role="Construction lead")}
+        engine.run_round("HQ","Design","",[],["Builder"],cfg,{},False,threading.Event(),lambda *a:results.append(a))
+        self.assertIn("Construction lead",results[0][0]["text"])
     def test_cancel(self):
         stop=threading.Event(); stop.set();results=[]
         engine.run_round("HQ","Design","",[],["Muse"],self.cfg,{},False,stop,lambda *a:results.append(a))
