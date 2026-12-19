@@ -1,13 +1,15 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.3.1 | Development candidate — not release-certified**
+**Version 0.4.0 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
 
-## Genesis Watch — personal CEO control panel (0.3.1)
+## Genesis Watch — personal CEO control panel (0.4.0)
 Open Genesis Watch using the dedicated Windows desktop or Start menu shortcut. It opens at Project Status; HQ reveals the full workspace only when needed.
 - Projects: compact editable health bars. Click/drag or use arrow keys; Edit sets stage, status, lead and next step. Manual percentages are CEO estimates, not evidence of completion. Clear the manual percentage to use approved milestone counts automatically. Unknown values remain unset.
 - Orders: open, review and blocked counts; add/edit/approve local work orders. The master register and separately labeled recent GitHub issue count are available. Adding an order to a plan does not approve the order.
-- Hierarchy: six editable executive seats plus supporting members, roles, current assignments and reporting lines. Drag AI usage meters; these are manual estimates, not live provider quotas or billing.
+- Hierarchy: six editable executive seats plus supporting members, roles, current assignments and reporting lines. Create, rename and remove teams; edit team lead, purpose and membership. Teams are shared with the boardroom's team selector; removing a team never deletes its members. Drag AI usage meters: percent USED, red 0–24, orange 25–49, yellow 50–74, green 75–100. Manual estimates, not live quotas or billing.
+- Official project levels in order: Set up (outline, standards, organization), Prototype, Beta, Alpha, Closed-Testing, Production. Legacy stages are migrated as suggestions for CEO review, with previous values retained. Project meters use the same four percentage colors; status tags distinguish blocked, active, testing/review and live. Order statuses use red for ready/blocked, orange for in progress, yellow for review and green for approved.
+- Installer builds require an explicit CEO request. Normal source commits must never start installer packaging.
 - Gameplan: today's editable, reorderable checklist, completion meter, agenda note, morning briefing, add priorities directly from open work orders or personal to-dos, carry unfinished items forward. Existing personal to-dos and prior daily plans are retained. No automatic task assignment.
 - Sync remains read-only, foreground-only, rate-limited. GitHub/Drive metadata and milestone counts can refresh automatically; no invented project progress or AI usage. Drive authorization remains required.
 - This is a movable desktop window with optional always-on-top pin, not a Windows Widgets-board extension. Existing local records are retained. The installer remains unsigned; physical Windows acceptance is required.
