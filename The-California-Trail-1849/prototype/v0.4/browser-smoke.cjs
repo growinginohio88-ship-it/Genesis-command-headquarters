@@ -9,7 +9,7 @@ const harness=`<script>
  const inside=(e,label)=>{check(e,label+' missing');const r=e.getBoundingClientRect();check(r.width>0&&r.height>0,label+' not rendered');check(r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,label+' out of viewport: '+JSON.stringify(r.toJSON()))};
  try{
   check(q('.titleMenu'),'title loaded');go('setup');document.getElementById('seed').value='77';start();stock();depart();
-  check(q('.ctCinematic')&&q('.ctCinematicClose')===null,'departure scene present');check(document.getElementById('ctCinematicClose')===document.activeElement,'modal focus');closeCinematic();
+  check(q('.ctCinematic')&&document.getElementById('ctCinematicClose'),'departure scene present');check(document.getElementById('ctCinematicClose')===document.activeElement,'modal focus');closeCinematic();
   check(q('.frontierTravel'),'travel screen');inside(q('.frontierDock'),'dock');inside(q('.frontierArrow'),'forward arrow');inside(q('.frontierWagon'),'wagon');
   const read=async src=>{const i=new Image();i.src=src;await i.decode();check(i.naturalWidth>0,'missing asset '+src)};
   await Promise.all([read(wagonSrc(S)),read(routeScene(S)),read(teamSrc(S,true)),read(frontierAsset('ui_map_folded'))]);
