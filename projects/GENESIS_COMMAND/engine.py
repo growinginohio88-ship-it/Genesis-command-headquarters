@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import requests
 from watch_rules import STAGES, migrate_stages
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 PHASES = STAGES
 ROSTER = {
     "ChatGPT": (1, "Chief Architect & Dev Director", "https://api.openai.com/v1/chat/completions", "gpt-6.1-terra", "OPENAI_API_KEY"),
