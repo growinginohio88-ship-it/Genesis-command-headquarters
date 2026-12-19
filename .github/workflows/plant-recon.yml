@@ -369,6 +369,7 @@ jobs:
         run: |
           ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
           test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
+          echo "RESEARCH_APK bytes=$(stat -c%s app/build/outputs/apk/debug/app-debug.apk) sha256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d' ' -f1)"
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
           if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
           python3 -I -c 'import zipfile,hashlib; z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/research/species.tflite")).hexdigest()=="a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3"; assert hashlib.sha256(z.read("assets/research/router.tflite")).hexdigest()=="737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4"; assert "assets/research/NOTICE.txt" in z.namelist()'
