@@ -12,9 +12,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
+from watch_rules import STAGES, migrate_stages
 
-VERSION = "0.3.1"
-PHASES = ["Concept", "Design", "Prototype", "Production", "QA / Polish", "Launch"]
+VERSION = "0.4.0"
+PHASES = STAGES
 ROSTER = {
     "ChatGPT": (1, "Chief Architect & Dev Director", "https://api.openai.com/v1/chat/completions", "gpt-6.1-terra", "OPENAI_API_KEY"),
     "Claude": (2, "Chief Engineer & Tech Director", "https://api.anthropic.com/v1/messages", "claude-sonnet-5-5", "ANTHROPIC_API_KEY"),
@@ -73,7 +74,7 @@ def new_project():
     return {"phase": 0, "agents": [], "messages": [], "brief": ""}
 
 def defaults():
-    return {"schema": 1, "selected": "Genesis HQ", "projects": {p: new_project() for p in PROJECTS},
+    return {"schema": 1, "stage_schema": 2, "selected": "Genesis HQ", "projects": {p: new_project() for p in PROJECTS},
             "agents": {n: {"rank": x[0], "role": x[1], "endpoint": x[2], "model": x[3],
                             "budget": 100000, "used": 0, "output_limit": 2048,
                             "estimated_usage": False, "executive": True, "protocol": PRESETS[n], "custom_endpoint": False} for n,x in ROSTER.items()},
@@ -95,6 +96,7 @@ def validate_state(s):
         p["phase"] = max(0, min(len(PHASES)-1,int(p.get("phase",0))))
         p["agents"] = [a for a in dict.fromkeys(p.get("agents",[])) if a in s["agents"] or a in ROSTER]
         p.setdefault("brief","")
+    migrate_stages(s)
     # Keep custom agents and existing classifications on reload; migrate older built-ins.
     for n, cfg in defaults()["agents"].items():
         a = s["agents"].setdefault(n, {})
