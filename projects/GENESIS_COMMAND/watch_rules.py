@@ -17,6 +17,11 @@ def percent_color(value):
     if value is None:return NEUTRAL
     return RED if value<25 else ORANGE if value<50 else YELLOW if value<75 else GREEN
 
+def usage_color(value):
+    # Usage consumed: green at low load, red near the allowance limit.
+    if value is None:return NEUTRAL
+    return GREEN if value<25 else YELLOW if value<50 else ORANGE if value<75 else RED
+
 def migrate_stages(state):
     """Preserve legacy values for audit; do not treat migration as approval."""
     if state.get("stage_schema")==2:return
