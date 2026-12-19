@@ -1,0 +1,39 @@
+name: Plant Recon PR-NA-02 original photo evidence
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-na02-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow==11.3.0'
+      - name: Test source and fail-closed photo checks
+        run: |
+          cd projects/PLANT_RECON/tools
+          python -m unittest -v test_pr_na02_commons_intake test_pr_na02_verify_originals
+      - name: Collect public original-author metadata
+        run: |
+          mkdir -p na02_evidence
+          printf '%s\n' 'scientific_name,commons_category' 'Quercus alba,Quercus alba' 'Pinus strobus,Pinus strobus' 'Acer rubrum,Acer rubrum' 'Betula papyrifera,Betula papyrifera' 'Rudbeckia hirta,Rudbeckia hirta' 'Asclepias tuberosa,Asclepias tuberosa' > na02_evidence/tranche.csv
+          python projects/PLANT_RECON/tools/pr_na02_commons_intake.py --taxa na02_evidence/tranche.csv --output na02_evidence/candidates.jsonl --max-files-per-taxon 60 --user-agent 'GenesisPlantReconResearch/0.1 (https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)'
+          test -s na02_evidence/candidates.jsonl
+          wc -l na02_evidence/candidates.jsonl
+      - name: Download original bytes and verify fingerprints without publishing images
+        run: |
+          python projects/PLANT_RECON/tools/pr_na02_verify_originals.py --candidates na02_evidence/candidates.jsonl --quarantine "$RUNNER_TEMP/pr-na02-quarantine" --report na02_evidence/originals.jsonl --limit 48 --user-agent 'GenesisPlantReconResearch/0.1 (https://github.com/growinginohio88-ship-it/Genesis-command-headquarters)'
+      - name: Upload public metadata and verification evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-na02-photo-evidence
+          path: na02_evidence/
+          if-no-files-found: warn
+          retention-days: 7
