@@ -25,12 +25,12 @@ public class MainActivity extends Activity {
         game.loadUrl("file:///android_asset/index.html");
     }
     @Override public void onPause() {
-        if (game != null) { game.evaluateJavascript("try { if(S){save();stop();render()} if(ac) ac.suspend() } catch(e){}", null); game.onPause(); }
+        if (game != null) { game.evaluateJavascript("try { suspendGame() } catch(e){}", null); game.onPause(); }
         super.onPause();
     }
-    @Override public void onResume() { super.onResume(); if(game!=null){game.onResume();game.evaluateJavascript("try { if(audioOn&&ac) ac.resume() } catch(e){}",null);} }
+    @Override public void onResume() { super.onResume(); if(game!=null){game.onResume();game.evaluateJavascript("try { resumeGame() } catch(e){}",null);} }
     @Override public void onBackPressed() {
-        if(game!=null) game.evaluateJavascript("try { if(S) save(); if(screen==='title') { 'exit' } else { go('title'); 'menu' } } catch(e) { 'exit' }", value -> { if ("\"exit\"".equals(value)) finish(); });
+        if(game!=null) game.evaluateJavascript("try { nativeBack() } catch(e) { 'exit' }", value -> { if ("\"exit\"".equals(value)) finish(); });
         else finish();
     }
 }
