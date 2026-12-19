@@ -1,0 +1,191 @@
+diff --git a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+index fe1bd14..6177ced 100644
+--- a/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
++++ b/Assets/_Project/Scripts/Simulation/StoreSimulation.cs
+@@ -29,7 +29,8 @@ namespace RetailBaron.Simulation
+         public int Franchises;
+         public float RushT;
+         public float RushNext;
+-        public float RefillThreshold;  // player setting: stockers refill below this fill level
++        public float RefillThreshold;  // 0 = manual only; otherwise stockers refill below this fill level
++        public bool AutoRestockEnabled => Upg[UpgradeId.Stocker] > 0 && RefillThreshold > 0f;
+         public double Time;
+         // Player-set price multiplier per department (index into Economy.departments); 1 = list price.
+         public readonly float[] DeptPriceMult;
+@@ -1218,6 +1219,15 @@ namespace RetailBaron.Simulation
+             var home = Layout.StockerHome;
+             foreach (var a in Stockers)
+             {
++                // Manual mode takes effect even if a stocker was already on the way.
++                if (!AutoRestockEnabled && a.Shelf != null)
++                {
++                    a.Shelf.Claimed = false;
++                    a.Shelf = null;
++                    a.CarryingBox = false;
++                    a.Route = Layout.Route(BlockedGrid(), a.Position, home);
++                    a.Phase = StockerPhase.Home;
++                }
+                 switch (a.Phase)
+                 {
+                     case StockerPhase.Idle:
+@@ -1225,7 +1235,7 @@ namespace RetailBaron.Simulation
+                         if (a.Wait > 0) break;
+                         Shelf need = null;
+                         foreach (var s in Shelves)
+-                            if (s.Placed && s.Product != null && !s.Claimed && s.Fill < RefillThreshold && (need == null || s.Fill < need.Fill)) need = s;
++                            if (AutoRestockEnabled && s.Placed && s.Product != null && !s.Claimed && s.Fill < RefillThreshold && (need == null || s.Fill < need.Fill)) need = s;
+                         if (need != null)
+                         {
+                             need.Claimed = true; a.Shelf = need; a.CarryingBox = true;
+@@ -1257,7 +1267,7 @@ namespace RetailBaron.Simulation
+                         a.Timer -= dt;
+                         if (a.Timer <= 0)
+                         {
+-                            int got = RestockShelf(a.Shelf);
++                            int got = AutoRestockEnabled ? RestockShelf(a.Shelf) : 0;
+                             a.Shelf.Claimed = false; a.Shelf = null; a.CarryingBox = false;
+                             a.Phase = StockerPhase.Idle; a.Wait = got > 0 ? 0 : 2.0f;
+                         }
+@@ -1340,7 +1350,7 @@ namespace RetailBaron.Simulation
+             if (!StoreOpen || Upg[UpgradeId.Cashier] == 0 || placed.Count == 0) return 0;
+             // Only fixtures with goods available now or a stocker able to buy them
+             // contribute to this estimate. Empty/unassigned/tray fixtures cannot sell.
+-            bool hasStocker = Upg[UpgradeId.Stocker] > 0;
++            bool hasStocker = AutoRestockEnabled;
+             placed.RemoveAll(sh => sh.Stock <= 0 && (!hasStocker || Cash < sh.Product.unitCost));
+             if (placed.Count == 0) return 0;
+             double avgMargin = placed.Average(sh => PriceOf(sh.Product) - sh.Product.unitCost);
+@@ -1363,7 +1373,7 @@ namespace RetailBaron.Simulation
+             if (secs <= 60) return rep;
+ 
+             double profit = AutomatedProfitPerSec() * secs * E.offlineEfficiency;
+-            if (Upg[UpgradeId.Stocker] == 0 && profit > 0)
++            if (!AutoRestockEnabled && profit > 0)
+             {
+                 // Nobody refills while you're away: the store can only earn the margin on what is on the shelves.
+                 double shelfMargin = Shelves.Where(s2 => s2.Placed && s2.Product != null).Sum(sh => (double)sh.Stock * Math.Max(0, PriceOf(sh.Product) - sh.Product.unitCost));
+diff --git a/Assets/_Project/Scripts/UI/GameHud.cs b/Assets/_Project/Scripts/UI/GameHud.cs
+index d7ef6a5..5ba1880 100644
+--- a/Assets/_Project/Scripts/UI/GameHud.cs
++++ b/Assets/_Project/Scripts/UI/GameHud.cs
+@@ -754,14 +754,18 @@ namespace RetailBaron.UI
+         {
+             var s = game.Sim;
+             var intro = Card(250);
++            var heading = UiKit.Label("Title", intro, "Stock value", 36, Palette.InkNavy, true);
++            heading.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(28, -14), new Vector2(-140, 60));
++            var help = UiKit.Button("Help", intro, "?", Palette.GoldDeep, () =>
++                ShowModal("Prices", "Higher prices earn more per item but may attract fewer shoppers. Stock value is what your goods could sell for, not cash earned. Item profit excludes other costs.", "Got it", null), 32);
++            ((RectTransform)help.transform).Anchor(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -12), new Vector2(90, 72));
+             var line = UiKit.Label("Line", intro, "", 29, Palette.InkNavySoft);
+-            line.rectTransform.Stretch(28, 28, 12, 12);
++            line.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(28, -96), new Vector2(-56, 140));
+             _sheetRefresh.Add(() =>
+             {
+                 var sim = game.Sim;
+                 double sales = sim.DisplayStockSalesValue, cost = sim.DisplayStockCostValue;
+-                line.text = "Higher prices earn more per item but attract fewer shoppers.\n"
+-                    + "Stock on display: " + UiKit.Money(sales) + " if sold\n"
++                line.text = "If all goods sell: " + UiKit.Money(sales) + "\n"
+                     + "Replacement cost: " + UiKit.Money(cost) + "\n"
+                     + "Potential item profit: " + UiKit.Money(sales - cost);
+             });
+@@ -898,25 +902,35 @@ namespace RetailBaron.UI
+             ToggleRow("Music", () => Settings.Music, v => Settings.Music = v);
+             ToggleRow("Vibration", () => Settings.HapticsOn, v => Settings.HapticsOn = v);
+ 
+-            var card = Card(220);
++            var card = Card(240);
+             var label = UiKit.Label("Label", card, "", 36, Palette.InkNavy, true);
+-            label.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(28, -14), new Vector2(-56, 60));
+-            var hint = UiKit.Label("Hint", card, "Stockers refill a shelf when it drops below this. Higher keeps shelves fuller but spends more.", 26, Palette.InkNavySoft);
++            label.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(28, -14), new Vector2(-140, 60));
++            var help = UiKit.Button("Help", card, "?", Palette.GoldDeep, () =>
++                ShowModal("Restock control", "Manual: you buy stock. Auto: staff refill below your chosen level. A higher level spends cash sooner. In Manual, offline sales use existing stock only.", "Got it", null), 32);
++            ((RectTransform)help.transform).Anchor(new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -12), new Vector2(90, 72));
++            var hint = UiKit.Label("Hint", card, "", 26, Palette.InkNavySoft);
+             hint.rectTransform.Anchor(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, 1), new Vector2(28, -70), new Vector2(-56, 70));
+             var row = UiKit.Rect("Steps", card);
+             row.Anchor(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 14), new Vector2(-56, 70));
+             UiKit.HStack(row, 12);
+-            var steps = new[] { 0.25f, 0.5f, 0.75f };
++            var steps = new[] { 0f, 0.25f, 0.5f, 0.75f };
+             var btns = new List<UiButton>();
+             foreach (var v in steps)
+             {
+                 float val = v;
+-                btns.Add(UiKit.Button("Step", row, $"{val * 100:0}%", Palette.Cyan, () => { game.Sim.RefillThreshold = val; Feedback(true, false); }, 30));
++                btns.Add(UiKit.Button("Step", row, val == 0 ? "Manual" : $"{val * 100:0}%", Palette.Cyan, () => { game.Sim.RefillThreshold = val; Feedback(true, false); }, 30));
+             }
+             _sheetRefresh.Add(() =>
+             {
+-                label.text = $"Stocker refill point: {game.Sim.RefillThreshold * 100:0}%";
+-                for (int i = 0; i < btns.Count; i++) btns[i].SetColor(Mathf.Approximately(game.Sim.RefillThreshold, steps[i]) ? Palette.GoldDeep : Palette.InkNavySoft);
++                var sim = game.Sim;
++                label.text = sim.RefillThreshold <= 0 ? "Restock: Manual" : $"Restock: Auto {sim.RefillThreshold * 100:0}%";
++                hint.text = sim.RefillThreshold <= 0 ? "You decide when to buy stock."
++                    : sim.AutoRestockEnabled ? "Staff refill low shelves for you." : "Hire a stocker to use Auto.";
++                for (int i = 0; i < btns.Count; i++)
++                {
++                    bool selected = Mathf.Approximately(sim.RefillThreshold, steps[i]);
++                    btns[i].SetColor(selected ? Palette.GoldDeep : Palette.InkNavySoft);
++                }
+             });
+ 
+             var intro = Card(130);
+diff --git a/Assets/_Project/Tests/EditMode/SimulationTests.cs b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+index 7c46433..9923d5b 100644
+--- a/Assets/_Project/Tests/EditMode/SimulationTests.cs
++++ b/Assets/_Project/Tests/EditMode/SimulationTests.cs
+@@ -78,6 +78,51 @@ namespace RetailBaron.Tests
+             Assert.Greater(s.Shelves[0].Stock, 0);
+         }
+ 
++        [Test]
++        public void ManualRestockCancelsPendingStockerWorkAndKeepsPlayerControl()
++        {
++            var s = StoreSimulation.NewGameClassic(E, new SystemRandom(51));
++            s.Cash = 5000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Stocker));
++            s.StoreOpen = false; // isolate stocker from shoppers
++            var shelf = s.Shelves[0];
++            shelf.Stock = 0;
++            for (int i = 0; i < 10 && !shelf.Claimed; i++) s.Tick(0.1f);
++            Assert.IsTrue(shelf.Claimed, "stocker should be en route");
++            double before = s.Cash;
++            s.RefillThreshold = 0;
++            for (int i = 0; i < 100; i++) s.Tick(0.1f);
++            Assert.IsFalse(s.AutoRestockEnabled);
++            Assert.IsFalse(shelf.Claimed);
++            Assert.AreEqual(0, shelf.Stock);
++            Assert.AreEqual(before, s.Cash);
++            Assert.Greater(s.RestockShelf(shelf), 0, "manual restock remains available");
++            shelf.Stock = 0;
++            s.RefillThreshold = 0.5f;
++            for (int i = 0; i < 150; i++) s.Tick(0.1f);
++            Assert.Greater(shelf.Stock, 0, "auto resumes without rehiring");
++        }
++
++        [Test]
++        public void ManualRestockPersistsAndLimitsOfflineSalesToExistingGoods()
++        {
++            var s = StoreSimulation.NewGameClassic(E, new SystemRandom(52));
++            s.Cash = 10000;
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Cashier));
++            Assert.IsTrue(s.TryBuyUpgrade(UpgradeId.Stocker));
++            s.RefillThreshold = 0;
++            var restored = SaveData.From(s, DateTime.UtcNow).Restore(E);
++            Assert.AreEqual(0, restored.RefillThreshold);
++            Assert.IsFalse(restored.AutoRestockEnabled);
++            var report = restored.ComputeOffline(4 * 3600);
++            Assert.IsTrue(report.EmptiesShelves);
++            Assert.IsTrue(report.ShelvesRanDry);
++            Assert.Greater(report.StoreProfit, 0);
++            restored.CollectOffline(report);
++            Assert.AreEqual(0, restored.Shelves.Sum(sh => sh.Stock));
++            Assert.AreEqual(0, restored.ComputeOffline(3600).StoreProfit);
++        }
++
+         [Test]
+         public void CostsFollowTheirCurves()
+         {
