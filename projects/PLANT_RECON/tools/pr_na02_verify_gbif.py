@@ -35,17 +35,22 @@ def check_row(row):
     ev=json.dumps(row["evidence"],sort_keys=True,ensure_ascii=False,separators=(",",":"))
     if hashlib.sha256(ev.encode()).hexdigest()!=row["rights_evidence_sha256"]: raise ValueError("metadata evidence digest mismatch")
 def download(url,ua,attempts=3):
-    public_host(url)
-    for a in range(attempts):
+    public_host(url); a=0; limited=0
+    while True:
         try:
             with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":ua}),timeout=40) as r:
                 public_host(r.geturl()); return r.read(MAX_BYTES+1)
-        except urllib.error.HTTPError as e:   # retry provider-side errors only; 4xx is final
+        except urllib.error.HTTPError as e:   # retry provider-side errors only; 4xx is final except 429
+            if e.code==429 and limited<6:   # rate limited: honour Retry-After, else back off harder each time
+                ra=e.headers.get("Retry-After","") if e.headers else ""
+                wait=min(int(ra),600) if ra.isdigit() else 60*(2**min(limited,3))
+                print(f"429 from {urlsplit(url).hostname}: backing off {wait}s",flush=True)
+                time.sleep(wait); limited+=1; continue
             if e.code<500 or a==attempts-1: raise
         except (TimeoutError,urllib.error.URLError) as e:
             if isinstance(e,urllib.error.URLError) and "CERTIFICATE" in str(e.reason).upper(): raise   # never retry around TLS failures
             if a==attempts-1: raise
-        time.sleep(3*2**a)
+        time.sleep(3*2**a); a+=1
 def stored_bytes(data,max_side):
     """Bytes to keep. 0 keeps the original. Otherwise an upright JPEG whose longest side is at most
     max_side (the app never uses more than 640 px); the report still records the original's SHA-256."""
@@ -72,10 +77,15 @@ def main():
     p.add_argument("--store-max-side",type=int,default=0,help="keep a JPEG copy at most this many pixels on its longest side (0 = keep the original)")
     p.add_argument("--shard",default="0/1",help="i/n: handle only hosts whose hash falls in shard i of n, so parallel "
                    "workers never share a host and each provider sees the same request rate as one worker")
+    p.add_argument("--subshard",default="0/1",help="j/m: within this shard, only photos whose id hashes to j of m "
+                   "(several workers per host; each backs off on HTTP 429)")
     a=p.parse_args(); a.quarantine.mkdir(parents=True,exist_ok=False)
     si,sn=(int(x) for x in a.shard.split("/"))
     if not 0<=si<sn: p.error("shard must be i/n with 0 <= i < n")
-    mine=lambda h:int(hashlib.sha256((h or "").encode()).hexdigest(),16)%sn==si
+    ji,jn=(int(x) for x in a.subshard.split("/"))
+    if not 0<=ji<jn: p.error("subshard must be j/m with 0 <= j < m")
+    hsh=lambda v:int(hashlib.sha256((v or "").encode()).hexdigest(),16)
+    mine=lambda h,pid="":hsh(h)%sn==si and hsh("sub|"+pid)%jn==ji
     seen=set(); per={}; ok=0; fails={}; dead=set(); skipped=0
     for rep in a.skip_report:
         for line in rep.open(encoding="utf-8"):
@@ -88,7 +98,7 @@ def main():
         for line in src:
             if len(seen)-prior>=a.limit: break
             row=json.loads(line); sp=row["scientific_name"]; host=urlsplit(row.get("media_url","")).hostname
-            if not mine(host): continue
+            if not mine(host,row["photo_id"]): continue
             if row["photo_id"] in seen or per.get(sp,0)>=a.per_species: continue
             res={"photo_id":row["photo_id"],"scientific_name":sp,"source":row["source"],"training_approved":False}
             if host in dead:   # provider outage: log, do not download, do not use a slot
