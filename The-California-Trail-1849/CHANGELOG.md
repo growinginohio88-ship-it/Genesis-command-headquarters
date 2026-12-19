@@ -43,3 +43,6 @@ Evidence: 1600 full simulated journeys, 1583 arrivals, 0 stalls. 121 event choic
 
 ## v0.7.6 — P-CONTENT-01
 Historical/source review; fictional vs historical labels; nine offline landmark notes and four context notes including Kaw and Pawnee public sources; 1849 Fort Kearny and route scale clarification; alive-companion narration fix; no route or game balance change. See source ledger and unresolved historical review queue.
+
+## v0.8.0 draft — P-INTEG-01
+First scene-first integration, no route expansion; binary asset gate and real-device validation pending.

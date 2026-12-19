@@ -59,3 +59,6 @@ P-CODE-02 completed (source only). Other remaining work orders are not assigned 
 
 ## P-CONTENT-01 execution
 CEO authorized; desk/source review complete v0.7.6. See P-CONTENT-01_Historical_Review.md for full record-by-record ledger and outstanding specialist review queue. Direct Indigenous consultation, art review and full-route surveying remain open. No other order assigned; no build authorized.
+
+## P-INTEG-01 execution — first candidate
+Scene-first travel and P-ART-02–05 asset wiring underway v0.8.0. Binary overlay pending installation, device/art review and cinematic/layer polish remain. P-ART-05 delivered by art team; no independent full acceptance claimed. No APK authorized or built.
