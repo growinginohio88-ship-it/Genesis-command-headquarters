@@ -54,6 +54,9 @@ jobs:
 
       - name: Sample database tests (offline, stdlib only)
         run: python3 -I data/tests/test_sample_db.py
+
+      - name: Content database builder tests (model classes, genus safety net)
+        run: python3 -I data/tests/test_content_db.py
       - name: Open-set calibration and training manifest regression tests (offline, stdlib only)
         run: |
           python3 -I tools/test_open_set.py

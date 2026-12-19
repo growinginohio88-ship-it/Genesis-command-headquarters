@@ -11,7 +11,9 @@ import com.genesisentertainment.botanical.taxonomy.Rank
 import com.genesisentertainment.botanical.taxonomy.Taxon
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -94,6 +96,36 @@ object Preprocessor {
         val out = FloatArray(tw * th * 3)
         var o = 0
         val channels = intArrayOf(16, 8, 0)
+        fun scaled(v: Double): Float = when (manifest.inputScaling) {
+            InputScaling.ZERO_TO_ONE -> v.toFloat()
+            InputScaling.MINUS_ONE_TO_ONE -> (v * 2.0 - 1.0).toFloat()
+            InputScaling.ZERO_TO_255 -> (v * 255.0).toFloat()
+        }
+        val stepX = cropW / tw
+        val stepY = cropH / th
+        if (stepX >= 1.5 && stepY >= 1.5) {
+            // Strong downscale: average each output pixel's source footprint (anti-aliased, like the
+            // training pipeline's PIL resize) instead of point-sampling, which aliases fine leaf detail.
+            for (y in 0 until th) {
+                val ya = floor(y0 + y * stepY).toInt().coerceIn(0, image.height - 1)
+                val yb = ceil(y0 + (y + 1) * stepY).toInt().coerceIn(ya + 1, image.height)
+                for (x in 0 until tw) {
+                    val xa = floor(x0 + x * stepX).toInt().coerceIn(0, image.width - 1)
+                    val xb = ceil(x0 + (x + 1) * stepX).toInt().coerceIn(xa + 1, image.width)
+                    var r = 0L; var g = 0L; var b = 0L
+                    for (yy in ya until yb) {
+                        val row = yy * image.width
+                        for (xx in xa until xb) {
+                            val p = image.argb[row + xx]
+                            r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF
+                        }
+                    }
+                    val n = ((yb - ya) * (xb - xa)).toDouble() * 255.0
+                    out[o++] = scaled(r / n); out[o++] = scaled(g / n); out[o++] = scaled(b / n)
+                }
+            }
+            return out
+        }
         for (y in 0 until th) {
             val sy = (y0 + (y + 0.5) * cropH / th - 0.5).coerceIn(0.0, image.height - 1.0)
             val yA = sy.toInt(); val yB = min(yA + 1, image.height - 1); val fy = sy - yA

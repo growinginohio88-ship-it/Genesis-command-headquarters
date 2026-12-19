@@ -63,6 +63,8 @@ jobs:
             --observers s3://inaturalist-open-data/observers.csv.gz \
             --out manifest --classes ${{ needs.setup.outputs.classes }} --max-train ${{ needs.setup.outputs.max_train }}
           wc -l manifest/*.csv
+      - name: English common names (public iNaturalist API; names are facts)
+        run: python3 -I projects/PLANT_RECON/training/common_names.py manifest/classes.csv
       - uses: actions/upload-artifact@v4
         with:
           name: plant-recon-training-manifest

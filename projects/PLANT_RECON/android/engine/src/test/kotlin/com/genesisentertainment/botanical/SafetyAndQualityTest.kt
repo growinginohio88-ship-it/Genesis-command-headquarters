@@ -81,6 +81,26 @@ class SafetyAndQualityTest {
         assertTrue(advisor.forOutcome(RecognitionOutcome.Unsupported).isEmpty())
     }
 
+    @Test fun speciesWithoutRecordInheritsDangerousGenusWarning() {
+        val n = advisor.forProfile(id("amanita_ocreata"))
+        assertTrue(NoticeKind.NO_SAFETY_DATA in kinds(n))
+        val g = n.first { it.kind == NoticeKind.GROUP_HAZARD }
+        assertEquals(NoticeLevel.CRITICAL, g.level)
+        assertTrue(g.message.contains("Amanita"))
+    }
+
+    @Test fun alternativeWithoutRecordStillFlaggedThroughGenus() {
+        val o = RecognitionOutcome.Identified(Candidate(id("acer_saccharum"), 0.7f), MatchStrength.POSSIBLE_MATCH, listOf(Candidate(id("amanita_ocreata"), 0.1f)))
+        assertTrue(NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE in kinds(advisor.forOutcome(o)))
+    }
+
+    @Test fun genusLevelAnswerShowsGenusHazards() {
+        val o = RecognitionOutcome.GroupLevel(Fixtures.taxonomy.taxon(id("amanita"))!!, listOf(Candidate(id("amanita_ocreata"), 0.4f)))
+        val n = advisor.forOutcome(o)
+        assertTrue(n.any { it.kind == NoticeKind.GROUP_HAZARD && it.level == NoticeLevel.CRITICAL })
+        assertTrue(NoticeKind.WILD_MUSHROOM in kinds(n))
+    }
+
     @Test fun qualityAnalyzerFlagsSyntheticDefects() {
         val q = ImageQualityAnalyzer()
         assertTrue(q.analyze(Fixtures.checkerboard()).usable)

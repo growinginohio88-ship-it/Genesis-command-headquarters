@@ -106,6 +106,7 @@ enum class NoticeKind {
     DANGEROUS_CANDIDATE_POSSIBLE,
     DANGEROUS_LOOKALIKE,
     NO_SAFETY_DATA,
+    GROUP_HAZARD,
     NO_HAZARD_FOUND_IS_NOT_SAFE,
     UNCERTAIN_IDENTIFICATION,
     UNREVIEWED_DATA,
@@ -136,6 +137,14 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
         }
         val out = ArrayList<SafetyNotice>()
         primary?.let { out += profileNotices(it.taxonId, isPrimary = true) }
+        if (outcome is RecognitionOutcome.GroupLevel) {
+            val g = outcome.group
+            safety.safetyFor(g.id)?.takeIf { it.status == HazardStatus.DOCUMENTED_HAZARDS }?.hazards?.forEach { h ->
+                val level = if (h.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
+                out += SafetyNotice(level, NoticeKind.GROUP_HAZARD, "${g.scientificName} includes dangerous species: ${h.summary}", g.id)
+            }
+            out += inheritedNotices(g.id, g.displayName)
+        }
         for (c in others) out += candidateDanger(c)
         val all = listOfNotNull(primary) + others
         val groupFungi = (outcome as? RecognitionOutcome.GroupLevel)?.group?.kingdom == Kingdom.FUNGI
@@ -168,6 +177,7 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
                 out += SafetyNotice(level, NoticeKind.DOCUMENTED_HAZARD, "$name: ${h.summary}", id)
             }
         }
+        if (p?.status != HazardStatus.DOCUMENTED_HAZARDS) out += inheritedNotices(id, name)
         p?.lookalikes?.filter { it.risk == LookalikeRisk.DANGEROUS }?.forEach { l ->
             out += SafetyNotice(
                 NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_LOOKALIKE,
@@ -184,15 +194,41 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
     }
 
     private fun candidateDanger(c: Candidate): List<SafetyNotice> {
-        val p = safety.safetyFor(c.taxonId) ?: return emptyList()
-        val sev = p.maxSeverity ?: return emptyList()
-        if (sev.rank < Severity.SEVERE.rank) return emptyList()
         val name = taxonomy.taxon(c.taxonId)?.displayName ?: c.taxonId.value
+        val own = safety.safetyFor(c.taxonId)?.takeIf { it.status == HazardStatus.DOCUMENTED_HAZARDS }
+        if (own != null) {
+            val worst = own.hazards.maxByOrNull { it.severity.rank } ?: return emptyList()
+            if (worst.severity.rank < Severity.SEVERE.rank) return emptyList()
+            return listOf(
+                SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
+                    "This could also be $name, which is dangerous: ${worst.summary}", c.taxonId),
+            )
+        }
+        val (group, worst) = inheritedHazard(c.taxonId) ?: return emptyList()
+        if (worst.severity.rank < Severity.SEVERE.rank) return emptyList()
         return listOf(
-            SafetyNotice(
-                NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
-                "This could also be $name, which is dangerous: ${p.hazards.maxBy { it.severity.rank }.summary}", c.taxonId,
-            ),
+            SafetyNotice(NoticeLevel.CRITICAL, NoticeKind.DANGEROUS_CANDIDATE_POSSIBLE,
+                "This could also be $name, a member of ${group.scientificName}, which includes dangerous species: ${worst.summary}", c.taxonId),
+        )
+    }
+
+    /** Nearest ancestor (genus, then family) with documented hazards, and its worst hazard. */
+    private fun inheritedHazard(id: TaxonId): Pair<com.genesisentertainment.botanical.taxonomy.Taxon, Hazard>? {
+        for (anc in taxonomy.ancestors(id)) {
+            val p = safety.safetyFor(anc.id) ?: continue
+            if (p.status != HazardStatus.DOCUMENTED_HAZARDS) continue
+            val worst = p.hazards.maxByOrNull { it.severity.rank } ?: continue
+            return anc to worst
+        }
+        return null
+    }
+
+    private fun inheritedNotices(id: TaxonId, name: String): List<SafetyNotice> {
+        val (group, worst) = inheritedHazard(id) ?: return emptyList()
+        val level = if (worst.severity.rank >= Severity.SEVERE.rank) NoticeLevel.CRITICAL else NoticeLevel.WARNING
+        return listOf(
+            SafetyNotice(level, NoticeKind.GROUP_HAZARD,
+                "$name belongs to ${group.scientificName}, a group that includes dangerous species: ${worst.summary}", group.id),
         )
     }
 

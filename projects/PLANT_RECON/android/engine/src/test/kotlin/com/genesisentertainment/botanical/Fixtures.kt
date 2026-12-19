@@ -44,6 +44,7 @@ object Fixtures {
             Taxon(id("amanitaceae"), "Amanitaceae", Rank.FAMILY, Kingdom.FUNGI, null, null),
             Taxon(id("amanita"), "Amanita", Rank.GENUS, Kingdom.FUNGI, id("amanitaceae"), null),
             Taxon(id("amanita_phalloides"), "Amanita phalloides", Rank.SPECIES, Kingdom.FUNGI, id("amanita"), "Death cap", RS),
+            Taxon(id("amanita_ocreata"), "Amanita ocreata", Rank.SPECIES, Kingdom.FUNGI, id("amanita"), "Western destroying angel"),
             Taxon(id("taraxacum_officinale"), "Taraxacum officinale", Rank.SPECIES, Kingdom.PLANTAE, null, "Dandelion", RS),
             Taxon(id("acer_saccharum"), "Acer saccharum", Rank.SPECIES, Kingdom.PLANTAE, null, "Sugar maple"),
         ),
@@ -144,6 +145,11 @@ object Fixtures {
             "amanita_phalloides" -> SafetyProfile(
                 id, HazardStatus.DOCUMENTED_HAZARDS,
                 listOf(Hazard("Contains amatoxins; eating it can cause fatal liver failure.", Severity.POTENTIALLY_FATAL, setOf(ExposureRoute.INGESTION), setOf(AffectedGroup.HUMANS, AffectedGroup.DOGS), "all", listOf("t"))),
+                emptyList(), ReviewStatus.SOURCE_CITED_UNREVIEWED,
+            )
+            "amanita" -> SafetyProfile(
+                id, HazardStatus.DOCUMENTED_HAZARDS,
+                listOf(Hazard("Several species contain deadly amatoxins.", Severity.POTENTIALLY_FATAL, setOf(ExposureRoute.INGESTION), setOf(AffectedGroup.HUMANS), "all", listOf("t"))),
                 emptyList(), ReviewStatus.SOURCE_CITED_UNREVIEWED,
             )
             else -> null

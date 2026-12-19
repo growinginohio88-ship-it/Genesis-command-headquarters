@@ -144,6 +144,16 @@ class RecognitionTest {
         assertEquals(RegionNote.NOT_RECORDED_IN_REGION, o.primary.regionNote)
     }
 
+    @Test fun strongDownscaleAveragesInsteadOfAliasing() {
+        // 1-pixel stripes downscaled 10x: point sampling would return pure black or white; area
+        // averaging must return mid grey everywhere, matching the anti-aliased training pipeline.
+        val w = 640
+        val img = com.genesisentertainment.botanical.evidence.RgbImage(w, w, IntArray(w * w) { if ((it % w) % 2 == 0) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() })
+        val m = com.genesisentertainment.botanical.recognition.ModelManifest.parse(Fixtures.manifest())
+        val x = com.genesisentertainment.botanical.recognition.Preprocessor.toInput(img, m)
+        assertTrue(x.all { it in 0.45f..0.55f })
+    }
+
     @Test fun sameScoresAlwaysGiveSameOutcome() {
         val s = v(0.25f, 0.62f, 0.05f, 0f, 0.03f, 0.03f, 0.02f)
         val (a, _) = recognizer(s.copyOf())

@@ -55,7 +55,7 @@ CREATE INDEX idx_category ON taxon_category(category);
 CREATE TABLE distribution (
   taxon_id    TEXT NOT NULL REFERENCES taxon(taxon_id),
   region_code TEXT NOT NULL CHECK (region_code IN ('NA','UK_IE','EU','AU_NZ','ASIA','AFRICA','S_AM')),
-  status      TEXT NOT NULL CHECK (status IN ('native','introduced','invasive','cultivated')),
+  status      TEXT NOT NULL CHECK (status IN ('native','introduced','invasive','cultivated','recorded')),
   source_ids  TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (taxon_id, region_code)
 );
