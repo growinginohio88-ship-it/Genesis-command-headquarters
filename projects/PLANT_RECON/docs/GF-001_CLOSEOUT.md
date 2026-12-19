@@ -1,91 +1,132 @@
-# GF-001 Closeout — PARTIAL DELIVERY / acceptance gates outstanding
+# GF-001 Closeout — acceptance evidence complete; awaiting CEO review
 
-**Status:** Partial. Android debug APK and unsigned release AAB/APK successfully compiled and passed unit tests, lint, size and permission audit on commit `80f2e5fb`. Emulator smoke now passes on commit `1d90743a` (see latest verified evidence). Production recognition remains unapproved. A real offline research-model path is implemented in the debug-only preview; final device acceptance is outstanding. Not merged. Original handoff on 2026-12-14; GPT continuation documented below.
+**Status (2026-12-19):** Every GF-001 acceptance test (GF1-T01 to T11) has passing evidence on a
+single commit. The real local recognition path is demonstrated **in a debug-only research build**
+using third-party models that are **not approved for release**. The release build ships no
+recognition model and is unchanged in that respect. GF-001 is submitted as a working foundation, not
+a production identifier. Not merged; merge and any publication require CEO approval.
 
-Branch: `plant-recon/gf-001-foundation` · Project path: `projects/PLANT_RECON/` ·
-CI: `.github/workflows/plant-recon.yml`
+- Branch `plant-recon/gf-001-foundation`, verified commit **`12ed0b5`**, draft PR
+  [#181](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/pull/181).
+- Verification run: [50544550298](https://github.com/growinginohio88-ship-it/Genesis-command-headquarters/actions/runs/50544550298).
+  All jobs passed: build-and-test, emulator-smoke, real-photo-path, research-preview.
+  Commits after `73629d7` only changed docs and CI logging.
+- All device results are from an **API 34 x86_64 emulator in airplane mode**. No physical-device
+  test has been performed.
 
-## Verified (actually run)
-| Check | Result | How |
+## Acceptance tests
+| ID | Result | Evidence (run 50544550298 unless noted) |
 |---|---|---|
-| Engine unit tests (34) | PASS locally | `tools/local_engine_check.sh` (Kotlin 2.0.21 + JUnit 4.13.2 bundled in Gradle 8.14.3, offline) |
-| Sample DB tests (8), incl. golden name lookup + compound queries on the real DB | PASS locally and in CI | `python3 -I data/tests/test_sample_db.py` |
-| Bundled DB matches source JSON | PASS in CI | logical dump hash |
-| Scope check (only Plant Recon paths changed) | PASS in CI | first CI run |
-| Icon derivation + mask previews | Done | `tools/derive_icons.py`; `design/branding/verification/` |
+| T01 build | PASS | Debug APK, unsigned release APK and AAB built from a clean checkout. |
+| T02 offline launch | PASS | Emulator smoke: airplane mode, launches straight to Home, no account, download or network error. |
+| T03 real local recognition | PASS (research build) | 50 locked held-out photos (SHA-256 checked) go through the app's real decoder and LiteRT inference in airplane mode, covering supported, unsupported, non-plant and poor-quality cases. See Recognition results. Gallery-decode path verified; camera capture of a real image not exercised (emulator). |
+| T04 offline encyclopedia | PASS | Name lookup, compound query and profiles offline (smoke); golden SQL on the real DB; schema/model compatibility checks. |
+| T05 uncertainty and safety | PASS | Smoke: hemlock danger notices; sugar maple "does not mean it is safe" and draft labels. Unit tests: unknown, missing data and dangerous-lookalike fixtures. |
+| T06 destinations and UI states | PASS | Smoke: all four destinations, placeholders labelled, rotation, dark mode, back navigation, camera permission denied. No crashes. |
+| T07 no network | PASS | No INTERNET permission in the debug, release and research APKs (aapt2 audit); everything above ran in airplane mode. |
+| T08 journal and entitlement | PASS | On-device `actualJournalPersistsAndKeepsIndependentPhotos`: free tier gated, premium allowed, persists across a database reopen, photos are independent copies, core features never gated. |
+| T09 sizes and latency | PASS | See Sizes and performance. |
+| T10 tests recorded; other projects unchanged | PASS | Unit, lint, smoke and instrumentation results recorded here; CI scope check confirms only Plant Recon paths changed. |
+| T11 name and icon | PASS | Plant Recon label and approved icon; mask previews in `design/branding/verification/`; no Genesis Flora branding. |
+| T12 competitive benchmark (Rev 3, per GPT) | Harness only | `COMPETITIVE_BENCHMARK.md` and scorer delivered. No competitor baseline measured. |
 
-## Historical handoff (superseded by December 15 evidence below)
-1. **CI run 49460313539 failed at "Engine unit tests"** because Maven Central returned HTTP 429 to the
-   GitHub runner during plugin resolution. This was infrastructure, not code. A later push re-runs it.
-   If 429s persist, re-run the job.
-2. **Android app compile (GF1-T01).** The `app` module was written without an Android SDK in the
-   authoring environment and has **never been compiled**. Expect to fix minor compile/lint errors in
-   CI (`:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, then `bundleRelease`).
-3. Once green: emulator smoke job (`tools/smoke_test.sh`, API 34, airplane mode, camera denied),
-   which covers T02/T04–T07. Then the size report (T09, bundletool device estimates) and the
-   permission audit.
-4. Record artifact SHA-256s, sizes, latency and memory from the CI outputs in this file.
-5. Open a **draft** PR (do not merge without CEO approval). Optionally add a row to the root README
-   project table, `PROJECT_STATUS/PLANT_RECON.md` and a CHANGELOG entry (the CI scope check already
-   allows these paths).
-6. `docs/BUILD_AND_TEST.md` is now present; includes reproducible build, smoke and competitive benchmark protocol.
+## Recognition results (real held-out photos, emulator, airplane mode)
+The input is 50 post-publication community photos with individual licences, digest-locked from run
+49555165554: 38 plants/fungi/lichens and 12 animals. The labels are community research-grade,
+**not expert determinations**. The sample is small, so **these are not accuracy claims**.
+
+**Strict engine path** (`RealPhotoPathTest`): the species model plus an independent organism gate,
+through the production `EngineRecognizer` abstention rules, with 5 sample-database taxa mapped.
+- Photos of supported taxa: 10. Results: **4 correct, 0 wrong, 6 abstained**.
+- Photos of unsupported species: 28, **0 accepted**. Animal photos: 12, **0 accepted**.
+- Poor-quality image rejected. Mean latency 376 ms per photo (emulator).
+
+**Research comparison mode** (`ResearchPreviewTest`, the debug-only "unconfirmed comparison" UI):
+species model mapped to the 1,566-species preview catalog; it never shows a confirmed identification.
+- Suggestions shown for 25 of 38 plant/fungus/lichen photos. The true species was the first
+  suggestion in 12 and anywhere in the list in 13. The other 13 photos got none.
+- Animal photos: 12, with 0 suggestions.
+- **Safety finding:**
+  - All 3 poison ivy (*Toxicodendron radicans*) photos received only harmless suggestions
+    (*Carya illinoinensis*, *Prunus* species).
+  - One poison hemlock (*Conium maculatum*) photo was suggested as sweet cicely (*Myrrhis odorata*).
+  - SafetyAdvisor cannot warn about a dangerous plant that is absent from the suggestion list.
+  - **This mode must never reach users.** GF-002/003 must report recall on dangerous taxa as a
+    release gate.
+
+## Sizes and performance
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| Debug APK (no model) | 22,345,811 | `94eef3a117ab0311e60c42882223e9be10d69e2b7c0d1ea996ebbfadb628bfa8` |
+| Release APK (unsigned, minified) | 12,932,207 | `3ad078f993351f6066baf9af694a3e95d562f5781a6636ebbeab40abc9979908` |
+| Release AAB (unsigned) | 9,202,678 | `4b754b92202eb06ef17b77cd15075025d5c786f5b8b5456aa896fa028deb308a` |
+| Research debug APK (Iris 9 + Kindwise router + 1,566-species catalog) | 46,493,782 | `26538ab316b839da5b8eb27c862ecca081c12bd14624535a3d98167b043d04d0` |
+
+- **Estimated download (bundletool):**
+  - arm64 API 33: 3,224,500 bytes.
+  - armv7 API 28: 3,013,604 bytes.
+  - Headroom: 96.8 MB to the 100 MB ceiling.
+- **Model footprint (research only):**
+  - Species model: 9,005,584 bytes.
+  - Router: 14,269,664 bytes.
+  - Catalog DB: 2,805,760 bytes.
+- **Emulator:**
+  - Cold starts: 1,455 / 1,252 / 1,690 ms.
+  - Total PSS: 69,768 KiB.
 
 ## Implemented vs staged
 - **Implemented:**
-  - engine modules (recognition, evidence, taxonomy, safety, encyclopedia, storage);
-  - model and label-map integrity checks with no fallback;
-  - abstention rules, genus/family fallback and non-plant rejection;
-  - Deep Scan multi-image averaging;
-  - photo quality checks;
-  - SafetyAdvisor;
-  - deterministic NL query parser and SQL compiler;
-  - schema v1 and the sample DB;
-  - app screens (Home + Identify/Doctor/Encyclopedia/Journal, Settings, Premium) and full-screen CameraX;
-  - Photo Picker, EXIF-stripping photo store and journal persistence;
-  - debug-only entitlement toggle;
-  - no INTERNET permission (enforced by manifest removal and a CI audit);
-  - launcher, adaptive, splash and Play icons.
-- **Staged / unavailable (labelled in UI):**
-  - real recognition (BLOCKED, no model);
+  - the engine (recognition with integrity checks and no fallback, abstention/group fallback,
+    independent organism gate, Deep Scan, quality checks, SafetyAdvisor, deterministic query parser,
+    storage);
+  - schema v1 with the 13-species sample DB;
+  - the full app shell, CameraX, Photo Picker and EXIF-stripping photo store;
+  - the premium-gated journal and debug entitlement toggle;
+  - no network permission;
+  - icons;
+  - the debug-only research recognizer and 1,566-species browse-only preview catalog.
+- **Staged / not in release:**
+  - production recognition model (licence and provenance review, validated training);
   - Plant Doctor analysis;
   - Play Billing and ads (interfaces only);
-  - manual traits/habitat in scoring (recorded, reported as unused);
-  - GPS location (not requested; region is a manual context field);
-  - themed monochrome icon;
-  - licensed reference images.
+  - traits/habitat in scoring;
+  - GPS;
+  - themed icon;
+  - licensed reference images;
+  - expert safety review.
 
-## Supported taxa (production)
-- Validated production recognition: **none** (all taxa `encyclopedia_only`). Research output labels are comparisons, not approved species support.
-- Encyclopedia sample: 13 species. Six are source-cited (Conium, Cicuta, Daucus, Toxicodendron,
-  Amanita phalloides, tomato) and seven are labelled drafts.
-
-## Accuracy evaluation
-Not possible: there is no model and no licensed labelled holdout set. The recognition decision
-logic is covered only by synthetic-fixture unit tests, which are explicitly not evidence of
-accuracy. No accuracy claims are made.
-
-## Risks and decisions for the CEO
-- **Model source.** The AIY plants_V1 candidate needs a licence review covering training-data terms
-  and commercial use. The alternative is training on licensed data. See `LICENSE_MANIFEST.md`.
-- **Icon.**
-  - The master is flat RGB with black corners outside the rounded frame. Launcher layers treat
-    those corners as transparent; the artwork itself is unchanged.
-  - Lettering is about 3.8dp cap height inside adaptive masks at 48dp, which is small but readable.
-  - The full design was kept as instructed. A launcher-specific crop or variant would need CEO approval.
-- **Sample content** is not expert-reviewed. Several sources are copyrighted pages used for
-  paraphrased facts with attribution only; this needs legal review.
-- **Image-quality thresholds** are heuristic and need calibration on real photos.
+## Decisions for the CEO
+1. **Accept GF-001 as a foundation?** Every acceptance test has evidence. Recognition is
+   demonstrated in a research build only.
+2. **Public build artifacts.** This repository is public, so CI artifacts can be downloaded by any
+   signed-in GitHub user until they expire (research APK: 2027-03-19).
+   - The research APK contains third-party weights: Iris 9 (CC BY 4.0) and Kindwise router.tiny
+     (Apache-2.0), with a NOTICE file included.
+   - Redistribution appears licence-compatible, but it is effectively a publication. The Iris
+     training-data provenance (CC BY-SA images) is unresolved.
+   - Choose between keeping them, deleting the artifacts, or making the repository private.
+3. **Model path for GF-002/003.**
+   - Iris 9 alone is not adequate: 12/38 first-suggestion matches, and the dangerous-species misses above.
+   - Training on reviewed, licensed data is required (pipeline delivered, not trained).
+4. **Content and legal review.**
+   - The sample content is unreviewed.
+   - Several sources are copyrighted pages used for paraphrased facts.
+   - Trademark clearance for the name and icon is pending.
 
 ## Recommendations GF-002 … GF-014 (inputs and contracts only)
-- **Recognition model and dataset.** Needs licensed images and labels, a held-out evaluation and
-  manifest thresholds with evidence. It plugs into `assets/models/` plus the `coverage` flags.
-- **Encyclopedia content importer.** Needs licensed sources. Reuse the schema v1 tables, and the
-  builder's validation rules (every claim sourced).
-- **Safety review.** Needs a qualified reviewer. It moves `review_status` to `expert_reviewed`.
-- **Plant Doctor.** Implement the `PlantDoctor` contract using `disease_association.symptom_codes`.
-- **Play Billing.** Implement `EntitlementProvider`: verify, restore and cache offline.
-- **Ads.** Implement `AdsGateway` with no botanical data passed, failing closed offline.
-- **Physical-device testing**, then trademark clearance before publication.
+- **Recognition (GF-002/003).**
+  - Needs a reviewed, licensed North American image corpus; the training code is in `tools/`.
+  - Needs an independent held-out set with expert labels.
+  - Must measure recall on dangerous taxa and false acceptance of unknowns.
+  - Integrates through `assets/models/` (manifest, label map, organism gate) and the `coverage` flags.
+- **Encyclopedia content.** Sourced records through the schema v1 builder; promote the preview catalog only after review.
+- **Safety review.** Qualified reviewer; moves `review_status` to `expert_reviewed`.
+- **Plant Doctor.** Implement `PlantDoctor` using `disease_association.symptom_codes`.
+- **Billing and ads.** `EntitlementProvider` (verify, restore, cache offline); `AdsGateway` (no botanical data, fail closed offline).
+- **Before publication.** Physical-device testing, store listing, trademark clearance.
+
+---
+# Development log (chronological, preserved)
 
 ## GPT continuation — source changes committed
 - `ae5dd719`: only recognized species/group outcomes can enter the journal; saved journal photo receives a separate metadata-free copy so clearing the scan or removing another entry cannot delete it; save failures are visible.
