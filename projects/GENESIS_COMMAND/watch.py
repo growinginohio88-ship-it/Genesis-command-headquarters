@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QFram
     QFormLayout,QPlainTextEdit,QMessageBox,QCheckBox,QSlider,QInputDialog,QApplication,QSizePolicy)
 import company as co
 from engine import PHASES,agent_order,new_agent,validate_agent_name,check_seat,MAX_EXECUTIVES
-from watch_rules import (STAGES, RED, ORANGE, YELLOW, GREEN, NEUTRAL, ORDER_COLORS, STATUS_COLORS, STAGE_COLORS, percent_color, set_stage, BOARD, CEO, team_members, memberships, save_team, delete_team, set_memberships)
+from watch_rules import (STAGES, RED, ORANGE, YELLOW, GREEN, NEUTRAL, ORDER_COLORS, STATUS_COLORS, STAGE_COLORS, percent_color, usage_color, set_stage, BOARD, CEO, team_members, memberships, save_team, delete_team, set_memberships)
 from ceo import lbl,btn,row,clear,combo,field,open_link
 
 STYLE="""
@@ -29,6 +29,8 @@ QPushButton#watchName {text-align:left;background:transparent;border:0;padding:3
 QPushButton#watchName:hover {background:#e6eef8;color:#225eb2;}
 QPushButton#watchPlus {background:#e7effb;color:#225eb2;border:0;padding:2px;font-size:17px;font-weight:700;}
 QPushButton#watchPlus:hover {background:#cddff7;}
+QPushButton#watchTab {background:#e2eaf5;color:#405776;border:1px solid #cdd9e8;border-radius:7px;font-weight:700;padding:7px 4px;}
+QPushButton#watchTab:checked {background:#173761;color:white;border:1px solid #173761;}
 QPushButton#watchLock {background:#f0f4f9;border:1px solid #d6e0ec;border-radius:5px;padding:1px;font: 12px "Segoe UI Emoji";}
 QPushButton#watchLock:checked {background:#fff1cf;color:#815500;border-color:#d8a62c;}
 QScrollArea {border:0;}
@@ -210,7 +212,7 @@ def form(parent,title):
 class Watch(QWidget):
     def __init__(self,host):
         super().__init__();self.host=host;self.state=host.state;self.company=co.setup(self.state);self.data=setup_watch(self.state)
-        self.setStyleSheet(STYLE);self.scope="Company";self.show_done=False;self.tab="Overview";self.expanded_teams=set()
+        self.setStyleSheet(STYLE);self.scope="Company";self.show_done=False;self.tab="Projects";self.expanded_teams=set()
         self.plan_date=date.today().isoformat()
         v=QVBoxLayout(self);v.setContentsMargins(8,8,8,7);v.setSpacing(5)
         head=QFrame();head.setObjectName("watchHeader");hb=QVBoxLayout(head);hb.setContentsMargins(10,6,10,6);hb.setSpacing(2)
@@ -219,20 +221,20 @@ class Watch(QWidget):
         h.addWidget(btn("HQ ↗",lambda:self.host.show_hq()));hb.addLayout(h)
         self.subtitle=lbl("CEO DESKTOP  •  "+date.today().strftime("%a, %b %d"));hb.addWidget(self.subtitle);v.addWidget(head)
         nav=row();self.tabs={}
-        for t,caption in (("Overview","Home"),("Projects","Projects"),("Orders","Orders"),("Hierarchy","Team"),("Gameplan","Plan")):
-            x=btn(caption,partial(self.change_tab,t));x.setCheckable(True);self.tabs[t]=x;nav.addWidget(x,1)
-        v.addLayout(nav)
+        for t,caption in (("Projects","Projects"),("Agenda","Agenda"),("Orders","Orders"),("Hierarchy","Hierarchy")):
+            x=btn(caption,partial(self.change_tab,t));x.setObjectName("watchTab");x.setCheckable(True);x.setMinimumHeight(38);self.tabs[t]=x;nav.addWidget(x,1)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.body=QWidget();self.content=QVBoxLayout(self.body);self.content.setContentsMargins(2,0,2,0);self.content.setSpacing(5);self.scroll.setWidget(self.body);v.addWidget(self.scroll,1)
         foot=row();self.sync_text=lbl("Sync paused","watchMuted");foot.addWidget(self.sync_text,1)
         foot.addWidget(btn("Refresh",self.refresh_remote));v.addLayout(foot)
+        v.addLayout(nav)
         self.refresh()
     def toggle_pin(self):
         self.data["pin"]=not self.data["pin"];self.pin.setChecked(self.data["pin"]);self.host.persist();self.host.apply_watch_pin()
     def refresh_remote(self):
         self.host.ceo.refresh_all();self.refresh()
     def change_tab(self,t):
-        self.tab=t;self.data["tab"]=t;self.host.persist();self.refresh();self.scroll.verticalScrollBar().setValue(0)
+        self.tab={"Overview":"Projects","Gameplan":"Agenda"}.get(t,t);self.data["tab"]=self.tab;self.host.persist();self.refresh();self.scroll.verticalScrollBar().setValue(0)
     def set_scope(self,t):
         self.scope=t;self.refresh()
     def toggle_done(self,value):
@@ -243,7 +245,7 @@ class Watch(QWidget):
         self.sync_text.setText(self.host.ceo.sync_label.text())
         for t,b in self.tabs.items():b.setChecked(self.tab==t)
         pos=self.scroll.verticalScrollBar().value();clear(self.content)
-        {"Overview":self.overview,"Projects":self.projects,"Orders":self.orders,"Hierarchy":self.team,"Gameplan":self.gameplan}[self.tab]()
+        {"Projects":self.projects,"Agenda":self.gameplan,"Orders":self.orders,"Hierarchy":self.team}[self.tab]()
         self.content.addStretch();self.scroll.verticalScrollBar().setValue(pos)
     def section(self,t,action=None):
         h=row();h.addWidget(lbl(t,"watchSection"),1)
@@ -317,7 +319,7 @@ class Watch(QWidget):
     def gameplan(self):
         self.plan_date=date.today().isoformat()
         items=self.plan_items();done=sum(x["done"] for x in items)
-        v=self.panel(f"Today's gameplan · {done}/{len(items)}",self.add_plan_menu,"Add a priority")
+        v=self.panel(f"Today’s agenda · {done}/{len(items)}",self.add_plan_menu,"Add a daily priority")
         v.addWidget(meter(done,len(items),GREEN))
         for i,item in enumerate(items):
             h=compact_row();check=QCheckBox();check.setChecked(item["done"]);check.clicked.connect(lambda checked,x=item:self.finish_plan(x,checked));h.addWidget(check)
@@ -329,9 +331,10 @@ class Watch(QWidget):
         if not items:v.addWidget(lbl("Use + to choose from the agenda or add your own task.","watchMuted"))
         earlier=sorted(d for d in self.data["plans"] if d<self.plan_date and any(not x["done"] for x in self.data["plans"][d]))
         if earlier:v.addWidget(btn("Bring forward unfinished tasks",partial(self.carry_plan,earlier[-1])))
-        w,v=box();h=compact_row();h.addWidget(NameButton("Agenda ›",self.edit_agenda),1);h.addWidget(plus(self.add_plan_menu,"Pick an agenda task"));v.addLayout(h)
+        w,v=box();h=compact_row();h.addWidget(NameButton("Company priorities ›",self.edit_agenda),1);h.addWidget(plus(self.add_plan_menu,"Pick an agenda task"));v.addLayout(h)
         note=self.data.get("agenda_note","")
         if note:v.addWidget(lbl(note))
+        else:v.addWidget(lbl("Tap to set the company’s priorities.","watchMuted"))
         b=self.company.get("briefing",{})
         if b:v.addWidget(lbl("Briefing: "+str(b.get("overdue",0))+" overdue • "+str(b.get("recent_failures",0))+" recent failed runs","watchMuted"))
         h=compact_row();h.addWidget(btn("Master register",lambda:open_link(co.HQ+"/issues/186")));h.addWidget(btn("Edit agenda",self.edit_agenda));v.addLayout(h);self.content.addWidget(w)
@@ -434,8 +437,13 @@ class Watch(QWidget):
         if QMessageBox.question(d,"Remove task","Remove this local task? No GitHub or Drive files will be changed.")!=QMessageBox.StandardButton.Yes:return
         (self.data["personal"] if personal else self.company["tasks"]).remove(t);self.host.persist();d.reject();self.refresh()
     def projects(self):
-        v=self.panel("Project levels",self.add_project,"Add project")
-        for name,p in self.state["projects"].items():self.project_row(v,name,p,True)
+        v=self.panel("Projects · "+str(len(self.state["projects"])),self.add_project,"Add project")
+        for name,p in self.state["projects"].items():self.project_row(v,name,p)
+        work=self.company["tasks"];counts=totals(work)
+        v=self.panel("Open orders · "+str(len(co.priority_tasks(work))),self.add_company,"Add work order","Orders")
+        h=compact_row();h.addWidget(tag(str(counts["Ready"])+" ready",RED),1);h.addWidget(tag(str(counts["In progress"])+" working",ORANGE),1);h.addWidget(tag(str(counts["Review"])+" review",YELLOW),1);h.addWidget(tag(str(counts["Blocked"])+" blocked",RED),1);v.addLayout(h);v.addWidget(segmented(counts))
+        self.plan_date=date.today().isoformat();items=self.plan_items();done=sum(x["done"] for x in items)
+        v=self.panel(f"Today’s agenda · {done}/{len(items)}",self.add_plan_menu,"Add daily priority","Agenda");v.addWidget(meter(done,len(items),GREEN))
         v.addWidget(lbl("Unlock a bar to change level. Red: set up • Orange: prototype/beta • Yellow: alpha/testing • Green: production","watchMuted"))
         if not self.company.get("baseline_imported"):v.addWidget(btn("Load starter agenda",self.load_baseline))
         snapshot=self.company["sync"].get("github",{})
@@ -503,7 +511,7 @@ class Watch(QWidget):
         self.add_member(seat)
     def team(self):
         v=self.panel("Mark · Founder & CEO",self.add_hierarchy,"Add team or member")
-        v.addWidget(lbl("Executive board • AI usage consumed","watchMuted"))
+        v.addWidget(lbl("Executive board • usage consumed • low green / high red","watchMuted"))
         for n in team_members(self.state,BOARD):self.member_line(v,n,True)
         vacant=6-len(team_members(self.state,BOARD))
         if vacant:
@@ -515,14 +523,14 @@ class Watch(QWidget):
         for n in sorted((n for n,c in self.state["agents"].items() if not c["executive"]),key=lambda n:agent_order(n,self.state["agents"])):self.member_line(v,n,True)
     def member_line(self,v,n,details=False):
         c=self.state["agents"][n];meta=self.data["members"].setdefault(n,{})
-        value=usage_percent(self.data,n);color=percent_color(value)
+        value=usage_percent(self.data,n);color=usage_color(value)
         h=compact_row();name=(str(c["rank"])+". " if c["executive"] else "")+n
         info=n+" • "+c["role"]+"\n"+(meta.get("working_on") or "No current assignment")+"\n"+", ".join(memberships(self.state,n))
         h.addWidget(NameButton(name,partial(self.edit_member,n),info),1)
         pct=tag(f"{value}%" if value is not None else "Set %",color);pct.setFixedWidth(48)
         bar=HealthBar(value,color,lambda x:None,n+" usage consumed");bar.setFixedWidth(95)
         bar.changed=lambda x,n=n,pct=pct,bar=bar:self.set_usage(n,x,pct,bar)
-        bar.valueChanged.connect(lambda x,bar=bar,pct=pct:self.preview_meter(x,bar,pct,""))
+        bar.valueChanged.connect(lambda x,bar=bar,pct=pct:self.preview_usage(x,bar,pct))
         h.addWidget(bar);h.addWidget(pct);h.addWidget(meter_lock(bar,n+" usage"));v.addLayout(h)
         if details:
             role=c["role"]+(" • Reports to "+meta["reports_to"] if not c["executive"] and meta.get("reports_to") else "")
@@ -549,9 +557,11 @@ class Watch(QWidget):
         meta=self.data["team_details"].get(name,{})
         save_team(self.state,name,name,team_members(self.state,name)+[choice],meta.get("lead",""),meta.get("purpose",""))
         self.host.persist();self.host.refresh_teams();self.expanded_teams.add(name);self.refresh()
+    def preview_usage(self,value,bar,pct):
+        color=usage_color(value);bar.set_color(color);pct.setText(f"{value}%");pct.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}")
     def set_usage(self,n,value,pct,bar=None):
         self.data["members"].setdefault(n,{})["usage"]=value;pct.setText(f"{value}%");self.host.persist()
-        color=percent_color(value)
+        color=usage_color(value)
         pct.setStyleSheet("QLabel {color:"+color+";font-weight:700;font-size:12px;}")
         if bar:bar.set_color(color)
     def team_card(self,name):
