@@ -182,16 +182,9 @@ jobs:
       - name: Commit model and reports to the branch
         run: |
           V=${{ needs.setup.outputs.version }}
+          bash projects/PLANT_RECON/training/commit_results.sh "$V" "${{ needs.setup.outputs.commit }}" bundle manifest
           A=projects/PLANT_RECON/android/app/src/main/assets/models
           R=projects/PLANT_RECON/training/results/$V
-          mkdir -p "$A" "$R"
-          if [ "${{ needs.setup.outputs.commit }}" = "all" ]; then
-            cp bundle/species.tflite bundle/gate.tflite bundle/labels.tsv bundle/model.properties "$A/"
-          else
-            cp bundle/labels.tsv bundle/model.properties "$R/"
-          fi
-          cp bundle/eval_report.json bundle/classes.csv bundle/device_test.csv manifest/stats.json "$R/"
-          gzip -9 -c manifest/attribution.csv > "$R/attribution.csv.gz"
           git config user.name "plant-recon-training[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$A" "$R"
