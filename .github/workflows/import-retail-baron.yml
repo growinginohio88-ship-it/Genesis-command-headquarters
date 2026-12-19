@@ -1,10 +1,16 @@
-name: Import Retail Baron into headquarters
+name: Import reviewed Retail Baron into headquarters
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/import-retail-baron.yml']
+    inputs:
+      source_commit:
+        description: "Reviewed full 40-character Retail Baron commit SHA (complete 2.1 or newer)"
+        required: true
+        type: string
+      source_tree:
+        description: "Expected full 40-character source Git tree SHA"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,7 +22,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout headquarters main
         uses: actions/checkout@v4
@@ -24,41 +30,90 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Checkout approved Retail Baron snapshot
+      - name: Validate reviewed source identifiers
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_commit }}
+          EXPECTED_TREE: ${{ inputs.source_tree }}
+        run: |
+          set -euo pipefail
+          [[ $SOURCE_SHA =~ ^[0-9a-f]{40}$ && $EXPECTED_TREE =~ ^[0-9a-f]{40}$ ]]
+
+      - name: Checkout reviewed Retail Baron snapshot
         uses: actions/checkout@v4
         with:
           repository: growinginohio88-ship-it/retail-baron-unity
-          ref: 0c8c1e46029b77b7a950130243740818e82acdca
+          ref: ${{ inputs.source_commit }}
           token: ${{ secrets.RETAIL_BARON_READ_TOKEN || github.token }}
           path: .retail-intake
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Import exact Git tree and verify
+      - name: Stage and verify canonical project roots
         shell: bash
+        env:
+          source_sha: ${{ inputs.source_commit }}
+          expected_tree: ${{ inputs.source_tree }}
         run: |
           set -euo pipefail
-          source=0c8c1e46029b77b7a950130243740818e82acdca
-          expected=40f075ea75fe6fe77c2871092281ffda92213322
+          source_dir=.retail-intake
           target=projects/RETAIL_BARON
-          test "$(git -C .retail-intake rev-parse HEAD)" = "$source"
-          git fetch ./.retail-intake "$source"
-          test "$(git rev-parse "$source^{tree}")" = "$expected"
-          rm -rf .retail-intake
-          git rm -r --ignore-unmatch -- "$target"
-          git read-tree --prefix="$target/" -u "$expected"
-          staged="$(git write-tree)"
-          test "$(git rev-parse "$staged:$target")" = "$expected"
-          test "$(git ls-tree -r "$expected" | wc -l)" -eq 1989
-          test -z "$(git diff --cached --name-only | grep -v '^projects/RETAIL_BARON/' || true)"
+          [[ $source_sha =~ ^[0-9a-f]{40}$ && $expected_tree =~ ^[0-9a-f]{40}$ ]]
+          [[ $(git -C "$source_dir" rev-parse HEAD) == "$source_sha" ]]
+          [[ $(git -C "$source_dir" rev-parse 'HEAD^{tree}') == "$expected_tree" ]]
+          [[ -z $(git status --porcelain --untracked-files=no) && -z $(git status --porcelain --untracked-files=all -- "$target") ]]
+          # Reject incomplete 2.1 trees, including a WO3/WO5-only overlay.
+          required=(Assets/_Project/Scripts/Store/StoreViewProto2.cs Assets/_Project/Scripts/Editor/Proto2Setup.cs Assets/_Project/Scripts/Editor/Proto21Setup.cs Assets/_Project/Scripts/Editor/PrototypeBuild.cs Assets/_Project/Scripts/Store/BaronRegistry.cs Assets/_Project/Art/Proto2/RBStackedSprite.shader Assets/_Project/Tests/EditMode/Proto21Tests.cs Packages/manifest.json ProjectSettings/ProjectSettings.asset)
+          for path in "${required[@]}"; do
+            git -C "$source_dir" cat-file -e "$source_sha:$path" || { echo "Incomplete 2.1 source: $path" >&2; exit 1; }
+          done
+          roots=(Assets Packages ProjectSettings Tools)
+          for root in "${roots[@]}"; do
+            [[ $(git -C "$source_dir" cat-file -t "$source_sha:$root") == tree ]] || { echo "Missing project root: $root" >&2; exit 1; }
+          done
+          git fetch --no-tags "$source_dir" "$source_sha"
+          [[ $(git rev-parse "$source_sha^{tree}") == "$expected_tree" ]]
+          # Only replace canonical project directories; preserve HQ-specific documentation and CI.
+          for root in "${roots[@]}"; do
+            git rm -rq --ignore-unmatch -- "$target/$root"
+            git read-tree --prefix="$target/$root/" -u "$source_sha:$root"
+          done
+          files=(.gitignore .gitattributes README.md Docs/BARON_ENGINE.md Docs/BARON_CHARACTER.md)
+          for path in "${files[@]}"; do
+            if git cat-file -e "$source_sha:$path" 2>/dev/null; then
+              entry=$(git ls-tree "$source_sha" -- "$path")
+              read -r mode type blob rest <<< "$entry"
+              [[ $type == blob && ( $mode == 100644 || $mode == 100755 ) ]]
+              git update-index --add --cacheinfo "$mode,$blob,$target/$path"
+              git checkout-index -f -- "$target/$path"
+            fi
+          done
+          staged=$(git write-tree)
+          for root in "${roots[@]}"; do
+            [[ $(git rev-parse "$staged:$target/$root") == $(git rev-parse "$source_sha:$root") ]]
+          done
+          for path in "${files[@]}"; do
+            if git cat-file -e "$source_sha:$path" 2>/dev/null; then
+              [[ $(git rev-parse "$staged:$target/$path") == $(git rev-parse "$source_sha:$path") ]]
+            fi
+          done
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              "$target"/Assets/*|"$target"/Packages/*|"$target"/ProjectSettings/*|"$target"/Tools/*|"$target"/.gitignore|"$target"/.gitattributes|"$target"/README.md|"$target"/Docs/BARON_ENGINE.md|"$target"/Docs/BARON_CHARACTER.md) ;;
+              *) echo "Unexpected staged path: $path" >&2; exit 1;;
+            esac
+          done < <(git diff --cached --name-only -z)
+          git diff --cached --stat
           if git diff --cached --quiet; then
             echo "Retail Baron is already synchronized."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Import approved Retail Baron Unity source snapshot"
-          test "$(git rev-parse "HEAD:$target")" = "$expected"
+          git commit -m "Import reviewed Retail Baron project $source_sha"
+          for root in "${roots[@]}"; do
+            [[ $(git rev-parse "HEAD:$target/$root") == $(git rev-parse "$source_sha:$root") ]]
+          done
+          # Normal fast-forward push only. A concurrent HQ change rejects the push.
           git push origin HEAD:main
-          echo "Verified exact Retail Baron tree: $expected"
-          echo "Imported 1989 tracked files."
+          echo "Verified canonical project roots from $source_sha ($expected_tree)."
