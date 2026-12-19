@@ -1,5 +1,5 @@
 # CT-B01 — Living Frontier art bible and golden-screen specification
-**Priority P0 · First package · Concept approved; production slice gate open**
+**CONCEPT COMPLETE — CEO approved the clean Living Frontier reference and era-specific readable text. G1 production motion review remains separate.**
 
 Objective: translate the approved non-pixelated reference into a repeatable production language and one correctly composed phone-sized scene. Fix the one outstanding design directive: typography should evoke 1849 printing, but remain professional and immediately legible.
 
@@ -25,3 +25,5 @@ A functioning travel slice on the actual WebView/browser renderer (B02) should a
 - Base: accepted Pre-Beta v0.8.0, P05 main b1e20e125a89b7a00ae4e161b4e786148f490ee7. P06 artifact 17290189772. Preserve the original APK, save schema, existing game rules and approved control positions. Use a dedicated feature branch; no force push, build-workflow changes, or unrelated repo edits.
 - Work in The-California-Trail-1849 only. New artwork must be original or documented as cleared. No competitor assets, copied UI, traced frames, network-required resources or baked dynamic text. Work with the approved Living Frontier reference supplied by the CEO/COO, not as an in-game flattened image.
 - Deliver: completed work-order ID, exact source/asset revision, changed-file list, source and optimized runtime files, measured byte count, before/after evidence, tests run and results, known limitations and next gate. Asset submissions need a per-file license/provenance manifest, SHA-256, dimensions, pivots/anchors, alpha and animation metadata; no rights claim without evidence. Code submissions need focused tests and unchanged existing regression checks. Do not report a source-only check as a physical device or subjective acceptance.
+
+Status clarification: no further concept mockup required. Remaining technical layer specifications, real art master/export checks and typography proof are carried by B02–B05 and the shared G1 gate. This does not reopen the approved art direction.
