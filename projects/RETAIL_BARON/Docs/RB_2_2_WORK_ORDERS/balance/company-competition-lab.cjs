@@ -27,7 +27,7 @@ function distributeDemand(w,location,sku,units){
  return entries.map(e=>({id:e.s.id,units:e.units}));
 }
 
-function tick(w,demand){
+function tick(w,demand,controls=null){
  const totals=Object.fromEntries(w.companies.map(c=>[c.id,{sales:0,cogs:0,expenses:0,payments:0,units:0}]));
  for(const s of w.stores){s.lastSales=s.lastProfit=s.lastUnits=0;}
  const plans={};
@@ -40,9 +40,10 @@ function tick(w,demand){
    const c=w.companies.find(c=>c.id===s.ownerId);if(!s.open||c.status!=="active")continue;
    const p=products[s.sku],policy=profiles[c.policy],wanted=plans[s.id]??0;
    const capacity=Math.min(s.capacity,120+s.staff*240);
-   const expenses=locations[s.location].rent+s.staff*wages.cashier*8;
+   const control=controls?.(s,c)??{};
+   const expenses=locations[s.location].rent+s.staff*wages.cashier*8+integer(control.extraDailyCost??0,"extra daily cost");
    // Set aside outstanding liabilities and this store's daily costs before buying.
-   const budget=Math.max(0,c.cash-c.unpaid-expenses);
+   const budget=Math.min(Math.max(0,c.cash-c.unpaid-expenses),integer(control.purchaseLimit??Number.MAX_SAFE_INTEGER,"purchase limit"));
    const purchased=Math.min(Math.max(0,Math.min(wanted,capacity)-s.stock),Math.floor(budget/p.cost));
    c.cash-=purchased*p.cost;s.stock+=purchased;
    const sold=Math.min(s.stock,capacity,wanted),price=Math.round(p.price*policy.priceBp/10000);
