@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabe
  QScrollArea,QFrame,QStackedWidget,QDialog,QDialogButtonBox,QFormLayout,QLineEdit,
  QComboBox,QPlainTextEdit,QMessageBox,QInputDialog,QCheckBox,QProgressBar)
 import company as co
+from baseline import import_baseline
 from engine import PHASES, agent_order, secret, write_secret
 from functools import partial
 
@@ -29,7 +30,7 @@ QProgressBar::chunk { background:#27835d;border-radius:4px; }
 COLORS={"Code":"#2563ba","Art":"#8546b5","Content":"#087e86","Testing":"#ba750d",
  "Publishing":"#218356","Business":"#546b87","Critical":"#bd3645","High":"#b66b08",
  "Ready":"#526b88","In progress":"#2563ba","Review":"#8546b5","Blocked":"#bd3645","Approved":"#218356",
- "Concept":"#64748b","Design":"#8546b5","Prototype":"#087e86","Production":"#2563ba","QA / Polish":"#ba750d","Launch":"#218356"}
+ "success":"#218356","failure":"#bd3645","in_progress":"#2563ba","queued":"#ba750d","cancelled":"#64748b","Concept":"#64748b","Design":"#8546b5","Prototype":"#087e86","Production":"#2563ba","QA / Polish":"#ba750d","Launch":"#218356"}
 SITES={"ChatGPT":"https://chatgpt.com/","Claude":"https://claude.ai/","Gemini":"https://gemini.google.com/",
 "Grok":"https://grok.com/","Muse":"https://www.meta.ai/"}
 def lbl(t,style=None):
@@ -78,7 +79,7 @@ class SyncThread(QThread):
         self.result.emit(self.kind,data)
 
 class CEO(QWidget):
-    def __init__(self,host,board):
+    def __init__(self,host,board,board_style):
         super().__init__();self.host=host;self.state=host.state;self.company=co.setup(self.state);self.sync=None
         self.page="Dashboard";self.filter="All";self.setStyleSheet(BRIGHT)
         outer=QHBoxLayout(self);outer.setContentsMargins(0,0,0,0)
@@ -91,8 +92,7 @@ class CEO(QWidget):
         self.stack=QStackedWidget();outer.addWidget(self.stack,1)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.body=QWidget();self.layout=QVBoxLayout(self.body)
         self.layout.setContentsMargins(25,22,25,25);self.layout.setSpacing(14);self.scroll.setWidget(self.body);self.stack.addWidget(self.scroll)
-        from agent_studio import STYLE
-        board.setStyleSheet(STYLE);self.stack.addWidget(board)
+        board.setStyleSheet(board_style);self.stack.addWidget(board)
         self.go("Dashboard")
     def save(self):
         self.host.persist()
@@ -105,6 +105,7 @@ class CEO(QWidget):
         self.scroll.verticalScrollBar().setValue(0)
     def refresh(self):
         if self.page=="AI Boardroom":return
+        co.setup(self.state)
         clear(self.layout);self.layout.addWidget(lbl(self.page,"ceotitle"))
         {"Dashboard":self.dashboard,"Projects":self.projects,"Work Orders":self.tasks,"Company":self.people,
          "GitHub":self.github,"Google Drive":self.drive,"Settings":self.settings}[self.page]()
@@ -124,7 +125,9 @@ class CEO(QWidget):
         pending=co.priority_tasks(tasks)[:5]
         if not pending:self.layout.addWidget(lbl("No work orders entered yet. Add work or open the master register.","ceomuted"))
         for t in pending:self.task_card(t)
-        h=row();h.addWidget(btn("+ Work order",self.new_task,True));h.addWidget(btn("Master work register",lambda:open_link(co.HQ+"/issues/186")));h.addStretch();self.layout.addLayout(h)
+        h=row();h.addWidget(btn("+ Work order",self.new_task,True));h.addWidget(btn("Master work register",lambda:open_link(co.HQ+"/issues/186")))
+        if not self.company.get("baseline_imported"):h.addWidget(btn("Load starter work register",self.load_baseline))
+        h.addStretch();self.layout.addLayout(h)
         self.heading("Production overview","Open a project to manage milestones, links and next steps.")
         for name,p in self.state["projects"].items():self.project_card(name,p)
         self.heading("Repository activity")
@@ -132,6 +135,11 @@ class CEO(QWidget):
         self.layout.addWidget(lbl("Last refresh: "+snapshot.get("time","Not synced"),"ceomuted"))
         for item in snapshot.get("sections",{}).get("builds",[])[:3]:self.item(item)
         self.layout.addWidget(btn("Open GitHub activity",lambda:self.go("GitHub")))
+    def load_baseline(self):
+        if self.host.worker:return
+        if QMessageBox.question(self,"Load starter register","Load the December 16 public HQ work summary? These are proposed, unassigned work orders and suggested project phases. Check current status before assigning. Existing reviewed project details will not be replaced.")!=QMessageBox.StandardButton.Yes:return
+        count=import_baseline(self.state);self.save();self.host.render();self.refresh()
+        QMessageBox.information(self,"Starter register",str(count)+" unassigned work summaries added. The original GitHub register remains authoritative.")
     def project_card(self,name,p):
         w,v=card();c=p["company"];h=row();h.addWidget(lbl(name,"ceosection"),1);h.addWidget(badge(c["type"]));h.addWidget(badge(PHASES[p["phase"]]));h.addWidget(btn("Open",partial(self.project_edit,name)));v.addLayout(h)
         done,total=co.progress(p)
@@ -179,7 +187,9 @@ class CEO(QWidget):
     def tasks(self):
         h=row();h.addWidget(btn("+ Work order",self.new_task,True))
         f=combo(["All"]+co.STATUSES,self.filter);f.currentTextChanged.connect(self.set_filter);h.addWidget(f);h.addStretch()
-        h.addWidget(btn("Master register",lambda:open_link(co.HQ+"/issues/186")));self.layout.addLayout(h)
+        h.addWidget(btn("Master register",lambda:open_link(co.HQ+"/issues/186")))
+        if not self.company.get("baseline_imported"):h.addWidget(btn("Load starter register",self.load_baseline))
+        self.layout.addLayout(h)
         tasks=self.company["tasks"];items=co.priority_tasks(tasks)+[t for t in tasks if t["status"]=="Approved"]
         for t in items:
             if self.filter=="All" or self.filter==t["status"]:self.task_card(t)
@@ -190,7 +200,9 @@ class CEO(QWidget):
         if t["priority"] in ("Critical","High"):h.addWidget(badge(t["priority"]))
         h.addWidget(btn("Edit",partial(self.task_edit,t)));v.addLayout(h)
         v.addWidget(lbl(t["project"]+"  •  "+(t["owner"] or "Unassigned")+"  •  "+("Due "+t["due"] if t["due"] else "No deadline")+(("  •  "+co.due_state(t)) if co.due_state(t) else ""),"ceomuted"))
-        h=row();h.addWidget(btn("Copy handoff",partial(self.copy_handoff,t)));h.addStretch()
+        h=row();h.addWidget(btn("Copy handoff",partial(self.copy_handoff,t)))
+        if t["owner"] in SITES:h.addWidget(btn("Open assigned AI",lambda:open_link(SITES[t["owner"]])))
+        h.addStretch()
         if t["evidence"]:h.addWidget(btn("Evidence",lambda:open_link(t["evidence"])))
         v.addLayout(h);self.layout.addWidget(w)
     def new_task(self):
@@ -255,8 +267,13 @@ class CEO(QWidget):
             if key in data.get("errors",{}):self.layout.addWidget(lbl(data["errors"][key]))
             for item in data.get("sections",{}).get(key,[]):self.item(item)
             if key in data.get("sections",{}) and not data["sections"][key]:self.layout.addWidget(lbl("None in this result.","ceomuted"))
+    def open_drive(self):
+        root=self.company["drive_root"]
+        try:url="https://drive.google.com/drive/folders/"+co.folder_id(root) if root else "https://drive.google.com/drive/my-drive"
+        except ValueError:url="https://drive.google.com/drive/my-drive"
+        open_link(url)
     def drive(self):
-        h=row();h.addWidget(btn("Open Drive",lambda:open_link("https://drive.google.com/drive/my-drive")));h.addWidget(btn("Refresh folder",lambda:self.start_sync("drive"),True));h.addStretch();self.layout.addLayout(h)
+        h=row();h.addWidget(btn("Open Drive",self.open_drive));h.addWidget(btn("Refresh folder",lambda:self.start_sync("drive"),True));h.addStretch();self.layout.addLayout(h)
         self.layout.addWidget(lbl("Open project folders with your normal Google login. Metadata sync uses a separate read-only access token, configured in Settings.","ceomuted"))
         for name,p in self.state["projects"].items():
             if p["company"]["drive"]:self.item({"title":name,"detail":"Project folder","url":p["company"]["drive"]})
