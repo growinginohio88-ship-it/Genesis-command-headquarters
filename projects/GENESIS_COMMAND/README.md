@@ -1,18 +1,16 @@
 # Genesis Command — Windows Desktop Studio
-**Version 0.4.0 | Development candidate — not release-certified**
+**Version 0.5.0 | Development candidate — not release-certified**
 
 A local executive boardroom for Genesis Entertainment. This is a chat orchestrator, not an autonomous coding or computer-use agent. It does not automatically write to GitHub, run commands, publish apps or access consumer ChatGPT/Muse accounts.
 
-## Genesis Watch — personal CEO control panel (0.4.0)
-Open Genesis Watch using the dedicated Windows desktop or Start menu shortcut. It opens at Project Status; HQ reveals the full workspace only when needed.
-- Projects: compact editable health bars. Click/drag or use arrow keys; Edit sets stage, status, lead and next step. Manual percentages are CEO estimates, not evidence of completion. Clear the manual percentage to use approved milestone counts automatically. Unknown values remain unset.
-- Orders: open, review and blocked counts; add/edit/approve local work orders. The master register and separately labeled recent GitHub issue count are available. Adding an order to a plan does not approve the order.
-- Hierarchy: six editable executive seats plus supporting members, roles, current assignments and reporting lines. Create, rename and remove teams; edit team lead, purpose and membership. Teams are shared with the boardroom's team selector; removing a team never deletes its members. Drag AI usage meters: percent USED, red 0–24, orange 25–49, yellow 50–74, green 75–100. Manual estimates, not live quotas or billing.
-- Official project levels in order: Set up (outline, standards, organization), Prototype, Beta, Alpha, Closed-Testing, Production. Legacy stages are migrated as suggestions for CEO review, with previous values retained. Project meters use the same four percentage colors; status tags distinguish blocked, active, testing/review and live. Order statuses use red for ready/blocked, orange for in progress, yellow for review and green for approved.
-- Installer builds require an explicit CEO request. Normal source commits must never start installer packaging.
-- Gameplan: today's editable, reorderable checklist, completion meter, agenda note, morning briefing, add priorities directly from open work orders or personal to-dos, carry unfinished items forward. Existing personal to-dos and prior daily plans are retained. No automatic task assignment.
-- Sync remains read-only, foreground-only, rate-limited. GitHub/Drive metadata and milestone counts can refresh automatically; no invented project progress or AI usage. Drive authorization remains required.
-- This is a movable desktop window with optional always-on-top pin, not a Windows Widgets-board extension. Existing local records are retained. The installer remains unsigned; physical Windows acceptance is required.
+## Genesis Watch — compact CEO widget (0.5.0)
+- Four bottom tabs: Projects (opens first), Agenda, Orders, Hierarchy. Default window 440 × 650; resizable and pinnable.
+- Project meters are six discrete levels, not percentages: Set up (red), Prototype/Beta (orange), Alpha/Closed-Testing (yellow), Production (green). Tap a project name for its dedicated notes page, important information, lead, status and next step. Notes are local and saved explicitly; settings and milestones are behind a separate button.
+- AI usage is consumed percentage: green 0–24, yellow 25–49, orange 50–74, red 75–100. Values are manual, not live quotas. Unset values are neutral.
+- Individual meter locks default to locked, automatically relock after committing an edit, and ignore wheel events. Quick approval and checklist controls are also locked. Forms require Save.
+- Agenda combines today's checklist, company priorities, open orders and personal to-dos. Add via +; carry forward unfinished tasks.
+- Hierarchy: six executive seats, supporting members, expandable teams, team leads and membership. + adds members or teams; removing a team does not delete members.
+- Read-only foreground sync is rate-limited. Existing local records are retained; installer builds require explicit CEO authorization. Windows installer is unsigned and physical acceptance is required.
 
 ## CEO Edition
 The default view is now a bright company dashboard with a permanent eight-page navigation sidebar. The original dark AI Boardroom remains available, and upgrades preserve its local state.
