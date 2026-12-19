@@ -55,4 +55,15 @@ run('go("title");chooseSlot(3);go("setup");start();stock();depart()');const befo
 
 run('go("title");chooseSlot(3);go("setup");start();stock();depart();closeCinematic()');let exportPayload=null;ctx.window.GameFiles={exportSave:(name,raw)=>{exportPayload={name,raw}},importSave:()=>{}};run('exportSave()');assert.ok(exportPayload.name.endsWith('.json'));assert.equal(JSON.parse(exportPayload.raw).slot,3);run('go("title");chooseSlot(2)');has('requestNativeImport()');const old2=run("localStorage.getItem(key(2))");assert.throws(()=>run('acceptImportedSave('+JSON.stringify(exportPayload.raw)+',3)'));assert.equal(run("localStorage.getItem(key(2))"),old2);assert.equal(run('acceptImportedSave('+JSON.stringify(exportPayload.raw)+',2)'),true);assert.equal(run('S.slot'),2);delete ctx.window.GameFiles;console.log('P05 native save bridge export, import slot protection and round-trip passed.');
 run('go("title");chooseSlot(2)');const beforeInvalidImport=run("localStorage.getItem(key(2))");assert.throws(()=>run('acceptImportedSave("{broken",2)'));assert.equal(run("localStorage.getItem(key(2))"),beforeInvalidImport);run('archives();viewArchive(0)');const archivedSlot=run("localStorage.getItem(key(2))");run('suspendGame();nativeBack()');assert.equal(run("localStorage.getItem(key(2))"),archivedSlot);console.log('P05 malformed import and archive lifecycle preserve live save.');
+// CT-B02 pure catalog and renderer contract (actual DOM continuity tested in Chromium).
+run('go("title");chooseSlot(3);go("setup");start();stock();depart();closeCinematic()');
+const b02State=run('JSON.stringify(S)');
+run('LivingFrontier.registerScene("independence",[{id:"far",src:"assets/frontier/scene_independence_day.webp",box:[0,0,100,100],order:0,zone:"back",mode:"static"},{id:"near",src:"assets/frontier/scene_independence_day.webp",box:[0,80,100,20],order:1,zone:"front",mode:"tile",tile:50,period:4}]);render()');
+has('lfLayered');has('lfTileStrip');has('plane-far');has('plane-near');
+assert.throws(()=>run('LivingFrontier.registerScene("bad",[{id:"x",src:"https://example.com/x.webp",box:[0,0,100,100],order:0,zone:"back",mode:"static"}])'));
+assert.throws(()=>run('LivingFrontier.registerRig("bad",[{id:"x",src:"assets/frontier/wagon_standard.webp",box:[0,0,100,100],order:0,pivot:[101,50],motion:"wheel"}])'));
+run('LivingFrontier.registerRig("wagon_standard",[{id:"body",src:"assets/frontier/wagon_standard.webp",box:[0,0,100,100],order:0,pivot:[50,50],motion:"static"},{id:"wheel",src:"assets/frontier/wagon_standard.webp",box:[10,50,15,25],order:1,pivot:[50,50],motion:"wheel"}]);render()');
+has('part-wheel');has('data-motion="wheel"');has('Wagon actions');assert.equal(run('JSON.stringify(S)'),b02State);
+run('LivingFrontier.unregisterScene("independence");LivingFrontier.unregisterRig("wagon_standard");render()');has('scene_independence_day.webp');assert.ok(!nodes.app.innerHTML.includes('part-wheel'));
+console.log('CT-B02 validated scene/rig contract, fallback and simulation-state invariance passed (test assets only).');
 require('./browser-smoke.cjs');
