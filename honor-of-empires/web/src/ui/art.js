@@ -60,25 +60,32 @@ const WO_RUNTIME_UNIT_ART = Object.freeze({
   longship: 'cards/ships/longship.webp'
 });
 const WO_RUNTIME_BUILDING_ART = Object.freeze({
-  brick_kiln: 'buildings/brick_kiln_illustration.svg',
-  timber_yard: 'buildings/timber_yard_illustration.svg',
-  sawmill: 'buildings/sawmill_illustration.svg',
-  stonemasons_yard: 'buildings/stonemasons_yard_illustration.svg',
-  warehouse: 'buildings/warehouse_illustration.svg',
-  lumber_mill: 'buildings/lumber_mill_illustration.svg',
-  steel_mill: 'buildings/steel_mill_illustration.svg',
-  concrete_plant: 'buildings/concrete_plant_illustration.svg',
-  recruitment_office: 'buildings/recruitment_office_illustration.svg',
-  military_hospital: 'buildings/military_hospital_illustration.svg',
-  reserve_depot: 'buildings/reserve_depot_illustration.svg',
-  bio_vat_barracks: 'buildings/bio_vat_barracks_illustration.svg',
-  fuel_depot: 'buildings/fuel_depot_illustration.svg',
-  synthetic_fuel_plant: 'buildings/synthetic_fuel_plant_illustration.svg',
-  strategic_reserve: 'buildings/strategic_reserve_illustration.svg',
-  breeder_reactor: 'buildings/breeder_reactor_illustration.svg',
-  helium_refinery: 'buildings/helium_refinery_illustration.svg',
-  flood_levees: 'buildings/flood_levees_illustration.svg',
-  emergency_services: 'buildings/emergency_services_illustration.svg',
+  brick_kiln: 'buildings/brick_kiln.webp',
+  timber_yard: 'buildings/timber_yard.webp',
+  sawmill: 'buildings/sawmill.webp',
+  stonemasons_yard: 'buildings/stonemasons_yard.webp',
+  warehouse: 'buildings/warehouse.webp',
+  lumber_mill: 'buildings/lumber_mill.webp',
+  steel_mill: 'buildings/steel_mill.webp',
+  concrete_plant: 'buildings/concrete_plant.webp',
+  recruitment_office: 'buildings/recruitment_office.webp',
+  military_hospital: 'buildings/military_hospital.webp',
+  reserve_depot: 'buildings/reserve_depot.webp',
+  bio_vat_barracks: 'buildings/bio_vat_barracks.webp',
+  fuel_depot: 'buildings/fuel_depot.webp',
+  synthetic_fuel_plant: 'buildings/synthetic_fuel_plant.webp',
+  strategic_reserve: 'buildings/strategic_reserve.webp',
+  breeder_reactor: 'buildings/breeder_reactor.webp',
+  helium_refinery: 'buildings/helium_refinery.webp',
+  flood_levees: 'buildings/flood_levees.webp',
+  emergency_services: 'buildings/emergency_services.webp',
+  armory: 'buildings/armory.webp',
+  war_foundry: 'buildings/war_foundry.webp',
+  proving_grounds: 'buildings/proving_grounds.webp',
+  war_college: 'buildings/war_college.webp',
+  power_grid: 'buildings/power_grid.webp',
+  stock_exchange: 'buildings/stock_exchange.webp',
+  media_network: 'buildings/media_network.webp',
   fortress_walls: 'buildings/wo025_fortress_walls.webp',
   printing_house: 'buildings/wo025_printing_house.webp',
   smithy: 'buildings/wo025_smithy.webp',
@@ -91,16 +98,16 @@ const WO_RUNTIME_BUILDING_ART = Object.freeze({
   farmstead: 'buildings/hoe_ancient_farmstead.webp',
   storehouse: 'buildings/hoe_ancient_storehouse.webp',
   barracks: 'buildings/hoe_ancient_barracks.webp',
-  fishing_huts: 'buildings/fishing_huts_illustration.svg',
+  fishing_huts: 'buildings/fishing_huts.webp',
   harbor: 'buildings/harbor.webp',
-  refinery: 'buildings/refinery_illustration.svg',
-  guild_hall: 'buildings/guild_hall_illustration.svg',
-  fusion_reactor: 'buildings/fusion_reactor_illustration.svg',
-  antimatter_reactor: 'buildings/antimatter_reactor_illustration.svg',
-  quantum_vault: 'buildings/quantum_vault_illustration.svg',
-  research_lab: 'buildings/research_lab_illustration.svg',
-  gene_clinic: 'buildings/gene_clinic_illustration.svg',
-  nanoforge: 'buildings/nanoforge_illustration.svg',
+  refinery: 'buildings/refinery.webp',
+  guild_hall: 'buildings/guild_hall.webp',
+  fusion_reactor: 'buildings/fusion_reactor.webp',
+  antimatter_reactor: 'buildings/antimatter_reactor.webp',
+  quantum_vault: 'buildings/quantum_vault.webp',
+  research_lab: 'buildings/research_lab.webp',
+  gene_clinic: 'buildings/gene_clinic.webp',
+  nanoforge: 'buildings/nanoforge.webp',
   market: 'buildings/hoe_ancient_marketplace.webp',
   shrine: 'buildings/hoe_ancient_shrine.webp',
   temple: 'buildings/hoe_ancient_temple.webp',
@@ -540,24 +547,24 @@ export function buildingCardArt(b) {
   if (/shield|orbital_def/.test(s)) return `${A}buildings/shield_gen.webp`;
   if (/launch|spaceport|orbital/.test(s)) return `${A}buildings/launch_pad.webp`;
   if (/nuclear|reactor|fusion|antimatter/.test(s)) return `${A}buildings/nuclear_plant.webp`;
-  // The original 1.1 files for these seven advanced buildings were flat glyph placeholders.
-  // Route them to finished, subject-matched historical/industrial illustrations already in the library.
-  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid_illustration.svg`;
+  // Batch 3 (Phase 10.2, 2026-12-19): the former flat glyph placeholder illustrations for these
+  // buildings are replaced by painted cards delivered as buildings/{id}.webp.
+  if (/power|grid|electric/.test(s)) return `${A}buildings/power_grid.webp`;
   if (/radar|intel|listen/.test(s)) return `${A}buildings/radar_station.webp`;
   if (/airfield|airport|hangar/.test(s)) return `${A}buildings/airfield.webp`;
   if (/oil|derrick|refinery|pump/.test(s)) return `${A}buildings/oil_derrick.webp`;
   if (/rail|depot|station/.test(s)) return `${A}buildings/rail_depot.webp`;
   if (/hospital|sanit|clinic|sewer/.test(s)) return `${A}buildings/hospital.webp`;
-  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college_illustration.svg`;
+  if (/war_college|military_acad/.test(s)) return `${A}buildings/war_college.webp`;
   if (/embassy|senate|forum|court|palace|chancer|monument|amphitheatr/.test(s)) return `${A}buildings/embassy.webp`;
   if (/universit|academ|observat|lab/.test(s)) return `${A}buildings/university.webp`;
   if (/librar|school|scriptorium|printing/.test(s)) return `${A}buildings/library.webp`;
-  if (/quantum/.test(s)) return `${A}buildings/power_grid_illustration.svg`;
-  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network_illustration.svg`;
-  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange_illustration.svg`;
-  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry_illustration.svg`;
-  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds_illustration.svg`;
-  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory_illustration.svg`;
+  if (/quantum/.test(s)) return `${A}buildings/quantum_vault.webp`;
+  if (/media|broadcast|press/.test(s)) return `${A}buildings/media_network.webp`;
+  if (/stock|exchange/.test(s)) return `${A}buildings/stock_exchange.webp`;
+  if (/war_foundry|arsenal/.test(s)) return `${A}buildings/war_foundry.webp`;
+  if (/proving|training/.test(s)) return `${A}buildings/proving_grounds.webp`;
+  if (/armory|smithy|forge|nanoforge/.test(s)) return `${A}buildings/armory.webp`;
   if (/barracks|garrison/.test(s)) return `${A}buildings/barracks.webp`;
   if (/stud_farm|stable/.test(s)) return `${A}buildings/stud_farm.webp`;
   if (/palisade/.test(s)) return `${A}buildings/palisade.webp`;
