@@ -1,0 +1,69 @@
+name: Honor of Empires Phase 10.2 one-time art intake
+on:
+  push:
+    branches: [integration/hoe-phase102-art-intake]
+    paths: ['.phase102-intake/READY']
+permissions:
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Verify and integrate exact M1 delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=1ef184129bf97c5a446fca3306eeccfb5283ff90
+          DELIVERY=2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5
+          BUNDLE="$RUNNER_TEMP/phase102.bundle"
+          test "$(find .phase102-intake -maxdepth 1 -name 'part*.bin' | wc -l)" -eq 41
+          cat .phase102-intake/part*.bin > "$BUNDLE"
+          echo "f5c1e62fc296a1e9719897c309f06cf9cb1e27e52798fc44cd631921db61e4f5  $BUNDLE" | sha256sum -c
+          git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git bundle verify "$BUNDLE"
+          git fetch "$BUNDLE" refs/heads/delivery:refs/heads/phase102-delivery
+          test "$(git rev-parse phase102-delivery)" = "$DELIVERY"
+          test "$(git rev-parse "$DELIVERY^")" = "$BASE"
+          git diff --name-only "$BASE" "$DELIVERY" > "$RUNNER_TEMP/paths"
+          test "$(wc -l < "$RUNNER_TEMP/paths")" -eq 1277
+          if grep -Ev '^honor-of-empires/web/' "$RUNNER_TEMP/paths" || grep -F 'nat_add_' "$RUNNER_TEMP/paths"; then exit 1; fi
+          test -z "$(git diff --diff-filter=D --name-only "$BASE" "$DELIVERY")"
+          git switch --detach refs/remotes/origin/main
+          git config user.name 'Genesis Entertainment Integration'
+          git config user.email 'genesis-integration@users.noreply.github.com'
+          git cherry-pick --no-commit "$DELIVERY"
+          git diff --cached --name-only | sort > "$RUNNER_TEMP/staged"
+          sort "$RUNNER_TEMP/paths" > "$RUNNER_TEMP/allowed"
+          test -z "$(comm -23 "$RUNNER_TEMP/staged" "$RUNNER_TEMP/allowed")"
+          python3 - <<'PY'
+          import subprocess
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True)
+          expected = dict((p, m.split()[2]) for m,p in (s.split('\t',1) for s in git('ls-tree','-r','2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5').splitlines()))
+          staged = dict((p, m.split()[1]) for m,p in (s.split('\t',1) for s in git('ls-files','--stage').splitlines()))
+          routing = {'honor-of-empires/web/src/ui/art.js', 'honor-of-empires/web/src/ui/phase102_asset_index.js'}
+          paths = git('diff','--name-only','1ef184129bf97c5a446fca3306eeccfb5283ff90','2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5').splitlines()
+          checked = [p for p in paths if p not in routing]
+          assert len(checked)==1275
+          assert all(expected[p]==staged[p] for p in checked)
+          print('Verified 1275 exact asset and credit blobs.')
+          PY
+          git diff --cached --check
+          grep -Fq 'buildings/quantum_vault.webp' honor-of-empires/web/src/ui/art.js
+          grep -Fq 'buildings/power_grid.webp' honor-of-empires/web/src/ui/art.js
+          grep -Fq 'heroes/ancient/military.webp' honor-of-empires/web/src/ui/phase102_asset_index.js
+          cp honor-of-empires/web/src/ui/art.js "$RUNNER_TEMP/art.mjs"
+          cp honor-of-empires/web/src/ui/phase102_asset_index.js "$RUNNER_TEMP/index.mjs"
+          node --check "$RUNNER_TEMP/art.mjs"
+          node --check "$RUNNER_TEMP/index.mjs"
+          if ! git diff --cached --quiet; then
+            git commit -m 'Honor of Empires Phase 10.2: integrate M1 art batches 1-8 and gap-fill'
+          fi
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "VERIFIED MAIN: $(git rev-parse HEAD)"
