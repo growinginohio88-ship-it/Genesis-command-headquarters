@@ -41,6 +41,27 @@ def prewarm(store,cache_dir,passes,wait):
         done+=new; print(f"pass {p+1}: {new} new photos cached ({done} total this run)",flush=True)
         if p<passes-1: time.sleep(wait)
 
+def herbarium_rows(store,per_species,taken):
+    """Cleared herbarium specimen photos (CC0 / CC BY), TRAIN ONLY: calibration and test stay field photos,
+    so measured accuracy is accuracy on real-world photos. Deterministic pick: first N by sha256 per species."""
+    dec=tg.latest_decisions(store); by=collections.defaultdict(list); seen=set(taken)
+    for man in sorted(store.glob("runs/*/*/stage3/herbarium_manifest.csv")):
+        src=man.parent.parent; orig={p.stem:p for p in (src/"originals").glob("*")} if (src/"originals").exists() else {}
+        for r in csv.DictReader(man.open(encoding="utf-8",newline="")):
+            sha=r["sha256"]
+            if sha in seen or sha not in orig or dec.get(sha) in tg.REJECT: continue
+            seen.add(sha); r["file"]=str(orig[sha]); r["split"]="train"; r["approved"]=False; r["herbarium"]=True
+            by[r["scientific_name"]].append(r)
+    out=[]
+    for sp,rs in by.items():
+        keep=[]; hs=[]
+        for r in sorted(rs,key=lambda r:r["sha256"]):
+            h=int(r["dhash"],16)
+            if any(bin(h^k).count("1")<=6 for k in hs): continue
+            hs.append(h); keep.append(r)
+            if len(keep)>=per_species: break
+        out+=keep
+    return out
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--store",type=Path,required=True); p.add_argument("--out",type=Path,required=True)
@@ -57,6 +78,7 @@ def main():
     p.add_argument("--label-smoothing",type=float,default=0.0); p.add_argument("--mixup",type=float,default=0.0,help="mixup Beta alpha; 0 = off")
     p.add_argument("--flag-suspects",action="store_true",help="write suspected_mislabels.csv for reviewers")
     p.add_argument("--array-dir",type=Path,help="scratch folder for the on-disk photo arrays (default: inside --input-cache)")
+    p.add_argument("--herbarium-per-species",type=int,default=0,help="add up to N cleared herbarium photos per species, TRAIN split only")
     p.add_argument("--freeze-list",type=Path,help="photo list (sha256 per line): written if missing, else training uses exactly these photos")
     a=p.parse_args(); tg.SIZE=a.size
     if a.prewarm:
@@ -71,6 +93,7 @@ def main():
         if a.freeze_list.exists():
             keep=set(a.freeze_list.read_text().split()); rows=[r for r in rows if r["sha256"] in keep]
         else: a.freeze_list.write_text("\n".join(r["sha256"] for r in rows)+"\n")
+    if a.herbarium_per_species: rows+=herbarium_rows(a.store,a.herbarium_per_species,{r["sha256"] for r in rows}); stats["herbarium_train_photos"]=sum(1 for r in rows if r.get("herbarium"))
     print(f"{len(rows)} photos; {dict(stats)}",flush=True)
     n_train=collections.Counter(r["scientific_name"] for r in rows if r["split"]=="train")
     classes=sorted(s for s,n in n_train.items() if n>=a.min_train); excluded={s:n for s,n in n_train.items() if n<a.min_train}
