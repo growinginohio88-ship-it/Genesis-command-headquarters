@@ -62,6 +62,8 @@ data class ModelManifest(
     /** Optional independent organism gate. Required for any non-synthetic deployment. */
     val gate: OrganismGateManifest? = null,
     val cropFraction: Float = 1f,
+    /** Optional second species model over the same label map; thresholds then apply to combined scores. */
+    val support: SupportModelManifest? = null,
 ) {
     companion object {
         /** Parses `model.properties`. Throws [IllegalArgumentException] with the first problem found. */
@@ -102,6 +104,7 @@ data class ModelManifest(
                 synthetic = s("synthetic").toBooleanStrict(),
                 gate = OrganismGateManifest.parseOptional(p),
                 cropFraction = p.getProperty("input.cropFraction", "1.0").toFloat(),
+                support = SupportModelManifest.parseOptional(p),
             )
             require(sha.matches(manifest.modelSha256)) { "model.sha256 must be 64 lowercase hex chars" }
             require(sha.matches(manifest.labelMapSha256)) { "labels.sha256 must be 64 lowercase hex chars" }
@@ -160,6 +163,7 @@ class LoadedModel(
     val labelMap: LabelMap,
     val runtime: InferenceRuntime,
     val gate: OrganismGate? = null,
+    val support: LoadedSupportModel? = null,
 ) {
     val info: ModelInfo
         get() = ModelInfo(manifest.modelId, manifest.modelVersion, labelMap.version, runtime.runtimeName, manifest.synthetic)
@@ -237,7 +241,14 @@ object ModelLoader {
                 "model outputs ${runtime.outputSize} scores but label map has ${labelMap.size} entries",
             )
         }
-        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime, gate))
+        val support = try {
+            manifest.support?.let { SupportModelLoader.load(it, source, runtimeFactory, manifest, labelMap.size) }
+        } catch (e: Exception) {
+            runtime.close()
+            gate?.close()
+            return ModelLoadResult.Unavailable(UnavailableReason.RUNTIME_INCOMPATIBLE, e.message ?: "Support model unavailable")
+        }
+        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime, gate, support))
     }
 
     fun sha256Hex(bytes: ByteArray): String =

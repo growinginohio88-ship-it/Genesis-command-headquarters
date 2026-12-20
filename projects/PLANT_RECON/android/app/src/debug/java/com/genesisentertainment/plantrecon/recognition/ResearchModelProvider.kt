@@ -47,7 +47,10 @@ object ResearchModelProvider {
             val gate = OrganismGateLoader.load(manifest.gate!!, source, LiteRtRuntime.FACTORY, manifest)
             val runtime = try { LiteRtRuntime.FACTORY.create(manifest, model) } catch (e: Exception) { gate.close(); throw e }
             if (runtime.outputSize != labels.size) { runtime.close(); gate.close(); error("output size") }
-            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate)), taxonomy, taxonomy))
+            // Optional close-up support model: same label map, checked the same way as in ModelLoader.
+            val support = try { manifest.support?.let { SupportModelLoader.load(it, source, LiteRtRuntime.FACTORY, manifest, labels.size) } }
+                catch (e: Exception) { runtime.close(); gate.close(); throw e }
+            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support)), taxonomy, taxonomy))
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
 

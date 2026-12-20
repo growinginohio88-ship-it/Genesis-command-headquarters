@@ -312,7 +312,17 @@ class EngineRecognizer private constructor(
             OutputActivation.LOGITS -> Preprocessor.softmax(raw)
         }
         require(probs.all { it.isFinite() && it in 0f..1f } && kotlin.math.abs(probs.sum() - 1f) <= 0.01f) { "Invalid model scores" }
-        return probs
+        // With a support model the thresholds were calibrated on the combined scores, so a failing
+        // support model must not silently fall back to the main model alone: the caller abstains.
+        val support = m.support ?: return probs
+        val sRaw = support.runtime.infer(Preprocessor.toInput(image.image, support.inputManifest))
+        check(sRaw.size == m.labelMap.size) { "support runtime returned ${sRaw.size} scores" }
+        val sProbs = when (support.spec.activation) {
+            OutputActivation.PROBABILITIES -> sRaw
+            OutputActivation.LOGITS -> Preprocessor.softmax(sRaw)
+        }
+        require(SupportFusion.isValid(sProbs)) { "Invalid support model scores" }
+        return SupportFusion.combine(probs, sProbs, support.spec.weight)
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {

@@ -16,9 +16,14 @@ from pathlib import Path
 import numpy as np
 import train_genesis_engine as tg
 
+def cache_name(sha):
+    """Cached input file name; size and crop are part of the name so different views never mix."""
+    base=f"{sha}.npy" if tg.SIZE==224 else f"{sha}_{tg.SIZE}.npy"
+    return base if abs(tg.CROP-0.875)<1e-9 else base[:-4]+f"_c{round(tg.CROP*1000)}.npy"
+
 def app_input_u8(file,sha,cache_dir=None):
     """The app's SIZExSIZE input for one photo as uint8, cached per size in cache_dir."""
-    name=f"{sha}.npy" if tg.SIZE==224 else f"{sha}_{tg.SIZE}.npy"
+    name=cache_name(sha)
     c=Path(cache_dir)/name if cache_dir else None
     if c and c.exists():
         try: return np.load(c)
@@ -34,7 +39,7 @@ def prewarm(store,cache_dir,passes,wait):
     for p in range(passes):
         new=0
         for f in store.glob("runs/*/*/originals/*"):
-            name=f"{f.stem}.npy" if tg.SIZE==224 else f"{f.stem}_{tg.SIZE}.npy"
+            name=cache_name(f.stem)
             if "/herbarium/" in f.as_posix() or (Path(cache_dir)/name).exists(): continue
             try: app_input_u8(f,f.stem,cache_dir); new+=1
             except Exception: pass
@@ -81,8 +86,12 @@ def main():
     p.add_argument("--herbarium-per-species",type=int,default=0,help="add up to N cleared herbarium photos per species, TRAIN split only")
     p.add_argument("--low-res",type=int,default=0,help="train early epochs at this smaller size (faster); last epochs and all scoring at --size")
     p.add_argument("--low-res-epochs",type=int,default=0,help="fine-tune epochs run at --low-res (head epochs always do when --low-res is set)")
+    p.add_argument("--crop",type=float,default=0.875,help="centre crop fraction (app input.cropFraction); smaller = close-up view")
+    p.add_argument("--classes-from",type=Path,help="model folder whose labels.txt fixes the species list and order (support models must match the main model)")
+    p.add_argument("--focus-species",type=Path,help="text file, one species per line: easily-confused species given extra weight")
+    p.add_argument("--focus-weight",type=float,default=2.0,help="class-weight multiplier for --focus-species")
     p.add_argument("--freeze-list",type=Path,help="photo list (sha256 per line): written if missing, else training uses exactly these photos")
-    a=p.parse_args(); tg.SIZE=a.size
+    a=p.parse_args(); tg.SIZE=a.size; tg.CROP=a.crop
     if a.prewarm:
         if not a.input_cache: p.error("--prewarm needs --input-cache")
         return prewarm(a.store,a.input_cache,a.prewarm,120)
@@ -99,6 +108,11 @@ def main():
     print(f"{len(rows)} photos; {dict(stats)}",flush=True)
     n_train=collections.Counter(r["scientific_name"] for r in rows if r["split"]=="train")
     classes=sorted(s for s,n in n_train.items() if n>=a.min_train); excluded={s:n for s,n in n_train.items() if n<a.min_train}
+    if a.classes_from:   # identical label map to the main model, same order, or refuse
+        classes=[l.split("\t")[1] for l in (a.classes_from/"labels.txt").read_text(encoding="utf8").splitlines() if l.strip() and not l.startswith("#")]
+        missing=[s for s in classes if n_train.get(s,0)==0]
+        if missing: raise SystemExit(f"--classes-from: no training photos for {missing[:5]}")
+        excluded={s:n for s,n in n_train.items() if s not in set(classes)}
     rows=[r for r in rows if r["scientific_name"] in set(classes)]; idx={s:i for i,s in enumerate(classes)}
     print(f"{len(classes)} species; {len(excluded)} below {a.min_train} training photos",flush=True)
     if len(classes)<2: raise SystemExit("Not enough species to train")
@@ -122,6 +136,10 @@ def main():
     if len(Xca)==0 or len(Xte)==0: raise SystemExit("Calibration and test partitions must not be empty")
 
     n=len(classes); cnt=np.bincount(Ytr,minlength=n); cw={i:float(len(Ytr)/(n*max(c,1))) for i,c in enumerate(cnt)}
+    if a.focus_species:
+        focus={l.strip() for l in a.focus_species.read_text(encoding="utf8").splitlines() if l.strip()}
+        for s in focus & set(classes): cw[idx[s]]*=a.focus_weight
+        print(f"focus weight x{a.focus_weight} on {len(focus & set(classes))} species",flush=True)
     def aug(x,y,out=None):
         out=out or tg.SIZE; x=tf.cast(x,tf.float32)
         x=tf.image.random_flip_left_right(x)
