@@ -49,6 +49,8 @@ def degrade(a,kind,rng):
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--store",type=Path,required=True); p.add_argument("--gate-data",type=Path,required=True); p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--backbone",choices=["mnv3small","mnv3large"],default="mnv3small",
+                   help="MobileNetV3 only: the species model uses EfficientNetV2, so the gate stays an independent network")
     p.add_argument("--plant-cap",type=int,default=3000); p.add_argument("--plant-precision",type=float,default=0.98)
     a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=False); rng=random.Random(7)
     plants,_=tg.collect(a.store,"research")
@@ -63,8 +65,9 @@ def main():
     for r in rows: r["split"]=tg.split_of(r["group"] if r["label"]!=2 else "gate",r["author"])
     print("source photos per class:",dict(collections.Counter(CLASSES[r["label"]] for r in rows)),flush=True)
     import tensorflow as tf
-    bb=tf.keras.applications.MobileNetV3Small(input_shape=(SIZE,SIZE,3),include_top=False,pooling="avg",weights="imagenet",include_preprocessing=True)
-    cp=a.store/"cache"/"gate_emb_mnv3small_224_c1.npz"; cp.parent.mkdir(exist_ok=True)
+    GB={"mnv3small":"MobileNetV3Small","mnv3large":"MobileNetV3Large"}
+    bb=getattr(tf.keras.applications,GB[a.backbone])(input_shape=(SIZE,SIZE,3),include_top=False,pooling="avg",weights="imagenet",include_preprocessing=True)
+    cp=a.store/"cache"/f"gate_emb_{a.backbone}_224_c1.npz"; cp.parent.mkdir(exist_ok=True)
     cache=dict(np.load(cp)) if cp.exists() else {}
     kinds=["blur","dark","bright","noise","zoom"]; X={s:[] for s in ("train","calibration","test")}; Y={s:[] for s in X}
     batch=[]; meta=[]
@@ -123,7 +126,7 @@ def main():
     conf=[[int(((Yt==i)&(dt==j)).sum()) for j in range(4)] for i in range(4)]
     called=dt==0
     res={"created_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"research_only":True,"shipping_allowed":False,
-         "backbone":"Keras MobileNetV3Small ImageNet-1k (Apache-2.0), frozen; independent of species model","classes":CLASSES,
+         "backbone":f"Keras {GB[a.backbone]} ImageNet-1k (Apache-2.0), frozen; independent of species model","classes":CLASSES,
          "head":{"C":C,"temperature":T},"thresholds":{"minimum":mn,"margin":mg,"calibration_plant_recall":choice[2],"calibration_plant_precision":choice[3]},
          "test":{"confusion_rows_true_cols_decided":conf,"plant_precision":float((Yt[called]==0).mean()) if called.any() else None,
                  "plant_recall":float((dt[Yt==0]==0).mean()) if (Yt==0).any() else None,
