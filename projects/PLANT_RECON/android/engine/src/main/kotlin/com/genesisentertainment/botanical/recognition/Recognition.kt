@@ -1,4 +1,4 @@
-package com.genesisentertainment.botanical.recognition
+﻿package com.genesisentertainment.botanical.recognition
 
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
@@ -235,12 +235,16 @@ class EngineRecognizer private constructor(
             if (bundle.context.habitat != null || bundle.context.month != null) add("Habitat/season context is recorded but not used for scoring in this prototype.")
         }
         val m = model ?: return ScanReport(ScanMode.DEEP, unavailable!!, reports, null, null, unused)
-        val usable = bundle.images.zip(reports).filter { it.second.usable }.map { it.first }
+        val usableAll = bundle.images.zip(reports).filter { it.second.usable }.map { it.first }
+        // Repeats of the same shot are not independent evidence: count each distinct photo once.
+        val distinct = DeepFusion.distinctIndices(usableAll.map { it.image })
+        val usable = distinct.map { usableAll[it] }
+        val repeats = usableAll.size - usable.size
         val min = m.manifest.thresholds.deepScanMinImages
         if (usable.size < min) {
             return ScanReport(
                 ScanMode.DEEP,
-                RecognitionOutcome.DeepScanUnavailable("Deep Scan needs at least $min usable photos; ${usable.size} passed the quality check."),
+                RecognitionOutcome.DeepScanUnavailable("Deep Scan needs at least $min different, clear photos; ${usable.size} counted" + (if (repeats > 0) " ($repeats repeated photo${if (repeats == 1) "" else "s"} ignored)." else ".")),
                 reports, m.info, null, unused,
             )
         }
