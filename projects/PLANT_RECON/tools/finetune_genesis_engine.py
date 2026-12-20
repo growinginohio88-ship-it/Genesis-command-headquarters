@@ -56,6 +56,7 @@ def main():
     p.add_argument("--size",type=int,default=224,help="app input size (written to input.width/height)")
     p.add_argument("--label-smoothing",type=float,default=0.0); p.add_argument("--mixup",type=float,default=0.0,help="mixup Beta alpha; 0 = off")
     p.add_argument("--flag-suspects",action="store_true",help="write suspected_mislabels.csv for reviewers")
+    p.add_argument("--array-dir",type=Path,help="scratch folder for the on-disk photo arrays (default: inside --input-cache)")
     p.add_argument("--freeze-list",type=Path,help="photo list (sha256 per line): written if missing, else training uses exactly these photos")
     a=p.parse_args(); tg.SIZE=a.size
     if a.prewarm:
@@ -77,14 +78,20 @@ def main():
     print(f"{len(classes)} species; {len(excluded)} below {a.min_train} training photos",flush=True)
     if len(classes)<2: raise SystemExit("Not enough species to train")
 
-    # decode once, keep app-preprocessed 224x224 inputs as uint8 (0..255, exactly what the app feeds)
-    data={s:([],[],[]) for s in ("train","calibration","test")}; t=time.time()
-    for i,r in enumerate(rows):
-        try: x=app_input_u8(r["file"],r["sha256"],a.input_cache)
-        except Exception: continue
-        X,Y,R=data[r["split"]]; X.append(x); Y.append(idx[r["scientific_name"]]); R.append(r)
-        if i%500==0: print(f"  decoded {i}/{len(rows)} ({time.time()-t:.0f}s)",flush=True)
-    arr={s:(np.stack(v[0]) if v[0] else np.zeros((0,tg.SIZE,tg.SIZE,3),np.uint8),np.array(v[1],dtype=np.int64),v[2]) for s,v in data.items()}
+    # decode once, keep app-preprocessed SIZExSIZE inputs as uint8 (0..255, exactly what the app feeds).
+    # They live in on-disk arrays (memory-mapped), not in RAM: 27k photos at 288 px are ~7 GB.
+    adir=a.array_dir or (a.input_cache or a.out)/f"_arrays_{a.out.name}"; adir.mkdir(parents=True,exist_ok=True)
+    arr={}; t=time.time(); done=0
+    for s in ("train","calibration","test"):
+        rs=[r for r in rows if r["split"]==s]
+        mm=np.lib.format.open_memmap(adir/f"{s}_{tg.SIZE}.npy",mode="w+",dtype=np.uint8,shape=(max(len(rs),1),tg.SIZE,tg.SIZE,3))
+        Y,R,k=[],[],0
+        for r in rs:
+            try: x=app_input_u8(r["file"],r["sha256"],a.input_cache)
+            except Exception: continue
+            mm[k]=x; k+=1; Y.append(idx[r["scientific_name"]]); R.append(r); done+=1
+            if done%500==0: print(f"  decoded {done}/{len(rows)} ({time.time()-t:.0f}s)",flush=True)
+        mm.flush(); arr[s]=(mm[:k],np.array(Y,dtype=np.int64),R)
     Xtr,Ytr,_=arr["train"]; Xca,Yca,_=arr["calibration"]; Xte,Yte,rte=arr["test"]
     print(f"train {len(Xtr)}, calibration {len(Xca)}, test {len(Xte)}",flush=True)
     if len(Xca)==0 or len(Xte)==0: raise SystemExit("Calibration and test partitions must not be empty")
@@ -102,11 +109,18 @@ def main():
         g1=tf.random.gamma([],a.mixup); g2=tf.random.gamma([],a.mixup); lam=g1/(g1+g2)
         j=tf.random.shuffle(tf.range(tf.shape(x)[0]))
         return lam*x+(1-lam)*tf.gather(x,j),lam*y+(1-lam)*tf.gather(y,j)
-    tr=(tf.data.Dataset.from_tensor_slices((Xtr,Ytr)).shuffle(len(Xtr),seed=7,reshuffle_each_iteration=True)
+    # shuffle photo indices (not photos), read each chunk from the on-disk array
+    Ytf=tf.constant(Ytr); S=tg.SIZE
+    def load(i):
+        x=tf.numpy_function(lambda j:np.ascontiguousarray(Xtr[np.sort(j)]),[i],tf.uint8)
+        x.set_shape([None,S,S,3]); return x,tf.gather(Ytf,tf.sort(i))
+    tr=(tf.data.Dataset.range(len(Xtr)).shuffle(len(Xtr),seed=7,reshuffle_each_iteration=True).batch(64)
+        .map(load,num_parallel_calls=2).unbatch().shuffle(256,seed=7)
         .map(aug,num_parallel_calls=tf.data.AUTOTUNE).batch(a.batch))
     if a.mixup>0: tr=tr.map(mix,num_parallel_calls=tf.data.AUTOTUNE)
     tr=tr.prefetch(2)
-    ev=lambda X:tf.data.Dataset.from_tensor_slices(X).map(lambda x:tf.cast(x,tf.float32)).batch(64)
+    ev=lambda X:tf.data.Dataset.from_generator(lambda:(X[i:i+64].astype(np.float32) for i in range(0,len(X),64)),
+                                                output_signature=tf.TensorSpec((None,S,S,3),tf.float32))
 
     bb=tg.backbone(a.backbone); bb.trainable=False
     inp=tf.keras.Input((tg.SIZE,tg.SIZE,3)); f=bb(inp,training=False)
@@ -195,5 +209,6 @@ def main():
                 if pl<0.02 and Ptr[i,j]>=0.9 and j!=Ytr[i]:
                     w.writerow([r["photo_id"],r["sha256"],r["file"],classes[Ytr[i]],f"{pl:.3f}",classes[j],f"{Ptr[i,j]:.3f}"]); k+=1
         print(f"{k} suspected mislabels written for review",flush=True)
+    print(f"scratch arrays left in {adir} (delete after the process exits; Windows keeps mapped files locked)",flush=True)
 
 if __name__=="__main__": main()
