@@ -105,6 +105,17 @@ const ZGEO = SEA_ZONES.map(z => { const n = z.d.match(/-?\d+(?:\.\d+)?/g).map(Nu
 const isFleetA = (a) => { const active = Object.entries(a.units || {}).filter(([, n]) => n > 0); return active.length > 0 && active.every(([u]) => UNIT_BY_ID[u]?.naval); };
 
 const SEA = '#16304a', SEA_DEEP = '#0f2438', UNOWNED = '#8f8a7c', DARK = '#39414e';
+const ERA_MAP = {
+  ancient: { sea0: '#1a4a58', sea1: '#123844', wash: '#d4924a', land: '#e2c08a' },
+  bronze: { sea0: '#164858', sea1: '#0e3440', wash: '#c4b46a', land: '#d4c898' },
+  iron: { sea0: '#16344c', sea1: '#10283c', wash: '#c4a46a', land: '#d8c49a' },
+  medieval: { sea0: '#123844', sea1: '#0c2830', wash: '#7a9a62', land: '#c5c8a0' },
+  renaissance: { sea0: '#1a3458', sea1: '#122844', wash: '#c9a0ae', land: '#d8c4b8' },
+  industrial: { sea0: '#1a3038', sea1: '#12242c', wash: '#9aa894', land: '#b7beb0' },
+  world_wars: { sea0: '#1a3038', sea1: '#12242c', wash: '#9aa894', land: '#b7beb0' },
+  modern: { sea0: '#0e2434', sea1: '#0a1a28', wash: '#7ea0b4', land: '#8aa0a4' },
+  future: { sea0: '#050d14', sea1: '#02070c', wash: '#5d6c70', land: '#46544e' },
+};
 // terrain-mode tile colours when zoomed out (the painted terrain takes over as you zoom in)
 const TERRAIN_COL = { plains: '#9aae5c', woodland: '#4a7438', jungle: '#1f6b5a', mountains: '#8f877a', desert: '#d8bf82', arctic: '#e6edf2' };
 const PERSPECTIVE = 1400, MAX_TILT = 28, RISE = 2.4;
@@ -591,15 +602,16 @@ export class MapView {
   fillFor(g, tz) {
     const st = this.state; const t = this.knownTerritory(g.id);
     const terrainC = TERRAIN_COL[g.terrain];
-    if(this.campaignPreview){const p=this.campaignPreview,c=p.civs[p.owners.get(g.id)];return c?(c.previewColor||hsl(c.color)):UNOWNED;}
+    const eraLand = (ERA_MAP[this.era()] || ERA_MAP.iron).land || UNOWNED;
+    if(this.campaignPreview){const p=this.campaignPreview,c=p.civs[p.owners.get(g.id)];return c?(c.previewColor||hsl(c.color)):eraLand;}
     if (this.dimOthers && this.highlight && !this.highlight.has(g.id)) return DARK;
-    if (!st || !t) return this.intel && !this.isExplored(g.id) ? DARK : UNOWNED;
+    if (!st || !t) return this.intel && !this.isExplored(g.id) ? DARK : eraLand;
     const civ = t.owner ? st.civilizations[t.owner] : null;
     switch (this.mode) {
       case 'terrain': return terrainC;
       case 'population': { const v = Math.min(1, Math.log10(1 + t.pop) / 2.2); return `hsl(${40 - v * 40},${40 + v * 45}%,${80 - v * 45}%)`; }
-      case 'culture': { if (!t.owner) return UNOWNED; const h = (hashStr(t.cultureId) % 360); return `hsl(${h},45%,${(t.integration ?? 100) < 100 ? 40 : 58}%)`; }
-      case 'military': { if (!this.isVisible(g.id)) return '#5c5a55'; if (!t.owner) return UNOWNED; const c = st.cities[g.id]; const w = (c?.walls || 0); const gar = Object.values(c?.garrison || {}).reduce((a, b) => a + b, 0); const v = Math.min(1, (w * 3 + gar) / 12); return `hsl(${civ.isPlayer ? 214 : 0},${30 + v * 50}%,${70 - v * 35}%)`; }
+      case 'culture': { if (!t.owner) return eraLand; const h = (hashStr(t.cultureId) % 360); return `hsl(${h},45%,${(t.integration ?? 100) < 100 ? 40 : 58}%)`; }
+      case 'military': { if (!this.isVisible(g.id)) return '#5c5a55'; if (!t.owner) return eraLand; const c = st.cities[g.id]; const w = (c?.walls || 0); const gar = Object.values(c?.garrison || {}).reduce((a, b) => a + b, 0); const v = Math.min(1, (w * 3 + gar) / 12); return `hsl(${civ.isPlayer ? 214 : 0},${30 + v * 50}%,${70 - v * 35}%)`; }
       case 'supply': {
         if (!civ) return '#706e62';
         if (civ.isPlayer) return '#315f72';
@@ -607,15 +619,15 @@ export class MapView {
         return r?.status==='alliance'?'#547e69':r?.status==='war'?'#80514d':'#716b63';
       }
       case 'trade': {
-        if (!civ) return UNOWNED;
+        if (!civ) return eraLand;
         if (civ.isPlayer) return '#3d6fb8';
         const r = st.diplomacy[[st.playerCivilizationId, t.owner].sort().join('|')];
-        return r?.trade ? '#c9a54a' : mix(UNOWNED, hsl(civ.color), 0.25);
+        return r?.trade ? '#c9a54a' : mix(eraLand, hsl(civ.color), 0.25);
       }
-      case 'faith': { const f = FAITH_BY_ID[t.faith]; if (!f) return mix(UNOWNED, terrainC, 0.3); const off = civ?.faith && civ.faith !== t.faith; return f.grey ? `hsl(0,0%,${off ? 42 : 62}%)` : `hsl(${f.hue},${f.folk ? 28 : 50}%,${(f.folk ? 50 : 55) - (off ? 17 : 0)}%)`; }
+      case 'faith': { const f = FAITH_BY_ID[t.faith]; if (!f) return mix(eraLand, terrainC, 0.3); const off = civ?.faith && civ.faith !== t.faith; return f.grey ? `hsl(0,0%,${off ? 42 : 62}%)` : `hsl(${f.hue},${f.folk ? 28 : 50}%,${(f.folk ? 50 : 55) - (off ? 17 : 0)}%)`; }
       case 'resources': return { plains: '#c9b45a', woodland: '#3f7d3a', jungle: '#1f6b5a', mountains: '#8a8a95', desert: '#e0c27a', arctic: '#dfe9ee' }[g.terrain];
       default: {
-        if (!civ) return mix(UNOWNED, terrainC, tz * 0.8);
+        if (!civ) return mix(eraLand, terrainC, tz * 0.8);
         if (this.accessibleColors) {
           const rel = st.diplomacy?.[[st.playerCivilizationId,t.owner].sort().join('|')];
           if(civ.isPlayer) return '#0072B2';
@@ -656,9 +668,11 @@ export class MapView {
     const rise = RISE * (tilt / MAX_TILT);   // mountains stand up as the view tilts
     const glView = (pass, detail) => T.render(pass, gw, gh, -tx / s, -ty / s, 1 / (s * gr), detail, rise);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const eraMap = ERA_MAP[this.era()] || ERA_MAP.iron;
     const sea = gl && glView(PASS.SEA, td);
     if (sea) ctx.drawImage(sea, 0, 0, CW * dpr, CH * dpr);
-    else { const grd = ctx.createLinearGradient(0, 0, 0, CH * dpr); grd.addColorStop(0, SEA_DEEP); grd.addColorStop(1, SEA); ctx.fillStyle = grd; ctx.fillRect(0, 0, CW * dpr, CH * dpr); }
+    else { const grd = ctx.createLinearGradient(0, 0, 0, CH * dpr); grd.addColorStop(0, eraMap.sea0); grd.addColorStop(1, eraMap.sea1); ctx.fillStyle = grd; ctx.fillRect(0, 0, CW * dpr, CH * dpr); }
+    if (sea) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.58; ctx.fillStyle = eraMap.sea1; ctx.fillRect(0, 0, CW * dpr, CH * dpr); ctx.restore(); }
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty);
     // Sea-zone overlays repeat at the horizontal world seam.
     for (const off of wrapOffsets) {
@@ -774,6 +788,18 @@ export class MapView {
     this.drawArrows(ctx);
     if (this.cam.z >= Math.max(CITY_MODEL_ZOOM,LOD.WORK_ICONS)) this.drawImprovements(ctx, vis, s);
     if(this.cam.z>=CITY_MODEL_ZOOM)this.drawLandmarks(ctx, vis, s);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = this.era() === 'future' ? 0.78 : 0.62; ctx.fillStyle = eraMap.wash; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height); ctx.restore();
+    if (this.era() === 'future') {
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.34; ctx.fillStyle = '#5c6a6e'; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height); ctx.restore();
+    }
+    if (this.era() === 'future') {
+      const step = Math.max(22, Math.round(26 * dpr));
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.strokeStyle = 'rgba(186, 198, 204, 0.11)'; ctx.lineWidth = 1;
+      for (let x = 0.5; x < this.canvas.width; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.canvas.height); ctx.stroke(); }
+      for (let y = 0.5; y < this.canvas.height; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.canvas.width, y); ctx.stroke(); }
+      ctx.restore();
     }
     this.drawLabels(ctx, vis, s);
     if(!politicalOverview){

@@ -489,3 +489,55 @@ html #game.imperial-prototype .modal .card.engagement-modal .eng-side-head b{ove
 @media(max-width:450px){
  html #game.imperial-prototype .modal .card.engagement-modal .eng-phase-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
+
+/* Portrait keeps gold, manpower, and influence visible, with common and advanced resources in dropdowns. */
+html #game.imperial-prototype:not(.res-landscape) .hud-top #res{
+ display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:space-between;gap:3px;
+}
+html #game.imperial-prototype:not(.res-landscape) .hud-top #res>.phase7-res-chip,
+html #game.imperial-prototype:not(.res-landscape) .hud-top #res>.phase7-res-group{
+ flex:1 1 0;min-width:0;
+}
+html #game.imperial-prototype:not(.res-landscape) .phase7-res-group .phase7-res-chip{
+ flex:1 1 auto;min-width:0;padding:2px 3px;
+}
+html #game.imperial-prototype:not(.res-landscape) .hud-top #res .phase7-res-chip{
+ flex-direction:column;gap:0;padding:2px 2px;
+}
+html #game.imperial-prototype:not(.res-landscape) .hud-top #res .phase7-res-chip small{
+ display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;max-width:100%;
+}
+html #game.imperial-prototype .phase7-res-menu{background:#f4ead4;border-color:#c4a15a;color:#2c2116}
+html #game.imperial-prototype .phase7-res-menu button{color:#2c2116;font:700 13px/1.2 "HOE Serif",Georgia,serif}
+html #game.imperial-prototype .hud-top .date{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:8px;row-gap:1px}
+html #game.imperial-prototype .hud-top .date>span{white-space:nowrap;overflow:hidden;text-overflow:clip;line-height:1.15}
+html #game.imperial-prototype .hud-top .date .date-era{flex-basis:100%;font-size:11px}
+html #game.imperial-prototype .hud-top .date .date-turn{font-size:11px;opacity:.92;font-weight:600}
+
+/* Landscape lines every resource up between gold and manpower. */
+html #game.imperial-prototype.res-landscape .hud-top .resbar{overflow-x:auto}
+html #game.imperial-prototype.res-landscape .hud-top #res{
+ display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:4px;
+ width:max-content;min-width:100%;
+}
+html #game.imperial-prototype.res-landscape .hud-top #res>.phase7-res-chip{
+ flex:0 0 auto;width:auto;min-width:62px;padding:2px 7px;
+}
+html #game.imperial-prototype.res-landscape .hud-top #res>.phase7-res-chip small{white-space:nowrap}
+
+/* Short landscape: keep setup choices and the six featured nations on screen. */
+@media (orientation: landscape) and (max-height: 620px){
+ #panel-new{max-height:96dvh;padding:6px 10px 8px}
+ #panel-new h2{padding:5px 8px;font-size:1.05rem}
+ #panel-new .steps{margin:3px 0 5px}
+ #panel-new .lede{display:none}
+ #panel-new #stage-setup .setup-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #panel-new #stage-setup .setup-wide:has(#era-slider){grid-column:auto}
+ #panel-new #stage-setup #trait-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #panel-new #stage-setup .setup-block{padding:4px 7px}
+ #panel-new #stage-setup .backrow,#panel-new #stage-people .backrow{position:sticky;bottom:0}
+ #panel-new #stage-people .phase7-nation-layout{grid-template-columns:minmax(210px,42%) minmax(0,1fr);gap:6px}
+ #panel-new #stage-people #people-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ #panel-new #stage-people .nation-crest{height:32px}
+ #panel-new #stage-people #people-grid .people{padding:2px}
+}

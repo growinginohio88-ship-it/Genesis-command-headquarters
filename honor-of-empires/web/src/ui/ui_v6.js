@@ -19,7 +19,8 @@ function preloadEraFont(root) {
   const era = root.dataset?.era;
   if (!era || era === loadedEra || !ERA_FONT[era]) return;
   loadedEra = era;
-  globalThis.document?.fonts?.load?.(`700 24px "${ERA_FONT[era]}"`).catch(() => {});
+  const loaded = globalThis.document?.fonts?.load?.(`700 24px "${ERA_FONT[era]}"`);
+  loaded?.catch?.(() => {});
 }
 
 function bronzeTitle(root) {
@@ -44,6 +45,7 @@ function longLists(root) {
   if (!body) return;
   for (const box of body.querySelectorAll(':scope > div, :scope > section, :scope > .phase102-page > div')) {
     if (box.classList.contains('v6-cols') || box.dataset.v6Cols === 'no') continue;
+    if (box.querySelector(':scope > .pick, :scope > .phase102-picker, :scope > .ctabs, :scope > .city-banner')) continue;
     const rows = [...box.children].filter(c => c.classList.contains('row') || c.tagName === 'ARTICLE');
     if (rows.length >= LONG_LIST_MIN && rows.length >= box.children.length * 0.6) box.classList.add('v6-cols');
   }
@@ -55,6 +57,7 @@ export function installV6(root) {
   let queued = false;
   const run = () => { queued = false; try { preloadEraFont(root); heroBackdrops(root); bronzeTitle(root); longLists(root); } catch { /* presentation only */ } };
   const schedule = () => { if (!queued) { queued = true; (globalThis.requestAnimationFrame || setTimeout)(run); } };
-  new MutationObserver(schedule).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-era'] });
+  const Observer = globalThis.MutationObserver;
+  if (Observer) new Observer(schedule).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-era'] });
   run();
 }

@@ -174,6 +174,9 @@ html.force-portrait #game .sheet.open{ transform:none; }
 .ch-stats{ display:flex; gap:8px; font-size:12px; } .ch-stats span{ background:rgba(0,0,0,.25); padding:3px 7px; border-radius:6px; opacity:1; }
 .tiles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(78px, 1fr)); gap:6px; margin:4px 0 8px; }
 .tile{ background:linear-gradient(#3a2f22, #2a2219); border:1px solid rgba(201,170,100,.45); border-radius:8px; padding:6px 4px; text-align:center; min-height:64px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+button.tile{ width:100%; color:inherit; font:inherit; cursor:pointer; }
+button.tile.empty{ opacity:.85; }
+button.tile:active{ filter:brightness(1.15); }
 .tile i{ font-style:normal; font-size:20px; line-height:1.1; } .tile b{ font-size:10px; line-height:1.15; color:#eadfc6; font-weight:600; }
 .tile em{ font-style:normal; font-size:9px; color:#8fd27a; } .tile.empty{ border-style:dashed; opacity:.55; background:transparent; } .tile.building{ border-color:#d9b968; box-shadow:inset 0 0 0 1px rgba(217,185,104,.35); } .tile.building em{ color:#d9b968; }
 .qstrip{ display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:6px; }

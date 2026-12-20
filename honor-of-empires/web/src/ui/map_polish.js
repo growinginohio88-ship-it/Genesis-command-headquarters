@@ -13,14 +13,14 @@ export const ERA_ORDER = [
 ];
 
 const ERA_THEMES = {
-  ancient:     { fogBg: 'rgba(206, 186, 148, 0.88)', fogInk: 'rgba(92, 68, 40, 0.16)',  ring: '#d4a24c', enemy: '#c83e32', style: 'classical',  vignette: 'rgba(66, 44, 18, 0.22)' },
-  bronze:      { fogBg: 'rgba(194, 168, 128, 0.88)', fogInk: 'rgba(84, 56, 28, 0.18)',  ring: '#cd8c3c', enemy: '#c83e32', style: 'classical',  vignette: 'rgba(64, 38, 16, 0.24)' },
-  iron:        { fogBg: 'rgba(176, 158, 130, 0.88)', fogInk: 'rgba(64, 48, 36, 0.18)',  ring: '#d8b464', enemy: '#d1342f', style: 'classical',  vignette: 'rgba(46, 30, 22, 0.26)' },
-  medieval:    { fogBg: 'rgba(164, 146, 118, 0.90)', fogInk: 'rgba(54, 40, 26, 0.20)',  ring: '#e2bd5a', enemy: '#cc2b2b', style: 'heraldic',   vignette: 'rgba(34, 24, 16, 0.28)' },
-  renaissance: { fogBg: 'rgba(182, 166, 138, 0.88)', fogInk: 'rgba(58, 48, 34, 0.22)',  ring: '#e5c165', enemy: '#cc2b2b', style: 'compass',    vignette: 'rgba(38, 30, 20, 0.24)' },
+  ancient:     { fogBg: 'rgba(214, 176, 122, 0.88)', fogInk: 'rgba(110, 68, 32, 0.18)',  ring: '#d4a24c', enemy: '#c83e32', style: 'classical',  vignette: 'rgba(92, 52, 18, 0.26)' },
+  bronze:      { fogBg: 'rgba(196, 188, 142, 0.88)', fogInk: 'rgba(48, 84, 78, 0.18)',  ring: '#cd8c3c', enemy: '#c83e32', style: 'classical',  vignette: 'rgba(28, 64, 62, 0.26)' },
+  iron:        { fogBg: 'rgba(186, 164, 124, 0.88)', fogInk: 'rgba(92, 42, 32, 0.18)',  ring: '#d8b464', enemy: '#d1342f', style: 'classical',  vignette: 'rgba(72, 28, 22, 0.28)' },
+  medieval:    { fogBg: 'rgba(156, 166, 132, 0.90)', fogInk: 'rgba(42, 62, 36, 0.20)',  ring: '#e2bd5a', enemy: '#cc2b2b', style: 'heraldic',   vignette: 'rgba(24, 42, 28, 0.30)' },
+  renaissance: { fogBg: 'rgba(196, 168, 158, 0.88)', fogInk: 'rgba(92, 52, 68, 0.20)',  ring: '#e5c165', enemy: '#cc2b2b', style: 'compass',    vignette: 'rgba(62, 32, 48, 0.26)' },
   industrial:  { fogBg: 'rgba(116, 120, 108, 0.88)', fogInk: 'rgba(30, 36, 28, 0.24)',  ring: '#c8b26a', enemy: '#d93829', style: 'tactical',   vignette: 'rgba(18, 22, 18, 0.30)' },
   modern:      { fogBg: 'rgba(26, 34, 42, 0.86)',    fogInk: 'rgba(110, 175, 210, 0.14)', ring: '#4ee0a0', enemy: '#ff4b4b', style: 'nato',     vignette: 'rgba(8, 14, 22, 0.32)' },
-  future:      { fogBg: 'rgba(10, 18, 32, 0.88)',    fogInk: 'rgba(64, 212, 255, 0.16)',  ring: '#3ce6ff', enemy: '#ff385c', style: 'holotable', vignette: 'rgba(4, 10, 24, 0.38)' },
+  future:      { fogBg: 'rgba(8, 12, 16, 0.90)',     fogInk: 'rgba(176, 188, 194, 0.16)', ring: '#d7c08a', enemy: '#e25b4a', style: 'holotable', vignette: 'rgba(2, 6, 10, 0.46)' },
 };
 
 const fogPatternCache = new Map();
