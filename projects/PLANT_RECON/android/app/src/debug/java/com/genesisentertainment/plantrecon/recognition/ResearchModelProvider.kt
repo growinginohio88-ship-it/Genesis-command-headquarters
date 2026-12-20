@@ -21,7 +21,37 @@ object ResearchModelProvider {
     private const val IRIS_SHA = "a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3"
     private const val ROUTER_SHA = "737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4"
 
-    fun create(context: Context, taxonomy: SqliteBotanicalData, info: DatabaseInfo): BotanicalRecognizer? {
+    fun create(context: Context, taxonomy: SqliteBotanicalData, info: DatabaseInfo): BotanicalRecognizer? =
+        genesis(context, taxonomy) ?: iris(context, taxonomy, info)
+
+    /**
+     * Genesis Botanical Engine research preview (assets/research-genesis, debug source set only).
+     * Same checks as the release [ModelLoader] (manifest, checksums, label map version, independent
+     * organism gate, runtime shape) except the two that need human-reviewed data: label taxa flagged
+     * recognition_supported in the encyclopedia, and a non-plant class in the label map (the organism
+     * gate does the non-plant rejection here). Every result is shown only as an unconfirmed comparison.
+     */
+    private fun genesis(context: Context, taxonomy: SqliteBotanicalData): BotanicalRecognizer? {
+        val source = AssetModelSource(context.assets, "research-genesis")
+        val spec = source.read(ModelLoader.MANIFEST_NAME) ?: return null
+        return runCatching {
+            val manifest = ModelManifest.parse(spec.toString(Charsets.UTF_8))
+            require(!manifest.synthetic && manifest.gate != null)
+            val model = requireNotNull(source.read(manifest.modelFile))
+            require(ModelLoader.sha256Hex(model) == manifest.modelSha256) { "model checksum" }
+            val labelBytes = requireNotNull(source.read(manifest.labelMapFile))
+            require(ModelLoader.sha256Hex(labelBytes) == manifest.labelMapSha256) { "label checksum" }
+            val labels = LabelMap.parse(labelBytes.toString(Charsets.UTF_8))
+            require(labels.version == manifest.labelMapVersion)
+            require(labels.entries.all { e -> val t = e.target; t !is LabelTarget.TaxonLabel || taxonomy.taxon(t.taxonId) != null }) { "unknown taxon" }
+            val gate = OrganismGateLoader.load(manifest.gate!!, source, LiteRtRuntime.FACTORY, manifest)
+            val runtime = try { LiteRtRuntime.FACTORY.create(manifest, model) } catch (e: Exception) { gate.close(); throw e }
+            if (runtime.outputSize != labels.size) { runtime.close(); gate.close(); error("output size") }
+            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate)), taxonomy, taxonomy))
+        }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
+    }
+
+    private fun iris(context: Context, taxonomy: SqliteBotanicalData, info: DatabaseInfo): BotanicalRecognizer? {
         if (!info.dataVersion.contains("research-preview")) return null
         val source = AssetModelSource(context.assets, "research")
         val spec = source.read("research.properties") ?: return null

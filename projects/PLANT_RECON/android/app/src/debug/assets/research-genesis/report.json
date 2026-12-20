@@ -1,0 +1,729 @@
+{
+ "mode": "research",
+ "research_only": true,
+ "shipping_allowed": false,
+ "created_utc": "2026-12-20T04:26:09.905254+00:00",
+ "backbone": "Keras EfficientNetV2B0 ImageNet-1k (Apache-2.0), top 60% fine-tuned on licensed photos",
+ "preprocessing": {
+  "size": 288,
+  "crop_fraction": 0.875,
+  "max_side_before_crop": 640,
+  "scaling": "ZERO_TO_255"
+ },
+ "species": 176,
+ "species_below_min_train": 83,
+ "photos": {
+  "train": 19176,
+  "calibration": 4082,
+  "test": 4146
+ },
+ "head": {
+  "type": "fine-tuned network",
+  "temperature": 0.7,
+  "best_calibration_top1": 0.7295443410093092,
+  "history": [
+   {
+    "stage": "head",
+    "epoch": 1,
+    "train_acc": 0.2877555191516876,
+    "cal_acc": 0.39416952474277317,
+    "seconds": 831
+   },
+   {
+    "stage": "head",
+    "epoch": 2,
+    "train_acc": 0.4603149890899658,
+    "cal_acc": 0.4772170504654581,
+    "seconds": 775
+   },
+   {
+    "stage": "finetune",
+    "epoch": 1,
+    "train_acc": 0.5414059162139893,
+    "cal_acc": 0.5715335619794218,
+    "seconds": 1328
+   },
+   {
+    "stage": "finetune",
+    "epoch": 2,
+    "train_acc": 0.6694827079772949,
+    "cal_acc": 0.6413522782949534,
+    "seconds": 1353
+   },
+   {
+    "stage": "finetune",
+    "epoch": 3,
+    "train_acc": 0.7547455430030823,
+    "cal_acc": 0.6957373836354728,
+    "seconds": 1262
+   },
+   {
+    "stage": "finetune",
+    "epoch": 4,
+    "train_acc": 0.8114309310913086,
+    "cal_acc": 0.7243998040176384,
+    "seconds": 1351
+   },
+   {
+    "stage": "finetune",
+    "epoch": 5,
+    "train_acc": 0.8392782807350159,
+    "cal_acc": 0.7295443410093092,
+    "seconds": 2009
+   }
+  ]
+ },
+ "test": {
+  "top1": 0.7175590931017849,
+  "top3": 0.8437047756874095,
+  "abstain_threshold": 0.56,
+  "answered_fraction": 0.6895803183791607,
+  "precision_when_answering": 0.8901713885974116,
+  "per_species": {
+   "Acer macrophyllum": {
+    "correct": 1,
+    "n": 1
+   },
+   "Acer platanoides": {
+    "correct": 20,
+    "n": 35
+   },
+   "Achillea millefolium": {
+    "correct": 84,
+    "n": 150
+   },
+   "Ailanthus altissima": {
+    "correct": 49,
+    "n": 85
+   },
+   "Alliaria petiolata": {
+    "correct": 78,
+    "n": 103
+   },
+   "Ambrosia artemisiifolia": {
+    "correct": 12,
+    "n": 36
+   },
+   "Anaphalis margaritacea": {
+    "correct": 6,
+    "n": 6
+   },
+   "Apocynum androsaemifolium": {
+    "correct": 1,
+    "n": 1
+   },
+   "Aquilegia canadensis": {
+    "correct": 1,
+    "n": 2
+   },
+   "Arbutus menziesii": {
+    "correct": 2,
+    "n": 6
+   },
+   "Arctostaphylos uva-ursi": {
+    "correct": 36,
+    "n": 46
+   },
+   "Argentina anserina": {
+    "correct": 21,
+    "n": 24
+   },
+   "Arisaema triphyllum": {
+    "correct": 1,
+    "n": 1
+   },
+   "Artemisia vulgaris": {
+    "correct": 33,
+    "n": 47
+   },
+   "Asclepias syriaca": {
+    "correct": 4,
+    "n": 8
+   },
+   "Bellis perennis": {
+    "correct": 46,
+    "n": 61
+   },
+   "Berberis thunbergii": {
+    "correct": 20,
+    "n": 31
+   },
+   "Callicarpa americana": {
+    "correct": 1,
+    "n": 1
+   },
+   "Caltha palustris": {
+    "correct": 36,
+    "n": 51
+   },
+   "Capsella bursa-pastoris": {
+    "correct": 39,
+    "n": 73
+   },
+   "Cardamine hirsuta": {
+    "correct": 78,
+    "n": 133
+   },
+   "Carnegiea gigantea": {
+    "correct": 3,
+    "n": 5
+   },
+   "Celastrus orbiculatus": {
+    "correct": 0,
+    "n": 1
+   },
+   "Chamaenerion angustifolium": {
+    "correct": 22,
+    "n": 32
+   },
+   "Chelidonium majus": {
+    "correct": 34,
+    "n": 44
+   },
+   "Chimaphila umbellata": {
+    "correct": 41,
+    "n": 49
+   },
+   "Cichorium intybus": {
+    "correct": 20,
+    "n": 38
+   },
+   "Cirsium arvense": {
+    "correct": 39,
+    "n": 47
+   },
+   "Cirsium vulgare": {
+    "correct": 38,
+    "n": 44
+   },
+   "Claytonia virginica": {
+    "correct": 1,
+    "n": 1
+   },
+   "Clintonia borealis": {
+    "correct": 2,
+    "n": 5
+   },
+   "Conium maculatum": {
+    "correct": 19,
+    "n": 32
+   },
+   "Convolvulus arvensis": {
+    "correct": 42,
+    "n": 45
+   },
+   "Cornus canadensis": {
+    "correct": 1,
+    "n": 1
+   },
+   "Cornus florida": {
+    "correct": 3,
+    "n": 6
+   },
+   "Cornus sericea": {
+    "correct": 13,
+    "n": 13
+   },
+   "Cylindropuntia imbricata": {
+    "correct": 0,
+    "n": 1
+   },
+   "Cytisus scoparius": {
+    "correct": 20,
+    "n": 34
+   },
+   "Dactylis glomerata": {
+    "correct": 9,
+    "n": 18
+   },
+   "Dasiphora fruticosa": {
+    "correct": 11,
+    "n": 18
+   },
+   "Daucus carota": {
+    "correct": 27,
+    "n": 51
+   },
+   "Dicentra cucullaria": {
+    "correct": 2,
+    "n": 2
+   },
+   "Dicentra formosa": {
+    "correct": 12,
+    "n": 15
+   },
+   "Digitalis purpurea": {
+    "correct": 24,
+    "n": 27
+   },
+   "Dipsacus fullonum": {
+    "correct": 13,
+    "n": 15
+   },
+   "Drosera rotundifolia": {
+    "correct": 29,
+    "n": 31
+   },
+   "Elaeagnus umbellata": {
+    "correct": 2,
+    "n": 5
+   },
+   "Encelia farinosa": {
+    "correct": 0,
+    "n": 1
+   },
+   "Equisetum arvense": {
+    "correct": 41,
+    "n": 47
+   },
+   "Erigeron canadensis": {
+    "correct": 0,
+    "n": 2
+   },
+   "Erythronium americanum": {
+    "correct": 10,
+    "n": 13
+   },
+   "Eschscholzia californica": {
+    "correct": 20,
+    "n": 24
+   },
+   "Euphorbia maculata": {
+    "correct": 26,
+    "n": 33
+   },
+   "Ferocactus wislizeni": {
+    "correct": 2,
+    "n": 2
+   },
+   "Ficaria verna": {
+    "correct": 27,
+    "n": 35
+   },
+   "Fouquieria splendens": {
+    "correct": 3,
+    "n": 5
+   },
+   "Frangula alnus": {
+    "correct": 29,
+    "n": 39
+   },
+   "Gaillardia pulchella": {
+    "correct": 2,
+    "n": 2
+   },
+   "Galium aparine": {
+    "correct": 39,
+    "n": 48
+   },
+   "Gaultheria shallon": {
+    "correct": 1,
+    "n": 1
+   },
+   "Geranium robertianum": {
+    "correct": 22,
+    "n": 28
+   },
+   "Glechoma hederacea": {
+    "correct": 23,
+    "n": 32
+   },
+   "Hedera helix": {
+    "correct": 75,
+    "n": 92
+   },
+   "Hesperis matronalis": {
+    "correct": 36,
+    "n": 47
+   },
+   "Hypericum perforatum": {
+    "correct": 22,
+    "n": 30
+   },
+   "Ilex aquifolium": {
+    "correct": 28,
+    "n": 39
+   },
+   "Impatiens capensis": {
+    "correct": 11,
+    "n": 11
+   },
+   "Juniperus communis": {
+    "correct": 23,
+    "n": 37
+   },
+   "Lactuca serriola": {
+    "correct": 29,
+    "n": 46
+   },
+   "Lamium amplexicaule": {
+    "correct": 29,
+    "n": 40
+   },
+   "Lamium purpureum": {
+    "correct": 53,
+    "n": 58
+   },
+   "Leonurus cardiaca": {
+    "correct": 16,
+    "n": 19
+   },
+   "Leucanthemum vulgare": {
+    "correct": 21,
+    "n": 42
+   },
+   "Linaria vulgaris": {
+    "correct": 19,
+    "n": 21
+   },
+   "Linnaea borealis": {
+    "correct": 20,
+    "n": 25
+   },
+   "Liriodendron tulipifera": {
+    "correct": 2,
+    "n": 8
+   },
+   "Lonicera involucrata": {
+    "correct": 8,
+    "n": 10
+   },
+   "Lotus corniculatus": {
+    "correct": 27,
+    "n": 38
+   },
+   "Lysichiton americanus": {
+    "correct": 14,
+    "n": 19
+   },
+   "Lysimachia arvensis": {
+    "correct": 26,
+    "n": 32
+   },
+   "Lythrum salicaria": {
+    "correct": 27,
+    "n": 30
+   },
+   "Mahonia aquifolium": {
+    "correct": 76,
+    "n": 86
+   },
+   "Matricaria discoidea": {
+    "correct": 16,
+    "n": 23
+   },
+   "Melilotus albus": {
+    "correct": 38,
+    "n": 56
+   },
+   "Melilotus officinalis": {
+    "correct": 48,
+    "n": 61
+   },
+   "Monotropa uniflora": {
+    "correct": 4,
+    "n": 5
+   },
+   "Mycelis muralis": {
+    "correct": 13,
+    "n": 17
+   },
+   "Oenothera speciosa": {
+    "correct": 2,
+    "n": 3
+   },
+   "Opuntia basilaris": {
+    "correct": 1,
+    "n": 1
+   },
+   "Parthenocissus quinquefolia": {
+    "correct": 2,
+    "n": 17
+   },
+   "Petasites frigidus": {
+    "correct": 9,
+    "n": 13
+   },
+   "Phalaris arundinacea": {
+    "correct": 43,
+    "n": 69
+   },
+   "Phragmites australis": {
+    "correct": 21,
+    "n": 29
+   },
+   "Phytolacca americana": {
+    "correct": 0,
+    "n": 2
+   },
+   "Pilosella aurantiaca": {
+    "correct": 71,
+    "n": 91
+   },
+   "Pinus contorta": {
+    "correct": 3,
+    "n": 3
+   },
+   "Pinus strobus": {
+    "correct": 0,
+    "n": 1
+   },
+   "Plantago lanceolata": {
+    "correct": 16,
+    "n": 18
+   },
+   "Plantago major": {
+    "correct": 83,
+    "n": 97
+   },
+   "Podophyllum peltatum": {
+    "correct": 4,
+    "n": 8
+   },
+   "Polystichum acrostichoides": {
+    "correct": 2,
+    "n": 5
+   },
+   "Polystichum munitum": {
+    "correct": 1,
+    "n": 2
+   },
+   "Populus deltoides": {
+    "correct": 0,
+    "n": 2
+   },
+   "Populus tremuloides": {
+    "correct": 1,
+    "n": 8
+   },
+   "Portulaca oleracea": {
+    "correct": 19,
+    "n": 25
+   },
+   "Potentilla indica": {
+    "correct": 12,
+    "n": 14
+   },
+   "Potentilla recta": {
+    "correct": 18,
+    "n": 27
+   },
+   "Prunella vulgaris": {
+    "correct": 39,
+    "n": 50
+   },
+   "Prunus serotina": {
+    "correct": 14,
+    "n": 23
+   },
+   "Pseudotsuga menziesii": {
+    "correct": 6,
+    "n": 10
+   },
+   "Pteridium aquilinum": {
+    "correct": 60,
+    "n": 79
+   },
+   "Quercus rubra": {
+    "correct": 18,
+    "n": 21
+   },
+   "Ranunculus repens": {
+    "correct": 17,
+    "n": 25
+   },
+   "Reynoutria japonica": {
+    "correct": 21,
+    "n": 35
+   },
+   "Rhamnus cathartica": {
+    "correct": 38,
+    "n": 64
+   },
+   "Rhus typhina": {
+    "correct": 27,
+    "n": 46
+   },
+   "Robinia pseudoacacia": {
+    "correct": 13,
+    "n": 19
+   },
+   "Rosa multiflora": {
+    "correct": 14,
+    "n": 21
+   },
+   "Rubus parviflorus": {
+    "correct": 3,
+    "n": 4
+   },
+   "Rubus phoenicolasius": {
+    "correct": 5,
+    "n": 8
+   },
+   "Rubus spectabilis": {
+    "correct": 18,
+    "n": 18
+   },
+   "Rudbeckia hirta": {
+    "correct": 10,
+    "n": 10
+   },
+   "Rumex crispus": {
+    "correct": 28,
+    "n": 41
+   },
+   "Sambucus racemosa": {
+    "correct": 15,
+    "n": 25
+   },
+   "Sanguinaria canadensis": {
+    "correct": 1,
+    "n": 1
+   },
+   "Sarracenia purpurea": {
+    "correct": 2,
+    "n": 3
+   },
+   "Senecio vulgaris": {
+    "correct": 28,
+    "n": 30
+   },
+   "Sherardia arvensis": {
+    "correct": 21,
+    "n": 40
+   },
+   "Silene latifolia": {
+    "correct": 18,
+    "n": 22
+   },
+   "Solanum dulcamara": {
+    "correct": 39,
+    "n": 46
+   },
+   "Spiraea alba": {
+    "correct": 2,
+    "n": 4
+   },
+   "Stellaria media": {
+    "correct": 12,
+    "n": 16
+   },
+   "Symphyotrichum novae-angliae": {
+    "correct": 1,
+    "n": 1
+   },
+   "Symplocarpus foetidus": {
+    "correct": 0,
+    "n": 1
+   },
+   "Tanacetum vulgare": {
+    "correct": 20,
+    "n": 27
+   },
+   "Taraxacum officinale": {
+    "correct": 1,
+    "n": 3
+   },
+   "Thalictrum thalictroides": {
+    "correct": 1,
+    "n": 2
+   },
+   "Thuja occidentalis": {
+    "correct": 8,
+    "n": 13
+   },
+   "Thuja plicata": {
+    "correct": 19,
+    "n": 27
+   },
+   "Toxicodendron radicans": {
+    "correct": 0,
+    "n": 2
+   },
+   "Trifolium pratense": {
+    "correct": 39,
+    "n": 43
+   },
+   "Trifolium repens": {
+    "correct": 42,
+    "n": 50
+   },
+   "Trillium erectum": {
+    "correct": 2,
+    "n": 3
+   },
+   "Tsuga canadensis": {
+    "correct": 0,
+    "n": 4
+   },
+   "Tsuga heterophylla": {
+    "correct": 7,
+    "n": 19
+   },
+   "Tussilago farfara": {
+    "correct": 41,
+    "n": 46
+   },
+   "Ulmus americana": {
+    "correct": 0,
+    "n": 1
+   },
+   "Verbascum thapsus": {
+    "correct": 24,
+    "n": 30
+   },
+   "Veronica persica": {
+    "correct": 21,
+    "n": 24
+   },
+   "Vicia cracca": {
+    "correct": 8,
+    "n": 16
+   },
+   "Vicia sativa": {
+    "correct": 12,
+    "n": 19
+   },
+   "Vinca minor": {
+    "correct": 21,
+    "n": 25
+   },
+   "Yucca baccata": {
+    "correct": 1,
+    "n": 1
+   },
+   "Yucca brevifolia": {
+    "correct": 8,
+    "n": 8
+   }
+  },
+  "deep_scan_pairs": {
+   "pairs": 1065,
+   "top1": 0.815962441314554,
+   "single_photo_top1_same_photos": 0.7056338028169014,
+   "answered_fraction": 0.5605633802816902,
+   "precision_when_answering": 0.983249581239531
+  },
+  "genus_fallback": {
+   "threshold": 0.5800000000000001,
+   "answered_fraction_extra": 0.00361794500723589,
+   "precision": 0.8,
+   "any_answer_fraction": 0.6931982633863966
+  }
+ },
+ "caveats": [
+  "Test photos come from the same public sources as training, not an independent field test.",
+  "No non-plant or unknown-species rejection measured here; the app requires an organism gate before any real model loads.",
+  "Pending-review photos may contain wrong labels."
+ ],
+ "review_stats": {
+  "cross_run_near_duplicates": 19
+ },
+ "export": {
+  "tflite_bytes": 12230784,
+  "quantization": "float16 weights",
+  "parity_samples": 48,
+  "max_prob_diff_vs_float": 0.001757994294166565,
+  "top1_agreement": 48
+ }
+}

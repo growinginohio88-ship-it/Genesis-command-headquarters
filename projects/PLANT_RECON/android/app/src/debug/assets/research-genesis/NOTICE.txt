@@ -1,0 +1,11 @@
+Plant Recon - Genesis Botanical Engine research preview (debug builds only)
+
+NOT VALIDATED. Training photos have not had human review; some labels are known to be wrong.
+The app shows every result from this model as an unconfirmed comparison, never as an identification.
+Never eat, touch or treat anything based on these results.
+
+Models: Genesis Entertainment. Backbones: Keras Applications EfficientNetV2B0 and MobileNetV3Large
+ImageNet weights, Apache License 2.0.
+Training photos: CC0, public domain (incl. US federal works), CC BY 2.0 and CC BY 4.0. No iNaturalist material,
+nothing NC or SA. Every photographer and source is listed in photo_credits.tsv (one row per photo).
+Encyclopedia: see the source table inside plant_recon_content.db for each data source and license.

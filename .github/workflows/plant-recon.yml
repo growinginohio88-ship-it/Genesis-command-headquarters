@@ -86,7 +86,18 @@ jobs:
               echo "Unexpected permission"; exit 1
             fi
           done
-          if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research/"; then echo "Experimental assets in release"; exit 1; fi
+          if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research"; then echo "Experimental assets in release"; exit 1; fi
+          python3 -I - <<'EOF'
+          import zipfile, hashlib
+          z = zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk")
+          man = dict(l.split("=", 1) for l in z.read("assets/research-genesis/model.properties").decode().splitlines() if "=" in l and not l.startswith("#"))
+          for f, k in ((man["model.file"], "model.sha256"), (man["gate.file"], "gate.sha256"), (man["labels.file"], "labels.sha256")):
+              assert hashlib.sha256(z.read("assets/research-genesis/" + f)).hexdigest() == man[k], f
+          assert "assets/research-genesis/photo_credits.tsv" in z.namelist()
+          r = zipfile.ZipFile("app/build/outputs/apk/release/app-release-unsigned.apk")
+          assert b"na-wcvp1" not in r.read("assets/db/db.properties"), "debug-only encyclopedia in release"
+          print("Genesis research model, gate and label map verified in debug APK")
+          EOF
           "$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^(package|application-label|application-icon|sdkVersion|targetSdkVersion|native-code)" | tee ../badging.txt
 
       - name: Size report (bundletool device estimates)
