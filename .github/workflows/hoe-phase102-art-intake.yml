@@ -1,0 +1,62 @@
+name: HoE Phase 10.2 verified art intake
+on:
+  push:
+    branches: [intake/hoe-phase102-art-2026-12-20]
+    paths: ['.phase102-transport/READY']
+permissions:
+  contents: write
+concurrency:
+  group: hoe-phase102-intake
+  cancel-in-progress: false
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and apply exact art delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=1ef184129bf97c5a446fca3306eeccfb5283ff90
+          delivery=2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5
+          bundle="$RUNNER_TEMP/phase102.bundle"
+          cat .phase102-transport/part*.bin > "$bundle"
+          echo "f5c1e62fc296a1e9719897c309f06cf9cb1e27e52798fc44cd631921db61e4f5  $bundle" | sha256sum -c -
+          git fetch origin main
+          git switch -C integration origin/main
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/delivery:refs/heads/m1-delivery
+          [[ $(git rev-parse m1-delivery) == "$delivery" ]]
+          [[ $(git rev-parse "$delivery^") == "$base" ]]
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git cherry-pick --no-commit "$delivery"
+          python - <<'PY'
+          import subprocess
+          def git(*args):
+              return subprocess.check_output(['git',*args]).decode().splitlines()
+          src='2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5'
+          paths=set(git('diff','--name-only',src+'^',src))
+          assert len(paths)==1277
+          assert all(p.startswith('honor-of-empires/web/') and 'nat_add_' not in p for p in paths)
+          assert not git('diff','--diff-filter=D','--name-only',src+'^',src)
+          assert set(git('diff','--cached','--name-only')) <= paths
+          for p in sorted(paths):
+              if p in ('honor-of-empires/web/src/ui/art.js','honor-of-empires/web/src/ui/phase102_asset_index.js'): continue
+              assert git('rev-parse',':'+p)==git('rev-parse',src+':'+p),p
+          print('Verified 1275 exact asset/credit blobs')
+          PY
+          git diff --cached --check
+          cp honor-of-empires/web/src/ui/art.js "$RUNNER_TEMP/art.mjs"
+          cp honor-of-empires/web/src/ui/phase102_asset_index.js "$RUNNER_TEMP/index.mjs"
+          node --check "$RUNNER_TEMP/art.mjs"
+          node --check "$RUNNER_TEMP/index.mjs"
+          grep -Fq 'buildings/quantum_vault.webp' "$RUNNER_TEMP/art.mjs"
+          grep -Fq 'heroes/ancient/military.webp' "$RUNNER_TEMP/index.mjs"
+          git diff --cached --quiet || git commit -m "Honor of Empires Phase 10.2: integrate M1 art batches 1-8 and gap-fill"
+          git push origin HEAD:main
+          [[ $(git ls-remote origin refs/heads/main | cut -f1) == $(git rev-parse HEAD) ]]
+          echo "Verified main: $(git rev-parse HEAD)"
