@@ -1,0 +1,66 @@
+name: Honor of Empires Phase 10.2 art intake
+on:
+  push:
+    branches: [hoe/phase102-muse-art-intake]
+    paths: ['.genesis/phase102-transfer.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hoe-phase102-muse-art-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Fetch and verify exact delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(python3 -c 'import json,re; x=json.load(open(".genesis/phase102-transfer.json"))["drive_file_id"]; assert re.fullmatch(r"[A-Za-z0-9_-]+", x); print(x)')
+          bundle="$RUNNER_TEMP/phase102.bundle"
+          curl --fail --location --retry 3 --max-time 600 "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t" --output "$bundle"
+          echo "f5c1e62fc296a1e9719897c309f06cf9cb1e27e52798fc44cd631921db61e4f5  $bundle" | sha256sum -c -
+          git fetch --no-tags --depth=1 origin main
+          git switch --detach FETCH_HEAD
+          git fetch --no-tags --depth=1 origin 1ef184129bf97c5a446fca3306eeccfb5283ff90
+          git bundle verify "$bundle"
+          git fetch --no-tags "$bundle" refs/heads/delivery:refs/heads/phase102-source
+          test "$(git rev-parse phase102-source)" = 2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5
+          test "$(git rev-parse phase102-source^)" = 1ef184129bf97c5a446fca3306eeccfb5283ff90
+          git config user.name "Genesis Art Integration"
+          git config user.email "genesis-integration@users.noreply.github.com"
+          git cherry-pick --no-commit phase102-source
+          python3 - <<'PY'
+          import subprocess
+          def git(*args): return subprocess.check_output(["git", *args], text=True)
+          source="phase102-source"
+          paths=set(git("diff","--name-only",source+"^",source).splitlines())
+          assert len(paths)==1277
+          assert all(p.startswith("honor-of-empires/web/") and "nat_add_" not in p for p in paths)
+          assert not git("diff","--diff-filter=D","--name-only",source+"^",source).strip()
+          assert set(git("diff","--cached","--name-only").splitlines()) <= paths
+          routing={"honor-of-empires/web/src/ui/art.js","honor-of-empires/web/src/ui/phase102_asset_index.js"}
+          for p in paths-routing:
+              assert git("rev-parse",source+":"+p).strip()==git("rev-parse",":"+p).strip(),p
+          assert len(paths-routing)==1275
+          assert "buildings/quantum_vault.webp" in open("honor-of-empires/web/src/ui/art.js").read()
+          assert "buildings/power_grid.webp" in open("honor-of-empires/web/src/ui/art.js").read()
+          assert "heroes/ancient/military.webp" in open("honor-of-empires/web/src/ui/phase102_asset_index.js").read()
+          print("Verified 1275 exact source blobs and both routing files")
+          PY
+          git diff --cached --check
+          cp honor-of-empires/web/src/ui/art.js "$RUNNER_TEMP/art.mjs"
+          cp honor-of-empires/web/src/ui/phase102_asset_index.js "$RUNNER_TEMP/asset-index.mjs"
+          node --check "$RUNNER_TEMP/art.mjs"
+          node --check "$RUNNER_TEMP/asset-index.mjs"
+          if ! git diff --cached --quiet; then
+            git commit -m "Honor of Empires Phase 10.2: integrate M1 art batches 1-8 and gap-fill"
+          fi
+          git push origin HEAD:refs/heads/hoe/phase102-muse-art
+          test "$(git ls-remote --exit-code origin refs/heads/hoe/phase102-muse-art | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "Verified GitHub art branch commit $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
