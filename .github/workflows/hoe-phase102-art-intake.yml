@@ -33,7 +33,15 @@ jobs:
           [[ $(git rev-parse "$delivery^") == "$base" ]]
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git cherry-pick --no-commit "$delivery"
+          # Main and Muse both added this effect. Use the delivered artwork,
+          # allowing only that known binary conflict; all other conflicts stop.
+          if ! git cherry-pick --no-commit "$delivery"; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            expected='honor-of-empires/web/src/assets/combat/bc06/effects/fx_trench_shellburst.webp'
+            [[ "$conflicts" == "$expected" ]]
+            git restore --source="$delivery" --staged --worktree -- "$expected"
+            [[ -z $(git diff --name-only --diff-filter=U) ]]
+          fi
           python - <<'PY'
           import subprocess
           def git(*args):
