@@ -79,6 +79,8 @@ def main():
     p.add_argument("--flag-suspects",action="store_true",help="write suspected_mislabels.csv for reviewers")
     p.add_argument("--array-dir",type=Path,help="scratch folder for the on-disk photo arrays (default: inside --input-cache)")
     p.add_argument("--herbarium-per-species",type=int,default=0,help="add up to N cleared herbarium photos per species, TRAIN split only")
+    p.add_argument("--low-res",type=int,default=0,help="train early epochs at this smaller size (faster); last epochs and all scoring at --size")
+    p.add_argument("--low-res-epochs",type=int,default=0,help="fine-tune epochs run at --low-res (head epochs always do when --low-res is set)")
     p.add_argument("--freeze-list",type=Path,help="photo list (sha256 per line): written if missing, else training uses exactly these photos")
     a=p.parse_args(); tg.SIZE=a.size
     if a.prewarm:
@@ -120,11 +122,11 @@ def main():
     if len(Xca)==0 or len(Xte)==0: raise SystemExit("Calibration and test partitions must not be empty")
 
     n=len(classes); cnt=np.bincount(Ytr,minlength=n); cw={i:float(len(Ytr)/(n*max(c,1))) for i,c in enumerate(cnt)}
-    def aug(x,y):
-        x=tf.cast(x,tf.float32)
+    def aug(x,y,out=None):
+        out=out or tg.SIZE; x=tf.cast(x,tf.float32)
         x=tf.image.random_flip_left_right(x)
         s=tf.random.uniform([],0.75,1.0); h=tf.cast(s*tg.SIZE,tf.int32)
-        x=tf.image.random_crop(x,[h,h,3]); x=tf.image.resize(x,[tg.SIZE,tg.SIZE])
+        x=tf.image.random_crop(x,[h,h,3]); x=tf.image.resize(x,[out,out])
         x=tf.image.random_brightness(x,25.0); x=tf.image.random_contrast(x,0.8,1.2)
         x=tf.image.random_saturation(x,0.8,1.2)
         return tf.clip_by_value(x,0,255),tf.one_hot(y,n)
@@ -137,16 +139,22 @@ def main():
     def load(i):
         x=tf.numpy_function(lambda j:np.ascontiguousarray(Xtr[np.sort(j)]),[i],tf.uint8)
         x.set_shape([None,S,S,3]); return x,tf.gather(Ytf,tf.sort(i))
-    tr=(tf.data.Dataset.range(len(Xtr)).shuffle(len(Xtr),seed=7,reshuffle_each_iteration=True).batch(64)
-        .map(load,num_parallel_calls=2).unbatch().shuffle(256,seed=7)
-        .map(aug,num_parallel_calls=tf.data.AUTOTUNE).batch(a.batch))
-    if a.mixup>0: tr=tr.map(mix,num_parallel_calls=tf.data.AUTOTUNE)
-    tr=tr.prefetch(2)
+    def make_tr(size):
+        d=(tf.data.Dataset.range(len(Xtr)).shuffle(len(Xtr),seed=7,reshuffle_each_iteration=True).batch(64)
+           .map(load,num_parallel_calls=2).unbatch().shuffle(256,seed=7)
+           .map(lambda x,y:aug(x,y,size),num_parallel_calls=tf.data.AUTOTUNE).batch(a.batch))
+        if a.mixup>0: d=d.map(mix,num_parallel_calls=tf.data.AUTOTUNE)
+        return d.prefetch(2)
+    tr=make_tr(tg.SIZE); tr_low=make_tr(a.low_res) if a.low_res else tr
     ev=lambda X:tf.data.Dataset.from_generator(lambda:(X[i:i+64].astype(np.float32) for i in range(0,len(X),64)),
                                                 output_signature=tf.TensorSpec((None,S,S,3),tf.float32))
 
-    bb=tg.backbone(a.backbone); bb.trainable=False
-    inp=tf.keras.Input((tg.SIZE,tg.SIZE,3)); f=bb(inp,training=False)
+    if a.low_res:   # size-agnostic backbone so the same weights train at --low-res and --size
+        cls,kw=tg.BACKBONES[a.backbone]
+        bb=getattr(tf.keras.applications,cls)(input_shape=(None,None,3),include_top=False,pooling="avg",weights="imagenet",**kw)
+    else: bb=tg.backbone(a.backbone)
+    bb.trainable=False
+    inp=tf.keras.Input((None,None,3) if a.low_res else (tg.SIZE,tg.SIZE,3)); f=bb(inp,training=False)
     f=tf.keras.layers.Dropout(0.3)(f); logits=tf.keras.layers.Dense(n,name="species_logits")(f)
     net=tf.keras.Model(inp,logits)
     loss=tf.keras.losses.CategoricalCrossentropy(from_logits=True,label_smoothing=a.label_smoothing)
@@ -154,8 +162,8 @@ def main():
     hist=[]
     net.compile(tf.keras.optimizers.Adam(1e-3),loss,metrics=["accuracy"])
     for e in range(a.head_epochs):
-        t=time.time(); h=net.fit(tr,epochs=1,class_weight=cw,verbose=0); c=cal_acc()
-        hist.append({"stage":"head","epoch":e+1,"train_acc":float(h.history["accuracy"][-1]),"cal_acc":c,"seconds":round(time.time()-t)})
+        t=time.time(); h=net.fit(tr_low,epochs=1,class_weight=cw,verbose=0); c=cal_acc()
+        hist.append({"stage":"head","size":a.low_res or tg.SIZE,"epoch":e+1,"train_acc":float(h.history["accuracy"][-1]),"cal_acc":c,"seconds":round(time.time()-t)})
         print(hist[-1],flush=True)
     # unfreeze the top part of the backbone; BatchNorm stays frozen (small batches on CPU)
     bb.trainable=True; k=int(len(bb.layers)*(1-a.unfreeze))
@@ -164,8 +172,9 @@ def main():
     net.compile(tf.keras.optimizers.AdamW(tf.keras.optimizers.schedules.CosineDecay(a.lr,steps),weight_decay=1e-4),loss,metrics=["accuracy"])
     best=(-1,None)
     for e in range(a.epochs):
-        t=time.time(); h=net.fit(tr,epochs=1,class_weight=cw,verbose=0); c=cal_acc()
-        hist.append({"stage":"finetune","epoch":e+1,"train_acc":float(h.history["accuracy"][-1]),"cal_acc":c,"seconds":round(time.time()-t)})
+        low=bool(a.low_res) and e<a.low_res_epochs
+        t=time.time(); h=net.fit(tr_low if low else tr,epochs=1,class_weight=cw,verbose=0); c=cal_acc()
+        hist.append({"stage":"finetune","size":a.low_res if low else tg.SIZE,"epoch":e+1,"train_acc":float(h.history["accuracy"][-1]),"cal_acc":c,"seconds":round(time.time()-t)})
         print(hist[-1],flush=True)
         if c>best[0]: best=(c,[w.copy() for w in net.get_weights()])
     net.set_weights(best[1])
