@@ -20,7 +20,7 @@ jobs:
           BASE=1ef184129bf97c5a446fca3306eeccfb5283ff90
           DELIVERY=2b5d99fee6a03d35dff80b2078aa431b7d8aa3a5
           BUNDLE="$RUNNER_TEMP/phase102.bundle"
-          test "$(find .phase102-intake -maxdepth 1 -name 'part*.bin' | wc -l)" -eq 41
+          test "$(find .phase102-intake -maxdepth 1 -name 'part*.bin' | wc -l)" -eq 82
           cat .phase102-intake/part*.bin > "$BUNDLE"
           echo "f5c1e62fc296a1e9719897c309f06cf9cb1e27e52798fc44cd631921db61e4f5  $BUNDLE" | sha256sum -c
           git fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
