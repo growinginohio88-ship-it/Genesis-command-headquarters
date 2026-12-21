@@ -39,6 +39,11 @@ tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
 tap "Home"; expect "Identify a plant" "Home tab returns"
 
+say "== T06 debug premium journal unlock"
+tap "Settings"; expect "Debug: simulate premium" "debug premium override shown"
+tap "Simulate premium"; tap "Back"; tap "Journal"; expect "No saved identifications yet" "debug premium unlocks local journal"; shot 05_journal_unlocked
+tap "Home"; tap "Settings"; tap "Simulate premium"; tap "Back"; tap "Journal"; expect "Premium feature" "journal locks again when debug premium is disabled"; tap "Home"
+
 say "== T04 offline search and profile"
 tap "Browse"
 tap "hemlock" && { expect "Poison hemlock" "name lookup returns poison hemlock"; expect "Spotted water hemlock" "name lookup returns water hemlock"; shot 06_search_hemlock; }
