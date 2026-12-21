@@ -8,6 +8,9 @@ import com.genesisentertainment.botanical.evidence.EvidenceImage
 import com.genesisentertainment.botanical.evidence.ManualTrait
 import com.genesisentertainment.botanical.evidence.QualityIssue
 import com.genesisentertainment.botanical.recognition.EngineRecognizer
+import com.genesisentertainment.botanical.recognition.GeoPoint
+import com.genesisentertainment.botanical.recognition.GeoPrior
+import com.genesisentertainment.botanical.recognition.GeoPriorManifest
 import com.genesisentertainment.botanical.recognition.MatchStrength
 import com.genesisentertainment.botanical.recognition.ModelLoadResult
 import com.genesisentertainment.botanical.recognition.ModelLoader
@@ -18,6 +21,7 @@ import com.genesisentertainment.botanical.recognition.UnavailableReason
 import com.genesisentertainment.botanical.storage.DatabaseInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class RecognitionTest {
