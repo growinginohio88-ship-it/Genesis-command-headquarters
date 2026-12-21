@@ -168,28 +168,43 @@ try{
   }
   if (era === 'future' || (w === 780 && h === 360)) {
     await page.evaluate(async () => {
-      const {growTalent} = await import('./src/sim/great_people.js');
+      const {growTalent,releaseFromPost} = await import('./src/sim/great_people.js');
       const session = window.__ui.s;
       session.commitImmediate(draft => {
         draft.resources[session.playerId].influence = 2000;
         for (let step = 0; step < 24; step++) growTalent(draft, session.playerId, 5);
+        // Make a real vacant city post so the current appointment UI can be exercised.
+        const capital=draft.territories[draft.civilizations[session.playerId].capitalId];
+        const governor=draft.greatPeople[capital?.governorId];
+        if(governor)releaseFromPost(draft,governor);
       });
     });
     await page.locator('#hud-flag').click();
     await page.locator('#sheet-tabs [data-tab="people"]').click();
     await page.locator('#talent-pool').waitFor();
-    const manage = page.locator('#sheet-b details').filter({has: page.locator('button[data-a="gov-pick"]')}).first();
-    await manage.locator('summary').click();
-    assert.ok(await page.locator('.gp-row [data-a="rename"]').first().isVisible());
-    assert.ok(await page.locator('#sheet-b button').filter({hasText:'APPOINT TO CLERGY'}).count() > 0);
-    await manage.locator('[data-a="gov-pick"]').click();
+    const manage = page.locator('#sheet-b details.phase102-person').first();
+    if (!(await manage.evaluate(d=>d.open))) await manage.locator('summary').click();
+    assert.ok(await manage.locator('[data-a="rename"]').isVisible());
+    assert.ok(await manage.locator('[data-a="gp-position"][data-role="clergy"]').isVisible());
+    const governorButton=manage.locator('[data-a="gp-position"][data-role="governor"]');
+    const gpId=await governorButton.getAttribute('data-gp');
+    const eligible=await page.evaluate(id=>{
+      const ui=window.__ui, st=ui.st, pid=ui.s.playerId;
+      return Object.values(st.territories).filter(t=>t.owner===pid&&!t.governorId&&st.cities[t.id]&&!st.cities[t.id].ruins&&ui.probe({type:'assign_gp',gpId:id,role:'governor',targetId:t.id})===true).map(t=>t.id).sort();
+    },gpId);
+    assert.ok(eligible.length>0,'fixture must have an eligible vacant governor post');
+    await governorButton.click();
     const picker = page.locator('.centered-chooser');
-    const ownedCount = await page.evaluate(() => Object.values(window.__ui.st.territories).filter(t => t.owner === window.__ui.s.playerId).length);
-    assert.equal(await picker.locator('.chooser-options button').count(), ownedCount);
-    const territory = await picker.locator('.chooser-options button').last().textContent();
+    await picker.waitFor({state:'visible'});
+    assert.deepEqual((await picker.locator('.chooser-options button').evaluateAll(bs=>bs.map(b=>b.dataset.id))).sort(),eligible);
+    const target=picker.locator('.chooser-options button').last();
+    const territory=await target.textContent(), targetId=await target.getAttribute('data-id');
     await picker.getByRole('searchbox').fill(territory);
-    assert.ok(await picker.getByRole('button', {name:territory, exact:true}).first().isVisible());
-    await picker.getByRole('button', {name:'Cancel'}).click();
+    await picker.locator('.chooser-options button').filter({hasText:territory}).first().waitFor({state:'visible'});
+    await picker.locator('.chooser-options button[data-id="'+targetId+'"]').click();
+    const appointment=await page.evaluate(({gpId,targetId})=>window.__ui.s.pending.find(o=>o.type==='assign_gp'&&o.role==='governor'&&o.gpId===gpId&&o.targetId===targetId),{gpId,targetId});
+    assert.ok(appointment,'governor appointment must be queued from the real UI');
+    await page.evaluate(id=>window.__ui.s.cancel(id),appointment.orderId);
 
     // The talent pool folds into one line until opened (master review); open it, then page.
     if (!(await page.locator('#talent-pool').evaluate(d => d.open))) await page.locator('#talent-pool > summary').click();

@@ -53,6 +53,7 @@ jobs:
           /tmp/hoe-media/bin/python tools/compact_beta_media.py
           node tools/prepare_battle_lab.mjs
           npx cap add android
+          /usr/bin/python3 tools/install_approved_icon.py --prepare
           npx capacitor-assets generate --android
           /usr/bin/python3 tools/install_approved_icon.py
           cp android-templates/variables.gradle android/variables.gradle

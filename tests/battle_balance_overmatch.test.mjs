@@ -111,18 +111,24 @@ test('battle visualization reflects constructed owned defenses even before round
   const state = { civilizations: { a: { eraId: 'industrial' }, d: { eraId: 'industrial' } }, territories: { [tid]: { owner: 'd', fieldWorks: { trenches: 2 } } }, research: {} };
   const engagement = { territoryId: tid, attackerId: 'a', defenderId: 'd' };
   const draw = () => renderTacticalVisual(state, engagement, [], [], false);
-  assert.match(draw(), /fw_trench_straight/);
-  assert.match(draw(), /fw_trench_reinforced/);
+  assert.match(draw(), /bc06\/works\/trench_zigzag\.webp/);
+  assert.match(draw(), /bc06\/works\/trench_revetment\.webp/);
+  assert.doesNotMatch(draw(), /combat\/fieldworks\/fw_trench_(?:straight|reinforced)/);
   assert.doesNotMatch(draw(), /animateMotion|animateTransform/);
+  state.civilizations.a.eraId=state.civilizations.d.eraId='modern';
+  assert.match(draw(), /bc06\/works\/trench_modern\.webp/);
+  state.civilizations.a.eraId=state.civilizations.d.eraId='future';
+  assert.match(draw(), /bc06\/works\/trench_future\.webp/);
+  state.civilizations.a.eraId=state.civilizations.d.eraId='industrial';
   state.territories[tid].fieldWorks.trenches = 0;
   engagement.visualCues = { trenches: 2 };
-  assert.doesNotMatch(draw(), /fw_trench_straight/);
+  assert.doesNotMatch(draw(), /bc06\/works\/trench_zigzag\.webp/);
   state.territories[tid].fieldWorks.trenches = 2;
   state.territories[tid].owner = 'a';
-  assert.doesNotMatch(draw(), /fw_trench_straight/);
+  assert.doesNotMatch(draw(), /bc06\/works\/trench_zigzag\.webp/);
   state.territories[tid].owner = 'd';
   engagement.naval = true;
-  assert.doesNotMatch(draw(), /fw_trench_straight/);
+  assert.doesNotMatch(draw(), /bc06\/works\/trench_zigzag\.webp/);
 });
 
 test('battle playback does not fire before a recorded round and respects reduced motion', () => {

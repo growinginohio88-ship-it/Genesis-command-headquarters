@@ -35,13 +35,22 @@ jobs:
           node-version: '22'
       - run: |
           set -o pipefail
-          node --experimental-default-type=module tests/wo031_modernization_campaign.mjs wo031-baseline baseline | tee baseline.log
-          node --experimental-default-type=module tests/wo031_modernization_campaign.mjs . candidate | tee candidate.log
-          node --input-type=module -e 'import fs from "node:fs"; const last=p=>JSON.parse(fs.readFileSync(p,"utf8").trim().split("\n").at(-1));const base=last("baseline.log"),candidate=last("candidate.log"),ratio=candidate.medianMs/base.medianMs;console.log(JSON.stringify({baselineMedianMs:base.medianMs,candidateMedianMs:candidate.medianMs,ratio,threshold:1.05}));if(ratio>1.05)process.exit(1)'
+          # Alternate execution order on the same runner to reduce warmup and runner-load bias.
+          # Keep the original 5% performance gate; do not change the campaign or seed.
+          for i in 1 2 3; do
+            if [ "$i" = 2 ]; then
+              node --experimental-default-type=module tests/wo031_modernization_campaign.mjs . candidate | tee "candidate-$i.log"
+              node --experimental-default-type=module tests/wo031_modernization_campaign.mjs wo031-baseline baseline | tee "baseline-$i.log"
+            else
+              node --experimental-default-type=module tests/wo031_modernization_campaign.mjs wo031-baseline baseline | tee "baseline-$i.log"
+              node --experimental-default-type=module tests/wo031_modernization_campaign.mjs . candidate | tee "candidate-$i.log"
+            fi
+          done
+          node --input-type=module -e 'import fs from "node:fs"; const last=p=>JSON.parse(fs.readFileSync(p,"utf8").trim().split("\n").at(-1));const pairs=[1,2,3].map(i=>{const base=last("baseline-"+i+".log"),candidate=last("candidate-"+i+".log");return {baselineMedianMs:base.medianMs,candidateMedianMs:candidate.medianMs,ratio:candidate.medianMs/base.medianMs}});const ratio=pairs.map(p=>p.ratio).sort((a,b)=>a-b)[1];console.log(JSON.stringify({pairs,medianRatio:ratio,threshold:1.05}));if(ratio>1.05)process.exit(1)'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: wo031-calibration
           path: |
-            baseline.log
-            candidate.log
+            baseline-*.log
+            candidate-*.log

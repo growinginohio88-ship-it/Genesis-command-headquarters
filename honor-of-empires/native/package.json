@@ -6,11 +6,13 @@
   "scripts": {
     "verify": "node tools/verify_build.mjs",
     "build:web": "node tools/prepare_www.mjs",
-    "android:init": "npm run build:web && npx cap add android && npx capacitor-assets generate --android",
-    "android:sync": "npm run build:web && npx cap sync android",
-    "android:assets": "npx capacitor-assets generate --android",
+    "android:init": "npm run build:web && npm run android:icon:prepare && npx cap add android && npx capacitor-assets generate --android && npm run android:icon:install && npx cap sync android",
+    "android:sync": "npm run build:web && npm run android:icon:install && npx cap sync android",
+    "android:assets": "npm run android:icon:prepare && npx capacitor-assets generate --android && npm run android:icon:install",
     "android:open": "npx cap open android",
-    "pace": "node tools/pace_check.mjs"
+    "pace": "node tools/pace_check.mjs",
+    "android:icon:prepare": "node tools/native_icon.mjs --prepare",
+    "android:icon:install": "node tools/native_icon.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
