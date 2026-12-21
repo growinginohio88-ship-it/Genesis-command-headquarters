@@ -10,7 +10,7 @@
  * The rules are the same in every control mode; only who chooses differs.
  */
 import { UNIT_BY_ID } from '../data/rules.js';
-import { tacticsFor, tacticEligibility } from './tactics.js';
+import { tacticsFor, tacticEligibility, builtTrenchLevel } from './tactics.js';
 import { isFleet, unitCount } from './effects.js';
 import { BATTLE_PHASES, MORALE_BREAK, commanderSkill, phaseRoleFactor, phaseStage, delegatedBattlePlan } from './combat_operations.js';
 
@@ -67,6 +67,15 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
   const phase = BATTLE_PHASES[phaseStage(phaseId)] || BATTLE_PHASES.engagement;
   const units = army.units || {};
   const read = state.greatPeople?.[army.generalId]?.alive ? enemyTactics.filter(Boolean) : [];
+  const entrenched=defending&&!isFleet(army)&&builtTrenchLevel(state,army.territoryId,army.owner)>0;
+  const plan=delegatedBattlePlan(state,army,phaseId,{defending,pressure});
+  // Do not send a holding force out on an automatic flanking tactic. Generals
+  // can still make a deliberate counterattack when they have the advantage.
+  if(entrenched && !['attack','raid','retreat'].includes(army.order?.stance) &&
+      (pressure<115 || !['shock_assault','flank_encircle'].includes(plan))) {
+    return {plan:plan==='standard'?'standard':'hold_line',
+      tactic:tacticEligibility(state,army,'trench_defense',{defending})===true?'trench_defense':'hold'};
+  }
   let tactic = null, best = -Infinity;
   for (const [id] of tacticsFor(state, army)) {
     if (tacticEligibility(state, army, id,{defending}) !== true) continue;
@@ -77,7 +86,7 @@ export function chooseBattleCommand(state, army, { phaseId, defending = false, e
     if (score > best + 1e-9) { tactic = id; best = score; }
   }
   if (isFleet(army)) return { plan: 'standard', tactic }; // battle plans are land orders
-  return { plan: delegatedBattlePlan(state, army, phaseId, { defending, pressure }), tactic };
+  return { plan, tactic };
 }
 
 /**

@@ -5,7 +5,7 @@ import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault, advanceSelectedDomainRound, withdrawSelectedArmy, advanceDelegatedEngagement, withdrawSelectedSiegeArmy } from './systems.js';
+import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, cancelSelectedAssault, releaseSelectedSiege, setSelectedSiegeAssault, advanceSelectedDomainRound, withdrawSelectedArmy, advanceDelegatedEngagement, withdrawSelectedSiegeArmy } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
 import { releaseDomainOperation } from './domain_battle_control.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
@@ -233,6 +233,12 @@ export class Session {
     const res=this.commitImmediate(draft=>withdrawSelectedSiegeArmy(draft,this.playerId,tid,armyId,targetId,by,round));
     if(res?.ok)this.updateIntelligence({force:true});
     return res;
+  }
+  releaseSiegeCommand(tid,by,round) {
+    return this.commitImmediate(draft=>releaseSelectedSiege(draft,this.playerId,tid,by,round));
+  }
+  cancelSiegeAssault(tid,by,round) {
+    return this.commitImmediate(draft=>cancelSelectedAssault(draft,this.playerId,tid,by,round));
   }
   orderSiegeAssault(tid,armyId,by,round) {
     return this.commitImmediate(draft=>setSelectedSiegeAssault(draft,this.playerId,tid,armyId,by,round,this.pending));

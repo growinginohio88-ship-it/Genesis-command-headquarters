@@ -1,6 +1,6 @@
 import { fieldCaption } from './battle_scene.js';
 import { campaignBattleView, renderCampaignBattle } from './campaign_battle_view.js';
-import { engagementWithdrawalOptions, siegeWithdrawalOptions, selectedDomainRoundEligibility } from '../sim/systems.js';
+import { engagementWithdrawalOptions, siegeWithdrawalOptions, siegeParticipants, selectedDomainRoundEligibility } from '../sim/systems.js';
 import { commandUrl } from '../lab/bc06_assets.js';
 import { visibleDomainReports, latestDomainReport, manualDomainOperation, sameDomainReport } from '../sim/domain_battle_control.js';
 import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
@@ -132,6 +132,36 @@ const costText = (c) => Object.entries(c || {}).filter(([, v]) => v).map(([k, v]
 const STANCE = { move: 'Move', attack: 'Attack', defend: 'Defend', raid: 'Raid', retreat: 'Withdraw' };
 const FLEET_STANCE = { move: 'Sail', attack: 'Blockade', retreat: 'Withdraw' };
 const WALL_NAME = ['', 'Palisade', 'Stone Walls', 'Fortress Walls', 'Castle'];
+
+// Both field and siege formations are focusable. Selecting the same force again restores the caption.
+function bindFormationInspection(modal,selector) {
+  let selected=null, original='';
+  const inspect=e=>{
+    const node=e.target.closest('.ov-formation');
+    if(!node||node.getAttribute('aria-hidden')==='true')return;
+    const detail=modal.querySelector(selector);
+    if(!detail)return;
+    if(e.type==='keydown'){
+      if(e.key!=='Enter'&&e.key!==' ')return;
+      e.preventDefault();
+    }
+    if(!selected?.isConnected)original=detail.textContent;
+    selected?.removeAttribute('data-selected');
+    if(selected===node){
+      selected=null;
+      detail.textContent=original;
+    }else{
+      selected=node;
+      node.dataset.selected='true';
+      const {name,after,before,readiness,position}=node.dataset;
+      const cover=({trench:' · In trench',reserve:' · Behind line',exposed:' · No cover'})[position]||'';
+      detail.textContent=name+' · '+after+(after==='1'?' stack':' stacks')+' · '+readiness+'% ready'+cover+(before!==after?' · '+before+' before':'');
+    }
+    detail.title=detail.textContent;
+  };
+  modal.addEventListener('keydown',inspect);
+  modal.addEventListener('click',inspect);
+}
 
 export class GameUI {
   constructor(root, session, { storage, saveRepository, onExitToMenu, prefs, onLoadSlot }) {
@@ -1290,22 +1320,45 @@ export class GameUI {
   openSiegeDeck(tid) {
     const st=this.st,pid=this.s.playerId,city=st.cities[tid],t=st.territories[tid],siege=city?.siege;
     if(!siege||!t||![siege.by,t.owner].includes(pid)){this.toast('No active siege to command.',true);return;}
-    const attackers=Object.values(st.armies||{}).filter(a=>a.owner===siege.by&&a.territoryId===tid&&!isFleet(a)&&!isAirGroup(a));
+    const attackers=siegeParticipants(st,tid,siege.by);
     const defenders=[{owner:t.owner,units:city.garrison||{},hp:city.garrisonHp||{},name:city.name+' Garrison'}];
     const view=campaignBattleView(st,{attackerId:siege.by,defenderId:t.owner,territoryId:tid,rounds:0},attackers,defenders,pid);
     view.domain='siege';view.lab.domain='siege';
-    const wall=Math.max(0,Math.min(100,city.wallHp??100)),wallLabel=city.walls?(wall?'Walls '+Math.round(wall)+'%':'Walls breached'):'No walls';
+    const wall=Math.max(0,Math.min(100,city.wallHp??100));
+    const wallPct=wall>0?Math.max(1,Math.round(wall)):0;
+    const wallLabel=city.walls?(wall?'Walls '+wallPct+'%':'Walls breached'):'No walls';
+    const openGate=!city.walls||wall===0;
+    const ordered=attackers.some(a=>a.order?.assault);
+    const storming=openGate||ordered;
+    // Any assault order commits the whole group, including when issued by a second army.
+    view.lab.state.armies['lab-blue'].order={assault:storming};
+    const resume=siege.manualRounds&&typeof this.s.releaseSiegeCommand==='function'
+      ?'<button class="act" data-siege-resume>RESUME AUTOMATIC SIEGE</button>':'';
+    const cancel=ordered&&!openGate&&siege.by===pid&&typeof this.s.cancelSiegeAssault==='function'
+      ?'<button class="act" data-siege-cancel>CANCEL ASSAULT</button>':'';
     const names=[siege.by,t.owner].map(id=>st.civilizations[id]?.displayName||id);
     const sides=[attackers,defenders];
     const force=(i)=>'<aside class="deck-report-side '+(i?'deck-red':'deck-blue')+'"><div class="deck-report-flag">'+(st.civilizations[i?t.owner:siege.by]?flagSvg(st.civilizations[i?t.owner:siege.by],'lg'):'')+'</div><h3>'+esc(names[i])+'</h3><small>'+(i?'CITY GARRISON':'BESIEGING FORCE')+'</small><b>'+countArmiesMen(sides[i]).toLocaleString()+'</b><small>'+(i?esc(wallLabel):'Siege round '+esc(siege.turns??0))+'</small></aside>';
-    const assault=attackers.filter(a=>a.owner===pid).map(a=>{const o={type:'assault',armyId:a.id},legal=this.probe(o);return '<button class="act danger" data-siege-assault="'+esc(a.id)+'" '+(legal===true?'':'disabled title="'+esc(legal)+'"')+'>STORM · '+esc(a.name)+'</button>';}).join('');
+    const assault=storming?'':attackers.filter(a=>a.owner===pid).map(a=>{const o={type:'assault',armyId:a.id},legal=this.probe(o);return '<button class="act danger" data-siege-assault="'+esc(a.id)+'" '+(legal===true?'':'disabled title="'+esc(legal)+'"')+'>STORM · '+esc(a.name)+'</button>';}).join('');
     const withdraw=typeof this.s.withdrawSiegeArmy==='function'?attackers.filter(a=>a.owner===pid).map(a=>{
       const routes=siegeWithdrawalOptions(st,pid,tid,a.id,siege.by,siege.turns||0);
       return '<section class="eng-plan-row"><b>'+esc(a.name)+'</b><div class="acts">'+(routes.map(id=>'<button class="act danger" data-siege-withdraw="'+esc(a.id)+'" data-destination="'+esc(id)+'">'+esc(placeName(st,id))+'</button>').join('')||'<span class="note">No safe route.</span>')+'</div></section>';
     }).join(''):'';
     const m=document.createElement('div');m.className='modal hoe-battle-overlay';
-    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Round '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">'+esc(fieldCaption(view.lab,false))+' · Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault&&!withdraw?'disabled':'')+'><img class="deck-command-icon" src="'+commandUrl('breach')+'" alt=""><span>ORDERS</span></button><button class="act primary" data-siege-next><img class="deck-command-icon" src="'+commandUrl('advance')+'" alt=""><span>ADVANCE ROUND</span></button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div>'+(withdraw?'<div class="sec">WITHDRAW</div><p class="note">Break off the siege without advancing the campaign turn.</p>'+withdraw:'')+'</div></section></div>';
-    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){
+    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Round '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?wallPct+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note" data-siege-status aria-live="polite">'+esc(fieldCaption(view.lab,false))+(storming?' Assault next.':'')+' · Food '+fmt(Math.max(0,city.foodStore??foodStoreCap(city)))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault&&!withdraw&&!resume&&!cancel?'disabled':'')+'><img class="deck-command-icon" src="'+commandUrl('breach')+'" alt=""><span>ORDERS</span></button><button class="act primary" data-siege-next><img class="deck-command-icon" src="'+commandUrl('advance')+'" alt=""><span>ADVANCE ROUND</span></button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"> <p>'+(openGate?'The way is open. The next round resolves the assault.':ordered?'All besiegers will storm the walls next round.':'An assault sends all besiegers against the walls. Losses may be heavy.')+'</p><div class="acts">'+assault+cancel+'</div>'+(resume?'<p>Manual command pauses this siege between world turns. Resuming keeps current orders.</p>'+resume:'')+(withdraw?'<div class="sec">WITHDRAW</div><p class="note">Break off the siege without advancing the campaign turn.</p>'+withdraw:'')+'</div></section></div>';
+    bindFormationInspection(m,'[data-siege-status]');
+    m.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b||b.disabled||!m.isConnected)return;
+      if(b.hasAttribute('data-siege-resume')||b.hasAttribute('data-siege-cancel')){
+        b.disabled=true;
+        const method=b.hasAttribute('data-siege-resume')?'releaseSiegeCommand':'cancelSiegeAssault';
+        const result=this.s[method](tid,siege.by,siege.turns||0);
+        this.toast(result.summary||result.reason,!result.ok);
+        if(result.ok){m.remove();this.refresh();this.openSiegeDeck(tid);}else b.disabled=false;
+        return;
+      }
+      if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){
       if(!m.isConnected)return;b.disabled=true;m.remove();this.advanceSiegeRound(tid,siege.by,siege.turns||0);
     }else if(b.dataset.siegeWithdraw){
       if(!confirm('Withdraw this force to '+placeName(st,b.dataset.destination)+'? Withdrawal may cost troops.'))return;
@@ -2323,7 +2376,7 @@ export class GameUI {
     const airReports=visibleDomainReports(st,'air',pid);
     if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map((r,idx)=>{
       const a=r.attackerId===pid, enemy=st.civilizations[a?r.defenderId:r.attackerId]?.displayName||'Rival';
-      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div><button class="act" data-a="domain-report" data-domain="air" data-idx="${idx}">VIEW</button></div>`;
+      return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc(String((a?r.attackerMission:r.defenderMission)||'Mission not recorded').replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div><button class="act" data-a="domain-report" data-domain="air" data-idx="${idx}">VIEW</button></div>`;
     }).join('');
     const orbitalReports=visibleDomainReports(st,'orbital',pid);
     if (orbitalReports.length) {
@@ -2762,7 +2815,7 @@ export class GameUI {
       const theaterLocation=airborne?[r.territoryId,r.opposingBaseId].filter(Boolean).map(id=>placeName(st,id)).join(' / '):'Orbital theater';
       const lostA=domain==='air'?String(r.attackerLost??0):Math.round((r.attackerLossShare||0)*100)+'%';
       const lostD=domain==='air'?String(r.defenderLost??0):Math.round((r.defenderLossShare||0)*100)+'%';
-      modal.innerHTML='<div class="card hoe-combat-deck deck-domain-report deck-sortie-command" data-era="'+esc(reportEra)+'" data-domain="'+domain+'"><header class="deck-header"><div class="deck-title"><h2>'+commandName+'</h2><div class="yr">Campaign turn '+esc(r.turn)+' · '+esc(phaseText)+'</div></div><button class="act sm" data-report-close>CLOSE</button></header>'+phaseStrip+'<main class="deck-main">'+reportSide(r.attackerId,names[0],r.attackerPower,lostA,'deck-blue')+'<section class="deck-report-field"><div class="deck-theater-heading"><b>'+theaterName+'</b><small>'+esc(theaterLocation)+'</small></div><div class="deck-pressure"><span>'+Math.round(reportShare)+'%</span><div class="deck-tug"><i style="width:'+reportShare+'%"></i></div><span>'+Math.round(100-reportShare)+'%</span></div>'+renderDomainReportVisual(r,domain,motion)+'</section>'+reportSide(r.defenderId,names[1],r.defenderPower,lostD,'deck-red')+'</main><footer class="deck-footer"><button class="act" data-report-replay '+(!motion?'disabled':'')+'>'+icon('log')+'<span>REPLAY</span></button><button class="act" data-report-orders>'+icon(airborne?'mission':'doctrine')+'<span>'+(domain==='air'?'AIR MISSIONS':'FLEET DOCTRINE')+'</span></button>'+advanceControl+'<button class="act" data-report-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>NEXT ROUND ORDERS</b><button class="act" data-report-orders>CLOSE</button></header><div class="deck-drawer-body"><p class="note">'+esc(airborne?'Choose the mission for future sorties.':'Choose fleet doctrine for future orbital operations.')+' '+esc(loss)+'</p><p class="note">'+esc(airborne?'Aircraft return to base after a sortie.':r.nextPhase?'Next phase: '+phaseName(r.nextPhase):'Awaiting the next fleet exchange.')+'</p>'+eligibilityNote+releaseControl+'<div class="acts">'+options+'</div></div></section></div>';
+      modal.innerHTML='<div class="card hoe-combat-deck deck-domain-report deck-sortie-command" data-era="'+esc(reportEra)+'" data-domain="'+domain+'"><header class="deck-header"><div class="deck-title"><h2>'+commandName+'</h2><div class="yr">Campaign turn '+esc(r.turn)+' · '+esc(phaseText)+'</div></div><button class="act sm" data-report-close>CLOSE</button></header>'+phaseStrip+'<main class="deck-main">'+reportSide(r.attackerId,names[0],r.attackerPower,lostA,'deck-blue')+'<section class="deck-report-field"><div class="deck-theater-heading"><b>'+theaterName+'</b><small>'+esc(theaterLocation)+'</small></div><div class="deck-pressure"><span>'+Math.round(reportShare)+'%</span><div class="deck-tug"><i style="width:'+reportShare+'%"></i></div><span>'+(100-Math.round(reportShare))+'%</span></div>'+renderDomainReportVisual(r,domain,motion)+'</section>'+reportSide(r.defenderId,names[1],r.defenderPower,lostD,'deck-red')+'</main><footer class="deck-footer"><button class="act" data-report-replay '+(!motion?'disabled':'')+'>'+icon('log')+'<span>REPLAY</span></button><button class="act" data-report-orders>'+icon(airborne?'mission':'doctrine')+'<span>'+(domain==='air'?'AIR MISSIONS':'FLEET DOCTRINE')+'</span></button>'+advanceControl+'<button class="act" data-report-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>NEXT ROUND ORDERS</b><button class="act" data-report-orders>CLOSE</button></header><div class="deck-drawer-body"><p class="note">'+esc(airborne?'Choose the mission for future sorties.':'Choose fleet doctrine for future orbital operations.')+' '+esc(loss)+'</p><p class="note">'+esc(airborne?'Aircraft return to base after a sortie.':r.nextPhase?'Next phase: '+phaseName(r.nextPhase):'Awaiting the next fleet exchange.')+'</p>'+eligibilityNote+releaseControl+'<div class="acts">'+options+'</div></div></section></div>';
       const reopenReport=report=>{
         const list=visibleDomainReports(this.st,domain,pid);
         const idx=list.findIndex(x=>sameDomainReport(x,report));
@@ -3467,8 +3520,10 @@ export class GameUI {
     if(animate){this.lastBattleReplay.set(engagementKey,engagement.rounds);if(this.lastBattleReplay.size>64)this.lastBattleReplay.delete(this.lastBattleReplay.keys().next().value);}
     let battleMode='regiments',showResolved=battleView.resolved;
 
+    const trenchHelp=battleView.domain==='trench'&&defender.own.length?
+      '<p class="note">Charging, flanking or breaking through leaves the trench. That army loses its defensive bonuses until it holds the line again.</p>':'';
     const share=Math.max(0,Math.min(100,battleView.share));
-    const pressure='<div class="deck-pressure"><span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%;--pressure-from:'+(battleView.priorShare??share)+'%;--pressure-to:'+share+'%"></i></div><span>'+Math.round(100-share)+'%</span></div>';
+    const pressure='<div class="deck-pressure"><span>'+Math.round(share)+'%</span><div class="deck-tug" role="img" aria-label="Relative battle pressure"><i style="width:'+share+'%;--pressure-from:'+(battleView.priorShare??share)+'%;--pressure-to:'+share+'%"></i></div><span>'+(100-Math.round(share))+'%</span></div>';
     const deckIcon=id=>'<img class="deck-command-icon" src="'+commandUrl(id)+'" alt="" aria-hidden="true">';
     const deckBtn=(label,key)=>'<button type="button" class="act sm" data-deck-panel="'+key+'">'+(key==='close'?'':deckIcon(({orders:'tactics',plans:'battle_plan',command:'command',forces:'regiments',records:'log'})[key]||'command'))+'<span>'+label+'</span></button>';
     const ownForces=attacker.own.concat(defender.own);
@@ -3491,13 +3546,13 @@ export class GameUI {
       }).join('');
       const loss=engagement.log?.findLast(x=>x.round===engagement.rounds&&x.phase!=='withdrawal');
       const lastLoss=loss?(key==='blue'?loss.attackerLost:loss.defenderLost)||0:0;
-      return '<aside class="eng-side deck-'+key+'"><div class="eng-side-head '+(gp?'deck-has-portrait':'')+'">'+(gp?'<img class="deck-portrait" src="'+esc(portraitArt(gp,data.civ))+'" alt="">':'')+'<span>'+label+'</span><b class="flag-inline">'+(data.civ?flagSvg(data.civ,'sm'):'')+esc(data.name)+'</b><small class="deck-commander">'+esc(gp?.name||'No commander')+'</small></div><div class="eng-forcebar"><i style="width:'+data.pct+'%"></i></div><div class="eng-force-meta"><b>'+data.remaining.toLocaleString()+'</b> / '+data.deployed.toLocaleString()+' '+(engagement.naval?'crew':'soldiers')+'</div><div class="deck-loss">Losses <strong>'+data.losses.toLocaleString()+'</strong><small>'+ (lastLoss?'−'+lastLoss.toLocaleString()+' last round':'No new losses')+(data.withdrawn?' · '+data.withdrawn.toLocaleString()+' withdrawn':'')+'</small></div><div class="eng-condition"><span>Spirit <b>'+data.resolve+'</b></span><span>Morale <b>'+data.morale+'</b></span><span>Fatigue <b>'+data.fatigue+'</b></span><span>Supply <b>'+data.supply+'/'+data.armies.length+'</b></span></div><div class="deck-roster-summary">'+data.armies.length+(engagement.naval?' fleets · ':' formations · ')+units.reduce((n,[,count])=>n+count,0)+(engagement.naval?' ship stacks':' stacks')+'</div><div class="deck-unit-preview">'+preview+'</div>'+deckBtn('FORCES','forces')+'</aside>';
+      return '<aside class="eng-side deck-'+key+'"><div class="eng-side-head '+(gp?'deck-has-portrait':'')+'">'+(gp?'<img class="deck-portrait" src="'+esc(portraitArt(gp,data.civ))+'" alt="">':'')+'<span>'+label+'</span><b class="flag-inline">'+(data.civ?flagSvg(data.civ,'sm'):'')+esc(data.name)+'</b><small class="deck-commander">'+esc(gp?.name||'No commander')+'</small></div><div class="eng-forcebar"><i style="width:'+data.pct+'%"></i></div><div class="eng-force-meta"><b>'+data.remaining.toLocaleString()+'</b> / '+data.deployed.toLocaleString()+' '+(engagement.naval?'crew':'soldiers')+'</div><div class="deck-loss">Losses <strong>'+data.losses.toLocaleString()+'</strong><small>'+ (lastLoss?'−'+lastLoss.toLocaleString()+' last round':'No new losses')+(data.withdrawn?' · '+data.withdrawn.toLocaleString()+' withdrawn':'')+'</small></div><div class="eng-condition"><span>Spirit <b>'+data.resolve+'</b></span><span>Morale <b>'+data.morale+'</b></span><span>Fatigue <b>'+data.fatigue+'</b></span><span>Supply <b>'+data.supply+'/'+data.armies.length+'</b></span></div><div class="deck-roster-summary">'+data.armies.length+(engagement.naval?(data.armies.length===1?' fleet · ':' fleets · '):(data.armies.length===1?' formation · ':' formations · '))+units.reduce((n,[,count])=>n+count,0)+(engagement.naval?' ship stacks':' stacks')+'</div><div class="deck-unit-preview">'+preview+'</div>'+deckBtn('FORCES','forces')+'</aside>';
     };
     const forceRecords=[attacker,defender].map(data=>'<section class="deck-force-record"><h3>'+esc(data.name)+'</h3>'+data.roster+'</section>').join('');
     const m=document.createElement('div');m.className='modal hoe-battle-overlay';
     m.innerHTML=`<div class="card engagement-modal hoe-combat-deck" data-era="${esc(battleView.lab.era)}" data-domain="${battleView.domain}"><header class="deck-header"><div class="deck-title"><h2>${engagement.naval ? 'NAVAL ENGAGEMENT' : battleView.domain==='trench'?'TRENCH BATTLE · LV '+Math.min(3,st.territories[engagement.territoryId]?.fieldWorks?.trenches||0):'ACTIVE BATTLE'} · ${esc(placeName(st, engagement.territoryId).toUpperCase())}</h2>
-      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)}${engagement.battleDays?' fighting':''}</div></div><button class="act sm" data-engage-close>CLOSE</button></header>${phaseRail}<main class="deck-main">${compactSide(attacker,engagement.naval?"ATTACKING FLEET":"ATTACKER","blue")}<section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top"><span>${esc(engagement.naval?'SEA CONTROL PRESSURE':battleView.domain==='trench'?'FRONTLINE PRESSURE':'BATTLE PRESSURE')}</span><div class="acts">${battleView.resolved?'<button class="act sm" data-engage-history>NEXT ORDERS</button>':''}<button class="act sm" data-engage-visual="regiments" aria-pressed="true">${engagement.naval?'SHIPS':'REGIMENTS'}</button><button class="act sm" data-engage-visual="symbols" aria-pressed="false">SYMBOLS</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div>${pressure}<div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">${esc(fieldCaption(battleView.lab,showResolved))}</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>${compactSide(defender,engagement.naval?"DEFENDING FLEET":"DEFENDER","red")}</main><div class="deck-standing"><span><b>STANDING ORDERS:</b> ${esc(standing)}</span><span><b>NEXT:</b> ${esc(nextPhase.name)}</span></div><footer class="deck-footer deck-command-footer">${deckBtn(engagement.naval?"FLEET ORDERS":"TACTICS","orders")}${engagement.naval?'':deckBtn('BATTLE PLAN','plans')}${deckBtn('COMMAND','command')}${deckBtn('BATTLE LOG','records')}<button class="act primary deck-advance" data-engage-advance>${deckIcon('advance')}<span>ADVANCE</span></button></footer><section class="deck-drawer" role="dialog" aria-label="Battle details" hidden><header class="deck-drawer-head"><b data-deck-title>BATTLE ORDERS</b>${deckBtn("CLOSE","close")}</header><div class="deck-drawer-body"><div data-deck-pane="orders" hidden>${optionHelp('Battle commands', 'Advance resolves one round of this battle only. The campaign turn stays unchanged. Contested battles continue until collapse, morale failure, withdrawal or peace.')}${optionHelp(nextPhase.name, nextPhase.text)}<div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${ownForces.map(army => `<details class="eng-plan-row" open><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')||'<p class="note">No player-controlled force can receive orders.</p>'}</div>
-      <div data-deck-pane="plans" hidden>${engagement.naval?'<p class="note">Land battle plans do not apply at sea.</p>':ownForces.map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><div class="acts">${Object.values(BATTLE_PLANS).filter(plan=>!plan.requires||knows(st,pid,plan.requires)).map(plan => `<span class="tactic-action"><button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" aria-pressed="${(army.battlePlan || 'standard')===plan.id}" data-engage-plan="${esc(army.id)}" data-plan="${esc(plan.id)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc)}</span>`).join('')}</div></div>`).join('')||'<p class="note">No player-controlled force can receive orders.</p>'}</div>
+      <div class="yr">Round ${engagement.rounds} · Cycle ${engagement.cycle||1} · ${esc(duration)}${engagement.battleDays?' fighting':''}</div></div><button class="act sm" data-engage-close>CLOSE</button></header>${phaseRail}<main class="deck-main">${compactSide(attacker,engagement.naval?"ATTACKING FLEET":"ATTACKER","blue")}<section class="campaign-bc06" data-domain="${battleView.domain}"><div class="campaign-bc06-top"><span>${esc(engagement.naval?'SEA CONTROL PRESSURE':battleView.domain==='trench'?'FRONTLINE PRESSURE':'BATTLE PRESSURE')}</span><div class="acts">${battleView.resolved?'<button class="act sm" data-engage-history>NEXT ORDERS</button>':''}<button class="act sm" data-engage-visual="regiments" aria-pressed="true">${engagement.naval?'SHIPS':'REGIMENTS'}</button><button class="act sm" data-engage-visual="symbols" aria-pressed="false">SYMBOLS</button>${motionAllowed&&battleView.canReplay?'<button class="act sm" data-engage-replay>REPLAY</button>':''}</div></div>${pressure}<div data-engage-overhead>${renderCampaignBattle(battleView,{animate,mode:battleMode})}</div><p class="note" data-engage-formation aria-live="polite">${esc(fieldCaption(battleView.lab,showResolved))}</p>${engagement.lastRound&&(engagement.lastRound.attackerAirPower||engagement.lastRound.defenderAirPower||engagement.lastRound.attackerOrbitalPower||engagement.lastRound.defenderOrbitalPower)?'<p class="note">AIR × '+(engagement.lastRound.attackerAir??1).toFixed(2)+' / '+(engagement.lastRound.defenderAir??1).toFixed(2)+' · ORBIT × '+(engagement.lastRound.attackerOrbit??1).toFixed(2)+' / '+(engagement.lastRound.defenderOrbit??1).toFixed(2)+'</p>':''}</section>${compactSide(defender,engagement.naval?"DEFENDING FLEET":"DEFENDER","red")}</main><div class="deck-standing"><span><b>STANDING ORDERS:</b> ${esc(standing)}</span><span><b>NEXT:</b> ${esc(nextPhase.name)}</span></div><footer class="deck-footer deck-command-footer">${deckBtn(engagement.naval?"FLEET ORDERS":"TACTICS","orders")}${engagement.naval?'':deckBtn('BATTLE PLAN','plans')}${deckBtn('COMMAND','command')}${deckBtn('BATTLE LOG','records')}<button class="act primary deck-advance" data-engage-advance>${deckIcon('advance')}<span>ADVANCE</span></button></footer><section class="deck-drawer" role="dialog" aria-label="Battle details" hidden><header class="deck-drawer-head"><b data-deck-title>BATTLE ORDERS</b>${deckBtn("CLOSE","close")}</header><div class="deck-drawer-body"><div data-deck-pane="orders" hidden>${trenchHelp}${optionHelp('Battle commands', 'Advance resolves one round of this battle only. The campaign turn stays unchanged. Contested battles continue until collapse, morale failure, withdrawal or peace.')}${optionHelp(nextPhase.name, nextPhase.text)}<div class="sec">${engagement.naval?'NAVAL TACTICS':'TACTICS'}</div>${ownForces.map(army => `<details class="eng-plan-row" open><summary>${esc(army.name)}</summary>${this.tacticButtons(army, true)}</details>`).join('')||'<p class="note">No player-controlled force can receive orders.</p>'}</div>
+      <div data-deck-pane="plans" hidden>${trenchHelp}${engagement.naval?'<p class="note">Land battle plans do not apply at sea.</p>':ownForces.map(army => `<div class="eng-plan-row"><b>${esc(army.name)}</b><div class="acts">${Object.values(BATTLE_PLANS).filter(plan=>!plan.requires||knows(st,pid,plan.requires)).map(plan => `<span class="tactic-action"><button class="act sm ${(army.battlePlan || 'standard') === plan.id ? 'primary' : ''}" aria-pressed="${(army.battlePlan || 'standard')===plan.id}" data-engage-plan="${esc(army.id)}" data-plan="${esc(plan.id)}">${plan.icon} ${esc(plan.name.toUpperCase())}</button>${optionHelp(plan.name, plan.desc)}</span>`).join('')}</div></div>`).join('')||'<p class="note">No player-controlled force can receive orders.</p>'}</div>
       <div data-deck-pane="command" hidden><div class="sec">COMMAND AUTHORITY</div><p class="note">Take command, delegate to generals, or observe. Direct orders override delegation.</p><div class="acts"><button class="act" data-engage-command>TAKE COMMAND</button><button class="act" data-engage-delegate>DELEGATE TO GENERALS</button><button class="act" data-engage-observe>OBSERVE</button></div>${burstControl}<div class="sec">YOUR FORCES</div><div class="acts">${ownForces.map(army=>`<button class="act" data-engage-manage="${esc(army.id)}">MANAGE ${esc(army.name.toUpperCase())}</button>`).join('')}</div><div class="sec">WITHDRAW</div><p class="note">Choose a safe destination. Withdrawal happens immediately and may cost troops. The campaign turn does not advance.</p>${withdrawalHtml}</div><div data-deck-pane="forces" hidden>${forceRecords}</div><div data-deck-pane="records" hidden><div class="eng-phase-brief"><b>${engagement.rounds?'LAST PHASE':'FIRST PHASE'}: ${esc(phase)}</b><span>NEXT: ${esc(nextPhase.name)}</span><small>${esc(nextPhase.text||'')}</small></div>${(engagement.log||[]).length ? `<details><summary>RECORDED BATTLE PHASES</summary><dl class="kv">${engagement.log.slice(-6).reverse().map(r=>`<dt>${r.round} · ${esc(BATTLE_PHASES[r.phase]?.name || r.phase)}</dt><dd>${r.phase==='withdrawal' ? esc(r.army || '')+' · '+(r.lossPct || 0)+'% losses' : (r.attackerLost||0)+' / '+(r.defenderLost||0)+' losses'}</dd>`).join('')}</dl></details>` : ''}</div></div></section></div>`;
     const showDeckPane=key=>{
       const deck=m.querySelector('.hoe-combat-deck'),drawer=deck.querySelector('.deck-drawer');
@@ -3506,7 +3561,11 @@ export class GameUI {
       drawer.querySelectorAll('[data-deck-pane]').forEach(el=>el.hidden=el.dataset.deckPane!==key);
     };
     m.addEventListener('click',event=>{const btn=event.target.closest('[data-deck-panel]');if(btn)showDeckPane(btn.dataset.deckPanel);});
-    const markPlayback=()=>{const deck=m.querySelector('.hoe-combat-deck');if(!deck)return;deck.classList.remove('deck-playing');void deck.offsetWidth;deck.classList.add('deck-playing');};
+    const markPlayback=()=>{
+      const deck=m.querySelector('.hoe-combat-deck');
+      if(!deck)return;
+      deck.classList.remove('deck-playing');void deck.offsetWidth;deck.classList.add('deck-playing');
+    };
     if(animate){this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});markPlayback();}
     // Changing a standing order must not throw the player back to the top.
     const reopenAtCurrentPosition = () => {
@@ -3523,12 +3582,23 @@ export class GameUI {
       if(openPane)next.querySelector('[data-deck-panel="'+openPane+'"]')?.click();
       const nextDrawer=next.querySelector('.deck-drawer-body');if(nextDrawer)nextDrawer.scrollTop=scrollTop;
     };
-    const inspectFormation=node=>{if(!node)return;const detail=m.querySelector('[data-engage-formation]');detail.textContent=node.dataset.name+' · '+node.dataset.after+' stacks remaining · '+node.dataset.readiness+'% readiness'+(node.dataset.before!==node.dataset.after?' · '+node.dataset.before+' before this round':'');detail.title=detail.textContent;};
-    m.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ov-formation')){e.preventDefault();inspectFormation(e.target.closest('.ov-formation'));}});
+    bindFormationInspection(m,'[data-engage-formation]');
     m.addEventListener('click', e => {
       const viewButton=e.target.closest('[data-engage-visual]'),replay=e.target.closest('[data-engage-replay]'),history=e.target.closest('[data-engage-history]');
-      if(viewButton||replay||history){if(viewButton)battleMode=viewButton.dataset.engageVisual;if(history)showResolved=!showResolved;if(replay)showResolved=true;const playing=!!replay&&motionAllowed&&battleView.canReplay;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:playing,mode:battleMode,resolved:showResolved});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));m.querySelector('[data-engage-formation]').textContent=fieldCaption(battleView.lab,showResolved);const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent=showResolved?'NEXT ORDERS':'LAST ROUND';m.querySelector('.hoe-combat-deck')?.classList.remove('deck-playing');if(playing){markPlayback();this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});}return;}
-      const formation=e.target.closest('.ov-formation');if(formation){inspectFormation(formation);return;}
+      if(viewButton||replay||history){
+        if(viewButton)battleMode=viewButton.dataset.engageVisual;
+        if(history)showResolved=!showResolved;
+        if(replay)showResolved=true;
+        const highlighted=showResolved?phaseId:nextPhase.id;
+        const step=phaseIds.indexOf(highlighted);
+        if(step>=0)m.querySelectorAll('.eng-phase-step').forEach((el,i)=>{
+          el.classList.toggle('current',i===step);
+          el.classList.toggle('passed',i<step);
+          if(i===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+        });
+        const playing=!!replay&&motionAllowed&&battleView.canReplay;m.querySelector('[data-engage-overhead]').innerHTML=renderCampaignBattle(battleView,{animate:playing,mode:battleMode,resolved:showResolved});m.querySelectorAll('[data-engage-visual]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engageVisual===battleMode)));const note=m.querySelector('[data-engage-formation]');
+        note.textContent=fieldCaption(battleView.lab,showResolved);note.removeAttribute('title');const toggle=m.querySelector('[data-engage-history]');if(toggle)toggle.textContent=showResolved?'NEXT ORDERS':'LAST ROUND';m.querySelector('.hoe-combat-deck')?.classList.remove('deck-playing');if(playing){markPlayback();this.playCue('battle',battleView.lab.era,{...engagement.lastRound,domain:battleView.domain});}return;}
+      if(e.target.closest('.ov-formation'))return;
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;

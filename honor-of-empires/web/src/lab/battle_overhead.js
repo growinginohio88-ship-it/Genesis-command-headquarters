@@ -1,4 +1,4 @@
-import { standard, fieldWorks, citadel } from '../ui/battle_scene.js';
+import { standard, fieldWorks, citadel, bayPosition } from '../ui/battle_scene.js';
 
 import {UNIT_BY_ID,TACTICS} from '../data/rules.js';
 import {combatBackground} from '../ui/tactical_visual.js';
@@ -62,6 +62,7 @@ function role(u){
  if(!u)return 'line';
  if(u.naval)return 'ship';
  if(u.air)return /bomber|gunship/.test(u.id)?'bomber':'air';
+ if(/anti_tank|railway_.*gun|railgun_at/.test(u.id))return 'artillery';
  if(/tank|armor|armour|walker|mech_infantry|hover/.test(u.id)||u.role==='armor')return 'armor';
  if(/artillery|catapult|trebuchet|cannon|howitzer|rocket_battery/.test(u.id)||u.role==='art')return 'artillery';
  if(u.mounted)return 'cavalry';
@@ -105,10 +106,14 @@ function miniature(r,era,id){
  if(r==='cavalry')return '<ellipse rx="4" ry="2"/><path d="M1 -1L4 -4 6 -2 4 0M-2 1L-4 4M2 1L4 4" fill="none" stroke-width="1"/><circle cx="-1" cy="-1" r="1.5" fill="#e4d3ae"/>';
  return '<ellipse rx="2.1" ry="2.8"/><circle cx="1" cy="-1.3" r="1.3" fill="#e4d3ae"/>'+(early?'<path d="M0 0H5" stroke="#d8c7a0" stroke-width=".8"/><ellipse cx="-1" cy="1" rx="1.6" ry="2"/>':'<path d="M0 0L4 -1" stroke="#ded0b0" stroke-width="1"/>');
 }
-function formation(initial,before,after,side,domain,era,front,order,animate,mode,hp,priorHp){
+function formation(initial,before,after,side,domain,era,front,order,animate,mode,hp,priorHp,position='',level=0){
  const dir=side==='blue'?1:-1,color=C[side],sea=domain==='naval',detail=mode!=='symbols';
  // Fewer, larger detachments in the painted view. The symbol view retains the full breakdown.
- const groups=formationGroups(initial,before,after,domain,detail?(sea?6:9):24);
+ const dugIn=position==='holding', advancing=position==='outside';
+ const groups=formationGroups(initial,before,after,domain,dugIn?4*level:advancing?4:detail?(sea?6:9):24);
+ const infantry=g=>['line','ranged'].includes(g.role)&&!/artillery|siege|rocket_battery/.test(g.id);
+ const inLine=dugIn?groups.filter(infantry).slice(0,level*4):[];
+ const reserve=dugIn?groups.filter(g=>!inLine.includes(g)):[];
  const rows=Math.min(groups.length>12?5:3,Math.max(1,groups.length)),cols=Math.ceil(groups.length/rows);
  const base=domain==='siege'?(dir===1?341:460):domain==='trench'?(dir===1?260:406):front-dir*(sea?66:detail?34:50);
  const room=dir===1?base-46:594-base;
@@ -117,26 +122,48 @@ function formation(initial,before,after,side,domain,era,front,order,animate,mode
   if(!g.after&&(!animate||!g.before))return '';
   const row=i%rows,col=Math.floor(i/rows),inColumn=Math.min(rows,groups.length-col*rows);
   const stagger=sea&&detail&&cols<4?(row-1)*dir*13:0;
-  const x=base-dir*col*Math.min(detail?(sea?110:94):48,room/Math.max(1,cols-1))+stagger;
-  const y=134+(row-(inColumn-1)/2)*Math.min(56,180/rows)+(sea&&detail?(col%2)*10-5:0);
-  const pieces=mode==='symbols'?Math.min(8,Math.max(1,g.capacity)):g.role==='ship'?1:['air','bomber','orbital'].includes(g.role)?Math.min(6,Math.max(3,g.capacity)):['armor','artillery','cavalry'].includes(g.role)?6:12;
+  let x=base-dir*col*Math.min(detail?(sea?110:94):48,room/Math.max(1,cols-1))+stagger;
+  let y=134+(row-(inColumn-1)/2)*Math.min(56,180/rows)+(sea&&detail?(col%2)*10-5:0);
+  const slot=inLine.indexOf(g), sheltered=slot>=0;
+  if(sheltered){
+    const line=slot%level, rank=Math.floor(slot/level);
+    const ranks=Math.ceil((inLine.length-line)/level);
+    ({x,y}=bayPosition(line,Math.floor((rank+.5)*4/ranks)));
+  }else if(dugIn){
+    // Tanks and guns support the infantry from behind the works.
+    const k=reserve.indexOf(g),cols=Math.ceil(reserve.length/4);
+    const start=403+(level-1)*42+58;
+    x=start+Math.floor(k/4)*(600-start)/Math.max(1,cols-1);
+    y=134+(k%4-(Math.min(4,reserve.length-4*Math.floor(k/4))-1)/2)*46;
+  }else if(advancing){
+    x=333+Math.floor(i/4)*Math.min(28,36/Math.max(1,Math.ceil(groups.length/4)-1));
+    y=134+(i%4-(Math.min(4,groups.length-4*Math.floor(i/4))-1)/2)*46;
+  }
+  const pieces=sheltered&&detail?3:mode==='symbols'?Math.min(8,Math.max(1,g.capacity)):g.role==='ship'?1:['air','bomber','orbital'].includes(g.role)?Math.min(6,Math.max(3,g.capacity)):['armor','artillery','cavalry'].includes(g.role)?6:12;
   const beforeReady=Math.max(0,Math.min(1,priorHp?.[g.id]??1)),afterReady=Math.max(0,Math.min(1,hp?.[g.id]??1));
   const count=(n,ready)=>n>0?Math.max(1,Math.ceil(pieces*n/g.capacity*ready)):0,beforeN=count(g.before,beforeReady),afterN=count(g.after,afterReady);let sprites='';
   const flying=['air','orbital'].includes(domain),seafaring=domain==='naval';
-  for(let k=0;k<Math.max(beforeN,afterN);k++){const lost=k>=afterN;if(lost&&!animate)continue;const px=!detail?(k%4-1.5)*7:seafaring?0:flying?-Math.floor(k/2)*9:pieces===6?(k%3-1)*17:(k%4-1.5)*12;
-   const py=!detail?(Math.floor(k/4)-.5)*6:seafaring?0:flying?(k%2?1:-1)*Math.floor((k+1)/2)*4:pieces===6?(Math.floor(k/3)-.5)*15:(Math.floor(k/4)-1)*12;
-   const zoom=seafaring?3.25:pieces===6?1.9:1.45;
+  for(let k=0;k<Math.max(beforeN,afterN);k++){const lost=k>=afterN;if(lost&&!animate)continue;const px=sheltered&&detail?0:!detail?(k%4-1.5)*7:seafaring?0:flying?-Math.floor(k/2)*9:pieces===6?(k%3-1)*17:(k%4-1.5)*12;
+   const py=sheltered&&detail?(k-1)*12:!detail?(Math.floor(k/4)-.5)*6:seafaring?0:flying?(k%2?1:-1)*Math.floor((k+1)/2)*4:pieces===6?(Math.floor(k/3)-.5)*15:(Math.floor(k/4)-1)*12;
+   const zoom=sheltered?1.65:seafaring?3.25:pieces===6?1.9:1.45;
    sprites+='<g class="'+(lost?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+k*.12)+'s" transform="translate('+px+' '+py+') scale('+(detail?zoom:0.55)+')">'+(mode==='symbols'?'<rect x="-2.5" y="-1.6" width="5" height="3.2" rx=".5"/>':token(domain,TECH_BY_ID[UNIT_BY_ID[g.id]?.requires]?.era||UNIT_BY_ID[g.id]?.era||era,g.role,g.id))+'</g>';}
-  const travel=domain==='siege'||(domain==='trench'&&side==='red')?0:['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?28:['fire','siege'].includes(order.kind)?7:28;
-  const dx=dir*(order.kind==='withdraw'?-travel:travel)*(flying?1.8:seafaring?.8:1),dy=order.kind==='flank'?(row<rows/2?-17:17):flying?(row%2?22:-22):seafaring?(row%2?8:-8):0;
+  const travel=domain==='siege'||dugIn?0:advancing?24:['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?28:['fire','siege'].includes(order.kind)?7:28;
+  const dx=dir*(order.kind==='withdraw'?-travel:travel)*(flying?1.8:seafaring?.8:1),dy=dugIn||advancing?0:order.kind==='flank'?(row<rows/2?-17:17):flying?(row%2?22:-22):seafaring?(row%2?8:-8):0;
   const wake=sea?'<path d="M-14 -5Q-30 -13 -57 -10L-21 0 -57 10Q-30 13 -14 5" fill="#efffff" fill-opacity=".3" stroke="#fff" stroke-opacity=".7"/>':'';
   const band=sea?'<path d="M-17 9H15" stroke="'+color+'" stroke-width="3"/>':'';
-  const painted='<g transform="scale('+dir*scale+' '+scale+') rotate('+(sea?(row-1)*16:0)+')">'+
+  const size=dugIn||advancing?Math.min(.78,4/Math.max(4,Math.ceil((dugIn?reserve.length:groups.length)/4))):scale;
+  const painted=sheltered?
+    '<g transform="scale(-1 1)"><rect x="-16" y="-20" width="32" height="40" fill="transparent" stroke="none"/>'+
+    sprites+'<path d="M-8 -17V17" stroke="#e65b44" stroke-width="2"/>'+
+    '<path d="M10 -17V17" stroke="#e2c698" stroke-width="5" stroke-dasharray="6 1"/>'+
+    '<g transform="translate(-1 0) scale(.72)">'+standard(side)+'</g></g>':
+    '<g transform="scale('+dir*size+' '+size+') rotate('+(sea?(row-1)*16:0)+')">'+
     '<rect x="-29" y="-20" width="58" height="40" fill="transparent" stroke="none"/>'+wake+
     '<ellipse rx="24" ry="'+(sea?8:16)+'" cy="4" fill="#15100d" opacity=".24" stroke="none"/>'+
     sprites+band+standard(side,sea)+'</g>';
   const readiness=Math.max(0,Math.min(1,hp?.[g.id]??1)),width=30*g.after/g.capacity*readiness;
-  return '<g class="ov-formation '+side+'" tabindex="0" role="button" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x+' '+y+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title><g class="'+(animate?'ov-marching':'')+'" style="--dx:'+dx+'px;--dy:'+dy+'px;--stagger:'+(i%5*.10)+'s"><g fill="'+color+'" stroke="#14202a" stroke-width=".65">'+(mode==='symbols'?'<rect x="-15" y="-10" width="30" height="19" rx="2" fill="#102032" stroke="'+color+'"/>'+symbol(g.role,g.id,domain)+'<g transform="translate(0 5)">'+sprites+'</g>':painted)+'</g><g class="field-measure"><rect x="-15" y="-12" width="30" height="2.5" rx="1" fill="#18212a"/><rect class="'+(animate?'ov-depleting':'')+'" style="--strength-before:'+30*g.before/g.capacity*beforeReady+'px;--strength-after:'+width+'px" x="-15" y="-12" width="'+width+'" height="2.5" rx="1" fill="'+color+'"/><text y="13" class="ov-count" fill="'+color+'">'+g.after+(g.capacity>1?'/'+g.capacity:'')+'</text></g></g></g>';
+  return '<g class="ov-formation '+side+'" '+(g.after?'tabindex="0" role="button"':'aria-hidden="true" pointer-events="none"')+
+    ' data-position="'+(sheltered?'trench':dugIn?'reserve':advancing?'exposed':'field')+'" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x+' '+y+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title><g class="'+(animate&&!dugIn?'ov-marching':'')+'" style="--dx:'+dx+'px;--dy:'+dy+'px;--stagger:'+(i%5*.10)+'s"><g fill="'+color+'" stroke="#14202a" stroke-width=".65">'+(mode==='symbols'?'<rect x="-15" y="-10" width="30" height="19" rx="2" fill="#102032" stroke="'+color+'"/>'+symbol(g.role,g.id,domain)+'<g transform="translate(0 5)">'+sprites+'</g>':painted)+'</g><g class="field-measure"><rect x="-15" y="-12" width="30" height="2.5" rx="1" fill="#18212a"/><rect class="'+(animate?'ov-depleting':'')+'" style="--strength-before:'+30*g.before/g.capacity*beforeReady+'px;--strength-after:'+width+'px" x="-15" y="-12" width="'+width+'" height="2.5" rx="1" fill="'+color+'"/><text y="13" class="ov-count" fill="'+color+'">'+g.after+(g.capacity>1?'/'+g.capacity:'')+'</text></g></g></g>';
  }).join('');
 }
 function backdrop(domain,terrain,wall,trenches,era){
@@ -175,19 +202,41 @@ function arrow(side,kind,front,domain,active){
 }
 export function renderOverheadField(lab,{resolved=false,animate=false,share=50,done=false,mode='regiments'}={}){
  const s=lab.state,d=lab.domain,last=lab.roundHistory.at(-1),orders=fieldOrders(lab,{resolved}),city=s.cities[lab.target],meta=terr(lab.target);
- const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
+ const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{},hp:city?.garrisonHp}:s.armies['lab-red'];
  const front=d==='siege'?401:d==='trench'?330:clamp(320+(share-50)*1.3,272,368);
- const trenches=(d==='naval'||d==='orbital')?0:builtTrenchLevel(s,lab.target,lab.enemyId);
+ const trenches=d==='trench'&&resolved&&lab.trenchRecord?lab.trenchRecord.level:
+   (d==='naval'||d==='orbital')?0:builtTrenchLevel(s,lab.target,lab.enemyId);
  const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),trenches,lab.era);
  const activeFronts=d==='naval'||d==='orbital'?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
  const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#201916" stroke-width="7" fill="none"/><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#f2c870" stroke-width="3" fill="none" stroke-dasharray="7 3"/><text x="'+front+'" y="46" text-anchor="middle" fill="#fff4d0" font-size="10" font-weight="bold" paint-order="stroke" stroke="#151515" stroke-width="2">ASSIGNED FRONT</text></g>':'';
  const color=terrain.palette;
- const lastLoss=last?.losses;const form=side=>{const current=(side==='blue'?blue:red),after=current?.units||{},before=resolved&&animate?(last?.formations?.before?.[side]?.units||after):after;return formation(lab.initialFormations?.[side]?.units||after,before,after,side,d,lab.era,front,orders[side],animate,mode,current?.hp||{},resolved&&animate?(last?.formations?.before?.[side]?.hp||{}):current?.hp||{});};
+ const lastLoss=last?.losses;
+ const line=d==='trench'&&trenches?(resolved?lab.trenchRecord?.after:lab.trenchPlan):null;
+ const outside=line&&Object.values(line.outside.units).some(n=>n>0);
+ if(outside){
+   orders.red.label=Object.values(line.holding.units).some(n=>n>0)?'Split force · Some in cover':'Counterattack · No cover';
+ }else if(d==='trench'&&line&&orders.red.kind==='unknown'&&resolved){
+   orders.red.label='Holding trenches';
+ }
+ const form=side=>{
+   const current=side==='blue'?blue:red;
+   if(d==='trench'&&side==='red'&&trenches){
+     const split=line||{holding:current,outside:{units:{}}};
+     return ['holding','outside'].map(position=>{
+       const after=split[position], before=(resolved&&lab.trenchRecord?.before?.[position])||after;
+       return formation(before.units,before.units,after.units,side,d,lab.era,front,orders[side],animate,mode,
+         after.hp||{},before.hp||{},position,trenches);
+     }).join('');
+   }
+   const after=current?.units||{}, before=resolved?last?.formations?.before?.[side]:null;
+   return formation(lab.initialFormations?.[side]?.units||after,before?.units||after,after,side,d,lab.era,front,
+     orders[side],animate,mode,current?.hp||{},before?.hp||current?.hp||{});
+ };
  const impacts=animate&&resolved?['blue','red'].map(side=>{
   const loss=lastLoss?.[side]?.round||0,damage=lastLoss?.[side]?.effectiveDamage||0;
   if(!loss&&!damage)return '';
   const offset=d==='trench'?72:d==='naval'?66:34;
-  const x=side==='blue'?front-offset:front+offset;
+  const x=side==='blue'?front-offset:outside?333:front+offset;
   const effect=d==='naval'?'fx_naval_broadside':d==='air'?'fx_aircraft_hit':d==='orbital'?'fx_orbital_hull_hit':d==='trench'?'fx_trench_shellburst':d==='siege'?'fx_ground_explosion':['ancient','bronze','iron','medieval'].includes(lab.era)?'fx_arrow_impact':lab.era==='renaissance'?'fx_musket_volley':'fx_gun_smoke';const fxRoot=['fx_naval_broadside','fx_aircraft_hit','fx_orbital_hull_hit','fx_trench_shellburst','fx_arrow_impact','fx_musket_volley'].includes(effect)?'bc06/effects/':'effects/';
   const wakeHit=d==='naval'?'<path d="M-24 8Q-15 1 -21 -13L-7 -5 0 -27 7 -6 24 -15 16 1 27 9Q0 16 -24 8" fill="#d5f5ff" opacity=".76"/>':'';
   const blast=d==='trench'?'<path d="M-19 8L-31 -19 -12 -7 -6 -32 4 -12 19 -26 14 -3 32 4Z" fill="#b57334" opacity=".78"/>':'';
@@ -198,7 +247,6 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  return '<div class="ov-map" data-theater="'+d+'" data-mode="'+mode+'" data-view="'+(resolved?'resolved':'planned')+'">'+ordersStrip+'<svg viewBox="0 32 640 205" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Overhead tactical schematic. '+esc(label)+'. Blue '+esc(orders.blue.label)+'. Red '+esc(orders.red.label)+'"><defs><linearGradient id="ov-ground" x2="0" y2="1"><stop stop-color="'+color[0]+'"/><stop offset="1" stop-color="'+color[1]+'"/></linearGradient><pattern id="ov-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#d1d8cc" stroke-width=".7"/></pattern>'+['blue','red'].map(side=>'<marker id="ov-'+side+'" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5 0 5Z" fill="'+C[side]+'"/></marker>').join('')+'</defs>'+terrain.h+frontOverlay+
  (d==='air'||d==='orbital'?'<ellipse cx="320" cy="132" rx="70" ry="76" fill="none" stroke="#d4e6ed" stroke-dasharray="5 9" opacity=".45"/>':d==='naval'?'<path d="M240 206Q320 126 400 58" stroke="#c9e4de" stroke-width="1.4" stroke-dasharray="7 8" fill="none" opacity=".55"/>':'<path d="M'+front+' 42V220" stroke="#f2ddab" stroke-width="1.4" stroke-dasharray="5 6" opacity=".65"/>')+
  form('blue')+form('red')+
- arrow('blue',orders.blue.kind,front,d,animate)+arrow('red',orders.red.kind,front,d,animate)+impacts+
- '<rect y="0" width="640" height="32" fill="#091724" opacity=".91"/><text x="12" y="13" class="ov-label" fill="'+C.blue+'">BLUE</text><text x="12" y="26" class="ov-order" fill="'+C.blue+'">'+esc(orders.blue.label.slice(0,35))+'</text><text x="628" y="13" text-anchor="end" class="ov-label" fill="'+C.red+'">RED</text><text x="628" y="26" text-anchor="end" class="ov-order" fill="'+C.red+'">'+esc(orders.red.label.slice(0,35))+'</text>'+
- '<rect y="237" width="640" height="23" fill="#091724" opacity=".85"/><text x="320" y="252" text-anchor="middle" class="ov-caption" fill="#e8e3cb">'+label+' · TACTICAL SCHEMATIC</text></svg></div>';
+ arrow('blue',orders.blue.kind,front,d,animate)+(d==='trench'?(outside?arrow('red','assault',front,d,animate):''):arrow('red',orders.red.kind,front,d,animate))+impacts+
+ '</svg></div>';
 }

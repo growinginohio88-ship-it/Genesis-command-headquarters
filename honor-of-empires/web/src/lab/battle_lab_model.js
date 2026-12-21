@@ -22,6 +22,16 @@ export function domainAvailable(era,domain){
 export function defaultForce(era,domain){
  const options=unitOptions(era,domain);
  const combat=options.filter(u=>u.attack>0&&u.defense>0&&(!['air'].includes(domain)||/fighter|intercept|drone/i.test(u.id)));
+ // Keep the trench fixture representative. The strongest three units alone
+ // were often all vehicles, making the infantry line impossible to inspect.
+ if(domain==='trench'){
+   const lineup={
+    industrial:['trench_infantry','machine_gun_company','field_artillery'],
+    modern:['rifle_division','marine_meu','main_battle_tank'],
+    future:['plasma_infantry','grav_infantry','assault_walker']
+   }[era];
+   if(lineup?.every(id=>options.some(u=>u.id===id)))return Object.fromEntries(lineup.map(id=>[id,12]));
+ }
  const ranked=(combat.length?combat:options).slice().sort((a,b)=>{
   const e=u=>ERA_BY_ID[TECH_BY_ID[u.requires]?.era]?.index??0;
   return e(b)-e(a)||(b.attack+b.defense)-(a.attack+a.defense);
@@ -85,4 +95,4 @@ export function formationSnapshot(lab){
   out[side]={units:{...(a?.units||{})},hp:{...(a?.hp||{})},aircraft:{...(a?.labAircraft||{})}};
  }return out;
 }
-export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab),beforeFormations=formationSnapshot(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.formations={before:beforeFormations,after:formationSnapshot(lab)};row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}
+export function stepBattleLab(lab){if(lab.outcome)return lab.state;const before=initialBattleMetrics(lab),beforeFormations=formationSnapshot(lab);const orders=fieldOrders(lab);lab.state.battleLabTrace={};const beforePositions={blue:lab.state.armies['lab-blue']?.territoryId,red:lab.state.armies['lab-red']?.territoryId};advanceBattleLab(lab.state,lab.domain);const trace=lab.state.battleLabTrace.round||null;if(lab.domain==='trench')lab.trenchRecord=lab.state.battleLabTrace.trench;delete lab.state.battleLabTrace;const row=recordLabRound(lab,before);row.orders=orders;row.trace=trace;row.formations={before:beforeFormations,after:formationSnapshot(lab)};row.withdrawn={};for(const [side,key] of [['blue','attacker'],['red','defender']]){const a=lab.state.armies['lab-'+side];row.withdrawn[side]=!!a&&a.territoryId!==beforePositions[side];if(trace)trace[key+'Withdrawn']=row.withdrawn[side];}if(trace)row.power={blue:trace.attackerStrength,red:trace.defenderStrength};return lab.state;}

@@ -1,4 +1,6 @@
 import { builtTrenchLevel } from '../sim/tactics.js';
+import { trenchDeployment } from '../sim/systems.js';
+import { engagementControlOf } from '../sim/battle_command.js';
 import { ERA_BY_ID } from '../data/rules.js';
 import { battleFormationSnapshot } from '../sim/battle_formation_snapshot.js';
 import { renderOverheadField } from '../lab/battle_overhead.js';
@@ -22,6 +24,15 @@ export function campaignBattleView(state,engagement,attackers,defenders,playerId
  const prior=engagement.log?.findLast(x=>x.phase!=='withdrawal'&&x.round<engagement.rounds&&Number.isFinite(x.pressure));
  const priorShare=prior?100*Math.max(0,prior.pressure)/(100+Math.max(0,prior.pressure)):null;
  const lab={state:{...state,armies:{...state.armies,'lab-blue':composite(attackers,'blue',a),'lab-red':composite(defenders,'red',d)}},domain,era,target:engagement.territoryId,playerId:a,enemyId:d,viewPlayerId:playerId,roundHistory,initialFormations};
+ if(trenches){
+   // Keep unrevealed orders private. A recorded round uses the actual command,
+   // even after a general clears a temporary plan or the player changes orders.
+   const controlled=defenders.filter(a=>a.owner===playerId&&engagementControlOf(state,a)!=='delegate');
+   const line=trenchDeployment(state,lab.target,d,controlled);
+   lab.trenchPlan={holding:battleFormationSnapshot(defenders.filter(a=>!line.sorties.has(a))),
+     outside:battleFormationSnapshot(line.outside)};
+   if(canReplay&&record.trench)lab.trenchRecord=record.trench;
+ }
  return {lab,domain,share,priorShare,canReplay,resolved:!!latest};
 }
 export function renderCampaignBattle(view,{animate=false,mode='regiments',resolved=view.resolved}={}){

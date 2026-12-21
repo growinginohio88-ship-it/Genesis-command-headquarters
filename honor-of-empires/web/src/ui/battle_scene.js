@@ -12,19 +12,21 @@ export function standard(side, sea=false) {
     <path d="${side==='blue'?'M-10 -15L-7 -20 -4 -15Z':'M-7 -21L-4 -17 -7 -14 -10 -17Z'}" stroke="none" fill="#fff3cb"/></g>`;
 }
 
+// Both the trench geometry and the figures use these four firing bays per line.
+export const bayPosition=(line,row)=>({x:403+line*42+(row%2?7:-7),y:62+row*48});
 export function fieldWorks(level) {
   const count=Math.min(3,Math.max(0,Math.floor(level || 0)));
   if (!count) return '';
-  const trench='M0 19'+repeat(7,()=> 'v15l-12 6v9l12 5');
+  const trench='M-7 21V79L7 93V127L-7 141V175L7 189V246';
   return `<g class="field-trenches" data-level="${count}" fill="none">
     ${repeat(17,i=>`<g transform="translate(${255+(i*79)%121} ${51+(i*47)%175}) scale(${.55+i%4*.24})">
       <ellipse rx="8" ry="5" fill="#332820" opacity=".55" stroke="#cba87b" stroke-width="1.4"/>
       <ellipse cy="-1" rx="6" ry="3.8" stroke="#534032" fill="#191913" opacity=".63"/></g>`)}
-    ${repeat(count,i=>`<g transform="translate(${405+i*30} 0)">
-      <path d="${trench}" stroke="#48321f" stroke-width="23" opacity=".76" stroke-linejoin="round"/>
-      <path d="${trench}" stroke="#c2ac83" stroke-width="17" stroke-dasharray="4 1"/>
-      <path d="${trench}" stroke="#211c16" stroke-width="10"/>
-      <path d="${trench}" stroke="#534335" stroke-width="5" stroke-dasharray="2 1"/></g>`)}
+    ${repeat(count,i=>`<g transform="translate(${403+i*42} 0)">
+      <path d="${trench}" stroke="#48321f" stroke-width="33" opacity=".76" stroke-linejoin="round"/>
+      <path d="${trench}" stroke="#c2ac83" stroke-width="28" stroke-dasharray="4 1"/>
+      <path d="${trench}" stroke="#211c16" stroke-width="19"/>
+      <path d="${trench}" stroke="#534335" stroke-width="13" stroke-dasharray="2 1"/></g>`)}
     <path d="M369 22L367 242M360 22L365 242" stroke="#302923" stroke-width="1.3"/>
     ${repeat(16,i=>`<path d="M359 ${35+i*13}l12 6m-12 0l12-6" stroke="#382e23" stroke-width="1.5"/>`)}
   </g>`;
@@ -71,7 +73,15 @@ export function fieldCaption(lab,resolved) {
     if ((city.wallHp??100)<=0) return 'The wall is breached.';
     return (city.wallHp??100)<65?'The wall is damaged.':'The gate still stands.';
   }
-  if (!resolved || !last) return d==='trench'?'The defenders hold the trench line.':d==='naval'?'Select a ship to inspect its group.':'Select a formation to inspect it.';
+  if(d==='trench'){
+    const position=resolved?last?.trace?.trench:null;
+    const count=part=>Object.values(lab.trenchPlan?.[part]?.units||{}).some(n=>n>0);
+    if(position?.outside||(!resolved&&count('outside'))){
+      return (position?position.holding:count('holding'))?'Only troops in the trenches have cover.':'Counterattack · Defenders left cover.';
+    }
+    if(!resolved||!last)return 'Defenders hold the trench line.';
+  }
+  if (!resolved || !last) return d==='naval'?'Select a ship to inspect its group.':'Select a formation to inspect it.';
   const t=last.trace||{};
   const losses=['attacker','defender'].map(side=>Number(t[side+'Lost'])||0);
   const side=losses[0]>losses[1]?'Blue':'Red';
