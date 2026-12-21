@@ -197,11 +197,16 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
 
 @Composable
 private fun HitRow(h: SearchHit, onClick: () -> Unit) {
+    val safetyLabel = when (h.hazardStatus) {
+        HazardStatus.DOCUMENTED_HAZARDS -> "Hazard"
+        HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazard found in sources"
+        HazardStatus.NOT_ASSESSED, null -> "Safety not assessed"
+    }
     Column(
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName})"
+                contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus.first}"
                 role = Role.Button
             }
             .clickable(onClick = onClick)
