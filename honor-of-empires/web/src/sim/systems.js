@@ -1782,6 +1782,31 @@ export function advanceSelectedEngagement(s, civId, key, expectedRound) {
   }
 }
 
+/**
+ * Explicit player-requested burst of up to four independent rounds.
+ * Uses the existing generals' decisions or standing orders, never the world pipeline.
+ * The Session commits the entire burst atomically; any failure rolls it back.
+ */
+export function advanceDelegatedEngagement(s,civId,key,expectedRound) {
+  const e=s.activeEngagements?.[key];
+  if(civId!==s.playerCivilizationId||!e||e.resolved||![e.attackerId,e.defenderId].includes(civId)||
+     !Number.isInteger(expectedRound)||expectedRound!==(e.rounds||0))
+    return {ok:false,reason:'The battle has changed. Reopen it before advancing.'};
+  const participants=()=>engagementArmies(s,[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])])
+    .filter(a=>a.owner===civId&&a.territoryId===e.territoryId&&unitCount(a.units)>0);
+  const canRun=()=>{const own=participants();return own.length>0&&own.every(a=>['delegate','observe'].includes(engagementControlOf(s,a)));};
+  if(!canRun())return {ok:false,reason:'Delegate all your participating forces or select Observe first.'};
+  let last=null,advanced=0;
+  while(advanced<4&&s.activeEngagements?.[key]&&canRun()){
+    last=advanceSelectedEngagement(s,civId,key,expectedRound+advanced);
+    if(!last.ok)return last; // Session discards the transactional draft on failure.
+    advanced++;
+    if(last.resolved)break;
+  }
+  if(!advanced)return {ok:false,reason:'No battle rounds could advance.'};
+  return {...last,advanced,summary:advanced+' battle round'+(advanced===1?'':'s')+' resolved. Campaign turn unchanged.'};
+}
+
 /** Read-only quote for a specific player army still in this engagement. */
 export function engagementWithdrawalOptions(s,civId,key,armyId) {
   const e=s.activeEngagements?.[key],a=s.armies?.[armyId];

@@ -44,10 +44,11 @@ export function setEngagementControl(state, civId, key, mode) {
   let count = 0;
   for (const id of [...(engagement.attackerArmyIds || []), ...(engagement.defenderArmyIds || [])]) {
     const army = state.armies?.[id];
-    if (army?.owner === civId && unitCount(army.units) > 0) { army.battleControl = mode; count++; }
+    if (army?.owner === civId && army.territoryId === engagement.territoryId && unitCount(army.units) > 0) { army.battleControl = mode; count++; }
   }
   if (!count) return { ok: false, reason: 'None of your armies is fighting in this engagement.' };
   engagement.control = { ...(engagement.control || {}), [civId]: mode };
+  if(civId===state.playerCivilizationId&&mode==='command')engagement.manualRounds=true;
   const armies = count === 1 ? 'your army' : `your ${count} armies`;
   const summary = mode === 'delegate' ? `Your generals now command ${armies} in this battle.`
     : mode === 'observe' ? `${armies[0].toUpperCase() + armies.slice(1)} keep their standing orders. The battle plays out without prompts.`

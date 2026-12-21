@@ -1,0 +1,6 @@
+# HOE-ALPHA-RECOVERY-001 — checkpoint F
+Base: 3a1d8b3b9a4be6e1c52e3cdd5480155e1a791a4b.
+
+The existing delegated-general decision engine now supports a player-requested burst of up to four selected land/naval/trench rounds through the same independent round resolver. Observe uses standing orders. No world pipeline is invoked. Each burst is one Session transaction, stops at a concluded engagement, rejects stale rounds and conflicts with queued participating-force orders, and rolls back if a round is rejected. The Command drawer exposes an explicit control for eligible modes. Taking Command marks the battle manual and preserves the panel; mode changes no longer affect departed forces.
+
+Design choice for this checkpoint: the player explicitly starts a bounded burst rather than a timer that runs unattended or automatically concludes an unlimited battle. The existing world-stage scheduling of AI-only and delegated battles on later turns remains provisional. This is not a unified scheduler for all six domains; independent air/orbital discovery, siege/air/orbital automated progression, overlapping engagements, and legacy queued withdrawals remain open. Fresh regression tests are written, not executed. Transformed-body syntax checks passed; runtime/browser and save tests remain outstanding. No PR, merge, APK or release.
