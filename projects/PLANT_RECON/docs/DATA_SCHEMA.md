@@ -58,7 +58,7 @@ All taxa are `encyclopedia_only`, because no validated recognition model exists 
 - **Tests.** `data/tests/test_content_db.py` covers the build.
 
 ## Search
-- Name lookup: FTS4 prefix match over all names, including synonyms (for example "lycopersicon" → tomato).
+- Name lookup: FTS4 prefix match over accepted names, common names and synonyms. The shipping catalog includes WCVP v16 Synonym and Orthographic aliases for mapped accepted vascular species; Invalid, Illegitimate and Misapplied names are excluded. Exact-name lookup uses FTS4 to narrow candidates, then checks exact name equality.
 - Compound queries: `EXISTS` filters per structured facet, combined with AND.
 - Verified end-to-end on the real DB by golden cases. These cover name lookups (common, synonym
   prefix, scientific) and compound queries: poisonous + white flowers + wetland + North America;

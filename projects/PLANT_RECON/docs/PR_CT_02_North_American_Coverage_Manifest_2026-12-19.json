@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-21T04:31:13.742182+00:00",
+  "program": "Plant Recon PR-CT-02 / PR-NA-01",
+  "status": "PARTIAL_WORKING_INVENTORY_NOT_PRODUCT_COMPLETE",
+  "denominator": {
+    "description": "Unique accepted vascular-plant species from native or introduced, nonextinct and nondoubtful WCVP distributions in WGSRPD regions 70-81 plus Hawaii (area code HAW).",
+    "wcvp_accepted_species": 61502,
+    "families": 330,
+    "genera": 5206,
+    "region_counts_are_non_additive": true,
+    "wcvp_scope_ids_sha256": "4bdbe5d3d886beed14fcc59bbd5fc47eb5f4901ad62c14f9ac1a75aae96a41bd",
+    "scope_region_codes": [
+      "63",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81"
+    ],
+    "scope_filter": "WGSRPD regions 70-79, 80-81, or area_code_l3=HAW; introduced=0/1; extinct=0; location_doubtful=0"
+  },
+  "geography": {
+    "scheme": "WGSRPD level-2 region codes",
+    "scheme_reference": "https://raw.githubusercontent.com/tdwg/wgsrpd/master/109-488-1-ED/2nd%20Edition/TDWG_geo2.pdf",
+    "regions": {
+      "63": {
+        "name": "North-Central Pacific (Hawaii)",
+        "accepted_species": 2547
+      },
+      "70": {
+        "name": "Subarctic America (Alaska, Greenland, Nunavut, Northwest Territories, Yukon)",
+        "accepted_species": 2054
+      },
+      "71": {
+        "name": "Western Canada",
+        "accepted_species": 3743
+      },
+      "72": {
+        "name": "Eastern Canada",
+        "accepted_species": 3427
+      },
+      "73": {
+        "name": "Northwestern U.S.A.",
+        "accepted_species": 6684
+      },
+      "74": {
+        "name": "North-Central U.S.A.",
+        "accepted_species": 5226
+      },
+      "75": {
+        "name": "Northeastern U.S.A.",
+        "accepted_species": 5094
+      },
+      "76": {
+        "name": "Southwestern U.S.A.",
+        "accepted_species": 10049
+      },
+      "77": {
+        "name": "South-Central U.S.A.",
+        "accepted_species": 7224
+      },
+      "78": {
+        "name": "Southeastern U.S.A.",
+        "accepted_species": 7808
+      },
+      "79": {
+        "name": "Mexico",
+        "accepted_species": 25995
+      },
+      "80": {
+        "name": "Central America",
+        "accepted_species": 20039
+      },
+      "81": {
+        "name": "Caribbean",
+        "accepted_species": 14102
+      }
+    },
+    "other_codes": {},
+    "note": "Region counts overlap; region 63 is Hawaii and is reported separately.",
+    "us_island_territories": {
+      "status": "not_separately_reconciled",
+      "note": "Hawaii is represented separately as WGSRPD region 63. Puerto Rico and the U.S. Virgin Islands are currently inside the Caribbean aggregate (region 81), not separately counted; Guam, American Samoa and the Northern Mariana Islands are outside the current region-code set. Reconcile U.S. island territories individually under PR_NORTH_AMERICA_SCOPE_REV7."
+    }
+  },
+  "organism_groups": {
+    "vascular_plants": {
+      "records": 61502,
+      "app_db_supplemental_entries": 1,
+      "status": "WCVP working inventory plus one draft supplemental vascular-plant entry"
+    },
+    "bryophytes": {
+      "records_in_inputs": 0,
+      "app_db_supplemental_entries": 1,
+      "status": "one moss entry in app DB; not a bryophyte inventory"
+    },
+    "fungi_mushrooms": {
+      "records_in_inputs": 0,
+      "app_db_supplemental_entries": 1,
+      "status": "one mushroom entry in app DB; not a fungal inventory"
+    },
+    "lichens": {
+      "records_in_inputs": 0,
+      "app_db_supplemental_entries": 1,
+      "status": "one lichen entry in app DB; not a lichen inventory"
+    },
+    "cultivated_garden_and_crops": {
+      "status": "not separately reconciled"
+    }
+  },
+  "distribution_status": {
+    "native_records": 57177,
+    "introduced_records": 6521,
+    "both_flags": 2196,
+    "note": "Flags are not mutually exclusive."
+  },
+  "fna_crosscheck": {
+    "records": 24092,
+    "ranks": {
+      "nothovariety": 9,
+      "species": 18493,
+      "subspecies": 1889,
+      "variety": 3701
+    },
+    "species_records": 18493,
+    "exact_binomial_overlap": 16356,
+    "no_exact_wcvp_binomial_match": 2137,
+    "note": "Literal binomial match only; unmatched names require taxonomy crosswalk and are not automatically missing species."
+  },
+  "unresolved_wcvp_distribution": {
+    "rows": 7979,
+    "unique_names": 7976,
+    "status_counts": {
+      "Accepted": 6728,
+      "Unplaced": 1251
+    },
+    "rank_counts": {
+      "Form": 19,
+      "Genus": 5240,
+      "Species": 2608,
+      "Subspecies": 20,
+      "Variety": 66,
+      "modif.": 1,
+      "nothof.": 2,
+      "nothosubsp.": 9,
+      "nothovar.": 14
+    }
+  },
+  "synonyms": {
+    "rows": 338135,
+    "unique_aliases": 328026,
+    "status_counts": {
+      "Illegitimate": 17492,
+      "Invalid": 14321,
+      "Misapplied": 486,
+      "Orthographic": 694,
+      "Synonym": 305142
+    },
+    "accepted_alias_index": {
+      "included_statuses": [
+        "Synonym",
+        "Orthographic"
+      ],
+      "source_rows_included": 305836,
+      "unique_taxon_alias_pairs": 304621,
+      "new_database_rows": 304619,
+      "ambiguous_aliases": 853,
+      "excluded_status_counts": {
+        "Illegitimate": 17492,
+        "Invalid": 14321,
+        "Misapplied": 486
+      },
+      "database_synonym_rows": 304622,
+      "note": "Mapped WCVP v16 aliases for the 61,502 accepted vascular species in this catalog; accepted infraspecific targets roll up to species; invalid, illegitimate and misapplied names excluded."
+    }
+  },
+  "source_provenance": {
+    "WCVP": {
+      "license": "CC BY 3.0",
+      "archive_sha256": "d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa",
+      "attribution_required": true,
+      "image_rights_included": false,
+      "version": "v16 (4 June 2026)",
+      "doi": "10.34885/egs6-cp24"
+    },
+    "Flora of North America": {
+      "license": "CC BY 4.0",
+      "archive_sha256": "aaa255cce1f2e24cbcbbea1b76e1a3540d28da6aee721cd12f9d8f2bc6a5aa10",
+      "attribution_required": true,
+      "image_rights_included": false
+    },
+    "input_files": {
+      "wcvp_vascular_inventory.csv": {
+        "bytes": 8190445,
+        "sha256": "0322a352124cca1dbb6097c899009afa41b7303252dda128ba157a2dd1768a7a"
+      },
+      "fna_reference_checklist.csv": {
+        "bytes": 2216856,
+        "sha256": "3e7ed427052783e21e17d391d65f1a13a76ebac283d4a31c28862b1825865eaf"
+      },
+      "wcvp_unresolved_distribution.csv": {
+        "bytes": 693139,
+        "sha256": "96eabd2d4b39493c0e6668799ba234c53daee83621ee5c7c1775b6fa02b66b9e"
+      },
+      "wcvp_synonyms.csv": {
+        "bytes": 20875483,
+        "sha256": "64a3d24e7f7703e19d80757ebbbaebbe7b6f0f10f058b2b0373a022371cd0058"
+      }
+    },
+    "wcvp_license_counts": {
+      "CC-BY-3.0": 61502
+    },
+    "license_scope_note": "Checklist licenses do not clear photos, pretraining data, weights or derived metadata."
+  },
+  "review_and_recognition": {
+    "recognition_status": {
+      "not_validated": 61502
+    },
+    "production_approval": {
+      "no": 61502
+    },
+    "recognition_ready_species": 0,
+    "production_approved": false
+  },
+  "known_reconciliation": {
+    "app_db_species_count": 61506,
+    "wcvp_species_count": 61502,
+    "additional_db_records_outside_wcvp": 4,
+    "reconciled_composition": [
+      "Polytrichum commune — moss/bryophyte, draft_unsourced",
+      "Taraxacum officinale — vascular plant, draft_unsourced and absent from this WCVP geofence snapshot",
+      "Amanita phalloides — mushroom/fungus, source_cited_unreviewed",
+      "Flavoparmelia caperata — lichen/fungus, draft_unsourced"
+    ],
+    "note": "The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries. The synonym builder now derives the same accepted-species ID set from the official WCVP distribution table and verifies its sorted-ID SHA-256; global-only supplemental records such as Taraxacum officinale remain in the encyclopedia but do not receive North American aliases."
+  },
+  "remaining_gaps": [
+    "VASCAN and Canada-specific crosswalk.",
+    "Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.",
+    "Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.",
+    "Cultivated/garden/crop inclusion policy.",
+    "Every in-scope taxon still needs an accepted entry or unresolved record.",
+    "Accepted WCVP synonym and orthographic aliases are indexed for mapped vascular species; separate synonym sources are still needed for non-WCVP supplemental groups.",
+    "The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.",
+    "Profile provenance, safety, photo rights and specialist review remain separate gates.",
+    "Separate per-territory counts for Puerto Rico, U.S. Virgin Islands, Guam, American Samoa, Northern Mariana Islands and other in-scope U.S. island territories; region 81 and region 63 aggregates are not sufficient."
+  ],
+  "acceptance": {
+    "reproducible_source_snapshot_manifest": true,
+    "full_north_american_roster_complete": false,
+    "every_in_scope_taxon_accounted_for": false,
+    "profile_provenance_complete": false,
+    "database_integrity_verified": false,
+    "offline_search_verified": false,
+    "database_integrity_snapshot_passed": true
+  },
+  "unresolved_queue": {
+    "file_name": "PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv",
+    "rows": 10116,
+    "bytes": 1895674,
+    "sha256": "121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd",
+    "record_types": {
+      "fna_no_exact_wcvp_binomial_match": 2137,
+      "wcvp_unresolved_distribution": 7979
+    }
+  },
+  "database_audit": {
+    "file_name": "plant_recon_content.db",
+    "bytes": 124243968,
+    "sha256": null,
+    "species_total": 61506,
+    "species_by_kingdom": {
+      "fungi": 2,
+      "plantae": 61504
+    },
+    "species_by_review_status": {
+      "draft_unsourced": 7,
+      "source_cited_unreviewed": 61499
+    },
+    "species_by_coverage": {
+      "encyclopedia_only": 61506
+    },
+    "taxon_name_rows_by_kind": {
+      "accepted": 67049,
+      "common": 23860,
+      "synonym": 304622
+    },
+    "profile_text_sections": {
+      "identification": 5,
+      "summary": 61506
+    },
+    "profile_text_rows": 61511,
+    "profile_text_rows_without_source_ids": 7,
+    "safety_rows": 13,
+    "safety_rows_by_hazard_status": {
+      "documented_hazards": 5,
+      "not_assessed": 8
+    },
+    "reference_image_rows": 0,
+    "source_rows": 14,
+    "category_species_counts": {
+      "aquatic": 554,
+      "crop": 1,
+      "fern": 1,
+      "grass": 2626,
+      "lichen": 1,
+      "moss": 1,
+      "mushroom": 1,
+      "shrub": 10794,
+      "tree": 9970,
+      "vine": 3085,
+      "weed": 4,
+      "wildflower": 4
+    },
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "wcvp_exact_binomial_overlap": 61502,
+    "supplemental_species_not_in_wcvp": [
+      {
+        "scientific_name": "Amanita phalloides",
+        "kingdom": "fungi",
+        "categories": [
+          "mushroom"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "source_cited_unreviewed",
+        "hazard_status": "documented_hazards"
+      },
+      {
+        "scientific_name": "Flavoparmelia caperata",
+        "kingdom": "fungi",
+        "categories": [
+          "lichen"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      },
+      {
+        "scientific_name": "Polytrichum commune",
+        "kingdom": "plantae",
+        "categories": [
+          "moss"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      },
+      {
+        "scientific_name": "Taraxacum officinale",
+        "kingdom": "plantae",
+        "categories": [
+          "weed",
+          "wildflower"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      }
+    ],
+    "synonym_scope_note": "WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species; accepted infraspecific targets roll up to their species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
+  },
+  "source_candidates": [
+    {
+      "name": "VASCAN — Database of Vascular Plants of Canada",
+      "dataset_doi": "10.5886/zw3aqw",
+      "version": "37.14 (2024-01-08)",
+      "license": "CC0 1.0",
+      "scope": "Canada, Greenland and Saint Pierre and Miquelon vascular plants",
+      "status": "candidate_not_ingested",
+      "next_action": "Acquire archive, hash, crosswalk accepted names and distributions against WCVP."
+    },
+    {
+      "name": "USDA PLANTS Database",
+      "dataset_doi": "10.15468/t40oqu",
+      "version": "2026-11-29",
+      "license": "CC0 1.0 for checklist data; images require separate rights review",
+      "scope": "United States and territories; vascular and nonvascular plants, lichens, distribution, crop metadata and synonyms",
+      "status": "candidate_not_ingested",
+      "next_action": "Acquire archive, hash, derive separate territory and organism-group counts, crosswalk names and synonyms; do not import images without per-image rights."
+    },
+    {
+      "name": "GRIN Taxonomy — U.S. National Plant Germplasm System",
+      "dataset_doi": "10.15468/ao14pp",
+      "version": "GBIF checklist record",
+      "license": "CC0 1.0",
+      "scope": "Worldwide economic plants, major/minor crops and wild or weedy relatives",
+      "status": "candidate_not_ingested",
+      "next_action": "Use for cultivated, crop and economic-plant crosswalk; do not treat as a complete cultivar registry."
+    },
+    {
+      "name": "Bryophyte Portal species inventories",
+      "dataset_doi": null,
+      "version": "regional checklists; snapshot not yet selected",
+      "license": "varies by checklist/dataset; CC BY-NC records excluded absent permission",
+      "scope": "North American mosses, liverworts and hornworts",
+      "status": "candidate_not_ingested",
+      "next_action": "Build regional checklist crosswalk; confirm commercial rights for each dataset."
+    },
+    {
+      "name": "Consortium of Lichen Herbaria / Lichen Portal",
+      "dataset_doi": null,
+      "version": "continental US+Canada checklist v24; Mexico checklist",
+      "license": "not established for bulk commercial reuse",
+      "scope": "Lichens and lichenicolous fungi",
+      "status": "candidate_not_ingested",
+      "next_action": "Obtain checklist and written license/permission; create voucher-backed crosswalk."
+    },
+    {
+      "name": "USDA-ARS U.S. National Fungus Collections (BPI)",
+      "dataset_doi": "10.15468/w78rwb",
+      "version": "GBIF occurrence dataset",
+      "license": "CC0 1.0 on GBIF dataset record; access restrictions noted",
+      "scope": "North American fungal specimen and host-range occurrences",
+      "status": "candidate_not_ingested",
+      "next_action": "Use as occurrence evidence, not as a complete fungi checklist; confirm download/access terms."
+    },
+    {
+      "name": "AbaMap — UNAM Institute of Biology",
+      "dataset_doi": null,
+      "version": "Villaseñor 2016 checklist with later additions including 2022",
+      "license": "not established for bulk commercial reuse",
+      "scope": "Mexican vascular plants and state-level distribution",
+      "status": "candidate_not_ingested",
+      "next_action": "Confirm commercial reuse rights and obtain a versioned export before ingestion."
+    },
+    {
+      "name": "CONABIO REMIB / SNIB",
+      "dataset_doi": null,
+      "version": "snapshot not yet selected",
+      "license": "not established for bulk commercial reuse",
+      "scope": "Mexican and regional biodiversity specimen/occurrence records",
+      "status": "candidate_not_ingested",
+      "next_action": "Use as voucher/occurrence evidence only after license review; do not treat occurrence exports as an accepted-name checklist."
+    }
+  ]
+}

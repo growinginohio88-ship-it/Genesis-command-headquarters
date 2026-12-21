@@ -65,12 +65,16 @@ class QueryTest {
         val expected = listOf("Christmas fern", "Eastern white pine", "Poison ivy", "Queen Anne's lace")
         for ((name, value) in names.zip(expected)) {
             val query = requireNotNull(QueryCompiler.exactName(name))
-            assertEquals(listOf(value), query.args)
+            assertEquals(listOf(value, requireNotNull(QueryCompiler.ftsExpression(value))), query.args)
             assertTrue(query.sql.contains("n.name = ? COLLATE NOCASE"))
+            assertTrue(query.sql.contains("name_fts MATCH ?"))
             assertTrue(!query.sql.contains(value))
         }
         assertNull(QueryCompiler.exactName(" "))
         assertNull(QueryCompiler.exactName("x".repeat(201)))
+        val reservedOnly = requireNotNull(QueryCompiler.exactName("and or"))
+        assertEquals(listOf("and or"), reservedOnly.args)
+        assertTrue(!reservedOnly.sql.contains("name_fts MATCH ?"))
     }
 
     @Test fun safetyClearanceIsNotAHazardSearch() {

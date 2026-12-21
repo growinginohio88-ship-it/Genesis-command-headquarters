@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.Sync
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -60,6 +61,21 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
+// The full offline catalog is maintained in src/debug/assets/db alongside the research-only
+// preview assets. Release builds must include that same catalog, but must never include the
+// research model directory. Exclude the tiny sample DB from main assets, then copy only db/ into
+// a generated release asset directory.
+android.sourceSets.getByName("main").assets.exclude("db/**")
+android.sourceSets.getByName("release").assets.srcDir(layout.buildDirectory.dir("generated/release-assets"))
+
+val prepareReleaseCatalogAssets by tasks.registering(Sync::class) {
+    from("src/debug/assets/db")
+    into(layout.buildDirectory.dir("generated/release-assets/db"))
+}
+tasks.configureEach {
+    if (name == "mergeReleaseAssets") dependsOn(prepareReleaseCatalogAssets)
+}
+
 dependencies {
     implementation(project(":engine"))
     implementation(libs.androidx.core.ktx)
@@ -78,6 +94,10 @@ dependencies {
     implementation(libs.litert)
     implementation(libs.androidx.exifinterface)
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(platform(libs.compose.bom))
+    debugImplementation(libs.compose.ui.test.manifest)
 }
