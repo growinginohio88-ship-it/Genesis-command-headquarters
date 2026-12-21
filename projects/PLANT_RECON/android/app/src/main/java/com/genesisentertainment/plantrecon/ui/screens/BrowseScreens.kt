@@ -48,7 +48,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
@@ -224,7 +223,6 @@ private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus.first}"
-                role = Role.Button
             }
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
