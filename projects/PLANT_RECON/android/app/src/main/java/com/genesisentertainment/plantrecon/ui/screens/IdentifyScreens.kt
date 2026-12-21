@@ -476,9 +476,10 @@ fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
                                         return
                                     }
                                     scope.launch {
-                                        var oriented: Bitmap? = null
+                                        var orientedForCleanup: Bitmap? = null
                                         try {
-                                            oriented = PhotoStore.rotate(bitmap, rotation)
+                                            val oriented = PhotoStore.rotate(bitmap, rotation)
+                                            orientedForCleanup = oriented
                                             addPhoto(container, oriented, container.session.organ.value)
                                             onDone()
                                         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -486,7 +487,7 @@ fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
                                         } catch (_: Exception) {
                                             error = "The photo could not be saved. Please try again."
                                         } finally {
-                                            if (oriented != null && oriented !== bitmap) oriented.recycle()
+                                            if (orientedForCleanup != null && orientedForCleanup !== bitmap) orientedForCleanup.recycle()
                                             bitmap.recycle()
                                             capturing = false
                                         }
