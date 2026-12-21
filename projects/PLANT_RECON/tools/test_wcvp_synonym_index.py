@@ -159,7 +159,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         self.name_rows.append("27|27||Acer saccharum|Species|Accepted")
         self.distribution_rows.append("27|63|HAW|0|0|0")
         self._write_archive()
-        scope_hash = hashlib.sha256(b"1\\n2\\n27\\n").hexdigest()
+        scope_hash = hashlib.sha256(b"1\n2\n27\n").hexdigest()
         report = self.build(expected_accepted_species=3, expected_alias_pairs=5, expected_scope_ids_sha256=scope_hash)
         self.assertEqual(3, report["accepted_wcvp_species_in_scope"])
         self.assertIn("HAW", report["scope_special_area_codes"])
