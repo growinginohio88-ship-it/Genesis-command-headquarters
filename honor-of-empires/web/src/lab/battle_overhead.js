@@ -114,17 +114,17 @@ function formation(initial,before,after,side,domain,era,front,order,animate,mode
   const count=(n,ready)=>n>0?Math.max(1,Math.ceil(pieces*n/g.capacity*ready)):0,beforeN=count(g.before,beforeReady),afterN=count(g.after,afterReady);let sprites='';
   const flying=['air','orbital'].includes(domain),seafaring=domain==='naval';
   for(let k=0;k<Math.max(beforeN,afterN);k++){const lost=k>=afterN;if(lost&&!animate)continue;const px=flying?-Math.floor(k/2)*9:(k%4-1.5)*(seafaring?11:7),py=flying?(k%2?1:-1)*Math.floor((k+1)/2)*4:(Math.floor(k/4)-1)*(seafaring?9:5.5);
-   sprites+='<g class="'+(lost?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+k*.12)+'s" transform="translate('+px+' '+py+')">'+(mode==='symbols'?'<rect x="-2.5" y="-1.6" width="5" height="3.2" rx=".5"/>':token(domain,TECH_BY_ID[UNIT_BY_ID[g.id]?.requires]?.era||UNIT_BY_ID[g.id]?.era||era,g.role,g.id))+'</g>';}
+   sprites+='<g class="'+(lost?'ov-casualty':'ov-survivor')+'" style="--delay:'+(1.4+k*.12)+'s" transform="translate('+px+' '+py+')">'+(mode==='symbols'?'<rect x="-2.5" y="-1.6" width="5" height="3.2" rx=".5"/>':token(domain,TECH_BY_ID[UNIT_BY_ID[g.id]?.requires]?.era||UNIT_BY_ID[g.id]?.era||era,g.role,g.id,{animate}))+'</g>';}
   const travel=['hold','unknown'].includes(order.kind)?0:order.kind==='withdraw'?28:['fire','siege'].includes(order.kind)?7:28;
   const dx=dir*(order.kind==='withdraw'?-travel:travel)*(flying?1.8:seafaring?.8:1),dy=order.kind==='flank'?(row<rows/2?-17:17):flying?(row%2?22:-22):seafaring?(row%2?8:-8):0;
   const readiness=Math.max(0,Math.min(1,hp?.[g.id]??1)),width=30*g.after/g.capacity*readiness;
   return '<g class="ov-formation '+side+'" tabindex="0" role="button" aria-label="'+esc(g.name+' '+g.after+'/'+g.capacity+' stacks')+'" data-role="'+g.role+'" data-unit="'+esc(g.id)+'" data-before="'+g.before+'" data-after="'+g.after+'" data-name="'+esc(g.name)+'" data-readiness="'+Math.round(afterReady*100)+'" transform="translate('+x+' '+y+')"><title>'+esc(g.name+' • detachment '+g.index+' • '+g.after+'/'+g.capacity+' stacks')+'</title><g class="'+(animate?'ov-marching':'')+'" style="--dx:'+dx+'px;--dy:'+dy+'px;--stagger:'+(i%5*.10)+'s"><g fill="'+color+'" stroke="#14202a" stroke-width=".65">'+(mode==='symbols'?'<rect x="-15" y="-10" width="30" height="19" rx="2" fill="#102032" stroke="'+color+'"/>'+symbol(g.role,g.id,domain)+'<g transform="translate(0 5)">'+sprites+'</g>':'<g transform="scale('+dir+' 1)"><rect x="-18" y="-12" width="36" height="23" rx="3" fill="'+color+'" fill-opacity=".12" stroke="'+color+'" stroke-opacity=".65"/>'+ (seafaring?'<path d="M-18 -7L-9 0 -18 7M-23 -5L-15 0 -23 5" fill="none" stroke="#c3e8e0" opacity=".6"/>':'')+sprites+'</g>')+'</g><rect x="-15" y="-12" width="30" height="2.5" rx="1" fill="#18212a"/><rect class="'+(animate?'ov-depleting':'')+'" style="--strength-before:'+30*g.before/g.capacity*beforeReady+'px;--strength-after:'+width+'px" x="-15" y="-12" width="'+width+'" height="2.5" rx="1" fill="'+color+'"/><text y="13" class="ov-count" fill="'+color+'">'+g.after+(g.capacity>1?'/'+g.capacity:'')+'</text></g></g>';
  }).join('');
 }
-function backdrop(domain,terrain,wall,trenches,era){
+function backdrop(domain,terrain,wall,trenches,era,port=false){
  const land=!['air','orbital','naval'].includes(domain);
  const palette=domain==='naval'?['#123847','#1e5663']:domain==='air'?['#263c58','#395774']:domain==='orbital'?['#101827','#26324c']:terrain==='desert'?['#5c4f39','#82704e']:terrain==='arctic'?['#405660','#76888e']:['#354638','#627052'];
- let h='<rect width="640" height="260" fill="url(#ov-ground)"/><image href="'+combatBackground(domain==='trench'||domain==='siege'?'land':domain,era,terrain,false)+'" width="640" height="260" preserveAspectRatio="xMidYMid slice" opacity=".72"/><rect width="640" height="260" fill="url(#ov-grid)" opacity=".12"/>';
+ let h='<rect width="640" height="260" fill="url(#ov-ground)"/><image href="'+combatBackground(domain,era,terrain,port)+'" width="640" height="260" preserveAspectRatio="xMidYMid slice" opacity=".72"/><rect width="640" height="260" fill="url(#ov-grid)" opacity=".12"/>';
  if(land){
   h+='<g fill="none" stroke="#d8d4a5" stroke-opacity=".12" stroke-width="1.5">';
   for(let i=0;i<7;i++)h+='<path d="M-20 '+(35+i*34)+'Q120 '+(4+i*36)+' 260 '+(40+i*31)+'T660 '+(22+i*34)+'"/>';
@@ -140,11 +140,25 @@ function backdrop(domain,terrain,wall,trenches,era){
  if((land||domain==='air')&&trenches>0){
   for(let i=0;i<Math.max(0,Math.min(3,Number(trenches)||0));i++)h+='<path d="M'+(407+i*24)+' 41l-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18" stroke="#292921" stroke-width="10" fill="none"/><path d="M'+(407+i*24)+' 41l-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18-10 18 10 18" stroke="#c2ac83" stroke-width="2" fill="none"/>';
  }
+ if(land&&trenches>0){
+  const art=era==='future'?'trench_future':era==='modern'?'trench_modern':'trench_zigzag';
+  const piece=(id,x,y,w,h)=>'<image href="./src/assets/combat/bc06/works/'+id+'.webp" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>';
+  for(let i=0;i<Math.min(3,trenches);i++)h+=piece(art,382+i*24,42,62,62)+piece(art,382+i*24,100,62,62)+piece(art,382+i*24,158,62,62);
+  if(trenches>=2)h+=piece('trench_revetment',420,100,48,48);
+  if(trenches>=3)h+=piece('trench_wire',380,72,42,42);
+ }
  if(domain==='siege'){
   const breached=wall<=0;
   h+='<rect x="434" y="55" width="158" height="154" rx="5" fill="#332d24" stroke="#b9aa83" stroke-width="2"/><g stroke="#776a51" fill="#91836a">';
   for(const x of [455,495,535,575])for(const y of [78,113,148,183])h+='<rect x="'+(x-10)+'" y="'+(y-8)+'" width="20" height="16" rx="2"/>';
   h+='</g>';if(wall!==null)h+='<path d="M434 55H592V209H434V'+(breached?150:137)+'M434 '+(breached?110:137)+'V55" fill="none" stroke="#d4c2a0" stroke-width="8"/><path d="M429 115H441V145H429" fill="none" stroke="'+(breached?'#f08d66':'#5e412e')+'" stroke-width="5"/>';
+  const piece=(id,x,y,w,h)=>'<image href="./src/assets/combat/bc06/works/'+id+'.webp" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>';
+  h+=piece('siege_town',453,71,128,128);
+  if(wall!==null){
+   const material=era==='future'?'future':['industrial','modern'].includes(era)?'concrete':['ancient','bronze'].includes(era)?'wood':'stone';
+   const damage=breached?'breach':Number(wall)<50&&['stone','future'].includes(material)?'damaged':'gate';
+   h+=piece('siege_'+material+'_'+damage,400,96,72,72);
+  }
  }
  return {h,palette};
 }
@@ -167,7 +181,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
  const blue=s.armies['lab-blue'],red=d==='siege'?{units:s.territories[lab.target]?.owner===lab.enemyId?city?.garrison:{}}:s.armies['lab-red'];
  const front=clamp(320+(share-50)*1.3,260,380);
  const trenches=(d==='naval'||d==='orbital')?0:builtTrenchLevel(s,lab.target,lab.enemyId);
- const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),trenches,lab.era);
+ const terrain=backdrop(d,meta?.terrain,d==='siege'&&!city?.walls?null:(city?.wallHp??100),trenches,lab.era,!!(d==='naval'&&city?.buildings?.some?.(b=>/harbor|shipyard|dockyard/.test(b))));
  const activeFronts=d==='naval'||d==='orbital'?[]:Object.values(s.fronts||{}).filter(f=>[lab.playerId,lab.enemyId].includes(f.owner)&&(f.line||[]).includes(lab.target));
  const frontOverlay=activeFronts.length?'<g class="ov-assigned-front" aria-label="Assigned campaign front"><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#201916" stroke-width="7" fill="none"/><path d="M'+(front-9)+' 42l12 20 -12 20 12 20 -12 20 12 20 -12 20 12 20 -12 18" stroke="#f2c870" stroke-width="3" fill="none" stroke-dasharray="7 3"/><text x="'+front+'" y="46" text-anchor="middle" fill="#fff4d0" font-size="10" font-weight="bold" paint-order="stroke" stroke="#151515" stroke-width="2">ASSIGNED FRONT</text></g>':'';
  const color=terrain.palette;
@@ -176,7 +190,7 @@ export function renderOverheadField(lab,{resolved=false,animate=false,share=50,d
   const loss=lastLoss?.[side]?.round||0,damage=lastLoss?.[side]?.effectiveDamage||0;
   if(!loss&&!damage)return '';
   const x=side==='blue'?front-30:front+30;
-  const effect=d==='naval'?'fx_naval_broadside':d==='air'?'fx_aircraft_hit':d==='orbital'?'fx_orbital_hull_hit':d==='trench'?'fx_trench_shellburst':d==='siege'?'fx_ground_explosion':['ancient','bronze','iron','medieval'].includes(lab.era)?'fx_arrow_impact':lab.era==='renaissance'?'fx_musket_volley':'fx_gun_smoke';const fxRoot=['fx_naval_broadside','fx_aircraft_hit','fx_orbital_hull_hit','fx_trench_shellburst','fx_arrow_impact','fx_musket_volley'].includes(effect)?'bc06/effects/':'effects/';
+  const effect=d==='naval'?'fx_naval_broadside':d==='air'?'fx_aircraft_hit':d==='orbital'?'fx_orbital_hull_hit':d==='trench'?'fx_trench_shellburst':d==='siege'?(lab.era==='future'?'fx_blast_panel_hit':'fx_masonry_hit'):['ancient','bronze','iron','medieval'].includes(lab.era)?'fx_arrow_impact':lab.era==='future'?'fx_plasma_hit':lab.era==='modern'?'fx_missile_hit':lab.era==='renaissance'?'fx_musket_volley':'fx_gun_smoke';const fxRoot=['fx_naval_broadside','fx_aircraft_hit','fx_orbital_hull_hit','fx_trench_shellburst','fx_arrow_impact','fx_musket_volley','fx_blast_panel_hit','fx_masonry_hit','fx_plasma_hit','fx_missile_hit'].includes(effect)?'bc06/effects/':'effects/';
   return '<g class="ov-impact" transform="translate('+x+' 132)"><svg x="-26" y="-26" width="52" height="52" class="bc06-fx" viewBox="0 0 128 128" overflow="hidden"><image href="./src/assets/combat/'+fxRoot+effect+'.webp" width="384" height="256"/></svg><circle r="13" fill="none" stroke="#ffdaa0" stroke-width="1" opacity=".5"/><text y="-23" fill="#fff0cc" class="ov-losslabel">'+(loss?'−'+Math.round(loss).toLocaleString():'DAMAGED')+'</text></g>';
  }).join(''):'';
  const label=resolved?'LAST RESOLVED ORDERS':'NEXT ORDERS';

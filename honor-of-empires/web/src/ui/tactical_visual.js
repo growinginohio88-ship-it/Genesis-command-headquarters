@@ -26,7 +26,7 @@ const VARIANTS=new Set(['ancient_desert','bronze_desert','medieval_woodland','me
 const terrainKey=t=>({forest:'woodland',woods:'woodland',woodland:'woodland',mountains:'mountain',mountain:'mountain',hills:'mountain',desert:'desert',plains:'plains',grassland:'plains',steppe:'plains',tundra:'snow',arctic:'snow',snow:'snow',coastal:'coastal'}[String(t||'').toLowerCase()]);
 export function combatBackground(domain,era,terrain,port=false){
  era=canonEra(era);const t=terrainKey(terrain);
- let id=domain==='naval'?(port?'bg_naval_harbor':t==='coastal'?'bg_naval_coastal':'bg_naval_open_sea'):domain==='air'?(ERA_ORDER.indexOf(era)>=6?'bg_air_modern':'bg_air_industrial'):domain==='orbital'?'bg_orbital_earth':VARIANTS.has(era+'_'+t)?'bg_land_'+era+'_'+t:t?'bg_terrain_'+t:'bg_land_'+era;
+ let id=domain==='trench'?(era==='future'?'bg_trench_future':era==='modern'?'bg_trench_modern':'bg_trench_mud'):domain==='siege'?(era==='future'?'bg_siege_future':'bg_siege_approach'):domain==='naval'?(port?'bg_naval_harbor':t==='coastal'?'bg_naval_coastal':'bg_naval_open_sea'):domain==='air'?(ERA_ORDER.indexOf(era)>=6?'bg_air_modern':'bg_air_industrial'):domain==='orbital'?'bg_orbital_earth':VARIANTS.has(era+'_'+t)?'bg_land_'+era+'_'+t:t?'bg_terrain_'+t:'bg_land_'+era;
  return COMBAT_ART+'backgrounds/'+id+'.webp';
 }
 const image=(url,x,y,w,h,extra='')=>'<image href="'+url+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" '+extra+'/>';
