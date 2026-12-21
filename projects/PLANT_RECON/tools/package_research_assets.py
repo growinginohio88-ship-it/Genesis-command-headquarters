@@ -31,6 +31,8 @@ def main():
     ap.add_argument("--db", type=Path, required=True, help="folder with plant_recon_content.db, db.properties")
     ap.add_argument("--store", type=Path, required=True, help="photo store (for training photo credits)")
     ap.add_argument("--app", type=Path, required=True, help="android/app folder")
+    ap.add_argument("--herbarium-per-species", type=int, default=0,
+                    help="the value the model(s) were trained with; their herbarium photos are credited too")
     a = ap.parse_args()
 
     # encyclopedia
@@ -66,6 +68,13 @@ def main():
         if l.startswith("labels.sha256="): l = f"labels.sha256={sha(dst / 'labels.txt')}"
         man.append(l)
     man += [l for l in (a.gate / "gate.properties").read_text(encoding="utf-8").splitlines() if l.startswith("gate.")]
+    # optional close-up support model (same label map, same order; checked by eng02_support.py before packaging).
+    # The label map was just re-pointed, so the support model is bound to the packaged label map's checksum.
+    if any(l.startswith("support.") for l in man):
+        sfile = next(l for l in man if l.startswith("support.file=")).split("=", 1)[1]
+        shutil.copy2(a.model / sfile, dst / sfile)
+        if sha(dst / sfile) != next(l for l in man if l.startswith("support.sha256=")).split("=", 1)[1]: raise SystemExit("support checksum mismatch")
+        man = [f"support.labelsSha256={sha(dst / 'labels.txt')}" if l.startswith("support.labelsSha256=") else l for l in man]
     if sha(dst / "model.tflite") != next(l for l in man if l.startswith("model.sha256=")).split("=")[1]: raise SystemExit("model checksum mismatch")
     if sha(dst / "gate.tflite") != next(l for l in man if l.startswith("gate.sha256=")).split("=")[1]: raise SystemExit("gate checksum mismatch")
     (dst / "model.properties").write_text("# Research preview: unreviewed training photos. Debug builds only.\n" + "\n".join(man) + "\n", encoding="utf-8", newline="\n")
@@ -78,7 +87,8 @@ def main():
         "Never eat, touch or treat anything based on these results.\n\n"
         "Models: Genesis Entertainment. Backbones: Keras Applications EfficientNetV2B0 and MobileNetV3Large\n"
         "ImageNet weights, Apache License 2.0.\n"
-        "Training photos: CC0, public domain (incl. US federal works), CC BY 2.0 and CC BY 4.0. No iNaturalist material,\n"
+        "Training photos: CC0, public domain (incl. US federal works), CC BY 2.0 and CC BY 4.0, including herbarium\n"
+        "specimen photos from museum and university collections (CC0 / CC BY 4.0). No iNaturalist material,\n"
         "nothing NC or SA. Every photographer and source is listed in photo_credits.tsv (one row per photo).\n"
         "Encyclopedia: see the source table inside plant_recon_content.db for each data source and license.\n",
         encoding="utf-8", newline="\n")
@@ -91,6 +101,14 @@ def main():
         for r in sorted(photos, key=lambda r: (r["scientific_name"], str(r["photo_id"]))):
             if r["scientific_name"] in names:
                 w.writerow([r["scientific_name"], r["photo_id"], r.get("license", ""), " ".join(str(r.get("attribution", "")).split()), r.get("source", "")]); n += 1
+        h = 0
+        if a.herbarium_per_species:   # same deterministic pick as the trainer, so exactly the photos trained on
+            from finetune_genesis_engine import herbarium_rows
+            for r in sorted(herbarium_rows(a.store, a.herbarium_per_species, {p["sha256"] for p in photos}),
+                            key=lambda r: (r["scientific_name"], str(r["photo_id"]))):
+                if r["scientific_name"] in names:
+                    w.writerow([r["scientific_name"], r["photo_id"], r.get("license", ""), " ".join(str(r.get("attribution", "")).split()), r.get("source", "")]); h += 1
+        n += h; print(f"herbarium credits {h} photos")
     print(f"labels {len(rows)}; remapped {remapped}; unsupported {unsupported}; credits {n} photos")
     print("db", props["db.dataVersion"].strip(), (dbdir / props["db.file"]).stat().st_size, "bytes")
 
