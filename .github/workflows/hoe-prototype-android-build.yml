@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION_CODE: "714"
+  VERSION_CODE: "715"
   VERSION_NAME: "1.1-prototype"
   RELEASE_TAG: "honor-of-empires-test"
   HOE_COMPACT_MEDIA: '0'

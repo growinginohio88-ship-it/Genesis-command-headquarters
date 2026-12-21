@@ -2445,7 +2445,7 @@ export class GameUI {
       depths.set(id,d);return d;
     };
     for(const t of list)depth(t.id);
-    const phoneTree = (this.root?.clientWidth || globalThis.innerWidth || 0) < 520 || (this.root?.clientHeight || globalThis.innerHeight || 0) < 520;
+    const phoneTree = (this.root?.clientWidth || globalThis.innerWidth || 0) < 520;
     const readyCards = list.filter(t => state(focusTier(t)) === 'open');
     if (phoneTree && !cur) h += '<div class="sec">READY TO RESEARCH</div><div class="phase6-tech-phone">' + readyCards.map(chip).join('') + '</div>';
     if (phoneTree) h += lanes.map(l => '<div class="sec">' + esc(l.name.toUpperCase()) + '</div><div class="phase6-tech-phone">' + list.filter(t => t.branch === l.id).sort((x,y) => (depths.get(x.id)||0)-(depths.get(y.id)||0) || x.name.localeCompare(y.name)).map(chip).join('') + '</div>').join('');
