@@ -162,7 +162,7 @@
         "Misapplied": 486
       },
       "database_synonym_rows": 304622,
-      "note": "Mapped WCVP v16 aliases for the 61,502 accepted vascular species in this catalog; invalid, illegitimate and misapplied names excluded."
+      "note": "Mapped WCVP v16 aliases for the 61,502 accepted vascular species in this catalog; accepted infraspecific targets roll up to species; invalid, illegitimate and misapplied names excluded."
     }
   },
   "source_provenance": {
@@ -349,7 +349,7 @@
         "hazard_status": "no safety row; treat as not assessed"
       }
     ],
-    "synonym_scope_note": "WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
+    "synonym_scope_note": "WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species; accepted infraspecific targets roll up to their species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
   },
   "source_candidates": [
     {
