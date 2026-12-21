@@ -65,6 +65,7 @@ object ResearchModelProvider {
             ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy))
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
+}
 
 internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : BotanicalRecognizer {
     override val modelInfo: ModelInfo? get() = delegate.modelInfo?.copy(researchOnly = true)
