@@ -350,6 +350,9 @@ def main():
                 geo_counts[sp][cell_of(float(row[6]), float(row[7]))] += 1
         geo = {sp: dict(cells) for sp, cells in geo_counts.items()}
         stats.update(pool["stats"])
+        stats.update(eligible_licensed_observations=sum(n_obs.values()),
+                     species_with_eligible_licensed_observations=len(n_obs),
+                     geo_license_basis="one CC0/CC-BY photo per capped research-grade observation")
         stats["pool_reused_from"] = os.path.basename(a.pool_in)
         print(f"reused pool: {len(capped)} species, {len(nonplant)} nonplant", flush=True)
     else:
