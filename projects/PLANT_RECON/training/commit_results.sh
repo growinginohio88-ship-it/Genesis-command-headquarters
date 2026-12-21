@@ -13,6 +13,17 @@ geo=$(grep -E '^geo\.file=' "$B/model.properties" | cut -d= -f2- || true)
 if [ -n "$geo" ]; then test -f "$B/$geo" || { echo "model.properties references missing $geo"; exit 1; }; fi
 if [ "$MODE" = "all" ]; then
   for f in "${files[@]}"; do cp "$B/$f" "$A/"; done
+
+  # A model and its label taxonomy are one release unit. Build the matching local database
+  # before staging so ModelLoader never sees a new label map with the old sample database.
+  test -f "$B/classes.csv" || { echo "Model bundle is missing classes.csv"; exit 1; }
+  DB_OUT=$(mktemp -d)
+  trap 'rm -rf "$DB_OUT"' EXIT
+  python3 -I projects/PLANT_RECON/data/build_content_db.py --classes "$B/classes.csv" --out "$DB_OUT"
+  DB=projects/PLANT_RECON/android/app/src/main/assets/db
+  mkdir -p "$DB"
+  cp "$DB_OUT/plant_recon_content.db" "$DB/"
+  cp "$DB_OUT/db.properties" "$DB/"
 else
   for f in labels.tsv model.properties; do cp "$B/$f" "$R/"; done
 fi
