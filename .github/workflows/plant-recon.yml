@@ -66,6 +66,18 @@ jobs:
           python3 -I tools/test_release_model_policy.py
           python3 tools/test_build_na_encyclopedia.py
 
+      - name: Audit expanded safety on full catalog copy
+        run: |
+          python3 -I data/apply_catalog_hazards.py \
+            --db android/app/src/debug/assets/db/plant_recon_content.db \
+            --out build/safety-preview/plant_recon_content.db \
+            --report build/hazard-overlay-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-hazard-overlay-evidence
+          path: projects/PLANT_RECON/build/hazard-overlay-report.json
+          if-no-files-found: error
+
       - name: Bundled database is current
         run: |
           MODEL=android/app/src/main/assets/models/model.properties
