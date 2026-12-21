@@ -64,6 +64,8 @@ data class ModelManifest(
     val cropFraction: Float = 1f,
     /** Optional second species model over the same label map; thresholds then apply to combined scores. */
     val support: SupportModelManifest? = null,
+    /** Optional offline presence map; used only after the user opts into approximate location. */
+    val geo: GeoPriorManifest? = null,
 ) {
     companion object {
         /** Parses `model.properties`. Throws [IllegalArgumentException] with the first problem found. */
@@ -105,6 +107,7 @@ data class ModelManifest(
                 gate = OrganismGateManifest.parseOptional(p),
                 cropFraction = p.getProperty("input.cropFraction", "1.0").toFloat(),
                 support = SupportModelManifest.parseOptional(p),
+                geo = GeoPriorManifest.parseOptional(p),
             )
             require(sha.matches(manifest.modelSha256)) { "model.sha256 must be 64 lowercase hex chars" }
             require(sha.matches(manifest.labelMapSha256)) { "labels.sha256 must be 64 lowercase hex chars" }
@@ -123,6 +126,7 @@ data class ModelInfo(
     val runtime: String,
     val synthetic: Boolean,
     val researchOnly: Boolean = false,
+    val locationPrior: Boolean = false,
 )
 
 /** One forward pass. Implementations: LiteRT on Android; synthetic fixtures in tests. */
@@ -164,9 +168,11 @@ class LoadedModel(
     val runtime: InferenceRuntime,
     val gate: OrganismGate? = null,
     val support: LoadedSupportModel? = null,
+    val geo: GeoPrior? = null,
 ) {
     val info: ModelInfo
-        get() = ModelInfo(manifest.modelId, manifest.modelVersion, labelMap.version, runtime.runtimeName, manifest.synthetic)
+        get() = ModelInfo(manifest.modelId, manifest.modelVersion, labelMap.version, runtime.runtimeName, manifest.synthetic,
+            locationPrior = geo != null)
 }
 
 sealed interface ModelLoadResult {
@@ -248,7 +254,19 @@ object ModelLoader {
             gate?.close()
             return ModelLoadResult.Unavailable(UnavailableReason.RUNTIME_INCOMPATIBLE, e.message ?: "Support model unavailable")
         }
-        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime, gate, support))
+        val geo = try {
+            manifest.geo?.let { spec ->
+                val bytes = source.read(spec.file) ?: error("Geo prior file missing: ${spec.file}")
+                require(sha256Hex(bytes) == spec.sha256) { "Geo prior checksum mismatch" }
+                GeoPrior.parse(bytes, spec, labelMap)
+            }
+        } catch (e: Exception) {
+            support?.close()
+            runtime.close()
+            gate?.close()
+            return ModelLoadResult.Unavailable(UnavailableReason.MANIFEST_INVALID, e.message ?: "Geo prior invalid")
+        }
+        return ModelLoadResult.Ready(LoadedModel(manifest, labelMap, runtime, gate, support, geo))
     }
 
     fun sha256Hex(bytes: ByteArray): String =
