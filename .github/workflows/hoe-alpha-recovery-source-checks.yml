@@ -1,0 +1,34 @@
+name: Honor of Empires alpha recovery source checks (no APK)
+on:
+  push:
+    branches: ['hoe/alpha-recovery-001-independent-combat']
+    paths:
+      - '.github/workflows/hoe-alpha-recovery-source-checks.yml'
+      - 'honor-of-empires/web/src/**'
+      - 'tests/combat/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoe-alpha-recovery-source-checks
+  cancel-in-progress: true
+jobs:
+  combat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real module syntax
+        run: |
+          for f in honor-of-empires/web/src/sim/{systems,session,battle_command,galactic_war}.js honor-of-empires/web/src/ui/game_ui.js honor-of-empires/web/src/lab/battle_lab_ui.js; do
+            node --experimental-default-type=module --check "$f" || exit 1
+          done
+      - name: Independent combat regression
+        if: always()
+        run: node --experimental-default-type=module --test tests/combat/*.test.mjs
+      - name: Existing battle and campaign regression
+        if: always()
+        run: node --experimental-default-type=module --test tests/battle_lab.test.mjs tests/battle_lab_production.test.mjs tests/campaign_battle_view.test.mjs tests/military/persistent_engagements_acceptance.test.mjs tests/military/air_combat_progression.test.mjs tests/sieges_raids_r10.test.mjs tests/saveload_acceptance.test.mjs
