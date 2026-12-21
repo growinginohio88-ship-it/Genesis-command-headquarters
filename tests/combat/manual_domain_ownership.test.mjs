@@ -29,10 +29,30 @@ for(const [domain,era] of [['air','industrial'],['orbital','future']])test(domai
   assert.deepEqual(s.calendar,calendar);
   assert.ok(domainConflict(s,domain,{...next.report,defenderId:'third-nation'}));
   assert.equal(releaseDomainOperation(s,lab.playerId,domain,r.report).ok,false);
-  const saved=validateSaveEnvelope(JSON.parse(JSON.stringify(createSaveEnvelope(s))));
+  // Battle Lab deliberately advances its isolated clock without GameCore commit metadata.
+  // Normalize only this fixture before loading it as a committed campaign, then use the real save API.
+  s.meta.lastCommittedTurn=s.turn;
+  const session=new Session(new GameCore({initialState:s,systems:createSystems(),compareOrders}));
+  const saved=validateSaveEnvelope(JSON.parse(JSON.stringify(session.envelope())));
   assert.equal(saved.valid,true,saved.reason);
   assert.ok(manualDomainOperation(saved.state,domain,next.report));
+  const reloaded=new Session(new GameCore({initialState:saved.state,systems:createSystems(),compareOrders}));
+  assert.equal(reloaded.releaseDomainCommand(domain,next.report).ok,true);
+  assert.equal(manualDomainOperation(reloaded.state,domain,next.report),null);
+  assert.equal(reloaded.state.turn,turn+1);
   assert.equal(releaseDomainOperation(s,lab.playerId,domain,next.report).ok,true);
   assert.equal(manualDomainOperation(s,domain,next.report),null);
   assert.equal(s.turn,turn+1);
+});
+
+for(const [domain,era] of [['air','industrial'],['orbital','future']])test(domain+' cannot reuse a held report when the opposing force is gone',()=>{
+ const lab=createBattleLab({era,domain,seed:214});stepBattleLab(lab);
+ const s=lab.state,key=domain==='air'?'airBattleReports':'orbitalBattleReports';
+ const first=advanceSelectedDomainRound(s,lab.playerId,domain,s[key].at(-1));
+ assert.equal(first.ok,true,first.reason);
+ s.armies['lab-red'].units={};
+ const before=structuredClone(s);
+ const result=advanceSelectedDomainRound(s,lab.playerId,domain,first.report);
+ assert.equal(result.ok,false);
+ assert.deepEqual(s,before);
 });

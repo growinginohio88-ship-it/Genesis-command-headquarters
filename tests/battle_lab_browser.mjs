@@ -3,12 +3,13 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const web=process.argv[2]||'honor-of-empires/native/www';
+const entry=process.argv[3]||'index.html';
 const server=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory',web],{stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1000));
 const browser=await chromium.launch({headless:true});
 try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height] of [[780,360],[360,780]]){
  const page=await browser.newPage({viewport:{width,height}}), errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#blue .unitrow').first().waitFor();
+ await page.goto('http://127.0.0.1:8765/'+entry);await page.locator('#blue .unitrow').first().waitFor();
  assert.ok(await page.evaluate(()=>Array.from(document.styleSheets).some(s=>s.href?.endsWith('/campaign_battle_view.css'))),'Shared battle deck stylesheet must load in packaged Battle Lab');
  async function verifyDeck(label){
   const deck=page.locator('.hoe-combat-deck:visible');assert.equal(await deck.count(),1,label+' must render exactly one production deck');

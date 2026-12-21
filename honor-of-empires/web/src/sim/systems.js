@@ -501,7 +501,7 @@ export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
     if(domain==='air'){AIRMAP=airBases(s);airCombatUpdates(s,r,prior);}
     else resolveOrbitalEngagements(s,news(s),prior);
     const next=(domain==='air'?s.airBattleReports:s.orbitalBattleReports).findLast(same);
-    if(!next||next===prior||!next.manualRound)return {ok:false,reason:'No eligible opposing forces remain in this operation.'};
+    if(!next||!next.manualRound||next.round!==(prior.round||1)+1)return {ok:false,reason:'No eligible opposing forces remain in this operation.'};
     holdDomainOperation(s,domain,next);
     saveRng(s,r);
     return {ok:true,round:next.round,report:structuredClone(next),summary:(domain==='air'?'Air sortie ':'Orbital round ')+next.round+' resolved.'};
