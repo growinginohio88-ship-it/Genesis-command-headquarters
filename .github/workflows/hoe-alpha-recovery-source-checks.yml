@@ -34,7 +34,7 @@ jobs:
         if: always()
         run: node --experimental-default-type=module --test tests/battle_lab.test.mjs tests/battle_lab_production.test.mjs tests/campaign_battle_view.test.mjs tests/military/persistent_engagements_acceptance.test.mjs tests/military/air_combat_progression.test.mjs tests/sieges_raids_r10.test.mjs tests/saveload_acceptance.test.mjs
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
