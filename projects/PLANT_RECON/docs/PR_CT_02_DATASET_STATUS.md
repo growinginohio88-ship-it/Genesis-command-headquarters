@@ -14,7 +14,26 @@
 - WCVP synonym export: 338,135 rows / 328,026 unique alias strings. Synonyms are search/reconciliation evidence, not extra species in the denominator.
 - The WCVP input records all remain `not_validated` for recognition and `production_approved=no`. **Recognition-ready taxa from this inventory: 0.**
 
-The reported app database count is 61,506, four above this 61,502 WCVP denominator. That difference is explicitly flagged for reconciliation; the bundled SQLite database was not independently rebuilt as part of this inventory calculation.
+## Bundled database audit
+
+The current debug content database was independently extracted and audited (60,395,520 bytes; SHA-256 `76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b`). SQLite reports `integrity_check=ok` and zero foreign-key violations.
+
+The 61,506 app species count is now reconciled by scope: 61,502 exact WCVP vascular-species binomial matches plus four supplemental records outside that WCVP inventory:
+- *Polytrichum commune* — moss/bryophyte; draft-unsourced.
+- *Taraxacum officinale* — vascular plant; draft-unsourced and absent from this WCVP geofence snapshot.
+- *Amanita phalloides* — mushroom/fungus; source-cited but unreviewed, with a documented-hazard row.
+- *Flavoparmelia caperata* — lichen/fungus; draft-unsourced and safety not assessed.
+
+Other current database facts:
+- All 61,506 species are labelled `encyclopedia_only`; recognition-ready species remain zero.
+- 61,499 species are `source_cited_unreviewed`; 7 are `draft_unsourced`.
+- There are only **3 synonym rows** in the app database: `Lycopersicon esculentum` → *Solanum lycopersicum*, `Parmelia caperata` → *Flavoparmelia caperata*, and `Rhus radicans` → *Toxicodendron radicans*.
+- The WCVP export has 338,135 synonym rows. The existing builder's optional full-synonym mode adds about 66 MB raw, so it is disabled in the base app to protect the <100 MB download target. Full offline synonym coverage is therefore **not complete**; a compact separate alias index is still needed.
+- The database contains 61,511 profile-text rows; 7 have no source IDs. It has 14 source rows.
+- There are 13 safety rows (5 documented hazards and 8 explicitly not assessed); absence of a safety row must also be treated as not assessed.
+- There are **zero reference-image rows** in the bundled database. The app is currently a text/catalog preview, not a photo-rich field guide.
+
+The four-record count difference was a scope difference, not four unexplained missing records. The four supplemental entries are still unreviewed/draft and do not establish complete bryophyte, fungal or lichen coverage.
 
 ## Reproducible artifacts
 
@@ -22,6 +41,7 @@ The reported app database count is 61,506, four above this 61,502 WCVP denominat
 - `tools/pr_ct02_build_coverage_manifest.py` — stdlib-only manifest and unresolved-queue builder.
 - `tools/test_pr_ct02_coverage_manifest.py` — synthetic regression tests for denominator, non-additive region counts, crosswalk counts and duplicate-ID rejection.
 - `PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv` — 10,116 row-level items (7,979 WCVP unresolved distribution rows + 2,137 FNA no-exact-match names), retained in the private `Plant Recon - Private Photo Store/inventory_wcvp` evidence folder. Size: 1,895,674 bytes. SHA-256: `121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd`.
+- The versioned manifest also contains the bundled SQLite audit, exact WCVP overlap and four supplemental DB records.
 
 Regeneration command (run from `projects/PLANT_RECON` after placing the private source exports in a local working folder):
 
@@ -32,7 +52,8 @@ python3 -I tools/pr_ct02_build_coverage_manifest.py \
   --unresolved /path/to/wcvp_unresolved_distribution.csv \
   --synonyms /path/to/wcvp_synonyms.csv \
   --out docs/PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json \
-  --unresolved-out /path/to/private/PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv
+  --unresolved-out /path/to/private/PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv \
+  --database /path/to/plant_recon_content.db
 ```
 
 ## Licensing and data boundaries
@@ -53,6 +74,9 @@ WGSRPD region mapping reference: https://raw.githubusercontent.com/tdwg/wgsrpd/m
 5. A complete per-group/per-region denominator with every in-scope taxon represented by an accepted catalog entry or a documented unresolved record.
 6. Reconcile the four-record app database difference.
 7. Verify every published profile fact and source; do not add unsupported safety or care assertions.
-8. Run and pass database integrity, checksum, foreign-key, offline exact-name, synonym and descriptive-search regression tests on the current integration candidate.
+8. Add a compact, offline WCVP synonym index without exceeding the <100 MB APK target; current app DB has only three curated aliases.
+9. Add source-backed reference imagery only after photo-rights review; current DB has zero reference-image rows.
+10. Expand safety coverage and source-backed profile facts; the current database has only 13 safety rows and 7 source-less profile-text rows.
+11. Run and pass database integrity, checksum, foreign-key, offline exact-name, synonym and descriptive-search regression tests on the current integration candidate.
 
 **Conclusion:** This closes the reproducible WCVP/FNA snapshot accounting task, not PR-CT-02 product acceptance. The old 100-species tranche and the 61,506 app record count are not substitutes for the full North American scope.
