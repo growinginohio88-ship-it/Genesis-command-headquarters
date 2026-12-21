@@ -34,13 +34,13 @@ shot 01_home_light
 
 say "== T06 destinations"
 tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
-tap "Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
-tap "Encyclopedia"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
+tap "Plant Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
+tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
 tap "Home"; expect "Identify a plant" "Home tab returns"
 
 say "== T04 offline search and profile"
-tap "Encyclopedia"
+tap "Browse"
 tap "hemlock" && { expect "Poison hemlock" "name lookup returns poison hemlock"; expect "Spotted water hemlock" "name lookup returns water hemlock"; shot 06_search_hemlock; }
 tap "Poison hemlock" && { expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
@@ -50,7 +50,7 @@ tap "Search the encyclopedia" && { adb shell input text "poisonous%splants%swith
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== T05 missing safety data"
-tap "Encyclopedia"
+tap "Browse"
 if has "Clear search"; then tap "Clear search"; fi
 expect "Search names" "search field ready for a new query"
 # Use a fresh field and the visible submit control rather than appending to a restored query.
