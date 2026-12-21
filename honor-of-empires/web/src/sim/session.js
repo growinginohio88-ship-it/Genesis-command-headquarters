@@ -5,7 +5,7 @@ import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault } from './systems.js';
+import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault, advanceSelectedDomainRound } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -207,6 +207,16 @@ export class Session {
   }
   orderSiegeAssault(tid,armyId,by,round) {
     return this.commitImmediate(draft=>setSelectedSiegeAssault(draft,this.playerId,tid,armyId,by,round,this.pending));
+  }
+  advanceDomainRound(domain,report) {
+    // Do not change units or bases with outstanding player orders in this first slice.
+    const locations=new Set(domain==='air'?[report?.territoryId,report?.opposingBaseId]:[]);
+    const ids=new Set(Object.values(this.state.armies||{}).filter(a=>a.owner===this.playerId&&(domain==='orbital'||locations.has(a.territoryId))).map(a=>a.id));
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||locations.has(o.territoryId)))
+      return {ok:false,reason:'Cancel or resolve queued changes to participating forces before advancing.'};
+    const res=this.commitImmediate(draft=>advanceSelectedDomainRound(draft,this.playerId,domain,report));
+    if(res?.ok)this.updateIntelligence({force:true});
+    return res;
   }
   async endTurn() {
     if (this.state.campaignRetired) { const r = { advanced: false, reason: 'Campaign has been retired.' }; this.emit('error', r); return r; }

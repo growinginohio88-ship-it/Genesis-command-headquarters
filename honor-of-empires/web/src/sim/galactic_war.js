@@ -186,10 +186,12 @@ function applyOrbitalUnitLoss(state,civId,holder, unitsKey, share) {
  * Resolve one automatic global orbital-fleet round per campaign turn between future
  * civilizations at war. Casualties affect orbital units only; ground forces remain intact.
  */
-export function resolveOrbitalEngagements(state, newsFn = null) {
+export function resolveOrbitalEngagements(state, newsFn = null, selection = null) {
   const turn = state.turn || 0;
-  if (state.lastOrbitalCombatTurn === turn) return 0;
-  state.lastOrbitalCombatTurn = turn;
+  if (!selection) {
+    if (state.lastOrbitalCombatTurn === turn) return 0;
+    state.lastOrbitalCombatTurn = turn;
+  }
   const powers = Object.values(state.civilizations || {})
     .filter(civ => civ.alive && hasTech(state,civ.id,'orbital_mechanics'))
     .map(civ => ({ id: civ.id, name: civ.displayName || civ.id, power: orbitalFleetPower(state, civ.id) }))
@@ -200,10 +202,13 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
     for (let j = i + 1; j < powers.length; j++) {
       const a = powers[i], b = powers[j];
       const relationKey = [a.id, b.id].sort().join('|');
+      if(selection&&(selection.attackerId!==a.id||selection.defenderId!==b.id))continue;
       if (state.diplomacy?.[relationKey]?.status !== 'war') continue;
       const powerA=orbitalFleetPower(state,a.id), powerB=orbitalFleetPower(state,b.id);
       if (!powerA || !powerB) continue;
-      const previous=state.orbitalBattleReports.findLast(r=>[r.attackerId,r.defenderId].sort().join('|')===relationKey && r.turn===turn-1);
+      const latest=state.orbitalBattleReports.findLast(r=>[r.attackerId,r.defenderId].sort().join('|')===relationKey);
+      if(!selection&&latest?.manualRound&&latest.turn===turn)continue;
+      const previous=selection?latest:(latest?.turn===turn-1?latest:null);
       const round=(previous?.round||0)+1;
       const phase=domainPhase('orbital',round), intensity=engagementPhaseIntensity(phase);
       const total=powerA+powerB;
@@ -227,7 +232,7 @@ export function resolveOrbitalEngagements(state, newsFn = null) {
       }
       const winnerId = powerA > powerB * 1.15 ? a.id : powerB > powerA * 1.15 ? b.id : null;
       const report = {
-        turn, attackerId: a.id, defenderId: b.id,
+        turn, manualRound:!!selection, attackerId: a.id, defenderId: b.id,
         attackerPower: powerA, defenderPower: powerB, round, phase, nextPhase:domainPhase('orbital',round+1),
         attackerLossShare: Number(lossA.toFixed(3)),
         defenderLossShare: Number(lossB.toFixed(3)),

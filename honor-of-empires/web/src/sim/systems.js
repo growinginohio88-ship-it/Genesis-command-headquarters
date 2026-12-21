@@ -406,11 +406,12 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   return {lost,unmanned,wings};
 }
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
-function airCombatUpdates(s, r) {
+function airCombatUpdates(s, r, selection = null) {
   s.airBattleReports ??= [];
   const civs = [...AIRMAP.keys()].sort();
   for (let i = 0; i < civs.length; i++) for (let j = i + 1; j < civs.length; j++) {
     const aCiv = civs[i], bCiv = civs[j];
+    if(selection&&(selection.attackerId!==aCiv||selection.defenderId!==bCiv))continue;
     if (!atWar(s, aCiv, bCiv) || !knows(s, aCiv, 'aviation') || !knows(s, bCiv, 'aviation')) continue;
     const groupBases = (list) => {
       const grouped = new Map();
@@ -432,12 +433,17 @@ function airCombatUpdates(s, r) {
     const bBases = groupBases(AIRMAP.get(bCiv));
     const usedB = new Set();
     for (const aBase of aBases) {
-      const candidates = bBases.filter(base => !usedB.has(base.id) &&
+      if(selection&&selection.territoryId!==aBase.id)continue;
+      const candidates = bBases.filter(base => (!selection||selection.opposingBaseId===base.id) && !usedB.has(base.id) &&
         Math.hypot(base.x - aBase.x, base.y - aBase.y) <= Math.max(aBase.radius || 0, base.radius || 0));
       if (!candidates.length) continue;
       candidates.sort((x, y) => Math.hypot(x.x - aBase.x, x.y - aBase.y) - Math.hypot(y.x - aBase.x, y.y - aBase.y));
       const bBase = candidates[0];
       usedB.add(bBase.id);
+      const prior=s.airBattleReports.findLast(x=>x.attackerId===aCiv&&x.defenderId===bCiv&&x.territoryId===aBase.id&&x.opposingBaseId===bBase.id);
+      // Suppress the matching automatic sortie for a pair already advanced manually this world turn.
+      if(!selection&&prior?.manualRound&&prior.turn===s.turn)continue;
+      const round=selection?((prior?.round||1)+1):(prior&&prior.turn===s.turn-1?(prior.round||1)+1:1);
       const aMission = AIR_MISSIONS[effectiveAirMission(s, aCiv)] || AIR_MISSIONS.superiority;
       const bMission = AIR_MISSIONS[effectiveAirMission(s, bCiv)] || AIR_MISSIONS.superiority;
       const aPower = aBase.fight * (aMission.airAtMult || 1) * (aBase.radar || 1);
@@ -447,7 +453,7 @@ function airCombatUpdates(s, r) {
       const lostA = applyFighterLossAtBase(s, aCiv, aBase, aLossShare, r);
       const lostB = applyFighterLossAtBase(s, bCiv, bBase, bLossShare, r);
       if (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer) {
-        s.airBattleReports.push({turn:s.turn,attackerId:aCiv,defenderId:bCiv,attackerEra:s.civilizations[aCiv]?.eraId,defenderEra:s.civilizations[bCiv]?.eraId,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
+        s.airBattleReports.push({turn:s.turn,round,manualRound:!!selection,attackerId:aCiv,defenderId:bCiv,attackerEra:s.civilizations[aCiv]?.eraId,defenderEra:s.civilizations[bCiv]?.eraId,territoryId:aBase.id,opposingBaseId:bBase.id,attackerPower:Math.round(aPower),defenderPower:Math.round(bPower),attackerMission:aMission.id,defenderMission:bMission.id,attackerLost:lostA.lost,defenderLost:lostB.lost,attackerLostWings:lostA.wings,defenderLostWings:lostB.wings,attackerUnmannedLost:lostA.unmanned,defenderUnmannedLost:lostB.unmanned,attackerUnmannedPower:(aBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),defenderUnmannedPower:(bBase.fighterBands||[]).filter(b=>b.unmanned).reduce((n,b)=>n+b.power,0),phases:['air_detection','air_interception','air_engagement','air_recovery']});
         if(s.airBattleReports.length>50) s.airBattleReports.shift();
       }
       if (lostA.lost + lostB.lost > 0 && (s.civilizations[aCiv]?.isPlayer || s.civilizations[bCiv]?.isPlayer)) {
@@ -462,6 +468,33 @@ function airCombatUpdates(s, r) {
     }
   }
 }
+/** Advance an exact reported air base pair or orbital belligerent pair.
+ * The report is a freshness token, never a source of combat power or losses.
+ * This is a first report-driven command path; operation discovery remains world-driven.
+ */
+export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
+  if(civId!==s.playerCivilizationId||!['air','orbital'].includes(domain)||!expectedReport||
+     ![expectedReport.attackerId,expectedReport.defenderId].includes(civId))
+    return {ok:false,reason:'That operation is not under your command.'};
+  const reports=domain==='air'?s.airBattleReports:s.orbitalBattleReports;
+  const same=x=>x.attackerId===expectedReport.attackerId&&x.defenderId===expectedReport.defenderId&&
+    (domain!=='air'||x.territoryId===expectedReport.territoryId&&x.opposingBaseId===expectedReport.opposingBaseId);
+  const prior=(reports||[]).findLast(same);
+  if(!prior||JSON.stringify(prior)!==JSON.stringify(expectedReport))
+    return {ok:false,reason:'A newer operation report exists. Reopen it before advancing.'};
+  if(!atWar(s,prior.attackerId,prior.defenderId))return {ok:false,reason:'The nations are no longer at war.'};
+  const oldAirMap=AIRMAP,r=rngOf(s);
+  immediateBattleStates.add(s);
+  try {
+    if(domain==='air'){AIRMAP=airBases(s);airCombatUpdates(s,r,prior);}
+    else resolveOrbitalEngagements(s,news(s),prior);
+    const next=(domain==='air'?s.airBattleReports:s.orbitalBattleReports).findLast(same);
+    if(!next||next===prior||!next.manualRound)return {ok:false,reason:'No eligible opposing forces remain in this operation.'};
+    saveRng(s,r);
+    return {ok:true,round:next.round,summary:(domain==='air'?'Air sortie ':'Orbital round ')+next.round+' resolved.'};
+  } finally {AIRMAP=oldAirMap;immediateBattleStates.delete(s);}
+}
+
 function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
     const civ = s.civilizations[civId]; if (!civ?.alive || effectiveAirMission(s,civId)!=='bombing') continue;
