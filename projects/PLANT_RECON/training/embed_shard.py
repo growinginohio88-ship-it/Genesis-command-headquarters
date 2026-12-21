@@ -24,9 +24,11 @@ import numpy as np
 from PIL import Image
 
 URL = "https://inaturalist-open-data.s3.amazonaws.com/photos/{pid}/medium.{ext}"
-SPECIES_BACKBONE = "facebookresearch/dinov2:dinov2_vits14"
-SPECIES_CHECKPOINT = "dinov2_vits14_pretrain.pth"
+DINOV2_REPO = "facebookresearch/dinov2"
+DINOV2_REF = "7764ea0f912e53c92e82eb78a2a1631e92725fc8"
+SPECIES_BACKBONE = f"{DINOV2_REPO}@{DINOV2_REF}:dinov2_vits14"
 SPECIES_CHECKPOINT_URL = "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth"
+SPECIES_CHECKPOINT = os.path.basename(SPECIES_CHECKPOINT_URL)
 GATE_BACKBONE = "mobilenetv3_small_100.lamb_in1k"
 SIZE = 224
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -106,7 +108,7 @@ def build_models():
 
     # Use Meta's official DINOv2 checkpoint directly. The timm mirror carries conflicting
     # non-commercial metadata, so it is deliberately not used for the commercial candidate.
-    species = torch.hub.load("facebookresearch/dinov2", "dinov2_vits14", pretrained=True).eval()
+    species = torch.hub.load(f"{DINOV2_REPO}:{DINOV2_REF}", "dinov2_vits14", pretrained=True).eval()
     sp_path = os.path.join(torch.hub.get_dir(), "checkpoints", SPECIES_CHECKPOINT)
     if not os.path.isfile(sp_path):
         raise RuntimeError(f"Official DINOv2 checkpoint was not cached at {sp_path}")
