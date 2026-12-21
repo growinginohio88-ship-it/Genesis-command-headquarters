@@ -21,10 +21,10 @@ test('all current building card routes are backed by existing assets and remaini
  assert.deepEqual(shared,[],'each building must have an individually routed illustration');
 });
 
-test('nine specialized building cards select distinct original 4:3 vector illustrations',()=>{
+test('nine specialized building cards select the approved distinct painted WebP illustrations',()=>{
  const ids=["fishing_huts","refinery","guild_hall","fusion_reactor","antimatter_reactor","quantum_vault","research_lab","gene_clinic","nanoforge"];
  const all=BUILDINGS.map(b=>buildingCardArt(b));const hashes=new Set();
- for(const id of ids){const b=BUILDINGS.find(b=>b.id===id);assert.ok(b,id);const path=buildingCardArt(b);assert.equal(path,'./src/assets/buildings/'+id+'_illustration.svg');assert.equal(all.filter(x=>x===path).length,1);const svg=readFileSync(root+path.slice(2),'utf8');assert.match(svg,/viewBox="0 0 1024 768"/);assert.match(svg,/<svg[\s>]/);hashes.add(createHash('sha256').update(svg).digest('hex'));}
+ for(const id of ids){const b=BUILDINGS.find(b=>b.id===id);assert.ok(b,id);const path=buildingCardArt(b);assert.equal(path,'./src/assets/buildings/'+id+'.webp');assert.equal(all.filter(x=>x===path).length,1);const bytes=readFileSync(root+path.slice(2));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');hashes.add(createHash('sha256').update(bytes).digest('hex'));}
  assert.equal(hashes.size,ids.length);
 });
 
