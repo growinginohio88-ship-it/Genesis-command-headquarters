@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the unsigned release APK contains the full offline catalog and no research model."""
 import argparse
+import hashlib
 import importlib.util
 import json
 import tempfile
@@ -12,6 +13,8 @@ spec = importlib.util.spec_from_file_location("pr_ct02_manifest", HERE / "pr_ct0
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
+DEFAULT_MAX_APK_BYTES = 100_000_000  # 100 MB hard download target
+
 CHECK_FIELDS = (
     "file_name", "bytes", "sha256", "species_total", "species_by_kingdom",
     "species_by_review_status", "species_by_coverage", "taxon_name_rows_by_kind",
@@ -19,6 +22,15 @@ CHECK_FIELDS = (
     "safety_rows", "safety_rows_by_hazard_status", "reference_image_rows",
     "source_rows", "category_species_counts", "integrity_check", "foreign_key_violations",
 )
+
+def validate_apk_size(apk: Path, max_bytes: int = DEFAULT_MAX_APK_BYTES) -> int:
+    if max_bytes <= 0:
+        raise ValueError("Maximum APK size must be a positive number of bytes.")
+    size = apk.stat().st_size
+    if size > max_bytes:
+        raise ValueError(f"Release APK is {size:,} bytes; limit is {max_bytes:,} bytes.")
+    return size
+
 
 def read_properties(text):
     props = {}
@@ -34,7 +46,12 @@ def main():
     p.add_argument("--apk", type=Path, required=True)
     p.add_argument("--expected-manifest", type=Path, required=True)
     p.add_argument("--out", type=Path)
+    p.add_argument("--max-apk-bytes", type=int, default=DEFAULT_MAX_APK_BYTES)
     a = p.parse_args()
+    try:
+        apk_bytes = validate_apk_size(a.apk, a.max_apk_bytes)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
     expected = json.loads(a.expected_manifest.read_text(encoding="utf-8"))["database_audit"]
     with zipfile.ZipFile(a.apk) as z:
         names = set(z.namelist())
@@ -48,17 +65,24 @@ def main():
         props = read_properties(z.read(props_asset).decode("utf-8"))
         if props.get("db.file") != "plant_recon_content.db":
             raise SystemExit("Release database properties name an unexpected DB file.")
-        if props.get("db.sha256") != expected.get("sha256"):
-            raise SystemExit("Release database properties SHA-256 does not match the versioned coverage manifest.")
+        embedded_db = z.read(db_asset)
+        embedded_sha256 = hashlib.sha256(embedded_db).hexdigest()
+        if props.get("db.sha256") != embedded_sha256:
+            raise SystemExit("Release database properties SHA-256 does not match the database bytes inside the APK.")
+        if embedded_sha256 != expected.get("sha256"):
+            raise SystemExit("Embedded release database SHA-256 does not match the versioned coverage manifest.")
         with tempfile.TemporaryDirectory() as td:
             db_path = Path(td) / "plant_recon_content.db"
-            db_path.write_bytes(z.read(db_asset))
+            db_path.write_bytes(embedded_db)
             report = module.audit_database(db_path)
     mismatches = [f"{k}: {report.get(k)!r} != {expected.get(k)!r}" for k in CHECK_FIELDS if report.get(k) != expected.get(k)]
     if mismatches:
         raise SystemExit("Release database differs from the audited catalog snapshot:\n" + "\n".join(mismatches))
     result = {
         "apk": str(a.apk),
+        "apk_bytes": apk_bytes,
+        "apk_max_bytes": a.max_apk_bytes,
+        "embedded_database_sha256": embedded_sha256,
         "database_properties": props,
         "research_assets_absent": True,
         "database_audit": report,
