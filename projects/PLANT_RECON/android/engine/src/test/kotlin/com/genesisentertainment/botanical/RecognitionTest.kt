@@ -174,6 +174,24 @@ class RecognitionTest {
         assertEquals("daucus_carota", o.primary.taxonId.value)
     }
 
+    @Test fun geoPriorClampsWorldEdgesAndRejectsOutOfRangeCells() {
+        val labels = com.genesisentertainment.botanical.taxonomy.LabelMap.parse(Fixtures.LABELS)
+        val valid = Fixtures.geoBytes(List(5) { listOf(0) })
+        val spec = GeoPriorManifest("geo_prior.bin", ModelLoader.sha256Hex(valid), 2.0, 0.05f)
+        val prior = GeoPrior.parse(valid, spec, labels)
+        assertEquals(0, prior.cellOf(GeoPoint(-90.0, -180.0)))
+        assertEquals(16_199, prior.cellOf(GeoPoint(90.0, 180.0)))
+
+        val invalid = Fixtures.geoBytes(listOf(listOf(16_200), listOf(0), listOf(0), listOf(0), listOf(0)))
+        val invalidSpec = GeoPriorManifest("geo_prior.bin", ModelLoader.sha256Hex(invalid), 2.0, 0.05f)
+        try {
+            GeoPrior.parse(invalid, invalidSpec, labels)
+            fail("out-of-grid cell must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: a malformed presence map must not influence model output.
+        }
+    }
+
     @Test fun tamperedOrMismatchedGeoPriorRefusesModel() {
         val geo = Fixtures.geoBytes(listOf(listOf(1), listOf(1), listOf(1), listOf(1), listOf(1)))
         val (factory, _) = Fixtures.factory()
