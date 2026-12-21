@@ -67,53 +67,98 @@ fun HomeScreen(
     val model by produceState<Pair<Boolean, ModelInfo?>?>(null, container) {
         value = withContext(Dispatchers.Default) { (container.modelStatus != null) to container.recognizer.modelInfo }
     }
+    val photoStatus = when {
+        model == null -> "Checking photo tools"
+        model?.second?.researchOnly == true -> "Photo comparison is experimental"
+        model?.second == null -> "Photo comparison is not available"
+        else -> "On-device photo tools"
+    }
+    val photoWarning = model?.second?.researchOnly == true || (model != null && model?.second == null)
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(56.dp))
-            Spacer(Modifier.width(8.dp))
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(60.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
+                Text("YOUR OFFLINE FIELD GUIDE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 ScreenHeading("Plant Recon")
-                Text("Offline field guide", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("North American catalog · coverage in progress", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
         }
-        Button(onClick = onIdentify, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            Text("Identify a plant", style = MaterialTheme.typography.titleMedium)
+
+        SectionCard {
+            StatusTag("CLOSED BETA", warning = true)
+            Text("Know what’s growing.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "Search the offline catalog or add a photo. Coverage varies by group, and many records are still being reviewed.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                "Please test offline browsing, search and photo intake. Photo comparisons are experimental, not confirmed identifications.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onIdentify, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Text("Explore a photo", style = MaterialTheme.typography.titleMedium)
+            }
         }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Search the encyclopedia") },
-            placeholder = { Text("e.g. poisonous plants in wetlands") },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onSearch(query) }),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { onOpen(Routes.DOCTOR) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Plant Doctor") }
-            OutlinedButton(onClick = { onOpen(Routes.JOURNAL) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Journal") }
+
+        SectionCard("Search the field guide") {
+            Text("Look up a name or describe what you can see. Not every species has a complete profile.")
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("What are you looking for?") },
+                placeholder = { Text("Try maple or poison hemlock") },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) onSearch(query.trim()) }),
+            )
+            OutlinedButton(
+                onClick = { onSearch(query.trim()) },
+                enabled = query.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text("Search offline catalog")
+            }
         }
-        SectionCard("Prototype status") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusTag("GF-001 prototype") }
+
+        Text("Quick access", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { onOpen(Routes.DOCTOR) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text("Plant Doctor")
+            }
+            OutlinedButton(onClick = { onOpen(Routes.JOURNAL) }, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                Text("My Journal")
+            }
+        }
+
+        SectionCard("A careful field guide") {
+            StatusTag(photoStatus, warning = photoWarning)
             Text(
                 when {
-                    model == null -> "Checking offline recognition assets..."
-                    model?.second?.researchOnly == true -> "Research preview: compare possible species using offline models. No confirmed identification or safety verdict."
-                    model?.first == true -> "Photo identification is not available in this build: no validated recognition model is installed, so the app will not guess."
-                    else -> "Photo identification uses an on-device model. Results are not guaranteed."
+                    model == null -> "Checking the photo tools available in this build."
+                    model?.second?.researchOnly == true -> "Photo results are experimental comparisons, not confirmed identifications. The model covers only a limited set of species."
+                    model?.second == null -> "Photo identification is not ready in this build. You can still search and browse the offline catalog."
+                    else -> "Photo tools run on this device. Results can still be wrong or incomplete."
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text("Everything works offline. Photos and searches never leave this device.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Never eat, touch or handle a plant or mushroom based on a photo result. Check trusted sources and get expert help when needed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("The field guide works offline. Photos and searches stay on this device.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
-
 @Composable
 fun SettingsScreen(container: AppContainer, onBack: () -> Unit, onPremium: () -> Unit) {
     val mode by container.themeMode.collectAsState()

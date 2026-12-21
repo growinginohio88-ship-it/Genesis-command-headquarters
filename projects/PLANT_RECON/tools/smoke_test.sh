@@ -29,16 +29,17 @@ say "== T02 cold launch offline"
 adb shell am start -W -n "$PKG/.MainActivity" | tee -a "$LOG"
 sleep 3
 alive && pass "process alive after launch" || fail "process died on launch"
-expect "Identify a plant" "home screen shown first"
+expect "Explore a photo" "home screen shown first"
+expect "CLOSED BETA" "closed-beta scope notice shown on Home"
 shot 01_home_light
 
 say "== T06 destinations"
 tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
-tap "Home"; expect "Identify a plant" "Home returns before opening Plant Doctor"
-tap "Plant Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
-tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
+tap "Home"; expect "Explore a photo" "Home returns before opening Plant Doctor"
+tap "Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
+tap "Browse"; expect "Browse the field guide" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
-tap "Home"; expect "Identify a plant" "Home tab returns"
+tap "Home"; expect "Explore a photo" "Home tab returns"
 
 say "== T06 debug premium journal unlock"
 tap "Settings"; expect "Debug: simulate premium" "debug premium override shown"
@@ -49,25 +50,25 @@ say "== T04 offline search and profile"
 tap "Browse"
 tap "hemlock" && { expect "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 06_search_hemlock; }
 if has "Clear search"; then tap "Clear search"; fi
-tap "Search names or describe what you want" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
+tap "What are you looking for?" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 expect "Poison hemlock" "exact name lookup returns poison hemlock"
-tap "Poison hemlock" && { expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
+tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; expect "Browse only" "unapproved catalog entry is not described as photo-recognition supported"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
-expect "Search names" "back returns to encyclopedia"
+expect "Browse the field guide" "back returns to encyclopedia"
 tap "Home"
-tap "Search the encyclopedia" && { adb shell input text "poisonous%splants%swith%swhite%sflowers%sin%swetlands"; adb shell input keyevent KEYCODE_ENTER; sleep 3; expect "Spotted water hemlock" "compound query from home"; expect "wetland" "parsed query summary shown"; shot 08_compound_query; }
+tap "What are you looking for?" && { adb shell input text "poisonous%splants%swith%swhite%sflowers%sin%swetlands"; adb shell input keyevent KEYCODE_ENTER; sleep 3; expect "Spotted water hemlock" "compound query from home"; expect "wetland" "parsed query summary shown"; shot 08_compound_query; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== T05 missing safety data"
 tap "Browse"
 if has "Clear search"; then tap "Clear search"; fi
-expect "Search names" "search field ready for a new query"
+expect "Browse the field guide" "search field ready for a new query"
 # Use a fresh field and the visible submit control rather than appending to a restored query.
-tap "Search names or describe what you want" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
+tap "What are you looking for?" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
 expect "Exact name: sugar maple" "new query replaces previous query"
 expect "Sugar maple" "name lookup returns sugar maple"
-tap "Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
+tap "Open profile: Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== Permissions: camera denied"
@@ -82,13 +83,24 @@ alive && pass "alive after permission denial" || fail "crash after permission de
 
 say "== Rotation"
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-alive && pass "alive after rotation" || fail "crash on rotation"; expect "Take photo" "Identify state kept after rotation"; shot 11_landscape
+alive && pass "alive after rotation" || fail "crash on rotation"; expect "Photo tools" "Identify state kept after rotation"; shot 11_landscape
 adb shell settings put system user_rotation 0; sleep 2
 
 say "== Dark mode"
 adb shell cmd uimode night yes; sleep 3
 alive && pass "alive after dark mode switch" || fail "crash on dark mode"; tap "Home"; shot 12_home_dark
 adb shell cmd uimode night no
+
+say "== Larger system text"
+adb shell settings put system font_scale 1.3; sleep 3
+alive && pass "alive at 1.3x font scale" || fail "crash at 1.3x font scale"
+expect "Explore a photo" "primary photo action remains available at 1.3x font scale"
+shot 13_home_font_130
+adb shell settings put system font_scale 2.0; sleep 3
+alive && pass "alive at 2.0x font scale" || fail "crash at 2.0x font scale"
+expect "Plant Recon" "brand heading remains available at 2.0x font scale"
+shot 14_home_font_200
+adb shell settings put system font_scale 1.0; sleep 2
 
 say "== T07 network isolation"
 if adb shell dumpsys package "$PKG" | grep -q "android.permission.INTERNET"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi

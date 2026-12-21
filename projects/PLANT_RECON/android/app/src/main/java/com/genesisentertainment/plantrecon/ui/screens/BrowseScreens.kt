@@ -48,12 +48,15 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
 import com.genesisentertainment.botanical.encyclopedia.QueryParser
 import com.genesisentertainment.botanical.encyclopedia.SearchHit
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.ReviewStatus
+import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
@@ -61,7 +64,7 @@ import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
-import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.ScreenIntro
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +75,7 @@ import java.util.Date
 @Composable
 fun DoctorScreen(onBrowse: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenHeading("Plant Doctor")
+        ScreenIntro("Plant Doctor", "Reference help for plant problems.", helpText = "Plant Doctor does not diagnose plants in this build. Use the Encyclopedia for documented reference information. A profile is not a substitute for a plant specialist or a laboratory diagnosis.")
         SectionCard("Photo diagnosis") {
             StatusTag("Unavailable in this prototype", warning = true)
             Text("Plant Doctor will suggest possible causes of symptoms you observe, keeping what you see separate from what might cause it. No diagnosis model or validated rules are included in this build, so it gives no results.")
@@ -105,6 +108,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
     val data = container.data
+    val modelInfo = container.recognizer.modelInfo
     val speciesCount by produceState<Int?>(null, data) {
         value = withContext(Dispatchers.IO) { data?.speciesCount() }
     }
@@ -126,25 +130,34 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenHeading("Encyclopedia", Modifier.padding(top = 20.dp))
-            speciesCount?.let { Text("$it species records · Offline", style = MaterialTheme.typography.bodySmall) }
+            ScreenIntro(
+                title = "Browse the field guide",
+                subtitle = "Search available records by name or visible features.",
+                helpTitle = "About the field guide",
+                helpText = "This offline catalog has different levels of coverage by group and region. Some groups have only a few records, and many profiles are not fully reviewed. A catalog entry is not photo recognition or a safety assessment. Check each profile’s review status and sources.",
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            speciesCount?.let { StatusTag("$it records · Offline") }
             if (catalogPreview) Text("Catalog preview: newly added names are not verified identification or safety profiles.", style = MaterialTheme.typography.bodySmall)
         }
         item {
-            OutlinedTextField(
-                value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Search names or describe what you want") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (text.isNotEmpty()) IconButton(onClick = { text = ""; submitted = "" }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submitted = text; keyboard?.hide() }),
-            )
-            Button(onClick = { submitted = text.trim(); keyboard?.hide() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Search")
+            SectionCard("Search the field guide") {
+                Text("Search by common name, scientific name or visible features.")
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("What are you looking for?") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (text.isNotEmpty()) IconButton(onClick = { text = ""; submitted = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitted = text.trim(); keyboard?.hide() }),
+                )
+                Button(onClick = { submitted = text.trim(); keyboard?.hide() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text("Search")
+                }
             }
         }
         if (data == null) item { Text("The botanical database could not be opened.", color = MaterialTheme.colorScheme.error) }
@@ -168,7 +181,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             }
             val list = current?.hits
             if (current?.safetyClearance != true && list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
-            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h) { onOpen(h.taxonId.value) } }
+            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h, modelInfo) { onOpen(h.taxonId.value) } }
         }
         item { Row(Modifier.heightIn(min = 24.dp)) {} }
     }
@@ -193,8 +206,27 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
 }.joinToString(" · ")
 
 @Composable
-private fun HitRow(h: SearchHit, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
+private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
+    val photoStatus = when {
+        !h.recognitionSupported -> "Browse only" to false
+        modelInfo?.researchOnly == true -> "Research comparison only" to true
+        modelInfo == null -> "Photo ID unavailable" to true
+        else -> "Photo ID supported" to false
+    }
+    val safetyLabel = when (h.hazardStatus) {
+        HazardStatus.DOCUMENTED_HAZARDS -> "Hazard"
+        HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazard found in sources"
+        HazardStatus.NOT_ASSESSED, null -> "Safety not assessed"
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName}). $safetyLabel. ${photoStatus.first}"
+            }
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+    ) {
         Text(h.commonName ?: h.scientificName, style = MaterialTheme.typography.titleMedium)
         Text(h.scientificName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -203,7 +235,7 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
                 HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> StatusTag("No hazard found in sources")
                 HazardStatus.NOT_ASSESSED, null -> StatusTag("Safety not assessed")
             }
-            if (!h.recognitionSupported) StatusTag("Browse only")
+            StatusTag(photoStatus.first, warning = photoStatus.second)
         }
         HorizontalDivider(Modifier.padding(top = 10.dp))
     }
@@ -212,6 +244,7 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
 @Composable
 fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val data = container.data
+    val modelInfo = container.recognizer.modelInfo
     val profile by produceState<SpeciesProfile?>(null, taxonId) {
         value = withContext(Dispatchers.IO) { runCatching { data?.profile(TaxonId(taxonId)) }.getOrNull() }
     }
@@ -222,10 +255,22 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
         BackTopBar(profile?.taxon?.displayName ?: "Species", onBack)
         val p = profile ?: return@Column Text("Loading...", Modifier.padding(20.dp))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ScreenIntro(
+                title = p.taxon.displayName,
+                subtitle = "Species profile",
+                helpTitle = "Reading this profile",
+                helpText = "Check the source and review labels on this page. Missing information means it has not been assessed; it does not mean a plant is safe.",
+            )
             Text(p.taxon.scientificName, style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
             p.family?.let { Text("Family $it", style = MaterialTheme.typography.bodyMedium) }
+            val photoStatus = when {
+                p.taxon.coverage.name != "RECOGNITION_SUPPORTED" -> "Browse only" to false
+                modelInfo?.researchOnly == true -> "Research comparison only" to true
+                modelInfo == null -> "Photo ID unavailable" to true
+                else -> "Photo ID supported" to false
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusTag(if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED") "Photo ID supported" else "Browse only")
+                StatusTag(photoStatus.first, warning = photoStatus.second)
                 when (p.review) {
                     ReviewStatus.DRAFT_UNSOURCED -> StatusTag("Draft entry - not yet source-verified", warning = true)
                     ReviewStatus.SOURCE_CITED_UNREVIEWED -> StatusTag("Sources cited - not expert reviewed")
@@ -288,7 +333,15 @@ fun JournalScreen(container: AppContainer, onPremium: () -> Unit, onOpen: (Strin
         value = if (allowed) withContext(Dispatchers.IO) { container.journal.list() } else emptyList()
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenHeading("Journal", Modifier.padding(top = 20.dp)) }
+        item {
+            ScreenIntro(
+                title = "My Journal",
+                subtitle = "Keep a private record of what you explore.",
+                helpTitle = "About your Journal",
+                helpText = "Journal entries are saved on this device. A saved photo or candidate is a personal note, not a confirmed identification.",
+                modifier = Modifier.padding(top = 20.dp),
+            )
+        }
         if (!allowed) {
             item {
                 SectionCard {
