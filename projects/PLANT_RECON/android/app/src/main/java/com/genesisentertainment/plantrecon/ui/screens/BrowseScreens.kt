@@ -130,9 +130,9 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
         item {
             ScreenIntro(
                 title = "Browse the field guide",
-                subtitle = "Search plants, fungi and lichens by name or visible features.",
+                subtitle = "Search available records by name or visible features.",
                 helpTitle = "About the field guide",
-                helpText = "This catalog is an offline reference. A catalog entry does not mean photo recognition is supported or that safety has been fully assessed. Check each profile’s review status and sources.",
+                helpText = "This offline catalog has different levels of coverage by group and region. Some groups have only a few records, and many profiles are not fully reviewed. A catalog entry is not photo recognition or a safety assessment. Check each profile’s review status and sources.",
                 modifier = Modifier.padding(top = 20.dp),
             )
             speciesCount?.let { StatusTag("$it records · Offline") }
