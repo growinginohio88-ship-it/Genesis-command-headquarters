@@ -75,7 +75,7 @@ jobs:
             python3 -I data/build_sample_db.py --out /tmp/dbcheck --print-logical-hash | tee /tmp/db_build.txt
           fi
           python3 -I -c "import sys; sys.path.insert(0,'data'); import build_sample_db as b; a=b.logical_dump('/tmp/dbcheck/plant_recon_content.db'); c=b.logical_dump('android/app/src/main/assets/db/plant_recon_content.db'); print(a, c); sys.exit(a!=c)"
-          python3 -I -c "import hashlib,pathlib; p=pathlib.Path('android/app/src/main/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('sha256') == actual, 'db.properties checksum does not match bundled database'"
+          python3 -I -c "import hashlib,pathlib; p=pathlib.Path('android/app/src/main/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('db.sha256') == actual, 'db.properties checksum does not match bundled database'"
 
       - name: Verify Android SDK
         run: |
