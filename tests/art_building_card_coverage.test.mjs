@@ -5,7 +5,9 @@ import { BUILDINGS } from '../honor-of-empires/web/src/data/rules.js';
 import { buildingCardArt } from '../honor-of-empires/web/src/ui/art.js';
 
 const ASSET_DIR = 'honor-of-empires/web/src/assets/buildings';
-const EXPECTED_UNASSIGNED = ['armory.webp', 'media_network.webp', 'power_grid.webp', 'proving_grounds.webp', 'rail_depot.webp', 'stock_exchange.webp', 'war_college.webp', 'war_foundry.webp'];
+// Phase 10.2 delivered dedicated painted replacements for these former placeholders.
+const PAINTED_REPLACEMENTS = ['armory','media_network','power_grid','proving_grounds','stock_exchange','war_college','war_foundry'];
+const EXPECTED_UNASSIGNED = ['rail_depot.webp','barracks.webp'];
 
 test('all active building definitions resolve to an existing building-card image', () => {
   assert.equal(BUILDINGS.length, 77); // MC-12 adds an Airfield and Naval Dockyard
@@ -20,7 +22,13 @@ test('all active building definitions resolve to an existing building-card image
   assert.equal(used.size, BUILDINGS.length, 'every building must have distinct art');
 });
 
-test('legacy placeholder and unassigned building files are inventoried but no longer selected', () => {
+test('approved painted replacements are active; remaining legacy building files are not selected', () => {
+  for(const id of PAINTED_REPLACEMENTS){
+    const building=BUILDINGS.find(b=>b.id===id);
+    assert.ok(building,'missing active building '+id);
+    assert.equal(buildingCardArt(building),'./src/assets/buildings/'+id+'.webp');
+    assert.ok(existsSync(ASSET_DIR+'/'+id+'.webp'),'missing painted card '+id);
+  }
   const available = readdirSync(ASSET_DIR).filter(file => file.endsWith('.webp')).sort();
   const used = new Set(BUILDINGS.map(building => buildingCardArt(building).split('/').pop()));
   const unassigned = available.filter(file => !used.has(file)).sort();

@@ -82,7 +82,9 @@ def compact_still(p,min_bytes=12000):
         if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
     finally:
         tmp.unlink(missing_ok=True)
-for folder in ("cards","tech","events","portraits","buildings","wonders","combat"):
+# The Alpha 1.1 city-banner library adds over 100 MB of independent stills.
+# Use the same approved staged still profile, preserving pixel dimensions and filenames.
+for folder in ("cards","tech","events","portraits","buildings","wonders","combat","city_banners"):
     for p in sorted((ASSETS/folder).rglob("*.webp")):compact_still(p)
 # Great People portraits (1,700+ small RGB stills, most under 12 KB) were outside the
 # allowlist. Same AVIF/WebP smaller-wins profile as other stills; dimensions are verified.

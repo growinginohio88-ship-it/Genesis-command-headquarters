@@ -202,9 +202,14 @@ try{
     await picker.getByRole('searchbox').fill(territory);
     await picker.locator('.chooser-options button').filter({hasText:territory}).first().waitFor({state:'visible'});
     await picker.locator('.chooser-options button[data-id="'+targetId+'"]').click();
-    const appointment=await page.evaluate(({gpId,targetId})=>window.__ui.s.pending.find(o=>o.type==='assign_gp'&&o.role==='governor'&&o.gpId===gpId&&o.targetId===targetId),{gpId,targetId});
-    assert.ok(appointment,'governor appointment must be queued from the real UI');
-    await page.evaluate(id=>window.__ui.s.cancel(id),appointment.orderId);
+    // Phase 10.2 appointments are immediate transactions, not End Turn orders.
+    const appointment=await page.evaluate(({gpId,targetId})=>{
+      const session=window.__ui.s, state=session.state, person=state.greatPeople[gpId];
+      return {governor:state.territories[targetId]?.governorId,role:person?.role,assignment:person?.assignment,
+        queued:session.pending.some(o=>o.type==='assign_gp'&&o.gpId===gpId)};
+    },{gpId,targetId});
+    assert.deepEqual(appointment,{governor:gpId,role:'governor',assignment:targetId,queued:false},
+      'real UI must immediately appoint the selected governor and update both links');
 
     // The talent pool folds into one line until opened (master review); open it, then page.
     if (!(await page.locator('#talent-pool').evaluate(d => d.open))) await page.locator('#talent-pool > summary').click();

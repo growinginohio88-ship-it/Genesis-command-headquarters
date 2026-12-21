@@ -187,15 +187,18 @@ export function validateOrder(o, state, pending = []) {
   if (!PHASE.hasOwnProperty(o.type)) return `Unknown order type ${o.type}`;
   const civ = state.civilizations[o.civId];
   if (!civ || !civ.alive) return 'Civilization is not active';
-  const dup = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p));
-  dup.any = (pred) => (pending || []).some(p => p.civId === o.civId && p.orderId !== o.orderId && pred(p));
-  dup.orders = (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId);
-  dup.count = (pred) => (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId && p.type === o.type && pred(p)).length;
+  // All duplicate checks and resource reservations are nation-local. Filter once,
+  // rather than rescanning the entire campaign's order list for every predicate.
+  const own = (pending || []).filter(p => p.civId === o.civId && p.orderId !== o.orderId);
+  const dup = (pred) => own.some(p => p.type === o.type && pred(p));
+  dup.any = (pred) => own.some(pred);
+  dup.orders = own;
+  dup.count = (pred) => own.filter(p => p.type === o.type && pred(p)).length;
   const r = validateBody(o, state, civ, dup);
   if (r !== true) return r;
-  const priorSettles = o.type === 'settle' ? (pending || []).filter(p => p.civId === o.civId && p.type === 'settle' && p.orderId !== o.orderId).length : 0;
+  const priorSettles = o.type === 'settle' ? own.filter(p => p.type === 'settle').length : 0;
   const cost = orderCost(state, { ...o, __settleIndex: priorSettles });
-  return affordable(state, o.civId, cost, pending, o.orderId);
+  return affordable(state, o.civId, cost, own, o.orderId);
 }
 
 function validateBody(o, state, civ, dup) {

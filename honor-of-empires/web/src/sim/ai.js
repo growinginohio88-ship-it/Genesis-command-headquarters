@@ -438,6 +438,9 @@ export function planAI(s, expectedTurn) {
     const goal = goalOf(civ);
     const eraI = ERA_BY_ID[civ.eraId]?.index ?? 0;
     const rich = !civ.isTribe && (st.gold || 0) > 1200 * (1 + eraI);
+    // Validator and cost reservations only inspect this nation's own pending orders.
+    // Keep the global list for diplomacy coordination and final execution ordering.
+    const ownOrders=orders.filter(o=>o.civId===id);
     const emit = (o) => {
       if (story && o.type==='diplomacy' && o.action==='declare_war' && s.civilizations[o.targetCivId]?.isPlayer) {
         const target=o.targetCivId;
@@ -452,7 +455,7 @@ export function planAI(s, expectedTurn) {
         if(!o.warGoal){const g=pickWarGoal(s,id,o.targetCivId);o={...o,warGoal:g.id,goalTarget:g.target};}
       }
       const order = { orderId: `ai-${expectedTurn}-${id}-${String(seq++).padStart(4, '0')}`, expectedTurn, civId: id, ...o };
-      if (validateOrder(order, s, orders) === true) { orders.push(order); return true; }
+      if (validateOrder(order, s, ownOrders) === true) { orders.push(order); ownOrders.push(order); return true; }
       return false;
     };
     const jitter = (k) => (hashString(`${id}:${expectedTurn}:${k}`) % 1000) / 1000;
@@ -595,7 +598,7 @@ export function planAI(s, expectedTurn) {
       for(const a of armiesByOwner.get(id)||[])mark(a.units);
       for(const t of mine)mark(s.cities[t.id]?.garrison);
       fielded.space=knows(s,id,'satellite_recon');
-      const reserved=committed(s,id,orders);
+      const reserved=committed(s,id,ownOrders);
       const available=Object.fromEntries(Object.entries(st).map(([k,v])=>[k,Math.max(0,v-(reserved[k]||0))]));
       const refit=aiModernizationPick(s,id,fielded,available);
       if(refit)emit({type:'modernize',refitId:refit.id});
