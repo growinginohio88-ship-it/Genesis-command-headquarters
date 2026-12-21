@@ -27,7 +27,18 @@ import subprocess
 import sys
 
 PLANTAE, FUNGI, ANIMALIA = "47126", "47170", "1"
-BOXES = [(24.0, 72.0, -170.0, -52.0), (18.5, 22.5, -161.0, -154.0)]  # US+Canada+Alaska; Hawaii
+# Working North America geofence aligned to PR-NA-01. Region boxes are intentionally
+# explicit so candidate coverage can be audited; full inventory work retains polygon review.
+REGIONS = [
+    ("US_TERRITORIES", [(17.5, 18.7, -67.5, -64.5)]),
+    ("HAWAII", [(18.5, 22.5, -161.0, -154.0)]),
+    ("GREENLAND", [(59.0, 84.0, -74.0, -10.0)]),
+    ("MEXICO", [(14.0, 33.0, -118.0, -86.0)]),
+    ("CENTRAL_AMERICA", [(7.0, 18.5, -93.0, -77.0)]),
+    ("CARIBBEAN", [(10.0, 29.0, -87.0, -59.0)]),
+    ("US_CANADA_ALASKA", [(24.0, 84.0, -170.0, -50.0)]),
+]
+BOXES = [box for _, region_boxes in REGIONS for box in region_boxes]
 LICENSES = {"cc0", "cc-by"}
 GROUPS = [  # first match on ancestry wins (most specific first)
     ("lichens", "54743"), ("grasses", "47434"), ("ferns", "121943"), ("conifers", "136329"),
@@ -70,8 +81,17 @@ def cell_of(lat, lon):
     return row * COLS + col
 
 
+def region_of(lat, lon):
+    if lat is None or lon is None:
+        return None
+    for region, boxes in REGIONS:
+        if any(a <= lat <= b and c <= lon <= d for a, b, c, d in boxes):
+            return region
+    return None
+
+
 def in_na(lat, lon):
-    return any(a <= lat <= b and c <= lon <= d for a, b, c, d in BOXES)
+    return region_of(lat, lon) is not None
 
 
 def open_rows(spec):
@@ -388,20 +408,20 @@ def main():
             s = split_for(observer)
             if got[s] < quota[s]:
                 got[s] += 1
-                images.append((pid, ext, sid, sid, observer, uuid, lic, s, "target", kingdom(sid), lat, lon, month))
+                images.append((pid, ext, sid, sid, observer, uuid, lic, s, "target", kingdom(sid), lat, lon, month, region_of(lat, lon) or ""))
         per_class_counts[sid] = got
     unsupported = [s for s in ranked if s not in cls_set and len(capped[s]) >= 3][: a.unsupported_species]
     for sid in unsupported:
         got = collections.Counter()
         for _, pid, ext, lic, uuid, observer, lat, lon, month in capped[sid][: a.unsupported_per_species]:
-            images.append((pid, ext, "unsupported", sid, observer, uuid, lic, split_for(observer), "unsupported", kingdom(sid), lat, lon, month))
+            images.append((pid, ext, "unsupported", sid, observer, uuid, lic, split_for(observer), "unsupported", kingdom(sid), lat, lon, month, region_of(lat, lon) or ""))
     nonplant.sort()
     for _, pid, ext, lic, uuid, observer, lat, lon, month, sp in nonplant[: a.nonplant_images]:
-        images.append((pid, ext, "nonplant", sp, observer, uuid, lic, split_for(observer), "nonplant", "animalia", lat, lon, month))
+        images.append((pid, ext, "nonplant", sp, observer, uuid, lic, split_for(observer), "nonplant", "animalia", lat, lon, month, region_of(lat, lon) or ""))
 
     with open(os.path.join(a.out, "images.csv"), "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["photo_id", "ext", "label", "taxon_id", "observer_id", "observation_uuid", "license", "split", "role", "kingdom", "lat", "lon", "month"])
+        w.writerow(["photo_id", "ext", "label", "taxon_id", "observer_id", "observation_uuid", "license", "split", "role", "kingdom", "lat", "lon", "month", "region"])
         w.writerows(images)
 
     def group_of(tid):
@@ -444,7 +464,7 @@ def main():
         images=len(images), images_by_role_split={f"{k[0]}/{k[1]}": v for k, v in sorted(roles.items())},
         classes_by_group=dict(groups.most_common()), unsupported_species=len(unsupported),
         nonplant_images=min(len(nonplant), a.nonplant_images), licences_used=sorted(LICENSES),
-        na_boxes=BOXES, geo_cell_degrees=CELL_DEG, split_rule="sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
+        na_boxes=BOXES, na_regions={name: boxes for name, boxes in REGIONS}, geo_cell_degrees=CELL_DEG, split_rule="sha256('split-v1'+observer_id) % 20: 0-1 test, 2 val, else train",
         params={k: v for k, v in vars(a).items() if k not in ("taxa", "observations", "photos", "observers", "out")},
     )
     json.dump(stats, open(os.path.join(a.out, "stats.json"), "w"), indent=2)
