@@ -64,6 +64,7 @@ jobs:
           python3 -I training/test_inat_manifest.py
           python3 -I training/test_release_gate.py
           python3 -I tools/test_pr_ct02_coverage_manifest.py
+          python3 -I tools/test_audit_release_apk.py
           python3 -I tools/audit_content_db.py --db android/app/src/debug/assets/db/plant_recon_content.db --expected-manifest docs/PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json --out build/pr_ct02_database_audit.json
 
       - name: Bundled database is current
