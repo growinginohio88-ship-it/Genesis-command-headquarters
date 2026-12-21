@@ -27,7 +27,7 @@ def open_wcvp_names(archive: Path):
         z.close()
         raise ValueError(f"Expected one wcvp_names.csv in WCVP archive, found {matches[:5]}")
     text = io.TextIOWrapper(z.open(matches[0]), encoding="utf-8-sig", newline="")
-    reader = csv.DictReader(text, delimiter="|")
+    reader = csv.DictReader(text, delimiter="|", quoting=csv.QUOTE_NONE)
     required = {"plant_name_id", "accepted_plant_name_id", "taxon_name", "taxon_rank", "taxon_status"}
     missing = required - set(reader.fieldnames or [])
     if missing:
@@ -64,7 +64,7 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
         try:
             for row in reader:
                 total_rows += 1
-                if row["taxon_status"].strip().casefold() == "accepted" and row["taxon_rank"].strip().casefold() == "species":
+                if row["plant_name_id"].strip() == row["accepted_plant_name_id"].strip() and row["taxon_rank"].strip().casefold() == "species":
                     name = row["taxon_name"].strip()
                     if name in taxa:
                         pid = row["plant_name_id"].strip()
@@ -85,12 +85,12 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
         try:
             for row in reader:
                 status = row["taxon_status"].strip()
-                tid = accepted.get(row["accepted_plant_name_id"].strip())
-                if not tid:
+                plant_id = row["plant_name_id"].strip()
+                accepted_id = row["accepted_plant_name_id"].strip()
+                tid = accepted.get(accepted_id)
+                if not tid or plant_id == accepted_id:
                     continue
                 key = status.casefold()
-                if key == "accepted":
-                    continue
                 if key not in INCLUDED:
                     excluded[status] += 1
                     continue
