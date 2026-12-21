@@ -60,7 +60,7 @@ def open_wcvp_names(archive: Path):
 
 
 def open_wcvp_distribution(archive: Path):
-    z, text, reader = open_wcvp_table(archive, "wcvp_distribution.csv", {"plant_name_id"})
+    z, text, reader = open_wcvp_table(archive, "wcvp_distribution.csv", {"plant_name_id", "area_code_l3", "introduced", "extinct", "location_doubtful"})
     fields = set(reader.fieldnames or [])
     region_field = "region_code_l2" if "region_code_l2" in fields else "region_code" if "region_code" in fields else None
     if region_field is None:
@@ -162,7 +162,17 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
         try:
             for row in reader:
                 distribution_rows += 1
-                if row.get(region_field, "").strip() not in SCOPE_REGION_CODES:
+                region = row.get(region_field, "").strip()
+                area = row.get("area_code_l3", "").strip().upper()
+                # Match the inventory's approved geography: WGSRPD 70-79,
+                # 80-81, plus Hawaii by its HAW area code.
+                if not (region.startswith("7") or region in {"80", "81"} or area == "HAW"):
+                    continue
+                # Keep native and introduced records; exclude extinct and
+                # doubtful records exactly as the source inventory pipeline does.
+                if row["extinct"].strip() != "0" or row["location_doubtful"].strip() != "0":
+                    continue
+                if row["introduced"].strip() not in {"0", "1"}:
                     continue
                 plant_id = row["plant_name_id"].strip()
                 accepted_id = accepted_targets.get(plant_id)
@@ -288,6 +298,8 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             "wcvp_names_rows": total_rows,
             "wcvp_distribution_rows": distribution_rows,
             "scope_region_codes": sorted(SCOPE_REGION_CODES),
+            "scope_special_area_codes": ["HAW"],
+            "distribution_filter": "WGSRPD 70-79 and 80-81 or area HAW; introduced 0/1; extinct=0; location_doubtful=0",
             "accepted_wcvp_species_in_scope": len(scope_species_ids),
             "scope_ids_sha256": actual_scope_sha,
             "accepted_wcvp_species_mapped": len(species_to_taxon),

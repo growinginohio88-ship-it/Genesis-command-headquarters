@@ -52,9 +52,9 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             "18|999||Unmatched accepted synonym|Species|Synonym",
         ]
         self.distribution_rows = [
-            "plant_name_id|region_code_l2",
-            "1|73",
-            "2|75",
+            "plant_name_id|region_code_l2|area_code_l3|introduced|extinct|location_doubtful",
+            "1|73|USA|0|0|0",
+            "2|75|USA|0|0|0",
         ]
         self.archive = self.root / "wcvp.zip"
         self._write_archive()
@@ -119,24 +119,50 @@ class WcvpSynonymIndexTests(unittest.TestCase):
 
     def test_global_species_without_north_american_distribution_is_not_indexed(self):
         con = sqlite3.connect(self.db)
-        con.execute("INSERT INTO taxon VALUES('taraxacum_officinale','Taraxacum officinale','species')")
+        con.executemany("INSERT INTO taxon VALUES(?,?,?)", [
+            ("taraxacum_officinale","Taraxacum officinale","species"),
+            ("quercus_alba","Quercus alba","species"),
+            ("quercus_rubra","Quercus rubra","species"),
+        ])
         con.commit()
         con.close()
         self.name_rows.extend([
             "21|21||Taraxacum officinale|Species|Accepted",
             "22|21||Taraxacum officinale var. officinale|Variety|Synonym",
+            "23|23||Quercus alba|Species|Accepted",
+            "24|23||Quercus alba var. alba|Variety|Synonym",
+            "25|25||Quercus rubra|Species|Accepted",
+            "26|25||Quercus rubra var. rubra|Variety|Synonym",
         ])
-        self.distribution_rows.append("21|90")
+        self.distribution_rows.extend([
+            "21|90|BRA|0|0|0",
+            "23|73|USA|0|1|0",
+            "25|73|USA|0|0|1",
+        ])
         self._write_archive()
 
         report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
         self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
         con = sqlite3.connect(self.out)
-        self.assertIsNotNone(con.execute("SELECT 1 FROM taxon WHERE taxon_id='taraxacum_officinale'").fetchone())
-        self.assertEqual(0, con.execute(
-            "SELECT COUNT(*) FROM taxon_name WHERE taxon_id='taraxacum_officinale' AND kind='synonym'"
-        ).fetchone()[0])
+        for taxon_id in ("taraxacum_officinale", "quercus_alba", "quercus_rubra"):
+            self.assertIsNotNone(con.execute("SELECT 1 FROM taxon WHERE taxon_id=?", (taxon_id,)).fetchone())
+            self.assertEqual(0, con.execute(
+                "SELECT COUNT(*) FROM taxon_name WHERE taxon_id=? AND kind='synonym'", (taxon_id,)
+            ).fetchone()[0])
         con.close()
+
+    def test_hawaii_is_included_by_area_code(self):
+        con = sqlite3.connect(self.db)
+        con.execute("INSERT INTO taxon VALUES('acer_saccharum','Acer saccharum','species')")
+        con.commit()
+        con.close()
+        self.name_rows.append("27|27||Acer saccharum|Species|Accepted")
+        self.distribution_rows.append("27|63|HAW|0|0|0")
+        self._write_archive()
+        scope_hash = hashlib.sha256(b"1\\n2\\n27\\n").hexdigest()
+        report = self.build(expected_accepted_species=3, expected_alias_pairs=5, expected_scope_ids_sha256=scope_hash)
+        self.assertEqual(3, report["accepted_wcvp_species_in_scope"])
+        self.assertIn("HAW", report["scope_special_area_codes"])
 
     def test_scope_id_hash_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "scope ID SHA-256 mismatch"):

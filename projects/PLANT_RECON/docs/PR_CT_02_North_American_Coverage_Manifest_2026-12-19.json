@@ -4,7 +4,7 @@
   "program": "Plant Recon PR-CT-02 / PR-NA-01",
   "status": "PARTIAL_WORKING_INVENTORY_NOT_PRODUCT_COMPLETE",
   "denominator": {
-    "description": "Unique accepted vascular-plant species in this WCVP snapshot for WGSRPD regions 63 and 70-81.",
+    "description": "Unique accepted vascular-plant species from native or introduced, nonextinct and nondoubtful WCVP distributions in WGSRPD regions 70-81 plus Hawaii (area code HAW).",
     "wcvp_accepted_species": 61502,
     "families": 330,
     "genera": 5206,
@@ -24,7 +24,8 @@
       "79",
       "80",
       "81"
-    ]
+    ],
+    "scope_filter": "WGSRPD regions 70-79, 80-81, or area_code_l3=HAW; introduced=0/1; extinct=0; location_doubtful=0"
   },
   "geography": {
     "scheme": "WGSRPD level-2 region codes",
