@@ -12,6 +12,12 @@ files=(species.tflite gate.tflite labels.tsv model.properties)
 geo=$(grep -E '^geo\.file=' "$B/model.properties" | cut -d= -f2- || true)
 if [ -n "$geo" ]; then test -f "$B/$geo" || { echo "model.properties references missing $geo"; exit 1; }; fi
 if [ "$MODE" = "all" ]; then
+  license_reviewed=$(grep -E '^production\.license_reviewed=' "$B/model.properties" | cut -d= -f2- || true)
+  if [ "$license_reviewed" != "true" ]; then
+    echo "Refusing production install: commercial rights review has not been explicitly cleared."
+    grep -E '^production\.(license_reviewed|reasons)=' "$B/model.properties" || true
+    exit 1
+  fi
   eligible=$(grep -E '^production\.eligible=' "$B/model.properties" | cut -d= -f2- || true)
   if [ "$eligible" != "true" ]; then
     echo "Refusing production install: model failed the validation/holdout/dangerous-taxa release gate."
