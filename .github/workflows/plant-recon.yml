@@ -63,6 +63,7 @@ jobs:
           python3 -I tools/test_training_manifest.py
           python3 -I training/test_inat_manifest.py
           python3 -I training/test_release_gate.py
+          python3 -I tools/test_pr_ct02_coverage_manifest.py
 
       - name: Bundled database is current
         run: |
