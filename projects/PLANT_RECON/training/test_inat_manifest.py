@@ -2,6 +2,7 @@
 """Offline regression test for inat_manifest.py using a small synthetic iNaturalist extract."""
 import csv
 import gzip
+import importlib.util
 import json
 import os
 import subprocess
@@ -19,6 +20,12 @@ def write(path, header, rows):
 
 
 def main():
+    spec = importlib.util.spec_from_file_location("inat_manifest", os.path.join(HERE, "inat_manifest.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.cell_of(-90.0, -180.0) == 0
+    assert module.cell_of(90.0, 180.0) == 16199
+
     d = tempfile.mkdtemp()
     taxa = [
         (1, "48460", 70, "kingdom", "Animalia", "true"),
