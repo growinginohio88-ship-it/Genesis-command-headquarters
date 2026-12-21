@@ -68,7 +68,11 @@
       }
     },
     "other_codes": {},
-    "note": "Region counts overlap; region 63 is Hawaii and is reported separately."
+    "note": "Region counts overlap; region 63 is Hawaii and is reported separately.",
+    "us_island_territories": {
+      "status": "not_separately_reconciled",
+      "note": "Hawaii is represented separately as WGSRPD region 63. Puerto Rico and the U.S. Virgin Islands are currently inside the Caribbean aggregate (region 81), not separately counted; Guam, American Samoa and the Northern Mariana Islands are outside the current region-code set. Reconcile U.S. island territories individually under PR_NORTH_AMERICA_SCOPE_REV7."
+    }
   },
   "organism_groups": {
     "vascular_plants": {
@@ -210,7 +214,8 @@
     "Every in-scope taxon still needs an accepted entry or unresolved record.",
     "Full WCVP synonym coverage is not imported; current DB has only three synonym rows to protect the <100 MB APK target.",
     "The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.",
-    "Profile provenance, safety, photo rights and specialist review remain separate gates."
+    "Profile provenance, safety, photo rights and specialist review remain separate gates.",
+    "Separate per-territory counts for Puerto Rico, U.S. Virgin Islands, Guam, American Samoa, Northern Mariana Islands and other in-scope U.S. island territories; region 81 and region 63 aggregates are not sufficient."
   ],
   "acceptance": {
     "reproducible_source_snapshot_manifest": true,
