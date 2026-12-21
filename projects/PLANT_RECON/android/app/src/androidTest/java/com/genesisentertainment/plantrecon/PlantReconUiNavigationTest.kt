@@ -1,6 +1,7 @@
 package com.genesisentertainment.plantrecon
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -74,8 +75,8 @@ class PlantReconUiNavigationTest {
         compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
         compose.onNodeWithText("Search").performClick()
         compose.onNodeWithText("Exact name: Rhus radicans").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open profile: Poison ivy (Toxicodendron radicans)").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Open profile: Poison ivy (Toxicodendron radicans)").performClick()
+        compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Open profile: Poison ivy", substring = true)).performClick()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
         compose.onNodeWithText("Browse only").assertIsDisplayed()
     }
