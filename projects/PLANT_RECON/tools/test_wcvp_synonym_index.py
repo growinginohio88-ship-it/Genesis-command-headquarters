@@ -35,18 +35,20 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         con.commit()
         con.close()
         rows = [
-            ["plant_name_id","accepted_plant_name_id","taxon_name","taxon_rank","taxon_status"],
-            ["1","1","Acer rubrum","Species","Accepted"],
-            ["2","2","Acer saccharinum","Species","Unplaced"],
-            ["11","1","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["12","1","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["13","1","Acer rubrum var drummondii","Variety","Orthographic"],
-            ["14","2","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["19","1","Acer rubrum f. \"A\"","Form","Synonym"],
-            ["15","1","Invalid Acer name","Species","Invalid"],
-            ["16","1","Misapplied Acer name","Species","Misapplied"],
-            ["17","1","Illegitimate Acer name","Species","Illegitimate"],
-            ["18","999","Unmatched accepted synonym","Species","Synonym"],
+            ["plant_name_id","accepted_plant_name_id","parent_plant_name_id","taxon_name","taxon_rank","taxon_status"],
+            ["1","1","","Acer rubrum","Species","Accepted"],
+            ["2","2","","Acer saccharinum","Species","Unplaced"],
+            ["3","3","1","Acer rubrum subsp. novum","Subspecies","Accepted"],
+            ["11","1","","Acer rubrum var. drummondii","Variety","Synonym"],
+            ["12","1","","Acer rubrum var. drummondii","Variety","Synonym"],
+            ["13","1","","Acer rubrum var drummondii","Variety","Orthographic"],
+            ["14","2","","Acer rubrum var. drummondii","Variety","Synonym"],
+            ["19","1","","Acer rubrum f. \"A\"","Form","Synonym"],
+            ["20","3","1","Acer rubrum subsp. novum","Subspecies","Synonym"],
+            ["15","1","","Invalid Acer name","Species","Invalid"],
+            ["16","1","","Misapplied Acer name","Species","Misapplied"],
+            ["17","1","","Illegitimate Acer name","Species","Illegitimate"],
+            ["18","999","","Unmatched accepted synonym","Species","Synonym"],
         ]
         csv_path = self.root / "wcvp_names.csv"
         with csv_path.open("w", newline="", encoding="utf-8") as f:
@@ -65,15 +67,16 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         return MODULE.build(self.db, self.archive, self.out, self.properties, self.report, **kwargs)
 
     def test_only_accepted_synonym_and_orthographic_rows_are_indexed(self):
-        report = self.build(expected_accepted_species=2, expected_alias_pairs=4)
-        self.assertEqual(4, report["unique_taxon_alias_pairs"])
-        self.assertEqual(4, report["new_alias_rows_added"])
+        report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
+        self.assertEqual(5, report["unique_taxon_alias_pairs"])
+        self.assertEqual(5, report["new_alias_rows_added"])
         self.assertEqual(1, report["ambiguous_aliases_mapped_to_multiple_taxa"])
         self.assertEqual({"Illegitimate":1,"Invalid":1,"Misapplied":1}, report["excluded_status_counts_in_scope"])
         con = sqlite3.connect(self.out)
         aliases = con.execute("SELECT taxon_id,name FROM taxon_name WHERE kind='synonym' ORDER BY taxon_id,name").fetchall()
         self.assertEqual([
             ("acer_rubrum",'Acer rubrum f. "A"'),
+            ("acer_rubrum","Acer rubrum subsp. novum"),
             ("acer_rubrum","Acer rubrum var drummondii"),
             ("acer_rubrum","Acer rubrum var. drummondii"),
             ("acer_saccharinum","Acer rubrum var. drummondii"),
@@ -103,8 +106,8 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             self.build(expected_accepted_species=3)
 
     def test_expected_alias_pair_count_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "alias pairs=4; expected 5"):
-            self.build(expected_accepted_species=2, expected_alias_pairs=5)
+        with self.assertRaisesRegex(ValueError, "alias pairs=5; expected 6"):
+            self.build(expected_accepted_species=2, expected_alias_pairs=6)
 
     def test_missing_wcvp_provenance_fails_closed(self):
         con = sqlite3.connect(self.db)
