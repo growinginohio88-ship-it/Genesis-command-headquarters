@@ -4,12 +4,28 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 import com.genesisentertainment.botanical.evidence.RgbImage
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlin.math.max
+
+/**
+ * Calculates the power-of-two decode sample needed to keep the longest image edge at or below
+ * [maxSide]. Kept pure so the boundary behavior is covered by JVM tests.
+ */
+internal fun calculateInSampleSize(width: Int, height: Int, maxSide: Int): Int {
+    require(width > 0 && height > 0) { "Image dimensions must be positive" }
+    require(maxSide > 0) { "Maximum image side must be positive" }
+    val longest = max(width, height)
+    var sample = 1
+    while (longest / sample > maxSide && sample <= Int.MAX_VALUE / 2) {
+        sample *= 2
+    }
+    return sample
+}
 
 /**
  * App-owned photo handling. Every image is decoded and re-encoded as a new JPEG, which writes no
@@ -20,78 +36,99 @@ class PhotoStore(private val context: Context) {
     private val dir = File(context.filesDir, "photos").apply { mkdirs() }
 
     fun decodeUri(uri: Uri, maxSide: Int = 2048): Bitmap? {
+        require(maxSide > 0) { "Maximum image side must be positive" }
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         val boundsStream = resolver.openInputStream(uri) ?: return null
         boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
-        // inJustDecodeBounds intentionally returns null; dimensions, not the return value, indicate success.
+        // inJustDecodeBounds intentionally returns null; dimensions indicate whether decoding worked.
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        val bmp = resolver.openInputStream(uri)?.use {
+
+        val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+        val decoded = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
+
         val rotation = try {
-            resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees() } ?: 0
+            resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
         } catch (_: Exception) {
             0
         }
-        val rotated = rotate(bmp, rotation)
-        if (rotated !== bmp) bmp.recycle()
-        return rotated
+        val oriented = rotate(decoded, rotation)
+        if (oriented !== decoded) decoded.recycle()
+        return oriented
     }
 
     /** Saves an app-owned, metadata-free JPEG and returns its path relative to filesDir. */
     fun saveCopy(bitmap: Bitmap): String {
-        val f = File(dir, "${UUID.randomUUID()}.jpg")
+        check(dir.isDirectory || dir.mkdirs()) { "Photo storage is unavailable" }
+        val file = File(dir, "${UUID.randomUUID()}.jpg")
         try {
-            f.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)) { "JPEG encoding failed" } }
+            file.outputStream().use {
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, it)) { "JPEG encoding failed" }
+            }
         } catch (e: Exception) {
-            f.delete()
+            file.delete()
             throw e
         }
-        return "photos/${f.name}"
+        return "photos/${file.name}"
     }
 
     fun load(relative: String, maxSide: Int = 512): Bitmap? {
-        val f = File(context.filesDir, relative)
-        if (!f.exists()) return null
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(f.path, o)
-        var sample = 1
-        while (max(o.outWidth, o.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        return BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })
+        require(maxSide > 0) { "Maximum image side must be positive" }
+        val file = photoFile(relative) ?: return null
+        if (!file.isFile) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val sample = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxSide)
+        return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
     fun delete(relative: String) {
-        File(context.filesDir, relative).delete()
+        photoFile(relative)?.delete()
+    }
+
+    /** Only app-owned JPEGs directly inside filesDir/photos may be read or deleted. */
+    private fun photoFile(relative: String): File? {
+        if (!relative.startsWith("photos/")) return null
+        return try {
+            val root = dir.canonicalFile
+            val candidate = File(context.filesDir, relative).canonicalFile
+            if (candidate.parentFile == root && candidate.extension.equals("jpg", ignoreCase = true)) candidate else null
+        } catch (_: IOException) {
+            null
+        }
     }
 
     companion object {
         fun rotate(bmp: Bitmap, degrees: Int): Bitmap {
             if (degrees % 360 == 0) return bmp
-            val m = Matrix().apply { postRotate(degrees.toFloat()) }
-            return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
+            return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
         }
 
         /** Downscaled ARGB copy for quality checks and model preprocessing. */
         fun toRgbImage(bmp: Bitmap, maxSide: Int = 640): RgbImage {
+            require(maxSide > 0) { "Maximum image side must be positive" }
             val scale = minOf(1f, maxSide.toFloat() / max(bmp.width, bmp.height))
             val scaled = if (scale < 1f) {
-                Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt().coerceAtLeast(1), (bmp.height * scale).toInt().coerceAtLeast(1), true)
+                Bitmap.createScaledBitmap(
+                    bmp,
+                    (bmp.width * scale).toInt().coerceAtLeast(1),
+                    (bmp.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
             } else {
                 bmp
             }
-            val px = IntArray(scaled.width * scaled.height)
-            scaled.getPixels(px, 0, scaled.width, 0, 0, scaled.width, scaled.height)
-            return RgbImage(scaled.width, scaled.height, px)
-        }
-
-        private fun ExifInterface.rotationDegrees(): Int = when (getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270
-            else -> 0
+            return try {
+                val pixels = IntArray(scaled.width * scaled.height)
+                scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+                RgbImage(scaled.width, scaled.height, pixels)
+            } finally {
+                if (scaled !== bmp) scaled.recycle()
+            }
         }
     }
 }
