@@ -53,7 +53,7 @@ The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence
 
 Latest completed real-photo instrumentation run: 50 SHA-locked held-out photos through the installed debug research app in airplane mode on an API 34 emulator. Result: 4 correct supported-taxon results, 0 wrong accepted results, 46 abstentions; 12 non-plant photos and 28 unsupported-species photos were never accepted. The poor-quality sample was rejected. Mean processing time was 450.84 ms per photo. This is a small engineering test, not an accuracy claim; coverage is low and the model remains research-only.
 
-Latest integrated CI run 50721808825: build-and-test PASS, research-preview PASS, real-photo-path PASS; the emulator smoke run is still in progress. A newer run is queued for the latest rights-gate, journal-toggle and UI changes.
+Latest integrated CI run 50721808825: build-and-test PASS, research-preview PASS, real-photo-path PASS. Emulator smoke exposed a test-script navigation error (it tried to open Plant Doctor from the Identify screen); the app route itself was not the failure. The script now returns to Home before opening Plant Doctor, and a fresh run is queued with the rights gate and Journal toggle checks.
 
 ## Beta completion gates
 
