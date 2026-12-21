@@ -36,6 +36,9 @@ class CoverageManifestTests(unittest.TestCase):
                 {"source_id":"s","accepted_id":"1","alias":"Acer saccharinum","status":"Synonym"},
             ])
             m = module.build_manifest(w,f,u,s)
+            self.assertEqual(1,m["synonyms"]["accepted_alias_index"]["source_rows_included"])
+            self.assertEqual(1,m["synonyms"]["accepted_alias_index"]["unique_taxon_alias_pairs"])
+            self.assertEqual(0,m["synonyms"]["accepted_alias_index"]["ambiguous_aliases"])
             self.assertEqual(2,m["denominator"]["wcvp_accepted_species"])
             self.assertEqual(2,m["geography"]["regions"]["75"]["accepted_species"])
             self.assertEqual(1,m["geography"]["regions"]["80"]["accepted_species"])
