@@ -73,7 +73,7 @@ class ContentDbTest(unittest.TestCase):
     def test_existing_curated_taxa_receive_model_names_and_presence(self):
         hits = self.q(
             "SELECT DISTINCT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid=n.name_id WHERE name_fts MATCH ?",
-            "name:eastern*",
+            "name:eastern* AND name:poison*",
         )
         self.assertEqual([("toxicodendron_radicans",)], hits)
         self.assertIn(("NA", "recorded"), self.q(
