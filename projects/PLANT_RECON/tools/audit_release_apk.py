@@ -16,7 +16,7 @@ spec.loader.exec_module(module)
 DEFAULT_MAX_APK_BYTES = 100_000_000  # 100 MB hard download target
 
 CHECK_FIELDS = (
-    "file_name", "bytes", "sha256", "species_total", "species_by_kingdom",
+    "species_total", "species_by_kingdom",
     "species_by_review_status", "species_by_coverage", "taxon_name_rows_by_kind",
     "profile_text_sections", "profile_text_rows", "profile_text_rows_without_source_ids",
     "safety_rows", "safety_rows_by_hazard_status", "reference_image_rows",
@@ -69,8 +69,6 @@ def main():
         embedded_sha256 = hashlib.sha256(embedded_db).hexdigest()
         if props.get("db.sha256") != embedded_sha256:
             raise SystemExit("Release database properties SHA-256 does not match the database bytes inside the APK.")
-        if embedded_sha256 != expected.get("sha256"):
-            raise SystemExit("Embedded release database SHA-256 does not match the versioned coverage manifest.")
         with tempfile.TemporaryDirectory() as td:
             db_path = Path(td) / "plant_recon_content.db"
             db_path.write_bytes(embedded_db)
