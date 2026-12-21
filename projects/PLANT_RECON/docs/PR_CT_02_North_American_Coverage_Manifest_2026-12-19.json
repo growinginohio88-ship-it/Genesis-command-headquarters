@@ -146,6 +146,23 @@
       "Misapplied": 486,
       "Orthographic": 694,
       "Synonym": 305142
+    },
+    "accepted_alias_index": {
+      "included_statuses": [
+        "Synonym",
+        "Orthographic"
+      ],
+      "source_rows_included": 305836,
+      "unique_taxon_alias_pairs": 304621,
+      "new_database_rows": 304619,
+      "ambiguous_aliases": 853,
+      "excluded_status_counts": {
+        "Illegitimate": 17492,
+        "Invalid": 14321,
+        "Misapplied": 486
+      },
+      "database_synonym_rows": 304622,
+      "note": "Mapped WCVP v16 aliases for the 61,502 accepted vascular species in this catalog; invalid, illegitimate and misapplied names excluded."
     }
   },
   "source_provenance": {
@@ -153,7 +170,9 @@
       "license": "CC BY 3.0",
       "archive_sha256": "d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa",
       "attribution_required": true,
-      "image_rights_included": false
+      "image_rights_included": false,
+      "version": "v16 (4 June 2026)",
+      "doi": "10.34885/egs6-cp24"
     },
     "Flora of North America": {
       "license": "CC BY 4.0",
@@ -212,7 +231,7 @@
     "Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.",
     "Cultivated/garden/crop inclusion policy.",
     "Every in-scope taxon still needs an accepted entry or unresolved record.",
-    "Full WCVP synonym coverage is not imported; current DB has only three synonym rows to protect the <100 MB APK target.",
+    "Accepted WCVP synonym and orthographic aliases are indexed for mapped vascular species; separate synonym sources are still needed for non-WCVP supplemental groups.",
     "The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.",
     "Profile provenance, safety, photo rights and specialist review remain separate gates.",
     "Separate per-territory counts for Puerto Rico, U.S. Virgin Islands, Guam, American Samoa, Northern Mariana Islands and other in-scope U.S. island territories; region 81 and region 63 aggregates are not sufficient."
@@ -238,8 +257,8 @@
   },
   "database_audit": {
     "file_name": "plant_recon_content.db",
-    "bytes": 60395520,
-    "sha256": "76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b",
+    "bytes": 124243968,
+    "sha256": null,
     "species_total": 61506,
     "species_by_kingdom": {
       "fungi": 2,
@@ -255,7 +274,7 @@
     "taxon_name_rows_by_kind": {
       "accepted": 67049,
       "common": 23860,
-      "synonym": 3
+      "synonym": 304622
     },
     "profile_text_sections": {
       "identification": 5,
@@ -330,7 +349,7 @@
         "hazard_status": "no safety row; treat as not assessed"
       }
     ],
-    "synonym_scope_note": "The current app DB has only 3 synonym rows. The WCVP export has 338,135 synonym records; the full --synonyms build adds about 66 MB raw and is disabled in the base APK to protect the <100 MB download target. Full synonym coverage is not complete."
+    "synonym_scope_note": "WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
   },
   "source_candidates": [
     {
