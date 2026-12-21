@@ -69,7 +69,7 @@ expect "Browse the field guide" "search field ready for a new query"
 tap "What are you looking for?" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
 expect "Exact name: sugar maple" "new query replaces previous query"
 expect "Sugar maple" "name lookup returns sugar maple"
-tap "Sugar maple" && { expect "Safety not assessed" "missing safety data remains explicitly not assessed"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
+tap "Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== Permissions: camera denied"
