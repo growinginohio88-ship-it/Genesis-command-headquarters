@@ -37,6 +37,15 @@ try{
      },{era,domain});
      const deck=page.locator('.hoe-combat-deck:visible');assert.equal(await deck.count(),1,label+' initial deck');
      const box=await deck.boundingBox();assert.ok(box&&box.x>=-1&&box.y>=-1&&box.x+box.width<=width+1&&box.y+box.height<=height+1,label+' deck bounds');
+     if(['land','naval','trench'].includes(domain)){
+      const text=await deck.locator('.eng-side-head b,.eng-force-meta b,.eng-condition b,.deck-unit b').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,color:getComputedStyle(n).color})));
+      assert.ok(text.length>0);
+      for(const t of text){const rgb=t.color.match(/[\d.]+/g).slice(0,3).map(Number);assert.ok(rgb.reduce((a,b)=>a+b,0)/3>=175,label+' low-contrast statistic '+JSON.stringify(t));}
+      if(width===360){
+       const labels=await deck.locator('.deck-footer .act span').evaluateAll(nodes=>nodes.map(n=>({text:n.textContent,wordBreak:getComputedStyle(n).wordBreak,wrap:getComputedStyle(n).overflowWrap,width:n.clientWidth,scroll:n.scrollWidth})));
+       for(const l of labels){assert.equal(l.wordBreak,'normal',label+' split word');assert.equal(l.wrap,'normal',label+' broken word');assert.ok(l.scroll<=l.width+2,label+' footer label overflow '+JSON.stringify(l));}
+      }
+     }
      const selector=domain==='air'||domain==='orbital'?'[data-report-advance]':domain==='siege'?'[data-siege-next]':'[data-engage-advance]';
      if(domain==='air'||domain==='orbital'){
       await page.locator('[data-report-orders]:visible').first().click();

@@ -231,3 +231,24 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-open-pane=p
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-standing{font-size:9px;padding:1px 3px}
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-loss small{font-size:8px}
 }
+
+/* Final recovery visual QA: imperial overrides had darkened the actual side-panel numbers.
+   Keep the era palette and existing panel placement; ensure light text and whole-word phone controls. */
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-side-head b{color:#d1eaff!important;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side.deck-red .eng-side-head b{color:#ffd4c7!important}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-force-meta b,html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-condition b,html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .deck-unit b{color:#f5e8ce!important;font-weight:750;text-shadow:0 1px 2px #000}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .deck-commander,html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-condition span,html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .deck-unit span,html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-force-meta{color:#eee6d6!important}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act span{min-width:0;word-break:normal!important;overflow-wrap:normal!important;white-space:normal!important}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-standing span{letter-spacing:0}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-command-icon{flex-shrink:0}
+@media(max-width:550px) and (orientation:portrait){
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act{font:750 10px/1.12 system-ui,sans-serif!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important;padding:3px 2px!important;white-space:normal!important}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act span{max-width:100%;text-align:center}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title h2{white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:13px}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title .yr{letter-spacing:.025em!important;font:600 10px/1.2 system-ui,sans-serif!important}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-standing{font-size:9px}
+}
+@media(max-height:390px) and (orientation:landscape){
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-unit-preview{overflow-y:auto;scrollbar-width:thin}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-force-meta{gap:1px}
+}

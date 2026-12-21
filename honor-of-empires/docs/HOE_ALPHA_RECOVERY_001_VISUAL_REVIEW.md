@@ -1,0 +1,7 @@
+# Alpha recovery: visual and acceptance review
+
+Downloaded the 76-image browser evidence from successful run 50847843144 (source 9650e7be). Inspected all six domain screenshots at 780×360 and 360×780. Noticed black side-panel text for nation name, soldier totals, readiness/condition stats and unit quantities; mid-word splits in the five-button portrait footer; misleading zero campaign-years label before first combat. Corrected the combat-only CSS and first-round wording. Added computed-color and footer word-wrap checks to the all-era browser suite. Do not alter other screens.
+
+Reference: BC-06 design's mirrored forces, overhead formations, regiments/symbols, pressure, visible losses, separate command drawers and era-specific palettes. Retained existing engine and renderer; did not mount the isolated prototype controller. The exact CEO-tested Grok APK is not independently visually compared here. Physical-device assessment is still necessary.
+
+Full-world test previously reached every combat assertion but read the save envelope as a bare state. Corrected the test to validate the real envelope through its public API. Successful run 50847843144 includes all 132 regression cases, 12 six-domain smoke cases, 62 era/orientation cases and full-world map-to-battle and Military-panel return, using deterministic seeded forces. Source visual corrections and shared partial-research/Influence validators must pass the subsequent CI before candidate acceptance. No APK or merge.
