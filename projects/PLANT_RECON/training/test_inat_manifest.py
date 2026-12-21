@@ -25,6 +25,15 @@ def main():
     spec.loader.exec_module(module)
     assert module.cell_of(-90.0, -180.0) == 0
     assert module.cell_of(90.0, 180.0) == 16199
+    assert module.region_of(45.0, -75.0) == "US_CANADA_ALASKA"
+    assert module.region_of(19.4, -99.1) == "MEXICO"
+    assert module.region_of(9.0, -79.5) == "CENTRAL_AMERICA"
+    assert module.region_of(18.0, -66.0) == "US_TERRITORIES"
+    assert module.region_of(18.0, -63.0) == "CARIBBEAN"
+    assert module.region_of(64.0, -51.0) == "GREENLAND"
+    assert module.region_of(20.0, -157.0) == "HAWAII"
+    assert module.region_of(-10.0, -70.0) is None
+
 
     d = tempfile.mkdtemp()
     taxa = [
@@ -98,6 +107,7 @@ def main():
         splits.setdefault(i["observer_id"], set()).add(i["split"])
     assert all(len(s) == 1 for s in splits.values()), "an observer must never span splits"
     assert all(i["lat"] and i["lon"] and i["month"] == "6" for i in images), "location and month recorded"
+    assert all(i["region"] == "US_CANADA_ALASKA" for i in images if i["lat"] and i["lon"]), "regional label recorded"
     geo = list(csv.DictReader(open(f"{out}/geo_counts.csv")))
     acer = {g["cell"]: int(g["observations"]) for g in geo if g["taxon_id"] == "601"}
     assert sum(acer.values()) == 80 and len(acer) == 1, acer  # London and needs_id excluded; one 2-degree cell
