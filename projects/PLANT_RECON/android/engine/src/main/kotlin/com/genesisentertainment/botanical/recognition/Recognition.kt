@@ -69,7 +69,7 @@ fun interface DistributionLookup {
 interface BotanicalRecognizer {
     val modelInfo: ModelInfo?
     val unavailable: RecognitionOutcome.ModelUnavailable?
-    fun quickScan(image: EvidenceImage, regionCode: String? = null): ScanReport
+    fun quickScan(image: EvidenceImage, regionCode: String? = null, location: GeoPoint? = null): ScanReport
     fun deepScan(bundle: EvidenceBundle): ScanReport
 }
 
@@ -94,6 +94,36 @@ object Preprocessor {
         val out = FloatArray(tw * th * 3)
         var o = 0
         val channels = intArrayOf(16, 8, 0)
+        fun scaled(v: Double): Float = when (manifest.inputScaling) {
+            InputScaling.ZERO_TO_ONE -> v.toFloat()
+            InputScaling.MINUS_ONE_TO_ONE -> (v * 2.0 - 1.0).toFloat()
+            InputScaling.ZERO_TO_255 -> (v * 255.0).toFloat()
+        }
+        val stepX = cropW / tw
+        val stepY = cropH / th
+        if (stepX >= 1.5 && stepY >= 1.5) {
+            // Strong downscale: average each output pixel's source footprint (anti-aliased, like the
+            // training pipeline's PIL resize) instead of point-sampling, which aliases fine leaf detail.
+            for (y in 0 until th) {
+                val ya = floor(y0 + y * stepY).toInt().coerceIn(0, image.height - 1)
+                val yb = ceil(y0 + (y + 1) * stepY).toInt().coerceIn(ya + 1, image.height)
+                for (x in 0 until tw) {
+                    val xa = floor(x0 + x * stepX).toInt().coerceIn(0, image.width - 1)
+                    val xb = ceil(x0 + (x + 1) * stepX).toInt().coerceIn(xa + 1, image.width)
+                    var r = 0L; var g = 0L; var b = 0L
+                    for (yy in ya until yb) {
+                        val row = yy * image.width
+                        for (xx in xa until xb) {
+                            val p = image.argb[row + xx]
+                            r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF
+                        }
+                    }
+                    val n = ((yb - ya) * (xb - xa)).toDouble() * 255.0
+                    out[o++] = scaled(r / n); out[o++] = scaled(g / n); out[o++] = scaled(b / n)
+                }
+            }
+            return out
+        }
         for (y in 0 until th) {
             val sy = (y0 + (y + 0.5) * cropH / th - 0.5).coerceIn(0.0, image.height - 1.0)
             val yA = sy.toInt(); val yB = min(yA + 1, image.height - 1); val fy = sy - yA
@@ -208,14 +238,14 @@ class EngineRecognizer private constructor(
 
     override val modelInfo: ModelInfo? get() = model?.info
 
-    override fun quickScan(image: EvidenceImage, regionCode: String?): ScanReport {
+    override fun quickScan(image: EvidenceImage, regionCode: String?, location: GeoPoint?): ScanReport {
         val q = quality.analyze(image.image)
         val m = model ?: return ScanReport(ScanMode.QUICK, unavailable!!, listOf(q), null, null)
         if (!q.usable) return ScanReport(ScanMode.QUICK, RecognitionOutcome.InsufficientEvidence(q.issues.filter { it.blocking }.toSet()), listOf(q), m.info, null)
         val start = clock()
         val kind = gateKind(m, image)
         gateRejection(kind)?.let { return ScanReport(ScanMode.QUICK, it, listOf(q), m.info, clock() - start) }
-        val scores = try { scoresFor(m, image) } catch (_: Exception) {
+        val scores = try { scoresFor(m, image, location) } catch (_: Exception) {
             return ScanReport(ScanMode.QUICK, RecognitionOutcome.Inconclusive(emptyList()), listOf(q), m.info, null)
         }
         val elapsed = clock() - start
@@ -248,6 +278,7 @@ class EngineRecognizer private constructor(
                 reports, m.info, null, unused,
             )
         }
+        val location = bundle.context.latitude?.let { lat -> GeoPoint(lat, requireNotNull(bundle.context.longitude)) }
         val start = clock()
         val sum = FloatArray(m.labelMap.size)
         val individual = ArrayList<RecognitionOutcome>()
@@ -257,7 +288,7 @@ class EngineRecognizer private constructor(
             if (gateRejection(kind) != null) return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, clock() - start,
                 unused + "One photo could not be verified as a supported organism.")
             kind?.let { kinds += it }
-            val s = try { scoresFor(m, img) } catch (_: Exception) {
+            val s = try { scoresFor(m, img, location) } catch (_: Exception) {
                 return ScanReport(ScanMode.DEEP, RecognitionOutcome.Inconclusive(emptyList()), reports, m.info, null, unused)
             }
             val rawDecision = policy.decide(s, m)
@@ -304,7 +335,7 @@ class EngineRecognizer private constructor(
         }
     }
 
-    private fun scoresFor(m: LoadedModel, image: EvidenceImage): FloatArray {
+    private fun scoresFor(m: LoadedModel, image: EvidenceImage, location: GeoPoint? = null): FloatArray {
         val raw = m.runtime.infer(Preprocessor.toInput(image.image, m.manifest))
         check(raw.size == m.labelMap.size) { "runtime returned ${raw.size} scores" }
         val probs = when (m.manifest.outputActivation) {
@@ -312,17 +343,21 @@ class EngineRecognizer private constructor(
             OutputActivation.LOGITS -> Preprocessor.softmax(raw)
         }
         require(probs.all { it.isFinite() && it in 0f..1f } && kotlin.math.abs(probs.sum() - 1f) <= 0.01f) { "Invalid model scores" }
-        // With a support model the thresholds were calibrated on the combined scores, so a failing
-        // support model must not silently fall back to the main model alone: the caller abstains.
-        val support = m.support ?: return probs
-        val sRaw = support.runtime.infer(Preprocessor.toInput(image.image, support.inputManifest))
-        check(sRaw.size == m.labelMap.size) { "support runtime returned ${sRaw.size} scores" }
-        val sProbs = when (support.spec.activation) {
-            OutputActivation.PROBABILITIES -> sRaw
-            OutputActivation.LOGITS -> Preprocessor.softmax(sRaw)
+        // Thresholds are calibrated on the configured ensemble. If the support model fails, abstain;
+        // never silently fall back to a different score distribution.
+        val support = m.support
+        val combined = if (support == null) probs else {
+            val sRaw = support.runtime.infer(Preprocessor.toInput(image.image, support.inputManifest))
+            check(sRaw.size == m.labelMap.size) { "support runtime returned ${sRaw.size} scores" }
+            val sProbs = when (support.spec.activation) {
+                OutputActivation.PROBABILITIES -> sRaw
+                OutputActivation.LOGITS -> Preprocessor.softmax(sRaw)
+            }
+            require(SupportFusion.isValid(sProbs)) { "Invalid support model scores" }
+            SupportFusion.combine(probs, sProbs, support.spec.weight)
         }
-        require(SupportFusion.isValid(sProbs)) { "Invalid support model scores" }
-        return SupportFusion.combine(probs, sProbs, support.spec.weight)
+        // Location is optional, approximate, rounded to a coarse grid and applied only on-device.
+        return if (m.geo != null && location != null) m.geo.apply(combined, m.labelMap, location) else combined
     }
 
     private fun annotate(outcome: RecognitionOutcome, region: String?): RecognitionOutcome {
