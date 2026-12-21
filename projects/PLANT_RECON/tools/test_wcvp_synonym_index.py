@@ -36,9 +36,9 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         con.close()
 
         self.name_rows = [
-            "plant_name_id|accepted_plant_name_id|parent_plant_name_id|taxon_name|taxon_rank|taxon_status",
+            "plant_name_id|accepted_plant_name_id|parent_plant_name_id|taxon_name|taxon_rank|taxon_status|hybrid_formula|species_hybrid|genus_hybrid",
             "1|1||Acer rubrum|Species|Accepted",
-            "2|2||Acer saccharinum|Species|Unplaced",
+            "2|2||Acer saccharinum|Species|Accepted",
             "3|3|1|Acer rubrum subsp. novum|Subspecies|Accepted",
             "11|1||Acer rubrum var. drummondii|Variety|Synonym",
             "12|1||Acer rubrum var. drummondii|Variety|Synonym",
@@ -123,6 +123,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             ("taraxacum_officinale","Taraxacum officinale","species"),
             ("quercus_alba","Quercus alba","species"),
             ("quercus_rubra","Quercus rubra","species"),
+            ("acer_saccharum","Acer saccharum","species"),
         ])
         con.commit()
         con.close()
@@ -133,18 +134,20 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             "24|23||Quercus alba var. alba|Variety|Synonym",
             "25|25||Quercus rubra|Species|Accepted",
             "26|25||Quercus rubra var. rubra|Variety|Synonym",
+            "31|31||Acer saccharum|Species|Accepted||yes|",
         ])
         self.distribution_rows.extend([
             "21|90|BRA|0|0|0",
             "23|73|USA|0|1|0",
             "25|73|USA|0|0|1",
+            "31|73|USA|0|0|0",
         ])
         self._write_archive()
 
         report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
         self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
         con = sqlite3.connect(self.out)
-        for taxon_id in ("taraxacum_officinale", "quercus_alba", "quercus_rubra"):
+        for taxon_id in ("taraxacum_officinale", "quercus_alba", "quercus_rubra", "acer_saccharum"):
             self.assertIsNotNone(con.execute("SELECT 1 FROM taxon WHERE taxon_id=?", (taxon_id,)).fetchone())
             self.assertEqual(0, con.execute(
                 "SELECT COUNT(*) FROM taxon_name WHERE taxon_id=? AND kind='synonym'", (taxon_id,)
