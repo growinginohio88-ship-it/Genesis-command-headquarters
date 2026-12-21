@@ -167,6 +167,10 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         self.assertEqual(3, report["accepted_wcvp_species_in_scope"])
         self.assertIn("HAW", report["scope_special_area_codes"])
 
+    def test_archive_hash_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "archive SHA-256 mismatch"):
+            self.build(expected_archive_sha256="0" * 64)
+
     def test_scope_id_hash_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "scope ID SHA-256 mismatch"):
             self.build(expected_accepted_species=2, expected_scope_ids_sha256="0" * 64)
