@@ -206,11 +206,14 @@ object QueryCompiler {
     fun exactName(input: String): SqlQuery? {
         val name = input.trim().replace('’', '\'').replace(Regex("\\s+"), " ")
         if (name.isBlank() || name.length > 200) return null
+        val fts = ftsExpression(name)
+        val ftsFilter = if (fts == null) "" else
+            " AND n.name_id IN (SELECT docid FROM name_fts WHERE name_fts MATCH ?)"
         val sql = "SELECT DISTINCT t.taxon_id, t.scientific_name, t.primary_common_name, t.coverage, s.hazard_status " +
             "FROM taxon t JOIN taxon_name n ON n.taxon_id = t.taxon_id LEFT JOIN safety s ON s.taxon_id = t.taxon_id " +
-            "WHERE t.rank IN ('species','infraspecies') AND n.name = ? COLLATE NOCASE " +
-            "ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 200"
-        return SqlQuery(sql, listOf(name))
+            "WHERE t.rank IN ('species','infraspecies') AND n.name = ? COLLATE NOCASE" + ftsFilter +
+            " ORDER BY COALESCE(t.primary_common_name, t.scientific_name) COLLATE NOCASE LIMIT 200"
+        return SqlQuery(sql, if (fts == null) listOf(name) else listOf(name, fts))
     }
 
     fun compile(q: EncyclopediaQuery): SqlQuery {
