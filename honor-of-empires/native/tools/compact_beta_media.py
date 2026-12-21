@@ -33,7 +33,10 @@ music_start=src.index("const GROUP_ANCIENT_IRON")
 music_end=src.index("/** Historically compatible neighboring-era",music_start)
 selected=set(re.findall(r"\bT\('([a-z0-9_]+)',",src[music_start:music_end]))
 menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
+recordings={p.name for p in AUDIO.iterdir() if p.is_file() and p.suffix.lower() in {".webm",".ogg",".opus",".mp3",".m4a",".aac",".wav",".flac",".oga"}}
 actual={p.stem for p in AUDIO.glob("*.webm") if p.is_file() and p.stat().st_size>0}
+if recordings!={name+".webm" for name in actual}:
+    raise ValueError("Unapproved or empty recordings leaked into staging")
 if not LAB and (len(selected)!=24 or actual!=selected or not menu or not (AUDIO.parent/menu.group(1)).is_file()):
     raise ValueError("Staged music does not match the approved A08 playlist")
 # Preserve the full approved playlist, stereo and duration; only re-encode staged copies.

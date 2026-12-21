@@ -7,7 +7,7 @@ import { fieldWorkDefensePct, trenchProtectionFactor } from './field_works.js';
 import { religionEffects, holyOrderUnitFor } from './religion.js';
 import { governanceEffects } from './governance.js';
 import { GALACTIC_DOCTRINES } from './galactic_war.js';
-import { unitModernization, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
+import { platformClassOf, navalRoleModernizationPct, fleetRoleShares, modernizationEffects as modernizationEffectsOf } from './modernization.js';
 import { INDUSTRIAL_DOCTRINES, isDroneUnit, isArmorUnit, isArtilleryOrAirUnit } from './warfare_24.js';
 import { juniorCommandersBonusPct, commandCoordinationPenalty, menPerUnit } from './command_structure.js';
 import { BATTLE_PLANS, GOLD_SKILLS, hasShoreBombardment } from './war_depth.js';
@@ -579,12 +579,19 @@ export function battlePlanStrengthMultiplier(state, army, units, { attacking, si
   const pct = (attacking ? (plan.atkPct || 0) + (plan.cavArmorBonus || 0) * mounted / Math.max(1,total) : (plan.defPct || 0)) + (siege ? plan.siegePct || 0 : 0);
   return Math.max(0.5, 1 + pct / 100);
 }
+// Unit definitions are a static catalog; the platform class never changes in battle.
+const PLATFORM_CLASSES_BY_ID = Object.fromEntries(Object.entries(UNIT_BY_ID).map(([id,unit])=>[id,platformClassOf(unit)]));
 export function unitsStrength(state, civId, units, { attacking, terrainId = null, walls = 0, general = null, siege = false, vsMounted = false, naval = false, air = false, vs = null, battleTerrain = null, army = null, vsCivId = null } = {}) {
   const cm = civMods(state, civId);
   const civ = state.civilizations[civId];
   const vsShares = vs ? roleShares(vs) : null;
   const vsAges = vs && !air ? overmatchProfile(vs, { naval }) : null;
   const vsFleet = vs && naval ? fleetRoleShares(vs, UNIT_BY_ID) : null;
+  const refits = modernizationEffectsOf(state,civId);
+  const doctrine=civ?.industrialDoctrine&&INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
+  const idoc=doctrine?.requires?.every(id=>knows(state,civId,id))?doctrine:null;
+  const eqTier = attacking ? (army?.equip?.w || 0) : (army?.equip?.a || 0);
+  const eqMultiplier = eqTier>0 ? 1+((EQUIP_TIERS[eqTier]?.[attacking?'atkPct':'defPct']||0)/100) : 1;
   const rough = (() => { const id = battleTerrain || terrainId; const mt = id && !naval ? terr(id) : null; return mt ? (ROUGH[mt.terrain] || 0) : 0; })();
   let s = 0;
   for (const [u, n] of Object.entries(units || {})) {
@@ -593,8 +600,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     if (!!d.air !== air) continue;     // aircraft fight for the skies (air superiority), not in the line
     const hpFrac = army?.hp?.[u] ?? 1;
     let v = (attacking ? d.attack : d.defense) * n * Math.max(0.05, Math.min(1, hpFrac));
-    const eqTier = attacking ? (army?.equip?.w || 0) : (army?.equip?.a || 0);
-    if (eqTier > 0) v *= 1 + ((EQUIP_TIERS[eqTier]?.[attacking ? 'atkPct' : 'defPct'] || 0) / 100);
+    if (eqTier > 0) v *= eqMultiplier;
     const rk = Math.min(9, Math.floor(army?.xp?.[u] || 0));
     if (rk > 0) v *= 1 + (rk * RANK_BONUS_PCT) / 100;
     const uu = uniqueUnitFor(state, civId, u);
@@ -607,7 +613,8 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (siege && d.siege) v *= d.siege;
     if (vsAges) v *= overmatchMult(d, vsAges); // older troops against a later age's weapons
-    const refit = unitModernization(state, civId, d); // national machine refits (tanks, guns, ships…)
+    const platform=PLATFORM_CLASSES_BY_ID[u];
+    const refit=platform ? refits[platform] : null; // same national refits, combined once per force
     if (refit) {
       let rPct = (attacking ? refit.atkPct : refit.defPct) || 0;
       if (refit.vsPct && vsShares) for (const [role, pctVs] of Object.entries(refit.vsPct)) rPct += pctVs * (vsShares[role] || 0);
@@ -624,8 +631,7 @@ export function unitsStrength(state, civId, units, { attacking, terrainId = null
     }
     if (cm['role_' + d.role]) v *= 1 + cm['role_' + d.role] / 100; // role bonuses from technology (0.15)
     if (d.mounted && general && TRAIT_BY_ID[general.trait]?.general?.mountedPct) v *= 1 + TRAIT_BY_ID[general.trait].general.mountedPct * attributeFactor(general,'military') / 100;
-    if (civ?.industrialDoctrine && INDUSTRIAL_DOCTRINES[civ.industrialDoctrine]?.requires?.every(id=>knows(state,civId,id))) {
-      const idoc = INDUSTRIAL_DOCTRINES[civ.industrialDoctrine];
+    if (idoc) {
       if (attacking && idoc?.armorAttackPct && isArmorUnit(d, u)) v *= 1 + idoc.armorAttackPct / 100;
       if (attacking && idoc?.artAirAttackPct && isArtilleryOrAirUnit(d, u)) v *= 1 + idoc.artAirAttackPct / 100;
     }

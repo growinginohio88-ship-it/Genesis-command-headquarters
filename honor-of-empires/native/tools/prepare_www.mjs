@@ -25,7 +25,10 @@ const selectedMusic = new Set([...musicSource.slice(musicStart, musicEnd).matchA
 const menuMatch = musicSource.match(/export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'/);
 if (selectedMusic.size !== 24 || !menuMatch) throw new Error('A08 requires 24 distinct campaign tracks plus the title theme');
 const sourceMusic = path.join(source, 'src/audio/music');
-const musicFiles = (await readdir(sourceMusic, { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+// The active playlist is exclusively WebM. Older .ogg masters were leaking
+// through the WebM-only filter even though no runtime playlist selects them.
+const isRecording = name => /\.(webm|ogg|opus|mp3|m4a|aac|wav|flac|oga)$/i.test(name);
+const musicFiles = (await readdir(sourceMusic, { withFileTypes: true })).filter(e => e.isFile() && isRecording(e.name)).map(e => e.name);
 for (const name of selectedMusic) {
   if (!musicFiles.includes(name) || (await stat(path.join(sourceMusic, name))).size === 0) throw new Error('Missing/empty selected music: ' + name);
 }
@@ -55,7 +58,7 @@ await cp(source, destination, {
   filter: (entry) => {
     if (['.DS_Store', 'Thumbs.db'].includes(path.basename(entry))) return false;
     if(retiredMapArt(path.relative(source,entry).split(path.sep).join('/')))return false;
-    if (path.dirname(entry) === sourceMusic && /\.webm$/i.test(entry)) return selectedMusic.has(path.basename(entry));
+    if (path.dirname(entry) === sourceMusic && isRecording(entry)) return selectedMusic.has(path.basename(entry));
     return true;
   },
 });
@@ -63,7 +66,7 @@ await cp(source, destination, {
 for(const {path:relative} of retired)if(existsSync(path.join(destination,relative)))throw Error('Retired map art leaked into staging: '+relative);
 for(const f of ['src/assets/map_armies/hoe-army-culture-atlas.webp',...['woodland','mountain','plains','coastal','desert','arctic','structures'].map(c=>'src/assets/map_sprites/phase8/'+c+'.bin')])if(!existsSync(path.join(destination,f)))throw Error('Canonical map art missing: '+f);
 console.log('Retired map-art runtime exclusions: '+retired.length+' files / '+retired.reduce((n,f)=>n+f.bytes,0)+' source bytes; original source retained.');
-const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && /\.webm$/i.test(e.name)).map(e => e.name);
+const packagedMusic = (await readdir(path.join(destination, 'src/audio/music'), { withFileTypes: true })).filter(e => e.isFile() && isRecording(e.name)).map(e => e.name);
 if (packagedMusic.length !== 24 || packagedMusic.some(name => !selectedMusic.has(name)) || !existsSync(path.join(destination, 'src/audio', menuMatch[1]))) {
   throw new Error('Packaged audio does not match the approved 25-track set');
 }
