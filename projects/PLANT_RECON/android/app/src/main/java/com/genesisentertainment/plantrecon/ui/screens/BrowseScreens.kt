@@ -54,6 +54,7 @@ import com.genesisentertainment.botanical.encyclopedia.SearchHit
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.ReviewStatus
+import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
@@ -105,6 +106,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
     val data = container.data
+    val modelInfo = container.recognizer.modelInfo
     val speciesCount by produceState<Int?>(null, data) {
         value = withContext(Dispatchers.IO) { data?.speciesCount() }
     }
@@ -177,7 +179,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             }
             val list = current?.hits
             if (current?.safetyClearance != true && list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
-            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h) { onOpen(h.taxonId.value) } }
+            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h, modelInfo) { onOpen(h.taxonId.value) } }
         }
         item { Row(Modifier.heightIn(min = 24.dp)) {} }
     }
@@ -202,7 +204,13 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
 }.joinToString(" · ")
 
 @Composable
-private fun HitRow(h: SearchHit, onClick: () -> Unit) {
+private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
+    val photoStatus = when {
+        !h.recognitionSupported -> "Browse only" to false
+        modelInfo?.researchOnly == true -> "Research comparison only" to true
+        modelInfo == null -> "Photo ID unavailable" to true
+        else -> "Photo ID supported" to false
+    }
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
         Text(h.commonName ?: h.scientificName, style = MaterialTheme.typography.titleMedium)
         Text(h.scientificName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
@@ -212,7 +220,7 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
                 HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> StatusTag("No hazard found in sources")
                 HazardStatus.NOT_ASSESSED, null -> StatusTag("Safety not assessed")
             }
-            if (!h.recognitionSupported) StatusTag("Browse only")
+            StatusTag(photoStatus.first, warning = photoStatus.second)
         }
         HorizontalDivider(Modifier.padding(top = 10.dp))
     }
@@ -221,6 +229,7 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
 @Composable
 fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
     val data = container.data
+    val modelInfo = container.recognizer.modelInfo
     val profile by produceState<SpeciesProfile?>(null, taxonId) {
         value = withContext(Dispatchers.IO) { runCatching { data?.profile(TaxonId(taxonId)) }.getOrNull() }
     }
@@ -239,8 +248,14 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
             )
             Text(p.taxon.scientificName, style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
             p.family?.let { Text("Family $it", style = MaterialTheme.typography.bodyMedium) }
+            val photoStatus = when {
+                p.taxon.coverage.name != "RECOGNITION_SUPPORTED" -> "Browse only" to false
+                modelInfo?.researchOnly == true -> "Research comparison only" to true
+                modelInfo == null -> "Photo ID unavailable" to true
+                else -> "Photo ID supported" to false
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusTag(if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED") "Photo ID supported" else "Browse only")
+                StatusTag(photoStatus.first, warning = photoStatus.second)
                 when (p.review) {
                     ReviewStatus.DRAFT_UNSOURCED -> StatusTag("Draft entry - not yet source-verified", warning = true)
                     ReviewStatus.SOURCE_CITED_UNREVIEWED -> StatusTag("Sources cited - not expert reviewed")
