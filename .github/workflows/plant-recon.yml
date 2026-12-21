@@ -65,6 +65,35 @@ jobs:
           python3 -I training/test_release_gate.py
           python3 -I tools/test_pr_ct02_coverage_manifest.py
           python3 -I tools/test_audit_release_apk.py
+          python3 -I tools/test_wcvp_synonym_index.py
+
+      - uses: actions/cache@v4
+        with:
+          path: \${{ runner.temp }}/wcvp_v16.zip
+          key: plant-recon-wcvp-v16-2026-06-04
+
+      - name: Download pinned WCVP v16 archive (CC BY 3.0)
+        run: |
+          if [ ! -s "$RUNNER_TEMP/wcvp_v16.zip" ]; then
+            curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
+              -o "$RUNNER_TEMP/wcvp_v16.zip" \
+              https://kew.iro.bl.uk/bitstreams/1ca7f4eb-3ae6-41b7-98ae-af55457af489/download
+          fi
+          test -s "$RUNNER_TEMP/wcvp_v16.zip"
+          sha256sum "$RUNNER_TEMP/wcvp_v16.zip"
+
+      - name: Build full accepted-name synonym index
+        run: |
+          python3 -I tools/build_wcvp_synonym_index.py \
+            --db android/app/src/debug/assets/db/plant_recon_content.db \
+            --wcvp-zip "$RUNNER_TEMP/wcvp_v16.zip" \
+            --out android/app/src/debug/assets/db/plant_recon_content.db \
+            --properties-out android/app/src/debug/assets/db/db.properties \
+            --report-out build/wcvp_synonym_index_report.json \
+            --expected-accepted-species 61502 \
+            --expected-alias-pairs 304621 \
+            --expected-archive-sha256 d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa
+          python3 -I tools/test_wcvp_synonym_search.py --db android/app/src/debug/assets/db/plant_recon_content.db
           python3 -I tools/audit_content_db.py --db android/app/src/debug/assets/db/plant_recon_content.db --expected-manifest docs/PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json --out build/pr_ct02_database_audit.json
 
       - name: Bundled database is current
@@ -139,6 +168,7 @@ jobs:
           path: |
             projects/PLANT_RECON/size_report.md
             projects/PLANT_RECON/release_db_audit.json
+            projects/PLANT_RECON/build/wcvp_synonym_index_report.json
             projects/PLANT_RECON/perm_audit.txt
             projects/PLANT_RECON/badging.txt
             projects/PLANT_RECON/scope.txt
@@ -160,6 +190,11 @@ jobs:
         with:
           name: plant-recon-unsigned-release-aab
           path: projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-unsigned-release-apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
   emulator-smoke:
