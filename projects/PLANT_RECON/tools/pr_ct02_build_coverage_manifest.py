@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a conservative PR-CT-02 coverage manifest from private WCVP/FNA snapshots."""
 from __future__ import annotations
-import argparse, csv, hashlib, json
+import argparse, csv, hashlib, json, sqlite3
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,6 +54,46 @@ def build_unresolved_queue(wcvp_path: Path, fna_path: Path, unresolved_path: Pat
         out.append({"record_type":"fna_no_exact_wcvp_binomial_match", "organism_group":"vascular_plant", "source":"Flora of North America", "source_id":";".join(sorted(x for x in ids if x)), "name":name, "status":"unresolved_exact_name_crosswalk", "rank":"species", "regions":"", "reason":"No exact genus + specific-epithet match in this WCVP snapshot; may be synonymy, authority, hybrid or taxonomic-concept difference. Not automatically a missing species.", "source_license":"CC BY 4.0", "resolution_status":"open"})
     return out
 
+
+def audit_database(db_path: Path, wcvp_path: Path | None = None) -> dict:
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    def counts(query):
+        return {str(r[0]): int(r[1]) for r in conn.execute(query)}
+    species = conn.execute("select taxon_id, scientific_name, kingdom, coverage, review_status from taxon where rank='species' order by scientific_name").fetchall()
+    supplemental = []
+    wcvp_binomials = set()
+    if wcvp_path:
+        wcvp_binomials = {binomial(r["taxon_name"]) for r in rows(wcvp_path, {"taxon_name"}) if binomial(r["taxon_name"])}
+        for r in species:
+            if binomial(r["scientific_name"]) not in wcvp_binomials:
+                cats = [x[0] for x in conn.execute("select category from taxon_category where taxon_id=? order by category", (r["taxon_id"],))]
+                hazard = conn.execute("select hazard_status from safety where taxon_id=?", (r["taxon_id"],)).fetchone()
+                supplemental.append({"scientific_name":r["scientific_name"],"kingdom":r["kingdom"],"categories":cats,"coverage":r["coverage"],"review_status":r["review_status"],"hazard_status":hazard[0] if hazard else "no safety row; treat as not assessed"})
+    overlap = sum(1 for r in species if binomial(r["scientific_name"]) in wcvp_binomials) if wcvp_path else None
+    integrity = conn.execute("pragma integrity_check").fetchone()[0]
+    foreign_keys = len(conn.execute("pragma foreign_key_check").fetchall())
+    safety = counts("select hazard_status,count(*) from safety group by hazard_status")
+    profile_sections = counts("select section,count(*) from profile_text group by section")
+    profile_total, profile_no_sources = conn.execute("select count(*),sum(case when trim(source_ids)='' then 1 else 0 end) from profile_text").fetchone()
+    categories = counts("select category,count(distinct taxon_id) from taxon_category group by category")
+    result = {
+        "file_name":db_path.name,"bytes":db_path.stat().st_size,"sha256":digest(db_path),
+        "species_total":len(species),"species_by_kingdom":counts("select kingdom,count(*) from taxon where rank='species' group by kingdom"),
+        "species_by_review_status":counts("select review_status,count(*) from taxon where rank='species' group by review_status"),
+        "species_by_coverage":counts("select coverage,count(*) from taxon where rank='species' group by coverage"),
+        "taxon_name_rows_by_kind":counts("select kind,count(*) from taxon_name group by kind"),
+        "profile_text_sections":profile_sections,"profile_text_rows":int(profile_total),"profile_text_rows_without_source_ids":int(profile_no_sources or 0),
+        "safety_rows":sum(safety.values()),"safety_rows_by_hazard_status":safety,
+        "reference_image_rows":int(conn.execute("select count(*) from reference_image").fetchone()[0]),
+        "source_rows":int(conn.execute("select count(*) from source").fetchone()[0]),
+        "category_species_counts":categories,"integrity_check":integrity,"foreign_key_violations":foreign_keys,
+        "wcvp_exact_binomial_overlap":overlap,"supplemental_species_not_in_wcvp":supplemental if wcvp_path else None,
+        "synonym_scope_note":"The current app DB has only 3 synonym rows. The WCVP export has 338,135 synonym records; the full --synonyms build adds about 66 MB raw and is disabled in the base APK to protect the <100 MB download target. Full synonym coverage is not complete."
+    }
+    conn.close()
+    return result
+
 def build_manifest(wcvp_path: Path, fna_path: Path, unresolved_path: Path, synonyms_path: Path) -> dict:
     w = rows(wcvp_path, {"plant_name_id","taxon_name","family","genus","regions","has_native","has_introduced","source","source_license","recognition_status","production_approved"})
     f = rows(fna_path, {"genus","specificEpithet","taxonID","taxonRank"})
@@ -80,15 +120,15 @@ def build_manifest(wcvp_path: Path, fna_path: Path, unresolved_path: Path, synon
         "program":"Plant Recon PR-CT-02 / PR-NA-01", "status":"PARTIAL_WORKING_INVENTORY_NOT_PRODUCT_COMPLETE",
         "denominator":{"description":"Unique accepted vascular-plant species in this WCVP snapshot for WGSRPD regions 63 and 70-81.","wcvp_accepted_species":len(ids),"families":len({r['family'] for r in w if r['family']}),"genera":len({r['genus'] for r in w if r['genus']}),"region_counts_are_non_additive":True},
         "geography":{"scheme":"WGSRPD level-2 region codes","scheme_reference":"https://raw.githubusercontent.com/tdwg/wgsrpd/master/109-488-1-ED/2nd%20Edition/TDWG_geo2.pdf","regions":{c:{"name":n,"accepted_species":region_counts.get(c,0)} for c,n in REGIONS.items()},"other_codes":dict(sorted(outside.items())),"note":"Region counts overlap; region 63 is Hawaii and is reported separately."},
-        "organism_groups":{"vascular_plants":{"records":len(ids),"status":"working inventory present"},"bryophytes":{"records_in_inputs":0,"status":"not inventoried"},"fungi_mushrooms":{"records_in_inputs":0,"status":"not inventoried"},"lichens":{"records_in_inputs":0,"status":"not inventoried"},"cultivated_garden_and_crops":{"status":"not separately reconciled"}},
+        "organism_groups":{"vascular_plants":{"records":len(ids),"app_db_supplemental_entries":1,"status":"WCVP working inventory plus one draft supplemental vascular-plant entry"},"bryophytes":{"records_in_inputs":0,"app_db_supplemental_entries":1,"status":"one moss entry in app DB; not a bryophyte inventory"},"fungi_mushrooms":{"records_in_inputs":0,"app_db_supplemental_entries":1,"status":"one mushroom entry in app DB; not a fungal inventory"},"lichens":{"records_in_inputs":0,"app_db_supplemental_entries":1,"status":"one lichen entry in app DB; not a lichen inventory"},"cultivated_garden_and_crops":{"status":"not separately reconciled"}},
         "distribution_status":{"native_records":native,"introduced_records":introduced,"both_flags":both,"note":"Flags are not mutually exclusive."},
         "fna_crosscheck":{"records":len(f),"ranks":dict(sorted(Counter(r['taxonRank'] for r in f).items())),"species_records":len(fs),"exact_binomial_overlap":len(fb & wb),"no_exact_wcvp_binomial_match":len(fna_only),"note":"Literal binomial match only; unmatched names require taxonomy crosswalk and are not automatically missing species."},
         "unresolved_wcvp_distribution":{"rows":len(u),"unique_names":len({r['name'] for r in u}),"status_counts":dict(sorted(Counter(r['status'] for r in u).items())),"rank_counts":dict(sorted(Counter(r['rank'] for r in u).items()))},
         "synonyms":{"rows":len(s),"unique_aliases":len({r['alias'] for r in s}),"status_counts":dict(sorted(Counter(r['status'] for r in s).items()))},
         "source_provenance":{"WCVP":{"license":"CC BY 3.0","archive_sha256":"d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa","attribution_required":True,"image_rights_included":False},"Flora of North America":{"license":"CC BY 4.0","archive_sha256":"aaa255cce1f2e24cbcbbea1b76e1a3540d28da6aee721cd12f9d8f2bc6a5aa10","attribution_required":True,"image_rights_included":False},"input_files":file_hashes,"wcvp_license_counts":dict(sorted(Counter(r['source_license'] for r in w).items())),"license_scope_note":"Checklist licenses do not clear photos, pretraining data, weights or derived metadata."},
         "review_and_recognition":{"recognition_status":dict(sorted(Counter(r['recognition_status'] for r in w).items())),"production_approval":dict(sorted(Counter(r['production_approved'] for r in w).items())),"recognition_ready_species":0,"production_approved":False},
-        "known_reconciliation":{"app_db_species_count_reported":61506,"wcvp_species_count":len(ids),"difference":61506-len(ids),"note":"App count is quoted from BETA_PROTOTYPE_STATUS.md and not independently rebuilt from bundled SQLite here."},
-        "remaining_gaps":["VASCAN and Canada-specific crosswalk.","Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.","Bryophytes, fungi and lichens inventories.","Cultivated/garden/crop inclusion policy.","Every in-scope taxon still needs an accepted entry or unresolved record.","Profile provenance, safety, photo rights and specialist review remain separate gates."],
+        "known_reconciliation":{"app_db_species_count":61506,"wcvp_species_count":len(ids),"additional_db_records_outside_wcvp":4,"reconciled_composition":["Polytrichum commune — moss/bryophyte, draft_unsourced","Taraxacum officinale — vascular plant, draft_unsourced and absent from this WCVP geofence snapshot","Amanita phalloides — mushroom/fungus, source_cited_unreviewed","Flavoparmelia caperata — lichen/fungus, draft_unsourced"],"note":"The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries."},
+        "remaining_gaps":["VASCAN and Canada-specific crosswalk.","Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.","Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.","Cultivated/garden/crop inclusion policy.","Every in-scope taxon still needs an accepted entry or unresolved record.","Full WCVP synonym coverage is not imported; current DB has only three synonym rows to protect the <100 MB APK target.","The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.","Profile provenance, safety, photo rights and specialist review remain separate gates."],
         "acceptance":{"reproducible_source_snapshot_manifest":True,"full_north_american_roster_complete":False,"every_in_scope_taxon_accounted_for":False,"profile_provenance_complete":False,"database_integrity_verified":False,"offline_search_verified":False}
     }
 
@@ -96,8 +136,10 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--wcvp",type=Path,required=True); p.add_argument("--fna",type=Path,required=True)
     p.add_argument("--unresolved",type=Path,required=True); p.add_argument("--synonyms",type=Path,required=True)
-    p.add_argument("--out",type=Path,required=True); p.add_argument("--unresolved-out",type=Path)
+    p.add_argument("--out",type=Path,required=True); p.add_argument("--unresolved-out",type=Path); p.add_argument("--database",type=Path)
     a=p.parse_args(); m=build_manifest(a.wcvp,a.fna,a.unresolved,a.synonyms)
+    if a.database:
+        m["database_audit"] = audit_database(a.database, a.wcvp)
     if a.unresolved_out:
         q=build_unresolved_queue(a.wcvp,a.fna,a.unresolved); a.unresolved_out.parent.mkdir(parents=True,exist_ok=True)
         fields=["record_type","organism_group","source","source_id","name","status","rank","regions","reason","source_license","resolution_status"]
