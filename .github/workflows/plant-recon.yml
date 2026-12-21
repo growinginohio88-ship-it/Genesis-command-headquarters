@@ -57,10 +57,12 @@ jobs:
 
       - name: Content database builder tests (model classes, genus safety net)
         run: python3 -I data/tests/test_content_db.py
-      - name: Open-set calibration and training manifest regression tests (offline, stdlib only)
+      - name: Open-set calibration, training manifest, and model release-gate regression tests (offline, stdlib only)
         run: |
           python3 -I tools/test_open_set.py
           python3 -I tools/test_training_manifest.py
+          python3 -I training/test_inat_manifest.py
+          python3 -I training/test_release_gate.py
 
       - name: Bundled database is current
         run: |
