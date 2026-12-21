@@ -1293,12 +1293,27 @@ export class GameUI {
     const wall=Math.max(0,Math.min(100,city.wallHp??100)),wallLabel=city.walls?(wall?'Walls '+Math.round(wall)+'%':'Walls breached'):'No walls';
     const names=[siege.by,t.owner].map(id=>st.civilizations[id]?.displayName||id);
     const sides=[attackers,defenders];
-    const force=(i)=>'<aside class="deck-report-side '+(i?'deck-red':'deck-blue')+'"><div class="deck-report-flag">'+(st.civilizations[i?t.owner:siege.by]?flagSvg(st.civilizations[i?t.owner:siege.by],'lg'):'')+'</div><h3>'+esc(names[i])+'</h3><small>'+(i?'CITY GARRISON':'BESIEGING FORCE')+'</small><b>'+countArmiesMen(sides[i]).toLocaleString()+'</b><small>'+(i?esc(wallLabel):'Siege turn '+esc(siege.turns??0))+'</small></aside>';
+    const force=(i)=>'<aside class="deck-report-side '+(i?'deck-red':'deck-blue')+'"><div class="deck-report-flag">'+(st.civilizations[i?t.owner:siege.by]?flagSvg(st.civilizations[i?t.owner:siege.by],'lg'):'')+'</div><h3>'+esc(names[i])+'</h3><small>'+(i?'CITY GARRISON':'BESIEGING FORCE')+'</small><b>'+countArmiesMen(sides[i]).toLocaleString()+'</b><small>'+(i?esc(wallLabel):'Siege round '+esc(siege.turns??0))+'</small></aside>';
     const assault=attackers.filter(a=>a.owner===pid).map(a=>{const o={type:'assault',armyId:a.id},legal=this.probe(o);return '<button class="act danger" data-siege-assault="'+esc(a.id)+'" '+(legal===true?'':'disabled title="'+esc(legal)+'"')+'>STORM · '+esc(a.name)+'</button>';}).join('');
     const m=document.createElement('div');m.className='modal hoe-battle-overlay';
-    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Turn '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault?'disabled':'')+'>ORDERS</button><button class="act primary" data-siege-next>NEXT TURN</button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div></div></section></div>';
-    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){m.remove();this.reviewThenEnd();}else if(b.dataset.siegeAssault){const result=this.order({type:'assault',armyId:b.dataset.siegeAssault});if(result?.accepted){b.disabled=true;b.textContent='ASSAULT ORDERED';m.querySelector('.deck-drawer').hidden=true;}}});
+    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Round '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault?'disabled':'')+'>ORDERS</button><button class="act primary" data-siege-next>ADVANCE ROUND</button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div></div></section></div>';
+    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){
+      if(!m.isConnected)return;b.disabled=true;m.remove();this.advanceSiegeRound(tid,siege.by,siege.turns||0);
+    }else if(b.dataset.siegeAssault){
+      const result=this.s.orderSiegeAssault(tid,b.dataset.siegeAssault,siege.by,siege.turns||0);
+      this.toast(result.summary||result.reason,!result.ok);
+      if(result.ok){m.remove();this.refresh();this.openSiegeDeck(tid);}
+    }});
     this.setPlay(0);this.root.append(m);
+  }
+
+  advanceSiegeRound(tid,by,round) {
+    this.setPlay(0);
+    const res=this.s.advanceSiegeRound(tid,by,round);
+    this.toast(res.summary||res.reason,!res.ok);
+    this.refresh();
+    if(res.ok&&res.reportId)this.showBattleReport(res.reportId,()=>{if(this.st.cities?.[tid]?.siege)this.openSiegeDeck(tid);});
+    else if(this.st.cities?.[tid]?.siege)this.openSiegeDeck(tid);
   }
 
   showBattleReport(battleId, onNext) {

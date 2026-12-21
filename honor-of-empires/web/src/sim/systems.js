@@ -1319,7 +1319,10 @@ function militaryUpdates(s) {
     const attackerId = besiegers[0].owner;
     const raiders = besiegers.filter(a => a.order.stance === 'raid');
     if (raiders.length === besiegers.length) { raid(s, t, raiders, r); continue; }
-    siegeTurn(s, t, city, besiegers.filter(a => a.owner === attackerId && a.order.stance === 'attack'), r);
+    const attacking=besiegers.filter(a => a.owner === attackerId && a.order.stance === 'attack');
+    // A manually commanded siege advances only from its own battle controls.
+    if(city?.siege?.by===attackerId && city.siege.manualRounds && [attackerId,t.owner].includes(s.playerCivilizationId)) continue;
+    siegeTurn(s, t, city, attacking, r);
   }
   // remove empty armies, then close engagements interrupted by withdrawal or peace
   for (const a of Object.values(s.armies)) if (!unitCount(a.units)) { releaseGeneral(s, a); delete s.armies[a.id]; }
@@ -1890,6 +1893,53 @@ function retreat(s, a, preferredTarget = null, { lossScale = 1, pursued: pursued
  *    storm the walls at any time — at a heavy disadvantage until they are breached — or wait for
  *    starvation or the breach.
  */
+/** Find the actual besieging armies, excluding fleets, raids and contested ground. */
+function selectedSiege(s,civId,tid,expectedBy,expectedRound) {
+  const t=s.territories?.[tid],city=s.cities?.[tid],siege=city?.siege;
+  if(civId!==s.playerCivilizationId||!t?.owner||!siege||city.ruins||![t.owner,siege.by].includes(civId))
+    return {ok:false,reason:'No active siege under your command.'};
+  if(siege.by!==expectedBy||!Number.isInteger(expectedRound)||expectedRound!==(siege.turns||0))
+    return {ok:false,reason:'The siege has changed. Reopen it before advancing.'};
+  if(!atWar(s,siege.by,t.owner))return {ok:false,reason:'The nations are no longer at war.'};
+  const here=Object.values(s.armies||{}).filter(a=>a.territoryId===tid&&!isFleet(a)&&!isAirGroup(a)&&unitCount(a.units)>0);
+  const attackers=here.filter(a=>a.owner===siege.by&&a.order?.stance==='attack'&&a.order.targetId===tid);
+  if(!attackers.length||here.some(a=>a.owner===t.owner||allied(s,a.owner,t.owner)||a.owner!==siege.by&&atWar(s,a.owner,siege.by)))
+    return {ok:false,reason:'There is no uncontested siege to advance.'};
+  const ids=new Set(attackers.map(a=>a.id));
+  if(Object.values(s.activeEngagements||{}).some(e=>[...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].some(id=>ids.has(id))))
+    return {ok:false,reason:'A field battle must be resolved first.'};
+  return {ok:true,t,city,siege,attackers};
+}
+export function setSelectedSiegeAssault(s,civId,tid,armyId,expectedBy,expectedRound,pending=[]) {
+  const found=selectedSiege(s,civId,tid,expectedBy,expectedRound);
+  if(!found.ok)return found;
+  const army=found.attackers.find(a=>a.id===armyId&&a.owner===civId);
+  if(!army)return {ok:false,reason:'That army is not yours to command.'};
+  const valid=validateOrder({type:'assault',armyId,civId},s,pending);
+  if(valid!==true)return {ok:false,reason:valid};
+  army.order={...army.order,assault:true};
+  return {ok:true,summary:'Assault ordered for the next siege round.'};
+}
+export function advanceSelectedSiege(s,civId,tid,expectedBy,expectedRound) {
+  const found=selectedSiege(s,civId,tid,expectedBy,expectedRound);
+  if(!found.ok)return found;
+  const {t,city,siege,attackers}=found;
+  const priorOwner=t.owner, reports=new Set((s.battleReports||[]).map(r=>r.id));
+  const oldAirMap=AIRMAP,r=rngOf(s);
+  immediateBattleStates.add(s);
+  try {
+    AIRMAP=airBases(s);
+    siege.manualRounds=true;
+    siegeTurn(s,t,city,attackers,r);
+    if(siege.turns!==expectedRound+1)return {ok:false,reason:'The siege could not advance.'};
+    for(const a of attackers)if(s.armies[a.id]&&!unitCount(a.units)){releaseGeneral(s,a);delete s.armies[a.id];}
+    if(t.owner===priorOwner&&!attackers.some(a=>s.armies[a.id]&&unitCount(a.units)))city.siege=null;
+    saveRng(s,r);
+    const report=(s.battleReports||[]).findLast(x=>!reports.has(x.id)&&x.territoryId===tid&&x.siege);
+    return {ok:true,round:siege.turns,resolved:!city.siege||t.owner!==priorOwner,reportId:report?.id||null,summary:'Siege round '+siege.turns+' resolved.'};
+  } finally {AIRMAP=oldAirMap;immediateBattleStates.delete(s);}
+}
+
 function siegeTurn(s, t, city, besiegers, r) {
   if (!besiegers.length) return;
   const y = years(s, t.owner) / paceMult(s); // siege stores and walls count real campaign time, not World Pace

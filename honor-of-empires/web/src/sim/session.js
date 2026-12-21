@@ -5,7 +5,7 @@ import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems, advanceSelectedEngagement } from './systems.js';
+import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -196,6 +196,17 @@ export class Session {
     const result=this.commitImmediate(draft=>advanceSelectedEngagement(draft,this.playerId,key,expectedRound));
     if(result?.ok)this.updateIntelligence({force:true});
     return result;
+  }
+  advanceSiegeRound(tid,by,round) {
+    const ids=new Set(Object.values(this.state.armies||{}).filter(a=>a.territoryId===tid).map(a=>a.id));
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||o.territoryId===tid))
+      return {ok:false,reason:'Cancel or resolve queued changes to the siege participants first.'};
+    const res=this.commitImmediate(draft=>advanceSelectedSiege(draft,this.playerId,tid,by,round));
+    if(res?.ok)this.updateIntelligence({force:true});
+    return res;
+  }
+  orderSiegeAssault(tid,armyId,by,round) {
+    return this.commitImmediate(draft=>setSelectedSiegeAssault(draft,this.playerId,tid,armyId,by,round,this.pending));
   }
   async endTurn() {
     if (this.state.campaignRetired) { const r = { advanced: false, reason: 'Campaign has been retired.' }; this.emit('error', r); return r; }
