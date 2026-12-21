@@ -46,6 +46,8 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             "14|2||Acer rubrum var. drummondii|Variety|Synonym",
             '19|1||Acer rubrum f. "A"|Form|Synonym',
             "20|3|1|Acer rubrum subsp. novum|Subspecies|Synonym",
+            "21|1||Acer rubrum var. chain one|Variety|Synonym",
+            "22|21||Acer rubrum var. chain two|Variety|Synonym",
             "15|1||Invalid Acer name|Species|Invalid",
             "16|1||Misapplied Acer name|Species|Misapplied",
             "17|1||Illegitimate Acer name|Species|Illegitimate",
@@ -77,15 +79,15 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         scope_hash = hashlib.sha256(b"1\n2\n").hexdigest()
         report = self.build(
             expected_accepted_species=2,
-            expected_alias_pairs=5,
+            expected_alias_pairs=7,
             expected_scope_ids_sha256=scope_hash,
         )
         self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
         self.assertEqual(2, report["accepted_wcvp_species_mapped"])
         self.assertEqual(scope_hash, report["scope_ids_sha256"])
         self.assertEqual(["63","70","71","72","73","74","75","76","77","78","79","80","81"], report["scope_region_codes"])
-        self.assertEqual(5, report["unique_taxon_alias_pairs"])
-        self.assertEqual(5, report["new_alias_rows_added"])
+        self.assertEqual(7, report["unique_taxon_alias_pairs"])
+        self.assertEqual(7, report["new_alias_rows_added"])
         self.assertEqual(1, report["ambiguous_aliases_mapped_to_multiple_taxa"])
         self.assertEqual({"Illegitimate":1,"Invalid":1,"Misapplied":1}, report["excluded_status_counts_in_scope"])
         con = sqlite3.connect(self.out)
@@ -94,6 +96,8 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             ("acer_rubrum",'Acer rubrum f. "A"'),
             ("acer_rubrum","Acer rubrum subsp. novum"),
             ("acer_rubrum","Acer rubrum var drummondii"),
+            ("acer_rubrum","Acer rubrum var. chain one"),
+            ("acer_rubrum","Acer rubrum var. chain two"),
             ("acer_rubrum","Acer rubrum var. drummondii"),
             ("acer_saccharinum","Acer rubrum var. drummondii"),
         ], aliases)
@@ -144,7 +148,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         ])
         self._write_archive()
 
-        report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
+        report = self.build(expected_accepted_species=2, expected_alias_pairs=7)
         self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
         con = sqlite3.connect(self.out)
         for taxon_id in ("taraxacum_officinale", "quercus_alba", "quercus_rubra", "acer_saccharum"):
@@ -163,7 +167,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         self.distribution_rows.append("27|63|HAW|0|0|0")
         self._write_archive()
         scope_hash = hashlib.sha256(b"1\n2\n27\n").hexdigest()
-        report = self.build(expected_accepted_species=3, expected_alias_pairs=5, expected_scope_ids_sha256=scope_hash)
+        report = self.build(expected_accepted_species=3, expected_alias_pairs=7, expected_scope_ids_sha256=scope_hash)
         self.assertEqual(3, report["accepted_wcvp_species_in_scope"])
         self.assertIn("HAW", report["scope_special_area_codes"])
 

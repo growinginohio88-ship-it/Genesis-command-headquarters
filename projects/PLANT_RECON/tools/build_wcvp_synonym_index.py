@@ -149,6 +149,13 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
                 seen.add(cur)
                 info = accepted_info.get(cur)
                 if info is None:
+                    # WCVP sometimes points a synonym at another synonym.
+                    # Follow that accepted-name chain before giving up.
+                    next_id = accepted_targets.get(cur)
+                    if next_id and next_id != cur:
+                        path.append(cur)
+                        cur = next_id
+                        continue
                     break
                 rank, parent_id = info
                 if rank == "species":
