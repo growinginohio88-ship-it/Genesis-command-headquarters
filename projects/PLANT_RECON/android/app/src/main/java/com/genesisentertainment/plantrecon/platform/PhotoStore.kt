@@ -49,12 +49,15 @@ class PhotoStore(private val context: Context) {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
 
-        val rotation = try {
-            resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
+        val orientation = try {
+            resolver.openInputStream(uri)?.use {
+                val exif = ExifInterface(it)
+                exif.rotationDegrees to exif.isFlipped
+            } ?: (0 to false)
         } catch (_: Exception) {
-            0
+            0 to false
         }
-        val oriented = rotate(decoded, rotation)
+        val oriented = orient(decoded, orientation.first, orientation.second)
         if (oriented !== decoded) decoded.recycle()
         return oriented
     }
@@ -102,9 +105,18 @@ class PhotoStore(private val context: Context) {
     }
 
     companion object {
-        fun rotate(bmp: Bitmap, degrees: Int): Bitmap {
-            if (degrees % 360 == 0) return bmp
-            val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
+        fun rotate(bmp: Bitmap, degrees: Int): Bitmap = orient(bmp, degrees, flipped = false)
+
+        /**
+         * ExifInterface defines rotation as the transform after a horizontal flip, if one is needed.
+         * Apply the flip first, then the clockwise rotation, so mirrored phone images are oriented too.
+         */
+        private fun orient(bmp: Bitmap, degrees: Int, flipped: Boolean): Bitmap {
+            if (degrees % 360 == 0 && !flipped) return bmp
+            val matrix = Matrix().apply {
+                if (flipped) postScale(-1f, 1f)
+                if (degrees % 360 != 0) postRotate(degrees.toFloat())
+            }
             return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
         }
 
