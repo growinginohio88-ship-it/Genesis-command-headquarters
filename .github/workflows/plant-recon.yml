@@ -468,7 +468,11 @@ jobs:
           for line in labels:
               fields = line.split("\t")
               assert len(fields) == 3, line
-              taxon_id = fields[2].removeprefix("taxon:")
+              target = fields[2]
+              if target == "unsupported":
+                  continue
+              assert target.startswith("taxon:"), f"unknown label target: {target}"
+              taxon_id = target.removeprefix("taxon:")
               if con.execute("SELECT 1 FROM taxon WHERE taxon_id=?", (taxon_id,)).fetchone() is None:
                   missing.append(taxon_id)
           con.close()
