@@ -24,7 +24,8 @@ class ContentDbTest(unittest.TestCase):
     def setUpClass(cls):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "classes.csv")
-        open(p, "w").write(CLASSES)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(CLASSES)
         cls.path, cls.info = build_content_db.build(p, os.path.join(d, "out"))
         cls.con = sqlite3.connect(cls.path)
 
@@ -68,6 +69,16 @@ class ContentDbTest(unittest.TestCase):
         hits = self.q("SELECT DISTINCT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid=n.name_id WHERE name_fts MATCH ?", "name:destroy*")
         self.assertEqual([("amanita_bisporigera",)], hits)
         self.assertIn(("polytrichum_juniperinum",), self.q("SELECT taxon_id FROM taxon_category WHERE category='moss'"))
+
+    def test_existing_curated_taxa_receive_model_names_and_presence(self):
+        hits = self.q(
+            "SELECT DISTINCT n.taxon_id FROM taxon_name n JOIN name_fts f ON f.docid=n.name_id WHERE name_fts MATCH ?",
+            "name:eastern*",
+        )
+        self.assertEqual([("toxicodendron_radicans",)], hits)
+        self.assertIn(("NA", "recorded"), self.q(
+            "SELECT region_code, status FROM distribution WHERE taxon_id='toxicodendron_radicans'"
+        ))
 
     def test_foreign_keys_and_integrity(self):
         self.assertEqual([], self.q("PRAGMA foreign_key_check"))
