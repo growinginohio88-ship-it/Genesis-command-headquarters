@@ -170,7 +170,7 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json; r=json.load(open("bundle/eval_report.json"))
           print("## Plant Recon model", r["artifacts"]["species.tflite"])
-          for k in ("raw_accuracy_test","app_behaviour_test","thresholds","gate_thresholds","tflite_parity"):
+          for k in ("raw_accuracy_test","app_behaviour_test","thresholds","gate_thresholds","tflite_parity","production_eligibility"):
               print(f"### {k}\n```\n{json.dumps(r[k], indent=1)[:6000]}\n```")
           print("### dangerous_taxa_test\n```\n"+json.dumps(r["dangerous_taxa_test"], indent=1)[:8000]+"\n```")
           PY
