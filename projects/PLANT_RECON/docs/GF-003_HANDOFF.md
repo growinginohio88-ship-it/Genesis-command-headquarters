@@ -28,3 +28,21 @@ Load using `train_botanical_models.read_manifest(path, research_only=True)`; sta
 
 ## Rev 7 — controlling CEO scope correction, 2026-12-18
 Full North American roster is the minimum product target, not the 100-priority or smaller research roster. See [PR_NORTH_AMERICA_SCOPE_REV7.md](PR_NORTH_AMERICA_SCOPE_REV7.md). Prior limited tranches are historical research only and may not satisfy prototype/product acceptance. The full continental taxonomic inventory, rights-cleared imagery, coverage evidence, encyclopedia, scalable offline recognition and specialist safety validation are open. No current species roster has been validated for production; preserve uncertainty, frozen test and safety gates. Existing 100-species data and review work remain reusable, not a substitute for continental completion. No APK, merge or publication authorization inferred.
+
+
+## 2026-12-20 — application hardening continuation
+
+The following code-level hardening was added on this research branch without changing model weights, thresholds, dataset scope, safety-review status, or production acceptance criteria:
+
+- Gallery decoding now downsamples at the correct power-of-two boundary, applies EXIF rotation and mirroring, and frees temporary scaled bitmaps.
+- Photo reads/deletes are restricted to app-owned JPEGs directly under the private `filesDir/photos` directory; path traversal and unrelated file deletion are rejected.
+- Photo-session insertion cleans up failed/orphaned files and removes files trimmed from the five-photo session.
+- Scan execution snapshots the selected photos, prevents overlapping/empty scans, clears stale results on failure, and always releases the busy state.
+- Camera setup/capture errors are handled, late provider callbacks are ignored after disposal, and captured/rotated bitmaps are recycled.
+- Unsupported plant/fungus results now show a general no-safety-data and do-not-consume warning without inventing a species-specific profile.
+- The long bottom-tab label is shortened to “Browse”; tab order and screen positions are unchanged.
+- Added JVM regression tests for image sampling boundaries and unsupported-subject safety warnings.
+
+These are application reliability and safety-presentation improvements only. The PR-ENG-02 model remains a debug-only research comparison. Its latest combined-model holdout results remain below the 95% precision target, and the broader North American roster, independent specialist-reviewed evaluation, rights review, organism-gate targets, and physical-device acceptance remain open.
+
+No Android build, CI rerun, APK/AAB generation, merge, or publication was initiated. The Plant Recon workflow remains manual and requires the explicit `CEO-APPROVED` input; these changes do not grant or infer that approval.
