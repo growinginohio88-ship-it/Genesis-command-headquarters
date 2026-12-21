@@ -56,6 +56,7 @@ import com.genesisentertainment.botanical.encyclopedia.SearchHit
 import com.genesisentertainment.botanical.encyclopedia.SpeciesProfile
 import com.genesisentertainment.botanical.safety.HazardStatus
 import com.genesisentertainment.botanical.safety.ReviewStatus
+import com.genesisentertainment.botanical.recognition.ModelInfo
 import com.genesisentertainment.botanical.storage.JournalEntry
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.plantrecon.AppContainer
@@ -107,6 +108,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     var submitted by rememberSaveable { mutableStateOf(initialQuery) }
     val keyboard = LocalSoftwareKeyboardController.current
     val data = container.data
+    val modelInfo = container.recognizer.modelInfo
     val speciesCount by produceState<Int?>(null, data) {
         value = withContext(Dispatchers.IO) { data?.speciesCount() }
     }
@@ -170,7 +172,7 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             }
             val list = current?.hits
             if (current?.safetyClearance != true && list != null && list.isEmpty()) item { Text("No matching records in this database. Try fewer features or another name.") }
-            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h) { onOpen(h.taxonId.value) } }
+            items(list.orEmpty(), key = { it.taxonId.value }) { h -> HitRow(h, modelInfo) { onOpen(h.taxonId.value) } }
         }
         item { Row(Modifier.heightIn(min = 24.dp)) {} }
     }
@@ -195,7 +197,13 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
 }.joinToString(" · ")
 
 @Composable
-private fun HitRow(h: SearchHit, onClick: () -> Unit) {
+private fun HitRow(h: SearchHit, modelInfo: ModelInfo?, onClick: () -> Unit) {
+    val photoStatus = when {
+        !h.recognitionSupported -> "Browse only" to false
+        modelInfo?.researchOnly == true -> "Research comparison only" to true
+        modelInfo == null -> "Photo ID unavailable" to true
+        else -> "Photo ID supported" to false
+    }
     val safetyLabel = when (h.hazardStatus) {
         HazardStatus.DOCUMENTED_HAZARDS -> "Hazard"
         HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> "No hazard found in sources"
@@ -218,7 +226,7 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
                 HazardStatus.NO_HAZARD_FOUND_IN_REVIEWED_SOURCES -> StatusTag("No hazard found in sources")
                 HazardStatus.NOT_ASSESSED, null -> StatusTag("Safety not assessed")
             }
-            if (!h.recognitionSupported) StatusTag("Browse only")
+            StatusTag(photoStatus.first, warning = photoStatus.second)
         }
         HorizontalDivider(Modifier.padding(top = 10.dp))
     }
