@@ -78,8 +78,9 @@ try{
  assert.equal(second.turn,fixture.turn);assert.equal(second.round,after.round+1);
  await page.locator('[data-engage-close]:visible').click();
  await page.screenshot({path:'battle-lab-evidence/full-world/returned-to-campaign.png'});
- const replayState=await page.evaluate(()=>window.__ui.s.envelope());
- assert.equal(replayState.state.turn,fixture.turn);
+ const saved=await page.evaluate(async()=>{const {validateSaveEnvelope}=await import('/src/core/game_core_shell.js');const result=validateSaveEnvelope(JSON.parse(JSON.stringify(window.__ui.s.envelope())));return {valid:result.valid,reason:result.reason,turn:result.state?.turn};});
+ assert.equal(saved.valid,true,saved.reason);
+ assert.equal(saved.turn,fixture.turn);
  assert.deepEqual(errors,[]);
  console.log('Full-world campaign map callback, military panel, multi-army battle and return: PASS');
 }finally{await browser.close();server.kill();}
