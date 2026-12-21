@@ -1,5 +1,5 @@
 # Revalidate the current monorepo head for CEO APK delivery; no game-source changes.
-name: Honor of Empires — prototype test build
+name: Honor of Empires — canonical Beta
 
 # A real Capacitor 7 / Gradle build (replaces the earlier repack of the 1.0 bundle, whose compiled code was missing
 # AndroidX classes and crashed on launch). Produces:
@@ -8,7 +8,7 @@ name: Honor of Empires — prototype test build
 # then installs the test APK on an emulator and fails if the app does not stay open.
 on:
   push:
-    branches: ["main", "hoe/ui-prototype-integration-2026-12-20"]
+    branches: ["main"]
     paths:
       - "honor-of-empires/web/**"
       - "honor-of-empires/native/**"
@@ -53,23 +53,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Diagnose current Phase 102 artwork inventory
-        run: |
-          node --experimental-default-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          import { createHash } from 'node:crypto';
-          import { phase102Assets } from './honor-of-empires/web/src/ui/phase102_asset_index.js';
-          const prefix = 'honor-of-empires/web/src/assets/phase102/';
-          const sha = b => createHash('sha256').update(b).digest('hex');
-          let bytes = 0, manifest = '';
-          for (const p of [...phase102Assets].sort()) {
-            const b = readFileSync(prefix + p);
-            if (b.subarray(0,4).toString() !== 'RIFF' || b.subarray(8,12).toString() !== 'WEBP') throw new Error('Invalid WebP: ' + p);
-            bytes += b.length;
-            manifest += prefix + p + ' ' + sha(b) + '\\n';
-          }
-          console.log(JSON.stringify({count: phase102Assets.size, bytes, manifestSha256: sha(manifest)}, null, 2));
-          NODE
       - name: AVIF startup compatibility and alpha media regression
         run: node --experimental-default-type=module --test tests/media_compatibility.test.mjs tests/alpha_closeout_media.test.mjs tests/phase101_art.test.mjs
       - name: Historical event Chronicle regression
@@ -124,17 +107,8 @@ jobs:
           tree.write(p, encoding='utf-8', xml_declaration=True)
           PY
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('android/app/build.gradle')
-          s = p.read_text()
-          old = 'applicationId "com.honorofempires.game"'
-          if s.count(old) != 1:
-              raise SystemExit('Expected exactly one canonical applicationId')
-          p.write_text(s.replace(old, 'applicationId "com.honorofempires.game.prototype"'))
-          PY
           grep -E "applicationId|versionCode|versionName|minSdk|targetSdk" android/app/build.gradle
-          grep -Eq 'applicationId[[:space:]]+"com\.honorofempires\.game\.prototype"' android/app/build.gradle || { echo 'Prototype package ID missing'; exit 1; }
+          grep -Eq 'applicationId[[:space:]]+"com\.honorofempires\.game"' android/app/build.gradle || { echo 'Canonical package ID missing'; exit 1; }
           grep -Eq "targetSdk(Version)?[ =]+36" android/app/build.gradle android/variables.gradle || { echo "Target SDK 36 was not configured"; exit 1; }
           for f in android/app/src/main/assets/public/index.html android/app/src/main/assets/capacitor.config.json android/app/src/main/assets/capacitor.plugins.json; do test -f "$f" || { echo "missing $f"; exit 1; }; done
           cat android/app/src/main/assets/capacitor.plugins.json
@@ -189,7 +163,7 @@ jobs:
             unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" "assets/public/$f" | cmp - "honor-of-empires/web/$f"
           done
           unzip -p "HonorOfEmpires-${VERSION_NAME}-test.apk" assets/public/src/ui/build_info.js | grep -F "$GITHUB_SHA"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "HonorOfEmpires-${VERSION_NAME}-test.apk" | grep "package: name='com.honorofempires.game.prototype'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "HonorOfEmpires-${VERSION_NAME}-test.apk" | grep "package: name='com.honorofempires.game'"
           echo "Canonical campaign modules and source revision exactly match the APK" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Record reproducible build manifest
@@ -274,21 +248,21 @@ jobs:
             adb install -r HonorOfEmpires-1.1-beta-test.apk
             adb logcat -c
             (adb logcat -v threadtime > logcat.txt 2>&1 &)
-            adb shell monkey -p com.honorofempires.game.prototype -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during initial launch"; exit 1; }
-            adb shell pidof com.honorofempires.game.prototype >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
+            adb shell pidof com.honorofempires.game >/dev/null 2>&1 || { echo "Game process did not survive initial launch"; exit 1; }
             # WebView JavaScript console output is not guaranteed in logcat; inspect the real IndexedDB store.
-            adb shell run-as com.honorofempires.game.prototype sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files were not created in the app sandbox"; exit 1; }
             adb shell input keyevent 3
             sleep 2
-            adb shell am force-stop com.honorofempires.game.prototype
-            adb shell monkey -p com.honorofempires.game.prototype -c android.intent.category.LAUNCHER 1
+            adb shell am force-stop com.honorofempires.game
+            adb shell monkey -p com.honorofempires.game -c android.intent.category.LAUNCHER 1
             sleep 12
             adb get-state >/dev/null 2>&1 || { echo "Emulator disconnected during relaunch"; exit 1; }
-            adb shell pidof com.honorofempires.game.prototype || { echo "Game process did not survive relaunch"; exit 1; }
-            adb shell run-as com.honorofempires.game.prototype sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
-            if grep -Eq "ANR in com.honorofempires.game.prototype|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
+            adb shell pidof com.honorofempires.game || { echo "Game process did not survive relaunch"; exit 1; }
+            adb shell run-as com.honorofempires.game sh -c 'find app_webview/Default/IndexedDB -type f' | grep -q . || { echo "IndexedDB backing files did not survive force-stop and relaunch"; exit 1; }
+            if grep -Eq "ANR in com.honorofempires.game|Input dispatching timed out" logcat.txt; then echo "Game ANR detected"; exit 1; fi
             adb exec-out screencap -p > screen.png || true
             adb logcat -d -v threadtime > logcat-final.txt || true
       - if: always()
