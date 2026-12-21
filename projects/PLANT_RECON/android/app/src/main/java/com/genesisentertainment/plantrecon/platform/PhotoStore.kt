@@ -27,6 +27,18 @@ internal fun calculateInSampleSize(width: Int, height: Int, maxSide: Int): Int {
     return sample
 }
 
+/** Resolve only direct JPEG children of the app-owned photos directory. */
+internal fun resolveOwnedPhotoFile(filesDir: File, relative: String): File? {
+    if (!relative.startsWith("photos/")) return null
+    return try {
+        val root = File(filesDir, "photos").canonicalFile
+        val candidate = File(filesDir, relative).canonicalFile
+        if (candidate.parentFile == root && candidate.extension.equals("jpg", ignoreCase = true)) candidate else null
+    } catch (_: IOException) {
+        null
+    }
+}
+
 /**
  * App-owned photo handling. Every image is decoded and re-encoded as a new JPEG, which writes no
  * EXIF block, so GPS/camera metadata from gallery originals is never kept. Files stay in app-private
@@ -93,16 +105,7 @@ class PhotoStore(private val context: Context) {
     }
 
     /** Only app-owned JPEGs directly inside filesDir/photos may be read or deleted. */
-    private fun photoFile(relative: String): File? {
-        if (!relative.startsWith("photos/")) return null
-        return try {
-            val root = dir.canonicalFile
-            val candidate = File(context.filesDir, relative).canonicalFile
-            if (candidate.parentFile == root && candidate.extension.equals("jpg", ignoreCase = true)) candidate else null
-        } catch (_: IOException) {
-            null
-        }
-    }
+    private fun photoFile(relative: String): File? = resolveOwnedPhotoFile(context.filesDir, relative)
 
     companion object {
         fun rotate(bmp: Bitmap, degrees: Int): Bitmap = orient(bmp, degrees, flipped = false)
