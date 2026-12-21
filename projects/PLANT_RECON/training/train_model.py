@@ -284,7 +284,7 @@ def cell_of(lat, lon):
 
 
 def build_presence(manifest, classes, min_count=2):
-    """Per class: set of cells whose 3x3 neighbourhood holds >= min_count research-grade NA observations.
+    """Per class: set of cells whose 3x3 neighbourhood holds >= min_count licensed photo observations.
     min_count >= 2 means a single (possibly held-out) observation cannot create presence by itself."""
     path = os.path.join(manifest, "geo_counts.csv")
     if not os.path.exists(path):
