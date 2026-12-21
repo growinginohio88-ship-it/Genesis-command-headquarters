@@ -11,7 +11,9 @@ import com.genesisentertainment.botanical.taxonomy.Rank
 import com.genesisentertainment.botanical.taxonomy.Taxon
 import com.genesisentertainment.botanical.taxonomy.TaxonId
 import com.genesisentertainment.botanical.taxonomy.TaxonomyRepository
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
