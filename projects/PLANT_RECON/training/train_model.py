@@ -685,7 +685,10 @@ def main():
         timm.layers.set_fused_attn(False)
     except Exception:  # noqa: BLE001
         pass
-    sp_bb, gt_bb, _ = embed_shard.build_models()
+    sp_bb, gt_bb, export_backbones = embed_shard.build_models()
+    for key in ("species_backbone", "species_weights_sha256", "gate_backbone", "gate_weights_sha256"):
+        if export_backbones[key] != infos[0][key]:
+            raise RuntimeError(f"Export backbone differs from embedding backbone: {key}")
     for blk in getattr(sp_bb, "blocks", []):
         if hasattr(blk, "attn") and hasattr(blk.attn, "fused_attn"):
             blk.attn.fused_attn = False
