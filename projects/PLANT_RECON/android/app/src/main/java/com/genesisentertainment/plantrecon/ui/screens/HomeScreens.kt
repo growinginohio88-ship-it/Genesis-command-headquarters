@@ -91,7 +91,7 @@ fun HomeScreen(
         }
 
         SectionCard {
-            StatusTag("CLOSED BETA · TEST BUILD", warning = true)
+            StatusTag("CLOSED BETA", warning = true)
             Text("Know what’s growing.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             Text(
                 "Use a photo or search the field guide to learn about plants, fungi and lichens around you.",
