@@ -91,11 +91,16 @@ fun HomeScreen(
         }
 
         SectionCard {
-            StatusTag("EXPLORE THE NATURAL WORLD")
+            StatusTag("CLOSED BETA · TEST BUILD", warning = true)
             Text("Know what’s growing.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             Text(
                 "Use a photo or search the field guide to learn about plants, fungi and lichens around you.",
                 style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                "Please test offline browsing, search and photo intake. Photo comparisons are experimental, not confirmed identifications.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onIdentify, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text("Explore a photo", style = MaterialTheme.typography.titleMedium)
@@ -134,12 +139,7 @@ fun HomeScreen(
             }
         }
 
-        SectionCard("Closed beta · field-guide preview") {
-            StatusTag("CLOSED BETA", warning = true)
-            Text(
-                "Please test offline browsing, search and photo intake. Photo comparisons are experimental, not confirmed identifications.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        SectionCard("A careful field guide") {
             StatusTag(photoStatus, warning = photoWarning)
             Text(
                 when {
