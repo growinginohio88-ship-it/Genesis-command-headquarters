@@ -278,7 +278,7 @@ class EngineRecognizer private constructor(
                 reports, m.info, null, unused,
             )
         }
-        val location = bundle.context.latitude?.let { lat -> GeoPoint(lat, requireNotNull(bundle.context.longitude)) }
+        val location = bundle.context.latitude?.let { lat -> bundle.context.longitude?.let { lon -> GeoPoint(lat, lon) } }
         val start = clock()
         val sum = FloatArray(m.labelMap.size)
         val individual = ArrayList<RecognitionOutcome>()
