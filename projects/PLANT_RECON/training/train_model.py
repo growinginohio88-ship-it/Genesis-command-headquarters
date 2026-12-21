@@ -31,6 +31,7 @@ import torch.nn.functional as F
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import embed_shard  # noqa: E402
+import release_gate  # noqa: E402
 
 GATE_CLASSES = ["PLANT", "FUNGUS_OR_LICHEN", "NON_TARGET", "UNKNOWN"]
 
@@ -474,10 +475,13 @@ def main():
     ap.add_argument("--max-unknown-false-accept", type=float, default=0.10)
     ap.add_argument("--max-nonplant-false-accept", type=float, default=0.01)
     ap.add_argument("--parity-images", type=int, default=600)
+    ap.add_argument("--min-dangerous-test-images", type=int, default=3)
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--feat-dropout", type=float, default=0.1)
     ap.add_argument("--feat-noise", type=float, default=0.1)
     a = ap.parse_args()
+    if a.min_dangerous_test_images < 1:
+        ap.error("--min-dangerous-test-images must be at least 1")
     os.makedirs(a.out, exist_ok=True)
     torch.set_num_threads(os.cpu_count() or 4)
     report = collections.OrderedDict()
@@ -637,16 +641,35 @@ def main():
         top3 = P_d[:, :n].topk(3, 1).indices
         conf = collections.Counter(classes[int(i)]["name"] for i in t1.tolist() if int(i) != ci)
         kd = k_te[torch.from_numpy(rows)]; pk = p_te[torch.from_numpy(rows)]
-        danger.append({
+        entry = {
             "name": c["name"], "test_images": int(len(rows)),
             "top1": float((t1 == ci).float().mean()), "in_top3": float((top3 == ci).any(1).float().mean()),
             "app_identified_correct": int(((kd == 0) & (pk == ci)).sum()),
             "app_identified_wrong": int(((kd == 0) & (pk != ci)).sum()),
             "app_other": int((kd != 0).sum()), "confused_with": conf.most_common(4),
-        })
+        }
+        if geo_eps is not None and geo_eps < 1.0:
+            kd_loc = kg[torch.from_numpy(rows)]
+            pk_loc = pg[torch.from_numpy(rows)]
+            entry["app_identified_wrong_with_location"] = int(((kd_loc == 0) & (pk_loc != ci)).sum())
+        danger.append(entry)
     # how often a dangerous species' photo is confidently identified as a non-dangerous species
     report["dangerous_taxa_test"] = danger
+    test_metrics = {"without_location": app_test}
+    if "app_behaviour_test_with_location" in report:
+        test_metrics["with_location"] = report["app_behaviour_test_with_location"]
+    eligibility = release_gate.evaluate_release_gate(
+        validation_target_met=bool(th.get("targetMetOnValidation", False)),
+        test_metrics=test_metrics,
+        dangerous_taxa=danger,
+        target_precision=a.target_precision,
+        max_unsupported_false_accept=a.max_unknown_false_accept,
+        max_nonplant_false_accept=a.max_nonplant_false_accept,
+        min_dangerous_test_images=a.min_dangerous_test_images,
+    )
+    report["production_eligibility"] = eligibility
     print(json.dumps(danger, indent=1)[:6000], flush=True)
+    print("PRODUCTION ELIGIBILITY", json.dumps(eligibility, indent=1), flush=True)
 
     # ---- export
     import timm
@@ -786,9 +809,10 @@ def main():
             f.write(f"{c['class_index']}\t{c['name']}\ttaxon:{slug(c['name'], c['taxon_id'])}\n")
         f.write(f"{n}\tunsupported plant or fungus\tunsupported\n")
         f.write(f"{n + 1}\tnot a plant (animals)\tnonplant:animals and other non-plant subjects\n")
-    evidence = (f"Calibrated on held-out-observer validation split ({int(va.sum())} images) for species precision >= "
-                f"{a.target_precision}; test split {int(te.sum())} images: species precision {app_test['species_precision']:.3f}, "
-                f"coverage {app_test['species_coverage']:.3f}. See eval_report.json")
+    evidence = (f"Validation precision target met: {bool(th.get('targetMetOnValidation', False))}; "
+                f"validation split {int(va.sum())} images; held-out test split {int(te.sum())} images: "
+                f"species precision {app_test['species_precision']:.3f}, coverage {app_test['species_coverage']:.3f}. "
+                f"Production eligible: {eligibility['eligible']}. See eval_report.json")
     props = {
         "model.id": "plant-recon-na", "model.version": a.version, "model.file": "species.tflite",
         "model.sha256": sha256(sp_path), "labels.file": "labels.tsv", "labels.version": label_version,
@@ -798,6 +822,8 @@ def main():
         "license": "Genesis Entertainment model; DINOv2 ViT-S/14 backbone Apache-2.0; trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
         "provenance": f"iNaturalist Open Dataset research-grade North American observations; backbone sha256 {infos[0]['species_weights_sha256']}",
         "db.minSchemaVersion": 1, "synthetic": "false", "threshold.evidence": evidence,
+        "production.eligible": str(eligibility["eligible"]).lower(),
+        "production.reasons": " | ".join(eligibility["reasons"]) if eligibility["reasons"] else "All release gates passed",
         **{f"threshold.{k}": f"{v:.2f}" if isinstance(v, float) else v for k, v in th.items() if k != "targetMetOnValidation"},
         "gate.file": "gate.tflite", "gate.sha256": sha256(gt_path), "gate.width": embed_shard.SIZE,
         "gate.height": embed_shard.SIZE, "gate.scaling": "ZERO_TO_ONE", "gate.activation": "PROBABILITIES",
