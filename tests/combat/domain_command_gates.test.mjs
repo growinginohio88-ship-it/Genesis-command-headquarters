@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBattleLab,stepBattleLab} from '../../honor-of-empires/web/src/lab/battle_lab_model.js';
+import {airMissionEligibility,setAirMission} from '../../honor-of-empires/web/src/sim/warfare_24.js';
+import {galacticDoctrineEligibility,setGalacticDoctrine,GALACTIC_DOCTRINES} from '../../honor-of-empires/web/src/sim/galactic_war.js';
+import {advanceSelectedEngagement,advanceSelectedDomainRound} from '../../honor-of-empires/web/src/sim/systems.js';
+
+test('air missions use partial research, not era alone',()=>{
+ const l=createBattleLab({era:'industrial',domain:'air'}),s=l.state,p=l.playerId;
+ s.research[p].known=s.research[p].known.filter(t=>!['aviation','strategic_bombing','total_war'].includes(t));
+ const before=structuredClone(s);
+ assert.match(airMissionEligibility(s,p,'cas'),/Aviation/);
+ assert.equal(setAirMission(s,p,'cas').ok,false);
+ assert.deepEqual(s,before);
+ s.research[p].known.push('aviation');
+ assert.equal(airMissionEligibility(s,p,'cas'),true);
+ assert.equal(setAirMission(s,p,'cas').ok,true);
+ assert.match(airMissionEligibility(s,p,'bombing'),/Total War/);
+ assert.equal(setAirMission(s,p,'bombing').ok,false);
+ s.research[p].known.push('strategic_bombing');
+ assert.equal(airMissionEligibility(s,p,'bombing'),true);
+ assert.equal(setAirMission(s,p,'bombing').ok,true);
+ assert.equal(s.turn,before.turn);
+});
+test('orbital doctrine requires technology, living realm and sufficient influence; cost paid once',()=>{
+ const l=createBattleLab({era:'future',domain:'orbital'}),s=l.state,p=l.playerId;
+ const id=Object.keys(GALACTIC_DOCTRINES).find(id=>id!==s.civilizations[p].galacticDoctrine);
+ const cost=GALACTIC_DOCTRINES[id].cost;
+ s.research[p].known=s.research[p].known.filter(t=>t!=='orbital_mechanics');
+ assert.match(galacticDoctrineEligibility(s,p,id),/Orbital Mechanics/);
+ assert.equal(setGalacticDoctrine(s,p,id).ok,false);
+ s.research[p].known.push('orbital_mechanics');s.resources[p].influence=cost-1;
+ assert.match(galacticDoctrineEligibility(s,p,id),/Influence/);
+ assert.equal(setGalacticDoctrine(s,p,id).ok,false);
+ assert.equal(s.resources[p].influence,cost-1);
+ s.resources[p].influence=cost;
+ assert.equal(galacticDoctrineEligibility(s,p,id),true);
+ assert.equal(setGalacticDoctrine(s,p,id).ok,true);
+ assert.equal(s.resources[p].influence,0);
+ assert.equal(setGalacticDoctrine(s,p,id).ok,false);
+ assert.equal(s.resources[p].influence,0);
+});
+for(const domain of ['land','naval','trench','air','orbital'])test(domain+' defender can independently advance without becoming attacker',()=>{
+ const l=createBattleLab({era:domain==='orbital'?'future':'industrial',domain}),s=l.state;
+ if(domain==='air'||domain==='orbital')stepBattleLab(l);
+ const r=domain==='air'?s.airBattleReports.at(-1):domain==='orbital'?s.orbitalBattleReports.at(-1):s.activeEngagements[l.key];
+ const defender=r.defenderId;
+ s.playerCivilizationId=defender;
+ for(const civ of Object.values(s.civilizations))civ.isPlayer=civ.id===defender;
+ const turn=s.turn,calendar=structuredClone(s.calendar);
+ const next=domain==='air'||domain==='orbital'?advanceSelectedDomainRound(s,defender,domain,r):advanceSelectedEngagement(s,defender,l.key,0);
+ assert.equal(next.ok,true,next.reason);
+ assert.equal(s.turn,turn);assert.deepEqual(s.calendar,calendar);
+ assert.equal(s.playerCivilizationId,defender);
+});

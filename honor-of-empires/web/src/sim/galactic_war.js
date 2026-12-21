@@ -305,17 +305,22 @@ export function galacticOpCost(state, civId, opId) {
 }
 
 /** Set a Future Era nation's Galactic Military Doctrine. */
-export function setGalacticDoctrine(state, civId, doctrineId) {
-  const doc = GALACTIC_DOCTRINES[doctrineId];
-  if (!doc) return { ok: false, reason: 'Unknown doctrine.' };
-  const civ = state.civilizations?.[civId];
-  if (!civ?.alive || !hasTech(state,civId,'orbital_mechanics')) return { ok: false, reason: 'Requires an active civilization with Orbital Mechanics.' };
-  if (civ.galacticDoctrine === doctrineId) return { ok: false, reason: 'Already adopted.' };
-  const res = state.resources?.[civId];
-  if ((res?.influence || 0) < doc.cost) return { ok: false, reason: `Need ${doc.cost} Influence.` };
-  res.influence -= doc.cost;
-  civ.galacticDoctrine = doctrineId;
-  return { ok: true, summary: `Adopted ${doc.name}.` };
+export function galacticDoctrineEligibility(state,civId,doctrineId) {
+  const doc=GALACTIC_DOCTRINES[doctrineId];
+  if(!doc)return 'Unknown doctrine.';
+  const civ=state.civilizations?.[civId];
+  if(!civ?.alive||!hasTech(state,civId,'orbital_mechanics'))return 'Requires an active civilization with Orbital Mechanics.';
+  if(civ.galacticDoctrine===doctrineId)return 'Already adopted.';
+  if((state.resources?.[civId]?.influence||0)<doc.cost)return `Need ${doc.cost} Influence.`;
+  return true;
+}
+export function setGalacticDoctrine(state,civId,doctrineId) {
+  const allowed=galacticDoctrineEligibility(state,civId,doctrineId);
+  if(allowed!==true)return {ok:false,reason:allowed};
+  const doc=GALACTIC_DOCTRINES[doctrineId];
+  state.resources[civId].influence-=doc.cost;
+  state.civilizations[civId].galacticDoctrine=doctrineId;
+  return {ok:true,summary:`Adopted ${doc.name}.`};
 }
 
 /** Return true or the exact reason a Galactic Operation cannot currently execute. */

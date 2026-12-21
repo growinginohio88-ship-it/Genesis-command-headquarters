@@ -168,14 +168,19 @@ export const MARKET_PRICES = {
   helium3: 55,
 };
 
-export function setAirMission(state, civId, missionId) {
-  const civ = state.civilizations?.[civId];
-  if (!civ || !AIR_MISSIONS[missionId]) return { ok: false, reason: 'Invalid air mission' };
-  const known = state.research?.[civId]?.known || [];
-  if (!known.includes('aviation')) return { ok: false, reason: 'Requires technology: Aviation' };
-  if (missionId === 'bombing' && !known.includes('strategic_bombing') && !known.includes('total_war')) return { ok: false, reason: 'Requires Total War or Strategic Bombing' };
-  civ.airMission = missionId;
-  return { ok: true, missionId };
+export function airMissionEligibility(state,civId,missionId) {
+  const civ=state.civilizations?.[civId];
+  if(!civ||!AIR_MISSIONS[missionId])return 'Invalid air mission';
+  const known=state.research?.[civId]?.known||[];
+  if(!known.includes('aviation'))return 'Requires technology: Aviation';
+  if(missionId==='bombing'&&!known.includes('strategic_bombing')&&!known.includes('total_war'))return 'Requires Total War or Strategic Bombing';
+  return true;
+}
+export function setAirMission(state,civId,missionId) {
+  const allowed=airMissionEligibility(state,civId,missionId);
+  if(allowed!==true)return {ok:false,reason:allowed};
+  state.civilizations[civId].airMission=missionId;
+  return {ok:true,missionId};
 }
 
 export function availableLandDoctrines(state,civId) {

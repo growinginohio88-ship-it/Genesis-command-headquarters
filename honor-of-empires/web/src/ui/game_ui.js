@@ -30,8 +30,8 @@ import { VICTORY_RANKS, DEFEAT_RANKS, resolveCaptiveDisposition, countArmiesMen 
 import { PEACE_CLAUSES, peaceBudget, annexableTerritories, evaluatePeaceDeal, executePeaceDeal } from '../sim/peace.js';
 import { COVERT_OPS, covertOpCost, covertOpEligibility, spyBonus, spyNetwork, executeCovertOp } from '../sim/espionage.js';
 import { OP_STANCES } from '../data/sandbox_traits.js';
-import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
-import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, isDroneUnit, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
+import { GALACTIC_DOCTRINES, GALACTIC_OPS, orbitalPower, hasOrbitalSupremacy, hasActivePlanetaryShield, galacticOpCost, galacticOpEligibility, galacticDoctrineEligibility, setGalacticDoctrine, executeGalacticOp } from '../sim/galactic_war.js';
+import { AIR_MISSIONS, INDUSTRIAL_DOCTRINES, strategicPurchaseCost, isDroneUnit, airMissionEligibility, setAirMission, setIndustrialDoctrine, availableLandDoctrines } from '../sim/warfare_24.js';
 import { TECH_SYSTEM_UNLOCKS } from '../data/tech_unlocks.js';
 import { dispatchSfx } from './sfx.js';
 import { rankDisplay, personRankDisplay, officerRankTitle, commanderRankFromGp } from './rank_badges.js';
@@ -2738,9 +2738,13 @@ export class GameUI {
       const reportShare=(r.attackerPower+r.defenderPower)>0?100*r.attackerPower/(r.attackerPower+r.defenderPower):50;
       const airborne=domain==='air',commandName=airborne?'AIR COMMAND':'ORBITAL COMMAND';
       const reportSide=(id,name,power,lost,side)=>'<aside class="deck-report-side '+side+'"><div class="deck-report-flag">'+(st.civilizations[id]?flagSvg(st.civilizations[id],'lg'):'')+'</div><h3>'+name+'</h3><small>COMBAT POWER</small><b>'+Math.round(power||0).toLocaleString()+'</b><small>'+ (airborne?'AIRCRAFT LOST':'FLEET LOSS SHARE')+'</small><b class="deck-loss">'+lost+'</b>'+(airborne?'<div class="deck-domain-stat"><small>Mission flown</small><b>'+esc(AIR_MISSIONS[id===r.attackerId?r.attackerMission:r.defenderMission]?.name||'Not recorded')+'</b><small>Wings lost · '+esc((id===r.attackerId?r.attackerLostWings:r.defenderLostWings)??'—')+'</small><small>Drones lost · '+esc((id===r.attackerId?r.attackerUnmannedLost:r.defenderUnmannedLost)??'—')+'</small></div>':'<div class="deck-domain-stat"><small>Fleet exchange</small><b>'+esc(r.winnerId===id?'Orbital advantage':r.winnerId?'Opposing advantage':'Contested orbit')+'</b></div>')+'</aside>';
-      const doctrine=domain==='air'?AIR_MISSIONS:GALACTIC_DOCTRINES,known=st.research?.[pid]?.known||[],civ=st.civilizations[pid];
+      const doctrine=domain==='air'?AIR_MISSIONS:GALACTIC_DOCTRINES,civ=st.civilizations[pid];
       const current=domain==='air'?(civ?.airMission||'superiority'):civ?.galacticDoctrine;
-      const options=Object.entries(doctrine).map(([id,d])=>{const locked=domain==='air'?(!known.includes('aviation')||id==='bombing'&&!known.includes('strategic_bombing')&&!known.includes('total_war')):!known.includes('orbital_mechanics')||(st.resources?.[pid]?.influence||0)<(d.cost||0);return '<button class="act '+(id===current?'primary':'')+'" data-domain-order="'+esc(id)+'" '+(locked||id===current?'disabled':'')+'>'+esc(d.name)+(domain==='orbital'&&d.cost?' · '+d.cost+' Influence':'')+'</button>';}).join('');
+      const options=Object.entries(doctrine).map(([id,d])=>{
+        const allowed=(airborne?airMissionEligibility:galacticDoctrineEligibility)(st,pid,id);
+        const reason=allowed!==true?allowed:id===current?'Already selected.':null;
+        return '<button class="act '+(id===current?'primary':'')+'" data-domain-order="'+esc(id)+'" '+(reason?'disabled title="'+esc(reason)+'"':'')+'>'+esc(d.name)+(domain==='orbital'&&d.cost?' · '+d.cost+' Influence':'')+'</button>';
+      }).join('');
       const phaseName=id=>COMBAT_PHASE_LABELS[id]||BATTLE_PHASES[id]?.name||String(id||'Engagement').replaceAll('_',' ');
       const phaseText=airborne?'Sortie '+(r.round??1)+' complete':'Round '+(r.round??'—')+' · '+phaseName(r.phase);
       const phaseIds=airborne?(r.phases||[]):combatPhases('orbital');
