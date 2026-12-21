@@ -75,7 +75,7 @@ WGSRPD region mapping reference: https://raw.githubusercontent.com/tdwg/wgsrpd/m
 3. Separate versioned inventories for bryophytes, fungi/mushrooms and lichens.
 4. Explicit cultivated/garden/crop inclusion and synonym policy.
 5. A complete per-group/per-region denominator with every in-scope taxon represented by an accepted catalog entry or a documented unresolved record.
-6. Reconcile the four-record app database difference.
+6. Obtain qualified review for the four supplemental entries. Their count and names are reconciled, but their source/review/safety status is not yet complete.
 7. Verify every published profile fact and source; do not add unsupported safety or care assertions.
 8. Add a compact, offline WCVP synonym index without exceeding the <100 MB APK target; current app DB has only three curated aliases.
 9. Add source-backed reference imagery only after photo-rights review; current DB has zero reference-image rows.
