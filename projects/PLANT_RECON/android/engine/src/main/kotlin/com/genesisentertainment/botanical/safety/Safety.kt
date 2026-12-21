@@ -129,6 +129,18 @@ class SafetyAdvisor(private val taxonomy: TaxonomyRepository, private val safety
     }
 
     fun forOutcome(outcome: RecognitionOutcome): List<SafetyNotice> {
+        // An unsupported plant or fungus may still be hazardous. Give the user the same general
+        // no-consumption warning without inventing a species-specific safety profile.
+        if (outcome is RecognitionOutcome.Unsupported) {
+            return sort(listOf(
+                SafetyNotice(
+                    NoticeLevel.WARNING,
+                    NoticeKind.NO_SAFETY_DATA,
+                    "Plant Recon does not have reviewed safety information for this subject. Missing information does not mean it is safe.",
+                ),
+                doNotConsume(),
+            ))
+        }
         val (primary, others, uncertain) = when (outcome) {
             is RecognitionOutcome.Identified -> Triple(outcome.primary, outcome.alternatives, outcome.strength != com.genesisentertainment.botanical.recognition.MatchStrength.CLOSE_MATCH)
             is RecognitionOutcome.GroupLevel -> Triple(null, outcome.contributors, true)
