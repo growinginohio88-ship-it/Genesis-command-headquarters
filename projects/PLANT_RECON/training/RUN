@@ -1,5 +1,5 @@
 # Editing this file starts .github/workflows/plant-recon-model.yml (manifest -> embeddings -> training -> commit).
-# COMMIT=results keeps the model out of the app; COMMIT=all installs it in app assets.
+# COMMIT=results keeps the model out of the app; COMMIT=results installs it in app assets.
 # POOL_RUN_ID=<run id> reuses that run's scanned candidate pool instead of re-scanning iNaturalist metadata.
 # RESERVOIR = observations sampled per species before the CC0/CC-BY filter (~18% of photos qualify).
 VERSION=1.0.0
@@ -9,4 +9,4 @@ SHARDS=40
 EPOCHS=24
 RESERVOIR=1200
 COMMIT=all
-# rev: geo prior + augmented views + frozen-feature augmentation (r2: install geo prior)
+# rev: geo prior + augmented views + frozen-feature augmentation (r2: beta candidate; results only)
