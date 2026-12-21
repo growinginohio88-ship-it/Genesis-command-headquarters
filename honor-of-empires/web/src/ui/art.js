@@ -313,7 +313,7 @@ export function shipCardArt(unit) {
   const era = (unit?.era || '').toLowerCase();
   if (/void|orbital|plasma|star|grav|aether|antimatter|battlecruiser_f|solar/.test(id) || era === 'future') return `${A}ships/void_cruiser.webp`;
   if (/carrier|amphib|supercarrier/.test(id)) return `${A}ships/carrier.webp`;
-  if (/sub|u_boat|boomer|undersea/.test(id)) return `${A}ships/submarine.webp`;
+  if (/sub|u_boat|boomer|undersea/.test(id)) return `${A}cards/ships/nuclear_sub.webp`;
   if (/stealth|aegis|missile|modern|corvette|littoral|destroyer_m/.test(id) || era === 'modern') return `${A}ships/destroyer.webp`;
   if (/dreadnought|battleship|battlecruiser|cruiser|destroyer/.test(id)) return `${A}ships/dreadnought.webp`;
   if (/ironclad|monitor|steam|gunboat/.test(id) || era === 'industrial') return `${A}ships/ironclad.webp`;
@@ -357,7 +357,7 @@ export function unitCardArt(unit, civ, uniqueUnit) {
 
   // Future / orbital / strider / drone overrides
   if (/drone|ucav/.test(id)) return `${A}units/drone.webp`;
-  if (/drop|orbital_troop|orbital_drop/.test(id)) return `${A}units/drop_pod.webp`;
+  if (/drop|orbital_troop|orbital_drop/.test(id)) return `${A}cards/units/orbital_drop_support.webp`;
   if (/walker|strider|mech|titan/.test(id)) return `${A}units/siege_strider.webp`;
   if (/hover|grav/.test(id)) return `${A}units/grav_tank.webp`;
   if (unit.air && (era === 'future' || /starfighter|orbital|plasma|exo/.test(id))) return `${A}units/exo_fighter.webp`;
