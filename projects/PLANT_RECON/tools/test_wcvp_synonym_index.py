@@ -46,8 +46,8 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             "14|2||Acer rubrum var. drummondii|Variety|Synonym",
             '19|1||Acer rubrum f. "A"|Form|Synonym',
             "20|3|1|Acer rubrum subsp. novum|Subspecies|Synonym",
-            "21|1||Acer rubrum var. chain one|Variety|Synonym",
-            "22|21||Acer rubrum var. chain two|Variety|Synonym",
+            "41|1||Acer rubrum var. chain one|Variety|Synonym",
+            "42|41||Acer rubrum var. chain two|Variety|Synonym",
             "15|1||Invalid Acer name|Species|Invalid",
             "16|1||Misapplied Acer name|Species|Misapplied",
             "17|1||Illegitimate Acer name|Species|Illegitimate",
@@ -184,7 +184,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
             self.build(expected_accepted_species=3)
 
     def test_expected_alias_pair_count_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "alias pairs=5; expected 6"):
+        with self.assertRaisesRegex(ValueError, "alias pairs=7; expected 6"):
             self.build(expected_accepted_species=2, expected_alias_pairs=6)
 
     def test_missing_wcvp_provenance_fails_closed(self):
