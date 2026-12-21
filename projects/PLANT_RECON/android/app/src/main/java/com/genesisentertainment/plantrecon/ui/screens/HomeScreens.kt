@@ -134,7 +134,12 @@ fun HomeScreen(
             }
         }
 
-        SectionCard("A careful field guide") {
+        SectionCard("Closed beta · field-guide preview") {
+            StatusTag("CLOSED BETA", warning = true)
+            Text(
+                "Please test offline browsing, search and photo intake. Photo comparisons are experimental, not confirmed identifications.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             StatusTag(photoStatus, warning = photoWarning)
             Text(
                 when {
