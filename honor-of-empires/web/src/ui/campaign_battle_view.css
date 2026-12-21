@@ -252,3 +252,110 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-command-ic
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-unit-preview{overflow-y:auto;scrollbar-width:thin}
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-force-meta{gap:1px}
 }
+
+/* Greyford command deck. Retain alpha commands and drawer positions. */
+html body #game.imperial-prototype .modal .card.hoe-combat-deck {
+  --rim:#b29558; --paper:#fff1cb; --brass:#ffda80;
+  background:#0b1119; gap:2px; border-color:var(--rim);
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=naval]{--rim:#c7aa68;--paper:#fff3d5}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=trench]{--rim:#b5ae87;--paper:#fff5db}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=air]{--rim:#7796aa;--paper:#eef8ff}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=orbital]{--rim:#718eb8;--paper:#dbf3ff;--brass:#a1edff}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-header, html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer {
+  border:0; border-radius:0; border-image:none;
+  background:linear-gradient(#1a2330,#0a1019); padding:2px 4px;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-header {border-bottom:1px solid var(--rim)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title h2 {color:var(--paper);font-size:clamp(15px,2vw,24px)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-header .act {min-width:44px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-phase-rail {gap:0;background:#121b26}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-phase-rail .eng-phase-step {
+  background:none; border:0; border-radius:0; border-right:1px solid #98855a70;
+  border-bottom:2px solid transparent; color:#d2cebd;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-phase-rail .eng-phase-step.current{
+  border:0; border-bottom:2px solid var(--brass); color:var(--brass);
+  background:linear-gradient(transparent,#e3af4326);
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-phase-step b{font-size:clamp(10px,1.45vw,16px);color:inherit}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main{gap:2px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .deck-blue, html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .deck-red {
+  border:1px solid var(--rim);border-radius:1px;color:var(--paper);
+  background:radial-gradient(ellipse at top,#183865,#0c1624 78%);
+  text-align:center;overflow-y:auto;scrollbar-width:thin;overflow-x:hidden;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .deck-red{background:radial-gradient(ellipse at top,#59212a,#200f17 78%)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main aside>*{flex-shrink:0}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .deck-unit-preview{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-forcebar{background:#0a101b;border:1px solid #b89456;height:7px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-force-meta{justify-content:center;align-items:baseline}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-force-meta b{font:bold clamp(16px,2.25vw,28px)/1 Georgia,serif}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-loss{color:#ffd3ba;font-size:clamp(11px,1.42vw,18px)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-loss strong{color:var(--paper);font:bold 1.25em Georgia,serif}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side h3, html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side b{color:var(--paper)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side small{color:#d3dce7}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side{justify-content:safe center}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .campaign-bc06, html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .deck-report-field {
+  border:1px solid var(--rim);border-radius:0;padding:1px;gap:1px;
+  background:#0c131e;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-pressure {color:var(--paper);padding-inline:7%;font-size:clamp(12px,1.6vw,18px)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-tug {height:clamp(9px,2.7vh,18px);border:1px solid var(--rim);
+  background:linear-gradient(#9d3941,#641f2b);border-radius:3px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-tug i{position:relative;background:linear-gradient(#357bcc,#12386f);border-right:0}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-tug i:after{content:"";position:absolute;right:-4px;top:50%;width:8px;height:8px;transform:translateY(-50%) rotate(45deg);background:#ffdf87;box-shadow:0 0 4px #160c05}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=siege] .deck-tug{background:#301d15}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck[data-domain=siege] .deck-tug i{background:repeating-linear-gradient(90deg,#d1b47a 0 12px,#594732 12px 14px)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .ov-map[data-mode=regiments] .ov-formation:not(:focus):not(:hover) .field-measure {display:none}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .ov-map[data-mode=regiments] .ov-maneuver:not([data-kind=flank]):not([data-kind=withdraw]){opacity:.65}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .ov-orders-strip{line-height:1.15;gap:5px;background:#101927}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .ov-orders-strip>div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .campaign-bc06 .note[data-engage-formation], html body #game.imperial-prototype .modal .card.hoe-combat-deck [data-domain=siege] .note {
+  text-align:center;font:italic bold clamp(11px,1.55vw,18px)/1.2 Georgia,serif;
+  background:linear-gradient(90deg,transparent,#2e2921,transparent);color:var(--paper);margin:0;padding:2px 4px;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .report-scene{background:#111d30;justify-content:center}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .report-scene>svg{display:block}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act{
+  border:1px solid var(--rim)!important;border-radius:4px!important;
+  background:linear-gradient(#202b39,#0b111a)!important;
+  color:var(--paper)!important;box-shadow:inset 0 0 0 2px #080e14,inset 0 0 0 3px #b997502d;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act.primary:not(:disabled){
+  color:#241909!important;background:linear-gradient(#ffe9a2,#e3a943)!important;
+  border-color:#ffd67f!important;text-shadow:none!important;
+}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act.primary:not(:disabled) span{color:#241909!important;text-shadow:none}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act:active:not(:disabled){filter:brightness(1.25)}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act:focus-visible{outline:2px solid white;outline-offset:-4px}
+html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act:disabled{opacity:.57}
+@media(orientation:landscape) and (min-width:560px){
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main{grid-template-columns:clamp(106px,15.4vw,226px) minmax(0,1fr) clamp(106px,15.4vw,226px)}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title .yr{flex-shrink:0;white-space:nowrap}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-phase-rail .eng-phase-step{display:flex;align-items:center;justify-content:center;gap:6px;min-height:21px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .eng-side-head{justify-items:center;text-align:center}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .eng-side-head.deck-has-portrait{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .eng-side-head.deck-has-portrait>*{grid-column:1;max-width:100%}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .eng-side-head .deck-portrait{grid-row:3;width:clamp(45px,13vh,124px);height:clamp(45px,13vh,124px);object-position:50% 18%;border:1px solid var(--rim)}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side-head b{font:bold clamp(11px,1.5vw,19px)/1.1 Georgia,serif;max-width:100%}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side-head .deck-commander{font:bold clamp(10px,1.3vw,16px)/1.1 Georgia,serif}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .deck-roster-summary{font-size:10px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .eng-side .eng-condition{font-size:clamp(9px,1.16vw,14px);border-block:1px solid #dfc47d44;padding:2px 0}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act{font-size:clamp(11px,1.5vw,20px)!important;min-height:clamp(37px,8vh,72px)}
+}
+@media(orientation:landscape) and (max-height:440px){
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .eng-side{padding:3px;gap:2px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .deck-unit-preview{min-height:0}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side{gap:2px;padding:3px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side h3{font-size:14px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-report-side .deck-report-flag svg{max-height:32px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .campaign-bc06-top>span{font-size:9px}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title .yr{max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+}
+@media(orientation:portrait){
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .ov-map>svg{max-height:38vw;margin-block:auto}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .ov-map{justify-content:center}
+  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-main .report-scene>svg{max-height:45vw!important;margin-block:auto}
+}

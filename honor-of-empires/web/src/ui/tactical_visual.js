@@ -159,21 +159,39 @@ export function renderTacticalVisual(state,engagement,attackers,defenders,motion
 export function renderDomainReportVisual(report,domain,motion=true){
  if(!['air','orbital'].includes(domain))return '';
  const era=domain==='orbital'?'future':([report.attackerEra,report.defenderEra,report.eraId].filter(Boolean).map(canonEra).sort((a,b)=>ERA_ORDER.indexOf(b)-ERA_ORDER.indexOf(a))[0]||'modern');
- let content=terrain(domain)+backdrop(domain,era),a=domain==='orbital'?'orbital':(report.attackerUnmannedPower>0||report.attackerUnmannedLost>0)?'drone':'aircraft',d=domain==='orbital'?'orbital':(report.defenderUnmannedPower>0||report.defenderUnmannedLost>0)?'drone':'aircraft';
- const orbital=domain==='orbital',colors=['#85c4f5','#f69b8d'];
- // One representative marker per recorded side, not an invented squadron count.
- const marker=(type,x,y,dir,color)=>{
-  const art=assetFor(domain,era,orbital?'orbital':'air',type==='drone'?'drone':orbital?'escort':'fighter');
-  return '<g transform="translate('+x+' '+y+')"><g>'+(motion?'<animateTransform attributeName="transform" type="translate" values="0 0;'+dir*(orbital?42:76)+' '+(dir>0?-18:18)+';0 0" dur="4s" repeatCount="1"/>':'')+'<ellipse rx="35" ry="24" fill="#132333" fill-opacity=".5" stroke="'+color+'" stroke-dasharray="4 4"/><g transform="scale('+dir+' 1)"><svg x="-32" y="-32" width="64" height="64" viewBox="0 0 96 96" overflow="hidden"><image href="'+art+'" width="384" height="96"/></svg></g><path d="M-22 25H22" stroke="'+color+'" stroke-width="3"/></g></g>';
- };
- if(orbital)content+='<ellipse cx="320" cy="115" rx="235" ry="68" fill="none" stroke="#9caee8" stroke-width="1.5" stroke-dasharray="8 9" opacity=".65"/><ellipse cx="320" cy="115" rx="175" ry="50" fill="none" stroke="#758dbb" opacity=".5"/>';
- else content+='<g stroke="#bdd7ec" fill="none" opacity=".45"><path d="M90 135Q245 38 350 83M550 70Q395 175 290 130" stroke-dasharray="6 6"/><circle cx="320" cy="108" r="54" stroke-dasharray="4 8"/></g>';
- if(orbital)content+='<g fill="#b8caff" font-size="10" font-family="monospace" opacity=".85"><text x="320" y="43" text-anchor="middle">ORBITAL TRACK</text><path d="M320 48V61M313 54H327" stroke="#a9b9ff" fill="none"/><text x="320" y="197" text-anchor="middle">FLEET CONTACT PLOT</text></g>';
- else content+='<g fill="#d1e1eb" font-size="10" font-family="system-ui" opacity=".85"><text x="320" y="43" text-anchor="middle">'+(era==='industrial'?'FLIGHT PLOT':'AIRSPACE PLOT')+'</text><path d="M320 52V67M312 59H328" stroke="#c2d5e2" fill="none"/><text x="320" y="197" text-anchor="middle">RECORDED SORTIE</text></g>';
- if(report.attackerPower>0)content+=marker(a,175,95,1,colors[0]);
- if(report.defenderPower>0)content+=marker(d,465,125,-1,colors[1]);
- if(report.attackerPower>0&&report.defenderPower>0){content+=shot(210,95,430,125,orbital?'#83e8ff':'#edc17a',motion,0,!orbital);content+=shot(430,125,210,95,'#a6d2ef',motion,.6,!orbital);}
- const losses=orbital?[report.attackerLossShare,report.defenderLossShare]:[report.attackerLost,report.defenderLost];
- for(const [i,x] of [[0,175],[1,465]]){const n=Number(losses[i])||0;if(n<=0)continue;const label=orbital?Math.round(n*100)+'% fleet loss share':'−'+Math.round(n).toLocaleString()+' aircraft';const fx=orbital?'fx_orbital_hull_hit':'fx_aircraft_hit';content+='<g transform="translate('+x+' '+(i?125:95)+')">'+(motion?'<g opacity="0"><animate attributeName="opacity" values="0;0;1;0" dur="3.5s" fill="freeze"/><svg x="-28" y="-28" width="56" height="56" viewBox="0 0 128 128" overflow="hidden"><image href="./src/assets/combat/bc06/effects/'+fx+'.webp" width="384" height="256"/></svg></g>':'')+'<rect x="-63" y="32" width="126" height="20" rx="3" fill="#241e28" opacity=".9"/><text x="0" y="46" text-anchor="middle" fill="'+colors[i]+'" font-size="12" font-weight="bold">'+safe(label)+'</text></g>';}
- return wrap(content,domain);
+ const orbit=domain==='orbital';
+ const sides=['attacker','defender'];
+ const active=sides.map(side=>Number(report[side+'Power'])>0);
+ const losses=sides.map(side=>Number(report[side+(orbit?'LossShare':'Lost')])||0);
+ // Reports record aggregate combat power. Each silhouette represents one side, never a unit count.
+ let content=`<image href="${combatBackground(domain,era)}" width="640" height="210" preserveAspectRatio="xMidYMax slice"/>
+   <rect width="640" height="210" fill="#071729" opacity="${orbit?.06:.17}"/>`;
+ if(orbit) content+='<g fill="none" stroke="#91ceff" opacity=".42"><path d="M-20 181Q278 -72 659 83"/><path d="M-20 142Q390 274 665 22" stroke-dasharray="6 6"/></g>';
+ const both=active.every(Boolean);
+ for(const [i,side] of sides.entries()){
+  if(!active[i]) continue;
+  const unmanned=report[side+'UnmannedPower']>0||report[side+'UnmannedLost']>0;
+  const art=assetFor(domain,canonEra(report[side+'Era']||era),orbit?'orbital':'air',orbit?'escort':unmanned?'drone':'fighter');
+  const color=i?'#ff7564':'#63bdff';
+  const path=orbit?'M-60 22Q0 -12 45 -8T0 0':'M-72 12C-22 -28 69 -43 92 -12Q78 20 0 0';
+  const flight=motion?`<animateMotion path="${path}" dur="4s" fill="freeze"/>`:'';
+  const x=i?466:174,y=i?76:134;
+  const trail=orbit?'<path d="M-32 -7L-103 0 -32 7Z" fill="'+color+'" opacity=".54"/>':
+    '<path d="M-28 -9Q-89 -19 -198 52M-28 9Q-84 2 -192 75" stroke="#fff" stroke-width="3" opacity=".79" fill="none"/>';
+  const caption=orbit?(losses[i]<.005?'<1':Math.round(losses[i]*100))+'% fleet loss':'−'+Math.round(losses[i]).toLocaleString()+' aircraft';
+  content+=`<g class="battle-contact" transform="translate(${x} ${y})">
+    <g transform="scale(${i?-1:1} 1)"><g>${flight}<g transform="rotate(-11)">${trail}
+    <svg x="-52" y="-52" width="104" height="104" viewBox="0 0 96 96" overflow="hidden"><image href="${art}" width="384" height="96"/></svg>
+    <path d="M-19 30H19" stroke="${color}" stroke-width="4"/>
+    </g></g></g>
+    ${losses[i]>0?`<rect x="-68" y="40" width="136" height="24" rx="4" fill="#101722" opacity=".94"/>
+      <text x="0" y="57" fill="#fff3ce" text-anchor="middle" font-size="15" font-weight="bold">${safe(caption)}</text>`:''}
+    </g>`;
+  if(!both) continue;
+  const route=i?'M410 86Q310 154 212 126':'M224 115Q328 56 418 80';
+  const beam=i?'M427 91L210 134':'M212 118L438 68';
+  content+=`<path d="${orbit?beam:route}" pathLength="100" stroke="${orbit?color:'#fff3bf'}" stroke-width="${orbit?3:2}" stroke-linecap="round" stroke-dasharray="${orbit?'18 82':'4 21'}" fill="none" opacity=".88">
+    ${motion?`<animate attributeName="stroke-dashoffset" values="0;-100" begin="${i?.6:.12}s" dur="1.2s" repeatCount="3"/>`:''}</path>`;
+ }
+ return `<div class="hoe-tactical-visual report-scene" data-theater="${domain}"><svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${orbit?'Orbital fleet tracks':'Air interception paths'}. One marker per active side.">${content}</svg></div>`;
 }
