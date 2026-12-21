@@ -49,6 +49,12 @@ The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence
 - Imported photos are re-encoded into app-private storage without retaining original EXIF metadata.
 - Missing safety information means **not assessed**, never safe.
 
+## Real-photo path evidence
+
+Latest completed real-photo instrumentation run: 50 SHA-locked held-out photos through the installed debug research app in airplane mode on an API 34 emulator. Result: 4 correct supported-taxon results, 0 wrong accepted results, 46 abstentions; 12 non-plant photos and 28 unsupported-species photos were never accepted. The poor-quality sample was rejected. Mean processing time was 450.84 ms per photo. This is a small engineering test, not an accuracy claim; coverage is low and the model remains research-only.
+
+Latest integrated CI run 50721808825: build-and-test PASS, research-preview PASS, real-photo-path PASS; the emulator smoke run is still in progress. A newer run is queued for the latest rights-gate, journal-toggle and UI changes.
+
 ## Beta completion gates
 
 1. CI passes for database, Kotlin engine, app, and Android packaging.
