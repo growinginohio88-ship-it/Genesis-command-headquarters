@@ -53,7 +53,6 @@ if has "Clear search"; then tap "Clear search"; fi
 tap "What are you looking for?" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 expect "Poison hemlock" "exact name lookup returns poison hemlock"
-adb shell input keyevent KEYCODE_BACK; sleep 1
 tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; expect "Browse only" "unapproved catalog entry is not described as photo-recognition supported"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 expect "Browse the field guide" "back returns to encyclopedia"
