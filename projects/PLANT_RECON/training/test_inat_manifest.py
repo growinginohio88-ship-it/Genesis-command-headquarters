@@ -82,7 +82,7 @@ def main():
     names = [c["name"] for c in classes]
     assert names == ["Acer negundo", "Toxicodendron radicans"], names
     assert classes[1]["forced"] == "1" and "Toxicodendron radicans" in stats["forced_added"]
-    assert int(classes[0]["na_observations"]) == 80, classes[0]
+    assert int(classes[0]["eligible_licensed_observations"]) == 80, classes[0]
     assert int(classes[1]["na_observations"]) == 30, "subspecies must roll up to species"
     assert all(i["license"] in ("cc0", "cc-by") for i in images)
     assert not any(i["taxon_id"] == "700" for i in images), "CC-BY-NC photos must be excluded"
@@ -101,6 +101,7 @@ def main():
     geo = list(csv.DictReader(open(f"{out}/geo_counts.csv")))
     acer = {g["cell"]: int(g["observations"]) for g in geo if g["taxon_id"] == "601"}
     assert sum(acer.values()) == 80 and len(acer) == 1, acer  # London and needs_id excluded; one 2-degree cell
+    assert not any(g["taxon_id"] == "700" for g in geo), "NC-only observations must not enter the commercial geo prior"
     attr = list(csv.DictReader(open(f"{out}/attribution.csv")))
     assert len(attr) == len(images) and attr[0]["observer_login"].startswith("user")
     print(f"OK: {len(classes)} classes, {len(images)} images, splits by observer, licences enforced")
