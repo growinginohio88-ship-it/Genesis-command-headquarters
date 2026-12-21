@@ -22,16 +22,16 @@ The two-species-model ensemble improves coverage at a 90% calibration target: on
 ### Additional 5,000-class DINOv2 candidate
 
 The integrated GF-001 training pipeline adds a materially different candidate:
-- DINOv2-S species features with a 5,000-class target roster (subject to eligible-photo availability).
+- Official Meta DINOv2-S/14 species features with a 5,000-class target roster (subject to eligible-photo availability); the ambiguous timm mirror is not used.
 - A separate MobileNetV3-S organism gate.
 - An unsupported plant/fungus pool and a non-plant pool for open-set rejection.
 - Observer-separated train/validation/test splits.
-- Optional coarse, on-device location prior derived from public observation counts.
+- Optional coarse, on-device location prior derived only from research-grade observations with at least one CC0/CC-BY photo.
 - A LiteRT export and parity check.
 
 This is a third species-model candidate, not an automatic third ensemble member. Its label map differs from the 268-species models, so it must be evaluated as an alternative recognizer first. It may only be fused with the existing models after label alignment and fresh ensemble calibration prove a measurable improvement.
 
-The training workflow is configured for **results-only** output. It must not install candidate weights into the app's shipping assets unless the release gate passes.
+The training workflow now has a fail-closed commercial-rights gate. `LICENSE_REVIEWED=false` by default, and the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared. The next candidate run will use results-only output.
 
 ## Safety and privacy requirements
 
