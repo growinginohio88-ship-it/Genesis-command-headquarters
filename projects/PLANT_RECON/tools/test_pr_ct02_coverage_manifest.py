@@ -47,6 +47,43 @@ class CoverageManifestTests(unittest.TestCase):
             q = module.build_unresolved_queue(w,f,u)
             self.assertEqual(2,len(q))
 
+
+    def test_database_audit_reports_supplemental_entries_and_integrity(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            wcvp = d / "wcvp.csv"
+            db = d / "content.db"
+            write_csv(wcvp, ["taxon_name"], [{"taxon_name":"Acer saccharum Marshall"}])
+            import sqlite3
+            c = sqlite3.connect(db)
+            c.executescript("""
+                create table taxon(taxon_id text, scientific_name text, kingdom text, coverage text, review_status text, rank text);
+                create table taxon_category(taxon_id text, category text);
+                create table safety(taxon_id text, hazard_status text);
+                create table profile_text(section text, source_ids text);
+                create table reference_image(id integer);
+                create table source(id integer);
+                create table taxon_name(kind text);
+            """)
+            c.execute("insert into taxon values('a','Acer saccharum','plantae','encyclopedia_only','source_cited_unreviewed','species')")
+            c.execute("insert into taxon values('m','Polytrichum commune','plantae','encyclopedia_only','draft_unsourced','species')")
+            c.execute("insert into taxon_category values('m','moss')")
+            c.execute("insert into safety values('m','not_assessed')")
+            c.execute("insert into profile_text values('summary','source-1')")
+            c.execute("insert into profile_text values('summary','')")
+            c.execute("insert into taxon_name values('synonym')")
+            c.commit()
+            c.close()
+            a = module.audit_database(db, wcvp)
+            self.assertEqual(2, a["species_total"])
+            self.assertEqual(1, a["wcvp_exact_binomial_overlap"])
+            self.assertEqual("Polytrichum commune", a["supplemental_species_not_in_wcvp"][0]["scientific_name"])
+            self.assertEqual(1, a["taxon_name_rows_by_kind"]["synonym"])
+            self.assertEqual(1, a["profile_text_rows_without_source_ids"])
+            self.assertEqual(0, a["reference_image_rows"])
+            self.assertEqual("ok", a["integrity_check"])
+            self.assertEqual(0, a["foreign_key_violations"])
+
     def test_duplicate_wcvp_ids_fail_closed(self):
         with tempfile.TemporaryDirectory() as td:
             d=Path(td); w,f,u,s=d/"w.csv",d/"f.csv",d/"u.csv",d/"s.csv"
