@@ -827,7 +827,7 @@ def main():
         "labels.sha256": sha256(lab_path), "runtime": "litert", "input.width": embed_shard.SIZE,
         "input.height": embed_shard.SIZE, "input.scaling": "ZERO_TO_ONE", "input.cropFraction": "1.0",
         "output.activation": "PROBABILITIES", "quantization": quant,
-        "license": "Genesis Entertainment model; official Meta DINOv2 ViT-S/14 checkpoint Apache-2.0; trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
+        "license": "Genesis Entertainment model; official Meta DINOv2 ViT-S/14 checkpoint at 7764ea0f912e53c92e82eb78a2a1631e92725fc8 (Apache-2.0); trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
         "provenance": f"iNaturalist Open Dataset research-grade North American observations; backbone sha256 {infos[0]['species_weights_sha256']}",
         "db.minSchemaVersion": 1, "synthetic": "false", "threshold.evidence": evidence,
         "production.eligible": str(eligibility["eligible"]).lower(),
