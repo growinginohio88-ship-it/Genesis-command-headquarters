@@ -46,6 +46,17 @@ class RecognitionTest {
         assertTrue("quality still reported", report.quality.single().usable)
     }
 
+    @Test fun shippingModelWithoutExplicitRightsClearanceIsRejectedBeforeRuntimeCreation() {
+        val manifest = Fixtures.manifest().replace("production.license_reviewed=true", "production.license_reviewed=false")
+        val result = ModelLoader.load(
+            Fixtures.assets(manifest),
+            Fixtures.taxonomy,
+            Fixtures.db,
+            RuntimeFactory { _, _ -> error("runtime must not be created before rights clearance") },
+        )
+        assertEquals(UnavailableReason.LICENSE_NOT_CLEARED, unavailable(result))
+    }
+
     @Test fun integrityFailuresAreTypedAndNeverSubstituted() {
         val f = RuntimeFactory { _, _ -> error("runtime must not be created after an integrity failure") }
         assertEquals(UnavailableReason.MODEL_CHECKSUM_MISMATCH, unavailable(ModelLoader.load(Fixtures.assets(model = "tampered".toByteArray()), Fixtures.taxonomy, Fixtures.db, f)))
