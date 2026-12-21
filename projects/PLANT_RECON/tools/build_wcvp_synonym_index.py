@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build Plant Recon's offline WCVP accepted-synonym index from Kew WCVP v16."""
+"""Build Plant Recon's offline WCVP accepted-synonym index from Kew WCVP v16.
+
+Only Synonym and Orthographic names whose accepted target resolves to a species
+already in the North American catalog are indexed. Invalid, illegitimate and
+misapplied names are excluded. Accepted infraspecific targets roll up to species.
+"""
 from __future__ import annotations
 import argparse, csv, hashlib, io, json, shutil, sqlite3, tempfile, zipfile
 from collections import Counter, defaultdict
@@ -26,9 +31,13 @@ def open_wcvp_names(archive: Path):
     if len(matches) != 1:
         z.close()
         raise ValueError(f"Expected one wcvp_names.csv in WCVP archive, found {matches[:5]}")
+    # Kew does not quote pipe-delimited fields; embedded double quotes are literal name characters.
     text = io.TextIOWrapper(z.open(matches[0]), encoding="utf-8-sig", newline="")
     reader = csv.DictReader(text, delimiter="|", quoting=csv.QUOTE_NONE)
-    required = {"plant_name_id", "accepted_plant_name_id", "taxon_name", "taxon_rank", "taxon_status"}
+    required = {
+        "plant_name_id", "accepted_plant_name_id", "parent_plant_name_id",
+        "taxon_name", "taxon_rank", "taxon_status",
+    }
     missing = required - set(reader.fieldnames or [])
     if missing:
         text.close()
@@ -45,6 +54,7 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
         raise ValueError(f"WCVP archive SHA-256 mismatch: {archive_sha} != {expected_archive_sha256}")
     out.parent.mkdir(parents=True, exist_ok=True)
     properties_out.parent.mkdir(parents=True, exist_ok=True)
+
     with tempfile.TemporaryDirectory() as td:
         work_db = Path(td) / "plant_recon_content.db"
         shutil.copyfile(db, work_db)
@@ -54,30 +64,76 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             raise ValueError("The content database is missing the required WCVP source record.")
         con.execute(
             "UPDATE source SET title=?,publisher=?,url=?,license=?,usage=?,accessed=? WHERE source_id='wcvp'",
-            (WCVP_TITLE, "Royal Botanic Gardens, Kew", WCVP_DOI, WCVP_LICENSE,
-             "Accepted names, accepted synonyms and orthographic variants, families and North American distribution; attribution required.",
-             "2026-12-21"),
+            (
+                WCVP_TITLE, "Royal Botanic Gardens, Kew", WCVP_DOI, WCVP_LICENSE,
+                "Accepted names, accepted synonyms and orthographic variants, families and North American distribution; attribution required.",
+                "2026-12-21",
+            ),
         )
-        taxa = {name: tid for name, tid in con.execute("SELECT scientific_name,taxon_id FROM taxon WHERE rank='species'")}
+        taxa = {
+            name: tid
+            for name, tid in con.execute("SELECT scientific_name,taxon_id FROM taxon WHERE rank='species'")
+        }
+
+        # WCVP acceptance is encoded by plant_name_id == accepted_plant_name_id,
+        # not by taxon_status alone. Keep parent links so accepted subspecies and
+        # varieties can be rolled up to the accepted species for this app's catalog.
+        accepted_info = {}
+        species_to_taxon = {}
         z, text, reader = open_wcvp_names(archive)
-        accepted, total_rows = {}, 0
+        total_rows = 0
         try:
             for row in reader:
                 total_rows += 1
-                if row["plant_name_id"].strip() == row["accepted_plant_name_id"].strip() and row["taxon_rank"].strip().casefold() == "species":
+                plant_id = row["plant_name_id"].strip()
+                accepted_id = row["accepted_plant_name_id"].strip()
+                if not plant_id or plant_id != accepted_id:
+                    continue
+                rank = row["taxon_rank"].strip().casefold()
+                parent_id = row["parent_plant_name_id"].strip()
+                accepted_info[plant_id] = (rank, parent_id)
+                if rank == "species":
                     name = row["taxon_name"].strip()
                     if name in taxa:
-                        pid = row["plant_name_id"].strip()
-                        if not pid or pid in accepted:
-                            raise ValueError(f"Empty or duplicate accepted WCVP plant_name_id: {pid!r}")
-                        accepted[pid] = taxa[name]
+                        species_to_taxon[plant_id] = taxa[name]
         finally:
             text.close()
             z.close()
-        if expected_accepted_species is not None and len(accepted) != expected_accepted_species:
-            raise ValueError(f"WCVP accepted species mapped={len(accepted)}; expected {expected_accepted_species}")
-        if not accepted:
+
+        if expected_accepted_species is not None and len(species_to_taxon) != expected_accepted_species:
+            raise ValueError(
+                f"WCVP accepted species mapped={len(species_to_taxon)}; expected {expected_accepted_species}"
+            )
+        if not species_to_taxon:
             raise ValueError("No accepted WCVP species mapped to the Plant Recon catalog.")
+
+        species_cache = {}
+
+        def species_for(accepted_id: str):
+            cur = accepted_id
+            path = []
+            seen = set()
+            target = None
+            while cur:
+                if cur in species_cache:
+                    target = species_cache[cur]
+                    break
+                if cur in seen:
+                    break
+                seen.add(cur)
+                info = accepted_info.get(cur)
+                if info is None:
+                    break
+                rank, parent_id = info
+                if rank == "species":
+                    target = cur
+                    species_cache[cur] = cur
+                    break
+                path.append(cur)
+                cur = parent_id
+            for name_id in path:
+                species_cache[name_id] = target
+            return target
 
         counts, excluded, pairs = Counter(), Counter(), set()
         ambiguous = defaultdict(set)
@@ -87,8 +143,11 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
                 status = row["taxon_status"].strip()
                 plant_id = row["plant_name_id"].strip()
                 accepted_id = row["accepted_plant_name_id"].strip()
-                tid = accepted.get(accepted_id)
-                if not tid or plant_id == accepted_id:
+                if not accepted_id or plant_id == accepted_id:
+                    continue
+                species_id = species_for(accepted_id)
+                tid = species_to_taxon.get(species_id)
+                if not tid:
                     continue
                 key = status.casefold()
                 if key not in INCLUDED:
@@ -96,23 +155,30 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
                     continue
                 alias = row["taxon_name"].strip()
                 if not alias:
-                    raise ValueError(f"WCVP synonym {row['plant_name_id']} has an empty taxon_name")
+                    raise ValueError(f"WCVP synonym {plant_id} has an empty taxon_name")
                 counts[status] += 1
                 pairs.add((tid, alias))
                 ambiguous[alias.casefold()].add(tid)
         finally:
             text.close()
             z.close()
+
         if expected_alias_pairs is not None and len(pairs) != expected_alias_pairs:
             raise ValueError(f"WCVP accepted alias pairs={len(pairs)}; expected {expected_alias_pairs}")
 
-        existing = {(tid, name) for tid, name in con.execute("SELECT taxon_id,name FROM taxon_name WHERE kind='synonym'")}
+        existing = {
+            (tid, name)
+            for tid, name in con.execute("SELECT taxon_id,name FROM taxon_name WHERE kind='synonym'")
+        }
         next_id = con.execute("SELECT COALESCE(MAX(name_id),0)+1 FROM taxon_name").fetchone()[0]
         added = 0
         for tid, alias in sorted(pairs, key=lambda x: (x[0], x[1].casefold(), x[1])):
             if (tid, alias) in existing:
                 continue
-            con.execute("INSERT INTO taxon_name(name_id,taxon_id,name,kind) VALUES (?,?,?,'synonym')", (next_id, tid, alias))
+            con.execute(
+                "INSERT INTO taxon_name(name_id,taxon_id,name,kind) VALUES (?,?,?,'synonym')",
+                (next_id, tid, alias),
+            )
             con.execute("INSERT INTO name_fts(docid,name) VALUES (?,?)", (next_id, alias))
             next_id += 1
             added += 1
@@ -141,16 +207,24 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             encoding="utf-8", newline="\n",
         )
         report = {
-            "wcvp_version": "16 (2026-06-04)", "wcvp_doi": WCVP_DOI, "wcvp_archive_url": WCVP_URL,
-            "wcvp_archive_bytes": archive.stat().st_size, "wcvp_archive_sha256": archive_sha,
-            "wcvp_names_rows": total_rows, "accepted_wcvp_species_mapped": len(accepted),
+            "wcvp_version": "16 (2026-06-04)",
+            "wcvp_doi": WCVP_DOI,
+            "wcvp_archive_url": WCVP_URL,
+            "wcvp_archive_bytes": archive.stat().st_size,
+            "wcvp_archive_sha256": archive_sha,
+            "wcvp_names_rows": total_rows,
+            "accepted_wcvp_species_mapped": len(species_to_taxon),
             "accepted_synonym_source_rows": sum(counts.values()),
             "accepted_synonym_status_counts": dict(sorted(counts.items())),
-            "unique_taxon_alias_pairs": len(pairs), "new_alias_rows_added": added,
+            "unique_taxon_alias_pairs": len(pairs),
+            "new_alias_rows_added": added,
             "ambiguous_aliases_mapped_to_multiple_taxa": sum(len(v) > 1 for v in ambiguous.values()),
             "excluded_status_counts_in_scope": dict(sorted(excluded.items())),
-            "database_file_bytes": out.stat().st_size, "database_sha256": db_sha,
-            "data_version": version, "integrity_check": integrity, "foreign_key_violations": fk,
+            "database_file_bytes": out.stat().st_size,
+            "database_sha256": db_sha,
+            "data_version": version,
+            "integrity_check": integrity,
+            "foreign_key_violations": fk,
         }
         if report_out:
             report_out.parent.mkdir(parents=True, exist_ok=True)
@@ -169,5 +243,7 @@ if __name__ == "__main__":
     p.add_argument("--expected-alias-pairs", type=int)
     p.add_argument("--expected-archive-sha256")
     a = p.parse_args()
-    print(json.dumps(build(a.db, a.wcvp_zip, a.out, a.properties_out, a.report_out,
-                           a.expected_accepted_species, a.expected_alias_pairs, a.expected_archive_sha256), indent=2))
+    print(json.dumps(build(
+        a.db, a.wcvp_zip, a.out, a.properties_out, a.report_out,
+        a.expected_accepted_species, a.expected_alias_pairs, a.expected_archive_sha256,
+    ), indent=2))
