@@ -61,7 +61,7 @@ import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.BackTopBar
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
-import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.ScreenIntro
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +72,7 @@ import java.util.Date
 @Composable
 fun DoctorScreen(onBrowse: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenHeading("Plant Doctor")
+        ScreenIntro("Plant Doctor", "Reference help for plant problems.", helpText = "Plant Doctor does not diagnose plants in this build. Use the Encyclopedia for documented reference information. A profile is not a substitute for a plant specialist or a laboratory diagnosis.")
         SectionCard("Photo diagnosis") {
             StatusTag("Unavailable in this prototype", warning = true)
             Text("Plant Doctor will suggest possible causes of symptoms you observe, keeping what you see separate from what might cause it. No diagnosis model or validated rules are included in this build, so it gives no results.")
@@ -126,8 +126,14 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenHeading("Encyclopedia", Modifier.padding(top = 20.dp))
-            speciesCount?.let { Text("$it species records · Offline", style = MaterialTheme.typography.bodySmall) }
+            ScreenIntro(
+                title = "Browse the field guide",
+                subtitle = "Search plants, fungi and lichens by name or visible features.",
+                helpTitle = "About the field guide",
+                helpText = "This catalog is an offline reference. A catalog entry does not mean photo recognition is supported or that safety has been fully assessed. Check each profile’s review status and sources.",
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            speciesCount?.let { StatusTag("$it records · Offline") }
             if (catalogPreview) Text("Catalog preview: newly added names are not verified identification or safety profiles.", style = MaterialTheme.typography.bodySmall)
         }
         item {
@@ -222,7 +228,12 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
         BackTopBar(profile?.taxon?.displayName ?: "Species", onBack)
         val p = profile ?: return@Column Text("Loading...", Modifier.padding(20.dp))
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(p.taxon.scientificName, style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
+            ScreenIntro(
+                title = p.taxon.displayName,
+                subtitle = p.taxon.scientificName,
+                helpTitle = "Reading this profile",
+                helpText = "Check the source and review labels on this page. Missing information means it has not been assessed; it does not mean a plant is safe.",
+            )
             p.family?.let { Text("Family $it", style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusTag(if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED") "Photo ID supported" else "Browse only")
@@ -288,7 +299,15 @@ fun JournalScreen(container: AppContainer, onPremium: () -> Unit, onOpen: (Strin
         value = if (allowed) withContext(Dispatchers.IO) { container.journal.list() } else emptyList()
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { ScreenHeading("Journal", Modifier.padding(top = 20.dp)) }
+        item {
+            ScreenIntro(
+                title = "My Journal",
+                subtitle = "Keep a private record of what you explore.",
+                helpTitle = "About your Journal",
+                helpText = "Journal entries are saved on this device. A saved photo or candidate is a personal note, not a confirmed identification.",
+                modifier = Modifier.padding(top = 20.dp),
+            )
+        }
         if (!allowed) {
             item {
                 SectionCard {
