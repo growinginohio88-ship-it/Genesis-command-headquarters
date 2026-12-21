@@ -27,7 +27,7 @@ The 61,506 app species count is now reconciled by scope: 61,502 exact WCVP vascu
 Other current database facts:
 - All 61,506 species are labelled `encyclopedia_only`; recognition-ready species remain zero.
 - 61,499 species are `source_cited_unreviewed`; 7 are `draft_unsourced`.
-- There are only **3 synonym rows** in the app database: `Lycopersicon esculentum` → *Solanum lycopersicum*, `Parmelia caperata` → *Flavoparmelia caperata*, and `Rhus radicans` → *Toxicodendron radicans*.
+- There are only **3 synonym rows** in the app database: `Lycopersicon esculentum` → *Solanum lycopersicum*, `Parmelia caperata` → *Flavoparmelia caperata*, and `Rhus radicans` → *Toxicodendron radicans*. PR-CT-01 adds an offline UI regression test for the `Rhus radicans` lookup.
 - The WCVP export has 338,135 synonym rows. The existing builder's optional full-synonym mode adds about 66 MB raw, so it is disabled in the base app to protect the <100 MB download target. Full offline synonym coverage is therefore **not complete**; a compact separate alias index is still needed.
 - The database contains 61,511 profile-text rows; 7 have no source IDs. It has 14 source rows.
 - There are 13 safety rows (5 documented hazards and 8 explicitly not assessed); absence of a safety row must also be treated as not assessed.
