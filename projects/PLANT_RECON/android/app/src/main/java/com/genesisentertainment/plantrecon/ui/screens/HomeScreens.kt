@@ -85,7 +85,7 @@ fun HomeScreen(
             Column(Modifier.weight(1f)) {
                 Text("YOUR OFFLINE FIELD GUIDE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 ScreenHeading("Plant Recon")
-                Text("Plants · fungi · lichens", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("North American catalog · coverage in progress", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
         }
@@ -94,7 +94,7 @@ fun HomeScreen(
             StatusTag("CLOSED BETA", warning = true)
             Text("Know what’s growing.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             Text(
-                "Use a photo or search the field guide to learn about plants, fungi and lichens around you.",
+                "Search the offline catalog or add a photo. Coverage varies by group, and many records are still being reviewed.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
@@ -108,7 +108,7 @@ fun HomeScreen(
         }
 
         SectionCard("Search the field guide") {
-            Text("Look up a common name, scientific name or visible feature.")
+            Text("Look up a name or describe what you can see. Not every species has a complete profile.")
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
