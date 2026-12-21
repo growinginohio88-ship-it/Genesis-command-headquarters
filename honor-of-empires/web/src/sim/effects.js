@@ -318,6 +318,24 @@ export function territoryYield(state, tid) {
 
 /** Per-YEAR realm totals including army upkeep and trade. */
 const _yieldFrozen = new WeakMap();
+// Frozen snapshots cannot change owners or city/army membership. Build one
+// ownership index per snapshot rather than scanning the world for every nation.
+const _ownershipFrozen = new WeakMap();
+function ownershipOfFrozen(state){
+  if(!Object.isFrozen(state))return null;
+  let index=_ownershipFrozen.get(state);
+  if(index)return index;
+  index={land:new Map(),cities:new Map(),armies:new Map()};
+  const add=(map,id,item)=>{if(!id)return;if(!map.has(id))map.set(id,[]);map.get(id).push(item);};
+  for(const t of Object.values(state.territories||{}))add(index.land,t.owner,t);
+  for(const c of Object.values(state.cities||{}))add(index.cities,state.territories?.[c.territoryId]?.owner,c);
+  for(const a of Object.values(state.armies||{}))add(index.armies,a.owner,a);
+  _ownershipFrozen.set(state,index);
+  return index;
+}
+const ownedLand=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.land.get(id)||[]):Object.values(state.territories).filter(t=>t.owner===id);};
+const ownedCities=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.cities.get(id)||[]):Object.values(state.cities).filter(c=>state.territories[c.territoryId]?.owner===id);};
+const ownedArmies=(state,id)=>{const index=ownershipOfFrozen(state);return index?(index.armies.get(id)||[]):Object.values(state.armies).filter(a=>a.owner===id);};
 /** Per-YEAR realm totals; cached for frozen states (UI snapshots, the AI's planning view). */
 export function realmYield(state, civId) {
   if (!Object.isFrozen(state)) return computeRealmYield(state, civId);
@@ -327,8 +345,9 @@ export function realmYield(state, civId) {
 }
 function computeRealmYield(state, civId) {
   const tot = { food: 0, foodUse: 0, wood: 0, stone: 0, gold: 0, research: 0, influence: 0, manpower: 0, upkeepGold: 0, upkeepFood: 0, trade: 0, pop: 0, manpowerPop: 0 };
-  for (const t of Object.values(state.territories)) {
-    if (t.owner !== civId) continue;
+  let colonies=0;
+  for (const t of ownedLand(state,civId)) {
+    if(t.colony)colonies++;
     const y = territoryYield(state, t.id);
     for (const k of Object.keys(y)) if (k in tot) tot[k] += y[k];
     tot.pop += t.pop;
@@ -369,7 +388,6 @@ function computeRealmYield(state, civId) {
   tot.trade *= tariffEffects(_civ).goldMult; // R06b: tariffs scale the state's share of trade
   tot.gold += tot.trade;
   // colonial goods (Renaissance): every colony ships goods home
-  let colonies = 0; for (const t of Object.values(state.territories)) if (t.owner === civId && t.colony) colonies++;
   tot.colonial = colonies * COLONY.goodsPerColony * (1 + ((knows(state, civId, 'mercantilism') ? COLONY.mercantilismPct : 0) + (cm.colonialPct || 0)) / 100);
   tot.gold += tot.colonial;
   // off-world colonies (Future Era)
@@ -395,8 +413,8 @@ function computeRealmYield(state, civId) {
   tot.trade-=leakedTrade;tot.gold-=leakedGold;tot.corruptionLoss=leakedGold;
   tot.research*=1-integrity.research;tot.influence*=1-integrity.influence;
   const upkeepMult = 1 + (cm.upkeepPct || 0) / 100;
-  for (const a of Object.values(state.armies)) if (a.owner === civId) addUpkeep(tot, a.units, upkeepMult);
-  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
+  for (const a of ownedArmies(state,civId)) addUpkeep(tot, a.units, upkeepMult);
+  for (const c of ownedCities(state,civId)) addUpkeep(tot, c.garrison, upkeepMult * 0.6);
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn){addUpkeep(tot,col.units,upkeepMult);addUpkeep(tot,col.returnGround,upkeepMult);}
   if(_civ?.exile?.units)addUpkeep(tot,_civ.exile.units,upkeepMult);
   for(const e of state.space?.[civId]?.expeditions||[])addUpkeep(tot,{[e.unitId]:e.count},upkeepMult);
@@ -454,8 +472,7 @@ export function strategicIncome(state, civId) {
   const out = {}; const deposits = {};
   for (const r of STRATEGIC) { out[r.id] = 0; deposits[r.id] = 0; }
   const known = (r) => knows(state, civId, r.reveal);
-  for (const t of Object.values(state.territories)) {
-    if (t.owner !== civId) continue;
+  for (const t of ownedLand(state,civId)) {
     const city = state.cities[t.id];
     for (const id of depositsOf(terr(t.id))) {
       const r = STRATEGIC_BY_ID[id]; if (!known(r)) continue;
@@ -473,10 +490,10 @@ export function strategicIncome(state, civId) {
   for (const r of STRATEGIC) if (r.trickle && known(r)) out[r.id] += r.trickle; // local smiths, scrap and herds
   for (const c of state.space?.[civId]?.colonies ?? []) { const y = RES.space[c.body]; if (y && c.arriveTurn <= state.turn) for (const [k, v] of Object.entries(y)) out[k] += v * c.level; }
   const burn = {};
-  for (const a of Object.values(state.armies)) if (a.owner === civId) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
-  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
+  for (const a of ownedArmies(state,civId)) for (const [u, n] of Object.entries(a.units)) { const f = UNIT_BY_ID[u]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v * n; }
+  for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) { const f = BUILDING_BY_ID[b]?.fuel; if (f) for (const [k, v] of Object.entries(f)) burn[k] = (burn[k] || 0) + v; }
   // Powered equipment in garrison consumes a smaller standby fuel allowance.
-  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner===civId&&!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
+  for (const c of ownedCities(state,civId)) if (!c.ruins) for (const [u,n] of Object.entries(c.garrison||{})) for (const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{})) burn[k]=(burn[k]||0)+v*n*0.25;
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.units||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n;
   for(const e of state.space?.[civId]?.expeditions||[])for(const [k,v] of Object.entries(UNIT_BY_ID[e.unitId]?.fuel||{}))burn[k]=(burn[k]||0)+v*e.count;
   for(const col of state.space?.[civId]?.colonies||[])if(col.arriveTurn<=state.turn)for(const [u,n] of Object.entries(col.returnGround||{}))for(const [k,v] of Object.entries(UNIT_BY_ID[u]?.fuel||{}))burn[k]=(burn[k]||0)+v*n*0.25;
@@ -484,7 +501,7 @@ export function strategicIncome(state, civId) {
   const burnMult = Math.max(0.3, 1 + (civMods(state, civId).fuelPct || 0) / 100);
   for (const k of Object.keys(burn)) burn[k] *= burnMult;
   let extraCap = 0;
-  for (const c of Object.values(state.cities)) if (state.territories[c.territoryId]?.owner === civId && !c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
+  for (const c of ownedCities(state,civId)) if (!c.ruins) for (const b of c.buildings) extraCap += BUILDING_BY_ID[b]?.effects?.fuelCap || 0;
   const cap = Object.fromEntries(STRATEGIC.map(r => [r.id, RES.capBase + RES.capPerDeposit * deposits[r.id] + extraCap]));
   return { income: out, deposits, burn, cap, revealed: STRATEGIC.filter(known).map(r => r.id) };
 }
@@ -736,8 +753,12 @@ const BUILDINGS_REF = { BUILDINGS };
 export function requiresIndustrialProduction(unit) {
   return !!unit && (ERA_INDEX[unit.era]??-1)>=5 && Object.values(unit.fuel||{}).some(n=>n>0);
 }
+const _industryFrozen=new WeakMap();
 export function hasIndustrialProduction(state,civId) {
-  return Object.entries(state.cities||{}).some(([tid,c])=>!c.ruins&&!c.siege&&state.territories?.[tid]?.owner===civId&&c.buildings?.some(b=>b==='factory'||b==='nanoforge'));
+  if(!Object.isFrozen(state))return Object.entries(state.cities||{}).some(([tid,c])=>!c.ruins&&!c.siege&&state.territories?.[tid]?.owner===civId&&c.buildings?.some(b=>b==='factory'||b==='nanoforge'));
+  let map=_industryFrozen.get(state);if(!map){map=new Map();_industryFrozen.set(state,map);}
+  if(!map.has(civId))map.set(civId,ownedCities(state,civId).some(c=>!c.ruins&&!c.siege&&c.buildings?.some(b=>b==='factory'||b==='nanoforge')));
+  return map.get(civId);
 }
 export function industrialProductionReady(state,civId,unit,industry) {
   return !requiresIndustrialProduction(unit)||(industry??hasIndustrialProduction(state,civId));

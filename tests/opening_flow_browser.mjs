@@ -256,8 +256,14 @@ try{
     assert.match(await page.locator('#sheet-b').innerText(),/LAWS/);
     assert.match(await page.locator('#sheet-b').innerText(),/DECREES/);
     for (const sub of ['laws', 'decisions']) {
-      const categories = page.locator(`[data-policy-category="${sub}"]`);
-      await categories.selectOption({index:1});
+      // The approved category UI now uses buttons rather than a select dropdown.
+      const categories = page.locator(`#sheet-b [data-a="law-category"][data-kind="${sub}"]`);
+      assert.ok(await categories.count()>0,sub+' must show available category buttons');
+      const category=categories.nth((await categories.count())>1?1:0);
+      const key=await category.getAttribute('data-cat');
+      await category.click();
+      assert.equal(await page.evaluate(kind=>window.__ui.tab[kind+'Category'],sub),key);
+      assert.ok(await page.locator(`#sheet-b [data-a="law-category"][data-kind="${sub}"][data-cat="${key}"]`).evaluate(el=>el.classList.contains('primary')));
       assert.ok(await page.locator('#sheet-b [data-a="order"]').count() > 0);
     }
     await page.locator('#sheet-b [data-a="realm-sub"][data-sub="overview"]').click();

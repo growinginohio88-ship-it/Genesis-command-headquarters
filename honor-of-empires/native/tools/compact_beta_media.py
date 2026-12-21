@@ -24,6 +24,7 @@ REPORT=ROOT.parent/"compact-media-report.json"
 def total():
     return sum(p.stat().st_size for p in ROOT.rglob("*") if p.is_file())
 before=total()
+LAB=os.environ.get("HOE_BATTLE_LAB")=="1"
 music=ROOT/"src/ui/music.js"
 src=music.read_text(encoding="utf8")
 # prepare_www.mjs already stages the approved A08 playlist. Validate that exact
@@ -33,7 +34,7 @@ music_end=src.index("/** Historically compatible neighboring-era",music_start)
 selected=set(re.findall(r"\bT\('([a-z0-9_]+)',",src[music_start:music_end]))
 menu=re.search(r"export const MENU_TRACK = \{ file: '([a-z0-9_]+\.webm)'",src)
 actual={p.stem for p in AUDIO.glob("*.webm") if p.is_file() and p.stat().st_size>0}
-if len(selected)!=24 or actual!=selected or not menu or not (AUDIO.parent/menu.group(1)).is_file():
+if not LAB and (len(selected)!=24 or actual!=selected or not menu or not (AUDIO.parent/menu.group(1)).is_file()):
     raise ValueError("Staged music does not match the approved A08 playlist")
 # Preserve the full approved playlist, stereo and duration; only re-encode staged copies.
 def probe(p):
@@ -53,7 +54,10 @@ def compress_music(p):
         if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
     finally:
         tmp.unlink(missing_ok=True)
-for p in sorted(AUDIO.glob("*.webm"))+[AUDIO.parent/menu.group(1)]:compress_music(p)
+if not LAB:
+    for p in sorted(AUDIO.glob("*.webm"))+[AUDIO.parent/menu.group(1)]:compress_music(p)
+elif actual or (menu and (AUDIO.parent/menu.group(1)).exists()):
+    raise ValueError("Battle Lab campaign soundtrack was not isolated before compaction")
 after_music=total()
 # Only independent sprites; never rescale coordinate-addressed atlases or terrain maps.
 for folder in (ASSETS/"map_sprites/cultures",ASSETS/"map_sprites/towns"):
@@ -84,8 +88,27 @@ def compact_still(p,min_bytes=12000):
         tmp.unlink(missing_ok=True)
 # The Alpha 1.1 city-banner library adds over 100 MB of independent stills.
 # Use the same approved staged still profile, preserving pixel dimensions and filenames.
-for folder in ("cards","tech","events","portraits","buildings","wonders","combat","city_banners"):
+for folder in ("cards","tech","events","portraits","buildings","wonders","combat"):
     for p in sorted((ASSETS/folder).rglob("*.webp")):compact_still(p)
+# Display-sized copies of individually addressed city panoramas and cultural
+# banners. Preserve every image, its aspect ratio and runtime path; never resize atlases.
+# Full resolution originals remain in the repo. These are phone-sized headers.
+def compact_display_still(p, bounds, quality=66, avif_q=45):
+    with Image.open(p) as im:
+        if getattr(im,"n_frames",1)!=1:return
+        im=im.convert("RGBA") if "A" in im.getbands() else im.convert("RGB")
+        im.thumbnail(bounds,Image.Resampling.LANCZOS)
+        size=im.size
+        data=smallest(im,dict(quality=quality,method=6,alpha_quality=95),avif_q)
+    import io
+    with Image.open(io.BytesIO(data)) as check:
+        check.load()
+        if check.size!=size:raise ValueError("Display still geometry changed: "+str(p))
+    if len(data)<p.stat().st_size:p.write_bytes(data)
+for p in sorted((ASSETS/"city_banners").glob("*.webp")):
+    compact_display_still(p,(768,432))
+for p in sorted((ASSETS/"phase102/culture").glob("*.webp")):
+    compact_display_still(p,(768,432))
 # Great People portraits (1,700+ small RGB stills, most under 12 KB) were outside the
 # allowlist. Same AVIF/WebP smaller-wins profile as other stills; dimensions are verified.
 for p in sorted((ASSETS/"great_people").rglob("*.webp")):compact_still(p,min_bytes=4000)
@@ -96,8 +119,11 @@ for folder in ("flags","emblems"):
         tmp=p.with_name(p.stem+".compact.png")
         try:
             with Image.open(p) as im:
-                size=im.size
                 im=im.convert("RGBA")
+                # Each of these is a single national flag or emblem, displayed
+                # in small HUD badges, not a coordinate-addressed atlas.
+                im.thumbnail((256,256),Image.Resampling.LANCZOS)
+                size=im.size
                 im.quantize(colors=256,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE).save(tmp,"PNG",optimize=True)
             with Image.open(tmp) as check:
                 if check.size!=size:raise ValueError("PNG geometry changed: "+str(p))
@@ -196,7 +222,7 @@ if avif_paths:
     sample=min(avif_paths,key=lambda p:(p.stat().st_size,str(p)))
     guard.write_text(guard_text.replace(marker,"var probe = "+json.dumps("./"+sample.relative_to(ROOT).as_posix())+"; // HOE_AVIF_PROBE"),encoding="utf8")
 after=total()
-report={"profile":"25 offline tracks (staged Opus 32k when smaller), 320px independent map sprites, AVIF or WebP stills (smaller wins), H264 cinematics at most 640 px wide; masters retained","music_tracks":25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
+report={"profile":"display-sized city/culture banners (768px), individual flag/emblem images (256px), 320px independent map sprites, AVIF/WebP stills, 25 offline tracks for campaign only, H264 cinematics at most 640px wide; masters retained","music_tracks":0 if LAB else 25,"staged_bytes_before":before,"after_music":after_music,"after_sprites":after_sprites,"after_stills":after_stills,"staged_bytes_after":after,"saved_bytes":before-after}
 # Per-folder byte inventory makes any remaining packaging bottleneck measurable.
 report["staged_asset_bytes"]={p.name:sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) for p in sorted(ASSETS.iterdir()) if p.is_dir()}
 report["staged_avif_images"]=len(avif_paths)

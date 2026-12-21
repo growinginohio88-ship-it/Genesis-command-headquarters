@@ -660,9 +660,14 @@ export function eraBannerArt(eraId) {
   }
 }
 
-export function cityBannerArt(city, territory, eraId = null) {
+const CITY_BANNER_CULTURES = new Set(['andean','arctic','austronesian_pacific','circumpolar','coastal','desert','east_asian','european','first_nations','greco_roman','mesoamerican','middle_eastern','mountain','nordic','plains','slavic','south_asian','steppe','sub_saharan','woodland']);
+const CITY_BANNER_ERAS = new Set(['ancient','bronze','iron','medieval','renaissance','industrial','modern','future']);
+export function cityBannerArt(city, territory, eraId = null, culture = null) {
+  // The Alpha 1.1 panorama library contains all 8 x 20 x 2 combinations.
+  // Older callers without an art culture retain their established fallback.
+  const era = eraId === 'world_wars' ? 'industrial' : eraId;
+  if (CITY_BANNER_ERAS.has(era) && CITY_BANNER_CULTURES.has(culture)) return `${A}city_banners/${era}_${culture}_${territory?.coastal?'coastal':'inland'}.webp`;
   // A modern or space-age city must not show an ancient granary or timber harbor.
-  // Reuse the established era paintings until dedicated city panoramas are reviewed.
   if (eraId && ['medieval','renaissance','industrial','world_wars','modern','future'].includes(eraId)) return eraBannerArt(eraId);
   if (city?.buildings?.includes('harbor') || city?.buildings?.includes('shipyard') || territory?.coastal) {
     return `${A}buildings/harbor.webp`;
