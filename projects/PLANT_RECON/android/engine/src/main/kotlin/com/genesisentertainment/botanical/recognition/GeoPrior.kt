@@ -19,6 +19,11 @@ data class GeoPriorManifest(val file: String, val sha256: String, val cellDegree
         require(file.matches(Regex("[A-Za-z0-9_.-]+")))
         require(sha256.matches(Regex("[0-9a-f]{64}")))
         require(cellDegrees in 0.25..10.0)
+        val rows = 180.0 / cellDegrees
+        val cols = 360.0 / cellDegrees
+        require(kotlin.math.abs(rows - rows.toInt()) < 1e-6 && kotlin.math.abs(cols - cols.toInt()) < 1e-6) {
+            "cellDegrees must divide the latitude and longitude ranges exactly"
+        }
         require(epsilon in 0.0001f..1f)
     }
 
@@ -44,8 +49,11 @@ class GeoPrior private constructor(
     val classCount: Int get() = cells.size
 
     fun cellOf(p: GeoPoint): Int {
+        val rows = (180.0 / cellDegrees).toInt()
         val cols = (360.0 / cellDegrees).toInt()
-        return floor((p.latitude + 90.0) / cellDegrees).toInt() * cols + floor((p.longitude + 180.0) / cellDegrees).toInt()
+        val row = floor((p.latitude + 90.0) / cellDegrees).toInt().coerceIn(0, rows - 1)
+        val col = floor((p.longitude + 180.0) / cellDegrees).toInt().coerceIn(0, cols - 1)
+        return row * cols + col
     }
 
     fun isRecordedNear(classIndex: Int, p: GeoPoint): Boolean = cells[classIndex].binarySearch(cellOf(p)) >= 0
@@ -84,6 +92,7 @@ class GeoPrior private constructor(
                 val k = b.int
                 require(k in 0..maxCell) { "geo prior: bad cell count" }
                 IntArray(k) { b.short.toInt() and 0xFFFF }.also { arr ->
+                    require(arr.all { it in 0 until maxCell }) { "geo prior: cell id out of range" }
                     for (j in 1 until arr.size) require(arr[j] > arr[j - 1]) { "geo prior: cells must be sorted" }
                 }
             }
