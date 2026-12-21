@@ -11,9 +11,12 @@ def evaluate_release_gate(
     max_unsupported_false_accept: float = 0.10,
     max_nonplant_false_accept: float = 0.01,
     min_dangerous_test_images: int = 3,
+    license_reviewed: bool = False,
 ) -> dict:
     """Return an auditable eligibility result; research candidates may still be exported."""
     reasons: list[str] = []
+    if not license_reviewed:
+        reasons.append("Model, backbone, dataset and derived-metadata rights have not been explicitly cleared for commercial release.")
     if not validation_target_met:
         reasons.append("Validation calibration did not meet the target species precision.")
 
@@ -52,4 +55,5 @@ def evaluate_release_gate(
         "dangerous_taxa_wrong_answers": wrong_answers,
         "test_modes": sorted(test_metrics),
         "min_dangerous_test_images": min_dangerous_test_images,
+        "license_reviewed": license_reviewed,
     }
