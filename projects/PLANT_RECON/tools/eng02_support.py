@@ -168,7 +168,7 @@ def cmd_ensemble(a):
 
 def package(a, rep):
     """App folder: main files + support.tflite; thresholds for the combined scores at the main target."""
-    t = rep["targets"][f"{a.target:.2f}"]; w = t["chosen_weight"]
+    t = rep["targets"][str(a.target)]; w = t["chosen_weight"]
     if w == 0:
         raise SystemExit("calibration chose weight 0: the support model does not help; nothing packaged")
     out = a.package; out.mkdir(parents=True, exist_ok=False)
