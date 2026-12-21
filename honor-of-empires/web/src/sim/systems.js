@@ -1,4 +1,5 @@
 import { loseAirframes, loseGarrisonWings } from './air_attrition.js';
+import { domainSideHeld, domainConflict, latestDomainReport, sameDomainReport, holdDomainOperation, pruneDomainOperations } from './domain_battle_control.js';
 import { battleFormationSnapshot } from './battle_formation_snapshot.js';
 import { militaryProductionSpeed, airRoleProfile, navalCompositionModifier, airBaseReadiness, aircraftPerWing, navalRole } from './military_industry.js';
 import { advanceCorruption,corruptionEffects,corruptionScandal } from './corruption.js';
@@ -405,9 +406,18 @@ function applyFighterLossAtBase(s, civId, base, lossShare, r) {
   for (const fleetId of base.carrierFleetIds || []) lost += applyCarrierAirLoss(s.armies?.[fleetId], lossShare, UNIT_BY_ID, techId => knows(s, s.armies?.[fleetId]?.owner, techId));
   return {lost,unmanned,wings};
 }
+/** A held air operation is live only while both bases can still contest the same airspace. */
+function airPairEligible(s,report,map=AIRMAP){
+  const a=report.attackerId,b=report.defenderId;
+  if(!atWar(s,a,b)||!knows(s,a,'aviation')||!knows(s,b,'aviation'))return false;
+  const left=(map.get(a)||[]).filter(x=>x.id===report.territoryId&&x.fight>0);
+  const right=(map.get(b)||[]).filter(x=>x.id===report.opposingBaseId&&x.fight>0);
+  return left.some(x=>right.some(y=>Math.hypot(x.x-y.x,x.y-y.y)<=Math.max(x.radius||0,y.radius||0)));
+}
 /** Resolve fighter interception and dogfights between researched air wings each campaign turn. */
 function airCombatUpdates(s, r, selection = null) {
   s.airBattleReports ??= [];
+  if(!selection)pruneDomainOperations(s,'air',report=>airPairEligible(s,report));
   const civs = [...AIRMAP.keys()].sort();
   for (let i = 0; i < civs.length; i++) for (let j = i + 1; j < civs.length; j++) {
     const aCiv = civs[i], bCiv = civs[j];
@@ -434,13 +444,14 @@ function airCombatUpdates(s, r, selection = null) {
     const usedB = new Set();
     for (const aBase of aBases) {
       if(selection&&selection.territoryId!==aBase.id)continue;
-      const candidates = bBases.filter(base => (!selection||selection.opposingBaseId===base.id) && !usedB.has(base.id) &&
+      if(!selection&&domainSideHeld(s,'air',aCiv,aBase.id))continue;
+      const candidates = bBases.filter(base => (!selection||selection.opposingBaseId===base.id) && (selection||!domainSideHeld(s,'air',bCiv,base.id)) && !usedB.has(base.id) &&
         Math.hypot(base.x - aBase.x, base.y - aBase.y) <= Math.max(aBase.radius || 0, base.radius || 0));
       if (!candidates.length) continue;
       candidates.sort((x, y) => Math.hypot(x.x - aBase.x, x.y - aBase.y) - Math.hypot(y.x - aBase.x, y.y - aBase.y));
       const bBase = candidates[0];
       usedB.add(bBase.id);
-      const prior=s.airBattleReports.findLast(x=>x.attackerId===aCiv&&x.defenderId===bCiv&&x.territoryId===aBase.id&&x.opposingBaseId===bBase.id);
+      const prior=selection||s.airBattleReports.findLast(x=>x.attackerId===aCiv&&x.defenderId===bCiv&&x.territoryId===aBase.id&&x.opposingBaseId===bBase.id);
       // Suppress the matching automatic sortie for a pair already advanced manually this world turn.
       if(!selection&&prior?.manualRound&&prior.turn===s.turn)continue;
       const round=selection?((prior?.round||1)+1):(prior&&prior.turn===s.turn-1?(prior.round||1)+1:1);
@@ -479,10 +490,11 @@ export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
   const reports=domain==='air'?s.airBattleReports:s.orbitalBattleReports;
   const same=x=>x.attackerId===expectedReport.attackerId&&x.defenderId===expectedReport.defenderId&&
     (domain!=='air'||x.territoryId===expectedReport.territoryId&&x.opposingBaseId===expectedReport.opposingBaseId);
-  const prior=(reports||[]).findLast(same);
-  if(!prior||JSON.stringify(prior)!==JSON.stringify(expectedReport))
+  const prior=latestDomainReport(s,domain,expectedReport);
+  if(!sameDomainReport(prior,expectedReport))
     return {ok:false,reason:'A newer operation report exists. Reopen it before advancing.'};
   if(!atWar(s,prior.attackerId,prior.defenderId))return {ok:false,reason:'The nations are no longer at war.'};
+  if(domainConflict(s,domain,prior))return {ok:false,reason:'These forces are already under manual command in another operation.'};
   const oldAirMap=AIRMAP,r=rngOf(s);
   immediateBattleStates.add(s);
   try {
@@ -490,8 +502,9 @@ export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
     else resolveOrbitalEngagements(s,news(s),prior);
     const next=(domain==='air'?s.airBattleReports:s.orbitalBattleReports).findLast(same);
     if(!next||next===prior||!next.manualRound)return {ok:false,reason:'No eligible opposing forces remain in this operation.'};
+    holdDomainOperation(s,domain,next);
     saveRng(s,r);
-    return {ok:true,round:next.round,summary:(domain==='air'?'Air sortie ':'Orbital round ')+next.round+' resolved.'};
+    return {ok:true,round:next.round,report:structuredClone(next),summary:(domain==='air'?'Air sortie ':'Orbital round ')+next.round+' resolved.'};
   } finally {AIRMAP=oldAirMap;immediateBattleStates.delete(s);}
 }
 
@@ -499,7 +512,7 @@ function strategicBombing(s, r) {
   for (const [civId, list] of AIRMAP) {
     const civ = s.civilizations[civId]; if (!civ?.alive || effectiveAirMission(s,civId)!=='bombing') continue;
     for (const b of list) {
-      if (!b.bomb) continue;
+      if (!b.bomb||domainSideHeld(s,'air',civId,b.id)) continue;
       const inRange = (tid) => (b.bomberBands||[]).some(x=>Math.hypot(terr(tid).lx-b.x,terr(tid).ly-b.y)<=x.radius);
       let target = civ.bombTarget && s.territories[civ.bombTarget]?.owner && atWar(s, civId, s.territories[civ.bombTarget].owner) && inRange(civ.bombTarget) ? civ.bombTarget : null;
       if (!target) { let best = -1; for (const c of Object.values(s.cities)) { const t = s.territories[c.territoryId]; if (!t.owner || c.ruins || !atWar(s, civId, t.owner) || !inRange(c.territoryId)) continue; const v = c.level * 2 + (c.buildings.includes('factory') ? 5 : 0) + c.buildings.length; if (v > best) { best = v; target = c.territoryId; } } }

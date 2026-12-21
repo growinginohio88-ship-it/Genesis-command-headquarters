@@ -1,6 +1,7 @@
 import { campaignBattleView, renderCampaignBattle } from './campaign_battle_view.js';
 import { engagementWithdrawalOptions } from '../sim/systems.js';
 import { commandUrl } from '../lab/bc06_assets.js';
+import { visibleDomainReports, latestDomainReport, manualDomainOperation, sameDomainReport } from '../sim/domain_battle_control.js';
 import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
 import { orbitalPresence } from '../sim/systems.js';
 import { militaryBranch } from '../data/military_ranks.js';
@@ -2308,14 +2309,12 @@ export class GameUI {
     const unlocked=availableCombatCapabilities(st,pid);
     if(unlocked.length) h += '<details class="note"><summary>RESEARCHED WARFARE CAPABILITIES ('+unlocked.length+')</summary><p>'+unlocked.map(id=>esc(COMBAT_CAPABILITIES[id].label)).join(' · ')+'</p></details>';
     const armyOverview=h;h='';
-    const airReports=(st.airBattleReports||[]).filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse();
+    const airReports=visibleDomainReports(st,'air',pid);
     if(airReports.length) h += '<div class="sec">RECENT AIR OPERATIONS</div>'+airReports.map((r,idx)=>{
       const a=r.attackerId===pid, enemy=st.civilizations[a?r.defenderId:r.attackerId]?.displayName||'Rival';
       return `<div class="row"><div class="main"><b>✈ ${esc(placeName(st,r.territoryId))} · ${esc(enemy)}</b><span>Turn ${r.turn} · ${esc((a?r.attackerMission:r.defenderMission).replaceAll('_',' '))} · Strength ${a?r.attackerPower:r.defenderPower} vs ${a?r.defenderPower:r.attackerPower} · Aircraft lost ${a?r.attackerLost:r.defenderLost} (unmanned ${a?r.attackerUnmannedLost:r.defenderUnmannedLost})</span></div><button class="act" data-a="domain-report" data-domain="air" data-idx="${idx}">VIEW</button></div>`;
     }).join('');
-    const orbitalReports = (st.orbitalBattleReports || [])
-      .filter(report => report.attackerId === pid || report.defenderId === pid)
-      .slice(-5).reverse();
+    const orbitalReports=visibleDomainReports(st,'orbital',pid);
     if (orbitalReports.length) {
       h += `<div class="sec">RECENT ORBITAL ENGAGEMENTS</div>` + futureSceneHtml('orbital', this.prefs, reducedMotion()) + orbitalReports.map((report,idx) => {
         const ownAttacking = report.attackerId === pid;
@@ -2716,7 +2715,7 @@ export class GameUI {
       const domain=b.dataset.domain,pid=this.s.playerId;
       if(!['air','orbital'].includes(domain))return;
       const reports=(domain==='air'?st.airBattleReports:st.orbitalBattleReports)||[];
-      const r=reports.filter(r=>r.attackerId===pid||r.defenderId===pid).slice(-5).reverse()[Number(b.dataset.idx)];
+      const r=visibleDomainReports(st,domain,pid)[Number(b.dataset.idx)];
       if(!r)return;
       const motion=!this.prefs?.motion && !document.body.classList.contains('no-motion') && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       this.setPlay(0);
@@ -2736,16 +2735,35 @@ export class GameUI {
       const phaseText=airborne?'Sortie '+(r.round??1)+' complete':'Round '+(r.round??'—')+' · '+phaseName(r.phase);
       const phaseIds=airborne?(r.phases||[]):combatPhases('orbital');
       const phaseStrip='<div class="eng-phase-rail deck-sortie-phases" aria-label="Recorded combat phases">'+phaseIds.map((id,i)=>'<div class="eng-phase-step '+(airborne?'past':id===r.phase?'current':'')+'"><small>'+String(i+1).padStart(2,'0')+'</small><b>'+esc(phaseName(id))+'</b></div>').join('')+'</div>';
-      const sameOperation=x=>x.attackerId===r.attackerId&&x.defenderId===r.defenderId&&(!airborne||x.territoryId===r.territoryId&&x.opposingBaseId===r.opposingBaseId);
-      const latestOperation=reports.findLast(sameOperation);
-      const advanceControl=typeof this.s.advanceDomainRound==='function'&&latestOperation===r?
-        '<button class="act primary" data-report-advance>'+(airborne?'NEXT SORTIE':'ADVANCE ROUND')+'</button>':'';
+      const latestOperation=latestDomainReport(st,domain,r),held=manualDomainOperation(st,domain,r);
+      const isLatest=sameDomainReport(latestOperation,r);
+      const icon=id=>'<img class="deck-command-icon" src="'+commandUrl(id)+'" alt="" aria-hidden="true">';
+      const advanceControl=typeof this.s.advanceDomainRound==='function'&&isLatest?
+        '<button class="act primary" data-report-advance>'+icon('advance')+'<span>'+(airborne?'NEXT SORTIE':'ADVANCE ROUND')+'</span></button>':'';
+      const releaseControl=held&&isLatest&&typeof this.s.releaseDomainCommand==='function'?'<p class="note">Manual command: automatic combat for these forces is paused.</p><button class="act" data-report-release>RESUME AUTOMATIC COMBAT</button>':'';
       const theaterName=airborne?'AIRSPACE CONTEST':'ORBITAL SUPREMACY';
       const theaterLocation=airborne?[r.territoryId,r.opposingBaseId].filter(Boolean).map(id=>placeName(st,id)).join(' / '):'Orbital theater';
       const lostA=domain==='air'?String(r.attackerLost??0):Math.round((r.attackerLossShare||0)*100)+'%';
       const lostD=domain==='air'?String(r.defenderLost??0):Math.round((r.defenderLossShare||0)*100)+'%';
-      modal.innerHTML='<div class="card hoe-combat-deck deck-domain-report deck-sortie-command" data-era="'+esc(reportEra)+'" data-domain="'+domain+'"><header class="deck-header"><div class="deck-title"><h2>'+commandName+'</h2><div class="yr">Campaign turn '+esc(r.turn)+' · '+esc(phaseText)+'</div></div><button class="act sm" data-report-close>CLOSE</button></header>'+phaseStrip+'<main class="deck-main">'+reportSide(r.attackerId,names[0],r.attackerPower,lostA,'deck-blue')+'<section class="deck-report-field"><div class="deck-theater-heading"><b>'+theaterName+'</b><small>'+esc(theaterLocation)+'</small></div><div class="deck-pressure"><span>'+Math.round(reportShare)+'%</span><div class="deck-tug"><i style="width:'+reportShare+'%"></i></div><span>'+Math.round(100-reportShare)+'%</span></div>'+renderDomainReportVisual(r,domain,motion)+'</section>'+reportSide(r.defenderId,names[1],r.defenderPower,lostD,'deck-red')+'</main><footer class="deck-footer"><button class="act" data-report-replay '+(!motion?'disabled':'')+'>REPLAY</button><button class="act" data-report-orders>'+(domain==='air'?'AIR MISSIONS':'FLEET DOCTRINE')+'</button>'+advanceControl+'<button class="act" data-report-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>NEXT TURN ORDERS</b><button class="act" data-report-orders>CLOSE</button></header><div class="deck-drawer-body"><p class="note">'+esc(airborne?'Choose the mission for future sorties.':'Choose fleet doctrine for future orbital operations.')+' '+esc(loss)+'</p><p class="note">'+esc(airborne?'Aircraft return to base after a sortie.':r.nextPhase?'Next phase: '+phaseName(r.nextPhase):'Awaiting the next fleet exchange.')+'</p><div class="acts">'+options+'</div></div></section></div>';
+      modal.innerHTML='<div class="card hoe-combat-deck deck-domain-report deck-sortie-command" data-era="'+esc(reportEra)+'" data-domain="'+domain+'"><header class="deck-header"><div class="deck-title"><h2>'+commandName+'</h2><div class="yr">Campaign turn '+esc(r.turn)+' · '+esc(phaseText)+'</div></div><button class="act sm" data-report-close>CLOSE</button></header>'+phaseStrip+'<main class="deck-main">'+reportSide(r.attackerId,names[0],r.attackerPower,lostA,'deck-blue')+'<section class="deck-report-field"><div class="deck-theater-heading"><b>'+theaterName+'</b><small>'+esc(theaterLocation)+'</small></div><div class="deck-pressure"><span>'+Math.round(reportShare)+'%</span><div class="deck-tug"><i style="width:'+reportShare+'%"></i></div><span>'+Math.round(100-reportShare)+'%</span></div>'+renderDomainReportVisual(r,domain,motion)+'</section>'+reportSide(r.defenderId,names[1],r.defenderPower,lostD,'deck-red')+'</main><footer class="deck-footer"><button class="act" data-report-replay '+(!motion?'disabled':'')+'>REPLAY</button><button class="act" data-report-orders>'+(domain==='air'?'AIR MISSIONS':'FLEET DOCTRINE')+'</button>'+advanceControl+'<button class="act" data-report-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>NEXT ROUND ORDERS</b><button class="act" data-report-orders>CLOSE</button></header><div class="deck-drawer-body"><p class="note">'+esc(airborne?'Choose the mission for future sorties.':'Choose fleet doctrine for future orbital operations.')+' '+esc(loss)+'</p><p class="note">'+esc(airborne?'Aircraft return to base after a sortie.':r.nextPhase?'Next phase: '+phaseName(r.nextPhase):'Awaiting the next fleet exchange.')+'</p>'+releaseControl+'<div class="acts">'+options+'</div></div></section></div>';
+      const reopenReport=report=>{
+        const list=visibleDomainReports(this.st,domain,pid);
+        const idx=list.findIndex(x=>sameDomainReport(x,report));
+        if(idx<0)return;
+        const latest=document.createElement('button');
+        latest.dataset.a='domain-report';latest.dataset.domain=domain;latest.dataset.idx=String(idx);
+        this.onSheetClick({target:latest});
+      };
       modal.addEventListener('click',event=>{
+        const release=event.target.closest('[data-report-release]');
+        if(release){
+          if(release.disabled||!modal.isConnected)return;
+          release.disabled=true;
+          const result=this.s.releaseDomainCommand(domain,r);
+          this.toast(result.summary||result.reason,!result.ok);
+          if(result.ok){modal.remove();this.refresh();reopenReport(r);}else release.disabled=false;
+          return;
+        }
         const advanceButton=event.target.closest('[data-report-advance]');
         if(advanceButton){
           if(advanceButton.disabled||!modal.isConnected)return;
@@ -2754,13 +2772,11 @@ export class GameUI {
           this.toast(result.summary||result.reason,!result.ok);
           if(result.ok){
             modal.remove();this.refresh();
-            const latest=document.createElement('button');
-            latest.dataset.a='domain-report';latest.dataset.domain=domain;latest.dataset.idx='0';
-            this.onSheetClick({target:latest});
+            reopenReport(result.report);
           }else advanceButton.disabled=false;
           return;
         }
-        const orders=event.target.closest('[data-report-orders]'),choice=event.target.closest('[data-domain-order]');if(orders){const drawer=modal.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;return;}if(choice&&!choice.disabled){const id=choice.dataset.domainOrder,res=this.s.commitImmediate(draft=>(domain==='air'?setAirMission:setGalacticDoctrine)(draft,pid,id));this.toast(res?.ok?(res.summary||'Mission set for future operations.'):res?.reason||'Order not accepted',!res?.ok);if(res?.ok){modal.remove();this.refresh();this.onSheetClick({target:b});}return;}if(event.target.closest('[data-report-close]'))modal.remove();if(event.target.closest('[data-report-replay]')&&motion){const field=modal.querySelector('.deck-report-field');const old=field.querySelector('.hoe-tactical-visual');if(old)old.outerHTML=renderDomainReportVisual(r,domain,true);this.playCue('battle',reportEra,{...r,domain});}});
+        const orders=event.target.closest('[data-report-orders]'),choice=event.target.closest('[data-domain-order]');if(orders){const drawer=modal.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;return;}if(choice&&!choice.disabled){const id=choice.dataset.domainOrder,res=this.s.commitImmediate(draft=>(domain==='air'?setAirMission:setGalacticDoctrine)(draft,pid,id));this.toast(res?.ok?(res.summary||'Mission set for future operations.'):res?.reason||'Order not accepted',!res?.ok);if(res?.ok){modal.remove();this.refresh();reopenReport(r);}return;}if(event.target.closest('[data-report-close]'))modal.remove();if(event.target.closest('[data-report-replay]')&&motion){const field=modal.querySelector('.deck-report-field');const old=field.querySelector('.hoe-tactical-visual');if(old)old.outerHTML=renderDomainReportVisual(r,domain,true);this.playCue('battle',reportEra,{...r,domain});}});
       this.root.append(modal);
 
       return;

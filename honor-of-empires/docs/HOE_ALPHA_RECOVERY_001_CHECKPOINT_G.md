@@ -1,0 +1,8 @@
+# HOE-ALPHA-RECOVERY-001 — checkpoint G
+Base a5a2bffe8386f1d6de56dacb95b9c6bb573b4e54.
+
+Source test-only workflow run 50842248503 passed on the pre-G source: 22 independent combat tests and 68 existing battle/campaign/save tests, plus real Node 22 module syntax checks. No APK workflow was triggered.
+
+Air and orbital manual command ownership now persists independently of the bounded report history. The existing automatic resolver skips held bases/fleets and overlapping pairs until the player explicitly resumes automatic combat, peace ends the war, or the forces no longer qualify. Manual rounds keep their counter after report eviction. The report UI lists held operations ahead of recent history, reopens the correct operation, and exposes a resume action. Held air bases also do not start automatic strategic bombing. Existing world-driven discovery and first contact are retained; no new map targeting system is introduced. Air support in ground battles and other campaign effects remain governed by existing mechanics. Manual scope follows existing base-pair/nation-pair semantics, not individual aircraft or a new spatial orbital theater.
+
+Design choice: a player claims manual control by advancing the operation, and must explicitly resume automatic resolution when finished. This is a provisional interface/scheduling decision, not a new approved game-design mandate. New regression cases cover persistent hold, report eviction, resume, and JSON save-envelope retention. Subsequent CI must verify this checkpoint. Full all-domain automated scheduling, siege withdrawal, independent discovery before first combat, physical visual acceptance, and complete interaction testing remain open. No build, merge, release or main edits.

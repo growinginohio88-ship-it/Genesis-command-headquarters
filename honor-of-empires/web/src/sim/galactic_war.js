@@ -8,6 +8,7 @@ import { UNIT_BY_ID } from '../data/rules.js';
 import { applyArmyCasualties } from './military_xp.js';
 import { unitManpower } from './effects.js';
 import { domainPhase, engagementPhaseIntensity } from './combat_operations.js';
+import { domainSideHeld, pruneDomainOperations } from './domain_battle_control.js';
 
 export const GALACTIC_DOCTRINES = {
   imperial_armada: {
@@ -198,17 +199,19 @@ export function resolveOrbitalEngagements(state, newsFn = null, selection = null
     .filter(civ => civ.power > 0);
   let resolved = 0;
   state.orbitalBattleReports ??= [];
+  if(!selection)pruneDomainOperations(state,'orbital',r=>powers.some(p=>p.id===r.attackerId)&&powers.some(p=>p.id===r.defenderId)&&state.diplomacy?.[[r.attackerId,r.defenderId].sort().join('|')]?.status==='war');
   for (let i = 0; i < powers.length; i++) {
     for (let j = i + 1; j < powers.length; j++) {
       const a = powers[i], b = powers[j];
       const relationKey = [a.id, b.id].sort().join('|');
       if(selection&&(selection.attackerId!==a.id||selection.defenderId!==b.id))continue;
+      if(!selection&&(domainSideHeld(state,'orbital',a.id)||domainSideHeld(state,'orbital',b.id)))continue;
       if (state.diplomacy?.[relationKey]?.status !== 'war') continue;
       const powerA=orbitalFleetPower(state,a.id), powerB=orbitalFleetPower(state,b.id);
       if (!powerA || !powerB) continue;
       const latest=state.orbitalBattleReports.findLast(r=>[r.attackerId,r.defenderId].sort().join('|')===relationKey);
       if(!selection&&latest?.manualRound&&latest.turn===turn)continue;
-      const previous=selection?latest:(latest?.turn===turn-1?latest:null);
+      const previous=selection?selection:(latest?.turn===turn-1?latest:null);
       const round=(previous?.round||0)+1;
       const phase=domainPhase('orbital',round), intensity=engagementPhaseIntensity(phase);
       const total=powerA+powerB;
