@@ -88,11 +88,21 @@ private const val MAX_PHOTOS = 5
 
 /** Adds a bitmap to the session as a metadata-free app-owned copy. Runs off the main thread. */
 private suspend fun addPhoto(container: AppContainer, bitmap: Bitmap, organ: Organ) = withContext(Dispatchers.IO) {
-    val file = container.photos.saveCopy(bitmap)
-    val img = PhotoStore.toRgbImage(bitmap)
-    val list = container.session.photos.value
-    container.session.photos.value = (list + SessionPhoto(file, img, organ)).takeLast(MAX_PHOTOS)
-    container.session.lastReport.value = null
+    var savedFile: String? = null
+    try {
+        // Convert first so a failed in-memory conversion never leaves an orphaned JPEG behind.
+        val image = PhotoStore.toRgbImage(bitmap)
+        val file = container.photos.saveCopy(bitmap).also { savedFile = it }
+        val previous = container.session.photos.value
+        val next = (previous + SessionPhoto(file, image, organ)).takeLast(MAX_PHOTOS)
+        val retained = next.mapTo(HashSet()) { it.file }
+        container.session.photos.value = next
+        previous.filter { it.file !in retained }.forEach { container.photos.delete(it.file) }
+        container.session.lastReport.value = null
+    } catch (e: Exception) {
+        savedFile?.let { container.photos.delete(it) }
+        throw e
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,18 +142,39 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
     }
 
     fun scan(mode: ScanMode) = scope.launch {
+        val scanPhotos = photos.toList()
+        if (busy || scanPhotos.isEmpty()) return@launch
         busy = true
-        val loc = if (useLocation) container.approximateLocation.current().also { container.session.location.value = it } else null
-        val r = withContext(Dispatchers.Default) {
-            if (mode == ScanMode.QUICK) {
-                container.recognizer.quickScan(EvidenceImage(photos.last().image, photos.last().organ), location = loc)
+        message = null
+        try {
+            val loc = if (useLocation) {
+                container.approximateLocation.current().also { container.session.location.value = it }
             } else {
-                container.recognizer.deepScan(EvidenceBundle(photos.map { EvidenceImage(it.image, it.organ) },
-                    com.genesisentertainment.botanical.evidence.ObservationContext(latitude = loc?.latitude, longitude = loc?.longitude)))
+                null
             }
+            val result = withContext(Dispatchers.Default) {
+                if (mode == ScanMode.QUICK) {
+                    val photo = scanPhotos.last()
+                    container.recognizer.quickScan(EvidenceImage(photo.image, photo.organ), location = loc)
+                } else {
+                    container.recognizer.deepScan(
+                        EvidenceBundle(scanPhotos.map { EvidenceImage(it.image, it.organ) },
+                            com.genesisentertainment.botanical.evidence.ObservationContext(
+                                latitude = loc?.latitude,
+                                longitude = loc?.longitude,
+                            )),
+                    )
+                }
+            }
+            container.session.lastReport.value = result
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            container.session.lastReport.value = null
+            message = "The scan could not finish. Please try again."
+        } finally {
+            busy = false
         }
-        container.session.lastReport.value = r
-        busy = false
     }
 
 
@@ -390,17 +421,20 @@ fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
 
     DisposableEffect(lifecycleOwner) {
         val future = ProcessCameraProvider.getInstance(context)
+        var active = true
         future.addListener({
+            if (!active) return@addListener
             try {
                 val provider = future.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 provider.unbindAll()
                 provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, capture)
-            } catch (e: Exception) {
-                error = "Camera unavailable on this device."
+            } catch (_: Exception) {
+                if (active) error = "Camera unavailable on this device."
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
+            active = false
             if (future.isDone) runCatching { future.get().unbindAll() }
         }
     }
@@ -423,27 +457,52 @@ fun CameraScreen(container: AppContainer, onDone: () -> Unit) {
                 onClick = {
                     if (capturing) return@IconButton
                     capturing = true
-                    capture.takePicture(
-                        ContextCompat.getMainExecutor(context),
-                        object : ImageCapture.OnImageCapturedCallback() {
-                            override fun onCaptureSuccess(image: ImageProxy) {
-                                val rotation = image.imageInfo.rotationDegrees
-                                val bmp = image.toBitmap()
-                                image.close()
-                                scope.launch {
-                                    val organ = container.session.organ.value
-                                    addPhoto(container, PhotoStore.rotate(bmp, rotation), organ)
-                                    capturing = false
-                                    onDone()
+                    try {
+                        capture.takePicture(
+                            ContextCompat.getMainExecutor(context),
+                            object : ImageCapture.OnImageCapturedCallback() {
+                                override fun onCaptureSuccess(image: ImageProxy) {
+                                    val rotation = image.imageInfo.rotationDegrees
+                                    val bitmap = try {
+                                        image.toBitmap()
+                                    } catch (_: Exception) {
+                                        null
+                                    } finally {
+                                        image.close()
+                                    }
+                                    if (bitmap == null) {
+                                        capturing = false
+                                        error = "The camera photo could not be decoded. Please try again."
+                                        return
+                                    }
+                                    scope.launch {
+                                        var oriented: Bitmap? = null
+                                        try {
+                                            oriented = PhotoStore.rotate(bitmap, rotation)
+                                            addPhoto(container, oriented, container.session.organ.value)
+                                            onDone()
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            error = "The photo could not be saved. Please try again."
+                                        } finally {
+                                            if (oriented != null && oriented !== bitmap) oriented.recycle()
+                                            bitmap.recycle()
+                                            capturing = false
+                                        }
+                                    }
                                 }
-                            }
 
-                            override fun onError(exception: ImageCaptureException) {
-                                capturing = false
-                                error = "Capture failed. Please try again."
-                            }
-                        },
-                    )
+                                override fun onError(exception: ImageCaptureException) {
+                                    capturing = false
+                                    error = "Capture failed. Please try again."
+                                }
+                            },
+                        )
+                    } catch (_: Exception) {
+                        capturing = false
+                        error = "Camera unavailable. Please try again."
+                    }
                 },
                 modifier = Modifier.fillMaxSize(),
             ) {}
