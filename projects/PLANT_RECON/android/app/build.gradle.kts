@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.Sync
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -59,6 +60,20 @@ android {
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
+
+// The full offline catalog is maintained in src/debug/assets/db alongside the research-only
+// preview assets. Release builds must include that same catalog, but must never include the
+// research model directory. Exclude the tiny sample DB from main assets, then copy only db/ into
+// a generated release asset directory.
+android.sourceSets.getByName("main").assets.exclude("db/**")
+android.sourceSets.getByName("release").assets.srcDir(layout.buildDirectory.dir("generated/release-assets"))
+
+val prepareReleaseCatalogAssets by tasks.registering(Sync::class) {
+    from("src/debug/assets/db")
+    into(layout.buildDirectory.dir("generated/release-assets/db"))
+}
+tasks.named("preReleaseBuild").configure { dependsOn(prepareReleaseCatalogAssets) }
+tasks.named("mergeReleaseAssets").configure { dependsOn(prepareReleaseCatalogAssets) }
 
 dependencies {
     implementation(project(":engine"))
