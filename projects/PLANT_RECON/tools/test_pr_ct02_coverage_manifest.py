@@ -42,6 +42,8 @@ class CoverageManifestTests(unittest.TestCase):
             self.assertEqual(2,m["denominator"]["wcvp_accepted_species"])
             self.assertEqual("a6e2b7a040683432de03a18fd8a1939a2fdf82585b364bfc874bdd4095c4cae1",m["denominator"]["wcvp_scope_ids_sha256"])
             self.assertEqual(sorted(module.REGIONS),m["denominator"]["scope_region_codes"])
+            self.assertIn("area_code_l3=HAW",m["denominator"]["scope_filter"])
+            self.assertIn("extinct=0",m["denominator"]["scope_filter"])
             self.assertEqual(2,m["geography"]["regions"]["75"]["accepted_species"])
             self.assertEqual(1,m["geography"]["regions"]["80"]["accepted_species"])
             self.assertTrue(m["denominator"]["region_counts_are_non_additive"])
