@@ -23,7 +23,7 @@ class PlantReconUiNavigationTest {
     fun homeExplainsClosedBetaAndKeepsTheFiveMainTabs() {
         compose.onNodeWithText("Plant Recon").assertIsDisplayed()
         compose.onNodeWithText("CLOSED BETA").assertIsDisplayed()
-        compose.onNodeWithText("offline browsing, search and photo intake", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Coverage varies by group", substring = true).assertIsDisplayed()
 
         listOf("Home", "Identify", "Doctor", "Browse", "Journal").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
