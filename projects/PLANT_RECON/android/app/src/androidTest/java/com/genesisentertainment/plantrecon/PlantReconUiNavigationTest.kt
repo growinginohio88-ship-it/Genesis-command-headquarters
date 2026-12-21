@@ -74,8 +74,8 @@ class PlantReconUiNavigationTest {
         compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
         compose.onNodeWithText("Search").performClick()
         compose.onNodeWithText("Exact name: Rhus radicans").assertIsDisplayed()
-        compose.onNodeWithText("Poison ivy").assertIsDisplayed()
-        compose.onNodeWithText("Poison ivy").performClick()
+        compose.onNodeWithContentDescription("Open profile: Poison ivy (Toxicodendron radicans)").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open profile: Poison ivy (Toxicodendron radicans)").performClick()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
         compose.onNodeWithText("Browse only").assertIsDisplayed()
     }
