@@ -34,6 +34,12 @@ This is a third species-model candidate, not an automatic third ensemble member.
 
 The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence; it is quarantined as research-only and must not be shipped. The new 1.0.1 candidate uses the pinned official Meta DINOv2 checkpoint, the expanded North America geofence, licensed-photo-only location counts, and results-only output. The training workflow has a fail-closed commercial-rights gate: `LICENSE_REVIEWED=false` by default, the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared, and the Android shipping model loader independently rejects any model without `production.license_reviewed=true`.
 
+## Monetization boundary
+
+- No ad SDK is included; the prototype remains fully offline.
+- Debug builds provide a local premium override so testers can exercise the Journal unlock and lock states.
+- Release builds remain FREE until Google Play Billing purchase, restore, and verified offline entitlement caching are implemented. No payment can be made from this prototype.
+
 ## Safety and privacy requirements
 
 - Research outputs remain comparisons, not confirmed plant identifications.
