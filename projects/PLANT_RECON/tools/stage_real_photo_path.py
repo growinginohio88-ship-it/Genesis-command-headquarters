@@ -2,19 +2,11 @@
 """Stage rights-attributed, checksum-verified held-out photo cases and candidate models for private emulator tests."""
 import argparse,csv,hashlib,json,pathlib,re,shutil,sys,tempfile,time,urllib.parse,urllib.request
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
-from evaluate_iris9 import download as download_iris
+from evaluate_iris9 import download as download_iris, fetch_bytes
 ROUTER_REV="c662e59"
 ROUTER_SHA="737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4"
 def get(url,limit):
-    req=urllib.request.Request(url,headers={"User-Agent":"PlantRecon-offline-proof/0.1"})
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req,timeout=45) as response: raw=response.read(limit+1)
-            if len(raw)>limit: raise ValueError("input exceeds limit")
-            return raw
-        except OSError:
-            if attempt==2: raise
-            time.sleep(2**attempt)
+    return fetch_bytes(url, limit, timeout=45)
 def main():
     p=argparse.ArgumentParser();p.add_argument("provenance",type=pathlib.Path);p.add_argument("--out",type=pathlib.Path,required=True);a=p.parse_args()
     root=a.out;root.mkdir(parents=True,exist_ok=True)
