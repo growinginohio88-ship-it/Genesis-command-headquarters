@@ -2,7 +2,7 @@
 """Build a conservative PR-CT-02 coverage manifest from private WCVP/FNA snapshots."""
 from __future__ import annotations
 import argparse, csv, hashlib, json, sqlite3
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -89,10 +89,18 @@ def audit_database(db_path: Path, wcvp_path: Path | None = None) -> dict:
         "source_rows":int(conn.execute("select count(*) from source").fetchone()[0]),
         "category_species_counts":categories,"integrity_check":integrity,"foreign_key_violations":foreign_keys,
         "wcvp_exact_binomial_overlap":overlap,"supplemental_species_not_in_wcvp":supplemental if wcvp_path else None,
-        "synonym_scope_note":"The current app DB has only 3 synonym rows. The WCVP export has 338,135 synonym records; the full --synonyms build adds about 66 MB raw and is disabled in the base APK to protect the <100 MB download target. Full synonym coverage is not complete."
+        "synonym_scope_note":"WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
     }
     conn.close()
     return result
+
+def _alias_targets(synonyms):
+    out = defaultdict(set)
+    for row in synonyms:
+        if row["status"].strip() in {"Synonym", "Orthographic"}:
+            out[row["alias"].strip().casefold()].add(row["accepted_id"].strip())
+    return out
+
 
 def build_manifest(wcvp_path: Path, fna_path: Path, unresolved_path: Path, synonyms_path: Path) -> dict:
     w = rows(wcvp_path, {"plant_name_id","taxon_name","family","genus","regions","has_native","has_introduced","source","source_license","recognition_status","production_approved"})
@@ -124,7 +132,18 @@ def build_manifest(wcvp_path: Path, fna_path: Path, unresolved_path: Path, synon
         "distribution_status":{"native_records":native,"introduced_records":introduced,"both_flags":both,"note":"Flags are not mutually exclusive."},
         "fna_crosscheck":{"records":len(f),"ranks":dict(sorted(Counter(r['taxonRank'] for r in f).items())),"species_records":len(fs),"exact_binomial_overlap":len(fb & wb),"no_exact_wcvp_binomial_match":len(fna_only),"note":"Literal binomial match only; unmatched names require taxonomy crosswalk and are not automatically missing species."},
         "unresolved_wcvp_distribution":{"rows":len(u),"unique_names":len({r['name'] for r in u}),"status_counts":dict(sorted(Counter(r['status'] for r in u).items())),"rank_counts":dict(sorted(Counter(r['rank'] for r in u).items()))},
-        "synonyms":{"rows":len(s),"unique_aliases":len({r['alias'] for r in s}),"status_counts":dict(sorted(Counter(r['status'] for r in s).items()))},
+        "synonyms":{
+            "rows":len(s),
+            "unique_aliases":len({r["alias"] for r in s}),
+            "status_counts":dict(sorted(Counter(r["status"] for r in s).items())),
+            "accepted_alias_index":{
+                "included_statuses":["Synonym","Orthographic"],
+                "source_rows_included":sum(1 for r in s if r["status"].strip() in {"Synonym","Orthographic"}),
+                "unique_taxon_alias_pairs":len({(r["accepted_id"].strip(),r["alias"].strip()) for r in s if r["status"].strip() in {"Synonym","Orthographic"}}),
+                "ambiguous_aliases":sum(1 for ids in _alias_targets(s).values() if len(ids)>1),
+                "excluded_status_counts":dict(sorted(Counter(r["status"] for r in s if r["status"].strip() not in {"Synonym","Orthographic"}).items()))
+            }
+        },
         "source_candidates":[
             {"name":"VASCAN — Database of Vascular Plants of Canada","dataset_doi":"10.5886/zw3aqw","version":"37.14 (2024-01-08)","license":"CC0 1.0","scope":"Canada, Greenland and Saint Pierre and Miquelon vascular plants","status":"candidate_not_ingested","next_action":"Acquire archive, hash, crosswalk accepted names and distributions against WCVP."},
             {"name":"USDA PLANTS Database","dataset_doi":"10.15468/t40oqu","version":"2026-11-29","license":"CC0 1.0 for checklist data; images require separate rights review","scope":"United States and territories; vascular and nonvascular plants, lichens, distribution, crop metadata and synonyms","status":"candidate_not_ingested","next_action":"Acquire archive, hash, derive separate territory and organism-group counts, crosswalk names and synonyms; do not import images without per-image rights."},
@@ -135,10 +154,10 @@ def build_manifest(wcvp_path: Path, fna_path: Path, unresolved_path: Path, synon
             {"name":"AbaMap — UNAM Institute of Biology","dataset_doi":null,"version":"Villaseñor 2016 checklist with later additions including 2022","license":"not established for bulk commercial reuse","scope":"Mexican vascular plants and state-level distribution","status":"candidate_not_ingested","next_action":"Confirm commercial reuse rights and obtain a versioned export before ingestion."},
             {"name":"CONABIO REMIB / SNIB","dataset_doi":null,"version":"snapshot not yet selected","license":"not established for bulk commercial reuse","scope":"Mexican and regional biodiversity specimen/occurrence records","status":"candidate_not_ingested","next_action":"Use as voucher/occurrence evidence only after license review; do not treat occurrence exports as an accepted-name checklist."}
         ],
-        "source_provenance":{"WCVP":{"license":"CC BY 3.0","archive_sha256":"d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa","attribution_required":True,"image_rights_included":False},"Flora of North America":{"license":"CC BY 4.0","archive_sha256":"aaa255cce1f2e24cbcbbea1b76e1a3540d28da6aee721cd12f9d8f2bc6a5aa10","attribution_required":True,"image_rights_included":False},"input_files":file_hashes,"wcvp_license_counts":dict(sorted(Counter(r['source_license'] for r in w).items())),"license_scope_note":"Checklist licenses do not clear photos, pretraining data, weights or derived metadata."},
+        "source_provenance":{"WCVP":{"version":"v16 (4 June 2026)","doi":"10.34885/egs6-cp24","license":"CC BY 3.0","archive_sha256":"d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa","attribution_required":True,"image_rights_included":False},"Flora of North America":{"license":"CC BY 4.0","archive_sha256":"aaa255cce1f2e24cbcbbea1b76e1a3540d28da6aee721cd12f9d8f2bc6a5aa10","attribution_required":True,"image_rights_included":False},"input_files":file_hashes,"wcvp_license_counts":dict(sorted(Counter(r['source_license'] for r in w).items())),"license_scope_note":"Checklist licenses do not clear photos, pretraining data, weights or derived metadata."},
         "review_and_recognition":{"recognition_status":dict(sorted(Counter(r['recognition_status'] for r in w).items())),"production_approval":dict(sorted(Counter(r['production_approved'] for r in w).items())),"recognition_ready_species":0,"production_approved":False},
         "known_reconciliation":{"app_db_species_count":61506,"wcvp_species_count":len(ids),"additional_db_records_outside_wcvp":4,"reconciled_composition":["Polytrichum commune — moss/bryophyte, draft_unsourced","Taraxacum officinale — vascular plant, draft_unsourced and absent from this WCVP geofence snapshot","Amanita phalloides — mushroom/fungus, source_cited_unreviewed","Flavoparmelia caperata — lichen/fungus, draft_unsourced"],"note":"The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries."},
-        "remaining_gaps":["VASCAN and Canada-specific crosswalk.","Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.","Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.","Cultivated/garden/crop inclusion policy.","Every in-scope taxon still needs an accepted entry or unresolved record.","Full WCVP synonym coverage is not imported; current DB has only three synonym rows to protect the <100 MB APK target.","The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.","Profile provenance, safety, photo rights and specialist review remain separate gates."],
+        "remaining_gaps":["VASCAN and Canada-specific crosswalk.","Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.","Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.","Cultivated/garden/crop inclusion policy.","Every in-scope taxon still needs an accepted entry or unresolved record.","Accepted WCVP v16 synonyms and orthographic variants are indexed for mapped vascular species; invalid, illegitimate and misapplied names are excluded. Non-WCVP supplemental groups still need separate synonym sources.","The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.","Profile provenance, safety, photo rights and specialist review remain separate gates."],
         "acceptance":{"reproducible_source_snapshot_manifest":True,"full_north_american_roster_complete":False,"every_in_scope_taxon_accounted_for":False,"profile_provenance_complete":False,"database_integrity_verified":False,"offline_search_verified":False}
     }
 
