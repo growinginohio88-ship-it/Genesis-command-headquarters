@@ -45,7 +45,7 @@ The four-record count difference was a scope difference, not four unexplained mi
 - `tools/audit_content_db.py` — read-only SQLite integrity, foreign-key, profile, synonym, safety and image coverage audit; CI runs it against the regenerated debug database.
 - `tools/build_wcvp_synonym_index.py` and `tools/test_wcvp_synonym_index.py` — deterministic WCVP v16 alias-index builder and regression tests.
 - `tools/test_wcvp_synonym_search.py` — offline exact, prefix and curated-synonym lookup smoke test against the full database.
-- `tools/audit_release_apk.py` — extracts the release APK's DB, compares its SHA/counts to the manifest and rejects research-model assets.
+- `tools/audit_release_apk.py` — extracts the release APK's DB, verifies the embedded SHA-256 against db.properties, compares audited counts to the manifest and rejects research-model assets.
 - `docs/PR_CT_02_SOURCE_GAP_REGISTER.md` — source candidates and licensing caveats for VASCAN, USDA PLANTS, GRIN Taxonomy, bryophytes, lichens, fungi, Mexico/Central America and U.S. territories.
 - `PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv` — 10,116 row-level items (7,979 WCVP unresolved distribution rows + 2,137 FNA no-exact-match names), retained in the private `Plant Recon - Private Photo Store/inventory_wcvp` evidence folder. Size: 1,895,674 bytes. SHA-256: `121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd`.
 - The versioned manifest also contains the bundled SQLite audit, exact WCVP overlap and four supplemental DB records.
