@@ -58,7 +58,7 @@ private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Filled.Home),
     Tab(Routes.IDENTIFY, "Identify", Icons.Filled.Search),
     Tab(Routes.DOCTOR, "Doctor", Icons.Filled.Favorite),
-    Tab(Routes.ENCYCLOPEDIA, "Encyclopedia", Icons.AutoMirrored.Filled.List),
+    Tab(Routes.ENCYCLOPEDIA, "Browse", Icons.AutoMirrored.Filled.List),
     Tab(Routes.JOURNAL, "Journal", Icons.Filled.DateRange),
 )
 
