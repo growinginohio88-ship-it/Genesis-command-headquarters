@@ -48,6 +48,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.genesisentertainment.botanical.encyclopedia.EncyclopediaQuery
 import com.genesisentertainment.botanical.encyclopedia.QueryParser
 import com.genesisentertainment.botanical.encyclopedia.SearchHit
@@ -194,7 +197,16 @@ private fun describe(q: EncyclopediaQuery): String = buildList {
 
 @Composable
 private fun HitRow(h: SearchHit, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Open profile: ${h.commonName ?: h.scientificName} (${h.scientificName})"
+                role = Role.Button
+            }
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+    ) {
         Text(h.commonName ?: h.scientificName, style = MaterialTheme.typography.titleMedium)
         Text(h.scientificName, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
