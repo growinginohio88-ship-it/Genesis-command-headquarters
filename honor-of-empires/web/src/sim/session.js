@@ -5,7 +5,7 @@ import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems } from './systems.js';
+import { createSystems, advanceSelectedEngagement } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -184,6 +184,18 @@ export class Session {
     });
     if (!r || r.ok !== false) { this.updateIntelligence(); this.emit('immediate', r); }
     return r;
+  }
+  /** A tactical round is an immediate transaction, never an End Turn action. */
+  advanceEngagementRound(key, expectedRound) {
+    // Existing queued orders remain untouched. In this initial slice, do not
+    // bypass a queued withdrawal or other pending changes to participating forces.
+    const e=this.state.activeEngagements?.[key];
+    const ids=new Set([...(e?.attackerArmyIds||[]),...(e?.defenderArmyIds||[])]);
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)))
+      return {ok:false,reason:'Resolve or cancel queued orders for these forces before advancing this battle.'};
+    const result=this.commitImmediate(draft=>advanceSelectedEngagement(draft,this.playerId,key,expectedRound));
+    if(result?.ok)this.updateIntelligence({force:true});
+    return result;
   }
   async endTurn() {
     if (this.state.campaignRetired) { const r = { advanced: false, reason: 'Campaign has been retired.' }; this.emit('error', r); return r; }

@@ -3334,6 +3334,16 @@ export class GameUI {
     };
     this.root.append(m);
   }
+  advanceEngagementRound(key, expectedRound) {
+    this.setPlay(0);
+    const res=this.s.advanceEngagementRound(key,expectedRound);
+    this.toast(res.summary||res.reason,!res.ok);
+    if(!res.ok)return false;
+    this.refresh();
+    if(res.resolved){if(res.reportId)this.showBattleReport(res.reportId);}
+    else this.openEngagementModal(key);
+    return true;
+  }
   openEngagementModal(engagementKey) {
     const st = this.st, pid = this.s.playerId;
     const engagement = st.activeEngagements?.[engagementKey];
@@ -3459,7 +3469,16 @@ export class GameUI {
         const res = this.s.commitImmediate(draft => setEngagementControl(draft,pid,engagementKey,mode));
         this.toast(res.summary || res.reason, !res.ok); m.remove(); this.refresh(); return;
       }
-      if (e.target.closest('[data-engage-advance]')) { m.remove(); this.reviewThenEnd(); }
+      const advanceButton=e.target.closest('[data-engage-advance]');
+      if (advanceButton && !advanceButton.disabled && m.isConnected) {
+        advanceButton.disabled=true;
+        // Detach before reopening so a stale event cannot resolve the next round.
+        m.remove();
+        if(this.advanceEngagementRound(engagementKey,engagement.rounds||0)===false){
+          this.openEngagementModal(engagementKey);
+        }
+        return;
+      }
       if (e.target.closest('[data-engage-close]')) m.remove();
     });
     this.root.append(m);

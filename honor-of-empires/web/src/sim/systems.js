@@ -87,11 +87,13 @@ function rngOf(s) { const r = createRng(Number(s.rngState)); return r; }
 function saveRng(s, r) { s.rngState = String(r.state()); }
 // Accept both the current structured news object and the legacy positional form used by
 // older simulation helpers. Normalize here so every producer reaches the same Chronicle schema.
+// Immediate battle actions take place on the currently committed world turn.
+const immediateBattleStates = new WeakSet();
 const news = (s) => (item, text, civIds = [], importance = 0, metadata = {}) => {
   const payload = typeof item === 'string'
     ? { kind: item, text, civIds, importance, ...metadata }
     : (item && typeof item === 'object' ? item : {});
-  pushNews(s, { ...payload, turn: s.turn + 1 });
+  pushNews(s, { ...payload, turn: s.turn + (immediateBattleStates.has(s) ? 0 : 1) });
 };
 
 /* ---------- 4. orders ---------- */
@@ -1504,8 +1506,8 @@ function finalizeEngagement(s, engagement, attackerWins, options = {}) {
   engagement.resolved = true;
   if (s.activeEngagements) delete s.activeEngagements[engagement.key];
 }
-/** A battle advances one campaign round at a time; the operation persists until collapse or withdrawal. */
-function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
+/** A persistent battle advances one tactical round; manual advancement never advances the world. */
+function fieldBattle(s, tid, attInput, defInput, r, naval = false, { manual = false } = {}) {
   let att = attInput.slice(), def = defInput.slice();
   let aCiv = att[0].owner, dCiv = def[0].owner;
   const key = engagementKey(tid, naval, aCiv, dCiv);
@@ -1540,7 +1542,10 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
   const activeDef = engagementArmies(s, engagement.defenderArmyIds).filter(a => a.territoryId === tid && unitCount(a.units) > 0);
   if (!activeAtt.length || !activeDef.length) return;
   att = activeAtt; def = activeDef;
-  if (engagement.lastAdvancedTurn === s.turn) return;
+  if (!manual && engagement.lastAdvancedTurn === s.turn) return;
+  // A player-controlled battle that has switched to manual rounds waits for its own Advance button.
+  // Explicit delegation/observation can still use the established campaign scheduling pending review.
+  if (!manual && engagement.manualRounds && [...att, ...def].some(a => a.owner === s.playerCivilizationId && engagementControlOf(s,a) === 'command')) return;
   // Retain participating equipment before losses for truthful audiovisual reports.
   engagement.soundUnitIds = [...new Set([...(engagement.soundUnitIds || []), ...[...att, ...def].flatMap(a => Object.keys(a.units || {}).filter(id => a.units[id] > 0))])];
   // R10: research sets the battle's phase profile (the more advanced side's applies), the era sets its
@@ -1602,7 +1607,7 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     }
   }
   engagement.rounds++;
-  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient');
+  engagement.elapsedYears = Number(engagement.elapsedYears || 0) + (manual ? tempo.roundDays / 365.25 : yearsPerTurn(s.calendar?.eraId || s.civilizations[aCiv]?.eraId || 'ancient'));
   engagement.lastAdvancedTurn = s.turn;
   engagement.lastRatio = ratio;
   engagement.lastAttackerAhead = attackerAhead;
@@ -1702,6 +1707,47 @@ function fieldBattle(s, tid, attInput, defInput, r, naval = false) {
     });
   }
 }
+
+/**
+ * Resolve exactly one selected land/naval/trench engagement on a transactional
+ * campaign draft. No turn pipeline, world movement or AI planning is invoked.
+ * expectedRound rejects stale/repeated requests from an obsolete battle panel.
+ */
+export function advanceSelectedEngagement(s, civId, key, expectedRound) {
+  const e = s.activeEngagements?.[key];
+  if (civId !== s.playerCivilizationId || !e || e.resolved || ![e.attackerId,e.defenderId].includes(civId))
+    return {ok:false,reason:'That battle is not under your command.'};
+  if (!Number.isInteger(expectedRound) || expectedRound !== (e.rounds || 0))
+    return {ok:false,reason:'The battle has changed. Reopen it before advancing.'};
+  if (!atWar(s,e.attackerId,e.defenderId)) return {ok:false,reason:'The nations are no longer at war.'};
+  const here=(ids,owner)=>engagementArmies(s,ids).filter(a=>a.owner===owner && a.territoryId===e.territoryId && unitCount(a.units)>0 && !isAirGroup(a) && isFleet(a)===!!e.naval);
+  const att=here(e.attackerArmyIds,e.attackerId),def=here(e.defenderArmyIds,e.defenderId);
+  if (!att.length || !def.length) return {ok:false,reason:'Both forces must still be present to advance.'};
+  const ids=new Set([...att,...def].map(a=>a.id));
+  // Shared forces cannot be independently damaged in two active sessions.
+  if (Object.values(s.activeEngagements||{}).some(other=>other.key!==key && [...(other.attackerArmyIds||[]),...(other.defenderArmyIds||[])].some(id=>ids.has(id))))
+    return {ok:false,reason:'A participating force is in another battle. Resolve the overlapping engagement first.'};
+  if ([...att,...def].some(a=>a.order?.stance==='retreat'))
+    return {ok:false,reason:'A withdrawal is pending. Independent withdrawal resolution is not yet available.'};
+  const reports=new Set((s.battleReports||[]).map(r=>r.id));
+  const previousAirMap=AIRMAP;
+  const r=rngOf(s);
+  immediateBattleStates.add(s);
+  try {
+    AIRMAP=airBases(s);
+    e.manualRounds=true;
+    fieldBattle(s,e.territoryId,att,def,r,!!e.naval,{manual:true});
+    if (e.rounds!==expectedRound+1) return {ok:false,reason:'The selected battle could not advance.'};
+    for(const id of ids){const a=s.armies[id];if(a&&!unitCount(a.units)){releaseGeneral(s,a);delete s.armies[id];}}
+    saveRng(s,r);
+    const report=(s.battleReports||[]).findLast(x=>!reports.has(x.id)&&x.territoryId===e.territoryId);
+    return {ok:true,round:e.rounds,resolved:!s.activeEngagements?.[key],reportId:report?.id||null,summary:'Battle round '+e.rounds+' resolved.'};
+  } finally {
+    AIRMAP=previousAirMap;
+    immediateBattleStates.delete(s);
+  }
+}
+
 function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') {
   const att = engagementArmies(s, engagement.attackerArmyIds);
   const def = engagementArmies(s, engagement.defenderArmyIds);
