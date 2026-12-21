@@ -59,6 +59,7 @@ def split_for(observer):
 
 
 CELL_DEG = 2.0
+ROWS = int(180 / CELL_DEG)
 
 
 def cell_of(lat, lon):
