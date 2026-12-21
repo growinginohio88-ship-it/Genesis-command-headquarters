@@ -57,7 +57,7 @@ class AppContainer(context: Context) {
                 InMemoryTaxonomy(emptyList()),
             )
         } else {
-            ResearchModelProvider.create(app, d, ready.info)
+            ResearchModelProvider.create(app, d)
                 ?: EngineRecognizer.create(ModelLoader.load(AssetModelSource(app.assets), d, ready.info, LiteRtRuntime.FACTORY), d, d)
         }
     }
