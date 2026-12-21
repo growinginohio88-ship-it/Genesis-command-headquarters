@@ -93,6 +93,7 @@ object Fixtures {
         threshold.deepScanMinImages=2
         threshold.evidence=synthetic unit-test values; not empirically derived
         synthetic=true
+        production.license_reviewed=true
     """.trimIndent()
 
     fun assets(manifestText: String? = manifest(), labels: String = LABELS, model: ByteArray? = MODEL_BYTES, geo: ByteArray? = null) =
