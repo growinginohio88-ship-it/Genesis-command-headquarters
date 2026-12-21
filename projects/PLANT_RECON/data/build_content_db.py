@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -43,7 +44,8 @@ def build(classes_path, out_dir):
     db_path, _ = base.build(tmp)
     con = sqlite3.connect(db_path)
     con.execute("PRAGMA foreign_keys = ON")
-    hz = json.load(open(HAZARDS))
+    with open(HAZARDS, encoding="utf-8") as f:
+        hz = json.load(f)
     for s in [INAT_TAXONOMY_SOURCE, INAT_NAMES_SOURCE] + hz["sources"]:
         con.execute("INSERT OR IGNORE INTO source VALUES (?,?,?,?,?,?,?)",
                     (s["id"], s["title"], s["publisher"], s.get("url"), s["license"],
@@ -74,7 +76,11 @@ def build(classes_path, out_dir):
             add_name(tid, name, "accepted")
         return tid
 
-    classes = list(csv.DictReader(open(classes_path))) if classes_path else []
+    if classes_path:
+        with open(classes_path, newline="", encoding="utf-8") as f:
+            classes = list(csv.DictReader(f))
+    else:
+        classes = []
     supported = 0
     for c in sorted(classes, key=lambda r: int(r["class_index"])):
         kingdom = "fungi" if c["kingdom"] == "fungi" else "plantae"
@@ -83,7 +89,21 @@ def build(classes_path, out_dir):
         tid = c.get("slug") or slug(c["name"])
         common = (c.get("common_name") or "").strip() or None
         if tid in existing:
-            con.execute("UPDATE taxon SET coverage='recognition_supported' WHERE taxon_id=?", (tid,))
+            # Existing curated taxa still need the model's accepted/common names and NA presence.
+            # Preserve curated names and safety data; only fill missing taxonomy fields.
+            con.execute(
+                "UPDATE taxon SET coverage='recognition_supported', "
+                "primary_common_name=COALESCE(primary_common_name, ?), parent_id=COALESCE(parent_id, ?) "
+                "WHERE taxon_id=?",
+                (common, gen, tid),
+            )
+            add_name(tid, c["name"], "accepted")
+            add_name(tid, common, "common")
+            con.execute("INSERT OR IGNORE INTO distribution VALUES (?,?,?,?)",
+                        (tid, "NA", "recorded", "inat_open_data_taxonomy"))
+            cat = GROUP_CATEGORY.get(c.get("group", ""))
+            if cat:
+                con.execute("INSERT OR IGNORE INTO taxon_category VALUES (?,?)", (tid, cat))
         else:
             con.execute("INSERT INTO taxon VALUES (?,?,?,?,?,?,?,?,?)",
                         (tid, c["name"], None, "species", kingdom, gen, common, "recognition_supported", "source_cited_unreviewed"))
@@ -137,8 +157,14 @@ def build(classes_path, out_dir):
             con.execute("INSERT OR IGNORE INTO lookalike VALUES (?,?,?,?,?,?)",
                         (tid, lk_id, lk["name"], lk["risk"], lk["distinguishing"], lk["sources"]))
 
-    data_version = f"{base.json.load(open(base.SAMPLE))['data_version']}+na{supported}-{hz['version']}"
-    classes_sha = hashlib.sha256(open(classes_path, "rb").read()).hexdigest() if classes_path else "none"
+    with open(base.SAMPLE, encoding="utf-8") as f:
+        sample_version = base.json.load(f)["data_version"]
+    data_version = f"{sample_version}+na{supported}-{hz['version']}"
+    if classes_path:
+        with open(classes_path, "rb") as f:
+            classes_sha = hashlib.sha256(f.read()).hexdigest()
+    else:
+        classes_sha = "none"
     con.execute("UPDATE meta SET value=? WHERE key='data_version'", (data_version,))
     con.execute("UPDATE meta SET value=value||? WHERE key='built_from'",
                 (f"; classes.csv sha256={classes_sha}; na_hazards.json sha256={base.sha256_file(HAZARDS)}",))
@@ -156,6 +182,7 @@ def build(classes_path, out_dir):
     digest = base.sha256_file(final)
     with open(os.path.join(out_dir, "db.properties"), "w", newline="\n") as f:
         f.write(f"db.file={base.DB_NAME}\ndb.schemaVersion={base.SCHEMA_VERSION}\ndb.dataVersion={data_version}\ndb.sha256={digest}\n")
+    shutil.rmtree(tmp, ignore_errors=True)
     return final, {"recognition_supported": supported, "hazard_taxa_applied": len(applied),
                    "hazard_taxa_kept_sample": skipped, "data_version": data_version, "bytes": os.path.getsize(final)}
 
