@@ -39,7 +39,8 @@ The four-record count difference was a scope difference, not four unexplained mi
 
 - `PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json` — source hashes, region/group counts, denominator, licensing and explicit gaps.
 - `tools/pr_ct02_build_coverage_manifest.py` — stdlib-only manifest and unresolved-queue builder.
-- `tools/test_pr_ct02_coverage_manifest.py` — synthetic regression tests for denominator, non-additive region counts, crosswalk counts and duplicate-ID rejection.
+- `tools/test_pr_ct02_coverage_manifest.py` — synthetic regression tests for denominator, non-additive region counts, crosswalk counts, duplicate-ID rejection and SQLite audit behavior.
+- `tools/audit_content_db.py` — read-only SQLite integrity, foreign-key, profile, synonym, safety and image coverage audit; CI runs it against the bundled debug database.
 - `PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv` — 10,116 row-level items (7,979 WCVP unresolved distribution rows + 2,137 FNA no-exact-match names), retained in the private `Plant Recon - Private Photo Store/inventory_wcvp` evidence folder. Size: 1,895,674 bytes. SHA-256: `121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd`.
 - The versioned manifest also contains the bundled SQLite audit, exact WCVP overlap and four supplemental DB records.
 
