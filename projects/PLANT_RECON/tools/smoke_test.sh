@@ -47,7 +47,11 @@ tap "Home"; tap "Settings"; tap "Simulate premium"; tap "Back"; tap "Journal"; e
 
 say "== T04 offline search and profile"
 tap "Browse"
-tap "hemlock" && { expect "Poison hemlock" "name lookup returns poison hemlock"; expect "Spotted water hemlock" "name lookup returns water hemlock"; shot 06_search_hemlock; }
+tap "hemlock" && { expect "Bulblet-bearing water hemlock" "broad hemlock search returns matching records"; shot 06_search_hemlock; }
+if has "Clear search"; then tap "Clear search"; fi
+tap "Search names or describe what you want" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
+expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
+expect "Poison hemlock" "exact name lookup returns poison hemlock"
 tap "Poison hemlock" && { expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 expect "Search names" "back returns to encyclopedia"
@@ -61,7 +65,7 @@ if has "Clear search"; then tap "Clear search"; fi
 expect "Search names" "search field ready for a new query"
 # Use a fresh field and the visible submit control rather than appending to a restored query.
 tap "Search names or describe what you want" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
-expect 'name "sugar maple"' "new query replaces previous query"
+expect "Exact name: sugar maple" "new query replaces previous query"
 expect "Sugar maple" "name lookup returns sugar maple"
 tap "Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
