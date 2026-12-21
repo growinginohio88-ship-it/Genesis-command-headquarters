@@ -89,7 +89,7 @@ def audit_database(db_path: Path, wcvp_path: Path | None = None) -> dict:
         "source_rows":int(conn.execute("select count(*) from source").fetchone()[0]),
         "category_species_counts":categories,"integrity_check":integrity,"foreign_key_violations":foreign_keys,
         "wcvp_exact_binomial_overlap":overlap,"supplemental_species_not_in_wcvp":supplemental if wcvp_path else None,
-        "synonym_scope_note":"WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
+        "synonym_scope_note":"WCVP v16 Synonym and Orthographic names are indexed for mapped accepted species; accepted infraspecific targets roll up to their species. Invalid, illegitimate and misapplied names are excluded. The 61,502-species WCVP inventory remains a partial North American roster; nonvascular and other supplemental groups need separate sources."
     }
     conn.close()
     return result
