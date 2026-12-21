@@ -68,6 +68,18 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("My Journal").assertIsDisplayed()
     }
 
+
+    @Test
+    fun browseResolvesCuratedSynonymToAcceptedTaxon() {
+        compose.onNodeWithText("Browse").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Rhus radicans")
+        compose.onNodeWithText("Search").performClick()
+        compose.onNodeWithText("Exact name: Rhus radicans").assertIsDisplayed()
+        compose.onNodeWithText("Poison ivy").assertIsDisplayed()
+        compose.onNodeWithText("Poison ivy").performClick()
+        compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
+    }
+
     @Test
     fun settingsShowsPrivacyAndReturnsToHome() {
         compose.onNodeWithContentDescription("Settings").performClick()
