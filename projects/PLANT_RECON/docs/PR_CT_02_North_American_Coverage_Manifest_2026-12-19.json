@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-21T04:31:13.742182+00:00",
+  "program": "Plant Recon PR-CT-02 / PR-NA-01",
+  "status": "PARTIAL_WORKING_INVENTORY_NOT_PRODUCT_COMPLETE",
+  "denominator": {
+    "description": "Unique accepted vascular-plant species in this WCVP snapshot for WGSRPD regions 63 and 70-81.",
+    "wcvp_accepted_species": 61502,
+    "families": 330,
+    "genera": 5206,
+    "region_counts_are_non_additive": true
+  },
+  "geography": {
+    "scheme": "WGSRPD level-2 region codes",
+    "scheme_reference": "https://raw.githubusercontent.com/tdwg/wgsrpd/master/109-488-1-ED/2nd%20Edition/TDWG_geo2.pdf",
+    "regions": {
+      "63": {
+        "name": "North-Central Pacific (Hawaii)",
+        "accepted_species": 2547
+      },
+      "70": {
+        "name": "Subarctic America (Alaska, Greenland, Nunavut, Northwest Territories, Yukon)",
+        "accepted_species": 2054
+      },
+      "71": {
+        "name": "Western Canada",
+        "accepted_species": 3743
+      },
+      "72": {
+        "name": "Eastern Canada",
+        "accepted_species": 3427
+      },
+      "73": {
+        "name": "Northwestern U.S.A.",
+        "accepted_species": 6684
+      },
+      "74": {
+        "name": "North-Central U.S.A.",
+        "accepted_species": 5226
+      },
+      "75": {
+        "name": "Northeastern U.S.A.",
+        "accepted_species": 5094
+      },
+      "76": {
+        "name": "Southwestern U.S.A.",
+        "accepted_species": 10049
+      },
+      "77": {
+        "name": "South-Central U.S.A.",
+        "accepted_species": 7224
+      },
+      "78": {
+        "name": "Southeastern U.S.A.",
+        "accepted_species": 7808
+      },
+      "79": {
+        "name": "Mexico",
+        "accepted_species": 25995
+      },
+      "80": {
+        "name": "Central America",
+        "accepted_species": 20039
+      },
+      "81": {
+        "name": "Caribbean",
+        "accepted_species": 14102
+      }
+    },
+    "other_codes": {},
+    "note": "Region counts overlap; region 63 is Hawaii and is reported separately."
+  },
+  "organism_groups": {
+    "vascular_plants": {
+      "records": 61502,
+      "status": "working inventory present"
+    },
+    "bryophytes": {
+      "records_in_inputs": 0,
+      "status": "not inventoried"
+    },
+    "fungi_mushrooms": {
+      "records_in_inputs": 0,
+      "status": "not inventoried"
+    },
+    "lichens": {
+      "records_in_inputs": 0,
+      "status": "not inventoried"
+    },
+    "cultivated_garden_and_crops": {
+      "status": "not separately reconciled"
+    }
+  },
+  "distribution_status": {
+    "native_records": 57177,
+    "introduced_records": 6521,
+    "both_flags": 2196,
+    "note": "Flags are not mutually exclusive."
+  },
+  "fna_crosscheck": {
+    "records": 24092,
+    "ranks": {
+      "nothovariety": 9,
+      "species": 18493,
+      "subspecies": 1889,
+      "variety": 3701
+    },
+    "species_records": 18493,
+    "exact_binomial_overlap": 16356,
+    "no_exact_wcvp_binomial_match": 2137,
+    "note": "Literal binomial match only; unmatched names require taxonomy crosswalk and are not automatically missing species."
+  },
+  "unresolved_wcvp_distribution": {
+    "rows": 7979,
+    "unique_names": 7976,
+    "status_counts": {
+      "Accepted": 6728,
+      "Unplaced": 1251
+    },
+    "rank_counts": {
+      "Form": 19,
+      "Genus": 5240,
+      "Species": 2608,
+      "Subspecies": 20,
+      "Variety": 66,
+      "modif.": 1,
+      "nothof": 2,
+      "nothosubsp": 9,
+      "nothovar": 14
+    }
+  },
+  "synonyms": {
+    "rows": 338135,
+    "unique_aliases": 328026,
+    "status_counts": {
+      "Illegitimate": 17492,
+      "Invalid": 14321,
+      "Misapplied": 486,
+      "Orthographic": 694,
+      "Synonym": 305142
+    }
+  },
+  "source_provenance": {
+    "WCVP": {
+      "license": "CC BY 3.0",
+      "archive_sha256": "d32ea2b3a85e489b14e83bcc9eae7274532e1d113753f7be290d4b2dfde573fa",
+      "attribution_required": true,
+      "image_rights_included": false
+    },
+    "Flora of North America": {
+      "license": "CC BY 4.0",
+      "archive_sha256": "aaa255cce1f2e24cbcbbea1b76e1a3540d28da6aee721cd12f9d8f2bc6a5aa10",
+      "attribution_required": true,
+      "image_rights_included": false
+    },
+    "input_files": {
+      "wcvp_vascular_inventory.csv": {
+        "bytes": 8190445,
+        "sha256": "0322a352124cca1dbb6097c899009afa41b7303252dda128ba157a2dd1768a7a"
+      },
+      "fna_reference_checklist.csv": {
+        "bytes": 2216856,
+        "sha256": "3e7ed427052783e21e17d391d65f1a13a76ebac283d4a31c28862b1825865eaf"
+      },
+      "wcvp_unresolved_distribution.csv": {
+        "bytes": 693139,
+        "sha256": "96eabd2d4b39493c0e6668799ba234c53daee83621ee5c7c1775b6fa02b66b9e"
+      },
+      "wcvp_synonyms.csv": {
+        "bytes": 20875483,
+        "sha256": "64a3d24e7f7703e19d80757ebbbaebbe7b6f0f10f058b2b0373a022371cd0058"
+      }
+    },
+    "wcvp_license_counts": {
+      "CC-BY-3.0": 61502
+    },
+    "license_scope_note": "Checklist licenses do not clear photos, pretraining data, weights or derived metadata."
+  },
+  "review_and_recognition": {
+    "recognition_status": {
+      "not_validated": 61502
+    },
+    "production_approval": {
+      "no": 61502
+    },
+    "recognition_ready_species": 0,
+    "production_approved": false
+  },
+  "known_reconciliation": {
+    "app_db_species_count_reported": 61506,
+    "wcvp_species_count": 61502,
+    "difference": 4,
+    "note": "App count is quoted from BETA_PROTOTYPE_STATUS.md and not independently rebuilt from bundled SQLite here."
+  },
+  "remaining_gaps": [
+    "VASCAN and Canada-specific crosswalk.",
+    "Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.",
+    "Bryophytes, fungi and lichens inventories.",
+    "Cultivated/garden/crop inclusion policy.",
+    "Every in-scope taxon still needs an accepted entry or unresolved record.",
+    "Profile provenance, safety, photo rights and specialist review remain separate gates."
+  ],
+  "acceptance": {
+    "reproducible_source_snapshot_manifest": true,
+    "full_north_american_roster_complete": false,
+    "every_in_scope_taxon_accounted_for": false,
+    "profile_provenance_complete": false,
+    "database_integrity_verified": false,
+    "offline_search_verified": false
+  },
+  "unresolved_queue": {
+    "file_name": "PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv",
+    "rows": 10116,
+    "bytes": 1895674,
+    "sha256": "121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd",
+    "record_types": {
+      "fna_no_exact_wcvp_binomial_match": 2137,
+      "wcvp_unresolved_distribution": 7979
+    }
+  }
+}
