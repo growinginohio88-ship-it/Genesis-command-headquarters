@@ -70,3 +70,47 @@ def apply_hazards(con, registry=None):
     # No lookalike identification instructions imported here: qualified review pending.
     return {"registry_version": registry["version"], **dict(stats),
             "unmatched": unmatched, "expert_approvals_added": 0}
+
+def stage_catalog(source, output, report_path):
+    """Build a separate auditable catalog copy; never mutate the source."""
+    import hashlib
+    import shutil
+    import sqlite3
+    import tempfile
+    source, output, report_path = map(pathlib.Path, (source, output, report_path))
+    if source.resolve() == output.resolve() or output.exists():
+        raise ValueError("output must be a new database")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        work = pathlib.Path(temp) / output.name
+        shutil.copyfile(source, work)
+        with sqlite3.connect(work) as con:
+            con.execute("PRAGMA foreign_keys=ON")
+            before = con.execute("SELECT COUNT(*) FROM safety").fetchone()[0]
+            species = con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]
+            report = apply_hazards(con)
+            after = con.execute("SELECT COUNT(*) FROM safety").fetchone()[0]
+            if con.execute("PRAGMA foreign_key_check").fetchall():
+                raise ValueError("foreign key violations")
+            if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise ValueError("database integrity failure")
+            if species != con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]:
+                raise ValueError("catalog species count changed")
+        report.update(species=species, safety_rows_before=before, safety_rows_after=after,
+                      source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                      output_sha256=hashlib.sha256(work.read_bytes()).hexdigest(),
+                      shipping_approved=False)
+        work.replace(output)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=pathlib.Path, required=True)
+    parser.add_argument("--out", type=pathlib.Path, required=True)
+    parser.add_argument("--report", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(stage_catalog(args.db, args.out, args.report), indent=2))
