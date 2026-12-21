@@ -25,8 +25,23 @@ class ReleaseGateTest(unittest.TestCase):
                 {"name": "Conium maculatum", "test_images": 4, "app_identified_wrong": 0},
                 {"name": "Toxicodendron radicans", "test_images": 5, "app_identified_wrong": 0},
             ],
+            license_reviewed=True,
         )
         self.assertTrue(result["eligible"], result["reasons"])
+
+    def test_blocks_commercial_release_until_licenses_are_reviewed(self):
+        result = release_gate.evaluate_release_gate(
+            validation_target_met=True,
+            test_metrics={"without_location": GOOD_METRICS},
+            dangerous_taxa=[
+                {"name": "Conium maculatum", "test_images": 4, "app_identified_wrong": 0},
+                {"name": "Toxicodendron radicans", "test_images": 5, "app_identified_wrong": 0},
+            ],
+            license_reviewed=False,
+        )
+        self.assertFalse(result["eligible"])
+        self.assertFalse(result["license_reviewed"])
+        self.assertTrue(any("rights have not been explicitly cleared" in reason for reason in result["reasons"]))
 
     def test_blocks_validation_or_holdout_metric_failure(self):
         result = release_gate.evaluate_release_gate(
