@@ -47,6 +47,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Shared battle-deck source smoke (both orientations, six domains)
         run: node tests/battle_lab_browser.mjs honor-of-empires/web battle-lab.html
+      - name: All-era real Session battle controls
+        if: always()
+        run: node tests/combat/campaign_session_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
