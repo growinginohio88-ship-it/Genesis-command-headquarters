@@ -134,6 +134,19 @@ for folder in ("flags","emblems"):
             if tmp.stat().st_size<p.stat().st_size:tmp.replace(p)
         finally:
             tmp.unlink(missing_ok=True)
+# The package audit found that the PNG-only national badge pass missed WebP
+# flags/emblems, and title keyart was outside the still allowlist. Apply the
+# existing display-size profile to independently addressed badges only.
+# Keep all source masters, filenames, and every national identity.
+for folder in ("flags","emblems"):
+    for p in sorted((ASSETS/folder).rglob("*.webp")):
+        compact_display_still(p,(256,256),quality=82,avif_q=60)
+# Full-screen title/event keyart and era illustrations retain their original
+# dimensions. Do not touch coordinate-addressed atlases or native launcher art.
+for folder in ("keyart","eras"):
+    for p in sorted((ASSETS/folder).rglob("*.webp")):
+        compact_still(p)
+
 # Additional Phase 10 artwork was missed by the original compaction allowlist.
 # No dimensions, transparency, original source files or runtime paths may change.
 # Protect sharp UI emblems/headers and portrait replacements from aggressive recoding.
