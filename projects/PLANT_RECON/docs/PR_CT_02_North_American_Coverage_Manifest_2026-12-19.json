@@ -73,19 +73,23 @@
   "organism_groups": {
     "vascular_plants": {
       "records": 61502,
-      "status": "working inventory present"
+      "app_db_supplemental_entries": 1,
+      "status": "WCVP working inventory plus one draft supplemental vascular-plant entry"
     },
     "bryophytes": {
       "records_in_inputs": 0,
-      "status": "not inventoried"
+      "app_db_supplemental_entries": 1,
+      "status": "one moss entry in app DB; not a bryophyte inventory"
     },
     "fungi_mushrooms": {
       "records_in_inputs": 0,
-      "status": "not inventoried"
+      "app_db_supplemental_entries": 1,
+      "status": "one mushroom entry in app DB; not a fungal inventory"
     },
     "lichens": {
       "records_in_inputs": 0,
-      "status": "not inventoried"
+      "app_db_supplemental_entries": 1,
+      "status": "one lichen entry in app DB; not a lichen inventory"
     },
     "cultivated_garden_and_crops": {
       "status": "not separately reconciled"
@@ -187,17 +191,25 @@
     "production_approved": false
   },
   "known_reconciliation": {
-    "app_db_species_count_reported": 61506,
+    "app_db_species_count": 61506,
     "wcvp_species_count": 61502,
-    "difference": 4,
-    "note": "App count is quoted from BETA_PROTOTYPE_STATUS.md and not independently rebuilt from bundled SQLite here."
+    "additional_db_records_outside_wcvp": 4,
+    "reconciled_composition": [
+      "Polytrichum commune — moss/bryophyte, draft_unsourced",
+      "Taraxacum officinale — vascular plant, draft_unsourced and absent from this WCVP geofence snapshot",
+      "Amanita phalloides — mushroom/fungus, source_cited_unreviewed",
+      "Flavoparmelia caperata — lichen/fungus, draft_unsourced"
+    ],
+    "note": "The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries."
   },
   "remaining_gaps": [
     "VASCAN and Canada-specific crosswalk.",
     "Mexico/Central America/Caribbean regional checklists beyond this WCVP snapshot.",
-    "Bryophytes, fungi and lichens inventories.",
+    "Bryophytes, fungi and lichens inventories beyond the four supplemental app entries.",
     "Cultivated/garden/crop inclusion policy.",
     "Every in-scope taxon still needs an accepted entry or unresolved record.",
+    "Full WCVP synonym coverage is not imported; current DB has only three synonym rows to protect the <100 MB APK target.",
+    "The current DB has no reference-image rows and only 13 safety rows; missing safety data must remain not assessed.",
     "Profile provenance, safety, photo rights and specialist review remain separate gates."
   ],
   "acceptance": {
@@ -206,7 +218,8 @@
     "every_in_scope_taxon_accounted_for": false,
     "profile_provenance_complete": false,
     "database_integrity_verified": false,
-    "offline_search_verified": false
+    "offline_search_verified": false,
+    "database_integrity_snapshot_passed": true
   },
   "unresolved_queue": {
     "file_name": "PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv",
@@ -217,5 +230,101 @@
       "fna_no_exact_wcvp_binomial_match": 2137,
       "wcvp_unresolved_distribution": 7979
     }
+  },
+  "database_audit": {
+    "file_name": "plant_recon_content.db",
+    "bytes": 60395520,
+    "sha256": "76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b",
+    "species_total": 61506,
+    "species_by_kingdom": {
+      "fungi": 2,
+      "plantae": 61504
+    },
+    "species_by_review_status": {
+      "draft_unsourced": 7,
+      "source_cited_unreviewed": 61499
+    },
+    "species_by_coverage": {
+      "encyclopedia_only": 61506
+    },
+    "taxon_name_rows_by_kind": {
+      "accepted": 67049,
+      "common": 23860,
+      "synonym": 3
+    },
+    "profile_text_sections": {
+      "identification": 5,
+      "summary": 61506
+    },
+    "profile_text_rows": 61511,
+    "profile_text_rows_without_source_ids": 7,
+    "safety_rows": 13,
+    "safety_rows_by_hazard_status": {
+      "documented_hazards": 5,
+      "not_assessed": 8
+    },
+    "reference_image_rows": 0,
+    "source_rows": 14,
+    "category_species_counts": {
+      "aquatic": 554,
+      "crop": 1,
+      "fern": 1,
+      "grass": 2626,
+      "lichen": 1,
+      "moss": 1,
+      "mushroom": 1,
+      "shrub": 10794,
+      "tree": 9970,
+      "vine": 3085,
+      "weed": 4,
+      "wildflower": 4
+    },
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "wcvp_exact_binomial_overlap": 61502,
+    "supplemental_species_not_in_wcvp": [
+      {
+        "scientific_name": "Amanita phalloides",
+        "kingdom": "fungi",
+        "categories": [
+          "mushroom"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "source_cited_unreviewed",
+        "hazard_status": "documented_hazards"
+      },
+      {
+        "scientific_name": "Flavoparmelia caperata",
+        "kingdom": "fungi",
+        "categories": [
+          "lichen"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      },
+      {
+        "scientific_name": "Polytrichum commune",
+        "kingdom": "plantae",
+        "categories": [
+          "moss"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      },
+      {
+        "scientific_name": "Taraxacum officinale",
+        "kingdom": "plantae",
+        "categories": [
+          "weed",
+          "wildflower"
+        ],
+        "coverage": "encyclopedia_only",
+        "review_status": "draft_unsourced",
+        "hazard_status": "no safety row; treat as not assessed"
+      }
+    ],
+    "synonym_scope_note": "The current app DB has only 3 synonym rows. The WCVP export has 338,135 synonym records; the full --synonyms build adds about 66 MB raw and is disabled in the base APK to protect the <100 MB download target. Full synonym coverage is not complete."
   }
 }
