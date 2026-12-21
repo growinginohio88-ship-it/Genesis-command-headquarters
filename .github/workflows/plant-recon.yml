@@ -503,17 +503,23 @@ jobs:
       - name: Record failed research-only evaluation without blocking UX/catalog work
         if: steps.research_photo_eval.outcome == 'failure'
         run: |
+          test -s genesis-beta-test/observations.txt
+          grep -q "SUMMARY cases=50" genesis-beta-test/observations.txt
+          test -s genesis-beta-test/instrumentation.txt
+          grep -q "realPhotosThroughInstalledResearchApp" genesis-beta-test/instrumentation.txt
           python3 -I - <<'PY'
           import json, zipfile
           with zipfile.ZipFile("apk/app-debug.apk") as z:
               report = json.loads(z.read("assets/research-genesis/report.json"))
           assert report.get("research_only") is True, "A non-research model failed evaluation; block the workflow."
           assert report.get("shipping_allowed") is False, "A shipping-enabled model failed evaluation; block the workflow."
-          print("RESEARCH-ONLY GATE FAIL: model evaluation did not pass; candidate remains ineligible for release.")
+          print("RESEARCH-ONLY GATE FAIL: held-out evaluation completed and failed; candidate remains ineligible for release.")
           PY
           {
             echo "### Research-only photo evaluation: FAIL (non-blocking)"
-            echo "The held-out photo test did not meet the recognition gate. The bundled candidate is explicitly research_only=true and shipping_allowed=false, so this result does not block UX/catalog work. It remains a hard no-ship decision: do not use this model for photo-identification claims or release."
+            echo "Held-out evaluation completed. The result below is retained as a hard no-ship decision; this does not pass photo identification."
+            tail -n 1 genesis-beta-test/observations.txt
+            echo "It is non-blocking for UX/catalog work only because the bundled candidate is verified research_only=true and shipping_allowed=false."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
