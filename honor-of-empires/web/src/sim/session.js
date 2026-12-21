@@ -192,7 +192,8 @@ export class Session {
     // bypass a queued withdrawal or other pending changes to participating forces.
     const e=this.state.activeEngagements?.[key];
     const ids=new Set([...(e?.attackerArmyIds||[]),...(e?.defenderArmyIds||[])]);
-    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)))
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||
+      [...(o.armyIds||[]),...(o.addArmyIds||[]),...(o.removeArmyIds||[])].some(id=>ids.has(id))))
       return {ok:false,reason:'Resolve or cancel queued orders for these forces before advancing this battle.'};
     const result=this.commitImmediate(draft=>advanceSelectedEngagement(draft,this.playerId,key,expectedRound));
     if(result?.ok)this.updateIntelligence({force:true});
@@ -218,7 +219,8 @@ export class Session {
   }
   advanceSiegeRound(tid,by,round) {
     const ids=new Set(Object.values(this.state.armies||{}).filter(a=>a.territoryId===tid).map(a=>a.id));
-    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||o.territoryId===tid))
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||o.territoryId===tid||
+      [...(o.armyIds||[]),...(o.addArmyIds||[]),...(o.removeArmyIds||[])].some(id=>ids.has(id))))
       return {ok:false,reason:'Cancel or resolve queued changes to the siege participants first.'};
     const res=this.commitImmediate(draft=>advanceSelectedSiege(draft,this.playerId,tid,by,round));
     if(res?.ok)this.updateIntelligence({force:true});
@@ -239,7 +241,8 @@ export class Session {
     // Do not change units or bases with outstanding player orders in this first slice.
     const locations=new Set(domain==='air'?[report?.territoryId,report?.opposingBaseId]:[]);
     const ids=new Set(Object.values(this.state.armies||{}).filter(a=>a.owner===this.playerId&&(domain==='orbital'||locations.has(a.territoryId))).map(a=>a.id));
-    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||locations.has(o.territoryId)))
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||locations.has(o.territoryId)||
+      [...(o.armyIds||[]),...(o.addArmyIds||[]),...(o.removeArmyIds||[])].some(id=>ids.has(id))))
       return {ok:false,reason:'Cancel or resolve queued changes to participating forces before advancing.'};
     const res=this.commitImmediate(draft=>advanceSelectedDomainRound(draft,this.playerId,domain,report));
     if(res?.ok)this.updateIntelligence({force:true});

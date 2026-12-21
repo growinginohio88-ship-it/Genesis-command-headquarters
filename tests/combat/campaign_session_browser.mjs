@@ -27,7 +27,7 @@ try{
       if(domain==='air'||domain==='orbital'){stepBattleLab(lab);s.meta.lastCommittedTurn=s.turn;}
       if(domain==='siege'){s.cities[lab.target].siege={by:lab.playerId,turns:0,walled:true};s.cities[lab.target].wallHp=100;s.cities[lab.target].foodStore=100;}
       const session=new Session(new GameCore({initialState:s,systems:createSystems(),compareOrders}));
-      const u=Object.create(GameUI.prototype);u.root=game;game.dataset.era=era;u.tab={};u.prefs={motion:true,sfx:false,cinematics:false};u.s=session;
+      const u=Object.create(GameUI.prototype);u.root=game;game.dataset.era=era;u.tab={};u.prefs={motion:false,sfx:false,cinematics:false};u.s=session;
       // Only shell services are adapted: combat controls, transaction, state, and report rendering are production.
       u.setPlay=()=>{};u.toast=(message,error)=>{window.lastToast={message,error};};u.refresh=()=>{};u.afterModal=()=>{};u.$=id=>game.querySelector('#'+id);u.map={animateTo(){}};
       const reports=()=>domain==='air'?session.state.airBattleReports:session.state.orbitalBattleReports;
@@ -63,6 +63,27 @@ try{
       await page.evaluate(()=>window.recoveryTest.open());
       await page.locator('[data-report-orders]:visible').first().click();
       await page.locator('.deck-drawer [data-report-orders]:visible').click();
+     }
+     // Replay is a rendering action only; the entire committed campaign must remain byte-equivalent.
+     const replay=page.locator('[data-report-replay]:visible:not([disabled]),[data-engage-replay]:visible:not([disabled])');
+     if(await replay.count()){
+      const frozen=await page.evaluate(()=>JSON.stringify(window.recoveryTest.session.state));
+      await replay.first().click();
+      assert.equal(await page.evaluate(()=>JSON.stringify(window.recoveryTest.session.state)),frozen,label+' replay mutated campaign');
+     }
+     const next=page.locator(selector+':visible:not([disabled])');
+     if(await next.count()){
+      const first=await page.evaluate(()=>window.recoveryTest.snapshot());
+      await next.first().click();
+      const second=await page.evaluate(()=>({state:window.recoveryTest.snapshot(),toast:window.lastToast}));
+      assert.equal(second.state.turn,first.turn,label+' second round world turn');
+      assert.deepEqual(second.state.calendar,first.calendar,label+' second round calendar');
+      assert.deepEqual(second.state.research,first.research,label+' second round research');
+      assert.deepEqual(second.state.pending,first.pending,label+' second round orders');
+      if(second.toast?.error){
+       // An operation may have exhausted opposing forces. It must refuse cleanly, not partially mutate.
+       assert.equal(second.state.round,first.round,label+' rejected second round changed counter');
+      }else assert.equal(second.state.round,first.round+1,label+' second battle round');
      }
      await page.screenshot({path:'battle-lab-evidence/session/'+label+'.png'});
      await page.evaluate(()=>document.querySelectorAll('#game .modal').forEach(m=>m.remove()));

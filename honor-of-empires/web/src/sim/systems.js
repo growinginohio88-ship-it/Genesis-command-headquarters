@@ -2066,6 +2066,7 @@ export function setSelectedSiegeAssault(s,civId,tid,armyId,expectedBy,expectedRo
   const valid=validateOrder({type:'assault',armyId,civId},s,pending);
   if(valid!==true)return {ok:false,reason:valid};
   army.order={...army.order,assault:true};
+  found.siege.manualRounds=true;
   return {ok:true,summary:'Assault ordered for the next siege round.'};
 }
 export function advanceSelectedSiege(s,civId,tid,expectedBy,expectedRound) {
