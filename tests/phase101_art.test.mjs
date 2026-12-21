@@ -15,10 +15,10 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { phase102Assets } from '../honor-of-empires/web/src/ui/phase102_asset_index.js';
 import { phase102Header,phase102Banner,phase102Emblem,phase102Resource } from '../honor-of-empires/web/src/ui/phase102_art.js';
-test('Work Order A production inventory: exact 604 original optimized binaries',()=>{
+test('Work Order A production inventory: exact 625 optimized WebP binaries',()=>{
  const prefix='honor-of-empires/web/src/assets/phase102/';
  const hash=b=>createHash('sha256').update(b).digest('hex');
- assert.equal(phase102Assets.size,604);
+ assert.equal(phase102Assets.size,625);
  let bytes=0,manifest='';
  for(const p of [...phase102Assets].sort()){
   const b=readFileSync(new URL('../'+prefix+p,import.meta.url));
@@ -26,8 +26,8 @@ test('Work Order A production inventory: exact 604 original optimized binaries',
   assert.equal(b.subarray(8,12).toString(),'WEBP',p);
   bytes+=b.length;manifest+=prefix+p+' '+hash(b)+'\n';
  }
- assert.equal(bytes,7500044);
- assert.equal(hash(manifest),'1bc1ff8d294255ae3049bdf2adbd2f2f7d77fec545ba1e0f9cdceb0d0412db9a');
+ assert.equal(bytes,11996592);
+ assert.equal(hash(manifest),'2e756097aa8e7df6574d8599e9572d06c81a427c12feb76df8c8ae49c0b3541d');
 });
 test('approved artwork selected by page, era, government and action without reusing generic graphics',()=>{
  const eras=['ancient','bronze','iron','medieval','renaissance','industrial','modern','future'];
