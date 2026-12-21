@@ -25,4 +25,4 @@ grep -q 'PASS Android local model inference' "$OUT/android_model_inference.txt"
 # Run the real activity-level Compose tests on the same offline emulator.
 adb shell am force-stop "$PKG"
 adb shell am instrument -w -r -e class "$PKG.PlantReconUiNavigationTest" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/android_ui_test.txt"
-grep -Eq 'OK \\(6 tests\\)' "$OUT/android_ui_test.txt"
+grep -Fq 'OK (6 tests)' "$OUT/android_ui_test.txt"
