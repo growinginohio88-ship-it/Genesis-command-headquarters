@@ -1,0 +1,55 @@
+# Plant Recon — Beta Prototype Integration
+
+**Status:** integrated source candidate; not a production release.  
+**Integration branch:** `plant-recon/beta-prototype`
+
+## What was combined
+
+- **GF-003 research build:** current Android application, browse/identify/journal flows, Genesis research model preview, two-species-model fusion, organism gate, duplicate-aware Deep Scan, research assets, and supporting data workflows.
+- **GF-001 hardening:** safer photo storage and EXIF orientation handling, anti-aliased model preprocessing, expanded safety inheritance for dangerous genera, the optional approximate-location prior, content-database builder and hazard records, and additional regression tests.
+- **Integration work:** the model loader and recognizer now support both the GF-003 support model and the GF-001 location prior without replacing either branch's behavior. The debug research provider forwards the optional location input and keeps every research result unconfirmed.
+
+## Model status and next candidate
+
+### Current GF-003 baseline
+
+The current Genesis research species model covers 268 species and reports 29,579 training photos and 4,319 test photos. Its held-out report records top-1 accuracy of about 71.0%, top-3 accuracy of about 83.0%, and 90.4% precision among the 65.6% of test photos it answered.
+
+The two-species-model ensemble improves coverage at a 90% calibration target: on the test set it answered about 70.6% of photos at 90.2% precision. At a 95% calibration target, the test result was about 61.4% answered at 94.1% precision, below the 95% release bar. The independent organism gate also remains below the required all-photo precision target, and mixed-scene rejection needs more work.
+
+**Decision:** keep this model in the debug research preview. Do not promote it to confirmed identification or production.
+
+### Additional 5,000-class DINOv2 candidate
+
+The integrated GF-001 training pipeline adds a materially different candidate:
+- DINOv2-S species features with a 5,000-class target roster (subject to eligible-photo availability).
+- A separate MobileNetV3-S organism gate.
+- An unsupported plant/fungus pool and a non-plant pool for open-set rejection.
+- Observer-separated train/validation/test splits.
+- Optional coarse, on-device location prior derived from public observation counts.
+- A LiteRT export and parity check.
+
+This is a third species-model candidate, not an automatic third ensemble member. Its label map differs from the 268-species models, so it must be evaluated as an alternative recognizer first. It may only be fused with the existing models after label alignment and fresh ensemble calibration prove a measurable improvement.
+
+The training workflow is configured for **results-only** output. It must not install candidate weights into the app's shipping assets unless the release gate passes.
+
+## Safety and privacy requirements
+
+- Research outputs remain comparisons, not confirmed plant identifications.
+- No result should be used to decide whether an unknown plant or mushroom is safe to eat, touch, or handle.
+- The app remains offline; no photo upload or runtime model download.
+- Approximate location is optional, requested only after the user chooses it, coarse-grid only, never background-collected, and never stored or transmitted.
+- Imported photos are re-encoded into app-private storage without retaining original EXIF metadata.
+- Missing safety information means **not assessed**, never safe.
+
+## Beta completion gates
+
+1. CI passes for database, Kotlin engine, app, and Android packaging.
+2. Debug research APK installs and launches on a physical Android device.
+3. Camera capture, gallery import, EXIF rotation, photo cleanup, journal, browse/search, and safety notices pass device checks.
+4. Research model checksums, label map, database compatibility, gate, and support model load together.
+5. The 5,000-class candidate completes its independent test and release-gate report.
+6. Dangerous-taxon holdouts, unsupported-species rejection, non-plant rejection, mixed scenes, and performance are reviewed before any production promotion.
+7. APK size and real-device latency are measured before closed testing.
+
+A successful prototype build is not the same as a production-ready recognizer. The model must earn promotion through the release gate and real-device evidence.
