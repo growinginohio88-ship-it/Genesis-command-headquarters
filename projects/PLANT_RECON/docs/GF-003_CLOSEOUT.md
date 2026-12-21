@@ -1,4 +1,7 @@
-# GF-003 — limited research prototype delivered; full recognition acceptance OPEN
+# GF-003 — historical research closeout; full recognition acceptance OPEN
+
+## Integration update (2026-12-20)
+The GF-003 research assets and engine are now integrated with the GF-001 app foundation in branch `plant-recon/beta-prototype`, proposed for main in PR #202. The integrated Beta includes the real offline identification path, encyclopedia, safety information, local journal and a debug-only research preview. The original GF-003 prototype's metrics and limitations below remain valid; integration does not upgrade its accuracy or make it production-ready. The 268-class research model remains unconfirmed and non-shippable. Current status and acceptance gates are in `BETA_PROTOTYPE_STATUS.md`.
 Date: 2026-12-16. Based on GF-002 Rev 2 CEO-approved research scope. Branch plant-recon/gf-003-research. No merge or publication.
 
 ## Executed
