@@ -28,7 +28,7 @@ Other current database facts:
 - All 61,506 species are labelled `encyclopedia_only`; recognition-ready species remain zero.
 - 61,499 species are `source_cited_unreviewed`; 7 are `draft_unsourced`.
 - The app database now contains **304,622 synonym rows**: 304,619 new WCVP aliases plus the three curated aliases already present. The WCVP v16 index includes 305,836 source rows (305,142 Synonym and 694 Orthographic), deduplicated to 304,621 accepted-taxon/alias pairs. Two pairs already existed in the curated DB.
-- **853 alias strings map to more than one accepted taxon**; all candidates are retained rather than silently choosing one.
+- Accepted subspecies and varieties roll up to their accepted species, so legacy names open the species-level profile. **853 alias strings map to more than one accepted taxon**; all candidates are retained rather than silently choosing one.
 - Invalid (14,321), Illegitimate (17,492) and Misapplied (486) WCVP names are excluded from search to avoid false accepted-name matches. The WCVP index is search evidence, not extra species in the denominator.
 - CI downloads the pinned official WCVP v16 archive from Kew and regenerates the index; the expanded database is generated in the build workspace rather than committed as a Git blob. The APK build uses normal asset compression and retains the 100 MB release ceiling.
 - The database contains 61,511 profile-text rows; 7 have no source IDs. It has 14 source rows.
