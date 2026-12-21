@@ -35,7 +35,7 @@ shot 01_home_light
 say "== T06 destinations"
 tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
 tap "Home"; expect "Identify a plant" "Home returns before opening Plant Doctor"
-tap "Plant Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
+tap "Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
 tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
 tap "Home"; expect "Identify a plant" "Home tab returns"
@@ -52,7 +52,7 @@ if has "Clear search"; then tap "Clear search"; fi
 tap "Search names or describe what you want" && { adb shell input text "Poison%shemlock"; adb shell input keyevent KEYCODE_ENTER; sleep 2; }
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 expect "Poison hemlock" "exact name lookup returns poison hemlock"
-tap "Poison hemlock" && { expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
+tap "Open profile: Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 expect "Search names" "back returns to encyclopedia"
 tap "Home"
@@ -67,7 +67,7 @@ expect "Search names" "search field ready for a new query"
 tap "Search names or describe what you want" && { adb shell input text "sugar%smaple"; adb shell input keyevent KEYCODE_ENTER; sleep 3; }
 expect "Exact name: sugar maple" "new query replaces previous query"
 expect "Sugar maple" "name lookup returns sugar maple"
-tap "Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
+tap "Open profile: Sugar maple" && { expect "does not mean it is safe" "missing safety data is not presented as safe"; expect "Draft entry" "draft entry labelled"; shot 09_profile_not_assessed; }
 adb shell input keyevent KEYCODE_BACK; sleep 1
 
 say "== Permissions: camera denied"
@@ -82,7 +82,7 @@ alive && pass "alive after permission denial" || fail "crash after permission de
 
 say "== Rotation"
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-alive && pass "alive after rotation" || fail "crash on rotation"; expect "Take photo" "Identify state kept after rotation"; shot 11_landscape
+alive && pass "alive after rotation" || fail "crash on rotation"; expect "Identify" "Identify state kept after rotation"; shot 11_landscape
 adb shell settings put system user_rotation 0; sleep 2
 
 say "== Dark mode"

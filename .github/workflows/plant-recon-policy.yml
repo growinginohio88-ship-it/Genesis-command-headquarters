@@ -1,0 +1,24 @@
+name: Plant Recon release model policy
+
+on:
+  pull_request:
+    paths:
+      - 'projects/PLANT_RECON/android/app/src/debug/java/com/genesisentertainment/plantrecon/recognition/ResearchModelProvider.kt'
+      - 'projects/PLANT_RECON/android/app/src/release/java/com/genesisentertainment/plantrecon/recognition/ResearchModelProvider.kt'
+      - 'projects/PLANT_RECON/tools/test_release_model_policy.py'
+      - '.github/workflows/plant-recon-policy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  release-model-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify research-only and release-disabled source sets
+        working-directory: projects/PLANT_RECON
+        run: python -I tools/test_release_model_policy.py
