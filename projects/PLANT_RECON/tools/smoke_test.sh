@@ -91,6 +91,17 @@ adb shell cmd uimode night yes; sleep 3
 alive && pass "alive after dark mode switch" || fail "crash on dark mode"; tap "Home"; shot 12_home_dark
 adb shell cmd uimode night no
 
+say "== Larger system text"
+adb shell settings put system font_scale 1.3; sleep 3
+alive && pass "alive at 1.3x font scale" || fail "crash at 1.3x font scale"
+expect "Explore a photo" "primary photo action remains available at 1.3x font scale"
+shot 13_home_font_130
+adb shell settings put system font_scale 2.0; sleep 3
+alive && pass "alive at 2.0x font scale" || fail "crash at 2.0x font scale"
+expect "Plant Recon" "brand heading remains available at 2.0x font scale"
+shot 14_home_font_200
+adb shell settings put system font_scale 1.0; sleep 2
+
 say "== T07 network isolation"
 if adb shell dumpsys package "$PKG" | grep -q "android.permission.INTERNET"; then fail "INTERNET permission present"; else pass "no INTERNET permission requested or granted"; fi
 
