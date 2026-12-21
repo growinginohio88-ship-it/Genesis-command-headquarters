@@ -185,9 +185,18 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
             helpTitle = "Using photo tools",
             helpText = "Choose the plant part that is easiest to see, then take a photo or choose one from your gallery. You can add up to five views. Results may be incomplete or wrong and are never proof that a plant or mushroom is safe to eat, touch or handle.",
         )
-        if (modelInfo?.researchOnly == true) {
-            StatusTag("Research preview - comparisons only", warning = true)
-            Text("Runs offline. This experimental model covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
+        when {
+            modelInfo?.researchOnly == true -> {
+                StatusTag("Research preview - comparisons only", warning = true)
+                Text("Runs offline. This experimental model covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
+            }
+            modelInfo == null -> {
+                StatusTag("Photo scanning unavailable", warning = true)
+                Text(
+                    "This build has no approved photo model. You can still add a photo, browse the offline catalog and compare visible features, but scans are disabled.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         SectionCard("Choose the photo subject") {
             Text("Select the part that is easiest to see.")
@@ -252,7 +261,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
                 }) { Text("Start over") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { scan(ScanMode.QUICK) }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Quick Scan") }
+                Button(onClick = { scan(ScanMode.QUICK) }, enabled = !busy && modelAvailable, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Quick Scan") }
                 OutlinedButton(
                     onClick = { scan(ScanMode.DEEP) },
                     enabled = !busy && modelAvailable && photos.size >= 2,
