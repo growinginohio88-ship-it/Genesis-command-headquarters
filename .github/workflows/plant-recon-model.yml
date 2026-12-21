@@ -187,6 +187,6 @@ jobs:
           R=projects/PLANT_RECON/training/results/$V
           git config user.name "plant-recon-training[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$A" "$R"
+          git add "$A" "$R" projects/PLANT_RECON/android/app/src/main/assets/db
           git commit -m "Plant Recon model $V: trained in run ${{ github.run_id }} [skip ci]"
           for i in 1 2 3; do git pull --rebase --quiet origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break; sleep 5; done
