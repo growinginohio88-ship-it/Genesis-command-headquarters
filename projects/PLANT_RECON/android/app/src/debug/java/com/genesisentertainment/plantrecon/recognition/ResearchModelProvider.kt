@@ -9,6 +9,7 @@ import com.genesisentertainment.botanical.storage.DatabaseInfo
 import com.genesisentertainment.botanical.taxonomy.LabelMap
 import com.genesisentertainment.botanical.taxonomy.LabelTarget
 import com.genesisentertainment.plantrecon.data.SqliteBotanicalData
+import org.json.JSONObject
 import java.util.Properties
 import kotlin.math.exp
 
@@ -36,6 +37,11 @@ object ResearchModelProvider {
         val spec = source.read(ModelLoader.MANIFEST_NAME) ?: return null
         return runCatching {
             val manifest = ModelManifest.parse(spec.toString(Charsets.UTF_8))
+            val reportBytes = requireNotNull(source.read("report.json")) { "research report missing" }
+            val report = JSONObject(reportBytes.toString(Charsets.UTF_8))
+            require(report.optBoolean("research_only", false) && !report.optBoolean("shipping_allowed", true)) {
+                "research assets must be explicitly marked research-only and not shippable"
+            }
             require(!manifest.synthetic && manifest.gate != null)
             val model = requireNotNull(source.read(manifest.modelFile))
             require(ModelLoader.sha256Hex(model) == manifest.modelSha256) { "model checksum" }
