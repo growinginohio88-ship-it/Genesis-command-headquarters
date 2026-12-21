@@ -13,6 +13,8 @@
 
 ### Current GF-003 baseline
 
+The Beta APK bundles only the Genesis Botanical Engine research assets. Iris 9 and Kindwise are temporary CI comparison candidates and are never included in the app package.
+
 The bundled debug APK also carries the full offline encyclopedia database (61,506 species records); the recognizer itself is much narrower at 268 output labels. Encyclopedia coverage must not be mistaken for recognition coverage.
 
 The bundled debug preview uses three networks: an EfficientNetV2B0 species model, a MobileNetV3Large support model, and an independent MobileNetV3Large organism gate. These Genesis Botanical Engine assets are debug-only; the report explicitly marks them research-only and not shippable.
