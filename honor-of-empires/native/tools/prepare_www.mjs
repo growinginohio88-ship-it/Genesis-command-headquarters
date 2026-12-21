@@ -48,6 +48,9 @@ await collectRetired(path.join(source,'src/assets/map_sprites'));
 await collectRetired(path.join(source,'src/assets/map_armies'));
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
+// Derive the Capacitor launcher input from the one canonical, CEO-approved image.
+const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : '/usr/bin/python3');
+execFileSync(python, [path.join(nativeRoot, 'tools/install_approved_icon.py'), '--prepare'], { stdio: 'inherit' });
 await cp(source, destination, {
   recursive: true,
   dereference: false,
