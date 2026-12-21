@@ -40,7 +40,7 @@ The PR-NA-02 photo source register still reports **0 photos approved for trainin
 
 - The release source-set `ResearchModelProvider` returns `null`; experimental weights are only loaded from the debug source set.
 - The debug Genesis provider verifies `research_only` and `shipping_allowed=false`, and downgrades positive model outputs to `Inconclusive`.
-- The app now labels research-supported catalog entries **“Research comparison only”**, not “Photo ID supported”.
+- The UI maps a research-covered taxon to **“Research comparison only”** and an uncovered taxon to **“Browse only”**. The current bundled database marks all 61,506 species `encyclopedia_only`, so current profiles remain Browse only; none is Photo ID supported.
 - When no approved model is installed, Identify explains that photo scans are unavailable and disables Quick Scan and Deep Scan. Photo intake and offline Browse remain available.
 - A photo result is never a safety verdict.
 
