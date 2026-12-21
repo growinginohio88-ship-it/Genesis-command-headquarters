@@ -1,6 +1,8 @@
 """Fail-closed production eligibility checks for Plant Recon model bundles."""
 from __future__ import annotations
 
+import math
+
 
 def evaluate_release_gate(
     *,
@@ -20,10 +22,20 @@ def evaluate_release_gate(
     if not validation_target_met:
         reasons.append("Validation calibration did not meet the target species precision.")
 
+    if not test_metrics:
+        reasons.append("No held-out test modes were reported.")
+    if not dangerous_taxa:
+        reasons.append("No dangerous-taxon holdout evidence was reported.")
+
     for mode, metrics in sorted(test_metrics.items()):
-        precision = float(metrics.get("species_precision", 0.0))
-        unsupported = float(metrics.get("unsupported_false_accept_rate", 1.0))
-        nonplant = float(metrics.get("nonplant_false_accept_rate", 1.0))
+        try:
+            precision, unsupported, nonplant = (float(metrics[key]) for key in (
+                "species_precision", "unsupported_false_accept_rate", "nonplant_false_accept_rate"))
+            if not all(math.isfinite(v) and 0 <= v <= 1 for v in (precision, unsupported, nonplant)):
+                raise ValueError("metric outside probability range")
+        except (KeyError, TypeError, ValueError, OverflowError):
+            reasons.append(f"{mode}: missing or invalid held-out metrics.")
+            continue
         if precision < target_precision:
             reasons.append(f"{mode}: species precision {precision:.3f} is below {target_precision:.3f}.")
         if unsupported > max_unsupported_false_accept:
@@ -39,8 +51,19 @@ def evaluate_release_gate(
     wrong_answers = []
     for taxon in dangerous_taxa:
         name = str(taxon.get("name", "unknown taxon"))
-        count = int(taxon.get("test_images", 0))
-        wrong = int(taxon.get("app_identified_wrong", 0)) + int(taxon.get("app_identified_wrong_with_location", 0))
+        try:
+            count = taxon["test_images"]
+            wrong_counts = [taxon["app_identified_wrong"]]
+            if "with_location" in test_metrics:
+                wrong_counts.append(taxon["app_identified_wrong_with_location"])
+            elif "app_identified_wrong_with_location" in taxon:
+                wrong_counts.append(taxon["app_identified_wrong_with_location"])
+            if any(type(v) is not int or v < 0 for v in [count, *wrong_counts]) or any(v > count for v in wrong_counts):
+                raise ValueError("invalid counts")
+            wrong = sum(wrong_counts)
+        except (KeyError, TypeError, ValueError):
+            reasons.append(f"{name}: missing or invalid dangerous-taxon test counts.")
+            continue
         if count < min_dangerous_test_images:
             under_sampled.append({"name": name, "test_images": count})
             reasons.append(f"{name}: only {count} held-out photos; at least {min_dangerous_test_images} are required.")
