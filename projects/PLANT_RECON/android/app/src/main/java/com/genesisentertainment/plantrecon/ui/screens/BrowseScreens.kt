@@ -137,20 +137,23 @@ fun EncyclopediaScreen(container: AppContainer, initialQuery: String, onOpen: (S
             if (catalogPreview) Text("Catalog preview: newly added names are not verified identification or safety profiles.", style = MaterialTheme.typography.bodySmall)
         }
         item {
-            OutlinedTextField(
-                value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Search names or describe what you want") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (text.isNotEmpty()) IconButton(onClick = { text = ""; submitted = "" }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submitted = text; keyboard?.hide() }),
-            )
-            Button(onClick = { submitted = text.trim(); keyboard?.hide() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text("Search")
+            SectionCard("Search the field guide") {
+                Text("Search by common name, scientific name or visible features.")
+                OutlinedTextField(
+                    value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("What are you looking for?") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (text.isNotEmpty()) IconButton(onClick = { text = ""; submitted = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitted = text.trim(); keyboard?.hide() }),
+                )
+                Button(onClick = { submitted = text.trim(); keyboard?.hide() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text("Search")
+                }
             }
         }
         if (data == null) item { Text("The botanical database could not be opened.", color = MaterialTheme.colorScheme.error) }
@@ -230,10 +233,11 @@ fun ProfileScreen(container: AppContainer, taxonId: String, onBack: () -> Unit, 
         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ScreenIntro(
                 title = p.taxon.displayName,
-                subtitle = p.taxon.scientificName,
+                subtitle = "Species profile",
                 helpTitle = "Reading this profile",
                 helpText = "Check the source and review labels on this page. Missing information means it has not been assessed; it does not mean a plant is safe.",
             )
+            Text(p.taxon.scientificName, style = MaterialTheme.typography.titleLarge, fontStyle = FontStyle.Italic)
             p.family?.let { Text("Family $it", style = MaterialTheme.typography.bodyMedium) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatusTag(if (p.taxon.coverage.name == "RECOGNITION_SUPPORTED") "Photo ID supported" else "Browse only")
