@@ -466,7 +466,7 @@ jobs:
           species = con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]
           missing = []
           for line in labels:
-              fields = line.split("\\t")
+              fields = line.split("\t")
               assert len(fields) == 3, line
               taxon_id = fields[2].removeprefix("taxon:")
               if con.execute("SELECT 1 FROM taxon WHERE taxon_id=?", (taxon_id,)).fetchone() is None:
