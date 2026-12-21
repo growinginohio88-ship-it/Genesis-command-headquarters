@@ -231,13 +231,23 @@ try{
     assert.match(await councilHelp.innerText(),/matching trait/);
     await councilHelp.getByRole('button',{name:'CLOSE',exact:true}).click();
     const council = await page.evaluate(async () => {
-      const { councilNameFor, councilSeatTitle, unlockedGovernmentSeats } = await import('./src/sim/government_councils.js');
+      const { councilNameFor, councilSeatTitle, governmentSeats } = await import('./src/sim/government_councils.js');
+      const { COUNCIL_SEATS, isSeatUnlocked } = await import('./src/sim/council.js');
       const {st, s} = window.__ui;
-      return { name: councilNameFor(st, s.playerId), seats: unlockedGovernmentSeats(st, s.playerId).map(seat => councilSeatTitle(st, s.playerId, seat.id)) };
+      const seats=[...COUNCIL_SEATS,...governmentSeats(st.civilizations[s.playerId].government)];
+      return { name: councilNameFor(st, s.playerId), seats: seats.filter(seat=>isSeatUnlocked(st,s.playerId,seat)).map(seat=>({id:seat.id,title:councilSeatTitle(st,s.playerId,seat.id)})) };
     });
-    const councilText = await page.locator('#sheet-b').innerText();
-    assert.ok(councilText.includes(council.name.toUpperCase()));
-    assert.ok(council.seats.length > 0 && council.seats.every(title => councilText.includes(title.toUpperCase())));
+    const normalizeTitle = value=>value.replace(/\s+/g,' ').trim().toUpperCase();
+    assert.ok(normalizeTitle(await page.locator('#sheet-b').innerText()).includes(normalizeTitle(council.name)));
+    const rendered = await page.locator('#sheet-b .phase102-seat').evaluateAll(cards=>cards.map(card=>({id:card.querySelector('[data-a="council-seat"]')?.dataset.seat,title:card.querySelector(':scope > b')?.textContent})));
+    assert.ok(council.seats.length>0,'At least one standard or government-specific office should be unlocked');
+    assert.deepEqual(rendered.map(x=>x.id).sort(),council.seats.map(x=>x.id).sort(),'Council must render exactly its unlocked offices, no locked or duplicate seats');
+    for(const seat of council.seats){
+      const card=page.locator('#sheet-b .phase102-seat').filter({has:page.locator('[data-a="council-seat"][data-seat="'+seat.id+'"]')});
+      assert.ok(await card.isVisible(),'Council office not visible: '+seat.id);
+      assert.equal(normalizeTitle(rendered.find(x=>x.id===seat.id).title),normalizeTitle(seat.title),'Incorrect council office title: '+seat.id);
+      assert.equal(await card.locator('[data-a="council-seat"]').getAttribute('aria-label'),'Appoint '+seat.title);
+    }
     await page.locator('#sheet-tabs [data-tab="overview"]').click();
     const lawsButton=page.locator('#sheet-b [data-a="realm-sub"][data-sub="laws"]');
     assert.ok(await lawsButton.isVisible(), 'Phase 8 Laws & Decrees shortcut must be in Realm Overview');

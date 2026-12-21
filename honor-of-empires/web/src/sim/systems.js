@@ -795,31 +795,35 @@ function greatPeopleTurn(s) {
  */
 function planStatecraftAI(s, expectedTurn, orders) {
   const out = orders.slice();
+  const byCiv=new Map();
+  for(const o of out){if(!byCiv.has(o.civId))byCiv.set(o.civId,[]);byCiv.get(o.civId).push(o);}
   const warNations=new Set();
   for(const [k,r] of Object.entries(s.diplomacy||{}))if(r?.status==='war')for(const id of k.split('|'))warNations.add(id);
   for (const id of civIds(s)) {
     const c = s.civilizations[id]; if (c.isPlayer || c.isTribe) continue;
+    const own=byCiv.get(id)||[];
+    const emit=o=>{if(validateOrder(o,s,own)===true){out.push(o);own.push(o);}};
     if ((hashString(`law:${id}:${expectedTurn}`) % 3) === 0) { // laws are reconsidered every few turns, not every turn
       const law = aiLawChoice(s, id,warNations.has(id));
-      if (law) { const o = { orderId: `ai-${expectedTurn}-${id}-law`, expectedTurn, civId: id, type: 'toggle_law', ...law }; if (validateOrder(o, s, out) === true) out.push(o); }
+      if (law) { const o = { orderId: `ai-${expectedTurn}-${id}-law`, expectedTurn, civId: id, type: 'toggle_law', ...law }; emit(o); }
     }
     let k = 0; // R06b: loans, repayment and the tithe, through the same orders as the player
-    for (const t of aiTreasuryOrders(s, id, Math.max(0, realmYield(s, id).gold * pace(s, id)))) { const o = { orderId: `ai-${expectedTurn}-${id}-tre${k++}`, expectedTurn, civId: id, ...t }; if (validateOrder(o, s, out) === true) out.push(o); }
+    for (const t of aiTreasuryOrders(s, id, Math.max(0, realmYield(s, id).gold * pace(s, id)))) { const o = { orderId: `ai-${expectedTurn}-${id}-tre${k++}`, expectedTurn, civId: id, ...t }; emit(o); }
     // Espionage: networks are planted and deepened where the nation trusts least; caught spies are rooted out
     if ((hashString(`spy:${id}:${expectedTurn}`) % 5) === 0 && (s.resources[id]?.influence || 0) >= 40 && (s.resources[id]?.gold || 0) >= 80) {
       const sp = aiSpyChoice(s, id);
-      if (sp) { const o = { orderId: `ai-${expectedTurn}-${id}-spy`, expectedTurn, civId: id, type: 'covert_op', targetCivId: sp.targetId, opId: sp.opId }; if (validateOrder(o, s, out) === true) out.push(o); }
+      if (sp) { const o = { orderId: `ai-${expectedTurn}-${id}-spy`, expectedTurn, civId: id, type: 'covert_op', targetCivId: sp.targetId, opId: sp.opId }; emit(o); }
     }
     // Diplomacy: nations forge claims on neighbours they dislike, so that their wars can have a just cause
     if ((hashString(`claim:${id}:${expectedTurn}`) % 4) === 0 && (s.resources[id]?.influence || 0) >= 60) {
       const fc = aiForgeChoice(s, id, (a, b) => opinionOf(s, a, b));
-      if (fc) { const o = { orderId: `ai-${expectedTurn}-${id}-claim`, expectedTurn, civId: id, type: 'diplomacy', action: 'fabricate_claim', ...fc }; if (validateOrder(o, s, out) === true) out.push(o); }
+      if (fc) { const o = { orderId: `ai-${expectedTurn}-${id}-claim`, expectedTurn, civId: id, type: 'diplomacy', action: 'fabricate_claim', ...fc }; emit(o); }
     }
     // The strategic planner's generic decree is a fallback, not a veto on a
     // better statecraft decision. Evaluate alternatives against the same reserved
     // budget without that fallback, then replace it only with a valid choice.
-    const fallback = out.find(p => p.civId === id && p.type === 'decision');
-    const alternatives = fallback ? out.filter(p => p !== fallback) : out;
+    const fallback = own.find(p => p.type === 'decision');
+    const alternatives = fallback ? own.filter(p => p !== fallback) : own;
     const dec = aiDecisionChoice(s, id, (d) => validateOrder({ orderId: `ai-${expectedTurn}-${id}-probe`, expectedTurn, civId: id, type: 'decision', decisionId: d.id }, s, alternatives),warNations.has(id));
     if (dec) {
       const o = { orderId: `ai-${expectedTurn}-${id}-dec`, expectedTurn, civId: id, type: 'decision', ...dec };
@@ -2477,6 +2481,7 @@ export function applyPlayerAutomationPolicy(s) {
 }
 export function createSystems() {
   return {
+    validationScope: 'civilization',
     validateOrder: (order, state, pending) => validateOrder(order, state, pending),
     planAI: (snapshot, { expectedTurn }) => { const st = snapshot.state ?? snapshot; return planStatecraftAI(st, expectedTurn, planAI(st, expectedTurn)); },
     resolveOrders: (s, orders) => {const result=resolveOrders(s,orders);applyPlayerAutomationPolicy(s);return result;},

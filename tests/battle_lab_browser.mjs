@@ -8,6 +8,8 @@ await new Promise(r=>setTimeout(r,1000));
 const browser=await chromium.launch({headless:true});
 try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height] of [[780,360],[360,780]]){
  const page=await browser.newPage({viewport:{width,height}}), errors=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('response',r=>{if(r.status()>=400&&r.url().includes('/src/assets/'))errors.push('Missing packaged artwork '+r.status()+' '+r.url());});
+ page.on('requestfailed',r=>{if(r.url().includes('/src/assets/')&&r.failure()?.errorText!=='net::ERR_ABORTED')errors.push('Artwork request failed '+r.url());});
  await page.goto('http://127.0.0.1:8765/index.html');await page.locator('#blue .unitrow').first().waitFor();
  assert.ok(await page.evaluate(()=>Array.from(document.styleSheets).some(s=>s.href?.endsWith('/campaign_battle_view.css'))),'Shared battle deck stylesheet must load in packaged Battle Lab');
  async function verifyDeck(label){
@@ -16,15 +18,16 @@ try{await mkdir('battle-lab-evidence',{recursive:true});for(const [width,height]
   const detail=label+' '+JSON.stringify(dims);assert.equal(dims.display,'grid',detail);assert.ok(dims.x>=-1&&dims.y>=-1&&dims.x+dims.width<=width+1&&dims.y+dims.height<=height+1,detail);assert.ok(dims.scrollHeight<=dims.clientHeight+2&&dims.scrollWidth<=dims.clientWidth+2,detail);assert.ok(dims.footer&&dims.footer.top>=-1&&dims.footer.bottom<=height+1,detail);assert.ok(dims.field&&dims.field.width>50&&dims.field.height>50,detail);
  }
 
- for(const domain of ['land','naval','trench','siege','air','orbital']){
-  await page.locator('#era').selectOption(domain==='orbital'?'future':'industrial');await page.locator('#domain').selectOption(domain);await page.locator('#start').click();
+ const scenarios=[...['ancient','bronze','iron','medieval','renaissance','modern','future'].map(era=>[era,'land']),...['land','naval','trench','siege','air','orbital'].map(domain=>[domain==='orbital'?'future':'industrial',domain])];
+ for(const [era,domain] of scenarios){
+  await page.locator('#era').selectOption(era);await page.locator('#domain').selectOption(domain);await page.locator('#start').click();
   if(await page.locator('[data-engage-advance]').count()){await verifyDeck(domain+' before advance');await page.locator('[data-engage-visual="symbols"]').click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true');await page.locator('[data-deck-panel="orders"]').click();const firstPlan=page.locator('[data-engage-plan]:not([disabled]):visible').first();if(await firstPlan.count()){await firstPlan.click();assert.equal(await page.locator('[data-engage-visual="symbols"]').getAttribute('aria-pressed'),'true','Order changes must preserve the tactical viewing mode');}const drawerClose=page.locator('[data-deck-panel="close"]:visible');if(await drawerClose.count())await drawerClose.click();await page.locator('[data-engage-advance]:visible').click();}
   else await page.locator('#next').click();
   await page.locator('#game .modal h2').waitFor();assert.match(await page.locator('#status').innerText(),/Round 1|Battle concluded/);
   if(['land','naval','trench','air','orbital'].includes(domain)||domain==='siege'&&await page.locator('[data-siege-next]').count())await verifyDeck(domain+' after advance');
   if(domain==='siege')assert.ok(await page.locator('[data-siege-next]:visible,[data-bact="close"]:visible').count(),'Siege must open a live command deck or a completed battle report');
   if(['air','orbital'].includes(domain)){await page.locator('[data-report-orders]:visible').click();assert.ok(await page.locator('[data-domain-order]:visible').count(),'Future mission/doctrine choices must be present');await page.locator('.deck-drawer [data-report-orders]:visible').click();}
-  await page.screenshot({path:'battle-lab-evidence/'+domain+'-'+width+'x'+height+'.png'});
+  await page.screenshot({path:'battle-lab-evidence/'+era+'-'+domain+'-'+width+'x'+height+'.png'});
   const close=page.locator('[data-engage-close]:visible, [data-siege-close]:visible, [data-report-close]:visible, [data-bact="close"]:visible, .hoe-event-modal [data-i]:visible').last();await close.click();
   console.log(domain,width,height,'PASS');
  }

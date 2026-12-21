@@ -985,7 +985,7 @@ export function planAI(s, expectedTurn) {
         for (const u of Object.keys(sk.units)) {
           const d = UNIT_BY_ID[u]; if (!d?.upgradesTo || d.levy) continue;
           const o = { type: 'upgrade_units', unitId: u, ...(sk.armyId ? { armyId: sk.armyId } : { territoryId: sk.territoryId }) };
-          if (validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) !== true) continue;
+          if (validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, ownOrders) !== true) continue;
           // retrain as many as the treasury allows
           const one = orderCost(s, { ...o, count: 1, civId: id }); let n = sk.units[u];
           for (const [k, v] of Object.entries(one)) if (v > 0) n = Math.min(n, Math.floor(((st[k] || 0) - (spent[k] || 0) - (k === 'gold' ? 120 : 0)) / v));
@@ -999,12 +999,12 @@ export function planAI(s, expectedTurn) {
     }
     // World Wonders race (Civ 6 style): established AI nations occasionally start an eligible Wonder
     if (!civ.isTribe && s.settings?.wondersEnabled !== false && civ.capitalId && jitter('wonder') < Math.min(0.95, (goal === 'cultural' ? 0.4 : 0.1) * wonderBias * (rich ? 2 : 1))) {
-      const w = WONDERS.find(w => (st.gold || 0) >= (w.cost.gold || 0) + 120 && (st.stone || 0) >= (w.cost.stone || 0) + 25 && validateOrder({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true);
+      const w = WONDERS.find(w => (st.gold || 0) >= (w.cost.gold || 0) + 120 && (st.stone || 0) >= (w.cost.stone || 0) + 25 && validateOrder({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id, civId: id, orderId: 'probe', expectedTurn }, s, ownOrders) === true);
       if (w) emit({ type: 'build_wonder', territoryId: civ.capitalId, wonderId: w.id });
     }
     // Future Era: space programme, megaprojects, treaties and — when desperate or struck — weapons of mass destruction
     if (!civ.isTribe && civ.eraId === 'future') {
-      const v = (o) => validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, orders) === true;
+      const v = (o) => validateOrder({ ...o, civId: id, orderId: 'probe', expectedTurn }, s, ownOrders) === true;
       if (knows(s, id, 'orbital_mechanics') && !hasLaunchComplex(s, id) && civ.capitalId && s.cities[civ.capitalId] && !s.production[civ.capitalId]?.queue.some(q => q.id === 'launch_complex')) { const o = { type: 'build', territoryId: civ.capitalId, buildingId: 'launch_complex' }; if (v(o)) emit(o); }
       if (jitter('launch') < Math.min(0.95, (goal === 'exodus' ? 0.85 : 0.3) * spaceBias)) { const b = SPACE_BODIES.find(b => v({ type: 'launch_colony', bodyId: b.id }) && Object.entries(futureCost(s, { type: 'launch_colony', bodyId: b.id, civId: id })).every(([k, n]) => st[k] - n >= (k === 'gold' ? 400 : 0))); if (b) emit({ type: 'launch_colony', bodyId: b.id }); }
       if(jitter('colony-development')<Math.min(0.9,0.35*spaceBias)){
