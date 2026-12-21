@@ -3,7 +3,6 @@ package com.genesisentertainment.plantrecon.recognition
 import android.content.Context
 import com.genesisentertainment.botanical.evidence.EvidenceBundle
 import com.genesisentertainment.botanical.evidence.EvidenceImage
-import com.genesisentertainment.botanical.evidence.RgbImage
 import com.genesisentertainment.botanical.recognition.*
 import com.genesisentertainment.botanical.taxonomy.LabelMap
 import com.genesisentertainment.botanical.taxonomy.LabelTarget
