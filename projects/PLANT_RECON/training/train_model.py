@@ -273,11 +273,14 @@ def calibrate(P, gk, y, n, genus_of, family_of, kingdom_of, role, target_precisi
 
 # ------------------------------------------------------------------------------------ geo prior
 CELL_DEG = 2.0
+ROWS = int(180 / CELL_DEG)
 COLS = int(360 / CELL_DEG)
 
 
 def cell_of(lat, lon):
-    return int((lat + 90.0) // CELL_DEG) * COLS + int((lon + 180.0) // CELL_DEG)
+    row = min(ROWS - 1, max(0, int((lat + 90.0) // CELL_DEG)))
+    col = min(COLS - 1, max(0, int((lon + 180.0) // CELL_DEG)))
+    return row * COLS + col
 
 
 def build_presence(manifest, classes, min_count=2):
@@ -298,8 +301,11 @@ def build_presence(manifest, classes, min_count=2):
         for cell, n in counts[ci].items():
             row, col = divmod(cell, COLS)
             for dr in (-1, 0, 1):
+                neighbour_row = row + dr
+                if not 0 <= neighbour_row < ROWS:
+                    continue
                 for dc in (-1, 0, 1):
-                    hood[(row + dr) * COLS + (col + dc) % COLS] += n
+                    hood[neighbour_row * COLS + (col + dc) % COLS] += n
         presence.append(sorted(c for c, n in hood.items() if n >= min_count and c >= 0))
     return presence
 
