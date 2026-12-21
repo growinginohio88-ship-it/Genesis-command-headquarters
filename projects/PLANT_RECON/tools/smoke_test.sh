@@ -83,7 +83,7 @@ alive && pass "alive after permission denial" || fail "crash after permission de
 
 say "== Rotation"
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3
-alive && pass "alive after rotation" || fail "crash on rotation"; expect "Take photo" "Identify state kept after rotation"; shot 11_landscape
+alive && pass "alive after rotation" || fail "crash on rotation"; expect "Photo tools" "Identify state kept after rotation"; shot 11_landscape
 adb shell settings put system user_rotation 0; sleep 2
 
 say "== Dark mode"
