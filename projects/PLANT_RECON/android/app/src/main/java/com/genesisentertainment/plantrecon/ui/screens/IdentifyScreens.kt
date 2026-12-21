@@ -182,7 +182,7 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
         ScreenHeading("Identify")
         if (modelInfo?.researchOnly == true) {
             StatusTag("Research preview - comparisons only", warning = true)
-            Text("Offline candidate models: Iris 9 (CC BY 4.0) and Kindwise router.tiny (Apache 2.0). Results are not confirmed identifications.", style = MaterialTheme.typography.bodySmall)
+            Text("Runs offline. This experimental model can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
         }
         Text("What does the photo show?", style = MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
