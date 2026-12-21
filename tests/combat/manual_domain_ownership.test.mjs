@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createBattleLab,stepBattleLab} from '../../honor-of-empires/web/src/lab/battle_lab_model.js';
-import {advanceSelectedDomainRound,advanceBattleLab,createSystems} from '../../honor-of-empires/web/src/sim/systems.js';
+import {advanceSelectedDomainRound,advanceBattleLab,createSystems,selectedDomainRoundEligibility} from '../../honor-of-empires/web/src/sim/systems.js';
 import {manualDomainOperation,visibleDomainReports,releaseDomainOperation,domainConflict} from '../../honor-of-empires/web/src/sim/domain_battle_control.js';
 import {GameCore,createSaveEnvelope,validateSaveEnvelope} from '../../honor-of-empires/web/src/core/game_core_shell.js';
 import {Session} from '../../honor-of-empires/web/src/sim/session.js';
@@ -52,6 +52,9 @@ for(const [domain,era] of [['air','industrial'],['orbital','future']])test(domai
  assert.equal(first.ok,true,first.reason);
  s.armies['lab-red'].units={};
  const before=structuredClone(s);
+ const reason=selectedDomainRoundEligibility(s,lab.playerId,domain,first.report);
+ assert.match(reason,/No eligible/);
+ assert.deepEqual(s,before,'eligibility must not mutate the state');
  const result=advanceSelectedDomainRound(s,lab.playerId,domain,first.report);
  assert.equal(result.ok,false);
  assert.deepEqual(s,before);

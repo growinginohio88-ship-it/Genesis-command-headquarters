@@ -18,7 +18,7 @@ import { platformClassOf, modernizationEffects, airSuperiorityCap, airDefenseAdj
 import { carrierAirPower, applyCarrierAirLoss, recoverCarrierAirWing } from './carrier_air_warfare.js';
 import { advancePiracy } from './piracy.js';
 import { buildFieldWork, quoteFieldWork, FIELD_WORK_BY_ID } from './field_works.js';
-import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower } from './galactic_war.js';
+import { setGalacticDoctrine, resolveOrbitalEngagements, orbitalPower, orbitalFleetPower } from './galactic_war.js';
 import { runCouncilAutomation, councilAutomationSkill } from './council_auto.js';
 import { authorizeAutomationOrder, automationCategory } from './automation_approval.js';
 import { purchaseStrategic } from './resource_market.js';
@@ -479,22 +479,26 @@ function airCombatUpdates(s, r, selection = null) {
     }
   }
 }
-/** Advance an exact reported air base pair or orbital belligerent pair.
- * The report is a freshness token, never a source of combat power or losses.
- * This is a first report-driven command path; operation discovery remains world-driven.
- */
-export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
+/** Read-only availability check shared by the report controls and the resolver. */
+export function selectedDomainRoundEligibility(s,civId,domain,expectedReport) {
   if(civId!==s.playerCivilizationId||!['air','orbital'].includes(domain)||!expectedReport||
      ![expectedReport.attackerId,expectedReport.defenderId].includes(civId))
-    return {ok:false,reason:'That operation is not under your command.'};
-  const reports=domain==='air'?s.airBattleReports:s.orbitalBattleReports;
-  const same=x=>x.attackerId===expectedReport.attackerId&&x.defenderId===expectedReport.defenderId&&
-    (domain!=='air'||x.territoryId===expectedReport.territoryId&&x.opposingBaseId===expectedReport.opposingBaseId);
+    return 'That operation is not under your command.';
   const prior=latestDomainReport(s,domain,expectedReport);
-  if(!sameDomainReport(prior,expectedReport))
-    return {ok:false,reason:'A newer operation report exists. Reopen it before advancing.'};
-  if(!atWar(s,prior.attackerId,prior.defenderId))return {ok:false,reason:'The nations are no longer at war.'};
-  if(domainConflict(s,domain,prior))return {ok:false,reason:'These forces are already under manual command in another operation.'};
+  if(!sameDomainReport(prior,expectedReport))return 'A newer operation report exists. Reopen it before advancing.';
+  if(!atWar(s,prior.attackerId,prior.defenderId))return 'The nations are no longer at war.';
+  if(domainConflict(s,domain,prior))return 'These forces are already under manual command in another operation.';
+  const available=domain==='air'?airPairEligible(s,prior,airBases(s)):
+    orbitalFleetPower(s,prior.attackerId)>0&&orbitalFleetPower(s,prior.defenderId)>0;
+  return available?true:'No eligible opposing forces remain in this operation.';
+}
+/** Advance an exact reported pair using current eligible forces, not historic report power. */
+export function advanceSelectedDomainRound(s,civId,domain,expectedReport) {
+  const eligibility=selectedDomainRoundEligibility(s,civId,domain,expectedReport);
+  if(eligibility!==true)return {ok:false,reason:eligibility};
+  const prior=latestDomainReport(s,domain,expectedReport);
+  const same=x=>x.attackerId===prior.attackerId&&x.defenderId===prior.defenderId&&
+    (domain!=='air'||x.territoryId===prior.territoryId&&x.opposingBaseId===prior.opposingBaseId);
   const oldAirMap=AIRMAP,r=rngOf(s);
   immediateBattleStates.add(s);
   try {
