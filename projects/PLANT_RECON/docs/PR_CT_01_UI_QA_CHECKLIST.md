@@ -13,6 +13,7 @@
 - Repeat the offline flows in airplane mode.
 
 ## Home
+- [ ] Closed-beta notice explains what testers should exercise and that photo comparisons are not confirmed identifications.
 - [ ] Brand name and approved icon are clear and not clipped.
 - [ ] Main photo action opens the photo tools.
 - [ ] Search accepts common names, scientific names and feature descriptions.
@@ -24,6 +25,8 @@
 - [ ] Settings opens and returns without losing navigation state.
 
 ## Photo tools / Identify
+- [ ] With no approved model, Quick Scan and Deep Scan are disabled and the screen explains that browsing/photo intake remain available.
+- [ ] With a research-only model, the screen says research comparison only and never suggests confirmed identification.
 - [ ] Page help button opens a readable explanation and closes with Back, outside dismissal and Got it.
 - [ ] Subject chips are readable, selectable and horizontally scrollable.
 - [ ] Camera permission prompt appears only after choosing Take photo.
@@ -38,6 +41,7 @@
 - [ ] Save-to-Journal behavior matches the entitlement state and never claims success before saving.
 
 ## Browse / field guide
+- [ ] Search results and species profiles distinguish Browse only, Research comparison only, Photo ID unavailable and validated Photo ID supported states.
 - [ ] Page help explains catalog versus recognition coverage.
 - [ ] Exact common-name and scientific-name searches work offline.
 - [ ] Suggested searches populate and submit correctly.
