@@ -52,7 +52,9 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         ]
         csv_path = self.root / "wcvp_names.csv"
         with csv_path.open("w", newline="", encoding="utf-8") as f:
-            csv.writer(f, delimiter="|", quoting=csv.QUOTE_NONE).writerows(rows)
+            # Kew's pipe-delimited file does not quote fields; preserve literal quote characters.
+            for row in rows:
+                f.write("|".join(row) + "\n")
         self.archive = self.root / "wcvp.zip"
         with zipfile.ZipFile(self.archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
             z.write(csv_path, "wcvp_names.csv")
