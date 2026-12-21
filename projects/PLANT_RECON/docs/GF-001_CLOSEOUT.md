@@ -1,4 +1,7 @@
-# GF-001 Closeout — acceptance evidence complete; awaiting CEO review
+# GF-001 Closeout — historical foundation acceptance record
+
+## Integration update (2026-12-20)
+GF-001 is now integrated with the GF-003 research work in branch `plant-recon/beta-prototype`, proposed for main in PR #202. The current Beta prototype keeps recognition assets in the debug-only research source set; the release build still ships no recognition model. The integrated branch adds the safety/catalog foundation, local journal, current UI, research-preview warning, and rights gates. Emulator and CI evidence is tracked in `BETA_PROTOTYPE_STATUS.md`. This update does not authorize production publication. The original GF-001 closeout details below are historical evidence from the foundation branch.
 
 **Status (2026-12-19):** Every GF-001 acceptance test (GF1-T01 to T11) has passing evidence on a
 single commit. The real local recognition path is demonstrated **in a debug-only research build**
