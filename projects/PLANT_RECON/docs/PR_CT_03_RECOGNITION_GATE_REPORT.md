@@ -50,6 +50,8 @@ The unchanged release gate requires at least 95% species precision in required h
 
 **Decision: FAIL / NOT ELIGIBLE.** The 268-output candidate remains research-only. Do not promote it by changing a flag, include it in a release APK/AAB, or use it to validate photo-identification claims in Play closed testing. If the UX-only closed test proceeds, photo identification must remain disabled or clearly unavailable.
 
+The GitHub research-preview job preserves the failing held-out metrics as evidence. It is non-blocking for UX/catalog PRs only after verifying that the bundled model is still `research_only=true` and `shipping_allowed=false`; it remains a hard no-ship result, not a recognition pass.
+
 Machine-readable evidence: `PR_CT_03_RELEASE_GATE_EVIDENCE.json`.
 
 ## Work still required
