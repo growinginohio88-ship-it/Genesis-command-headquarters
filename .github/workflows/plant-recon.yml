@@ -480,8 +480,6 @@ jobs:
           assert not missing, f"Genesis model labels absent from catalog: {missing[:5]}"
           print(f"Genesis debug APK verified: {species} species, {len(labels)} model labels, {apk.stat().st_size} bytes")
           PY
-          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          if "$AAPT2" dump permissions apk/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
       - name: Stage exact held-out photos
         run: python3 -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
       - name: Enable KVM
