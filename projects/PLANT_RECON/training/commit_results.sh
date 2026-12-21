@@ -12,6 +12,12 @@ files=(species.tflite gate.tflite labels.tsv model.properties)
 geo=$(grep -E '^geo\.file=' "$B/model.properties" | cut -d= -f2- || true)
 if [ -n "$geo" ]; then test -f "$B/$geo" || { echo "model.properties references missing $geo"; exit 1; }; fi
 if [ "$MODE" = "all" ]; then
+  eligible=$(grep -E '^production\.eligible=' "$B/model.properties" | cut -d= -f2- || true)
+  if [ "$eligible" != "true" ]; then
+    echo "Refusing production install: model failed the validation/holdout/dangerous-taxa release gate."
+    grep -E '^production\.' "$B/model.properties" || true
+    exit 1
+  fi
   for f in "${files[@]}"; do cp "$B/$f" "$A/"; done
 
   # A model and its label taxonomy are one release unit. Build the matching local database
