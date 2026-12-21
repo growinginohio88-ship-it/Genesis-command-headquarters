@@ -164,8 +164,8 @@ def scan(a, stats):
     idx, rows = open_rows(a.observations)
     oi, oobs, olat, olon, otax, oq = need(idx, "observation_uuid", "observer_id", "latitude", "longitude", "taxon_id", "quality_grade")
     odate = idx.get("observed_on", -1)
-    geo = collections.Counter()  # (species, cell) -> research-grade NA observations (all licences; counts only)
-    n_obs = collections.Counter()
+    geo = collections.Counter()  # (species, cell) -> eligible CC0/CC-BY photo observations only
+    raw_n_obs = collections.Counter()
     keep = {}  # species -> heap of (-hash, uuid, observer)
     animal_heap = []  # (-hash, uuid, observer, species)
     animal_per_taxon = collections.Counter()
@@ -196,8 +196,7 @@ def scan(a, stats):
                 month = 0
         if k in ("plantae", "fungi"):
             na += 1
-            n_obs[sp] += 1
-            geo[(sp, cell_of(lat, lon))] += 1
+            raw_n_obs[sp] += 1
             heap = keep.setdefault(sp, [])
             item = (-hv, r[oi], r[oobs], round(lat, 2), round(lon, 2), month)
             if len(heap) < a.reservoir:
@@ -212,8 +211,8 @@ def scan(a, stats):
             elif item > animal_heap[0]:
                 heapq.heapreplace(animal_heap, item)
     stats.update(observations_scanned=seen, research_grade=rg, na_research_grade_plant_fungi=na,
-                 species_with_na_observations=len(n_obs))
-    print(f"observations: {seen:,} scanned, {na:,} NA RG plant/fungi across {len(n_obs):,} species", flush=True)
+                 species_with_na_research_grade_observations=len(raw_n_obs))
+    print(f"observations: {seen:,} scanned, {na:,} NA RG plant/fungi across {len(raw_n_obs):,} species", flush=True)
 
     obs_info = {}
     for sp, heap in keep.items():
@@ -273,6 +272,18 @@ def scan(a, stats):
                 out.append(row)
         capped[sp] = out
 
+    # Rank classes and build the geo prior only from observations with an eligible CC0/CC-BY photo.
+    # Each observation contributes once; the per-observer cap is shared with the training manifest.
+    n_obs = collections.Counter()
+    geo = collections.Counter()
+    for sp, lst in capped.items():
+        n_obs[sp] = len(lst)
+        for row in lst:
+            geo[(sp, cell_of(float(row[6]), float(row[7])))] += 1
+    stats.update(eligible_licensed_observations=sum(n_obs.values()),
+                 species_with_eligible_licensed_observations=len(n_obs),
+                 geo_license_basis="one CC0/CC-BY photo per capped research-grade observation")
+
     # ---- observer logins for every candidate (attribution)
     needed = {r[5] for lst in capped.values() for r in lst} | {r[5] for r in nonplant}
     logins = {}
@@ -327,11 +338,17 @@ def main():
         pool = json.load(gzip.open(a.pool_in, "rt"))
         taxa = {k: tuple(v) for k, v in pool["taxa"].items()}
         by_name = pool["by_name"]
-        n_obs = collections.Counter(pool["n_obs"])
         capped = {k: [tuple(r) for r in v] for k, v in pool["capped"].items()}
+        n_obs = collections.Counter({sp: len(rows) for sp, rows in capped.items()})
         nonplant = [tuple(r) for r in pool["nonplant"]]
         logins = pool["logins"]
-        geo = {k: {int(c): n for c, n in v.items()} for k, v in pool.get("geo", {}).items()}
+        # Rebuild from the licensed, capped observation rows instead of trusting older cached
+        # pools whose geo counts may have included NC-only observations.
+        geo_counts = collections.defaultdict(collections.Counter)
+        for sp, rows in capped.items():
+            for row in rows:
+                geo_counts[sp][cell_of(float(row[6]), float(row[7]))] += 1
+        geo = {sp: dict(cells) for sp, cells in geo_counts.items()}
         stats.update(pool["stats"])
         stats["pool_reused_from"] = os.path.basename(a.pool_in)
         print(f"reused pool: {len(capped)} species, {len(nonplant)} nonplant", flush=True)
@@ -394,7 +411,7 @@ def main():
     with open(os.path.join(a.out, "classes.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["class_index", "taxon_id", "name", "kingdom", "group", "genus_id", "genus", "family_id", "family",
-                    "order", "na_observations", "n_train", "n_val", "n_test", "forced"])
+                    "order", "eligible_licensed_observations", "n_train", "n_val", "n_test", "forced"])
         for i, sid in enumerate(classes):
             g_id, g = anc_at(sid, "genus")
             f_id, fam = anc_at(sid, "family")
