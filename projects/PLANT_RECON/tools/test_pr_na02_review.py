@@ -41,4 +41,11 @@ class Review(unittest.TestCase):
     def test_unknown_image_and_bad_decision(self):
         self.assertEqual(self.req("GET","/img/"+"c"*64)[0],404); self.assertEqual(self.req("GET","/img/../../x")[0],404)
         self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"ship_it"})[0],400)
+class SpecialistPolicy(unittest.TestCase):
+    def test_registry_expands_specialist_coverage(self):
+        policy = rv.specialist_names()
+        for name in ("Kalmia latifolia", "Daucus carota", "Pastinaca sativa", "Taxus canadensis"):
+            self.assertTrue(rv.requires_specialist(name, "gbif", policy), name)
+        self.assertFalse(rv.requires_specialist("Quercus alba", "gbif", policy))
+        self.assertTrue(rv.requires_specialist("Unlisted fungus", "fungi", policy))
 if __name__=="__main__": unittest.main()
