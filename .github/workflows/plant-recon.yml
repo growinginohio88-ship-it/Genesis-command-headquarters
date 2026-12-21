@@ -91,7 +91,8 @@ jobs:
             --properties-out android/app/src/debug/assets/db/db.properties \
             --report-out build/wcvp_synonym_index_report.json \
             --expected-accepted-species 61502 \
-            --expected-alias-pairs 304621
+            --expected-alias-pairs 304621 \
+            --expected-scope-ids-sha256 "$(python3 -I -c 'import json; print(json.load(open("docs/PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json"))["denominator"]["wcvp_scope_ids_sha256"])')"
           python3 -I tools/test_wcvp_synonym_search.py --db android/app/src/debug/assets/db/plant_recon_content.db
           python3 -I tools/audit_content_db.py --db android/app/src/debug/assets/db/plant_recon_content.db --expected-manifest docs/PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json --out build/pr_ct02_database_audit.json
 

@@ -12,7 +12,7 @@
 - Flora of North America cross-check: 24,092 checklist records (18,493 species, 3,701 varieties, 1,889 subspecies and 9 nothovarieties). A literal genus + specific-epithet comparison finds 16,356 exact matches and 2,137 species binomials without an exact WCVP match. The unmatched names are a taxonomy-review queue, not automatically missing species.
 - WCVP unresolved distribution export: 7,979 rows / 7,976 unique names. These are unresolved source-distribution records, not additional accepted species.
 - WCVP synonym export: 338,135 rows / 328,026 unique alias strings. Synonyms are search/reconciliation evidence, not extra species in the denominator.
-- The WCVP input records all remain `not_validated` for recognition and `production_approved=no`. **Recognition-ready taxa from this inventory: 0.**
+- The WCVP input records all remain `not_validated` for recognition and `production_approved=no`. **Recognition-ready taxa from this inventory: 0.** The alias builder now derives the accepted-species scope directly from `wcvp_distribution.csv` using WGSRPD level-2 regions 63 and 70–81, then verifies the sorted accepted `plant_name_id` set against the manifest SHA-256. This prevents global-only accepted names (including supplemental *Taraxacum officinale*) from receiving aliases in the North American index.
 
 ## Bundled database audit
 
@@ -43,7 +43,7 @@ The four-record count difference was a scope difference, not four unexplained mi
 - `tools/pr_ct02_build_coverage_manifest.py` — stdlib-only manifest and unresolved-queue builder.
 - `tools/test_pr_ct02_coverage_manifest.py` — synthetic regression tests for denominator, non-additive region counts, crosswalk counts, duplicate-ID rejection and SQLite audit behavior.
 - `tools/audit_content_db.py` — read-only SQLite integrity, foreign-key, profile, synonym, safety and image coverage audit; CI runs it against the regenerated debug database.
-- `tools/build_wcvp_synonym_index.py` and `tools/test_wcvp_synonym_index.py` — deterministic WCVP v16 alias-index builder and regression tests.
+- `tools/build_wcvp_synonym_index.py` and `tools/test_wcvp_synonym_index.py` — deterministic WCVP v16 alias-index builder and regression tests; CI derives the regional accepted-species set from the official distribution table, checks its manifest hash, and excludes global-only taxa.
 - `tools/test_wcvp_synonym_search.py` — offline exact, prefix and curated-synonym lookup smoke test against the full database.
 - `tools/audit_release_apk.py` — extracts the release APK's DB, verifies the embedded SHA-256 against db.properties, compares audited counts to the manifest and rejects research-model assets.
 - `docs/PR_CT_02_SOURCE_GAP_REGISTER.md` — source candidates and licensing caveats for VASCAN, USDA PLANTS, GRIN Taxonomy, bryophytes, lichens, fungi, Mexico/Central America and U.S. territories.

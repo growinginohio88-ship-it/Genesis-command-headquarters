@@ -39,7 +39,7 @@ class CoverageManifestTests(unittest.TestCase):
             self.assertEqual(1,m["synonyms"]["accepted_alias_index"]["source_rows_included"])
             self.assertEqual(1,m["synonyms"]["accepted_alias_index"]["unique_taxon_alias_pairs"])
             self.assertEqual(0,m["synonyms"]["accepted_alias_index"]["ambiguous_aliases"])
-            self.assertEqual(2,m["denominator"]["wcvp_accepted_species"])
+            self.assertEqual(2,m["denominator"]["wcvp_accepted_species"])\n            self.assertEqual("a6e2b7a040683432de03a18fd8a1939a2fdf82585b364bfc874bdd4095c4cae1",m["denominator"]["wcvp_scope_ids_sha256"])\n            self.assertEqual(sorted(module.REGIONS),m["denominator"]["scope_region_codes"])
             self.assertEqual(2,m["geography"]["regions"]["75"]["accepted_species"])
             self.assertEqual(1,m["geography"]["regions"]["80"]["accepted_species"])
             self.assertTrue(m["denominator"]["region_counts_are_non_additive"])

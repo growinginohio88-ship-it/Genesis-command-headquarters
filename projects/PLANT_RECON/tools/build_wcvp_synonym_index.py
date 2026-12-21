@@ -2,8 +2,8 @@
 """Build Plant Recon's offline WCVP accepted-synonym index from Kew WCVP v16.
 
 Only Synonym and Orthographic names whose accepted target resolves to a species
-already in the North American catalog are indexed. Invalid, illegitimate and
-misapplied names are excluded. Accepted infraspecific targets roll up to species.
+with a WCVP distribution in the approved North American WGSRPD regions are
+indexed. Global-only names remain out of this regional alias index.
 """
 from __future__ import annotations
 import argparse, csv, hashlib, io, json, shutil, sqlite3, tempfile, zipfile
@@ -11,6 +11,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 INCLUDED = {"synonym", "orthographic"}
+SCOPE_REGION_CODES = {"63", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81"}
 WCVP_TITLE = "World Checklist of Vascular Plants (WCVP) v16, 4 June 2026"
 WCVP_DOI = "https://doi.org/10.34885/egs6-cp24"
 WCVP_URL = "https://kew.iro.bl.uk/bitstreams/1ca7f4eb-3ae6-41b7-98ae-af55457af489/download"
@@ -25,30 +26,54 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def open_wcvp_names(archive: Path):
+def scope_ids_sha256(ids: set[str]) -> str:
+    payload = "".join(f"{value}\n" for value in sorted(ids))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def open_wcvp_table(archive: Path, filename: str, required: set[str]):
     z = zipfile.ZipFile(archive)
-    matches = [n for n in z.namelist() if n.lower().endswith("wcvp_names.csv")]
+    matches = [n for n in z.namelist() if n.lower().endswith(filename.lower())]
     if len(matches) != 1:
         z.close()
-        raise ValueError(f"Expected one wcvp_names.csv in WCVP archive, found {matches[:5]}")
-    # Kew does not quote pipe-delimited fields; embedded double quotes are literal name characters.
+        raise ValueError(f"Expected one {filename} in WCVP archive, found {matches[:5]}")
+    # Kew uses pipe-delimited files; embedded double quotes are literal name characters.
     text = io.TextIOWrapper(z.open(matches[0]), encoding="utf-8-sig", newline="")
     reader = csv.DictReader(text, delimiter="|", quoting=csv.QUOTE_NONE)
-    required = {
-        "plant_name_id", "accepted_plant_name_id", "parent_plant_name_id",
-        "taxon_name", "taxon_rank", "taxon_status",
-    }
     missing = required - set(reader.fieldnames or [])
     if missing:
         text.close()
         z.close()
-        raise ValueError(f"WCVP names table is missing columns: {sorted(missing)}")
+        raise ValueError(f"WCVP {filename} is missing columns: {sorted(missing)}")
     return z, text, reader
+
+
+def open_wcvp_names(archive: Path):
+    return open_wcvp_table(
+        archive,
+        "wcvp_names.csv",
+        {
+            "plant_name_id", "accepted_plant_name_id", "parent_plant_name_id",
+            "taxon_name", "taxon_rank", "taxon_status",
+        },
+    )
+
+
+def open_wcvp_distribution(archive: Path):
+    z, text, reader = open_wcvp_table(archive, "wcvp_distribution.csv", {"plant_name_id"})
+    fields = set(reader.fieldnames or [])
+    region_field = "region_code_l2" if "region_code_l2" in fields else "region_code" if "region_code" in fields else None
+    if region_field is None:
+        text.close()
+        z.close()
+        raise ValueError("WCVP wcvp_distribution.csv is missing region_code_l2")
+    return z, text, reader, region_field
 
 
 def build(db: Path, archive: Path, out: Path, properties_out: Path,
           report_out: Path | None = None, expected_accepted_species: int | None = None,
-          expected_alias_pairs: int | None = None, expected_archive_sha256: str | None = None):
+          expected_alias_pairs: int | None = None, expected_archive_sha256: str | None = None,
+          expected_scope_ids_sha256: str | None = None):
     archive_sha = sha256(archive)
     if expected_archive_sha256 and archive_sha.lower() != expected_archive_sha256.lower():
         raise ValueError(f"WCVP archive SHA-256 mismatch: {archive_sha} != {expected_archive_sha256}")
@@ -75,37 +100,31 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             for name, tid in con.execute("SELECT scientific_name,taxon_id FROM taxon WHERE rank='species'")
         }
 
-        # WCVP acceptance is encoded by plant_name_id == accepted_plant_name_id,
-        # not by taxon_status alone. Keep parent links so accepted subspecies and
-        # varieties can be rolled up to the accepted species for this app's catalog.
+        # Keep every accepted name's parent link and every name-to-accepted-name
+        # mapping. WCVP distribution is recorded against names, including synonyms.
         accepted_info = {}
-        species_to_taxon = {}
+        accepted_targets = {}
+        accepted_species_names = {}
         z, text, reader = open_wcvp_names(archive)
         total_rows = 0
         try:
             for row in reader:
                 total_rows += 1
                 plant_id = row["plant_name_id"].strip()
-                accepted_id = row["accepted_plant_name_id"].strip()
-                if not plant_id or plant_id != accepted_id:
+                if not plant_id:
+                    continue
+                accepted_id = row["accepted_plant_name_id"].strip() or plant_id
+                accepted_targets[plant_id] = accepted_id
+                if plant_id != accepted_id:
                     continue
                 rank = row["taxon_rank"].strip().casefold()
                 parent_id = row["parent_plant_name_id"].strip()
                 accepted_info[plant_id] = (rank, parent_id)
                 if rank == "species":
-                    name = row["taxon_name"].strip()
-                    if name in taxa:
-                        species_to_taxon[plant_id] = taxa[name]
+                    accepted_species_names[plant_id] = row["taxon_name"].strip()
         finally:
             text.close()
             z.close()
-
-        if expected_accepted_species is not None and len(species_to_taxon) != expected_accepted_species:
-            raise ValueError(
-                f"WCVP accepted species mapped={len(species_to_taxon)}; expected {expected_accepted_species}"
-            )
-        if not species_to_taxon:
-            raise ValueError("No accepted WCVP species mapped to the Plant Recon catalog.")
 
         species_cache = {}
 
@@ -134,6 +153,56 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             for name_id in path:
                 species_cache[name_id] = target
             return target
+
+        # Derive the regional accepted-species denominator from the official
+        # WCVP distribution table, not from every species in the global names file.
+        scope_species_ids = set()
+        distribution_rows = 0
+        z, text, reader, region_field = open_wcvp_distribution(archive)
+        try:
+            for row in reader:
+                distribution_rows += 1
+                if row.get(region_field, "").strip() not in SCOPE_REGION_CODES:
+                    continue
+                plant_id = row["plant_name_id"].strip()
+                accepted_id = accepted_targets.get(plant_id)
+                if not accepted_id:
+                    raise ValueError(f"WCVP distribution references unknown plant_name_id {plant_id}")
+                species_id = species_for(accepted_id)
+                if species_id:
+                    scope_species_ids.add(species_id)
+        finally:
+            text.close()
+            z.close()
+
+        if not scope_species_ids:
+            raise ValueError("WCVP distribution produced no accepted species in the North American scope.")
+        actual_scope_sha = scope_ids_sha256(scope_species_ids)
+        if expected_scope_ids_sha256 and actual_scope_sha.lower() != expected_scope_ids_sha256.lower():
+            raise ValueError(
+                f"WCVP North American scope ID SHA-256 mismatch: {actual_scope_sha} != {expected_scope_ids_sha256}"
+            )
+        if expected_accepted_species is not None and len(scope_species_ids) != expected_accepted_species:
+            raise ValueError(
+                f"WCVP accepted species in North American regions={len(scope_species_ids)}; expected {expected_accepted_species}"
+            )
+
+        species_to_taxon = {}
+        missing_scope_species = []
+        for species_id in sorted(scope_species_ids):
+            name = accepted_species_names.get(species_id)
+            tid = taxa.get(name) if name else None
+            if not tid:
+                missing_scope_species.append(name or f"WCVP ID {species_id}")
+            else:
+                species_to_taxon[species_id] = tid
+        if missing_scope_species:
+            raise ValueError(
+                f"{len(missing_scope_species)} in-scope WCVP accepted species are missing from the app database: "
+                f"{missing_scope_species[:10]}"
+            )
+        if len(species_to_taxon) != len(scope_species_ids):
+            raise ValueError("Not every in-scope accepted WCVP species mapped to exactly one app taxon.")
 
         counts, excluded, pairs = Counter(), Counter(), set()
         ambiguous = defaultdict(set)
@@ -183,10 +252,14 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             next_id += 1
             added += 1
 
-        version = "2026.12.na-wcvp1+synonyms1"
+        version = "2026.12.na-wcvp1+synonyms2"
         con.execute("UPDATE meta SET value=? WHERE key='data_version'", (version,))
         built_from = con.execute("SELECT value FROM meta WHERE key='built_from'").fetchone()[0]
-        marker = f"; WCVP v16 archive sha256={archive_sha}; indexed statuses=Synonym,Orthographic; new_alias_rows={added}"
+        marker = (
+            f"; WCVP v16 archive sha256={archive_sha}; "
+            f"North American accepted species IDs sha256={actual_scope_sha}; "
+            f"indexed statuses=Synonym,Orthographic; new_alias_rows={added}"
+        )
         if "WCVP v16 archive sha256=" not in built_from:
             con.execute("UPDATE meta SET value=? WHERE key='built_from'", (built_from + marker,))
         con.commit()
@@ -213,6 +286,10 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
             "wcvp_archive_bytes": archive.stat().st_size,
             "wcvp_archive_sha256": archive_sha,
             "wcvp_names_rows": total_rows,
+            "wcvp_distribution_rows": distribution_rows,
+            "scope_region_codes": sorted(SCOPE_REGION_CODES),
+            "accepted_wcvp_species_in_scope": len(scope_species_ids),
+            "scope_ids_sha256": actual_scope_sha,
             "accepted_wcvp_species_mapped": len(species_to_taxon),
             "accepted_synonym_source_rows": sum(counts.values()),
             "accepted_synonym_status_counts": dict(sorted(counts.items())),
@@ -242,8 +319,10 @@ if __name__ == "__main__":
     p.add_argument("--expected-accepted-species", type=int)
     p.add_argument("--expected-alias-pairs", type=int)
     p.add_argument("--expected-archive-sha256")
+    p.add_argument("--expected-scope-ids-sha256")
     a = p.parse_args()
     print(json.dumps(build(
         a.db, a.wcvp_zip, a.out, a.properties_out, a.report_out,
         a.expected_accepted_species, a.expected_alias_pairs, a.expected_archive_sha256,
+        a.expected_scope_ids_sha256,
     ), indent=2))

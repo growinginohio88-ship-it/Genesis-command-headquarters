@@ -8,7 +8,23 @@
     "wcvp_accepted_species": 61502,
     "families": 330,
     "genera": 5206,
-    "region_counts_are_non_additive": true
+    "region_counts_are_non_additive": true,
+    "wcvp_scope_ids_sha256": "4bdbe5d3d886beed14fcc59bbd5fc47eb5f4901ad62c14f9ac1a75aae96a41bd",
+    "scope_region_codes": [
+      "63",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81"
+    ]
   },
   "geography": {
     "scheme": "WGSRPD level-2 region codes",
@@ -223,7 +239,7 @@
       "Amanita phalloides — mushroom/fungus, source_cited_unreviewed",
       "Flavoparmelia caperata — lichen/fungus, draft_unsourced"
     ],
-    "note": "The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries."
+    "note": "The app DB count is a broader organism-group count, not a WCVP-only denominator. Exact binomial comparison found all 61,502 WCVP working-inventory names in the DB plus these four supplemental entries. The synonym builder now derives the same accepted-species ID set from the official WCVP distribution table and verifies its sorted-ID SHA-256; global-only supplemental records such as Taraxacum officinale remain in the encyclopedia but do not receive North American aliases."
   },
   "remaining_gaps": [
     "VASCAN and Canada-specific crosswalk.",

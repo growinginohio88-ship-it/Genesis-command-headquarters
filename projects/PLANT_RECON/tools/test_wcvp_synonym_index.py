@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Regression tests for the WCVP v16 accepted-synonym index builder."""
-import csv, hashlib, importlib.util, sqlite3, tempfile, unittest, zipfile
+"""Regression tests for the WCVP v16 region-scoped accepted-synonym index builder."""
+import hashlib, importlib.util, sqlite3, tempfile, unittest, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,33 +34,38 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         """)
         con.commit()
         con.close()
-        rows = [
-            ["plant_name_id","accepted_plant_name_id","parent_plant_name_id","taxon_name","taxon_rank","taxon_status"],
-            ["1","1","","Acer rubrum","Species","Accepted"],
-            ["2","2","","Acer saccharinum","Species","Unplaced"],
-            ["3","3","1","Acer rubrum subsp. novum","Subspecies","Accepted"],
-            ["11","1","","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["12","1","","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["13","1","","Acer rubrum var drummondii","Variety","Orthographic"],
-            ["14","2","","Acer rubrum var. drummondii","Variety","Synonym"],
-            ["19","1","","Acer rubrum f. \"A\"","Form","Synonym"],
-            ["20","3","1","Acer rubrum subsp. novum","Subspecies","Synonym"],
-            ["15","1","","Invalid Acer name","Species","Invalid"],
-            ["16","1","","Misapplied Acer name","Species","Misapplied"],
-            ["17","1","","Illegitimate Acer name","Species","Illegitimate"],
-            ["18","999","","Unmatched accepted synonym","Species","Synonym"],
+
+        self.name_rows = [
+            "plant_name_id|accepted_plant_name_id|parent_plant_name_id|taxon_name|taxon_rank|taxon_status",
+            "1|1||Acer rubrum|Species|Accepted",
+            "2|2||Acer saccharinum|Species|Unplaced",
+            "3|3|1|Acer rubrum subsp. novum|Subspecies|Accepted",
+            "11|1||Acer rubrum var. drummondii|Variety|Synonym",
+            "12|1||Acer rubrum var. drummondii|Variety|Synonym",
+            "13|1||Acer rubrum var drummondii|Variety|Orthographic",
+            "14|2||Acer rubrum var. drummondii|Variety|Synonym",
+            '19|1||Acer rubrum f. "A"|Form|Synonym',
+            "20|3|1|Acer rubrum subsp. novum|Subspecies|Synonym",
+            "15|1||Invalid Acer name|Species|Invalid",
+            "16|1||Misapplied Acer name|Species|Misapplied",
+            "17|1||Illegitimate Acer name|Species|Illegitimate",
+            "18|999||Unmatched accepted synonym|Species|Synonym",
         ]
-        csv_path = self.root / "wcvp_names.csv"
-        with csv_path.open("w", newline="", encoding="utf-8") as f:
-            # Kew's pipe-delimited file does not quote fields; preserve literal quote characters.
-            for row in rows:
-                f.write("|".join(row) + "\n")
+        self.distribution_rows = [
+            "plant_name_id|region_code_l2",
+            "1|73",
+            "2|75",
+        ]
         self.archive = self.root / "wcvp.zip"
-        with zipfile.ZipFile(self.archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
-            z.write(csv_path, "wcvp_names.csv")
+        self._write_archive()
         self.out = self.root / "plant_recon_content.db"
         self.properties = self.root / "db.properties"
         self.report = self.root / "report.json"
+
+    def _write_archive(self):
+        with zipfile.ZipFile(self.archive, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            z.writestr("wcvp_names.csv", "\n".join(self.name_rows) + "\n")
+            z.writestr("wcvp_distribution.csv", "\n".join(self.distribution_rows) + "\n")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -69,7 +74,16 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         return MODULE.build(self.db, self.archive, self.out, self.properties, self.report, **kwargs)
 
     def test_only_accepted_synonym_and_orthographic_rows_are_indexed(self):
-        report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
+        scope_hash = hashlib.sha256(b"1\n2\n").hexdigest()
+        report = self.build(
+            expected_accepted_species=2,
+            expected_alias_pairs=5,
+            expected_scope_ids_sha256=scope_hash,
+        )
+        self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
+        self.assertEqual(2, report["accepted_wcvp_species_mapped"])
+        self.assertEqual(scope_hash, report["scope_ids_sha256"])
+        self.assertEqual(["63","70","71","72","73","74","75","76","77","78","79","80","81"], report["scope_region_codes"])
         self.assertEqual(5, report["unique_taxon_alias_pairs"])
         self.assertEqual(5, report["new_alias_rows_added"])
         self.assertEqual(1, report["ambiguous_aliases_mapped_to_multiple_taxa"])
@@ -93,7 +107,7 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         self.assertEqual([("acer_rubrum",),("acer_saccharinum",)], fts)
         self.assertEqual(("ok",), con.execute("PRAGMA integrity_check").fetchone())
         self.assertEqual([], con.execute("PRAGMA foreign_key_check").fetchall())
-        self.assertEqual(("2026.12.na-wcvp1+synonyms1",),
+        self.assertEqual(("2026.12.na-wcvp1+synonyms2",),
                          con.execute("SELECT value FROM meta WHERE key='data_version'").fetchone())
         source = con.execute("SELECT title,url,license FROM source WHERE source_id='wcvp'").fetchone()
         self.assertEqual((MODULE.WCVP_TITLE,MODULE.WCVP_DOI,MODULE.WCVP_LICENSE), source)
@@ -103,8 +117,33 @@ class WcvpSynonymIndexTests(unittest.TestCase):
         self.assertEqual(MODULE.sha256(self.out), props["db.sha256"])
         self.assertEqual(report["database_sha256"], hashlib.sha256(self.out.read_bytes()).hexdigest())
 
+    def test_global_species_without_north_american_distribution_is_not_indexed(self):
+        con = sqlite3.connect(self.db)
+        con.execute("INSERT INTO taxon VALUES('taraxacum_officinale','Taraxacum officinale','species')")
+        con.commit()
+        con.close()
+        self.name_rows.extend([
+            "21|21||Taraxacum officinale|Species|Accepted",
+            "22|21||Taraxacum officinale var. officinale|Variety|Synonym",
+        ])
+        self.distribution_rows.append("21|90")
+        self._write_archive()
+
+        report = self.build(expected_accepted_species=2, expected_alias_pairs=5)
+        self.assertEqual(2, report["accepted_wcvp_species_in_scope"])
+        con = sqlite3.connect(self.out)
+        self.assertIsNotNone(con.execute("SELECT 1 FROM taxon WHERE taxon_id='taraxacum_officinale'").fetchone())
+        self.assertEqual(0, con.execute(
+            "SELECT COUNT(*) FROM taxon_name WHERE taxon_id='taraxacum_officinale' AND kind='synonym'"
+        ).fetchone()[0])
+        con.close()
+
+    def test_scope_id_hash_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "scope ID SHA-256 mismatch"):
+            self.build(expected_accepted_species=2, expected_scope_ids_sha256="0" * 64)
+
     def test_unmapped_species_count_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "mapped=2; expected 3"):
+        with self.assertRaisesRegex(ValueError, "accepted species in North American regions=2; expected 3"):
             self.build(expected_accepted_species=3)
 
     def test_expected_alias_pair_count_fails_closed(self):
