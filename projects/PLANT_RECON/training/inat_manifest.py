@@ -60,11 +60,14 @@ def split_for(observer):
 
 CELL_DEG = 2.0
 ROWS = int(180 / CELL_DEG)
+COLS = int(360 / CELL_DEG)
 
 
 def cell_of(lat, lon):
     """Global 2-degree grid cell id (0..16199), shared with train_model.py and the app's GeoPrior."""
-    return int((lat + 90.0) // CELL_DEG) * int(360 / CELL_DEG) + int((lon + 180.0) // CELL_DEG)
+    row = min(ROWS - 1, max(0, int((lat + 90.0) // CELL_DEG)))
+    col = min(COLS - 1, max(0, int((lon + 180.0) // CELL_DEG)))
+    return row * COLS + col
 
 
 def in_na(lat, lon):
