@@ -32,6 +32,19 @@ The current dangerous/lookalike evidence is incomplete:
 
 A previous strict-threshold analysis produced zero wrong answers among only 17 answers. That small subset does not establish zero confidently wrong answers across the full dangerous-taxon roster or an independent test.
 
+## CI real-photo path evaluation
+
+The installed research model was also exercised through the app's real photo path in the GitHub emulator job. The 50-case run reported:
+
+- 50 cases total; 32 compared against the candidate list.
+- 13 cases had the expected species in the candidate list.
+- 20 wrong top predictions.
+- 12 negative/non-plant cases; 3 still produced species comparisons.
+- Poor-photo rejection: true.
+- Confirmed identification results: none (all positive outputs remained inconclusive).
+
+The test failed because of wrong top predictions and non-plant inputs producing species comparisons. The fact that the UI withheld confirmation is an important safeguard, but it does not make the model accurate or pass the non-plant rejection gate.
+
 ## Rights status
 
 The PR-NA-02 photo source register still reports **0 photos approved for training**. The prior AI-assisted review reconciled metadata and decisions but explicitly did not establish final individual rights evidence, qualified specialist approval or independent test approval. The ImageNet-1k backbone's code/model license does not independently clear the pretraining dataset. Model, backbone, image dataset, source-photo versions, attribution and derived metadata all need explicit commercial-rights review.
