@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Download one deterministic shard of manifest images and compute frozen-backbone embeddings.
 
-Two independent backbones (both Apache-2.0 via timm):
-  * species: vit_small_patch14_dinov2.lvd142m at 224x224 -> concat(CLS, mean patch) = 768-d
-  * gate:    mobilenetv3_small_100.lamb_in1k at 224x224 -> 1024-d pre-logits
+Two independent backbones:
+  * species: official Meta DINOv2 ViT-S/14 checkpoint (Apache-2.0) at 224x224 -> concat(CLS, mean patch) = 768-d
+  * gate:    timm MobileNetV3-Small at 224x224 -> 1024-d pre-logits (ImageNet data terms remain under review)
 Preprocessing matches the Android engine: centre square crop of the short side, then an
 anti-aliased bilinear resize to 224, RGB scaled to 0..1, ImageNet mean/std inside the model.
 
@@ -24,7 +24,9 @@ import numpy as np
 from PIL import Image
 
 URL = "https://inaturalist-open-data.s3.amazonaws.com/photos/{pid}/medium.{ext}"
-SPECIES_BACKBONE = "vit_small_patch14_dinov2.lvd142m"
+SPECIES_BACKBONE = "facebookresearch/dinov2:dinov2_vits14"
+SPECIES_CHECKPOINT = "dinov2_vits14_pretrain.pth"
+SPECIES_CHECKPOINT_URL = "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth"
 GATE_BACKBONE = "mobilenetv3_small_100.lamb_in1k"
 SIZE = 224
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -101,10 +103,16 @@ def build_models():
     import timm
     import torch
     torch.set_num_threads(os.cpu_count() or 4)
-    sp_path, sp_sha = weights_sha(SPECIES_BACKBONE)
+
+    # Use Meta's official DINOv2 checkpoint directly. The timm mirror carries conflicting
+    # non-commercial metadata, so it is deliberately not used for the commercial candidate.
+    species = torch.hub.load("facebookresearch/dinov2", "dinov2_vits14", pretrained=True).eval()
+    sp_path = os.path.join(torch.hub.get_dir(), "checkpoints", SPECIES_CHECKPOINT)
+    if not os.path.isfile(sp_path):
+        raise RuntimeError(f"Official DINOv2 checkpoint was not cached at {sp_path}")
+    sp_sha = hashlib.sha256(open(sp_path, "rb").read()).hexdigest()
+
     gt_path, gt_sha = weights_sha(GATE_BACKBONE)
-    species = timm.create_model(SPECIES_BACKBONE, pretrained=True, num_classes=0, img_size=SIZE,
-                                pretrained_cfg_overlay=dict(file=sp_path)).eval()
     gate = timm.create_model(GATE_BACKBONE, pretrained=True, num_classes=0,
                              pretrained_cfg_overlay=dict(file=gt_path)).eval()
     return species, gate, {"species_backbone": SPECIES_BACKBONE, "species_weights_sha256": sp_sha,
@@ -112,8 +120,11 @@ def build_models():
 
 
 def species_features(model, x):
-    tokens = model.forward_features(x)  # [B, 1 + patches, 384], final norm applied
-    return __import__("torch").cat([tokens[:, 0], tokens[:, 1:].mean(1)], dim=1)
+    features = model.forward_features(x)  # official DINOv2 returns normalized CLS and patch tokens
+    if not isinstance(features, dict) or "x_norm_clstoken" not in features or "x_norm_patchtokens" not in features:
+        raise RuntimeError("Unexpected official DINOv2 feature output")
+    torch = __import__("torch")
+    return torch.cat([features["x_norm_clstoken"], features["x_norm_patchtokens"].mean(1)], dim=1)
 
 
 def main():
