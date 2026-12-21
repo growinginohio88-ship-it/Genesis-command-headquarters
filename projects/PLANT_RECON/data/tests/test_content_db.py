@@ -76,7 +76,7 @@ class ContentDbTest(unittest.TestCase):
             "name:eastern* AND name:poison*",
         )
         self.assertEqual([("toxicodendron_radicans",)], hits)
-        self.assertIn(("NA", "recorded"), self.q(
+        self.assertIn(("NA", "native"), self.q(
             "SELECT region_code, status FROM distribution WHERE taxon_id='toxicodendron_radicans'"
         ))
 
