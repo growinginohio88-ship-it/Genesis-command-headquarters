@@ -28,6 +28,7 @@ jobs:
       commit: ${{ steps.p.outputs.commit }}
       pool_run_id: ${{ steps.p.outputs.pool_run_id }}
       reservoir: ${{ steps.p.outputs.reservoir }}
+      license_reviewed: ${{ steps.p.outputs.license_reviewed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,6 +45,7 @@ jobs:
           echo "commit=${COMMIT:-results}" >> "$GITHUB_OUTPUT"
           echo "pool_run_id=${POOL_RUN_ID:-}" >> "$GITHUB_OUTPUT"
           echo "reservoir=${RESERVOIR:-320}" >> "$GITHUB_OUTPUT"
+          echo "license_reviewed=${LICENSE_REVIEWED:-false}" >> "$GITHUB_OUTPUT"
 
   manifest:
     needs: setup
@@ -162,8 +164,10 @@ jobs:
           test "$got" -eq "${{ needs.setup.outputs.shards }}"
       - name: Train, evaluate, calibrate, export
         run: |
+          LICENSE_ARG=""
+          if [ "${{ needs.setup.outputs.license_reviewed }}" = "true" ]; then LICENSE_ARG="--license-reviewed"; fi
           python3 projects/PLANT_RECON/training/train_model.py --manifest manifest --shards emb --out bundle \
-            --epochs ${{ needs.setup.outputs.epochs }} --version ${{ needs.setup.outputs.version }}
+            --epochs ${{ needs.setup.outputs.epochs }} --version ${{ needs.setup.outputs.version }} $LICENSE_ARG
           ls -l bundle
       - name: Evaluation summary
         run: |
