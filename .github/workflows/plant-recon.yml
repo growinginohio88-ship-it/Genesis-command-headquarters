@@ -410,11 +410,6 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -424,24 +419,65 @@ jobs:
           path: research
           run-id: 49555165554
           github-token: ${{ github.token }}
-      - name: Verify locked evaluation inputs
+      - name: Verify locked held-out photo provenance
+        run: echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: androidTest
+      - name: Verify bundled Genesis research model and full offline catalog
         run: |
-          echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
-          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
-      - name: Prepare private offline research variant with actual model weights
-        run: |
-          cd projects/PLANT_RECON
-          python3 -I tools/build_catalog_preview.py --base android/app/src/main/assets/db/plant_recon_content.db --catalog ../../research/coverage-catalog/candidate_taxa.csv --out android/app/src/debug/assets/db
-          python3 -I tools/prepare_research_preview.py --db android/app/src/debug/assets/db --research android/app/src/debug/assets/research
-      - name: Build research APK and matching instrumentation
-        working-directory: projects/PLANT_RECON/android
-        run: |
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
-          test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
-          echo "RESEARCH_APK bytes=$(stat -c%s app/build/outputs/apk/debug/app-debug.apk) sha256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d' ' -f1)"
+          python3 -I - <<'PY'
+          import hashlib, json, pathlib, sqlite3, zipfile
+          apk = pathlib.Path("apk/app-debug.apk")
+          assert apk.is_file() and apk.stat().st_size <= 100_000_000
+          z = zipfile.ZipFile(apk)
+          names = set(z.namelist())
+          assert "assets/research-genesis/model.tflite" in names
+          assert "assets/research-genesis/support.tflite" in names
+          assert "assets/research-genesis/gate.tflite" in names
+          assert "assets/research-genesis/report.json" in names
+          assert not any(n.startswith("assets/research/") for n in names), "external comparison models must not be bundled"
+          report = json.loads(z.read("assets/research-genesis/report.json"))
+          assert report.get("research_only") is True and report.get("shipping_allowed") is False
+          props = dict(line.split("=", 1) for line in z.read("assets/research-genesis/model.properties").decode().splitlines()
+                       if "=" in line and not line.startswith("#"))
+          checks = [
+              (props["model.file"], props["model.sha256"]),
+              (props["support.file"], props["support.sha256"]),
+              (props["gate.file"], props["gate.sha256"]),
+              (props["labels.file"], props["labels.sha256"]),
+          ]
+          for filename, expected in checks:
+              actual = hashlib.sha256(z.read("assets/research-genesis/" + filename)).hexdigest()
+              assert actual == expected, filename
+          labels = [line for line in z.read("assets/research-genesis/labels.txt").decode().splitlines()
+                    if line and not line.startswith("#")]
+          assert len(labels) == 268, f"expected 268 Genesis labels, got {len(labels)}"
+          assert props.get("production.license_reviewed", "false").lower() != "true"
+          db_bytes = z.read("assets/db/plant_recon_content.db")
+          db_path = pathlib.Path("/tmp/plant-recon-beta.db")
+          db_path.write_bytes(db_bytes)
+          con = sqlite3.connect(db_path)
+          species = con.execute("SELECT COUNT(*) FROM taxon WHERE rank='species'").fetchone()[0]
+          missing = []
+          for line in labels:
+              fields = line.split("\\t")
+              assert len(fields) == 3, line
+              taxon_id = fields[2].removeprefix("taxon:")
+              if con.execute("SELECT 1 FROM taxon WHERE taxon_id=?", (taxon_id,)).fetchone() is None:
+                  missing.append(taxon_id)
+          con.close()
+          assert species >= 50_000, f"expected full offline North America catalog, got {species}"
+          assert not missing, f"Genesis model labels absent from catalog: {missing[:5]}"
+          print(f"Genesis debug APK verified: {species} species, {len(labels)} model labels, {apk.stat().st_size} bytes")
+          PY
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
-          python3 -I -c 'import zipfile,hashlib; z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/research/species.tflite")).hexdigest()=="a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3"; assert hashlib.sha256(z.read("assets/research/router.tflite")).hexdigest()=="737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4"; assert "assets/research/NOTICE.txt" in z.namelist()'
+          if "$AAPT2" dump permissions apk/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
       - name: Stage exact held-out photos
         run: python3 -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
       - name: Enable KVM
@@ -449,7 +485,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Verify actual installed research recognizer in airplane mode
+      - name: Verify installed Genesis recognizer and Journal in airplane mode
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -458,20 +494,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/photo-path-evaluation research-preview-test ResearchPreviewTest
+          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk androidTest/app-debug-androidTest.apk /tmp/photo-path-evaluation genesis-beta-test ResearchPreviewTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: plant-recon-research-preview-test
-          path: |
-            research-preview-test/
-            projects/PLANT_RECON/android/app/src/debug/assets/research-preview-report.json
+          name: plant-recon-genesis-beta-test
+          path: genesis-beta-test/
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        with:
-          name: plant-recon-private-research-apk
-          path: |
-            projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
-            projects/PLANT_RECON/android/app/src/debug/assets/research-preview-report.json
-            projects/PLANT_RECON/android/app/src/debug/assets/research/NOTICE.txt
-          if-no-files-found: error
