@@ -13,7 +13,7 @@
 
 ### Current GF-003 baseline
 
-The current Genesis research species model covers 268 species and reports 29,579 training photos and 4,319 test photos. Its held-out report records top-1 accuracy of about 71.0%, top-3 accuracy of about 83.6%, and 90.4% precision among the 65.6% of test photos it answered.
+The current Genesis research species model covers 268 species and reports 29,579 training photos and 4,319 test photos. Its held-out report records top-1 accuracy of about 71.0%, top-3 accuracy of about 83.0%, and 90.4% precision among the 65.6% of test photos it answered.
 
 The two-species-model ensemble improves coverage at a 90% calibration target: on the test set it answered about 70.6% of photos at 90.2% precision. At a 95% calibration target, the test result was about 61.4% answered at 94.1% precision, below the 95% release bar. The independent organism gate also remains below the required all-photo precision target, and mixed-scene rejection needs more work.
 
@@ -32,7 +32,7 @@ The integrated GF-001 training pipeline adds a materially different candidate:
 
 This is a third species-model candidate, not an automatic third ensemble member. Its label map differs from the 268-species models, so it must be evaluated as an alternative recognizer first. It may only be fused with the existing models after label alignment and fresh ensemble calibration prove a measurable improvement.
 
-The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence; it is quarantined as research-only and must not be shipped. The new 1.0.1 candidate uses the pinned official Meta DINOv2 checkpoint, the expanded North America geofence, licensed-photo-only location counts, and results-only output. The training workflow has a fail-closed commercial-rights gate: `LICENSE_REVIEWED=false` by default, and the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared.
+The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence; it is quarantined as research-only and must not be shipped. The new 1.0.1 candidate uses the pinned official Meta DINOv2 checkpoint, the expanded North America geofence, licensed-photo-only location counts, and results-only output. The training workflow has a fail-closed commercial-rights gate: `LICENSE_REVIEWED=false` by default, the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared, and the Android shipping model loader independently rejects any model without `production.license_reviewed=true`.
 
 ## Safety and privacy requirements
 
