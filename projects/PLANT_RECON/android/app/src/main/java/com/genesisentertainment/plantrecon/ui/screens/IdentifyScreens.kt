@@ -77,7 +77,7 @@ import com.genesisentertainment.plantrecon.platform.PhotoStore
 import com.genesisentertainment.plantrecon.policy.Feature
 import com.genesisentertainment.plantrecon.policy.FeaturePolicy
 import com.genesisentertainment.plantrecon.ui.SafetyNoticeList
-import com.genesisentertainment.plantrecon.ui.ScreenHeading
+import com.genesisentertainment.plantrecon.ui.ScreenIntro
 import com.genesisentertainment.plantrecon.ui.SectionCard
 import com.genesisentertainment.plantrecon.ui.StatusTag
 import kotlinx.coroutines.Dispatchers
@@ -179,15 +179,22 @@ fun IdentifyScreen(container: AppContainer, onOpenCamera: () -> Unit, onOpenProf
 
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        ScreenHeading("Identify")
+        ScreenIntro(
+            title = "Photo tools",
+            subtitle = "Add a clear photo to explore a possible match.",
+            helpTitle = "Using photo tools",
+            helpText = "Choose the plant part that is easiest to see, then take a photo or choose one from your gallery. You can add up to five views. Results may be incomplete or wrong and are never proof that a plant or mushroom is safe to eat, touch or handle.",
+        )
         if (modelInfo?.researchOnly == true) {
             StatusTag("Research preview - comparisons only", warning = true)
             Text("Runs offline. This experimental model covers a limited set of species and can be wrong. Do not eat or handle a plant or mushroom based on its result.", style = MaterialTheme.typography.bodySmall)
         }
-        Text("What does the photo show?", style = MaterialTheme.typography.titleSmall)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(Organ.WHOLE, Organ.LEAF, Organ.FLOWER, Organ.FRUIT, Organ.SEED, Organ.BARK, Organ.ROOT, Organ.FUNGUS_CAP_TOP, Organ.FUNGUS_UNDERSIDE, Organ.THALLUS).forEach { o ->
-                FilterChip(selected = organ == o, onClick = { container.session.organ.value = o }, label = { Text(organLabel(o)) })
+        SectionCard("Choose the photo subject") {
+            Text("Select the part that is easiest to see.")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Organ.WHOLE, Organ.LEAF, Organ.FLOWER, Organ.FRUIT, Organ.SEED, Organ.BARK, Organ.ROOT, Organ.FUNGUS_CAP_TOP, Organ.FUNGUS_UNDERSIDE, Organ.THALLUS).forEach { o ->
+                    FilterChip(selected = organ == o, onClick = { container.session.organ.value = o }, label = { Text(organLabel(o)) })
+                }
             }
         }
         if (modelInfo?.locationPrior == true) {
