@@ -78,6 +78,7 @@ class PlantReconUiNavigationTest {
         compose.onNodeWithText("Poison ivy").assertIsDisplayed()
         compose.onNodeWithText("Poison ivy").performClick()
         compose.onNodeWithText("Toxicodendron radicans").assertIsDisplayed()
+        compose.onNodeWithText("Browse only").assertIsDisplayed()
     }
 
     @Test
