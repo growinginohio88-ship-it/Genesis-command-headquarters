@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sampled from the approved master's light field (tools/derive_icons.py). -->
+    <color name="ic_launcher_background">#F3F4F0</color>
+    <color name="splash_background">#FBF8EF</color>
+</resources>

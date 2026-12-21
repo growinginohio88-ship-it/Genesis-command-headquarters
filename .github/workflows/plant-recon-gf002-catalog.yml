@@ -1,0 +1,49 @@
+name: Plant Recon GF-002 offline catalog and taxonomy evidence
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_taxonomy_draft.py'
+      - 'projects/PLANT_RECON/tools/gf002_verify_catalog.py'
+      - '.github/workflows/plant-recon-gf002-catalog.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49568854632
+          name: plant-recon-gf002-review-batch
+          path: frozen/intake
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49570707753
+          name: plant-recon-gf002-tranche-plan
+          path: frozen/plan
+      - name: Generate actual taxonomy review records and verify offline catalog
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          crosswalk=$(find frozen/plan -name crosswalk_review.csv -type f)
+          catalog=$(find frozen/intake -name candidate_taxa.csv -type f)
+          preview=$(find frozen/intake -name plant_recon_content.db -type f)
+          test -f "$crosswalk" && test -f "$catalog" && test -f "$preview"
+          python -I projects/PLANT_RECON/tools/gf002_taxonomy_draft.py "$crosswalk" --out evidence/taxonomy
+          python -I projects/PLANT_RECON/tools/gf002_verify_catalog.py --base projects/PLANT_RECON/android/app/src/main/assets/db/plant_recon_content.db --preview "$preview" --catalog "$catalog" --out evidence/catalog.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-catalog-taxonomy-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 90

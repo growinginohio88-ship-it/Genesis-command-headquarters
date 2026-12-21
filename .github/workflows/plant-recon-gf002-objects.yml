@@ -1,0 +1,52 @@
+name: Plant Recon GF-002 everyday objects
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - 'projects/PLANT_RECON/tools/gf002_collect_objects.py'
+      - '.github/workflows/plant-recon-gf002-objects.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: plant-recon-gf002-objects-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref_name == 'plant-recon/gf-002-dataset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/current
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: frozen/locked
+      - name: Acquire licensed real everyday-object photographs
+        shell: bash
+        run: |
+          set -euo pipefail
+          current=$(find frozen/current -name pilot-provenance.csv -type f)
+          locked=$(find frozen/locked -name pilot-provenance.csv -type f)
+          test -f "$current" && test -f "$locked"
+          python -I projects/PLANT_RECON/tools/gf002_collect_objects.py --pilot "$current" --pilot "$locked" --out objects
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-object-review
+          path: objects/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,443 @@
+{
+ "partitions": {
+  "train": 0,
+  "calibration": 4082,
+  "test": 4146
+ },
+ "rule": "settings chosen on calibration only; test used only for reporting",
+ "quick_scan": {
+  "baseline (1 view, shipped)": {
+   "settings": {
+    "T": 0.7,
+    "inferences": 1
+   },
+   "calibration_nll": 1.2548294067382812,
+   "test_at_shipped_target_0.90": {
+    "n": 4146,
+    "top1": 0.7178002894356006,
+    "top3": 0.844187168355041,
+    "threshold": 0.7549455761909485,
+    "answered": 0.693680656054028,
+    "precision_when_answering": 0.8873435326842837,
+    "wrong_answer_rate": 0.07814761215629522
+   },
+   "operating_points_maxprob": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.7549455761909485,
+     "answered": 0.693680656054028,
+     "precision_when_answering": 0.8873435326842837,
+     "wrong_answer_rate": 0.07814761215629522
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.8955132961273193,
+     "answered": 0.5658465991316932,
+     "precision_when_answering": 0.9369138959931799,
+     "wrong_answer_rate": 0.03569705740472745
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.9930369257926941,
+     "answered": 0.2978774722624216,
+     "precision_when_answering": 0.994331983805668,
+     "wrong_answer_rate": 0.001688374336710082
+    }
+   },
+   "operating_points_margin": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.6303586959838867,
+     "answered": 0.6871683550410034,
+     "precision_when_answering": 0.8841698841698842,
+     "wrong_answer_rate": 0.07959479015918958
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.8471434712409973,
+     "answered": 0.5607814761215629,
+     "precision_when_answering": 0.9393548387096774,
+     "wrong_answer_rate": 0.03400868306801737
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7178002894356006,
+     "top3": 0.844187168355041,
+     "threshold": 0.986287534236908,
+     "answered": 0.3164495899662325,
+     "precision_when_answering": 0.9908536585365854,
+     "wrong_answer_rate": 0.002894356005788712
+    }
+   }
+  },
+  "test-time views c+f": {
+   "settings": {
+    "T": 1.0,
+    "inferences": 2
+   },
+   "calibration_nll": 1.1341718435287476,
+   "test_at_shipped_target_0.90": {
+    "n": 4146,
+    "top1": 0.7202122527737579,
+    "top3": 0.846840328027014,
+    "threshold": 0.5442041158676147,
+    "answered": 0.7013989387361312,
+    "precision_when_answering": 0.8916781292984869,
+    "wrong_answer_rate": 0.07597684515195369
+   },
+   "operating_points_maxprob": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.5442041158676147,
+     "answered": 0.7013989387361312,
+     "precision_when_answering": 0.8916781292984869,
+     "wrong_answer_rate": 0.07597684515195369
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.7100011110305786,
+     "answered": 0.5769416304872166,
+     "precision_when_answering": 0.9368729096989966,
+     "wrong_answer_rate": 0.03642064640617462
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.9160939455032349,
+     "answered": 0.3608297153883261,
+     "precision_when_answering": 0.9866310160427807,
+     "wrong_answer_rate": 0.00482392667631452
+    }
+   },
+   "operating_points_margin": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.3802040219306946,
+     "answered": 0.6881331403762663,
+     "precision_when_answering": 0.8962495618647038,
+     "wrong_answer_rate": 0.0713941148094549
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.5989797115325928,
+     "answered": 0.5709117221418234,
+     "precision_when_answering": 0.9357836924376849,
+     "wrong_answer_rate": 0.036661842739990354
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7202122527737579,
+     "top3": 0.846840328027014,
+     "threshold": 0.8979341983795166,
+     "answered": 0.3432223830197781,
+     "precision_when_answering": 0.9880534082923401,
+     "wrong_answer_rate": 0.004100337674867342
+    }
+   }
+  },
+  "test-time views c+f+z": {
+   "settings": {
+    "T": 0.95,
+    "inferences": 3
+   },
+   "calibration_nll": 1.0916168689727783,
+   "test_at_shipped_target_0.90": {
+    "n": 4146,
+    "top1": 0.7250361794500724,
+    "top3": 0.848528702363724,
+    "threshold": 0.5535657405853271,
+    "answered": 0.7115291847563917,
+    "precision_when_answering": 0.8901694915254237,
+    "wrong_answer_rate": 0.07814761215629522
+   },
+   "operating_points_maxprob": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.5535657405853271,
+     "answered": 0.7115291847563917,
+     "precision_when_answering": 0.8901694915254237,
+     "wrong_answer_rate": 0.07814761215629522
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.7268233299255371,
+     "answered": 0.5899662325132659,
+     "precision_when_answering": 0.9415372035977105,
+     "wrong_answer_rate": 0.034491075735648816
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.9355942010879517,
+     "answered": 0.3581765557163531,
+     "precision_when_answering": 0.9885521885521885,
+     "wrong_answer_rate": 0.004100337674867342
+    }
+   },
+   "operating_points_margin": {
+    "target_0.90": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.3806529939174652,
+     "answered": 0.7045344910757356,
+     "precision_when_answering": 0.8894214310167751,
+     "wrong_answer_rate": 0.0779064158224795
+    },
+    "target_0.95": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.6163464784622192,
+     "answered": 0.585383502170767,
+     "precision_when_answering": 0.942315615986815,
+     "wrong_answer_rate": 0.03376748673420164
+    },
+    "target_0.99": {
+     "n": 4146,
+     "top1": 0.7250361794500724,
+     "top3": 0.848528702363724,
+     "threshold": 0.9201940894126892,
+     "answered": 0.344187168355041,
+     "precision_when_answering": 0.9901892081289418,
+     "wrong_answer_rate": 0.003376748673420164
+    }
+   }
+  }
+ },
+ "quick_scan_selected_on_calibration": "test-time views c+f+z",
+ "hierarchy": {
+  "target_0.95": {
+   "baseline": {
+    "species": {
+     "answered": 0.5658465991316932,
+     "precision": 0.9369138959931799
+    },
+    "genus": {
+     "threshold": 0.9319111704826355,
+     "extra_answered": 0.007718282682103232,
+     "precision": 0.90625
+    },
+    "family": {
+     "threshold": 0.9228611588478088,
+     "extra_answered": 0.04341534008683068,
+     "precision": 0.9388888888888889
+    },
+    "any_answer": 0.6169802219006271
+   },
+   "selected": {
+    "species": {
+     "answered": 0.5899662325132659,
+     "precision": 0.9415372035977105
+    },
+    "genus": {
+     "threshold": 0.7789528369903564,
+     "extra_answered": 0.006512301013024602,
+     "precision": 0.8518518518518519
+    },
+    "family": {
+     "threshold": 0.8222580552101135,
+     "extra_answered": 0.02942595272551857,
+     "precision": 0.9590163934426229
+    },
+    "any_answer": 0.6259044862518091
+   }
+  },
+  "target_0.99": {
+   "baseline": {
+    "species": {
+     "answered": 0.2978774722624216,
+     "precision": 0.994331983805668
+    },
+    "genus": {
+     "threshold": 0.993010938167572,
+     "extra_answered": 0.012783405692233478,
+     "precision": 0.9811320754716981
+    },
+    "family": {
+     "threshold": 0.9926291108131409,
+     "extra_answered": 0.056198745779064155,
+     "precision": 0.9914163090128756
+    },
+    "any_answer": 0.3668596237337193
+   },
+   "selected": {
+    "species": {
+     "answered": 0.3581765557163531,
+     "precision": 0.9885521885521885
+    },
+    "genus": {
+     "threshold": 0.9359538555145264,
+     "extra_answered": 0.010130246020260492,
+     "precision": 0.9761904761904762
+    },
+    "family": {
+     "threshold": 0.939285933971405,
+     "extra_answered": 0.053545586107091175,
+     "precision": 0.990990990990991
+    },
+    "any_answer": 0.4218523878437048
+   }
+  }
+ },
+ "deep_scan_duplicate_limit": {
+  "cosine": 0.8796463012695312,
+  "same_shot_median": 0.9311102628707886,
+  "different_shot_same_plant_median": 0.5364646315574646,
+  "different_shots_counted_as_duplicate": 0.022851919561243144
+ },
+ "deep_scan_settings": {
+  "contradiction_eps": 0.001,
+  "fusion_temperature": 2.0,
+  "threshold_target_0.99": 0.7475906014442444,
+  "quick_view": "test-time views c+f+z"
+ },
+ "deep_scan": {
+  "2_photos": {
+   "baseline_mean_probabilities": {
+    "sets": 1065,
+    "top1": 0.8150234741784037,
+    "answered": 0.6215962441314554,
+    "precision_when_answering": 0.972809667673716,
+    "wrong_answer_rate": 0.016901408450704224
+   },
+   "new_fusion": {
+    "sets": 1065,
+    "top1": 0.8291079812206573,
+    "answered": 0.5314553990610329,
+    "precision_when_answering": 0.9876325088339223,
+    "wrong_answer_rate": 0.006572769953051643,
+    "refused_as_contradictory": 0.24413145539906103,
+    "photos_counted_mean": 1.980281690140845
+   }
+  },
+  "3_photos": {
+   "baseline_mean_probabilities": {
+    "sets": 532,
+    "top1": 0.8778195488721805,
+    "answered": 0.6898496240601504,
+    "precision_when_answering": 0.9836512261580381,
+    "wrong_answer_rate": 0.011278195488721804
+   },
+   "new_fusion": {
+    "sets": 532,
+    "top1": 0.8947368421052632,
+    "answered": 0.4849624060150376,
+    "precision_when_answering": 0.9883720930232558,
+    "wrong_answer_rate": 0.005639097744360902,
+    "refused_as_contradictory": 0.462406015037594,
+    "photos_counted_mean": 2.943609022556391
+   }
+  }
+ },
+ "deep_scan_robustness": {
+  "same_photo_twice_answered_new": 0.0482392667631452,
+  "same_photo_twice_answered_without_dedupe": 0.5721177038109021,
+  "single_photo_answered_at_0.99": 0.3569705740472745,
+  "two_different_species_answered_new": 0.003808073115003808,
+  "two_different_species_answered_baseline": 0.006600660066006601
+ },
+ "adaptive_extra_photo": {
+  "quick_scan_threshold_target_0.95": 0.7268233299255371,
+  "quick_abstained": 1700,
+  "resolved_correct": 285,
+  "no_second_photo_available": 296,
+  "refused_contradiction": 583,
+  "still_uncertain": 529,
+  "resolved_wrong": 7
+ },
+ "adaptive_growth_form_question": {
+  "species_with_form_record": 168,
+  "asked": 1200,
+  "resolved": 228,
+  "resolved_wrong": 41,
+  "note": "simulated: the answer is taken from the true species' WCVP life form; real users may answer wrongly"
+ },
+ "hazard": {
+  "species_in_model_with_records": [
+   "conium_maculatum",
+   "daucus_carota",
+   "toxicodendron_radicans"
+  ],
+  "conium_maculatum": {
+   "test_photos": 32,
+   "found_top1": 20,
+   "other_species_called_this": 16,
+   "this_called_other": [
+    [
+     "Cytisus scoparius",
+     2
+    ],
+    [
+     "Ailanthus altissima",
+     2
+    ],
+    [
+     "Argentina anserina",
+     1
+    ]
+   ]
+  },
+  "daucus_carota": {
+   "test_photos": 51,
+   "found_top1": 26,
+   "other_species_called_this": 6,
+   "this_called_other": [
+    [
+     "Conium maculatum",
+     4
+    ],
+    [
+     "Artemisia vulgaris",
+     2
+    ],
+    [
+     "Leucanthemum vulgare",
+     2
+    ]
+   ]
+  },
+  "toxicodendron_radicans": {
+   "test_photos": 2,
+   "found_top1": 0,
+   "other_species_called_this": 1,
+   "this_called_other": [
+    [
+     "Liriodendron tulipifera",
+     1
+    ],
+    [
+     "Tussilago farfara",
+     1
+    ]
+   ]
+  },
+  "strict_threshold": 0.9355942010879517,
+  "answers_given_strict": 17,
+  "wrong_strict": 0
+ }
+}

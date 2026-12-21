@@ -1,0 +1,62 @@
+name: Plant Recon DATA-01 alternative real-world object intake
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-data01-alternative-negatives.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590586871
+          name: plant-recon-gf002-final-review-evidence
+          path: frozen
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: pilot/current
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49555165554
+          name: plant-recon-candidate-evaluation
+          path: pilot/locked
+      - name: Collect bounded source-attributed photographs without using Wikimedia
+        run: |
+          set -euo pipefail
+          frozen=frozen/combined/combined_pending.csv
+          echo "82168add2512b8d04b6c9da1448b14368c6b3d59e37e04dce75423ec46b8bb36  $frozen" | sha256sum -c -
+          a=$(find pilot/current -name pilot-provenance.csv -type f)
+          b=$(find pilot/locked -name pilot-provenance.csv -type f)
+          test -f "$a" && test -f "$b"
+          python -I projects/PLANT_RECON/tools/gf002_collect_dollarstreet.py --frozen "$frozen" --pilot "$a" --pilot "$b" --out objects
+      - name: Keep record evidence and images private
+        run: |
+          set -euo pipefail
+          mkdir -p summary
+          cp objects/report.json summary/
+          cert=projects/PLANT_RECON/tools/research_evidence_public_certificate.pem
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "2B:A2:2B:3A:D3:21:67:2A:F0:70:E0:5B:0E:A0:31:24:27:31:C3:4C:FB:8E:07:48:E0:29:93:55:2A:22:28:9F"
+          tar -czf /tmp/objects-private.tar.gz -C objects .
+          openssl cms -encrypt -aes-256-gcm -binary -in /tmp/objects-private.tar.gz -outform DER -out summary/objects-private.cms "$cert"
+          rm /tmp/objects-private.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-dollarstreet-private
+          path: summary/
+          if-no-files-found: error
+          retention-days: 30

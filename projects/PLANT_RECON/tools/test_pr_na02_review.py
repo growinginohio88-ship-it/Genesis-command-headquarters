@@ -1,0 +1,44 @@
+import csv, http.client, io, json, tempfile, threading, unittest
+from pathlib import Path
+from http.server import ThreadingHTTPServer
+from PIL import Image
+import pr_na02_review as rv
+
+def store_with(rows):
+    s=Path(tempfile.mkdtemp()); src=s/"runs"/"r1"/"gbif"; (src/"stage3").mkdir(parents=True); (src/"originals").mkdir()
+    with (src/"stage3"/"proposed_manifest.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.DictWriter(f,fieldnames=["photo_id","scientific_name","license","attribution","observer_candidate","source","sha256","dhash","specimen_type","organs","proposed_split","training_approved"]); w.writeheader()
+        for pid,name,sha in rows:
+            w.writerow({"photo_id":pid,"scientific_name":name,"license":"CC0-1.0","attribution":"<b>x</b>","observer_candidate":"x","source":"javascript:alert(1)","sha256":sha,"dhash":"0"*16,
+                        "specimen_type":"live_unconfirmed","organs":"leaf","proposed_split":"train","training_approved":"false"})
+            b=io.BytesIO(); Image.new("RGB",(10,10)).save(b,"JPEG"); (src/"originals"/(sha+".jpg")).write_bytes(b.getvalue())
+    return s
+class Review(unittest.TestCase):
+    def setUp(self):
+        self.s=store_with([("p1","Quercus alba","a"*64),("p2","Toxicodendron radicans","b"*64)])
+        items=rv.load_items(self.s); by={r["sha256"]:r for r in items}; (self.s/"review").mkdir()
+        self.dec=self.s/"review"/"review_decisions.csv"
+        self.srv=ThreadingHTTPServer(("127.0.0.1",0),rv.make_handler(items,by,self.dec,{},"Tester",threading.Lock(),[]))
+        self.port=self.srv.server_port; threading.Thread(target=self.srv.serve_forever,daemon=True).start()
+    def tearDown(self): self.srv.shutdown()
+    def req(self,method,path,body=None,host=None,origin=None):
+        c=http.client.HTTPConnection("127.0.0.1",self.port); h={"Host":host or f"127.0.0.1:{self.port}"}
+        if body is not None: h["Content-Type"]="application/json"
+        if origin: h["Origin"]=origin
+        c.request(method,path,json.dumps(body) if body is not None else None,h); r=c.getresponse(); return r.status,r.read()
+    def test_flow_and_csv(self):
+        st,b=self.req("GET","/api/next"); it=json.loads(b)["item"]
+        self.assertEqual(it["scientific_name"],"Quercus alba"); self.assertNotIn("<b>",it["attribution_html"]); self.assertEqual(it["source_safe"],"about:blank")
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"approve"})[0],200)
+        rows=list(csv.DictReader(self.dec.open(encoding="utf-8")))
+        self.assertEqual((rows[0]["decision"],rows[0]["reviewer"]),("approve","Tester"))
+    def test_specialist_cannot_be_approved(self):
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"b"*64,"decision":"approve"})[0],409)
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"b"*64,"decision":"wrong"})[0],200)
+    def test_dns_rebinding_and_cross_origin_refused(self):
+        self.assertEqual(self.req("GET","/api/next",host="evil.example")[0],403)
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"approve"},origin="https://evil.example")[0],403)
+    def test_unknown_image_and_bad_decision(self):
+        self.assertEqual(self.req("GET","/img/"+"c"*64)[0],404); self.assertEqual(self.req("GET","/img/../../x")[0],404)
+        self.assertEqual(self.req("POST","/api/decide",{"sha256":"a"*64,"decision":"ship_it"})[0],400)
+if __name__=="__main__": unittest.main()

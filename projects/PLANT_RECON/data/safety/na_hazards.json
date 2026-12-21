@@ -1,0 +1,103 @@
+{
+  "version": "2026.12.19-na1",
+  "notes": "North American hazard records for recognized taxa. Facts paraphrased from the cited sources; no text copied. Not expert reviewed. Severity is no stronger than the cited source supports. Genus records apply as a safety net to species without their own record. There is deliberately no 'safe' or 'edible' field.",
+  "sources": [
+    {"id": "niosh_2010_118", "title": "Fast Facts: Protecting Yourself from Poisonous Plants (DHHS/NIOSH 2010-118)", "publisher": "CDC / NIOSH", "url": "https://www.cdc.gov/niosh/docs/2010-118", "license": "US Government work (public domain)"},
+    {"id": "usda_ars_conium", "title": "Poison Hemlock (Conium maculatum)", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poison-hemlock-conium-maculatum/", "license": "US Government work (public domain)"},
+    {"id": "usda_ars_syndromes", "title": "Poisonous Plants By Toxic Syndrome", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/poisonous-plants-by-toxic-syndrome/", "license": "US Government work (public domain)"},
+    {"id": "usda_ars_veratrum", "title": "False Hellebore (Veratrum californicum)", "publisher": "USDA ARS Poisonous Plant Research Lab", "url": "https://www.ars.usda.gov/pacific-west-area/logan-ut/poisonous-plant-research/docs/false-hellebore-veratrum-californicum/", "license": "US Government work (public domain)"},
+    {"id": "usda_ars_livestock", "title": "Protecting Our Livestock From Poisonous Plants", "publisher": "USDA ARS", "url": "https://ars.usda.gov/oc/utm/protecting-our-livestock-from-poisonous-plants", "license": "US Government work (public domain)"},
+    {"id": "mdc_water_hemlock", "title": "Common Water Hemlock", "publisher": "Missouri Department of Conservation", "url": "https://mdc.mo.gov/discover-nature/field-guide/common-water-hemlock", "license": "State agency page; facts only, paraphrased with attribution"},
+    {"id": "cdc_mmwr_2017_amanita", "title": "Amanita phalloides Mushroom Poisonings - Northern California, December 2016", "publisher": "CDC MMWR", "url": "https://www.cdc.gov/mmwr/volumes/66/wr/mm6621a1.htm", "license": "US Government work (public domain)"},
+    {"id": "nama_syndromes", "title": "Mushroom Poisoning Syndromes", "publisher": "North American Mycological Association", "url": "https://namyco.org/interests/toxicology/mushroom-poisoning-syndromes/", "license": "Facts only, paraphrased with attribution"},
+    {"id": "pmc_mycetism_review", "title": "Mushroom poisoning classification by organ system (review, Table 1)", "publisher": "PubMed Central", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4057534", "license": "Open-access article; facts only, paraphrased with attribution"},
+    {"id": "statpearls_mushroom", "title": "Mushroom Toxicity (StatPearls)", "publisher": "NCBI Bookshelf", "url": "https://www.ncbi.nlm.nih.gov/books/NBK537111/", "license": "Facts only, paraphrased with attribution"},
+    {"id": "nysdec_parsnip_hogweed", "title": "Dealing with Wild Parsnip and Giant Hogweed", "publisher": "New York State Department of Environmental Conservation", "url": "https://extapps.dec.ny.gov/docs/administration_pdf/0608hogweed.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
+    {"id": "nysdec_hogweed_poster", "title": "Beware of Giant Hogweed (plants often mistaken for giant hogweed)", "publisher": "New York State Department of Environmental Conservation", "url": "https://extapps.dec.ny.gov/docs/lands_forests_pdf/ghposter.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
+    {"id": "cornell_weeds_health", "title": "Weeds and Human Health", "publisher": "Cornell University CALS", "url": "https://turfweeds.cals.cornell.edu/node/1559", "license": "Facts only, paraphrased with attribution"},
+    {"id": "durham_harmful_plants", "title": "Harmful Plants (giant hogweed, wild parsnip)", "publisher": "Durham Region Health Department, Ontario", "url": "https://www.durham.ca/HarmfulPlants", "license": "Government page; facts only, paraphrased with attribution"},
+    {"id": "il_dnr_toxic_plants", "title": "Toxic plants poster", "publisher": "Illinois Department of Natural Resources", "url": "https://dnr.illinois.gov/content/dam/soi/en/web/dnr/publications/documents/00000653.pdf", "license": "State agency document; facts only, paraphrased with attribution"},
+    {"id": "il_ext_poisonous", "title": "Knowing poisonous plants can save a life", "publisher": "University of Illinois Extension", "url": "https://extension.illinois.edu/blogs/know-how-know-more/2022-07-05-knowing-poisonous-plants-can-save-life", "license": "Facts only, paraphrased with attribution"},
+    {"id": "harrison_health_plants", "title": "Poisonous Plants", "publisher": "Harrison County (Indiana) Health Department", "url": "https://www.in.gov/localhealth/harrisoncounty/environmental-health/poisonous-plants", "license": "Government page; facts only, paraphrased with attribution"},
+    {"id": "poison_org_plants", "title": "Poisonous and Non-Poisonous Plants: An Illustrated List", "publisher": "National Capital Poison Center", "url": "https://poison.org/articles/plant", "license": "Facts only, paraphrased with attribution"},
+    {"id": "purdue_poisonous", "title": "Some Plants Are Poisonous", "publisher": "Purdue Consumer Horticulture", "url": "https://www.purdue.edu/hla/sites/yardandgarden/some-plants-are-poisonous/", "license": "Facts only, paraphrased with attribution"},
+    {"id": "upstate_poison_plants", "title": "Poisonous Plants brochure", "publisher": "Upstate New York Poison Center", "url": "https://www.upstate.edu/poison/pdf/poisonous-plants-brochure.pdf", "license": "Facts only, paraphrased with attribution"},
+    {"id": "montana_landscape_toxic", "title": "Poisonous Plants in the Home Landscape (MontGuide MT199902AG)", "publisher": "Montana State University Extension", "url": "https://www.montana.edu/extension/powderriver/documents/landscaping/MT199902AG.pdf", "license": "Facts only, paraphrased with attribution"}
+  ],
+  "taxa": [
+    {"name": "Toxicodendron", "rank": "genus", "hazards": [
+      {"summary": "Poison ivy, poison oak and poison sumac carry urushiol oil, which causes an itchy, blistering rash after direct or indirect contact.", "severity": "moderate", "parts": "all parts", "routes": ["skin_contact"], "affected": ["humans"], "sources": "niosh_2010_118"},
+      {"summary": "Smoke from burning these plants can severely irritate the lungs. Never burn them.", "severity": "severe", "parts": "smoke", "routes": ["smoke_inhalation"], "affected": ["humans"], "sources": "niosh_2010_118"}]},
+    {"name": "Toxicodendron radicans", "rank": "species", "same_as_genus": true},
+    {"name": "Toxicodendron rydbergii", "rank": "species", "same_as_genus": true},
+    {"name": "Toxicodendron diversilobum", "rank": "species", "same_as_genus": true},
+    {"name": "Toxicodendron pubescens", "rank": "species", "same_as_genus": true},
+    {"name": "Toxicodendron vernix", "rank": "species", "same_as_genus": true},
+    {"name": "Conium", "rank": "genus", "hazards": [
+      {"summary": "Poison hemlock is poisonous in every part; small amounts can kill people and livestock.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_conium"}]},
+    {"name": "Cicuta", "rank": "genus", "hazards": [
+      {"summary": "Water hemlocks are among the most toxic plants in North America; eating any part, especially the root, can be rapidly fatal.", "severity": "potentially_fatal", "parts": "all parts, especially roots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "mdc_water_hemlock,usda_ars_syndromes"}]},
+    {"name": "Cicuta douglasii", "rank": "species", "same_as_genus": true},
+    {"name": "Cicuta bulbifera", "rank": "species", "same_as_genus": true},
+    {"name": "Heracleum", "rank": "genus", "hazards": [
+      {"summary": "Sap of some species, notably giant hogweed, reacts with sunlight to cause burns and blisters that can scar.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}]},
+    {"name": "Heracleum mantegazzianum", "rank": "species", "hazards": [
+      {"summary": "Giant hogweed sap plus sunlight and moisture causes severe burns, sometimes like third-degree burns, with possible permanent scarring. Do not touch it.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight", "eye_contact"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}]},
+    {"name": "Heracleum maximum", "rank": "species", "hazards": [
+      {"summary": "Cow parsnip sap may cause skin burns after sun exposure.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_hogweed_poster"}],
+      "lookalikes": [{"name": "Giant hogweed (Heracleum mantegazzianum)", "taxon_name": "Heracleum mantegazzianum", "risk": "dangerous", "distinguishing": "Giant hogweed is far larger (often 2 m or more) with deeply jagged leaves; its sap causes severe burns.", "sources": "nysdec_hogweed_poster"}]},
+    {"name": "Pastinaca sativa", "rank": "species", "hazards": [
+      {"summary": "Wild parsnip sap plus sunlight causes burns and blisters within a day or two; skin can stay sun-sensitive for a long time.", "severity": "severe", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_parsnip_hogweed,cornell_weeds_health"}],
+      "lookalikes": [{"name": "Wild carrot (Queen Anne's lace)", "taxon_name": "Daucus carota", "risk": "confusable", "distinguishing": "Wild parsnip has yellow flowers; wild carrot has white flowers.", "sources": "durham_harmful_plants"}]},
+    {"name": "Angelica", "rank": "genus", "hazards": [
+      {"summary": "Angelica sap may cause skin burns after sun exposure.", "severity": "moderate", "parts": "sap", "routes": ["skin_contact_sunlight"], "affected": ["humans"], "sources": "nysdec_hogweed_poster"}]},
+    {"name": "Datura", "rank": "genus", "hazards": [
+      {"summary": "Jimsonweed and its relatives are toxic in all parts if eaten.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
+    {"name": "Phytolacca americana", "rank": "species", "hazards": [
+      {"summary": "Pokeweed, including its purple berries, is toxic if eaten.", "severity": "moderate", "parts": "all parts, berries", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
+    {"name": "Atropa belladonna", "rank": "species", "hazards": [
+      {"summary": "Deadly nightshade is listed by poison centers as poisonous. Do not eat any part, especially the berries.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "poison_org_plants"}]},
+    {"name": "Solanum dulcamara", "rank": "species", "hazards": [
+      {"summary": "Wild nightshades are listed as toxic wild plants. Do not eat the berries or leaves.", "severity": "moderate", "parts": "berries, leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_dnr_toxic_plants"}]},
+    {"name": "Digitalis", "rank": "genus", "hazards": [
+      {"summary": "Foxglove is toxic in all parts; eating it affects the heart and can be fatal.", "severity": "potentially_fatal", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "harrison_health_plants,purdue_poisonous"}]},
+    {"name": "Nerium oleander", "rank": "species", "hazards": [
+      {"summary": "Oleander is highly poisonous; it affects the heart and digestive system.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "harrison_health_plants"}]},
+    {"name": "Ricinus communis", "rank": "species", "hazards": [
+      {"summary": "Castor bean seeds contain ricin; eating a single seed can be fatal. Handling stems or leaves can irritate skin.", "severity": "potentially_fatal", "parts": "seeds", "routes": ["ingestion", "skin_contact"], "affected": ["humans"], "sources": "harrison_health_plants,poison_org_plants"}]},
+    {"name": "Aconitum", "rank": "genus", "hazards": [
+      {"summary": "Monkshood is poisonous in all parts.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "purdue_poisonous"}]},
+    {"name": "Delphinium", "rank": "genus", "hazards": [
+      {"summary": "Larkspurs are poisonous in all parts and cause heavy cattle losses on western ranges.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "purdue_poisonous,usda_ars_syndromes"}]},
+    {"name": "Veratrum", "rank": "genus", "hazards": [
+      {"summary": "False hellebores are poisonous from emergence until frost; the roots are many times more toxic than the leaves.", "severity": "severe", "parts": "all parts, especially roots", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_veratrum"}]},
+    {"name": "Toxicoscordion", "rank": "genus", "hazards": [
+      {"summary": "Death camas is reported toxic to all livestock and to people.", "severity": "severe", "parts": "all parts, bulbs", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_livestock,usda_ars_syndromes"}]},
+    {"name": "Zigadenus", "rank": "genus", "hazards": [
+      {"summary": "Death camas is reported toxic to all livestock and to people.", "severity": "severe", "parts": "all parts, bulbs", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "usda_ars_livestock,usda_ars_syndromes"}]},
+    {"name": "Taxus", "rank": "genus", "hazards": [
+      {"summary": "Yews contain taxine and are toxic to people and animals.", "severity": "severe", "parts": "needles, seeds", "routes": ["ingestion"], "affected": ["humans", "dogs", "cats", "horses", "livestock"], "sources": "il_ext_poisonous,il_dnr_toxic_plants"}]},
+    {"name": "Convallaria majalis", "rank": "species", "hazards": [
+      {"summary": "Lily-of-the-valley is poisonous in all parts and contains a toxin that affects the heart.", "severity": "severe", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "il_ext_poisonous,purdue_poisonous"}]},
+    {"name": "Podophyllum peltatum", "rank": "species", "hazards": [
+      {"summary": "Mayapple is listed by poison centers as a poisonous plant. Do not eat any part.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "poison_org_plants,upstate_poison_plants"}]},
+    {"name": "Lantana camara", "rank": "species", "hazards": [
+      {"summary": "Lantana's unripe fruits and leaves are poisonous.", "severity": "moderate", "parts": "unripe fruit, leaves", "routes": ["ingestion"], "affected": ["humans"], "sources": "purdue_poisonous,poison_org_plants"}]},
+    {"name": "Gelsemium sempervirens", "rank": "species", "hazards": [
+      {"summary": "Carolina jessamine is listed by a poison center as a poisonous plant. Do not eat any part.", "severity": "moderate", "parts": "all parts", "routes": ["ingestion"], "affected": ["humans"], "sources": "upstate_poison_plants"}]},
+    {"name": "Kalmia", "rank": "genus", "hazards": [
+      {"summary": "Laurels (Kalmia) are listed among landscape plants with known toxicity.", "severity": "moderate", "parts": "leaves", "routes": ["ingestion"], "affected": ["humans", "livestock"], "sources": "montana_landscape_toxic"}]},
+    {"name": "Amanita", "rank": "genus", "hazards": [
+      {"summary": "Several Amanita species (death caps, destroying angels) contain amatoxins that cause delayed liver failure and can kill. There is no antidote; cooking does not destroy the toxins.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans", "dogs"], "sources": "nama_syndromes,pmc_mycetism_review,cdc_mmwr_2017_amanita"}]},
+    {"name": "Galerina", "rank": "genus", "hazards": [
+      {"summary": "Some Galerina species contain the same deadly amatoxins as death caps.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review,nama_syndromes"}]},
+    {"name": "Lepiota", "rank": "genus", "hazards": [
+      {"summary": "Some small Lepiota species contain deadly amatoxins.", "severity": "potentially_fatal", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review"}]},
+    {"name": "Gyromitra", "rank": "genus", "hazards": [
+      {"summary": "False morels contain gyromitrin, a recognised mushroom toxin.", "severity": "severe", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "statpearls_mushroom"}]},
+    {"name": "Chlorophyllum molybdites", "rank": "species", "hazards": [
+      {"summary": "The green-spored parasol is one of the most frequently reported causes of mushroom poisoning in North America, with severe vomiting and diarrhea.", "severity": "moderate", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans", "dogs"], "sources": "pmc_mycetism_review,nama_syndromes"}]},
+    {"name": "Omphalotus", "rank": "genus", "hazards": [
+      {"summary": "Jack-o'-lantern mushrooms cause gastrointestinal poisoning (vomiting, cramps, diarrhea).", "severity": "moderate", "parts": "entire mushroom", "routes": ["ingestion"], "affected": ["humans"], "sources": "pmc_mycetism_review"}]}
+  ]
+}

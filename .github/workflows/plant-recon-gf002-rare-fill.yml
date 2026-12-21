@@ -1,0 +1,85 @@
+name: Plant Recon GF-002 remaining four taxon gap fill
+on:
+  push:
+    branches: [plant-recon/gf-002-dataset]
+    paths:
+      - '.github/workflows/plant-recon-gf002-rare-fill.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gapfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590586871
+          name: plant-recon-gf002-final-review-evidence
+          path: frozen/combined
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49571040804
+          pattern: plant-recon-gf002-expanded-metadata-*
+          path: frozen/attempted
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49590066404
+          pattern: plant-recon-gf002-gapfill-*
+          path: frozen/attempted-gapfill
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-candidate-evaluation
+          path: frozen/catalog
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49560484862
+          name: plant-recon-training-review
+          path: frozen/prior
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49572081254
+          name: plant-recon-gf002-pilot-exclusions
+          path: frozen/pilot
+      - name: Collect and stage missing split coverage without repeating old observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior=$(find frozen/combined -name combined_pending.csv -type f)
+          catalog=$(find frozen/catalog -name candidate_taxa.csv -type f)
+          pilot=$(find frozen/pilot -name pilot_exclusions.csv -type f)
+          initial=$(find frozen/prior -name training-review.csv -type f)
+          test -f "$prior" && test -f "$catalog" && test -f "$pilot" && test -f "$initial"
+          args=(--attempted "$initial")
+          while IFS= read -r f; do args+=(--attempted "$f"); done < <(find frozen/attempted frozen/attempted-gapfill -name additional-candidates.csv -type f | sort)
+          python -I projects/PLANT_RECON/tools/gf002_expand_candidates.py "$catalog" "$prior" --pilot "$pilot" --out candidates --shard ${{ matrix.shard }} --shards 4 --start-page 1 --max-pages 30 --page-size 100 --oldest --gaps-only "${args[@]}"
+          if [ "$(wc -l < candidates/additional-candidates.csv)" -gt 1 ]; then
+            python -I projects/PLANT_RECON/tools/gf002_stage_expansion.py candidates/additional-candidates.csv --pilot "$pilot" --prior "$prior" --out gap-review --limit 2500
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-gf002-rare-fill-${{ matrix.shard }}
+          path: |
+            candidates/
+            gap-review/
+          if-no-files-found: error
+          retention-days: 90

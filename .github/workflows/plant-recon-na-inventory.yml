@@ -1,0 +1,23 @@
+name: Plant Recon continental vascular inventory
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-na-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -I projects/PLANT_RECON/tools/gf002_build_na_inventory.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-na-vascular-inventory
+          path: na_inventory/
+          if-no-files-found: error
+          retention-days: 30

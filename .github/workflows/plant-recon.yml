@@ -1,0 +1,477 @@
+name: Plant Recon
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects/PLANT_RECON/**"
+      - ".github/workflows/plant-recon.yml"
+  pull_request:
+    paths:
+      - "projects/PLANT_RECON/**"
+      - ".github/workflows/plant-recon.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: plant-recon-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  BUNDLETOOL_VERSION: "1.17.2"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: projects/PLANT_RECON
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scope check (only Plant Recon paths changed vs main)
+        run: |
+          git fetch --no-tags origin main
+          CHANGED=$(git diff --name-only FETCH_HEAD...HEAD)
+          echo "$CHANGED" > scope.txt
+          OUTSIDE=$(echo "$CHANGED" | grep -v -E '^(projects/PLANT_RECON/|\.github/workflows/plant-recon(-model)?\.yml$|README\.md$|PROJECT_STATUS/PLANT_RECON\.md$|CHANGELOG/2026-12-14-plant-recon-gf-001\.md$)' | grep -v '^$' || true)
+          if [ -n "$OUTSIDE" ]; then echo "Files outside Plant Recon scope:"; echo "$OUTSIDE"; exit 1; fi
+          echo "Scope OK ($(echo "$CHANGED" | grep -c . ) files)"
+
+      - name: Sample database tests (offline, stdlib only)
+        run: python3 -I data/tests/test_sample_db.py
+
+      - name: Content database builder tests (model classes, genus safety net)
+        run: python3 -I data/tests/test_content_db.py
+      - name: Open-set calibration, training manifest, and model release-gate regression tests (offline, stdlib only)
+        run: |
+          python3 -I tools/test_open_set.py
+          python3 -I tools/test_training_manifest.py
+          python3 -I training/test_inat_manifest.py
+          python3 -I training/test_release_gate.py
+
+      - name: Bundled database is current
+        run: |
+          MODEL=android/app/src/main/assets/models/model.properties
+          if [ -f "$MODEL" ]; then
+            VERSION=$(sed -n 's/^model.version=//p' "$MODEL" | head -1)
+            test -n "$VERSION" || { echo "Bundled model has no version"; exit 1; }
+            CLASSES="training/results/$VERSION/classes.csv"
+            test -f "$CLASSES" || { echo "Bundled model $VERSION has no matching classes.csv"; exit 1; }
+            python3 -I data/build_content_db.py --classes "$CLASSES" --out /tmp/dbcheck
+          else
+            python3 -I data/build_sample_db.py --out /tmp/dbcheck --print-logical-hash | tee /tmp/db_build.txt
+          fi
+          python3 -I -c "import sys; sys.path.insert(0,'data'); import build_sample_db as b; a=b.logical_dump('/tmp/dbcheck/plant_recon_content.db'); c=b.logical_dump('android/app/src/main/assets/db/plant_recon_content.db'); print(a, c); sys.exit(a!=c)"
+          python3 -I -c "import hashlib,pathlib; p=pathlib.Path('android/app/src/main/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('db.sha256') == actual, 'db.properties checksum does not match bundled database'"
+
+      - name: Verify Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager "platforms;android-36"
+      - name: Engine unit tests
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :engine:test
+
+      - name: App unit tests, lint, debug APK
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+
+      - name: Release AAB and APK (unsigned)
+        working-directory: projects/PLANT_RECON/android
+        run: ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
+
+      - name: Permission audit (no INTERNET)
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
+            echo "== $apk"; "$AAPT2" dump permissions "$apk" | tee -a ../perm_audit.txt
+            if "$AAPT2" dump permissions "$apk" | grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES|ACCESS_FINE_LOCATION|ACCESS_BACKGROUND_LOCATION)"; then
+              echo "Unexpected permission"; exit 1
+            fi
+          done
+          if unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -q "^assets/research/"; then echo "Experimental assets in release"; exit 1; fi
+          "$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^(package|application-label|application-icon|sdkVersion|targetSdkVersion|native-code)" | tee ../badging.txt
+
+      - name: Size report (bundletool device estimates)
+        run: |
+          curl --fail --show-error --silent --location --retry 3 -o /tmp/bundletool.jar "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          java -jar /tmp/bundletool.jar build-apks --bundle=$AAB --output=/tmp/app.apks --overwrite
+          echo '{"supportedAbis":["arm64-v8a"],"supportedLocales":["en-US"],"screenDensity":420,"sdkVersion":33}' > /tmp/mid.json
+          echo '{"supportedAbis":["armeabi-v7a"],"supportedLocales":["en-US"],"screenDensity":320,"sdkVersion":28}' > /tmp/low.json
+          : > /tmp/sizes.csv
+          for spec in mid low; do
+            r=$(java -jar /tmp/bundletool.jar get-size total --apks=/tmp/app.apks --device-spec=/tmp/$spec.json | tail -1)
+            echo "$spec-range device ($(cat /tmp/$spec.json | tr -d '"{}' | tr ',' ' ')),$r" >> /tmp/sizes.csv
+          done
+          cat /tmp/sizes.csv
+          python3 -I tools/size_report.py --apk android/app/build/outputs/apk/debug/app-debug.apk \
+            --release-apk android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            --aab $AAB --apks-total-csv /tmp/sizes.csv --out size_report.md
+          cat size_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-reports
+          path: |
+            projects/PLANT_RECON/size_report.md
+            projects/PLANT_RECON/perm_audit.txt
+            projects/PLANT_RECON/badging.txt
+            projects/PLANT_RECON/scope.txt
+            projects/PLANT_RECON/android/app/build/reports/
+            projects/PLANT_RECON/android/engine/build/reports/
+            projects/PLANT_RECON/android/app/build/test-results/
+            projects/PLANT_RECON/android/engine/build/test-results/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-debug-apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-unsigned-release-aab
+          path: projects/PLANT_RECON/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+  emulator-smoke:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: apk
+      - name: Fetch candidate for temporary device evaluation only
+        run: |
+          curl --fail --show-error --silent --location --retry 3 -o /tmp/iris9-evaluation.tflite https://huggingface.co/brunopaiva15/iris/resolve/0d5bd2131f62c7ccbb2af2dbf772e391397ab8b7/plants.tflite
+          echo 'a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3  /tmp/iris9-evaluation.tflite' | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on API 34 emulator (airplane mode, camera denied)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: bash projects/PLANT_RECON/tools/smoke_test.sh apk/app-debug.apk smoke && bash projects/PLANT_RECON/tools/android_candidate_test.sh apk/app-debug-androidTest.apk /tmp/iris9-evaluation.tflite smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-emulator-smoke
+          path: smoke/
+
+  candidate-model-evaluation:
+    if: github.event_name == 'workflow_dispatch'
+    # Evaluation downloads are confined to a temporary folder, never bundled in APK/AAB.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install evaluation runtime
+        run: python -m pip install "ai-edge-litert==1.4.0" "numpy==1.26.4" "Pillow==12.0.0" "onnxruntime==1.23.2"
+      - name: Evaluate pinned Iris 9 candidate on host
+        run: python -I projects/PLANT_RECON/tools/evaluate_iris9.py --out candidate-report.json
+      - name: Discover broader North American candidate catalog
+        run: |
+          python -I projects/PLANT_RECON/tools/discover_taxa.py --out coverage-catalog
+      - name: Collect post-publication field-photo pilot
+        run: python -I projects/PLANT_RECON/tools/collect_candidate_holdout.py --out "$RUNNER_TEMP/iris-pilot"
+      - name: Evaluate field-photo pilot
+        run: |
+          python -I projects/PLANT_RECON/tools/evaluate_iris9.py --holdout "$RUNNER_TEMP/iris-pilot/holdout.csv" --out pilot-report.json
+          cp "$RUNNER_TEMP/iris-pilot/holdout.csv" pilot-provenance.csv
+          cp "$RUNNER_TEMP/iris-pilot/sampling.json" pilot-sampling.json
+      - name: Fit experimental rejection rule on calibration split and score untouched test split
+        run: python -I projects/PLANT_RECON/tools/calibrate_open_set.py pilot-report.json --out open-set-report.json
+      - name: Evaluate independent router candidate (local inference only)
+        run: python -I projects/PLANT_RECON/tools/evaluate_router.py "$RUNNER_TEMP/iris-pilot/holdout.csv" --out router-report.json
+      - name: Compare independent compact species model and agreement
+        run: python -I projects/PLANT_RECON/tools/evaluate_plantnet.py "$RUNNER_TEMP/iris-pilot/holdout.csv" --iris pilot-report.json --router router-report.json --out plantnet-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-candidate-evaluation
+          path: |
+            candidate-report.json
+            pilot-report.json
+            pilot-provenance.csv
+            pilot-sampling.json
+            open-set-report.json
+            coverage-catalog/
+            router-report.json
+            plantnet-report.json
+          if-no-files-found: warn
+
+  catalog-preview:
+    needs: [build-and-test, candidate-model-evaluation]
+    if: github.event_name == 'workflow_dispatch' && needs.build-and-test.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-candidate-evaluation
+          path: research
+      - name: Build debug-only offline catalog database
+        run: |
+          cd projects/PLANT_RECON
+          python3 -I tools/build_catalog_preview.py --base android/app/src/main/assets/db/plant_recon_content.db --catalog ../../research/coverage-catalog/candidate_taxa.csv --out android/app/src/debug/assets/db
+      - name: Build and verify catalog-preview APK
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug
+          python3 -I -c 'import zipfile,hashlib,pathlib; p=pathlib.Path("app/src/debug/assets/db/plant_recon_content.db"); z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/db/plant_recon_content.db")).digest()==hashlib.sha256(p.read_bytes()).digest(); assert z.read("assets/db/db.properties")==p.with_name("db.properties").read_bytes()'
+          test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-catalog-preview
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+            projects/PLANT_RECON/android/app/src/debug/assets/catalog-preview-report.json
+            research/coverage-catalog/
+          if-no-files-found: error
+
+  training-review-candidates:
+    needs: candidate-model-evaluation
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-candidate-evaluation
+          path: research
+      - name: Collect training review queue (not approved or trained)
+        run: python3 -I projects/PLANT_RECON/tools/collect_training_candidates.py research/coverage-catalog/candidate_taxa.csv --out training-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-training-review
+          path: training-review/
+          if-no-files-found: error
+
+  real-photo-path:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-instrumentation-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-candidate-evaluation
+          path: research
+          run-id: 49555165554
+          github-token: ${{ github.token }}
+      - name: Verify locked evaluation inputs
+        run: |
+          echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
+          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
+      - name: Stage pinned held-out photographs and research models
+        run: python -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real photo path in airplane mode (research only)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk apk/app-debug-androidTest.apk /tmp/photo-path-evaluation real-photo-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-real-photo-path
+          path: real-photo-report/
+          if-no-files-found: warn
+
+  production-recognition:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        name: Is a production model bundled?
+        run: |
+          if [ -f projects/PLANT_RECON/android/app/src/main/assets/models/model.properties ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; echo "No bundled model; skipping"; fi
+      - uses: actions/setup-python@v5
+        if: steps.m.outputs.has == 'true'
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        if: steps.m.outputs.has == 'true'
+        with:
+          name: plant-recon-debug-apk
+          path: apk
+      - uses: actions/download-artifact@v4
+        if: steps.m.outputs.has == 'true'
+        with:
+          name: plant-recon-instrumentation-apk
+          path: apk
+      - name: Stage locked held-out device photos for the bundled model
+        if: steps.m.outputs.has == 'true'
+        run: |
+          V=$(grep '^model.version=' projects/PLANT_RECON/android/app/src/main/assets/models/model.properties | cut -d= -f2)
+          echo "bundled model version $V"
+          python3 -I projects/PLANT_RECON/tools/stage_device_test.py projects/PLANT_RECON/training/results/$V/device_test.csv --out /tmp/photo-path-evaluation
+      - name: Enable KVM
+        if: steps.m.outputs.has == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Shipping recognizer on held-out photos in airplane mode
+        if: steps.m.outputs.has == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh apk/app-debug.apk apk/app-debug-androidTest.apk /tmp/photo-path-evaluation production-report ProductionRecognitionTest
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.m.outputs.has == 'true'
+        with:
+          name: plant-recon-production-recognition
+          path: production-report/
+          if-no-files-found: warn
+
+  research-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: plant-recon-candidate-evaluation
+          path: research
+          run-id: 49555165554
+          github-token: ${{ github.token }}
+      - name: Verify locked evaluation inputs
+        run: |
+          echo '34d4e3b65a41013bf2b21bc23c2dccdb1cd818d72755c586d242fc79266ee18b  research/pilot-provenance.csv' | sha256sum -c -
+          echo '35d522e84578db742a34419712444f611ca6c025f29be7611cd6e62d9b27a903  research/coverage-catalog/candidate_taxa.csv' | sha256sum -c -
+      - name: Prepare private offline research variant with actual model weights
+        run: |
+          cd projects/PLANT_RECON
+          python3 -I tools/build_catalog_preview.py --base android/app/src/main/assets/db/plant_recon_content.db --catalog ../../research/coverage-catalog/candidate_taxa.csv --out android/app/src/debug/assets/db
+          python3 -I tools/prepare_research_preview.py --db android/app/src/debug/assets/db --research android/app/src/debug/assets/research
+      - name: Build research APK and matching instrumentation
+        working-directory: projects/PLANT_RECON/android
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+          test "$(stat -c%s app/build/outputs/apk/debug/app-debug.apk)" -le 100000000
+          echo "RESEARCH_APK bytes=$(stat -c%s app/build/outputs/apk/debug/app-debug.apk) sha256=$(sha256sum app/build/outputs/apk/debug/app-debug.apk | cut -d' ' -f1)"
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          if "$AAPT2" dump permissions app/build/outputs/apk/debug/app-debug.apk | grep -q android.permission.INTERNET; then exit 1; fi
+          python3 -I -c 'import zipfile,hashlib; z=zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk"); assert hashlib.sha256(z.read("assets/research/species.tflite")).hexdigest()=="a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3"; assert hashlib.sha256(z.read("assets/research/router.tflite")).hexdigest()=="737cc59e597533af311d650a7b379375449c3df6e2bc0877fd79b19d68adf6c4"; assert "assets/research/NOTICE.txt" in z.namelist()'
+      - name: Stage exact held-out photos
+        run: python3 -I projects/PLANT_RECON/tools/stage_real_photo_path.py research/pilot-provenance.csv --out /tmp/photo-path-evaluation
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify actual installed research recognizer in airplane mode
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash projects/PLANT_RECON/tools/android_real_photo_test.sh projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk projects/PLANT_RECON/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk /tmp/photo-path-evaluation research-preview-test ResearchPreviewTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plant-recon-research-preview-test
+          path: |
+            research-preview-test/
+            projects/PLANT_RECON/android/app/src/debug/assets/research-preview-report.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-private-research-apk
+          path: |
+            projects/PLANT_RECON/android/app/build/outputs/apk/debug/app-debug.apk
+            projects/PLANT_RECON/android/app/src/debug/assets/research-preview-report.json
+            projects/PLANT_RECON/android/app/src/debug/assets/research/NOTICE.txt
+          if-no-files-found: error

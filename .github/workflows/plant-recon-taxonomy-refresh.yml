@@ -1,0 +1,23 @@
+name: Plant Recon public taxonomy refresh
+on:
+  push:
+    branches: [plant-recon/gf-003-research]
+    paths: ['.github/workflows/plant-recon-taxonomy-refresh.yml']
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -I projects/PLANT_RECON/tools/gf002_refresh_public_taxonomy.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plant-recon-public-taxonomy-refresh
+          path: taxonomy_refresh.json
+          if-no-files-found: error
+          retention-days: 30
