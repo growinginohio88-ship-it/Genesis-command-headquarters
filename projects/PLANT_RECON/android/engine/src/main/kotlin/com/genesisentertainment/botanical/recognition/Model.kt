@@ -59,6 +59,8 @@ data class ModelManifest(
     val thresholdEvidence: String,
     /** True only for explicitly synthetic test fixtures. Synthetic models never count as real recognition. */
     val synthetic: Boolean,
+    /** Must be explicitly true before a model can be loaded from the shipping assets directory. */
+    val licenseReviewed: Boolean = false,
     /** Optional independent organism gate. Required for any non-synthetic deployment. */
     val gate: OrganismGateManifest? = null,
     val cropFraction: Float = 1f,
@@ -104,6 +106,7 @@ data class ModelManifest(
                 ),
                 thresholdEvidence = s("threshold.evidence"),
                 synthetic = s("synthetic").toBooleanStrict(),
+                licenseReviewed = p.getProperty("production.license_reviewed")?.trim()?.equals("true", ignoreCase = true) ?: false,
                 gate = OrganismGateManifest.parseOptional(p),
                 cropFraction = p.getProperty("input.cropFraction", "1.0").toFloat(),
                 support = SupportModelManifest.parseOptional(p),
@@ -151,6 +154,7 @@ fun interface ModelAssetSource {
 
 enum class UnavailableReason {
     NO_MODEL_INSTALLED,
+    LICENSE_NOT_CLEARED,
     MANIFEST_INVALID,
     MODEL_FILE_MISSING,
     MODEL_CHECKSUM_MISMATCH,
@@ -199,6 +203,10 @@ object ModelLoader {
             ModelManifest.parse(manifestBytes.toString(Charsets.UTF_8))
         } catch (e: IllegalArgumentException) {
             return ModelLoadResult.Unavailable(UnavailableReason.MANIFEST_INVALID, e.message ?: "invalid manifest")
+        }
+        if (!manifest.licenseReviewed) {
+            return ModelLoadResult.Unavailable(UnavailableReason.LICENSE_NOT_CLEARED,
+                "Commercial rights review is not cleared for this model and its training data.")
         }
         val dbCheck = Compatibility.checkModelAgainstDatabase(manifest.minDbSchemaVersion, database)
         if (dbCheck != null) return ModelLoadResult.Unavailable(UnavailableReason.DATABASE_INCOMPATIBLE, dbCheck)
