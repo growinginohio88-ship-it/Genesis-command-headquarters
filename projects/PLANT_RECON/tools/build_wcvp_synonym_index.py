@@ -114,19 +114,21 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
                 plant_id = row["plant_name_id"].strip()
                 if not plant_id:
                     continue
-                accepted_id = row["accepted_plant_name_id"].strip() or plant_id
-                accepted_targets[plant_id] = accepted_id
-                if plant_id != accepted_id or row["taxon_status"].strip().casefold() != "accepted":
-                    continue
-                rank = row["taxon_rank"].strip().casefold()
-                parent_id = row["parent_plant_name_id"].strip()
-                accepted_info[plant_id] = (rank, parent_id)
-                if rank == "species":
-                    hybrid = any((row.get(key) or "").strip() for key in ("hybrid_formula", "species_hybrid", "genus_hybrid"))
-                    if hybrid:
-                        hybrid_species_ids.add(plant_id)
-                    else:
-                        accepted_species_names[plant_id] = row["taxon_name"].strip()
+                accepted_id = row["accepted_plant_name_id"].strip()
+                status = row["taxon_status"].strip().casefold()
+                if status == "accepted":
+                    accepted_targets[plant_id] = plant_id
+                    rank = row["taxon_rank"].strip().casefold()
+                    parent_id = row["parent_plant_name_id"].strip()
+                    accepted_info[plant_id] = (rank, parent_id)
+                    if rank == "species":
+                        hybrid = any((row.get(key) or "").strip() for key in ("hybrid_formula", "species_hybrid", "genus_hybrid"))
+                        if hybrid:
+                            hybrid_species_ids.add(plant_id)
+                        else:
+                            accepted_species_names[plant_id] = row["taxon_name"].strip()
+                elif accepted_id and accepted_id != plant_id:
+                    accepted_targets[plant_id] = accepted_id
         finally:
             text.close()
             z.close()
@@ -182,7 +184,7 @@ def build(db: Path, archive: Path, out: Path, properties_out: Path,
                 plant_id = row["plant_name_id"].strip()
                 accepted_id = accepted_targets.get(plant_id)
                 if not accepted_id:
-                    raise ValueError(f"WCVP distribution references unknown plant_name_id {plant_id}")
+                    continue
                 species_id = species_for(accepted_id)
                 if species_id and species_id not in hybrid_species_ids:
                     scope_species_ids.add(species_id)
