@@ -1,7 +1,7 @@
 # PR-CT-02 — North American offline catalog and source-backed content
 
-**Status:** PARTIAL — reproducible working inventory produced; full product roster and profile-content acceptance remain open.  
-**Snapshot:** 2026-12-19 source exports, generated 2026-12-21.  
+**Status:** PARTIAL — reproducible WCVP/FNA inventory produced and accepted WCVP synonym aliases indexed; full product roster and profile-content acceptance remain open.  
+**Snapshot:** WCVP v16 (4 June 2026) and FNA checklist snapshot 2026-12-19; generated 2026-12-21.  
 **Controlling scope:** `PR_NORTH_AMERICA_SCOPE_REV7.md`.
 
 ## Measured inventory
@@ -16,7 +16,7 @@
 
 ## Bundled database audit
 
-The current debug content database was independently extracted and audited (60,395,520 bytes; SHA-256 `76b93e18c0323edc33bb0963fa333bfa1c95eab8e834631d880e2d8c5989ce1b`). SQLite reports `integrity_check=ok` and zero foreign-key violations.
+The expanded WCVP-synonym database is approximately 124 MB in SQLite form. The locally regenerated snapshot reports `integrity_check=ok` and zero foreign-key violations; CI rebuilds it from the pinned Kew archive and verifies the embedded database checksum in the release APK.
 
 The 61,506 app species count is now reconciled by scope: 61,502 exact WCVP vascular-species binomial matches plus four supplemental records outside that WCVP inventory:
 - *Polytrichum commune* — moss/bryophyte; draft-unsourced.
@@ -27,8 +27,10 @@ The 61,506 app species count is now reconciled by scope: 61,502 exact WCVP vascu
 Other current database facts:
 - All 61,506 species are labelled `encyclopedia_only`; recognition-ready species remain zero.
 - 61,499 species are `source_cited_unreviewed`; 7 are `draft_unsourced`.
-- There are only **3 synonym rows** in the app database: `Lycopersicon esculentum` → *Solanum lycopersicum*, `Parmelia caperata` → *Flavoparmelia caperata*, and `Rhus radicans` → *Toxicodendron radicans*. PR-CT-01 adds an offline UI regression test for the `Rhus radicans` lookup.
-- The WCVP export has 338,135 synonym rows. The existing builder's optional full-synonym mode adds about 66 MB raw, so it is disabled in the base app to protect the <100 MB download target. Full offline synonym coverage is therefore **not complete**; a compact separate alias index is still needed.
+- The app database now contains **304,622 synonym rows**: 304,619 new WCVP aliases plus the three curated aliases already present. The WCVP v16 index includes 305,836 source rows (305,142 Synonym and 694 Orthographic), deduplicated to 304,621 accepted-taxon/alias pairs. Two pairs already existed in the curated DB.
+- **853 alias strings map to more than one accepted taxon**; all candidates are retained rather than silently choosing one.
+- Invalid (14,321), Illegitimate (17,492) and Misapplied (486) WCVP names are excluded from search to avoid false accepted-name matches. The WCVP index is search evidence, not extra species in the denominator.
+- CI downloads the pinned official WCVP v16 archive from Kew and regenerates the index; the expanded database is generated in the build workspace rather than committed as a Git blob. The APK build uses normal asset compression and retains the 100 MB release ceiling.
 - The database contains 61,511 profile-text rows; 7 have no source IDs. It has 14 source rows.
 - There are 13 safety rows (5 documented hazards and 8 explicitly not assessed); absence of a safety row must also be treated as not assessed.
 - There are **zero reference-image rows** in the bundled database. The app is currently a text/catalog preview, not a photo-rich field guide.
@@ -40,7 +42,9 @@ The four-record count difference was a scope difference, not four unexplained mi
 - `PR_CT_02_North_American_Coverage_Manifest_2026-12-19.json` — source hashes, region/group counts, denominator, licensing and explicit gaps.
 - `tools/pr_ct02_build_coverage_manifest.py` — stdlib-only manifest and unresolved-queue builder.
 - `tools/test_pr_ct02_coverage_manifest.py` — synthetic regression tests for denominator, non-additive region counts, crosswalk counts, duplicate-ID rejection and SQLite audit behavior.
-- `tools/audit_content_db.py` — read-only SQLite integrity, foreign-key, profile, synonym, safety and image coverage audit; CI runs it against the bundled debug database.
+- `tools/audit_content_db.py` — read-only SQLite integrity, foreign-key, profile, synonym, safety and image coverage audit; CI runs it against the regenerated debug database.
+- `tools/build_wcvp_synonym_index.py` and `tools/test_wcvp_synonym_index.py` — deterministic WCVP v16 alias-index builder and regression tests.
+- `tools/test_wcvp_synonym_search.py` — offline exact, prefix and curated-synonym lookup smoke test against the full database.
 - `tools/audit_release_apk.py` — extracts the release APK's DB, compares its SHA/counts to the manifest and rejects research-model assets.
 - `docs/PR_CT_02_SOURCE_GAP_REGISTER.md` — source candidates and licensing caveats for VASCAN, USDA PLANTS, GRIN Taxonomy, bryophytes, lichens, fungi, Mexico/Central America and U.S. territories.
 - `PR_CT_02_Unresolved_Crosswalk_Queue_2026-12-19.csv` — 10,116 row-level items (7,979 WCVP unresolved distribution rows + 2,137 FNA no-exact-match names), retained in the private `Plant Recon - Private Photo Store/inventory_wcvp` evidence folder. Size: 1,895,674 bytes. SHA-256: `121a65caba208cd372d1ffdf0bb9d86e74753e427a628625777a21603afc8bcd`.
@@ -61,7 +65,7 @@ python3 -I tools/pr_ct02_build_coverage_manifest.py \
 
 ## Licensing and data boundaries
 
-- WCVP checklist data: CC BY 3.0; attribution required.
+- WCVP v16 checklist and synonym data: CC BY 3.0; attribution required. Citation: Govaerts (ed.), 2026, DOI 10.34885/egs6-cp24.
 - Flora of North America checklist data: CC BY 4.0; attribution required.
 - These checklist licenses do **not** grant rights to photographs, model pretraining data, model weights or independently derived metadata.
 - No source photos, private review photos or frozen test images are committed to this public repository.
@@ -77,7 +81,7 @@ WGSRPD region mapping reference: https://raw.githubusercontent.com/tdwg/wgsrpd/m
 5. A complete per-group/per-region denominator with every in-scope taxon represented by an accepted catalog entry or a documented unresolved record.
 6. Obtain qualified review for the four supplemental entries. Their count and names are reconciled, but their source/review/safety status is not yet complete.
 7. Verify every published profile fact and source; do not add unsupported safety or care assertions.
-8. Add a compact, offline WCVP synonym index without exceeding the <100 MB APK target; current app DB has only three curated aliases.
+8. Add accepted-name alias crosswalks for non-WCVP supplemental groups (bryophytes, fungi and lichens); the WCVP vascular-species synonym index is now implemented.
 9. Add source-backed reference imagery only after photo-rights review; current DB has zero reference-image rows.
 10. Expand safety coverage and source-backed profile facts; the current database has only 13 safety rows and 7 source-less profile-text rows.
 11. Run and pass database integrity, checksum, foreign-key, offline exact-name, synonym and descriptive-search regression tests on the current integration candidate.
