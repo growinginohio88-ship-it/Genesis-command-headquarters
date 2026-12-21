@@ -482,6 +482,7 @@ def main():
     ap.add_argument("--max-nonplant-false-accept", type=float, default=0.01)
     ap.add_argument("--parity-images", type=int, default=600)
     ap.add_argument("--min-dangerous-test-images", type=int, default=3)
+    ap.add_argument("--license-reviewed", action="store_true", help="only after documented commercial rights clearance")
     ap.add_argument("--version", default="1.0.0")
     ap.add_argument("--feat-dropout", type=float, default=0.1)
     ap.add_argument("--feat-noise", type=float, default=0.1)
@@ -666,6 +667,7 @@ def main():
         test_metrics["with_location"] = report["app_behaviour_test_with_location"]
     eligibility = release_gate.evaluate_release_gate(
         validation_target_met=bool(th.get("targetMetOnValidation", False)),
+        license_reviewed=a.license_reviewed,
         test_metrics=test_metrics,
         dangerous_taxa=danger,
         target_precision=a.target_precision,
@@ -825,23 +827,24 @@ def main():
         "labels.sha256": sha256(lab_path), "runtime": "litert", "input.width": embed_shard.SIZE,
         "input.height": embed_shard.SIZE, "input.scaling": "ZERO_TO_ONE", "input.cropFraction": "1.0",
         "output.activation": "PROBABILITIES", "quantization": quant,
-        "license": "Genesis Entertainment model; DINOv2 ViT-S/14 backbone Apache-2.0; trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
+        "license": "Genesis Entertainment model; official Meta DINOv2 ViT-S/14 checkpoint Apache-2.0; trained on CC0/CC-BY iNaturalist photos (attribution.csv)",
         "provenance": f"iNaturalist Open Dataset research-grade North American observations; backbone sha256 {infos[0]['species_weights_sha256']}",
         "db.minSchemaVersion": 1, "synthetic": "false", "threshold.evidence": evidence,
         "production.eligible": str(eligibility["eligible"]).lower(),
+        "production.license_reviewed": str(a.license_reviewed).lower(),
         "production.reasons": " | ".join(eligibility["reasons"]) if eligibility["reasons"] else "All release gates passed",
         **{f"threshold.{k}": f"{v:.2f}" if isinstance(v, float) else v for k, v in th.items() if k != "targetMetOnValidation"},
         "gate.file": "gate.tflite", "gate.sha256": sha256(gt_path), "gate.width": embed_shard.SIZE,
         "gate.height": embed_shard.SIZE, "gate.scaling": "ZERO_TO_ONE", "gate.activation": "PROBABILITIES",
         "gate.minimum": f"{gate_th['minimum']:.2f}", "gate.margin": f"{gate_th['margin']:.2f}",
-        "gate.license": "Genesis Entertainment model; MobileNetV3-Small backbone Apache-2.0 (timm); trained on CC0/CC-BY iNaturalist photos",
+        "gate.license": "Genesis Entertainment model; MobileNetV3-Small weights Apache-2.0 (timm); ImageNet-1k pretraining data terms require review; trained on CC0/CC-BY iNaturalist photos",
         "gate.evidence": f"Minimum chosen so >=98% of validation plant/fungus photos pass with the correct kingdom; val accuracy {gate_val:.3f}",
     }
     if presence and geo_eps is not None and geo_eps < 1.0:
         geo_path = os.path.join(a.out, "geo_prior.bin")
         write_geo(geo_path, presence, geo_eps)
         props.update({"geo.file": "geo_prior.bin", "geo.sha256": sha256(geo_path), "geo.cellDegrees": f"{CELL_DEG}",
-                      "geo.epsilon": f"{geo_eps}", "geo.evidence": f"Presence map from research-grade NA observations (>=2 in 3x3 neighbourhood); epsilon chosen on validation; test top-1 {report['geo_prior']['test_species_top1_with_location']:.3f} with location"})
+                      "geo.epsilon": f"{geo_eps}", "geo.evidence": f"Presence map from research-grade NA observations with CC0/CC-BY photo evidence (>=2 in 3x3 neighbourhood); epsilon chosen on validation; test top-1 {report['geo_prior']['test_species_top1_with_location']:.3f} with location"})
     with open(os.path.join(a.out, "model.properties"), "w", newline="\n") as f:
         for k, v in props.items():
             f.write(f"{k}={v}\n")
