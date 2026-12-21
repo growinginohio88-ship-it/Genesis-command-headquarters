@@ -243,7 +243,7 @@ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-standing s
 html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-command-icon{flex-shrink:0}
 @media(max-width:550px) and (orientation:portrait){
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act{font:750 10px/1.12 system-ui,sans-serif!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important;padding:3px 2px!important;white-space:normal!important}
- html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act span{max-width:100%;text-align:center}
+ html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-footer .act span{max-width:100%;text-align:center;font:750 10px/1.15 system-ui,sans-serif!important;letter-spacing:0!important}
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title h2{white-space:normal;overflow-wrap:break-word;line-height:1.15;font-size:13px}
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-title .yr{letter-spacing:.025em!important;font:600 10px/1.2 system-ui,sans-serif!important}
  html body #game.imperial-prototype .modal .card.hoe-combat-deck .deck-standing{font-size:9px}
