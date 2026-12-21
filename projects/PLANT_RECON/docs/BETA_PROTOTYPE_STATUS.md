@@ -13,7 +13,7 @@
 
 ### Current GF-003 baseline
 
-The current Genesis research species model covers 268 species and reports 29,579 training photos and 4,319 test photos. Its held-out report records top-1 accuracy of about 71.0%, top-3 accuracy of about 83.0%, and 90.4% precision among the 65.6% of test photos it answered.
+The current Genesis research species model covers 268 species and reports 29,579 training photos and 4,319 test photos. Its held-out report records top-1 accuracy of about 71.0%, top-3 accuracy of about 83.6%, and 90.4% precision among the 65.6% of test photos it answered.
 
 The two-species-model ensemble improves coverage at a 90% calibration target: on the test set it answered about 70.6% of photos at 90.2% precision. At a 95% calibration target, the test result was about 61.4% answered at 94.1% precision, below the 95% release bar. The independent organism gate also remains below the required all-photo precision target, and mixed-scene rejection needs more work.
 
