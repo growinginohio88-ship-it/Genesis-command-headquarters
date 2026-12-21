@@ -34,6 +34,7 @@ shot 01_home_light
 
 say "== T06 destinations"
 tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
+tap "Home"; expect "Identify a plant" "Home returns before opening Plant Doctor"
 tap "Plant Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
 tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
