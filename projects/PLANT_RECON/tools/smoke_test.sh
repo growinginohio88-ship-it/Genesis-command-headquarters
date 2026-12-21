@@ -35,7 +35,7 @@ shot 01_home_light
 say "== T06 destinations"
 tap "Identify"; expect "Take photo" "Identify opens"; shot 02_identify
 tap "Home"; expect "Identify a plant" "Home returns before opening Plant Doctor"
-tap "Plant Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
+tap "Doctor"; expect "Unavailable in this prototype" "Doctor opens and is labelled unavailable"; shot 03_doctor
 tap "Browse"; expect "Search names" "Encyclopedia opens"; shot 04_encyclopedia
 tap "Journal"; expect "Premium feature" "Journal opens locked for free user"; shot 05_journal_locked
 tap "Home"; expect "Identify a plant" "Home tab returns"
@@ -53,7 +53,7 @@ tap "Search names or describe what you want" && { adb shell input text "Poison%s
 expect "Exact name: Poison hemlock" "exact common-name search resolves poison hemlock"
 expect "Poison hemlock" "exact name lookup returns poison hemlock"
 adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "Conium maculatum" && { expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
+tap "Poison hemlock" && { expect "Conium maculatum" "accepted species profile shows scientific name"; expect "Poison hemlock" "accepted species profile opens"; expect "Danger" "profile shows prominent danger notice"; expect "Potentially fatal" "profile shows hazard severity"; shot 07_profile_hemlock; }
 adb shell input keyevent KEYCODE_BACK; sleep 2
 expect "Search names" "back returns to encyclopedia"
 tap "Home"
