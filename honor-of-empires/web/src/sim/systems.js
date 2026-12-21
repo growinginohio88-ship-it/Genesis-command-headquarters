@@ -1262,9 +1262,7 @@ function militaryUpdates(s) {
     if (engagedIds.has(a.id) && a.order.stance === 'retreat') {
       const target = a.order.targetId;
       const before = a.territoryId;
-      const routes = isFleet(a) ? fleetNeighbors(s, a.owner, before, friendlyPort(s, a.owner)) : (terr(before)?.adj || []);
-      const safe = routes.includes(target) && (isZone(target) ? isFleet(a) : (!s.territories[target]?.owner || s.territories[target].owner === a.owner || allied(s, a.owner, s.territories[target].owner))) && !Object.values(s.armies).some(enemy => enemy.territoryId === target && isFleet(enemy) === isFleet(a) && atWar(s,a.owner,enemy.owner));
-      if (!safe) { a.order = null; continue; }
+      if (!safeWithdrawalRoute(s,a,target)) { a.order = null; continue; }
       // R10: breaking off costs more or less by the phase just fought, and more if the enemy can pursue.
       const terms = withdrawalTerms(s, a);
       const outcome = retreat(s, a, target, terms);
@@ -1761,10 +1759,10 @@ export function advanceSelectedEngagement(s, civId, key, expectedRound) {
   if (!att.length || !def.length) return {ok:false,reason:'Both forces must still be present to advance.'};
   const ids=new Set([...att,...def].map(a=>a.id));
   // Shared forces cannot be independently damaged in two active sessions.
-  if (Object.values(s.activeEngagements||{}).some(other=>other.key!==key && [...(other.attackerArmyIds||[]),...(other.defenderArmyIds||[])].some(id=>ids.has(id))))
+  if (Object.values(s.activeEngagements||{}).some(other=>other.key!==key && other.territoryId===e.territoryId && atWar(s,other.attackerId,other.defenderId) && [...(other.attackerArmyIds||[]),...(other.defenderArmyIds||[])].some(id=>ids.has(id))))
     return {ok:false,reason:'A participating force is in another battle. Resolve the overlapping engagement first.'};
   if ([...att,...def].some(a=>a.order?.stance==='retreat'))
-    return {ok:false,reason:'A withdrawal is pending. Independent withdrawal resolution is not yet available.'};
+    return {ok:false,reason:'A committed withdrawal is pending. Use Withdraw in battle for your force, or resolve the standing order.'};
   const reports=new Set((s.battleReports||[]).map(r=>r.id));
   const previousAirMap=AIRMAP;
   const r=rngOf(s);
@@ -1782,6 +1780,52 @@ export function advanceSelectedEngagement(s, civId, key, expectedRound) {
     AIRMAP=previousAirMap;
     immediateBattleStates.delete(s);
   }
+}
+
+/** Read-only quote for a specific player army still in this engagement. */
+export function engagementWithdrawalOptions(s,civId,key,armyId) {
+  const e=s.activeEngagements?.[key],a=s.armies?.[armyId];
+  if(civId!==s.playerCivilizationId||!e||e.resolved||!a||a.owner!==civId||a.territoryId!==e.territoryId||!unitCount(a.units)||
+    !atWar(s,e.attackerId,e.defenderId)||![...(e.attackerArmyIds||[]),...(e.defenderArmyIds||[])].includes(armyId))return [];
+  if(Object.values(s.activeEngagements||{}).some(other=>other.key!==key&&other.territoryId===a.territoryId&&
+    atWar(s,other.attackerId,other.defenderId)&&[...(other.attackerArmyIds||[]),...(other.defenderArmyIds||[])].includes(armyId)))return [];
+  const routes=isFleet(a)?fleetNeighbors(s,a.owner,a.territoryId,friendlyPort(s,a.owner)):(terr(a.territoryId)?.adj||[]);
+  return routes.filter(targetId=>safeWithdrawalRoute(s,a,targetId)&&validateOrder({type:'army_move',civId,armyId,targetId,stance:'retreat'},s,[])===true);
+}
+
+/** Immediate, independently timed withdrawal; does not consume a combat phase or world turn. */
+export function withdrawSelectedArmy(s,civId,key,armyId,targetId,expectedRound) {
+  const e=s.activeEngagements?.[key];
+  if(!e||!Number.isInteger(expectedRound)||expectedRound!==(e.rounds||0))
+    return {ok:false,reason:'The battle has changed. Reopen it before withdrawing.'};
+  if(!engagementWithdrawalOptions(s,civId,key,armyId).includes(targetId))
+    return {ok:false,reason:'That army cannot withdraw by this route.'};
+  const a=s.armies[armyId],terms=withdrawalTerms(s,a);
+  if(terms.engagement!==e)return {ok:false,reason:'Resolve the other engagement before withdrawing.'};
+  const before=countArmiesMen([a]),knownReports=new Set((s.battleReports||[]).map(r=>r.id));
+  immediateBattleStates.add(s);
+  try {
+    reclaimArmyCommand(s,a);
+    e.manualRounds=true;
+    const outcome=retreat(s,a,targetId,terms);
+    if(!outcome)return {ok:false,reason:'Withdrawal could not be resolved.'};
+    recordWithdrawal(e,{round:e.rounds||0,turn:s.turn,fromPhase:e.phase,side:terms.side,armyId:a.id,army:a.name,
+      to:outcome.to,lossPct:Math.round(outcome.loss*1000)/10,pursued:outcome.pursued});
+    const remaining=countArmiesMen([a]),lost=Math.max(0,before-remaining);
+    if(!unitCount(a.units)){releaseGeneral(s,a);delete s.armies[a.id];}
+    const active=ids=>engagementArmies(s,ids).filter(x=>x.territoryId===e.territoryId&&unitCount(x.units)>0);
+    const att=active(e.attackerArmyIds),def=active(e.defenderArmyIds);
+    e.attackerRemaining=countArmiesMen(att);e.defenderRemaining=countArmiesMen(def);
+    e.attackerResolve=averageCombatResolve(s,att);e.defenderResolve=averageCombatResolve(s,def);
+    if(!att.length||!def.length){
+      e.decidedBy='withdrawal';
+      if(att.length||def.length)finalizeEngagement(s,e,att.length>0,{retreatLosers:false});
+      else{recordEngagementStalemate(s,e,'mutual_withdrawal');delete s.activeEngagements[key];}
+    }
+    const report=(s.battleReports||[]).findLast(x=>!knownReports.has(x.id)&&x.territoryId===e.territoryId);
+    return {ok:true,resolved:!s.activeEngagements?.[key],round:e.rounds||0,reportId:report?.id||null,losses:lost,
+      summary:a.name+' withdrew to '+placeName(s,outcome.to)+'.'};
+  } finally {immediateBattleStates.delete(s);}
 }
 
 function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') {
@@ -1808,7 +1852,7 @@ function recordEngagementStalemate(s, engagement, status = 'mutual_withdrawal') 
     kind: engagement.naval ? 'navy' : 'battle',
     text: (status === 'ceasefire' ? 'A ceasefire ends fighting at ' : engagement.naval ? 'Both fleets disengage near ' : 'Both armies disengage at ') +
       placeName(s, engagement.territoryId) + ' after ' + (engagement.rounds || 0) +
-      ' campaign turns. No decisive victory was achieved.',
+      ' battle rounds. No decisive victory was achieved.',
     civIds: [engagement.attackerId, engagement.defenderId],
     territoryId: engagement.territoryId, importance: 1,
   });
@@ -1891,6 +1935,13 @@ function casualties(units, share) {
 }
 /** Where an army can fall back to: the preferred neighbour if reachable, else an own, neutral or allied
  *  neighbour (a port or a clear sea zone for fleets). Undefined when there is no way back. */
+function safeWithdrawalRoute(s,a,target) {
+  if(!a||!target||(!isZone(target)&&!s.territories?.[target]))return false;
+  const routes=isFleet(a)?fleetNeighbors(s,a.owner,a.territoryId,friendlyPort(s,a.owner)):(terr(a.territoryId)?.adj||[]);
+  const owner=s.territories?.[target]?.owner;
+  return routes.includes(target)&&(isZone(target)?isFleet(a):(!owner||owner===a.owner||allied(s,a.owner,owner)))&&
+    !Object.values(s.armies||{}).some(enemy=>enemy.territoryId===target&&isFleet(enemy)===isFleet(a)&&atWar(s,a.owner,enemy.owner));
+}
 function retreatTarget(s, a, preferredTarget = null) {
   const opts = isFleet(a) ? fleetNeighbors(s, a.owner, a.territoryId, friendlyPort(s, a.owner)) : terr(a.territoryId).adj;
   return preferredTarget && opts.includes(preferredTarget) ? preferredTarget : isFleet(a) ? (opts.find(n => !isZone(n)) ?? opts.find(n => isZone(n) && !Object.values(s.armies).some(x => x.territoryId === n && isFleet(x) && atWar(s, a.owner, x.owner))))

@@ -5,7 +5,7 @@ import { ZONE_ALIASES } from '../data/sea_zones.js';
 import { TERRITORIES } from '../data/map_data.js';
 import { TERRITORY_SPLITS } from '../data/territory_splits.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault, advanceSelectedDomainRound } from './systems.js';
+import { createSystems, advanceSelectedEngagement, advanceSelectedSiege, setSelectedSiegeAssault, advanceSelectedDomainRound, withdrawSelectedArmy } from './systems.js';
 import { compareOrders, affordable } from './orders.js';
 import { generateWorld, eligibleStarts, createInitialState } from './world.js';
 
@@ -196,6 +196,15 @@ export class Session {
     const result=this.commitImmediate(draft=>advanceSelectedEngagement(draft,this.playerId,key,expectedRound));
     if(result?.ok)this.updateIntelligence({force:true});
     return result;
+  }
+  withdrawEngagementArmy(key,armyId,targetId,round) {
+    const ids=new Set([armyId]);
+    if(this.pending.some(o=>ids.has(o.armyId)||ids.has(o.intoArmyId)||ids.has(o.toArmyId)||ids.has(o.targetId)||
+      o.armyIds?.includes(armyId)||o.addArmyIds?.includes(armyId)||o.removeArmyIds?.includes(armyId)))
+      return {ok:false,reason:'Cancel queued orders for that army before withdrawing.'};
+    const res=this.commitImmediate(draft=>withdrawSelectedArmy(draft,this.playerId,key,armyId,targetId,round));
+    if(res?.ok)this.updateIntelligence({force:true});
+    return res;
   }
   advanceSiegeRound(tid,by,round) {
     const ids=new Set(Object.values(this.state.armies||{}).filter(a=>a.territoryId===tid).map(a=>a.id));

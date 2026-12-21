@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBattleLab} from '../../honor-of-empires/web/src/lab/battle_lab_model.js';
+import {engagementWithdrawalOptions,withdrawSelectedArmy,createSystems} from '../../honor-of-empires/web/src/sim/systems.js';
+import {GameCore} from '../../honor-of-empires/web/src/core/game_core_shell.js';
+import {Session} from '../../honor-of-empires/web/src/sim/session.js';
+import {compareOrders} from '../../honor-of-empires/web/src/sim/orders.js';
+
+for(const domain of ['land','naval','trench'])test(domain+' withdrawal resolves only the selected engagement',()=>{
+  const lab=createBattleLab({era:'industrial',domain,seed:214});
+  const s=lab.state;
+  const routes=engagementWithdrawalOptions(s,lab.playerId,lab.key,'lab-blue');
+  assert.ok(routes.length,'fixture must have a safe adjacent destination');
+  const unrelated={...structuredClone(s.armies['lab-blue']),id:'unrelated-withdrawal-test',generalId:null,territoryId:lab.home};
+  s.armies[unrelated.id]=unrelated;
+  const before=structuredClone({turn:s.turn,calendar:s.calendar,research:s.research,production:s.production,army:unrelated});
+  const invalid=structuredClone(s);
+  assert.equal(withdrawSelectedArmy(s,lab.playerId,lab.key,'lab-blue','invalid-destination',0).ok,false);
+  assert.deepEqual(s,invalid);
+  const result=withdrawSelectedArmy(s,lab.playerId,lab.key,'lab-blue',routes[0],0);
+  assert.equal(result.ok,true,result.reason);
+  assert.equal(result.resolved,true);
+  assert.equal(s.activeEngagements[lab.key],undefined);
+  assert.equal(s.armies['lab-blue']?.territoryId,routes[0]);
+  assert.equal(s.turn,before.turn);
+  assert.deepEqual(s.calendar,before.calendar);
+  assert.deepEqual(s.research,before.research);
+  assert.deepEqual(s.production,before.production);
+  assert.deepEqual(s.armies[unrelated.id],before.army);
+  const r=s.battleReports.find(x=>x.id===result.reportId);
+  assert.equal(r?.decidedBy,'withdrawal');
+  assert.equal(r?.phases?.at(-1)?.phase,'withdrawal');
+  const after=structuredClone(s);
+  assert.equal(withdrawSelectedArmy(s,lab.playerId,lab.key,'lab-blue',routes[0],0).ok,false);
+  assert.deepEqual(s,after);
+});
+test('withdrawal rejects opponent and stale-round requests without mutation',()=>{
+  const lab=createBattleLab({era:'industrial',domain:'land',seed:214}),s=lab.state;
+  const before=structuredClone(s),route=engagementWithdrawalOptions(s,lab.playerId,lab.key,'lab-blue')[0];
+  assert.equal(withdrawSelectedArmy(s,lab.enemyId,lab.key,'lab-blue',route,0).ok,false);
+  assert.equal(withdrawSelectedArmy(s,lab.playerId,lab.key,'lab-blue',route,99).ok,false);
+  assert.deepEqual(s,before);
+});
+test('real session withdrawal preserves campaign turn and queued orders',()=>{
+  const lab=createBattleLab({era:'industrial',domain:'land',seed:214});
+  const session=new Session(new GameCore({initialState:lab.state,systems:createSystems(),compareOrders}));
+  const route=engagementWithdrawalOptions(session.state,lab.playerId,lab.key,'lab-blue')[0];
+  const before=structuredClone({turn:session.state.turn,calendar:session.state.calendar,pending:session.pending});
+  const result=session.withdrawEngagementArmy(lab.key,'lab-blue',route,0);
+  assert.equal(result.ok,true,result.reason);
+  assert.equal(session.state.turn,before.turn);
+  assert.deepEqual(session.state.calendar,before.calendar);
+  assert.deepEqual(session.pending,before.pending);
+});
