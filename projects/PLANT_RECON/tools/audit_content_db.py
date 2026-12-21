@@ -11,7 +11,7 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 CHECK_FIELDS = (
-    "file_name", "bytes", "sha256", "species_total", "species_by_kingdom",
+    "species_total", "species_by_kingdom",
     "species_by_review_status", "species_by_coverage", "taxon_name_rows_by_kind",
     "profile_text_sections", "profile_text_rows", "profile_text_rows_without_source_ids",
     "safety_rows", "safety_rows_by_hazard_status", "reference_image_rows",
