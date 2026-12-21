@@ -4,6 +4,7 @@ name: Plant Recon model training
 # Started by editing projects/PLANT_RECON/training/RUN. Results are committed back to the branch.
 on:
   push:
+    branches-ignore: [main]
     paths:
       - "projects/PLANT_RECON/training/RUN"
 
