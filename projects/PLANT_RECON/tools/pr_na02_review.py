@@ -18,10 +18,28 @@ from urllib.parse import urlsplit, parse_qs
 REASONS={"approve":"approved","wrong":"wrong species","notplant":"not a plant / not this organism","quality":"poor quality",
          "duplicate":"duplicate","licence":"licence or credit problem","skip":"skipped"}
 SPECIALIST=re.compile(r"Toxicodendron|Cicuta|Conium|Aconitum|Datura|Ricinus|Nerium|Heracleum|Amanita|Galerina|Lepiota|Gyromitra|Veratrum|Digitalis|Phytolacca|Atropa|Hippomane",re.I)
+# Include the maintained safety registry rather than relying on the legacy name list alone.
+HAZARD_REGISTRY = Path(__file__).resolve().parent.parent / "data" / "safety" / "na_hazards.json"
+def specialist_names():
+    data = json.loads(HAZARD_REGISTRY.read_text(encoding="utf-8"))
+    genera = {t["name"].casefold() for t in data["taxa"] if t["rank"] == "genus"}
+    species = {t["name"].casefold() for t in data["taxa"] if t["rank"] == "species"}
+    for t in data["taxa"]:
+        for lookalike in t.get("lookalikes", []):
+            if lookalike.get("taxon_name"):
+                species.add(lookalike["taxon_name"].casefold())
+    return genera, species
+
+def requires_specialist(name, source_group, policy):
+    parts = name.strip().casefold().split()
+    genera, species = policy
+    return bool(not parts or SPECIALIST.search(name) or "fungi" in source_group.casefold()
+                or parts[0] in genera or " ".join(parts[:2]) in species)
+
 FIELDS=["photo_id","sha256","scientific_name","decision","reason","reviewer","reviewed_at","source_run","specialist_required"]
 
 def load_items(store):
-    items=[]; seen=set()
+    items=[]; seen=set(); policy=specialist_names()
     for man in sorted(store.glob("runs/*/*/stage3/proposed_manifest.csv")):
         src=man.parent.parent; run=src.parent.name
         originals={p.stem:p for p in (src/"originals").glob("*")} if (src/"originals").exists() else {}
@@ -29,7 +47,7 @@ def load_items(store):
             for r in csv.DictReader(f):
                 if r["sha256"] in seen or r["sha256"] not in originals: continue
                 seen.add(r["sha256"]); r["file"]=str(originals[r["sha256"]]); r["run"]=run+"/"+src.name
-                r["specialist_required"]="yes" if SPECIALIST.search(r["scientific_name"]) or src.name=="fungi" else "no"
+                r["specialist_required"]="yes" if requires_specialist(r["scientific_name"], src.name, policy) else "no"
                 items.append(r)
     items.sort(key=lambda r:(r["scientific_name"],r["sha256"]))
     return items
