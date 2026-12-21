@@ -83,7 +83,7 @@ def main():
     assert names == ["Acer negundo", "Toxicodendron radicans"], names
     assert classes[1]["forced"] == "1" and "Toxicodendron radicans" in stats["forced_added"]
     assert int(classes[0]["eligible_licensed_observations"]) == 80, classes[0]
-    assert int(classes[1]["na_observations"]) == 30, "subspecies must roll up to species"
+    assert int(classes[1]["eligible_licensed_observations"]) == 30, "subspecies must roll up to species"
     assert all(i["license"] in ("cc0", "cc-by") for i in images)
     assert not any(i["taxon_id"] == "700" for i in images), "CC-BY-NC photos must be excluded"
     assert {i["label"] for i in images} == {"601", "501", "unsupported", "nonplant"}
