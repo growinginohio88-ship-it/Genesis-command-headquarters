@@ -72,8 +72,9 @@ val prepareReleaseCatalogAssets by tasks.registering(Sync::class) {
     from("src/debug/assets/db")
     into(layout.buildDirectory.dir("generated/release-assets/db"))
 }
-tasks.named("preReleaseBuild").configure { dependsOn(prepareReleaseCatalogAssets) }
-tasks.named("mergeReleaseAssets").configure { dependsOn(prepareReleaseCatalogAssets) }
+tasks.configureEach {
+    if (name == "mergeReleaseAssets") dependsOn(prepareReleaseCatalogAssets)
+}
 
 dependencies {
     implementation(project(":engine"))
