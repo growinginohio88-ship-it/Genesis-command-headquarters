@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBattleLab} from '../../honor-of-empires/web/src/lab/battle_lab_model.js';
+import {siegeWithdrawalOptions,createSystems} from '../../honor-of-empires/web/src/sim/systems.js';
+import {Session} from '../../honor-of-empires/web/src/sim/session.js';
+import {GameCore} from '../../honor-of-empires/web/src/core/game_core_shell.js';
+import {compareOrders} from '../../honor-of-empires/web/src/sim/orders.js';
+test('besieging army withdraws immediately and lifts the siege without a world turn',()=>{
+ const lab=createBattleLab({era:'medieval',domain:'siege',seed:214});
+ const s=lab.state;s.cities[lab.target].siege={by:lab.playerId,turns:1,walled:true};
+ const session=new Session(new GameCore({initialState:s,systems:createSystems(),compareOrders}));
+ const routes=siegeWithdrawalOptions(session.state,lab.playerId,lab.target,'lab-blue',lab.playerId,1);
+ assert.ok(routes.length,'test requires a safe route');
+ const before=structuredClone(session.state);
+ assert.equal(session.withdrawSiegeArmy(lab.target,'lab-blue',routes[0],lab.playerId,99).ok,false);
+ assert.deepEqual(session.state,before);
+ const r=session.withdrawSiegeArmy(lab.target,'lab-blue',routes[0],lab.playerId,1);
+ assert.equal(r.ok,true,r.reason);assert.equal(r.resolved,true);
+ assert.equal(session.state.cities[lab.target].siege,null);
+ assert.equal(session.state.armies['lab-blue']?.territoryId,routes[0]);
+ assert.equal(session.state.turn,before.turn);
+ assert.deepEqual(session.state.calendar,before.calendar);
+ assert.deepEqual(session.state.research,before.research);
+});

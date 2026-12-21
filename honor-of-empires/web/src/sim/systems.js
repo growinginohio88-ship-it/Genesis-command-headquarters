@@ -2032,6 +2032,32 @@ function selectedSiege(s,civId,tid,expectedBy,expectedRound) {
     return {ok:false,reason:'A field battle must be resolved first.'};
   return {ok:true,t,city,siege,attackers};
 }
+/** A besieger may break off to an adjacent safe destination without ending the world turn. */
+export function siegeWithdrawalOptions(s,civId,tid,armyId,by,round){
+  const f=selectedSiege(s,civId,tid,by,round);
+  if(!f.ok)return [];
+  const a=f.attackers.find(x=>x.id===armyId&&x.owner===civId);
+  if(!a)return [];
+  return (terr(tid)?.adj||[]).filter(targetId=>safeWithdrawalRoute(s,a,targetId)&&
+    validateOrder({type:'army_move',civId,armyId,targetId,stance:'retreat'},s,[])===true);
+}
+export function withdrawSelectedSiegeArmy(s,civId,tid,armyId,targetId,by,round){
+  if(!siegeWithdrawalOptions(s,civId,tid,armyId,by,round).includes(targetId))
+    return {ok:false,reason:'That besieger cannot withdraw by this route.'};
+  const f=selectedSiege(s,civId,tid,by,round),a=s.armies[armyId],before=countArmiesMen([a]);
+  immediateBattleStates.add(s);
+  try{
+    reclaimArmyCommand(s,a);
+    const outcome=retreat(s,a,targetId);
+    if(!outcome)return {ok:false,reason:'Withdrawal could not be resolved.'};
+    const losses=Math.max(0,before-countArmiesMen([a]));
+    if(!unitCount(a.units)){releaseGeneral(s,a);delete s.armies[armyId];}
+    const resolved=!f.attackers.some(x=>s.armies[x.id]&&x.territoryId===tid&&unitCount(x.units)>0&&x.order?.stance==='attack');
+    if(resolved)f.city.siege=null;else f.siege.manualRounds=true;
+    news(s)({kind:'siege',text:a.name+' withdrew from '+f.city.name+'.',civIds:[civId,f.t.owner],territoryId:tid,importance:2});
+    return {ok:true,resolved,round,losses,summary:a.name+' withdrew. Campaign turn unchanged.'};
+  }finally{immediateBattleStates.delete(s);}
+}
 export function setSelectedSiegeAssault(s,civId,tid,armyId,expectedBy,expectedRound,pending=[]) {
   const found=selectedSiege(s,civId,tid,expectedBy,expectedRound);
   if(!found.ok)return found;

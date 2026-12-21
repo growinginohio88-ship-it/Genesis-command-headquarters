@@ -1,5 +1,5 @@
 import { campaignBattleView, renderCampaignBattle } from './campaign_battle_view.js';
-import { engagementWithdrawalOptions } from '../sim/systems.js';
+import { engagementWithdrawalOptions, siegeWithdrawalOptions } from '../sim/systems.js';
 import { commandUrl } from '../lab/bc06_assets.js';
 import { visibleDomainReports, latestDomainReport, manualDomainOperation, sameDomainReport } from '../sim/domain_battle_control.js';
 import { modernizationTracks, airSuperiorityCap, orbitalSupremacyCap } from '../sim/modernization.js';
@@ -1298,10 +1298,20 @@ export class GameUI {
     const sides=[attackers,defenders];
     const force=(i)=>'<aside class="deck-report-side '+(i?'deck-red':'deck-blue')+'"><div class="deck-report-flag">'+(st.civilizations[i?t.owner:siege.by]?flagSvg(st.civilizations[i?t.owner:siege.by],'lg'):'')+'</div><h3>'+esc(names[i])+'</h3><small>'+(i?'CITY GARRISON':'BESIEGING FORCE')+'</small><b>'+countArmiesMen(sides[i]).toLocaleString()+'</b><small>'+(i?esc(wallLabel):'Siege round '+esc(siege.turns??0))+'</small></aside>';
     const assault=attackers.filter(a=>a.owner===pid).map(a=>{const o={type:'assault',armyId:a.id},legal=this.probe(o);return '<button class="act danger" data-siege-assault="'+esc(a.id)+'" '+(legal===true?'':'disabled title="'+esc(legal)+'"')+'>STORM · '+esc(a.name)+'</button>';}).join('');
+    const withdraw=typeof this.s.withdrawSiegeArmy==='function'?attackers.filter(a=>a.owner===pid).map(a=>{
+      const routes=siegeWithdrawalOptions(st,pid,tid,a.id,siege.by,siege.turns||0);
+      return '<section class="eng-plan-row"><b>'+esc(a.name)+'</b><div class="acts">'+(routes.map(id=>'<button class="act danger" data-siege-withdraw="'+esc(a.id)+'" data-destination="'+esc(id)+'">'+esc(placeName(st,id))+'</button>').join('')||'<span class="note">No safe route.</span>')+'</div></section>';
+    }).join(''):'';
     const m=document.createElement('div');m.className='modal hoe-battle-overlay';
-    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Round '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault?'disabled':'')+'>ORDERS</button><button class="act primary" data-siege-next>ADVANCE ROUND</button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div></div></section></div>';
+    m.innerHTML='<div class="card hoe-combat-deck deck-domain-report" data-era="'+esc(view.lab.era)+'" data-domain="siege"><header class="deck-header"><div class="deck-title"><h2>SIEGE · '+esc(city.name)+'</h2><div class="yr">Round '+esc(siege.turns??0)+' · '+esc(wallLabel)+'</div></div><button class="act sm" data-siege-close>CLOSE</button></header><main class="deck-main">'+force(0)+'<section class="campaign-bc06" data-domain="siege"><div class="deck-pressure"><span>WALLS</span><div class="deck-tug"><i style="width:'+ (city.walls?wall:0) +'%"></i></div><span>'+esc(city.walls?Math.round(wall)+'%':'NONE')+'</span></div><div data-engage-overhead>'+renderCampaignBattle(view)+'</div><p class="note">Food remaining · '+fmt(Math.max(0,city.foodStore??0))+'</p></section>'+force(1)+'</main><footer class="deck-footer"><button class="act" data-siege-orders '+(!assault&&!withdraw?'disabled':'')+'><img class="deck-command-icon" src="'+commandUrl('breach')+'" alt=""><span>ORDERS</span></button><button class="act primary" data-siege-next><img class="deck-command-icon" src="'+commandUrl('advance')+'" alt=""><span>ADVANCE ROUND</span></button><button class="act" data-siege-close>CLOSE</button></footer><section class="deck-drawer" hidden><header class="deck-drawer-head"><b>SIEGE ORDERS</b><button class="act" data-siege-orders>CLOSE</button></header><div class="deck-drawer-body"><p>Storming standing walls may cause heavy losses. Otherwise maintain the siege.</p><div class="acts">'+assault+'</div>'+(withdraw?'<div class="sec">WITHDRAW</div><p class="note">Break off the siege without advancing the campaign turn.</p>'+withdraw:'')+'</div></section></div>';
     m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-siege-close'))m.remove();else if(b.hasAttribute('data-siege-orders')){const drawer=m.querySelector('.deck-drawer');drawer.hidden=!drawer.hidden;}else if(b.hasAttribute('data-siege-next')){
       if(!m.isConnected)return;b.disabled=true;m.remove();this.advanceSiegeRound(tid,siege.by,siege.turns||0);
+    }else if(b.dataset.siegeWithdraw){
+      if(!confirm('Withdraw this force to '+placeName(st,b.dataset.destination)+'? Withdrawal may cost troops.'))return;
+      b.disabled=true;
+      const result=this.s.withdrawSiegeArmy(tid,b.dataset.siegeWithdraw,b.dataset.destination,siege.by,siege.turns||0);
+      this.toast(result.summary||result.reason,!result.ok);
+      if(result.ok){m.remove();this.refresh();if(!result.resolved)this.openSiegeDeck(tid);}else b.disabled=false;
     }else if(b.dataset.siegeAssault){
       const result=this.s.orderSiegeAssault(tid,b.dataset.siegeAssault,siege.by,siege.turns||0);
       this.toast(result.summary||result.reason,!result.ok);
@@ -3515,7 +3525,7 @@ export class GameUI {
       const planButton = e.target.closest('[data-engage-plan]');
       if (planButton) {
         const armyId = planButton.dataset.engagePlan, planId = planButton.dataset.plan;
-        const res = this.s.commitImmediate(draft => { const a=liveArmy(draft,armyId); if(!a)return {ok:false,reason:'That force is no longer in this battle.'}; const result=setArmyBattlePlan(draft,pid,armyId,planId); if(result.ok) a.battleControl='command'; return result; });
+        const res = this.s.commitImmediate(draft => { const a=liveArmy(draft,armyId); if(!a)return {ok:false,reason:'That force is no longer in this battle.'}; const result=setArmyBattlePlan(draft,pid,armyId,planId); if(result.ok){a.battleControl='command';draft.activeEngagements[engagementKey].manualRounds=true;} return result; });
         this.toast(res.ok ? `${res.summary} It will affect the next combat round.` : res.reason, !res.ok);
         reopenAtCurrentPosition(); return;
       }
@@ -3527,7 +3537,7 @@ export class GameUI {
           if (!army) return { ok: false, reason: 'That force is no longer in this battle.' };
           const allowed = tacticEligibility(draft, army, tacticId);
           if (allowed !== true) return { ok: false, reason: allowed };
-          army.tactic = tacticId; army.battleControl = 'command';
+          army.tactic = tacticId; army.battleControl = 'command'; draft.activeEngagements[engagementKey].manualRounds=true;
           return { ok: true, summary: `${army.name} will use ${TACTICS[tacticId].name} in the next combat round.` };
         });
         this.toast(res.summary || res.reason, !res.ok);
