@@ -8,19 +8,52 @@ import pathlib
 import tempfile
 import time
 import urllib.request
+import urllib.error
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 
 REPO = "brunopaiva15/iris"
 REVISION = "0d5bd2131f62c7ccbb2af2dbf772e391397ab8b7"
 MODEL_SHA = "a919ae6a24f7e7717a36d5213a800a3410f7cee0f694f5014ba8eb07f0a6caa3"
 FILES = ("plants.tflite", "labels.txt", "model.json", "README.md")
 
+def fetch_bytes(url, limit, *, timeout=90, attempts=5):
+    """Bounded, rate-limit-aware retrieval; callers still verify pinned checksums."""
+    request = urllib.request.Request(url, headers={"User-Agent": "PlantRecon-research-validation/1.0"})
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                data = response.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Candidate file exceeds evaluation budget")
+            return data
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == attempts - 1:
+                raise
+            delay = 2 ** (attempt + 1)
+            header = exc.headers.get("Retry-After") if exc.headers else None
+            if header:
+                try:
+                    wait = int(header)
+                except ValueError:
+                    try:
+                        wait = (parsedate_to_datetime(header) - datetime.now(timezone.utc)).total_seconds()
+                    except (TypeError, ValueError, OverflowError):
+                        wait = 0
+                delay = max(delay, wait)
+            if delay > 120:
+                raise RuntimeError("Source requested a retry delay beyond the job budget") from exc
+            time.sleep(delay)
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2 ** (attempt + 1))
+
+
 def download(directory):
     for name in FILES:
         url = f"https://huggingface.co/{REPO}/resolve/{REVISION}/{name}"
-        with urllib.request.urlopen(url, timeout=90) as response:
-            data = response.read(20_000_001)
-        if len(data) > 20_000_000:
-            raise ValueError("Candidate file exceeds evaluation budget")
+        data = fetch_bytes(url, 20_000_000)
         (directory / name).write_bytes(data)
     model = directory / FILES[0]
     if hashlib.sha256(model.read_bytes()).hexdigest() != MODEL_SHA:
