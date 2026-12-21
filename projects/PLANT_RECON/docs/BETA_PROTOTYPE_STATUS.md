@@ -23,6 +23,7 @@ The two-species-model ensemble improves coverage at a 90% calibration target: on
 
 The integrated GF-001 training pipeline adds a materially different candidate:
 - Official Meta DINOv2-S/14 species features with a 5,000-class target roster (subject to eligible-photo availability); the ambiguous timm mirror is not used.
+- The training geofence now includes Canada, the United States, Alaska, Mexico, Central America, Greenland, the Caribbean, Hawaii, and U.S. Caribbean territories. Region labels and counts are written into the manifest for audit. This is a scoped candidate roster, not proof that every North American taxon is covered.
 - A separate MobileNetV3-S organism gate.
 - An unsupported plant/fungus pool and a non-plant pool for open-set rejection.
 - Observer-separated train/validation/test splits.
@@ -31,7 +32,7 @@ The integrated GF-001 training pipeline adds a materially different candidate:
 
 This is a third species-model candidate, not an automatic third ensemble member. Its label map differs from the 268-species models, so it must be evaluated as an alternative recognizer first. It may only be fused with the existing models after label alignment and fresh ensemble calibration prove a measurable improvement.
 
-The training workflow now has a fail-closed commercial-rights gate. `LICENSE_REVIEWED=false` by default, and the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared. The next candidate run will use results-only output.
+The initial 1.0.0 experiment used the timm DINOv2 mirror and a narrower geofence; it is quarantined as research-only and must not be shipped. The new 1.0.1 candidate uses the pinned official Meta DINOv2 checkpoint, the expanded North America geofence, licensed-photo-only location counts, and results-only output. The training workflow has a fail-closed commercial-rights gate: `LICENSE_REVIEWED=false` by default, and the commit script refuses to install candidate weights into app assets until the model, backbone, dataset, and derived metadata rights are explicitly cleared.
 
 ## Safety and privacy requirements
 
