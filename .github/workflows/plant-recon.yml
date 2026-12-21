@@ -64,8 +64,18 @@ jobs:
 
       - name: Bundled database is current
         run: |
-          python3 -I data/build_sample_db.py --out /tmp/dbcheck --print-logical-hash | tee /tmp/db_build.txt
+          MODEL=android/app/src/main/assets/models/model.properties
+          if [ -f "$MODEL" ]; then
+            VERSION=$(sed -n 's/^model.version=//p' "$MODEL" | head -1)
+            test -n "$VERSION" || { echo "Bundled model has no version"; exit 1; }
+            CLASSES="training/results/$VERSION/classes.csv"
+            test -f "$CLASSES" || { echo "Bundled model $VERSION has no matching classes.csv"; exit 1; }
+            python3 -I data/build_content_db.py --classes "$CLASSES" --out /tmp/dbcheck
+          else
+            python3 -I data/build_sample_db.py --out /tmp/dbcheck --print-logical-hash | tee /tmp/db_build.txt
+          fi
           python3 -I -c "import sys; sys.path.insert(0,'data'); import build_sample_db as b; a=b.logical_dump('/tmp/dbcheck/plant_recon_content.db'); c=b.logical_dump('android/app/src/main/assets/db/plant_recon_content.db'); print(a, c); sys.exit(a!=c)"
+          python3 -I -c "import hashlib,pathlib; p=pathlib.Path('android/app/src/main/assets/db'); props=dict(line.split('=',1) for line in (p/'db.properties').read_text().splitlines() if '=' in line); actual=hashlib.sha256((p/'plant_recon_content.db').read_bytes()).hexdigest(); assert props.get('sha256') == actual, 'db.properties checksum does not match bundled database'"
 
       - name: Verify Android SDK
         run: |
