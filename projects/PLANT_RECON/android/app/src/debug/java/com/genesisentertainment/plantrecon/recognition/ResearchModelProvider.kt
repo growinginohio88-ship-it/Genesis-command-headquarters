@@ -50,7 +50,12 @@ object ResearchModelProvider {
             // Optional close-up support model: same label map, checked the same way as in ModelLoader.
             val support = try { manifest.support?.let { SupportModelLoader.load(it, source, LiteRtRuntime.FACTORY, manifest, labels.size) } }
                 catch (e: Exception) { runtime.close(); gate.close(); throw e }
-            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support)), taxonomy, taxonomy))
+            val geo = manifest.geo?.let { spec ->
+                val bytes = requireNotNull(source.read(spec.file)) { "Geo prior missing" }
+                require(ModelLoader.sha256Hex(bytes) == spec.sha256) { "Geo prior checksum mismatch" }
+                GeoPrior.parse(bytes, spec, labels)
+            }
+            ResearchRecognizer(EngineRecognizer.create(ModelLoadResult.Ready(LoadedModel(manifest, labels, runtime, gate, support, geo)), taxonomy, taxonomy))
         }.onFailure { android.util.Log.w("PlantRecon", "Genesis research model refused: ${it.message}") }.getOrNull()
     }
 
@@ -124,8 +129,8 @@ internal class KindwiseResearchGate(private val runtime: InferenceRuntime, priva
 internal class ResearchRecognizer(private val delegate: BotanicalRecognizer) : BotanicalRecognizer {
     override val modelInfo: ModelInfo? get() = delegate.modelInfo?.copy(researchOnly = true)
     override val unavailable: RecognitionOutcome.ModelUnavailable? get() = delegate.unavailable
-    override fun quickScan(image: EvidenceImage, regionCode: String?): ScanReport =
-        compare(delegate.quickScan(image, regionCode))
+    override fun quickScan(image: EvidenceImage, regionCode: String?, location: GeoPoint?): ScanReport =
+        compare(delegate.quickScan(image, regionCode, location))
     override fun deepScan(bundle: EvidenceBundle): ScanReport = compare(delegate.deepScan(bundle))
     private fun compare(report: ScanReport): ScanReport {
         // Every positive output remains an unconfirmed comparison; the Journal only accepts
