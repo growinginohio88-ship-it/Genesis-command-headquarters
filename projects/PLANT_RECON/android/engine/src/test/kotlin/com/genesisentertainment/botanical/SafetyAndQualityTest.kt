@@ -76,9 +76,12 @@ class SafetyAndQualityTest {
         assertTrue(outcomes.all { o -> NoticeKind.DO_NOT_CONSUME_ON_APP_ID in kinds(advisor.forOutcome(o)) })
     }
 
-    @Test fun nonIdentificationOutcomesProduceNoSpeciesSafetyClaims() {
+    @Test fun unsupportedSubjectGetsGeneralSafetyWarningButNoSpeciesClaim() {
         assertTrue(advisor.forOutcome(RecognitionOutcome.NotAPlant).isEmpty())
-        assertTrue(advisor.forOutcome(RecognitionOutcome.Unsupported).isEmpty())
+        val notices = advisor.forOutcome(RecognitionOutcome.Unsupported)
+        assertTrue(NoticeKind.NO_SAFETY_DATA in kinds(notices))
+        assertTrue(NoticeKind.DO_NOT_CONSUME_ON_APP_ID in kinds(notices))
+        assertTrue(notices.all { it.relatedTaxon == null })
     }
 
     @Test fun qualityAnalyzerFlagsSyntheticDefects() {
