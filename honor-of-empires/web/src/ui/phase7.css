@@ -35,7 +35,7 @@
 #panel-new .nation-crest svg{max-width:100%;max-height:100%;width:100%;height:auto;filter:drop-shadow(0 2px 2px #0005)}
 #panel-new .pname{font-size:10px!important;letter-spacing:0;color:#4f3620!important;background:none!important;border:0!important}
 #panel-new .people[aria-pressed=true]{background:#cdb17c!important;border-color:#8d6335!important}
-#panel-new .chosen{margin:0;padding:5px;background:#e1c99e;border-color:var(--p7-brass)}#panel-new .chosen-name,#panel-new .chosen-cap{color:#4f3620;margin:0;font-size:14px}#panel-new .chosen-cap{font-size:11px}
+#panel-new .chosen{margin:0;padding:5px;background:#e1c99e;border-color:var(--p7-brass)}#panel-new .chosen-name,#panel-new .chosen-cap{color:#4f3620;margin:0;font-size:14px}#panel-new .chosen-cap{font-size:11px;max-width:none}
 #panel-new #chosen-collage{margin:4px 0 0}#panel-new .nation-dossier,#panel-new .cult-collage{background:#f6e9d0;color:#38281d;padding:4px;border:0;box-shadow:none}
 #panel-new .nation-hero{height:auto;min-height:0;max-height:none;display:flex;flex-direction:column;background:#433425}#panel-new .nation-era-art{position:static!important;width:100%;height:clamp(70px,24vh,160px);object-fit:contain!important}
 #panel-new .nation-hero-overlay{position:static!important;padding:3px;gap:4px;background:#433425;color:#f7e2b8}

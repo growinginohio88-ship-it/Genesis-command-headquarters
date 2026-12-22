@@ -17,8 +17,9 @@ export function openingIntro(state,capitalName){
  const owned=Object.values(state.territories).filter(t=>t.owner===civ.id).length;
  const rivals=Object.values(state.civilizations).filter(c=>c.id!==civ.id&&c.alive).length;
  const gov=GOVERNMENT_BY_ID[civ.government]?.name||'Campaign government';
+ const historical=!!civ.historicalRealmId,overlord=historical?Object.entries(state.diplomacy||{}).find(([k,r])=>r.overlord&&r.overlord!==civ.id&&k.split('|').includes(civ.id))?.[1].overlord:null;
  const title=era==='ancient'&&owned>1?'THE FOUNDING REALM':p.title;
  const lead=era==='ancient'&&owned>1?'Your people unite their first territories.':p.lead;
- const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Rival nations',rivals]].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
+ const facts=[['Capital',capitalName],['Territories',owned],['Government',gov],['Armies',Object.values(state.armies||{}).filter(a=>a.owner===civ.id).length],['Rival nations',rivals],...(overlord?[['Bound to',state.civilizations[overlord]?.displayName||'']]:[])].map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('');
  return {title,html:'<article class="opening-intro"><img class="opening-era-art" src="'+esc(p.art)+'" alt=""><p class="opening-lead">'+esc(lead)+'</p><p class="opening-nation">'+esc(civ.displayName)+'</p><dl class="opening-facts">'+facts+'</dl><p class="note">'+esc(p.guidance)+'</p><p class="opening-paused">TURN 0 · PAUSED</p><p class="opening-help">Manage your realm from the bottom menu. End Turn advances the campaign when you are ready.</p></article>'};
 }

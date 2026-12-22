@@ -40,8 +40,22 @@ import { INSTITUTIONS } from '../data/religion_r07.js';
 import { EQUIP_TIERS, RANK_BONUS_PCT, eraWarfareBonus, isEncircled } from './military_xp.js';
 
 export const WAR_ECONOMY = { upkeepPct: -40, recruitCostPct: -40, goldPct: 20 };
-const add = (acc, eff) => { for (const [k, v] of Object.entries(eff || {})) if (typeof v === 'number') acc[k] = (acc[k] || 0) + v; return acc; };
+const add = (acc, eff) => { if (eff) for (const k of Object.keys(eff)) { const v = eff[k]; if (typeof v === 'number') acc[k] = (acc[k] || 0) + v; } return acc; };
 
+/** Is this nation at war with anyone? Reads the relation keys directly: with 150 nations there are thousands of them. */
+const _warsFrozen = new WeakMap();
+function warringNations(state) {
+  const set = new Set(), all = state.diplomacy || {};
+  for (const key in all) if (all[key].status === 'war') { const i = key.indexOf('|'); set.add(key.slice(0, i)); set.add(key.slice(i + 1)); }
+  return set;
+}
+export function nationAtWar(state, civId) {
+  if (_modsScope?.state === state) return (_modsScope.wars ??= warringNations(state)).has(civId);
+  if (Object.isFrozen(state)) { let wars = _warsFrozen.get(state); if (!wars) _warsFrozen.set(state, wars = warringNations(state)); return wars.has(civId); }
+  const all = state.diplomacy || {};
+  for (const key in all) if (all[key].status === 'war' && (key.startsWith(civId + '|') || key.endsWith('|' + civId))) return true;
+  return false;
+}
 /** Known-tech lookups through a Set kept beside each `known` array (rebuilt when the array grows). */
 const _knownSets = new WeakMap();
 export function knownSet(known) {
@@ -175,7 +189,7 @@ function computeCivMods(state, civId) {
   if (civ.nuclear) add(m, { stability: 5 });
   // Build 1.1 war economy: from the Industrial era a nation at war mobilises its whole economy, so mass armies
   // become affordable in wartime (cheaper divisions, lower pay and upkeep) while peacetime armies stay lean
-  if ((ERA_INDEX[civ.eraId] ?? 0) >= 5 && Object.entries(state.diplomacy || {}).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId))) add(m, WAR_ECONOMY);
+  if ((ERA_INDEX[civ.eraId] ?? 0) >= 5 && nationAtWar(state, civId)) add(m, WAR_ECONOMY);
   add(m, futureMods(state, civId));
   for (const o of Object.values(state.organisations || {})) if (o.members.includes(civId)) add(m, o.kind === 'world' ? { stability: 5, influence: 0.5 } : o.kind === 'trade' ? { tradePct: 20 } : {});
   if (knows(state, civId, 'banking')) { m.goldPct = (m.goldPct || 0) + 15; m.tradePct = (m.tradePct || 0) + 25; }
@@ -783,11 +797,18 @@ export function holyOrderLockReason(state,civId,id) {
 // armies were filled with medieval holy orders bought for their low manpower cost.
 const ERA_INDEX_OF=Object.fromEntries(ERAS.map((e,i)=>[e.id,i]));
 export function obsoleteRecruitmentTarget(state,civId,id,industry) {
-  const u=UNIT_BY_ID[id];if(!u||u.levy||u.special||uniqueUnitFor(state,civId,id))return null;
+  const u=UNIT_BY_ID[id];if(!u||u.levy||u.special)return null;
   if((u.elite||u.specialty)&&!((ERA_INDEX_OF[state.civilizations?.[civId]?.eraId]??0)>(ERA_INDEX_OF[u.era]??99)))return null;
-  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best;
+  let next=u.upgradesTo,best=null;const seen=new Set([id]);while(next&&!seen.has(next)){seen.add(next);const d=UNIT_BY_ID[next];if(!d)break;if((!d.requires||knows(state,civId,d.requires))&&industrialProductionReady(state,civId,d,industry))best=d;next=d.upgradesTo;}return best&&!uniqueUnitFor(state,civId,id)?best:null;
 }
+const _availableFrozen = new WeakMap(); // the AI's planning view and UI snapshots never change
 export function availableUnits(state, civId) {
+  if (!Object.isFrozen(state)) return listAvailableUnits(state, civId);
+  let map = _availableFrozen.get(state); if (!map) _availableFrozen.set(state, map = new Map());
+  if (!map.has(civId)) map.set(civId, listAvailableUnits(state, civId));
+  return map.get(civId).slice();
+}
+function listAvailableUnits(state, civId) {
   const industry=hasIndustrialProduction(state,civId);
   return Object.values(UNIT_BY_ID).filter(u => (!u.requires || knows(state, civId, u.requires))&&industrialProductionReady(state,civId,u,industry)&&!obsoleteRecruitmentTarget(state,civId,u.id,industry)&&!holyOrderLockReason(state,civId,u.id));
 }

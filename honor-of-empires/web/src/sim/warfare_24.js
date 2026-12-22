@@ -183,28 +183,30 @@ export function availableLandDoctrines(state,civId) {
   return Object.values(INDUSTRIAL_DOCTRINES).filter(d=>d.requires.every(id=>known.has(id)));
 }
 /** Compare doctrine benefits to fielded combat power, not only the era label. */
-export function landDoctrineScore(state,civId,d,preferredId) {
+const fieldedLand=(state,civId)=>{
+  const rows=[];
+  for(const army of Object.values(state.armies||{}))if(army.owner===civId)for(const [id,count] of Object.entries(army.units||{})) {
+    const u=UNIT_BY_ID[id];if(!u||u.naval||!(count>0))continue;
+    rows.push({u,id,w:count*Math.max(1,(u.attack||0)+(u.defense||0)),defenseShare:army.order?.stance==='defend'?0.75:0.5,armor:isArmorUnit(u,id),art:isArtilleryOrAirUnit(u,id)});
+  }
+  return rows;
+};
+export function landDoctrineScore(state,civId,d,preferredId,fielded=fieldedLand(state,civId)) {
   if(!d||!d.requires.every(id=>state.research?.[civId]?.known?.includes(id)))return -Infinity;
   const e=d.effects||{};
   let total=0,benefit=0;
-  for(const army of Object.values(state.armies||{})) {
-    if(army.owner!==civId)continue;
-    for(const [id,count] of Object.entries(army.units||{})) {
-      const u=UNIT_BY_ID[id];
-      if(!u||u.naval||!(count>0))continue;
-      const w=count*Math.max(1,(u.attack||0)+(u.defense||0));
-      const defenseShare=army.order?.stance==='defend'?0.75:0.5;
-      const role=e['role_'+u.role]||0;
-      const atk=(isArmorUnit(u,id)?d.armorAttackPct||0:0)+(isArtilleryOrAirUnit(u,id)?d.artAirAttackPct||0:0);
-      benefit+=w*(role+(u.air?e.airPct||0:0)+atk*(1-defenseShare)+(e.defensePct||0)*defenseShare+(e.siegePct||0)*(isArtilleryOrAirUnit(u,id)?0.25:0.05));
-      total+=w;
-    }
+  for(const {u,w,defenseShare,armor,art} of fielded) {
+    const role=e['role_'+u.role]||0;
+    const atk=(armor?d.armorAttackPct||0:0)+(art?d.artAirAttackPct||0:0);
+    benefit+=w*(role+(u.air?e.airPct||0:0)+atk*(1-defenseShare)+(e.defensePct||0)*defenseShare+(e.siegePct||0)*(art?0.25:0.05));
+    total+=w;
   }
   const base=total?benefit/total:((d.era||0)*2);
   return base+Math.min(4,Math.max(0,-(e.upkeepPct||0))*0.3)+Math.max(0,1-(d.casualtyMult??1))*10+(d.era||0)*0.25+(d.id===preferredId?0.5:0);
 }
 export function preferredLandDoctrine(state,civId,preferredId) {
-  return availableLandDoctrines(state,civId).sort((a,b)=>landDoctrineScore(state,civId,b,preferredId)-landDoctrineScore(state,civId,a,preferredId)||a.id.localeCompare(b.id))[0]||null;
+  const fielded=fieldedLand(state,civId);
+  return availableLandDoctrines(state,civId).map(d=>({d,score:landDoctrineScore(state,civId,d,preferredId,fielded)})).sort((a,b)=>b.score-a.score||a.d.id.localeCompare(b.d.id))[0]?.d||null;
 }
 export function setIndustrialDoctrine(state, civId, doctrineId) {
   const civ = state.civilizations?.[civId];

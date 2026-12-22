@@ -2,8 +2,12 @@ import { ROSTER } from '../data/roster.js';
 import { ERAS, GOVERNMENT_BY_ID, UNIT_BY_ID, BUILDING_BY_ID, CITY_LEVELS } from '../data/rules.js';
 import { CULTURAL_PILLARS } from '../data/cultural_pillars.js';
 import { resolveUniqueUnit } from '../data/transformations.js';
-import { nationGovernment, eraStartConfig, datedScenarioNations } from '../sim/world.js';
+import { nationGovernment, eraStartConfig, datedScenarioNations, historicalRealms } from '../sim/world.js';
+import { bordersImage } from './realm_preview.js';
+import { TERRITORIES } from '../data/map_data.js';
+const TERRITORY_NAME=new Map(TERRITORIES.map(t=>[t.id,t.name]));
 import { flagSvg, emblemSvg, eraBannerArt, unitCardArt, peoplePreviewImages } from './art.js';
+const terrName=id=>TERRITORY_NAME.get(id)||'';
 export const FOUNDING_PEOPLES = Object.freeze(['Woodland People','Mountain People','Plains People','Coastal People','Desert People','Arctic People']);
 const FEATURED = Object.freeze({
  bronze:['nat_bronze_046','nat_bronze_047','nat_bronze_036','nat_bronze_042','nat_bronze_052','nat_bronze_049'],
@@ -14,7 +18,14 @@ const FEATURED = Object.freeze({
  modern:['nat_modern_191','nat_modern_181','nat_modern_193','nat_modern_182','nat_modern_192','nat_modern_196'],
  future:['nat_future_221','nat_future_224','nat_future_228','nat_future_231','nat_future_236','nat_future_237']
 });
+// Real-borders starts open on one date, so their six cards are powers that stood on that date.
+const HISTORICAL_FEATURED = Object.freeze({ ...FEATURED,
+ iron:['nat_iron_081','nat_iron_080','nat_iron_083','nat_iron_076','nat_iron_088','nat_iron_082'],
+ medieval:['nat_medieval_116','nat_medieval_117','nat_medieval_111','nat_medieval_101','nat_medieval_113','nat_medieval_120'],
+});
+export const POWER_NAMES = Object.freeze(['','Minor state','Regional power','Major power','Great power','Leading power of the age']);
 const SHORT = Object.freeze({
+ nat_iron_080:'Maurya India',nat_medieval_120:'Song China',
  nat_bronze_046:'Egypt',nat_bronze_047:'Babylon',nat_bronze_036:'Hittites',nat_bronze_042:'Shang',nat_bronze_052:'Mycenae',nat_bronze_049:'Indus Valley',
  nat_iron_081:'Rome',nat_iron_066:'Persia',nat_iron_083:'Greece',nat_iron_076:'Egypt',nat_iron_088:'Han China',nat_iron_082:'Carthage',
  nat_medieval_116:'England',nat_medieval_117:'France',nat_medieval_111:'Byzantium',nat_medieval_101:'Mongols',nat_medieval_113:'Japan',nat_medieval_106:'Arab Caliphate',
@@ -24,11 +35,17 @@ const SHORT = Object.freeze({
  nat_future_221:'Sol Concordance',nat_future_224:'Sino-Steppe',nat_future_228:'Bharat',nat_future_231:'Neo-Edo',nat_future_236:'Amazonia',nat_future_237:'Neo-Frankish'
 });
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function eraNations(era,placement){return (placement==='Dated'?datedScenarioNations(era):ROSTER.filter(n=>n.era===era)).slice().sort((a,b)=>a.name.localeCompare(b.name));}
-export function featuredNations(era,placement){if(placement==='Dated')return datedScenarioNations(era).slice(0,6);const byId=new Map(eraNations(era).map(n=>[n.id,n]));return (FEATURED[era]||[]).map(id=>byId.get(id)).filter(Boolean);}
+export function eraNations(era,placement){return (placement==='Realistic'&&era!=='ancient'?historicalRealms(era):placement==='Dated'?datedScenarioNations(era):ROSTER.filter(n=>n.era===era)).slice().sort((a,b)=>a.name.localeCompare(b.name));}
+export function featuredNations(era,placement){if(placement==='Realistic'&&era!=='ancient'){const all=new Map(historicalRealms(era).map(n=>[n.id,n]));return (HISTORICAL_FEATURED[era]||[]).map(id=>all.get(id)).filter(Boolean);}if(placement==='Dated')return datedScenarioNations(era).slice(0,6);const byId=new Map(eraNations(era).map(n=>[n.id,n]));return (FEATURED[era]||[]).map(id=>byId.get(id)).filter(Boolean);}
 export function nationOptionsHtml(era,placement){
  const nations=eraNations(era,placement);
- const named=nations.map(n=>'<option value="'+esc(n.id)+'">'+esc(n.name)+'</option>').join('');
+ const option=n=>'<option value="'+esc(n.id)+'">'+esc(n.name)+'</option>';
+ if(nations[0]?.historical){
+  const group=(label,list)=>list.length?'<optgroup label="'+label+'">'+list.map(option).join('')+'</optgroup>':'';
+  const now=nations.filter(n=>!n.otherCentury);
+  return '<option value="">Choose a nation…</option>'+group('Great powers',now.filter(n=>n.power>=4))+group('Major and regional powers',now.filter(n=>n.power===2||n.power===3))+group('Minor states',now.filter(n=>n.power<2))+group('Other centuries of this era, at their height',nations.filter(n=>n.otherCentury));
+ }
+ const named=nations.map(option).join('');
  return '<option value="">Choose a '+(era==='ancient'?'people or named realm':'nation')+'…</option>'+
  (era==='ancient'?'<optgroup label="Founding peoples">'+FOUNDING_PEOPLES.map(p=>'<option value="people:'+esc(p)+'">'+esc(p)+'</option>').join('')+'</optgroup><optgroup label="Optional named Ancient starts">'+named+'</optgroup>':named);
 }
@@ -67,10 +84,12 @@ export function nationDossierHtml(n){
  const row=(k,v)=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
  const stat=unique?['Attack +'+unique.attackPct+'%','Defense +'+unique.defensePct+'%',...(unique.terrainBonusPct?[unique.terrain+' +'+unique.terrainBonusPct+'%']:[]),...(unique.siegeBonusPct?['Siege +'+unique.siegeBonusPct+'%']:[])].join(' · '):'';
  const signature=unit?unitCardArt(unit,{people:n.people,displayName:n.name,nationId:n.id,rosterId:n.rosterId},unique):null;
- const images=[...(signature?[['Signature forces',signature]]:[]),['Era',eraBannerArt(n.era)],...peoplePreviewImages(n.people).map((src,i)=>[['Heritage','Homeland','Culture'][i]||'Culture',src])];
+ const borders=n.historical?bordersImage(n):null;
+ const images=[...(borders?[['Borders',borders]]:[]),...(signature?[['Signature forces',signature]]:[]),['Era',eraBannerArt(n.era)],...peoplePreviewImages(n.people).map((src,i)=>[['Heritage','Homeland','Culture'][i]||'Culture',src])];
  const choices='<div class="phase7-preview-choices" role="group" aria-label="Nation illustration">'+images.map(([label,src],i)=>'<button type="button" data-preview-image="'+esc(src)+'" aria-pressed="'+(i===0)+'">'+esc(label)+'</button>').join('')+'</div>';
- const note=n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Roster background':'Nation evolution requirement';
- return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(images[0][1])+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div>'+choices+'<dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+'</dl>'+
+ const overlord=n.overlordId?historicalRealms(n.era).find(x=>x.id===n.overlordId):null;
+ const note=n.historical&&!n.matchedRosterId?'Standing':n.dated?'Historical source polity':n.id.startsWith('nat_add_')?'Roster background':'Nation evolution requirement';
+ return '<article class="nation-dossier"><div class="nation-hero"><img class="nation-era-art" src="'+esc(images[0][1])+'" alt=""><div class="nation-hero-overlay">'+flagSvg(n,'lg')+emblemSvg(n,'lg')+'<div><span>'+esc(era?.name||n.era)+'</span><b>'+esc(n.name)+'</b><small>'+esc(n.cultureGroup)+'</small></div></div></div>'+choices+'<dl class="nation-facts">'+row('Founding heritage',n.people)+row('Preferred homeland',terrain)+row('Starting government',gov?.name||'Campaign default')+row('Government effects',gov?.text||'Determined by campaign')+(n.dated?row('Mapped territory count',n.territories.length)+row('Source year',n.year):'')+(n.historical?row('Land at the start',n.territories.length+(n.territories.length===1?' territory':' territories'))+row('Capital',n.capitalName||terrName(n.capitalId))+row('Standing',POWER_NAMES[n.power])+(overlord?row('Bound to',overlord.name):'')+(n.otherCentury?row('Borders','At its height, laid over the world of '+n.yearLabel.replace(/^around /,'')):''):'')+'</dl>'+
  (unique?'<section class="nation-unit"><div>'+(unit?'<img src="'+esc(unitCardArt(unit,{people:n.people,displayName:n.name,nationId:n.id,rosterId:n.rosterId},unique))+'" alt="">':'')+'</div><div><span class="nation-kicker">SIGNATURE UNIT</span><strong>'+esc(unique.name)+'</strong><p>'+esc(stat)+'</p><small>'+esc(unit?'Base unit: '+unit.name:'Roster concept; no resolved base unit')+'</small></div></section>':'')+
- '<details class="nation-more"><summary>National identity &amp; traits</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p><p><b>Heraldry:</b> '+esc(n.flag)+'</p></details>'+eraStartBriefHtml(n.era)+'</article>';
+ '<details class="nation-more"><summary>National identity &amp; traits</summary><p><b>Cultural strengths:</b> '+esc(cultural?.strength||'Varies with campaign')+'</p><p><b>Infrastructure:</b> '+esc(cultural?.uniqueBuild||'Standard')+'</p><p><b>'+note+':</b> '+esc(n.historical&&!n.matchedRosterId?'A state of the time, drawn on the map with the borders of '+n.yearLabel+'.':n.dated?'Cliopatria province-center assignment. Government, banner and capital are game approximations.':n.trigger||'No additional requirement listed')+'</p><p><b>Associated Great People:</b> '+esc((n.greatPeople||[]).join(' · ')||'None listed')+'</p>'+(n.flag?'<p><b>Heraldry:</b> '+esc(n.flag)+'</p>':'')+'</details>'+eraStartBriefHtml(n.era)+'</article>';
 }

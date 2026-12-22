@@ -64,6 +64,8 @@ export function migrateAutomation(envelope) {
 }
 
 import { computeIntelligence } from './intelligence.js';
+import { eraCalendarStep } from './calendar.js';
+import { paceMult } from './util.js';
 import { withTierNodes, TECH_TIERS_VERSION } from '../data/tech_tiers.js';
 import { TECH_BY_ID as TIER_TECH_BY_ID } from '../data/rules.js';
 import { compressSave, decodeStoredSave } from './save_codec.js';
@@ -102,24 +104,26 @@ export function migrateTechTiers(envelope) {
 }
 
 export class Session {
-  constructor(core, intelligence = null, { legacy = false, playtimeMs = 0 } = {}) {
+  constructor(core, intelligence = null, { legacy = false, atlas = false, playtimeMs = 0 } = {}) {
     this.core = core; this.seq = 1; this.listeners = new Set();
     this.playtimeMs = Math.max(0, Number(playtimeMs) || 0); this._playStartedAt = Date.now();
     this.intelligence = intelligence && typeof intelligence === 'object' ? intelligence : {};
-    this._intelTurn = null; this.updateIntelligence({ legacy });
+    this._intelTurn = null; this.updateIntelligence({ legacy, atlas });
   }
   /** The player's fog-of-war picture. Recomputed once per turn (orders do not change the committed world). */
-  updateIntelligence({ legacy = false, force = false } = {}) {
+  updateIntelligence({ legacy = false, atlas = false, force = false } = {}) {
     const st = this.state, pid = st.playerCivilizationId;
     if (!force && !legacy && this._intelTurn === st.turn && this.intelligence[pid]) return this.intelligence[pid];
-    this.intelligence[pid] = computeIntelligence(st, this.intelligence[pid], pid, { legacy });
+    this.intelligence[pid] = computeIntelligence(st, this.intelligence[pid], pid, { legacy, atlas });
     this._intelTurn = st.turn;
     return this.intelligence[pid];
   }
   static newGame({ settings, people, playerName, homelandId, seed, world }) {
     const state = createInitialState({ seed, settings: { ...settings, people }, playerName, people, homelandId, world });
     migratePortraits(state);
-    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }));
+    const player = state.civilizations[state.playerCivilizationId];
+    if (state.calendarOrigin) state.calendar.step = Math.round(eraCalendarStep(state, player.id, player.eraId, paceMult(state)) * 1000) / 1000; // the HUD shows how far one turn moves the date
+    return new Session(new GameCore({ initialState: state, systems: createSystems(), compareOrders }), null, { atlas: !!player.historicalRealmId });
   }
   static fromEnvelope(envelope) {
     envelope = migrateTechTiers(migrateNationIdentity(migrateAutomation(migrateTerritories(migrateZones(envelope)))));

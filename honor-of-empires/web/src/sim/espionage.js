@@ -122,7 +122,9 @@ export function spyBonus(state, civId) {
 /* ---------- spy networks ---------- */
 const knowsT = (state, civId, t) => !!state.research?.[civId]?.known?.includes(t);
 const techSum = (state, civId, table) => Object.entries(table).reduce((a, [t, v]) => a + (knowsT(state, civId, t) ? v : 0), 0);
-const hasSpymaster = (state, civId) => Object.values(state.greatPeople || {}).some(gp => gp.civId === civId && gp.alive && gp.trait === 'spymaster');
+let _spymasters = null; // nations with a spymaster, read once while every network is updated
+const listSpymasters = (state) => { const set = new Set(); for (const gp of Object.values(state.greatPeople || {})) if (gp.alive && gp.trait === 'spymaster') set.add(gp.civId); return set; };
+const hasSpymaster = (state, civId) => (_spymasters?.state === state ? _spymasters.set : listSpymasters(state)).has(civId);
 const hasDiplomacySeat = (state, civId) => { const gp = state.greatPeople?.[state.councils?.[civId]?.diplomacy]; return !!(gp?.alive && gp.civId === civId); };
 function roll(state, ...parts) { return (hashString([state.meta?.seed ?? 0, state.turn || 0, ...parts].join('|')) >>> 0) / 4294967296; }
 
@@ -156,6 +158,10 @@ function setNetwork(state, civId, targetId, level) {
 }
 /** Each turn: networks grow, and a network facing stronger counter-intelligence may be uncovered. */
 export function espionageTurn(state, say) {
+  _spymasters = { state, set: listSpymasters(state) };
+  try { updateNetworks(state, say); } finally { _spymasters = null; }
+}
+function updateNetworks(state, say) {
   for (const [civId, map] of Object.entries(state.spyNetworks || {})) {
     if (!state.civilizations?.[civId]?.alive) { delete state.spyNetworks[civId]; continue; }
     for (const [targetId, n] of Object.entries(map)) {

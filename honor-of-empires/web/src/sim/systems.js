@@ -36,7 +36,7 @@ import { medianResearchEra, researchPointsPerTurn } from './research_pace.js';
 import { FAITHS, FAITH_BY_ID, FAITH_RULES, IDEOLOGY_BY_ID, REGION_FOLK } from '../data/faiths.js';
 import { MAP, terr, createCity, pushNews, makeCiv, eraStartConfig } from './world.js';
 import { createRng, advanceYears, advanceCalendar, toSigned, fromSigned, yearsPerTurn, yearLabel, pairKey, clamp, paceOf, hashString, civPace, civYears, paceMult } from './util.js';
-import { battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
+import { nationAtWar, battlePlanOf, withModsCache, homeRegion, supportOf, territoryYield, realmYield, capacity, civMods, territoryMods, knows, unitsStrength, unitCount, armySpeed, nationStability, availableBuildings, buildingReplaces, unitCost, popOf, isFleet, isAirGroup, canRebaseAirGroup, stepCost, effectiveWalls, foodStoreCap, hasHarbor, tradeCapacity, tradeAgreements , menPerUnit } from './effects.js';
 import { colonyCluster, validateOrder, applyOrder, sequenceOrders, delegatedCommandActive, reclaimArmyCommand, atWar, allied, findPath, findFleetPath, friendlyPort, fleetTargetHostile as fleetTargetHostileZ, canEnter, releaseGeneral, affordable, pay, nextQid, attachTrainedRecruits } from './orders.js';
 import { pointOf as seaPoint, ZONES, isZone, zonesOf, zoneOk, canSailDeep, voyageRange, voyagePath, transportFleetForVoyage, fleetNeighbors, placeName, navalZoneBlocker, activeNavalFleet, armyLiftPersonnel, usedLiftPersonnel } from './sea.js';
 import { planAI, knownPower, strategicPriorities } from './ai.js';
@@ -125,12 +125,13 @@ function civilizationAndCityUpdates(s) {
   const y = years(s); const r = rngOf(s);
   const armyMen = new Map(); for (const a of Object.values(s.armies)) armyMen.set(`${a.territoryId}|${a.owner}`, (armyMen.get(`${a.territoryId}|${a.owner}`) || 0) + unitCount(a.units));
   const armyHere = new Set(Object.values(s.armies).map(a => a.territoryId));
-  const taxGrowth = new Map();
+  const taxGrowth = new Map(), nationMods = new Map(); // a nation's modifiers do not change while its provinces grow
   for (const t of Object.values(s.territories)) {
     const cap = capacity(s, t.id);
     if (t.owner) {
       const y = years(s, t.owner);
-      const cm = civMods(s, t.owner); const tm = territoryMods(s, t.id);
+      if (!nationMods.has(t.owner)) nationMods.set(t.owner, civMods(s, t.owner));
+      const cm = nationMods.get(t.owner), tm = territoryMods(s, t.id);
       const city = s.cities[t.id];
       const fed = city?.siege ? (city.foodStore ?? foodStoreCap(city)) > 0 : (s.resources[t.owner]?.food ?? 0) > 0;
       let rate = fed ? BALANCE.baseGrowthPerYear + (tm.growth || 0) / 100 : -0.004;
@@ -1040,7 +1041,7 @@ export function governorChoose(s, t) {
     if (!ok) asked = true;
     return ok;
   };
-  const atWarNow = Object.entries(s.diplomacy).some(([k, r]) => r.status === 'war' && k.split('|').includes(civId)); // this nation's wars only
+  const atWarNow = nationAtWar(s, civId); // this nation's wars only
   const civ=s.civilizations[civId];
   if (!civ.isPlayer && !t.priorities) {
     const leader=s.greatPeople?.[civ.leaderGpId];

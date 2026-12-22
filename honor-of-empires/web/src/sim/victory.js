@@ -5,6 +5,7 @@
  */
 import { ERA_BY_ID } from '../data/rules.js';
 import { SPACE, SPACE_BODY_BY_ID, MEGAPROJECT_BY_ID } from '../data/future.js';
+import { pairKey } from './util.js';
 import { legacyScoreForCiv } from './legacy_score.js';
 import { advanceVictoryWatch } from './victory_watch.js';
 
@@ -60,7 +61,7 @@ export function evaluateVictoryProgress(state, civId, _cache = null) {
   const living = _cache ? _cache.livingNonTribe.filter(c => c.id !== civId) : Object.values(state.civilizations || {}).filter(c => c.alive && !c.isTribe && c.id !== civId);
   let partners = 0;
   for (const o of living) {
-    const rel = state.diplomacy?.[[civId, o.id].sort().join('|')];
+    const rel = state.diplomacy?.[pairKey(civId, o.id)];
     if (rel && (rel.status === 'alliance' || rel.overlord === civId)) partners++;
   }
   const dipPct = living.length ? (partners / living.length) * 100 : 0;

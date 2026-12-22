@@ -797,7 +797,7 @@ function phase6Flag(id){
  case 'nat_modern_210':return h('#216c45','#fff','#276491')+'<path d="M18 4L13 11H16L11 16H17V20H19V16H25L20 11H23Z" fill="#216c45" stroke="#fff" stroke-width=".4"/>';
  case 'nat_modern_181':return h('#fff','#174794','#c72b36');
  case 'nat_modern_182':return jack;
- case 'nat_industrial_152':return field('#17346b')+'<g transform="scale(.5)">'+jack+'</g>';
+ case 'nat_industrial_152':return jack;
  case 'nat_modern_184':return field('#ba1832')+rect(10,0,6,24,'#fff')+rect(0,9,36,6,'#fff')+rect(11.5,0,3,24,'#20366e')+rect(0,10.5,36,3,'#20366e');
  case 'nat_modern_185':case 'nat_industrial_155':return cross('#fff','#17468b');
  case 'nat_modern_186':return v('#c8102e','#fff','#c8102e');

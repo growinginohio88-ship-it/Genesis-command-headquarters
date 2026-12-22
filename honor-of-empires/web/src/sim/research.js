@@ -23,12 +23,18 @@ export function infrastructureShortfall(state, civId, techId) {
   const b = TECH_BY_ID[techId]?.needsBuilding;
   return b && !hasResearchInfrastructure(state, civId, b) ? b : null;
 }
+const _mastered = new WeakMap();
+function masteredBuildings(known) {
+  let e = _mastered.get(known);
+  if (e?.n !== known.length) { e = { n: known.length, set: new Set(known.map(id => TECH_BY_ID[id]?.masteryBuilding).filter(Boolean)) }; _mastered.set(known, e); }
+  return e.set;
+}
 /** Mastery perk: knowing a Tier III node makes its building cheaper to build. */
 export function buildingCostFor(state, civId, buildingId) {
   const cost = { ...(BUILDING_BY_ID[buildingId]?.cost || {}) };
   const known = state?.research?.[civId]?.known;
   if (!known?.length) return cost;
-  const mastered = known.some(id => TECH_BY_ID[id]?.masteryBuilding === buildingId);
+  const mastered = masteredBuildings(known).has(buildingId);
   if (mastered) for (const k of Object.keys(cost)) cost[k] = cost[k] > 0 ? Math.min(cost[k], Math.max(1, Math.round(cost[k] * (1 - MASTERY_BUILD_DISCOUNT)))) : cost[k];
   return cost;
 }

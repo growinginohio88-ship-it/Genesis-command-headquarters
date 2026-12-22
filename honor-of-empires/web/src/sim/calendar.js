@@ -28,9 +28,15 @@ export function coreTechProgress(s, civId) {
 /** Years the shared calendar moves this turn. The date never goes backward. */
 export function eraCalendarStep(s, civId, eraId, mult = 1) {
   const i = Math.max(0, ERAS.findIndex(e => e.id === eraId));
-  const start = ERAS[i].startYear ?? START_YEAR;
+  // a campaign that opened inside this era counts from its own opening date and the knowledge it opened with
+  const origin = s.calendarOrigin?.eraId === ERAS[i].id ? s.calendarOrigin : null;
+  const start = origin?.year ?? ERAS[i].startYear ?? START_YEAR;
   const next = ERAS[i + 1];
-  const p = next ? coreTechProgress(s, civId) : null;
+  let p = next ? coreTechProgress(s, civId) : null;
+  if (origin && p != null) {
+    if (origin.progress == null) origin.progress = p;
+    p = clamp((p - origin.progress) / Math.max(0.05, 1 - origin.progress), 0, 1);
+  }
   const now = toSigned(s.calendar) + (s.calendar.part || 0);
   // arriving in the Future lands on its start date, like every other era
   if (p == null) return now < start ? start - now : Math.max(CREEP, (FUTURE_END_YEAR - start) / FUTURE_TURNS * mult);

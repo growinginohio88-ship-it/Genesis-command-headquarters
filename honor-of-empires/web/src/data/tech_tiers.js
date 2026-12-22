@@ -156,7 +156,9 @@ export const DOCTRINE_GROUPS = [
 export const DOCTRINE_GROUP_OF = Object.fromEntries(DOCTRINE_GROUPS.flatMap(g => g.options.map(o => [o.id, g])));
 // First researched doctrine is primary. Later studies remain available and give limited secondary expertise.
 export const SECONDARY_DOCTRINE_SHARE = 0.25;
-export function researchDoctrineEffects(known, legacy = {}) {
+const _doctrineTotals = new WeakMap(); // per `known` array, rebuilt when it grows
+function doctrineTotals(known) {
+  const hit = _doctrineTotals.get(known); if (hit?.n === known.length) return hit.result;
   const result = {}, seen = new Set();
   for (const id of new Set(known || [])) {
     const g = DOCTRINE_GROUP_OF[id]; if (!g) continue;
@@ -165,6 +167,10 @@ export function researchDoctrineEffects(known, legacy = {}) {
     const option = g.options.find(o => o.id === id);
     for (const [key, value] of Object.entries(option.effects)) result[key] = (result[key] || 0) + value * share;
   }
+  _doctrineTotals.set(known, { n: known.length, result }); return result;
+}
+export function researchDoctrineEffects(known, legacy = {}) {
+  const result = known ? { ...doctrineTotals(known) } : {};
   // The separately equipped operational doctrine already contributes its full effect.
   // Apply only the incremental same-direction research benefit, not two copies of it.
   for (const [key, value] of Object.entries(result)) if (Math.sign(legacy[key]) === Math.sign(value)) result[key] = Math.sign(value) * Math.max(0, Math.abs(value) - Math.abs(legacy[key]));
