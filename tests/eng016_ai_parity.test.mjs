@@ -49,15 +49,17 @@ test('ENG-016 covert operations are shared, legal, costed orders and charge exac
 });
 
 test('ENG-016 AI can emit legal covert operations and diplomatic gifts from one deterministic snapshot', () => {
-  const state = structuredClone(campaign('industrial', 20261281).state);
-  // Pick an AI civ that actually borders another living non-tribal civ in this
-  // generated snapshot. The first AI in roster order is not guaranteed to do so.
-  const aiCandidates = Object.values(state.civilizations).filter(c => c.alive && !c.isPlayer && !c.isTribe);
-  const neighboursFor = civId => [...new Set(Object.values(state.territories)
-    .filter(t => t.owner === civId)
-    .flatMap(t => terr(t.id).adj.map(id => state.territories[id]?.owner)
-      .filter(owner => owner && owner !== civId && state.civilizations[owner]?.alive && !state.civilizations[owner]?.isTribe)))];
-  const ai = aiCandidates.find(c => neighboursFor(c.id).length > 0);
+  // Pick an AI civ that actually borders another living non-tribal civ. In a sparse random world there may be none,
+  // so take the first seed that has one (the placement follows from the number of lands on the map).
+  let state, ai, neighboursFor;
+  for (let seed = 20261281; !ai && seed < 20261301; seed++) {
+    state = structuredClone(campaign('industrial', seed).state);
+    neighboursFor = civId => [...new Set(Object.values(state.territories)
+      .filter(t => t.owner === civId)
+      .flatMap(t => terr(t.id).adj.map(id => state.territories[id]?.owner)
+        .filter(owner => owner && owner !== civId && state.civilizations[owner]?.alive && !state.civilizations[owner]?.isTribe)))];
+    ai = Object.values(state.civilizations).filter(c => c.alive && !c.isPlayer && !c.isTribe).find(c => neighboursFor(c.id).length > 0);
+  }
   assert.ok(ai, 'generated campaign needs an AI nation bordering a living diplomatic neighbour');
   const neighbours = neighboursFor(ai.id);
   state.research[ai.id].known.push('statecraft');
