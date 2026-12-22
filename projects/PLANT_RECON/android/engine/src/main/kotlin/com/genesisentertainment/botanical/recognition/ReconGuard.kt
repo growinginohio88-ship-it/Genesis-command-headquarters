@@ -79,7 +79,7 @@ class ReconGuard(private val taxonomy: TaxonomyRepository, private val safety: S
         val outcome = if (withheld && identified != null)
             RecognitionOutcome.Inconclusive(listOf(identified.primary) + identified.alternatives)
         else baseline
-        val notices = advisor.forOutcome(baseline) + advisor.forOutcome(outcome) + hazards +
+        val notices = advisor.forOutcome(outcome) + hazards +
             generalCaution() + if (withheld) listOf(SafetyNotice(
                 NoticeLevel.WARNING, NoticeKind.UNCERTAIN_IDENTIFICATION,
                 "A possible hazardous alternative needs checking. Avoid touching or eating this plant. Take another photo from a safe distance."
