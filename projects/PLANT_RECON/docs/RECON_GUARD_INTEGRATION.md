@@ -1,6 +1,6 @@
 # Recon Guard — integration package (research only)
 
-PR-OPT-006 status is recorded in `docs/PR-OPT-006.md`. The specialist remains research-only until shared-graph parity, dangerous-taxon evidence and qualified review are documented.
+PR-OPT-006 status is recorded in `docs/PR-OPT-006.md`. Float32 shared-graph parity met the provisional research gates. The specialist remains research-only until qualified review, rights clearance and production activation are documented.
 
 ## Goal
 One existing scanner and one result. Reuse the current Genesis primary and support models and independent organism gate. Add a separate hazard adjudicator, and later an independently evaluated hazard specialist. No new screen, network service, model download, asset or training job is introduced by this package.
