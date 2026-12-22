@@ -141,12 +141,19 @@ data class GuardThresholds(
         m.manifest.labelMapSha256 == labelsSha256 && m.support?.spec?.sha256 == supportSha256
 }
 
-data class ScanGuardEvidence(val primary: GuardEvidence?, val support: GuardEvidence?) {
+data class ScanGuardEvidence(val primary: GuardEvidence?, val support: GuardEvidence?,
+    val sharedHazard: GuardEvidence? = null, val sharedState: SpecialistState = SpecialistState.NOT_INSTALLED) {
     companion object {
         internal fun merge(inputs: List<ScanGuardEvidence>): ScanGuardEvidence? =
             if (inputs.isEmpty()) null else ScanGuardEvidence(
                 GuardEvidence.merge(inputs.mapNotNull { it.primary }),
                 GuardEvidence.merge(inputs.mapNotNull { it.support }),
+                GuardEvidence.merge(inputs.mapNotNull { it.sharedHazard }),
+                when {
+                    inputs.any { it.sharedState == SpecialistState.UNAVAILABLE } -> SpecialistState.UNAVAILABLE
+                    inputs.any { it.sharedState == SpecialistState.EVALUATED } -> SpecialistState.EVALUATED
+                    else -> SpecialistState.NOT_INSTALLED
+                },
             )
     }
 }
@@ -178,13 +185,19 @@ class GuardedRecognizer(
         // every photo to be usable; partial specialist evidence is deliberately withheld.
         val usable = eligible && report.quality.size == images.size && report.quality.all { it.usable }
         val extra = if (usable) specialist?.let { adapter -> runCatching { adapter.evaluate(images) }.getOrNull() } else null
-        val state = when {
-            specialist == null -> SpecialistState.NOT_INSTALLED
-            extra != null -> SpecialistState.EVALUATED
-            else -> SpecialistState.UNAVAILABLE
-        }
         val evidence = report.guardEvidence
-        val result = guard.inspect(report.outcome, evidence?.primary, evidence?.support, extra, state)
+        // Keep any positive shared alert, even if a different usable view failed the head.
+        // A failed view with no positive alert must remain explicitly unavailable.
+        val shared = evidence?.sharedHazard
+        val combined = GuardEvidence.merge(listOfNotNull(shared, extra))
+        val failed = evidence?.sharedState == SpecialistState.UNAVAILABLE || (specialist != null && extra == null)
+        val usableEvidence = if (failed && combined?.aggregateHazardAlert != true && combined?.candidates.isNullOrEmpty()) null else combined
+        val state = when {
+            usableEvidence != null -> SpecialistState.EVALUATED
+            failed -> SpecialistState.UNAVAILABLE
+            else -> SpecialistState.NOT_INSTALLED
+        }
+        val result = guard.inspect(report.outcome, evidence?.primary, evidence?.support, usableEvidence, state)
         return report.copy(outcome = result.outcome, guardNotices = result.notices,
             guardEvidence = null)
     }
